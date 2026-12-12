@@ -21,7 +21,13 @@ def owned(module_on, agent, lead):
             source="internal",
             severity="minor",
         )
-        return services.set_owner(actor=lead, nc=nc, expected_revision=nc.revision, owner=agent)
+        return services.set_owner(
+            reason="Assign someone to investigate.",
+            actor=lead,
+            nc=nc,
+            expected_revision=nc.revision,
+            owner=agent,
+        )
 
 
 def test_progress_dates_show_actual_entries_and_keep_the_latest_on_reopening(
@@ -29,13 +35,22 @@ def test_progress_dates_show_actual_entries_and_keep_the_latest_on_reopening(
 ):
     with happened_at(datetime(2026, 10, 2, 12, tzinfo=UTC)):
         nc = services.change_status(
-            actor=agent, nc=owned, expected_revision=owned.revision, status=Status.INVESTIGATING
+            reason="Move to the next stage of the investigation.",
+            actor=agent,
+            nc=owned,
+            expected_revision=owned.revision,
+            status=Status.INVESTIGATING,
         )
     with happened_at(datetime(2026, 10, 3, 12, tzinfo=UTC)):
         nc = services.change_status(
-            actor=agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+            reason="Move to the next stage of the investigation.",
+            actor=agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            status=Status.VERIFICATION,
         )
         nc = services.record_impact(
+            reason="Document the results review.",
             actor=agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -85,7 +100,11 @@ def test_progress_dates_show_actual_entries_and_keep_the_latest_on_reopening(
 
 def test_readers_see_the_same_first_work_requirement_and_overdue_action(client, owned, lead, tech):
     nc = services.change_status(
-        actor=lead, nc=owned, expected_revision=owned.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        status=Status.VERIFICATION,
     )
     url = reverse("nonconformance:detail", args=[nc.pk])
     client.force_login(tech)
@@ -94,6 +113,7 @@ def test_readers_see_the_same_first_work_requirement_and_overdue_action(client, 
     assert not response.context["can_work"]
     assert client.get(reverse("nonconformance:close", args=[nc.pk])).status_code == 403
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=lead,
         nc=nc,
         expected_revision=nc.revision,
@@ -103,6 +123,7 @@ def test_readers_see_the_same_first_work_requirement_and_overdue_action(client, 
     past = timezone.now() - timedelta(days=3)
     with happened_at(past):
         action = services.add_action(
+            reason="Address the cause found in the review.",
             actor=lead,
             nc=nc,
             expected_revision=nc.revision,

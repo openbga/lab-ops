@@ -1,5 +1,7 @@
 """Audit metadata about protected records follows today's access to those records."""
 
+from datetime import date
+
 import pytest
 from django.contrib.auth.models import Permission
 
@@ -7,9 +9,10 @@ from audit_review.models import Source, UseKind, WorkspaceUse
 from audit_review.sources import ReviewScope, records_for
 from core.models import LabModule
 from desk.models import Channel, ServiceRequest
-from privacy.models import CheckMethod, Incident, Verification
+from privacy.models import CheckMethod, Disclosure, Incident, PrivacyRequest, Verification
+from region_access.models import RegionGrant, RegionPolicy
 from taxonomy.models import RequestCategory
-from teams.models import TeamMembership, ensure_default_team
+from teams.models import TeamMembership, TeamPolicy, ensure_default_team
 
 from .conftest import review_permission
 from .test_workspace import event, read, url
@@ -103,6 +106,13 @@ def test_private_event_on_ordinary_ticket_and_more_restricted_incident(
     _grant(agent)
     agent.user_permissions.add(review_permission())
     assert actions(agent) == {verified.action}
+    TeamPolicy.objects.create(is_enabled=True)
+    assert not actions(agent)
+    assert actions(reviewer) == {verified.action, incident.action}
+    RegionPolicy.objects.create(is_enabled=True)
+    assert not actions(reviewer)
+    RegionGrant.objects.create(user=reviewer, granted_by=reviewer)
+    assert actions(reviewer) == {verified.action, incident.action}
     LabModule.objects.filter(key="privacy").update(is_enabled=False)
     assert not actions(reviewer)
 
@@ -130,3 +140,47 @@ def test_revocation_removes_private_rows_from_people_choices_and_previously_offe
     choices = client.get(url("changes")).context["filter_form"].fields["action"].choices
     assert "private.updated" not in dict(choices)
     assert client.get(url("people")).context["summary"].totals["tickets"] == 0
+
+
+def test_private_changes_export_rechecks_team_and_patient_grant(
+    client, agent, reviewer, private_ticket, make_ticket, clinic
+):
+    ordinary = make_ticket(clinic)
+    disclosure = Disclosure.objects.create(
+        ticket=ordinary,
+        actor=reviewer,
+        disclosed_on=date(2026, 1, 1),
+        recipient="Example recipient",
+        description="Example report",
+        purpose="Care",
+    )
+    request = PrivacyRequest.objects.create(
+        ticket=private_ticket,
+        actor=reviewer,
+        revision=1,
+        action="register",
+        kind="access",
+        received_on=date(2026, 1, 1),
+        days=10,
+        due_on=date(2026, 1, 11),
+    )
+    event(reviewer, disclosure, action="privacy.disclosure_recorded", request_ref="private-share")
+    event(reviewer, request, action="privacy.request_register", request_ref="private-register")
+    agent.user_permissions.add(review_permission())
+    _grant(agent)
+    client.force_login(agent)
+    page = client.get(url("changes"))
+    assert b"private-share" in page.content and b"private-register" not in page.content
+
+    def export():
+        response = client.get(page.context["export_url"])
+        assert response.status_code == 200
+        return response.content
+
+    TeamPolicy.objects.create(is_enabled=True)
+    assert b"private-" not in export()
+    TeamMembership.objects.create(user=agent, team=private_ticket.team)
+    rows = export()
+    assert b"private-share" in rows and b"private-register" in rows
+    agent.user_permissions.remove(Permission.objects.get(codename="view_patient_information"))
+    assert b"private-" not in export()

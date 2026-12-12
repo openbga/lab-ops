@@ -56,7 +56,13 @@ FORM_SURFACES = {
     "session-limits-edit": "lg",
     "second-factor-edit": "lg",
     "signing-policy-edit": "lg",
+    "change-reason-create": "lg",
+    "change-reason-edit": "lg",
     "reveal-confirmation-edit": "lg",
+    # Training records (optional module)
+    "training:create": "lg",
+    "training:correct": "lg",
+    "training:review": "lg",
     # Controlled documents (optional module)
     "documents:create": "lg",
     "documents:edit": "lg",
@@ -134,6 +140,7 @@ FORM_SURFACES = {
     "privacy:disclosure-correct": "lg",
     "privacy:incident-create": "lg",
     "privacy:incident-update": "lg",
+    "teams:policy-edit": "lg",
     "region_access:policy-edit": "lg",
     "region_access:grant-add": "lg",
     "region_access:grant-edit": "lg",

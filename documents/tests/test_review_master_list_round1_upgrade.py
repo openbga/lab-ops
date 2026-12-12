@@ -19,7 +19,7 @@ from core import signoffs
 from core.models import AuditEvent, SignOff
 from documents import services
 from documents.models import Version
-from tests.signing_helpers import signing_data
+from tests.signing_helpers import history_fields, signing_data
 
 from .conftest import PASSWORD
 from .test_reading import add
@@ -226,6 +226,7 @@ def test_open_base_approval_is_refreshed_after_upgrade_then_signs_the_legacy_ver
             "shown_digest": hidden(refused, "shown_digest"),
             "expected_revision": hidden(refused, "expected_revision"),
             **signing_data(director, PASSWORD),
+            **history_fields(director, "document", document.pk),
         },
     )
     assert result.status_code == 302

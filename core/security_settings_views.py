@@ -22,6 +22,7 @@ from . import (
     signing_policy,
 )
 from .concurrency import one_reading, reading_account
+from .history_integrity import history_integrity_status
 from .lab_profile_forms import RevealConfirmationRuleForm, SecondFactorRuleForm, SessionLimitsForm
 from .lab_profile_views import (
     CONTACT_ACTION,
@@ -49,6 +50,7 @@ def security_settings_page(request):
         groups = security_settings.in_force()
         rule = second_factor.rule()
         covered, missing = second_factor.counts(rule)
+        policy = signing_policy.policy()
         context = {
             "page_title": "Security settings",
             "contacts": lab_profile.contacts(),
@@ -60,9 +62,11 @@ def security_settings_page(request):
             "can_edit_second_factor": second_factor.can_manage(reader),
             "reveal_rule": reveal_confirmation.rule(),
             "can_edit_reveal_rule": reveal_confirmation.can_manage(reader),
-            "signing_policy_rows": policy_rows(signing_policy.values(signing_policy.policy())),
+            "signing_policy_rows": policy_rows(signing_policy.values(policy)),
+            "signing_policy_revision": policy.revision,
             "can_edit_signing_policy": signing_policy.can_manage(reader),
             "signature_integrity": signature_integrity_status(reader),
+            "history_integrity": history_integrity_status(reader),
             # The contact form needs the laboratory row; without it there is nothing to edit.
             "can_edit_contacts": lab is not None and lab_profile.can_manage(reader),
             # The page header names the laboratory from this reading too.
@@ -75,6 +79,7 @@ def security_settings_page(request):
                 ("reveal-confirmation-heading", "Revealing patient information"),
                 ("signing-policy-heading", "Electronic signatures"),
                 ("signature-integrity-heading", "Signature integrity"),
+                ("history-integrity-heading", "History protection"),
                 *[(f"security-{group.key}-heading", group.title) for group in groups],
                 ("about-heading", "About this page"),
                 ("history-heading", "History"),

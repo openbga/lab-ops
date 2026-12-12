@@ -448,3 +448,19 @@ def test_discard_detail_when_category_changes_during_read(desk, monkeypatch):
     monkeypatch.setattr(ticket_tools, "_conversation", recategorize)
     with pytest.raises(Unavailable):
         read(desk.staff, "get_ticket", "text", number=ticket.number)
+
+
+def test_team_scope_keeps_staff_search_and_lookup_separate_from_portal(desk):
+    from teams.models import TeamPolicy
+
+    desk.staff.groups.set([Group.objects.get_or_create(name="technical")[0]])
+    own = desk.ticket(1)
+    other = desk.ticket(2, team=Team.objects.create(name="Dispatch", slug="dispatch"))
+    TeamMembership.objects.create(team=desk.team, user=desk.staff)
+    TeamPolicy.objects.create(is_enabled=True)
+    page = read(desk.staff, "search_tickets", limit=1)
+    assert page["next_offset"] is None
+    assert [row["number"] for row in page["items"]] == [own.number]
+    with pytest.raises(Unavailable):
+        read(desk.staff, "get_ticket", number=other.number)
+    assert read(desk.portal, "portal_get_ticket", number=other.number)["number"] == other.number

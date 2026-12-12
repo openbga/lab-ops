@@ -71,6 +71,7 @@ def signed_history(request, ctx, ready_record):
                 plan.status(ctx, CapaStatus.EFFECTIVENESS_CHECK)
             else:
                 service.change_status(
+                    reason="Move to the next stage of the investigation.",
                     actor=ctx.agent,
                     nc=record,
                     expected_revision=record.revision,
@@ -119,7 +120,7 @@ def test_reopened_history_shows_the_saved_times_even_when_the_second_signature_i
         assert signed
         displayed_time = datetime.fromisoformat(signed[1])
         assert displayed_time == signature.signed_at
-        assert signed[2] == displayed_time.strftime("%Y-%m-%d %H:%M")
+        assert signed[2] == timezone.localtime(displayed_time).strftime("%Y-%m-%d %H:%M %Z")
         check_time = facts["effectiveness"]["at"]
         displayed_check = timezone.localtime(datetime.fromisoformat(check_time))
         assert f'<time datetime="{check_time}">{displayed_check:%Y-%m-%d %H:%M}</time>' in panel

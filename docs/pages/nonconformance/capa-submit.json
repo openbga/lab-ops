@@ -11,7 +11,7 @@
       "title": "Send the plan",
       "steps": [
         "On the CAPA select [[Send plan for approval]].",
-        "Add a [[Note (optional)]] for the approver if it helps, and select [[Send for approval]].",
+        "Give the [[Reason]] for submitting the plan, and select [[Send for approval]].",
         "Tell a supervisor: the application sends no notice."
       ]
     },
@@ -48,8 +48,8 @@
           "description": "The form says: A supervisor approves the plan with a signature, or returns it. Until then the plan does not change."
         },
         {
-          "label": "Note (optional)",
-          "description": "Up to 4,000 characters. Kept with the change in the history, as its reason."
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why the plan is ready for review. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Send for approval",
@@ -138,6 +138,8 @@
     "nonconformance/tests/test_capa_pages.py",
     "nonconformance/tests/test_capa_services.py",
     "accounts/kept.py",
-    "nonconformance/migrations/0008_capa_planned_check.py"
+    "nonconformance/migrations/0008_capa_planned_check.py",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

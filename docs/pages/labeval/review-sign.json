@@ -11,7 +11,8 @@
       "title": "Review the period",
       "steps": [
         "Read [[What you sign]]. Check the versions and any limits.",
-        "Read the changes, exceptions and linked records, including any later decisions."
+        "Read the changes, exceptions and linked records, including any later decisions.",
+        "Read [[Changes since the last signature]] before continuing."
       ]
     },
     {
@@ -66,7 +67,11 @@
         },
         {
           "label": "Conclusion",
-          "description": "Required, up to 2,000 characters. State what you found, including any limits and follow-up. A conclusion leaves release approvals and limits unchanged."
+          "description": "Required, up to 2,000 characters. State what you found, including any limits and follow-up. A conclusion leaves release approvals and limits unchanged. The conclusion also records the reason for this signed review."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "See changes to this system since its last verified signed review. The form shows available history when no numbered revision is linked to a prior review."
         },
         {
           "label": "Your username",
@@ -114,6 +119,8 @@
     "core/signing_policy.py",
     "core/signing_forms.py",
     "labeval/signing_forms.py",
-    "templates/includes/signing_fields.html"
+    "templates/includes/signing_fields.html",
+    "labeval/record_history.py",
+    "templates/includes/signing_history.html"
   ]
 }

@@ -13,10 +13,10 @@ opens the list filtered to the rows it counted.
 A row says who did what to which record and when, and never what was shown or changed: no snapshot
 of a change, no reason, text, value, file name or key, as the ticket's own pages keep them. Names
 are read as they stand now (a record keeps an account's id, not its name). A ticket is shown by its
-number and its client organization. With region access on, ReviewScope limits the lists and exports
-to tickets and clients the reader can see now. The browser and address of a sign-in of a shared
-demonstration account (one whose credentials are locked) are left out: they may be another
-visitor's.
+number and its client organization. With region or team access on, ReviewScope limits the lists
+and exports to tickets and clients the reader can see now. The browser and address of a sign-in
+of a shared demonstration account (one whose credentials are locked) are left out: they may be
+another visitor's.
 """
 
 from dataclasses import dataclass, field
@@ -48,7 +48,7 @@ from desk.models import (
     EmergencyAccess,
     RequestEntry,
 )
-from desk.selectors import review_requests, staff_requests
+from desk.selectors import review_requests, staff_requests, ticket_limits_enabled, ticket_limits_off
 from inbound.models import Activity as InboundActivity
 from inbound.models import Scope as InboundScope
 from internal_audits.models import ExaminedKind
@@ -59,8 +59,6 @@ from privacy.models import Disclosure as PrivacyDisclosure
 from privacy.models import PrivacyRequest, Verification
 from privacy.permissions import can_work
 from region_access.clients import staff_clients
-from region_access.models import region_access_enabled
-from region_access.scope import policy_off
 from request_forms.models import FilledForm
 from service_levels.models import BusinessCalendar, RequestClock
 from teams.models import Team
@@ -483,10 +481,10 @@ class ReviewScope:
         from .access_reviews import visible_reviews
 
         roles = expand_roles(group.name for group in reader.groups.all())
-        self.ticket_limits = region_access_enabled() if enabled is None else enabled
-        # Once the switch has been used, even turning it off keeps existing desk
-        # tickets restricted. review_requests retains the usual reviewer access
-        # to other tickets while location limits are off.
+        self.ticket_limits = ticket_limits_enabled() if enabled is None else enabled
+        # Existing privacy tickets stay protected after the module is turned off.
+        # Reviewers retain their usual access to other tickets when both team
+        # and location limits are off.
         self.reader = reader
         self.roles = roles
         if hasattr(reader, "privacy_state"):
@@ -664,11 +662,13 @@ def records_for(source, scope):
         if scope:
             return scope.changes()
         return AuditEvent.objects.filter(
-            policy_off(), ~Exists(LabModule.objects.filter(key="privacy")), actor__is_machine=False
+            ticket_limits_off(),
+            ~Exists(LabModule.objects.filter(key="privacy")),
+            actor__is_machine=False,
         ).exclude(object_type=InboundActivity._meta.label_lower)
     if scope is None and source != Source.SIGN_INS:
         return MODELS[source].objects.filter(
-            policy_off(), ~Exists(LabModule.objects.filter(key="privacy"))
+            ticket_limits_off(), ~Exists(LabModule.objects.filter(key="privacy"))
         )
     if source == Source.USES and scope:
         return scope.uses()
@@ -903,6 +903,7 @@ def _assistants(events, accounts, scope):
         if event.action == Activity.Action.ENDED:
             ended_by = _person(accounts, event.actor_id)[1] if event.actor_id else "Automatic"
         record = records.get((event.object_type, event.object_id))
+        # List calls keep a count without the ticket IDs needed to check today's scope.
         if (
             scope.enabled
             and event.operation in {"search_tickets", "portal_search_tickets"}

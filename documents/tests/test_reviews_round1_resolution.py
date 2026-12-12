@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from documents import services
 from documents.models import Review, Version, VersionState
-from tests.signing_helpers import signing_data
+from tests.signing_helpers import history_fields, signing_data
 
 from .conftest import PASSWORD
 from .test_reviews import (
@@ -75,6 +75,7 @@ def test_an_approval_form_drawn_before_the_signers_name_changed_signs_nothing(
             "expected_revision": hidden(opened, "expected_revision"),
             "shown_digest": digest,
             **signing_data(director, PASSWORD),
+            **history_fields(director, "document", document.pk),
         },
     )
     assert sent.status_code == 200
@@ -88,6 +89,7 @@ def test_an_approval_form_drawn_before_the_signers_name_changed_signs_nothing(
             "expected_revision": hidden(sent, "expected_revision"),
             "shown_digest": hidden(sent, "shown_digest"),
             **signing_data(director, PASSWORD),
+            **history_fields(director, "document", document.pk),
         },
     )
     assert again.status_code == 302
@@ -106,6 +108,7 @@ def test_an_approval_form_sent_without_the_digest_is_refused(document, lead, dir
         {
             "expected_revision": hidden(opened, "expected_revision"),
             **signing_data(director, PASSWORD),
+            **history_fields(director, "document", document.pk),
         },
     )
     assert sent.status_code == 200 and services.SHOWN_CHANGED in errors_of(sent)
@@ -126,6 +129,7 @@ def test_a_review_form_with_another_digest_signs_nothing_and_counts_no_password_
             "shown_digest": "0" * 64,
             "outcome": NO_CHANGE,
             **signing_data(director, PASSWORD),
+            **history_fields(director, "document", document.pk),
         },
     )
     assert sent.status_code == 200

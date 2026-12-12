@@ -70,6 +70,7 @@ def test_removed_action_and_linked_capa_files_on_form_and_signed_disclosure(
         reason="Use the log name.",
     )
     capa_services.link_nonconformance(
+        reason="The plan addresses this incident.",
         actor=User.objects.get(username="demo_admin"),
         capa=capa,
         expected_revision=capa.revision,

@@ -1,0 +1,9 @@
+{% comment %}Form details actions on the staff ticket or on its portal page.{% endcomment %}
+{% if staff and details.can_view_history %}
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    {% include "includes/record_history_link.html" with history_family="ticket-form" history_pk=ticket_pk small=True only %}
+    {% if details.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{{ edit_url }}">Edit form details</a>{% endif %}
+  </div>
+{% elif again_url %}
+  <a class="btn btn-sm btn-outline-secondary" href="{{ again_url }}">Request again</a>
+{% endif %}

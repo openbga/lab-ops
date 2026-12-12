@@ -30,6 +30,7 @@ from desk.models import EntryKind
 from links import views as link_views
 from links.models import ExternalRecordLink, ExternalSystem, LinkAttachment
 from nonconformance import services as nc_services
+from region_access.models import REGION_POLICY_LOCK
 from request_forms import definition
 from request_forms import request_views as form_views
 from request_forms import services as form_services
@@ -413,7 +414,11 @@ def test_an_owner_deactivating_an_owner_who_names_a_record_owner_never_deadlock(
 
     def choose():
         return nc_services.set_owner(
-            actor=owner_two, nc=record, expected_revision=record.revision, owner=owner_one
+            reason="Assign someone to investigate.",
+            actor=owner_two,
+            nc=record,
+            expected_revision=record.revision,
+            owner=owner_one,
         )
 
     change = Session(choose)
@@ -826,8 +831,14 @@ def test_close_access_takes_the_gates_in_id_order(make_user):
         release.set()
         second.join()
     assert (state, behind_first) == ("waiting", True)
-    assert waiting_rows == [(ACCESS_GATE, low.pk, "ExclusiveLock", False)], waiting_rows
+    # Every access change holds the deployment's shared policy gate before any
+    # per-account gate. It must remain held through the entire mutation.
+    policy_gate = (*REGION_POLICY_LOCK, "ShareLock", True)
+    assert waiting_rows == [policy_gate, (ACCESS_GATE, low.pk, "ExclusiveLock", False)], (
+        waiting_rows
+    )
     assert held_rows == [
+        policy_gate,
         (ACCESS_GATE, low.pk, "ExclusiveLock", True),
         (ACCESS_GATE, high.pk, "ExclusiveLock", True),
     ], held_rows

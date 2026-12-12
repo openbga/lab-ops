@@ -11,7 +11,7 @@
       "title": "Link an existing record",
       "steps": [
         "Under the finding select [[Link a record]].",
-        "Type its number in [[Nonconformance or CAPA number]], such as NC-000123 or CAPA-000045, and select [[Link record]]."
+        "Type its number in [[Nonconformance or CAPA number]], such as NC-000123 or CAPA-000045, give a [[Reason]] and select [[Link record]]."
       ]
     },
     {
@@ -43,6 +43,14 @@
         {
           "label": "Nonconformance or CAPA number",
           "description": "Required. NC- or CAPA- and the number, in either letter case, with or without the leading zeros: NC-000123, nc-123 and CAPA-45 all work."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain how this record follows up the finding in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Link record",
@@ -102,6 +110,7 @@
     "internal_audits/templates/internal_audits/audit_detail.html",
     "nonconformance/views.py",
     "accounts/kept.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "core/change_reasons.py"
   ]
 }

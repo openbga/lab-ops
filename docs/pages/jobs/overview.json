@@ -142,7 +142,7 @@
       "paragraphs": [
         "Every email notice is recorded with the change that raised it and sent once that change is saved. Before each attempt the application checks that the notice still applies and that the recipient may still read the ticket; a notice that no longer applies is marked not sent. A notice to a person about a change to their sign-in factors is about no ticket: it is checked against the account instead (it still exists, is active and has an email address), and it is sent whatever the person chose on Email notices.",
         "Scheduled jobs work across regions. The Email notices counts and the totals from the last job run have separate visibility rules.",
-        "With region access on, ticket notices appear in the counts and table only for tickets you can read. This includes notices about emergency access. Notices about accounts or quality records keep their own visibility rules."
+        "With team or region access on, ticket notices appear in the counts and table only for tickets you can normally read. This includes notices about emergency access. Notices about accounts or quality records keep their own visibility rules."
       ],
       "items": [
         {
@@ -209,6 +209,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "config/urls.py",
     "jobs/urls.py",
     "jobs/views.py",

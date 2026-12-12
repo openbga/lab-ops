@@ -70,12 +70,12 @@ def test_document_list_detail_forms_and_approval_download(page, view, demo, brow
 
     for route, submit_label, fields in (
         ("create", "Create document", ("Number", "Title", "Type", "Owner team")),
-        ("edit", "Save details", ("Title", "Owner team")),
+        ("edit", "Save details", ("Title", "Owner team", "Reason")),
         ("retire", "Retire document", ("Retire from", "Reason")),
         ("version-add", "Upload version", ("File", "Version", "Change summary")),
-        ("version-submit", "Send for approval", ()),
+        ("version-submit", "Send for approval", ("Reason",)),
         ("version-withdraw", "Withdraw version", ("Reason",)),
-        ("version-schedule", "Set effective date", ("Effective from",)),
+        ("version-schedule", "Set effective date", ("Effective from", "Reason")),
     ):
         scope = open_form(page, paths[f"documents:{route}"], dialog_mode, submit_label)
         for label in fields:
@@ -95,6 +95,7 @@ def test_document_list_detail_forms_and_approval_download(page, view, demo, brow
     before = SignOff.objects.count()
     password = field(scope, "Your password")
     button = scope.get_by_role("button", name="Sign approval", exact=True)
+    field(scope, "Reason").fill("Reviewed the supporting document.")
     fill_signature(scope, "demo_technical", demo.password + "-incorrect")
     button.click()
     expect(scope).to_contain_text("Incorrect password.")

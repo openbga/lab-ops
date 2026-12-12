@@ -17,7 +17,7 @@ from request_forms.selectors import portal_templates, staff_templates
 from request_forms.services import create_request_with_form, update_template
 from taxonomy.models import RequestCategory
 from taxonomy.services import create_category, load_presets, offered_categories, update_category
-from teams.models import TeamMembership
+from teams.models import TeamMembership, TeamPolicy
 
 from .conftest import definition_of
 
@@ -254,6 +254,50 @@ def test_privacy_approvers_and_task_assignees_also_need_the_grant(
             team=team,
             assignee=admin,
         )
+
+
+def test_team_access_and_pending_work_never_replace_a_privacy_grant(
+    admin, agent, capable, access, clinic
+):
+    from approvals import eligibility
+    from approvals.tests.test_runtime import step, waiting
+    from ticket_tasks.forms import AddForm
+    from ticket_tasks.selectors import members
+
+    TeamPolicy.objects.create(is_enabled=True)
+    team = access.category.default_team
+    membership = TeamMembership.objects.create(user=agent, team=team)
+    agent.user_permissions.add(
+        *capable.user_permissions.all(),
+        Permission.objects.get(codename="access_all_teams"),
+        Permission.objects.get(codename="use_emergency_access"),
+    )
+    step(access, 1, agent)
+    ticket = filled(capable, access, client=clinic)
+    attempt = waiting(ticket)
+    owners = User.objects.filter(selectors.reads_client_ticket(clinic.pk))
+    recipients = members(team.pk, ticket=ticket)
+    choice = f"{team.pk}:{agent.pk}"
+
+    def check_access(allowed):
+        for scope in (
+            selectors.staff_requests,
+            selectors.openable_requests,
+            selectors.review_requests,
+        ):
+            assert scope(agent).filter(pk=ticket.pk).exists() is allowed
+        assert eligibility.can_decide(agent, attempt) is allowed
+        assert owners.filter(pk=agent.pk).exists() is allowed
+        assert recipients.filter(pk=agent.pk).exists() is allowed
+        assert AddForm(ticket=ticket).fields["assign_to"].valid_value(choice) is allowed
+
+    check_access(True)
+    agent.user_permissions.remove(*capable.user_permissions.all())
+    check_access(False)
+    agent.user_permissions.add(*capable.user_permissions.all())
+    membership.delete()
+    check_access(False)
+    assert not selectors.emergency_requests(agent).filter(pk=ticket.pk).exists()
 
 
 def test_staff_page_accepts_permitted_choice_and_refuses_replay(client, admin, capable, access):

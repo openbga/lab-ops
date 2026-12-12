@@ -1,23 +1,38 @@
 """Reads of requests for staff. Every staff list, page, search, count, dashboard queue, timeline
 and partial starts from staff_requests(user); a request outside it answers 404. A ticket's own page
-and what it shows start from openable_requests(user), which adds a restricted ticket the account
-opened with emergency access (desk.emergency)."""
+and what it shows start from openable_requests(user), which adds current assignments and
+restricted tickets opened with emergency access (desk.emergency)."""
 
 from django.core.exceptions import PermissionDenied
 from django.db.models import Exists, OuterRef, Q
 
 from accounts.roles import ROLES, direct_grants, effective_roles
+from region_access.models import RegionPolicy
 from region_access.scope import policy_off, ticket_scope, ticket_scope_for_id
-from teams.models import TeamMembership
+from teams import access as team_access
+from teams.models import TeamMembership, TeamPolicy
 
 from .models import ServiceRequest
 from .permissions import SUPERVISOR_ROLES
 
 
+def ticket_limits_enabled():
+    """Whether administrative totals and history must follow the reader’s ticket scope."""
+    regions = RegionPolicy.objects.filter(is_enabled=True).values("pk")
+    teams = TeamPolicy.objects.filter(is_enabled=True).values("pk")
+    return regions.union(teams).exists()
+
+
+def ticket_limits_off():
+    """A condition on any row for readers of laboratory-wide ticket totals and history."""
+    return policy_off() & team_access.policy_off()
+
+
 def staff_requests(user, roles=None):
     """Requests this staff account may read. Raises PermissionDenied for anyone else.
 
-    Region and performing laboratory limits apply to all roles. Within them a restricted
+    Location limits apply to all roles. Supervisors and holders of the all-teams grant
+    can read across teams even when team access is enabled. A restricted
     category also needs membership of the request's team or the supervisor role.
 
     `roles`, when given, are the account's roles as the caller read and holds them
@@ -36,10 +51,10 @@ def assigned_requests(user):
     return _staff_scope(user, None, assignments=True)
 
 
-def openable_requests(user):
-    """The requests this staff account may open on their own pages: staff_requests, and each
-    restricted ticket it opened with emergency access, while that use gives access
-    (desk.emergency.opened_ticket_ids). Raises PermissionDenied for anyone else.
+def openable_requests(user, roles=None, *, assignments=True):
+    """The requests this staff account may open on their own pages: staff_requests,
+    temporary assignments on unrestricted tickets and restricted tickets opened with emergency
+    access while that use is in force. Raises PermissionDenied for anyone else.
 
     Only a ticket's own page and what it shows read through this: the page, its files, its form
     details, its links and the reveals of its patient information. Every list, search, count,
@@ -47,22 +62,22 @@ def openable_requests(user):
     none of them and no change to it is accepted."""
     from .emergency import opened_ticket_ids
 
-    return _staff_scope(user, None, opened=opened_ticket_ids(user), assignments=True)
+    return _staff_scope(user, roles, opened=opened_ticket_ids(user), assignments=assignments)
 
 
 def emergency_requests(user):
     """Candidates for the restricted ticket opening form only. An eligible reader can set
-    aside the category restriction on one ticket, never its region or laboratory limits."""
+    aside the category restriction on one ticket, never its location or team limits."""
     from .emergency import is_eligible
 
     if not is_eligible(user):
         return ServiceRequest.objects.none()
-    return ServiceRequest.objects.filter(ticket_scope(user)).exclude(category__preset="privacy")
+    return _staff_scope(user, None, emergency=True).exclude(category__preset="privacy")
 
 
 def review_requests(user, roles=None):
-    """For the audit workspace and its notices after checking reviewer access. Until regional
-    access is enabled, reviewers retain their existing view of all tickets."""
+    """For the audit workspace and its notices after checking reviewer access. With both access
+    policies off, only privacy tickets still require ordinary access."""
     return _staff_scope(user, roles, review=True)
 
 
@@ -103,34 +118,44 @@ def reads_client_ticket(client_id):
         Exists(roles),
         ticket_scope_for_id(account_id),
         _privacy_scope(OuterRef(account_id)),
-        Q(category__is_restricted=False) | supervisor | member,
+        supervisor
+        | member
+        | (Q(category__is_restricted=False) & team_access.across_teams(account_id)),
         client_id=client_id,
     )
     return Exists(tickets)
 
 
-def _staff_scope(user, roles, *, opened=None, review=False, assignments=False):
+def _staff_scope(user, roles, *, opened=None, review=False, assignments=False, emergency=False):
     if roles is None:
         roles = effective_roles(user)
     if not roles.intersection(ROLES):
         raise PermissionDenied("Your role does not permit this action.")
     scope = ticket_scope(user)
+    if not roles.intersection(SUPERVISOR_ROLES):
+        member = TeamMembership.objects.filter(team=OuterRef("team"), user=user)
+        other_teams = team_access.across_teams(user.pk)
+        if not emergency:
+            readable = Q(category__is_restricted=False)
+            if opened is not None:
+                readable |= ~Q(category__preset="privacy") & Q(pk__in=opened)
+            if review:
+                readable |= ~Q(category__preset="privacy") & ticket_limits_off()
+            other_teams &= readable
+        scope &= Exists(member) | other_teams
     if assignments:
         from approvals import eligibility
         from ticket_tasks import selectors as tasks
 
+        # Existing assignments cross locations with team access off. With it on,
+        # they can set aside only the team limit, never the location or category.
         own_work = Q(pk__in=eligibility.assigned(user)) | Q(pk__in=tasks.assigned(user))
-        scope |= Q(category__is_restricted=False) & own_work
-    requests = ServiceRequest.objects.filter(scope, _privacy_scope(user.pk))
-    if roles.intersection(SUPERVISOR_ROLES):
-        return requests
-    member = TeamMembership.objects.filter(team=OuterRef("team"), user=user)
-    readable = Q(category__is_restricted=False) | Exists(member)
-    if opened is not None:
-        readable |= ~Q(category__preset="privacy") & Q(pk__in=opened)
-    if review:
-        readable |= ~Q(category__preset="privacy") & policy_off()
-    return requests.filter(readable)
+        scope |= (
+            Q(category__is_restricted=False)
+            & own_work
+            & (team_access.policy_off() | ticket_scope(user))
+        )
+    return ServiceRequest.objects.filter(scope, _privacy_scope(user.pk))
 
 
 def locked_in_scope(scope, request_id):

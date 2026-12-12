@@ -433,3 +433,21 @@ def test_directory_change_hides_only_prior_approval_export(regional_network, tem
     )
     assert services.export_version(actor=actor, version_id=active.pk)
     assert list(approvers.available_tables(actor, template)) == [active.table]
+
+
+def test_ordinary_approval_placements_with_team_and_location_limits(
+    regional_network, staff, template
+):
+    from teams.models import TeamPolicy
+
+    admin = regional_network.admin
+    north = regional_network.teams["NORTH"]
+    person = staff("desk-cover", "technical")
+    TeamMembership.objects.create(team=north, user=person)
+    TeamPolicy.objects.create(is_enabled=True)
+    RegionPolicy.objects.create(is_enabled=True)
+    # Ordinary steps can name locally covered staff. The actual ticket determines access.
+    assert person in approvers.eligible_users(template)
+    assert north in approvers.eligible_teams(template)
+    approvers.validate_recipients(template, {person.pk}, north.pk)
+    submission(admin, template, f"laboratory,approver_team\n{north.laboratory_id},{north.pk}")

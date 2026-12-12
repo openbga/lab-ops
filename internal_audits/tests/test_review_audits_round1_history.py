@@ -16,7 +16,7 @@ from core.models import AuditEvent, SignOff
 from internal_audits import services
 from internal_audits.models import Finding, finding_code
 from internal_audits.tests.conftest import PASSWORD, go, prepare_and_sign
-from internal_audits.tests.test_pages import hidden_fields, main, record, url
+from internal_audits.tests.test_pages import form_inputs, main, record, url
 from nonconformance.seed import happened_at
 
 pytestmark = pytest.mark.django_db
@@ -31,8 +31,13 @@ def start_audit(make_audit, sup):
     def start(*, auditors=(), **changes):
         audit = make_audit(auditors=auditors, **changes)
         for auditor in (sup, *auditors):
-            go(services.state_independence, auditor, audit)
-        return go(services.start, sup, audit)
+            go(
+                services.state_independence,
+                auditor,
+                audit,
+                reason="The work selected is outside my responsibilities.",
+            )
+        return go(services.start, sup, audit, reason="The audit team is ready to begin.")
 
     return start
 
@@ -53,7 +58,7 @@ def test_audit_list_counts_searches_and_limits_mine(client, start_audit, sup, au
         go(services.withdraw_finding, aud, audit, finding=withdrawn, reason="Repeated inspection.")
     record(audit, sup)
     prepare_and_sign(sup, second, summary="No findings.")
-    go(services.acknowledge, tech, second)
+    go(services.acknowledge, tech, second, reason="I have reviewed the approved report.")
 
     client.force_login(aud)
     (row,) = list_rows(client, "list", q="thERMoMeter")
@@ -82,7 +87,14 @@ def test_finding_list_open_mine_overdue_and_all(client, start_audit, sup, aud, t
     undated = record(audit, aud, statement="Condenser was inaccessible.")
     closed = record(audit, sup, respond_by=timezone.localdate())
     prepare_and_sign(sup, audit, summary="Inspection finished.")
-    go(services.close_finding, sup, audit, finding=closed, note="Correction checked.")
+    go(
+        services.close_finding,
+        sup,
+        audit,
+        finding=closed,
+        note="Correction checked.",
+        reason="The correction has been checked.",
+    )
     client.force_login(aud)
     assert list_rows(client, "finding-list") == [overdue, due_today, undated]
     assert list_rows(client, "finding-list", show="overdue") == [overdue]
@@ -176,7 +188,13 @@ def test_history_displays_both_answer_codes_and_withdrawal_reason_without_record
     client, start_audit, sup, aud
 ):
     audit = start_audit(auditors=[aud])
-    (question,) = go(services.add_questions, sup, audit, questions="Review the synthetic rack?")
+    (question,) = go(
+        services.add_questions,
+        sup,
+        audit,
+        questions="Review the synthetic rack?",
+        reason="Cover the planned checks.",
+    )
     go(
         services.answer_question,
         sup,
@@ -184,6 +202,7 @@ def test_history_displays_both_answer_codes_and_withdrawal_reason_without_record
         question=question,
         answer="observation",
         note="Not recorded on worksheet A.",
+        reason="Record the outcome of the inspection.",
     )
     go(
         services.answer_question,
@@ -192,6 +211,7 @@ def test_history_displays_both_answer_codes_and_withdrawal_reason_without_record
         question=question,
         answer="conforming",
         note="Verified from worksheet B.",
+        reason="Record the outcome of the inspection.",
     )
     finding = record(audit, aud, statement="Rack entry repeated.", question=question)
     go(services.withdraw_finding, aud, audit, finding=finding, reason="Duplicate entry.")
@@ -222,13 +242,19 @@ def test_signing_passwords_stay_out_of_pages_events_redirects_and_logs(
     if route == "acknowledge":
         prepare_and_sign(sup, audit, summary="Finished review.")
     else:
-        go(services.prepare_report, sup, audit, summary="Finished review.")
+        go(
+            services.prepare_report,
+            sup,
+            audit,
+            summary="Finished review.",
+            reason="The team has completed its review.",
+        )
     actor = manager if route == "acknowledge" else sup2
     client.force_login(actor)
     address = url(route, audit.pk)
     page = client.get(address)
     assert page.status_code == 200
-    data = {**hidden_fields(page), "confirm_username": actor.username}
+    data = {**form_inputs(page), "confirm_username": actor.username}
     wrong = "synthetic-mistyped-review-passwd"
     caplog.set_level(logging.INFO)
     rejected = client.post(address, {**data, "confirm_password": wrong})
@@ -262,6 +288,7 @@ def test_withdrawn_finding_still_lists_a_record_whose_link_remains_live(client, 
         finding=finding,
         title="Recheck fixture logs",
         problem="One fixture log needs review.",
+        reason="Plan corrective action.",
     )
     go(services.withdraw_finding, sup, audit, finding=finding, reason="Duplicates the first check.")
     client.force_login(sup)
@@ -291,7 +318,7 @@ def test_both_genuine_signatures_are_shown_when_recorded_clocks_run_in_opposite_
     with happened_at(now + timedelta(minutes=4)):
         prepare_and_sign(sup, audit, summary="Synthetic process check finished.")
     with happened_at(now):
-        go(services.acknowledge, manager, audit)
+        go(services.acknowledge, manager, audit, reason="I have reviewed the approved report.")
     client.force_login(sup)
     page = client.get(url("detail", audit.pk))
     assert page.status_code == 200

@@ -7,7 +7,7 @@ from core import signing_policy, signoffs
 from core.models import AuditEvent, SignOff
 from internal_audits import programme_services, services
 from internal_audits.tests.conftest import PASSWORD, fresh, go
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 from internal_audits.tests.test_programme_services import add, write
 
 pytestmark = pytest.mark.django_db
@@ -19,18 +19,18 @@ def test_web_report_is_the_leads_saved_revision(client, running, sup, sup2, mana
     report = url("report", running.pk)
     client.force_login(sup)
     page = client.get(prepare)
-    assert client.post(prepare, {**hidden_fields(page), "summary": SUMMARY}).status_code == 302
+    assert client.post(prepare, {**form_inputs(page), "summary": SUMMARY}).status_code == 302
     prepared = fresh(running)
     assert services.prepared(prepared)
     assert not SignOff.objects.exists()
     assert f'href="{report}"' not in main(client.get(url("detail", running.pk)))
     with pytest.raises(ValidationError, match="did not work"):
-        go(services.sign_report, sup, running)
+        go(services.sign_report, sup, running, reason="The findings support the report.")
     client.force_login(sup2)
     assert client.get(prepare).status_code == 403
     page = client.get(report)
     assert SUMMARY in main(page)
-    fields = {**hidden_fields(page), "confirm_password": PASSWORD}
+    fields = {**form_inputs(page), "confirm_password": PASSWORD}
     assert client.post(report, fields).status_code == 200
     assert not SignOff.objects.exists()
     response = client.post(
@@ -52,7 +52,7 @@ def test_web_report_is_the_leads_saved_revision(client, running, sup, sup2, mana
     assert signed.summary == SUMMARY and signed.reported_at == receipt.signed_at
     client.force_login(manager)
     ack = url("acknowledge", running.pk)
-    details = hidden_fields(client.get(ack))
+    details = form_inputs(client.get(ack))
     assert (
         client.post(
             ack, {**details, "confirm_username": manager.username, "confirm_password": PASSWORD}
@@ -71,14 +71,39 @@ def test_web_report_is_the_leads_saved_revision(client, running, sup, sup2, mana
 
 def test_changes_invalidate_preparation_and_preserve_the_previous_summary(running, sup, sup2):
     with pytest.raises(ValidationError, match="prepare the report"):
-        go(services.sign_report, sup2, running)
-    prepared = go(services.prepare_report, sup, running, summary=SUMMARY)
-    (question,) = go(services.add_questions, sup2, running, questions="Filed?")
-    go(services.answer_question, sup, running, question=question, answer="conforming")
+        go(services.sign_report, sup2, running, reason="The findings support the report.")
+    prepared = go(
+        services.prepare_report,
+        sup,
+        running,
+        summary=SUMMARY,
+        reason="The team has completed its review.",
+    )
+    (question,) = go(
+        services.add_questions,
+        sup2,
+        running,
+        questions="Filed?",
+        reason="Cover the planned checks.",
+    )
+    go(
+        services.answer_question,
+        sup,
+        running,
+        question=question,
+        answer="conforming",
+        reason="Record the outcome of the inspection.",
+    )
     with pytest.raises(ValidationError, match="prepare the report"):
-        go(services.sign_report, sup2, running)
+        go(services.sign_report, sup2, running, reason="The findings support the report.")
     with pytest.raises(ValidationError):
-        go(services.prepare_report, sup, running, summary="Revised.")
+        go(
+            services.prepare_report,
+            sup,
+            running,
+            summary="Revised.",
+            reason="",
+        )
     assert fresh(running).summary == SUMMARY
     go(services.prepare_report, sup, running, summary="Revised.", reason="Extra check.")
     correction = AuditEvent.objects.get(action=services.PREPARED, reason="Extra check.")
@@ -86,17 +111,28 @@ def test_changes_invalidate_preparation_and_preserve_the_previous_summary(runnin
     assert correction.after["revision"] > prepared.revision
     # The supervisor wrote a question but is not an auditor on this audit.
     with pytest.raises(ValidationError, match="did not work"):
-        go(services.sign_report, sup2, running)
+        go(services.sign_report, sup2, running, reason="The findings support the report.")
     assert not SignOff.objects.exists()
 
 
 def test_named_manager_cannot_approve_even_as_supervisor(make_audit, sup, sup2):
     audit = make_audit(manager=sup2)
-    go(services.state_independence, sup, audit)
-    go(services.start, sup, audit)
-    go(services.prepare_report, sup, audit, summary=SUMMARY)
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
+    go(
+        services.prepare_report,
+        sup,
+        audit,
+        summary=SUMMARY,
+        reason="The team has completed its review.",
+    )
     with pytest.raises(PermissionDenied):
-        go(services.sign_report, sup2, audit)
+        go(services.sign_report, sup2, audit, reason="The findings support the report.")
 
 
 def test_policy_can_exclude_programme_editors_and_manager_who_helped_plan(
@@ -111,16 +147,37 @@ def test_policy_can_exclude_programme_editors_and_manager_who_helped_plan(
     add(programme, sup)
     revision = fresh(programme).revision
     with pytest.raises(ValidationError, match="did not work"):
-        programme_services.approve(actor=sup, programme=programme, expected_revision=revision)
-    programme_services.approve(actor=sup2, programme=programme, expected_revision=revision)
+        programme_services.approve(
+            actor=sup,
+            programme=programme,
+            expected_revision=revision,
+            reason="The planned coverage is sufficient.",
+        )
+    programme_services.approve(
+        actor=sup2,
+        programme=programme,
+        expected_revision=revision,
+        reason="The planned coverage is sufficient.",
+    )
     approval = SignOff.objects.get(kind="audit_programme")
     assert approval.record_revision == revision and approval.signed_by == sup2
     audit = services.create_audit(actor=sup, **{**plan_args, "lead": aud, "manager": sup})
-    go(services.state_independence, aud, audit)
-    go(services.start, aud, audit)
-    go(services.prepare_report, aud, audit, summary=SUMMARY)
-    go(services.sign_report, sup2, audit)
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, aud, audit, reason="The audit team is ready to begin.")
+    go(
+        services.prepare_report,
+        aud,
+        audit,
+        summary=SUMMARY,
+        reason="The team has completed its review.",
+    )
+    go(services.sign_report, sup2, audit, reason="The findings support the report.")
     with pytest.raises(ValidationError, match="report signer"):
         go(services.change_manager, sup, audit, manager=sup2, reason="Coverage.")
     with pytest.raises(ValidationError, match="did not work"):
-        go(services.acknowledge, sup, audit)
+        go(services.acknowledge, sup, audit, reason="I have reviewed the approved report.")

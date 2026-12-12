@@ -295,6 +295,9 @@ def test_closed_request_offers_no_correction_page(client, pickup, agent, portal_
     edit = reverse("request_details:edit", args=[record.number])
     page = client.get(reverse("desk:request-detail", args=[record.pk])).content.decode()
     assert "Number of coolers" in page and edit not in page
+    history = reverse("record_history:detail", args=["ticket-form", record.pk])
+    assert history in page
+    assert client.get(history).status_code == 200
     response = client.post(edit, {"field-count": "3", "reason": "Recount"})
     assert response.status_code == 302
     assert current(record)["count"].value == "2"

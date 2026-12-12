@@ -28,7 +28,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts import kept
 from accounts.acting import hold_actor
-from accounts.roles import require_staff
+from accounts.roles import effective_roles, require_staff
 from attachments.models import Attachment
 from attachments.selectors import with_files
 from attachments.services import add_entry_with_files, create_request_with_files
@@ -43,7 +43,6 @@ from links.search import request_ids_for_identifier
 from locations.models import locations_enabled
 from locations.timezones import additional_laboratories
 from region_access.clients import staff_clients
-from region_access.scope import ticket_scope
 from service_levels.templatetags.clocks import clock_parts
 from taxonomy import terms
 from taxonomy.models import RequestCategory
@@ -126,11 +125,13 @@ def _openable_or_404(user, pk):
     from approvals.runtime_models import Current
     from ticket_tasks.models import Task
 
+    roles = effective_roles(user)
+    ordinary = staff_requests(user, roles=roles).filter(pk=OuterRef("pk"))
     try:
         return (
-            openable_requests(user)
+            openable_requests(user, roles=roles)
             .annotate(
-                work_only=~ticket_scope(user),
+                work_only=Q(category__is_restricted=False) & ~Exists(ordinary),
                 has_tasks=Exists(Task.objects.filter(ticket_id=OuterRef("pk"))),
                 has_approvals=Exists(Current.objects.filter(ticket_id=OuterRef("pk"))),
             )

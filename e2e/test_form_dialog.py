@@ -396,7 +396,11 @@ def nonconformance_surfaces():
         channel="phone",
     )
     link = services.link_ticket(
-        actor=admin, nc=unowned, expected_revision=unowned.revision, request=ticket
+        actor=admin,
+        nc=unowned,
+        expected_revision=unowned.revision,
+        request=ticket,
+        reason="Keep the original complaint with the nonconformance.",
     )
     unowned.refresh_from_db()
     record_file = services.add_files(
@@ -405,6 +409,7 @@ def nonconformance_surfaces():
         expected_revision=unowned.revision,
         description="Synthetic.",
         files=[inspect_bytes("log.txt", b"Synthetic log.\n")],
+        reason="Keep the bench log as evidence for the investigation.",
     )[0]
     unowned.refresh_from_db()
     external = services.link_record(
@@ -415,6 +420,7 @@ def nonconformance_surfaces():
         record_type="order",
         identifier="ORD-TEST-000900",
         role="involved",
+        reason="Identify the order examined during the investigation.",
     )
     unowned.refresh_from_db()
     other = services.raise_nonconformance(
@@ -431,6 +437,7 @@ def nonconformance_surfaces():
         expected_revision=unowned.revision,
         other=other,
         relation="related",
+        reason="Both records concern the same bench check.",
     )
     ready = services.raise_nonconformance(
         actor=admin,
@@ -441,25 +448,33 @@ def nonconformance_surfaces():
         severity="minor",
     )
     ready = services.change_status(
-        actor=agent, nc=ready, expected_revision=ready.revision, status=Status.VERIFICATION
+        actor=agent,
+        nc=ready,
+        expected_revision=ready.revision,
+        status=Status.VERIFICATION,
+        reason="The investigation is complete and ready for verification.",
     )
     ready = services.record_impact(
         actor=agent,
         nc=ready,
         expected_revision=ready.revision,
         impact="not_applicable",
-        impact_assessment="Synthetic.",
+        impact_assessment="No results had been reported when the issue was found.",
+        reason="Record the review of reported results before closing.",
     )
     ready = services.record_effectiveness(
         actor=agent,
         nc=ready,
         expected_revision=ready.revision,
         result="no_action_needed",
-        note="Synthetic.",
+        note="The follow-up confirmed that the issue was limited to the practice run.",
     )
     # Closing a nonconformance needs its CAPA decision.
     ready = capa_services.record_no_capa(
-        actor=admin, nc=ready, expected_revision=ready.revision, note="Synthetic."
+        actor=admin,
+        nc=ready,
+        expected_revision=ready.revision,
+        note="The practice-run issue was isolated and needs no CAPA.",
     ).nonconformance
     ready.refresh_from_db()
     assert closed is not None and action is not None
@@ -568,6 +583,7 @@ def capa_surfaces():
             risk_reasoning="",
             root_cause="Synthetic cause.",
             root_cause_method="",
+            reason="Record the cause identified during the investigation.",
         )
         action = capa_services.add_action(
             actor=supervisor,
@@ -578,6 +594,7 @@ def capa_surfaces():
             owner=agent,
             due_on=timezone.localdate() + timedelta(days=7),
             done_when="Synthetic evidence.",
+            reason="Assign a corrective action to address the documented cause.",
         )
         capa = capa_services.plan_check(
             actor=supervisor,
@@ -585,14 +602,21 @@ def capa_surfaces():
             expected_revision=fresh(capa).revision,
             check_plan="Synthetic: read the log for a month.",
             check_from=timezone.localdate(),
+            reason="Define how to check whether the correction worked.",
         )
         if reached >= 2:
             capa = capa_services.submit_plan(
-                actor=supervisor, capa=capa, expected_revision=capa.revision
+                actor=supervisor,
+                capa=capa,
+                expected_revision=capa.revision,
+                note="The action and effectiveness check are ready for approval.",
             )
         if reached >= 3:
             capa = capa_services.approve_plan(
-                actor=admin, capa=capa, expected_revision=capa.revision
+                actor=admin,
+                capa=capa,
+                expected_revision=capa.revision,
+                reason="The proposed action addresses the documented cause.",
             )
         if reached >= 4:
             capa = fresh(capa)
@@ -601,7 +625,7 @@ def capa_surfaces():
                 capa=capa,
                 expected_revision=capa.revision,
                 action=action,
-                note="Synthetic.",
+                note="Completed the correction and filed the evidence with the bench log.",
             )
         if reached >= 5:
             capa = fresh(capa)
@@ -611,6 +635,7 @@ def capa_surfaces():
                 expected_revision=capa.revision,
                 action=action,
                 result="verified",
+                note="The bench log and filed evidence confirm the action was completed.",
             )
             capa = fresh(capa)
             capa = capa_services.change_status(
@@ -618,6 +643,7 @@ def capa_surfaces():
                 capa=capa,
                 expected_revision=capa.revision,
                 status="effectiveness_check",
+                reason="The completed action was verified and is ready for the planned check.",
             )
         if reached >= 6:
             capa = capa_services.record_effectiveness(
@@ -625,11 +651,14 @@ def capa_surfaces():
                 capa=fresh(capa),
                 expected_revision=fresh(capa).revision,
                 result="effective",
-                note="Synthetic.",
+                note="The follow-up log showed no repeat of the issue.",
             )
         if reached >= 7:
             capa = capa_services.close(
-                actor=admin, capa=fresh(capa), expected_revision=fresh(capa).revision, note="Done."
+                actor=admin,
+                capa=fresh(capa),
+                expected_revision=fresh(capa).revision,
+                note="The verified action passed the planned effectiveness check.",
             )
         return fresh(capa)
 
@@ -648,6 +677,7 @@ def capa_surfaces():
         capa=fresh(draft),
         expected_revision=fresh(draft).revision,
         nc=linked_record,
+        reason="The CAPA addresses the problem recorded in this nonconformance.",
     )
     link = CapaLink.objects.get(capa=draft, nonconformance=linked_record, removed_at__isnull=True)
     sent = stage("E2E surface CAPA sent", through="sent")
@@ -678,6 +708,7 @@ def capa_surfaces():
         action=open_action,
         description="Synthetic.",
         files=[inspect_bytes("evidence.txt", b"Synthetic evidence.\n")],
+        reason="Keep the action's evidence log for verification.",
     )
     open_capa = fresh(open_capa)
     capa_services.link_evidence_record(
@@ -688,6 +719,7 @@ def capa_surfaces():
         system=ExternalSystem.objects.get(key="lis"),
         record_type="order",
         identifier="ORD-TEST-000901",
+        reason="Reference the test order for the completed action.",
     )
     evidence_file = CapaEvidenceFile.objects.get(action=open_action, original_name="evidence.txt")
     evidence_link = CapaEvidenceLink.objects.get(
@@ -877,6 +909,7 @@ def routing_surfaces(ticket, team):
         "locations:laboratory-edit": reverse(
             "locations:laboratory-edit", args=[team.laboratory_id]
         ),
+        "teams:policy-edit": reverse("teams:policy-edit"),
         "region_access:policy-edit": reverse("region_access:policy-edit"),
         "region_access:grant-add": reverse("region_access:grant-add"),
         "region_access:grant-edit": reverse("region_access:grant-edit", args=[grant.pk]),
@@ -937,7 +970,7 @@ def documents_surfaces():
             actor=manager,
             document=document,
             label="1",
-            change_summary="Synthetic.",
+            change_summary="Initial issue of the bench procedure.",
             upload=inspect_bytes("surface.pdf", text_pdf(["Synthetic surface document"])),
             expected_revision=document.revision,
         )
@@ -949,6 +982,7 @@ def documents_surfaces():
             document=document,
             version_id=version.pk,
             expected_revision=document.revision,
+            reason="The bench procedure is ready for independent review.",
         )
 
     bare, drafted, reviewed, approved = (new(f"E2E-SURF-{n}") for n in range(1, 5))
@@ -963,6 +997,7 @@ def documents_surfaces():
         document=document,
         version_id=version_approved.pk,
         expected_revision=document.revision,
+        reason="The procedure and its file passed independent review.",
     )
     # The version in effect of a seeded form, which an approver reviews.
     in_effect = Document.objects.get(number="FRM-SR-004")
@@ -1008,6 +1043,18 @@ def documents_surfaces():
     }
 
 
+def training_surfaces():
+    """The pending demonstration record offers both correction and review to the admin."""
+    from training.models import TrainingRevision, TrainingType
+
+    record = TrainingRevision.objects.get(kind=TrainingType.GENERAL).record_id
+    return {
+        "training:create": reverse("training:create"),
+        "training:correct": reverse("training:correct", args=[record]),
+        "training:review": reverse("training:review", args=[record]),
+    }
+
+
 def internal_audit_surfaces():
     """Form surfaces of internal audits, each on a seeded audit in a state that offers that form to
     the supervisor, the lead auditor of every demonstration audit (the acknowledgement is the
@@ -1041,7 +1088,7 @@ def internal_audit_surfaces():
         requirements="",
         audits_due=1,
         factors=[],
-        reason="Synthetic: opens the approval form.",
+        reason="Include the newly introduced bench check in the audit programme.",
     )
     planned = Audit.objects.get(status=AuditStatus.PLANNED)
     progress = Audit.objects.get(status=AuditStatus.IN_PROGRESS)
@@ -1054,6 +1101,7 @@ def internal_audit_surfaces():
             expected_revision=current.revision,
             question=question,
             answer=Answer.CONFORMING,
+            reason="The sampled bench records met the checklist requirement.",
         )
     progress.refresh_from_db()
     services.prepare_report(
@@ -1061,6 +1109,7 @@ def internal_audit_surfaces():
         audit=progress,
         expected_revision=progress.revision,
         summary="Synthetic review",
+        reason="The checklist is complete and the report is ready for sign-off.",
     )
     question = services.live_questions(planned).order_by("number").first()
     finding = services.live_findings(progress).order_by("number").first()
@@ -1158,6 +1207,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from accounts.models import User
     from clients.models import Client, ClientContact
     from core.announcements import save_announcement
+    from core.change_reasons import save_reason
     from core.models import Announcement, LabCertificate
     from desk.models import ServiceRequest
     from desk.selectors import staff_requests
@@ -1168,6 +1218,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     announcement, _changed = save_announcement(
         actor=User.objects.get(username="demo_admin"),
         instance=Announcement(title="E2E surface notice", body="Synthetic.", show_to_staff=True),
+    )
+    wording = save_reason(
+        actor=User.objects.get(username="demo_admin"), text="Clarified the assigned responsibility."
     )
     certificate = LabCertificate.objects.first()
     desk_request, complaint, review_target, reply, saved_view, team = _desk_records()
@@ -1206,6 +1259,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "session-limits-edit": reverse("session-limits-edit", args=["portal"]),
         "second-factor-edit": reverse("second-factor-edit"),
         "signing-policy-edit": reverse("signing-policy-edit"),
+        "change-reason-create": reverse("change-reason-create"),
+        "change-reason-edit": reverse("change-reason-edit", args=[wording.pk]),
         "reveal-confirmation-edit": reverse("reveal-confirmation-edit"),
         # Request desk
         "desk:request-create": reverse("desk:request-create"),
@@ -1232,6 +1287,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         **audit_review_surfaces(),
         **assistant_surfaces(),
         **documents_surfaces(),
+        **training_surfaces(),
         **internal_audit_surfaces(),
     }
     by_role = labeval_surfaces()

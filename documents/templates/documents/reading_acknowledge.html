@@ -31,6 +31,7 @@ submit_label, cancel_url, crumbs.
       {% fact label="Asked from" %}<time datetime="{{ own.asked_on|date:'Y-m-d' }}">{{ own.asked_on|date:"Y-m-d" }}</time>{% endfact %}
     </dl>
   </fieldset>
+  {{ form.reason.as_field_group }}
   {% if not unavailable %}<fieldset class="vr-form-section">
     <legend>Sign-off</legend>
     <p class="vr-form-note">You sign that you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>, have <strong>read</strong> version <span class="vr-break-anywhere">{{ version.label }}</span> of <span class="vr-break-anywhere">{{ document.number }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. An acknowledgement cannot be changed or taken back.</p>

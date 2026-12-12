@@ -28,11 +28,12 @@
     ]},
     {"title": "Saving and access", "items": [
       {"label": "Add task", "description": "The ticket assignee, an active ticket team member or a supervisor with normal ticket access can add work on an open or waiting ticket. Saving adds a permanent task and timeline event. To replace incorrect work, cancel it with a reason and add a new task."},
-      {"label": "Assignment access", "description": "On an ordinary ticket, a named member or the members of a team given an unnamed task can open the ticket while responsible for that work. This temporary access allows only the assigned action. Restrictions and membership are checked again when saving. Only staff with Can view patient information can take tasks on privacy tickets."},
+      {"label": "Assignment access", "description": "On an ordinary ticket, a named member or the members of a team given an unnamed task can open the ticket while responsible for that work. With team access on, each also needs access to the ticket’s location. This temporary access allows only the assigned action. Restrictions and membership are checked again when saving. Only staff with Can view patient information and ordinary ticket access can take tasks on privacy tickets."},
       {"label": "Cancel or retry", "description": "Cancel returns to the ticket without saving. Correct highlighted fields before trying again. If the ticket changed, reopen it and review the current tasks first."}
     ]}
   ],
   "sources": [
+    "teams/access.py",
     "ticket_tasks/views.py", "ticket_tasks/forms.py", "ticket_tasks/models.py",
     "ticket_tasks/services.py", "ticket_tasks/selectors.py", "ticket_tasks/hooks.py",
     "ticket_tasks/templates/ticket_tasks/form.html", "ticket_tasks/tests/test_services.py"

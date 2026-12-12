@@ -92,7 +92,14 @@ def make_report(make_audit, sup, items, opened, closed):
     to_close = [record(audit, sup) for _ in range(closed)]
     sign(audit, sup)
     for finding in to_close:
-        go(services.close_finding, sup, audit, finding=finding, note="Reviewed.")
+        go(
+            services.close_finding,
+            sup,
+            audit,
+            finding=finding,
+            note="Reviewed.",
+            reason="The correction has been checked.",
+        )
 
 
 @pytest.mark.parametrize("has_area", [False, True], ids=["no-area", "named-area"])

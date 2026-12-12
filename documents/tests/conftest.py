@@ -104,11 +104,12 @@ def pdf():
     return inspect_bytes("glucose-assay.pdf", PDF)
 
 
-def signed_submission(page, password=PASSWORD):
+def signed_submission(page, password=PASSWORD, *, reason=None):
     """Send the signature fields and the exact hidden inputs shown by this page."""
     form = page.context["form"]
     return {
         **{field.name: field.value() for field in form.hidden_fields()},
         "confirm_username": page.wsgi_request.user.username,
         "confirm_password": password,
+        **({"reason": reason} if reason is not None else {}),
     }

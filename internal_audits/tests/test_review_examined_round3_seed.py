@@ -40,6 +40,7 @@ def local_entry(supervisor, **key):
         identifier=ACCESSION,
         role="reviewed",
         **key,
+        reason="Track follow-up work.",
     ).link
 
 

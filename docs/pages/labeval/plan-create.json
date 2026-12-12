@@ -13,7 +13,7 @@
       "steps": [
         "Check [[System]] and [[Version]].",
         "Enter a [[Testing approach]] or leave it to individual requirements.",
-        "Select [[Create plan]] on the first draft."
+        "Give a [[Reason]] for the plan and select [[Create plan]]."
       ]
     },
     {
@@ -50,7 +50,7 @@
         },
         {
           "label": "Reason",
-          "description": "Required when editing the approach or starting a new revision. Explain the change in up to 2,000 characters. The history keeps your reason."
+          "description": "Why you are starting a plan, editing its approach or starting a new revision. Choose a suggested reason or type your own."
         },
         {
           "label": "Create plan",
@@ -80,6 +80,7 @@
     "labeval/tests/test_plans.py",
     "labeval/templates/labeval/plan_form.html",
     "labeval/plan_forms.py",
-    "labeval/register_forms.py"
+    "labeval/register_forms.py",
+    "core/change_reasons.py"
   ]
 }

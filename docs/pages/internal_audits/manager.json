@@ -45,8 +45,12 @@
           "description": "Choose another active staff member. The report signer and the auditors cannot serve as manager. Where independence is required for acknowledgement, choose someone who did no work on the report."
         },
         {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
           "label": "Reason",
-          "description": "Required, up to 4,000 characters. Kept with the change in the audit's history."
+          "description": "Required, up to 4,000 characters. Kept with the change in the audit's history. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Name manager",
@@ -107,6 +111,7 @@
     "nonconformance/views.py",
     "accounts/kept.py",
     "core/form_surfaces.py",
-    "internal_audits/migrations/0001_initial.py"
+    "internal_audits/migrations/0001_initial.py",
+    "core/change_reasons.py"
   ]
 }

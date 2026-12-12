@@ -17,6 +17,9 @@ Patient-information values appear only for staff with “Can view patient inform
   <li>{{ filled.template_name }}</li>
   {% if details.missing %}<li>{% status label=details.missing|length|stringformat:"d"|add:" required missing" tone="warning" plain=True %}</li>{% endif %}
 {% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% include "includes/record_history_link.html" with history_family="ticket-form" history_pk=service_request.pk only %}
+{% endblock %}
 {% block content %}
 {% if hidden_fields %}
 {% notice tone="neutral" label="Patient information" %}This form has fields that hold patient information. Only staff who can view patient information see, fill or correct them.{% endnotice %}

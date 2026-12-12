@@ -53,7 +53,7 @@ from django.utils import timezone
 from accounts.acting import acting_change
 from accounts.roles import AUDIT_CAPABILITY, has_capability, require_staff
 from attachments.services import check_batch
-from core import signing_policy, signoffs
+from core import history, signing_policy, signoffs
 from core.audit import record_event
 from core.models import AuditEvent, SignOffMeaning
 from core.modules import ModuleOff, lock_enabled
@@ -101,6 +101,7 @@ from .models import (
     ExaminedRecord,
     Finding,
     FindingLink,
+    Programme,
     ProgrammeItem,
     finding_code,
 )
@@ -271,6 +272,7 @@ def _lock(actor, audit, expected_revision):
     actor = _current_actor(actor)
     if expected_revision is None or locked.revision != expected_revision:
         raise ValidationError(STALE)
+    history.track("audit", locked)
     return locked, actor
 
 
@@ -441,6 +443,7 @@ def _programme_items(items, current=()):
 
 
 @acting_change
+@history.change
 def create_audit(
     *,
     actor,
@@ -469,6 +472,7 @@ def create_audit(
     item_ids = _programme_items(items)
     actor = _recheck(actor, can_conduct, PLANNER)
     audit = Audit.objects.create(**details, team=team, manager=manager, created_by=actor)
+    history.track("audit", audit, created=True)
     audit.number = f"{NUMBER_PREFIX}{audit.pk:06d}"
     audit.save(update_fields=["number"])
     AuditAuditor.objects.create(audit=audit, user=lead, is_lead=True, added_by=actor)
@@ -486,6 +490,7 @@ def create_audit(
 
 
 @acting_change
+@history.change
 def update_plan(
     *,
     actor,
@@ -505,8 +510,8 @@ def update_plan(
     items=None,
     reason="",
 ):
-    """Change the plan of a Planned or In progress audit (audit staff), with a reason once it has
-    started. A person no longer named is removed, their row kept; a person named again starts
+    """Change the plan of a Planned or In progress audit (audit staff), with a reason.
+    A person no longer named is removed, their row kept; a person named again starts
     without a statement. A new team responsible removes and names again every auditor who has
     made their statement, so each states again against the new team. A programme item no longer
     named is taken off the plan, its row kept; an item the plan names already stays on it after a
@@ -518,7 +523,7 @@ def update_plan(
         name: kept_text(value, getattr(audit, name)) if isinstance(value, str) else value
         for name, value in details.items()
     }
-    reason = _reason(reason, required=audit.status == AuditStatus.IN_PROGRESS)
+    reason = _reason(reason)
     team, manager, lead, others = _people(team, manager, lead, auditors)
     covered = {row.item_id: row for row in live_coverage(audit).select_for_update()}
     item_ids = sorted(covered) if items is None else _programme_items(items, current=covered)
@@ -571,6 +576,7 @@ def update_plan(
 
 
 @acting_change
+@history.change
 def change_manager(*, actor, audit, expected_revision, manager, reason):
     """Name another manager of what is audited (audit staff) after the report is signed and before
     it is acknowledged, with a reason; never one of the auditors."""
@@ -607,7 +613,8 @@ def change_manager(*, actor, audit, expected_revision, manager, reason):
 
 
 @acting_change
-def state_independence(*, actor, audit, expected_revision, reason=""):
+@history.change
+def state_independence(*, actor, audit, expected_revision, reason="", shown_in_team=None):
     """The acting auditor states that they do not audit their own work in this audit. One who
     belongs to the team responsible, as their memberships stand under their own hold, gives the
     reason they audit it all the same, and that they belonged to it is kept."""
@@ -621,6 +628,11 @@ def state_independence(*, actor, audit, expected_revision, reason=""):
         raise ValidationError("You have made your statement on this audit already.")
     # The acting account's memberships are held since the change began (accounts.acting).
     in_team = TeamMembership.objects.filter(team_id=audit.team_id, user=actor).exists()
+    if shown_in_team is not None and shown_in_team != in_team:
+        raise ValidationError(
+            "Your membership of the team responsible changed. "
+            "Reopen the statement and review the reason."
+        )
     if in_team:
         reason = _text(
             reason,
@@ -628,9 +640,8 @@ def state_independence(*, actor, audit, expected_revision, reason=""):
             f"You belong to {audit.team.name}, the team responsible: the reason you audit it",
             1000,
         )
-    else:
-        reason = ""
-    row.stated_at, row.stated_in_team, row.statement_reason = timezone.now(), in_team, reason
+    row.stated_at, row.stated_in_team = timezone.now(), in_team
+    row.statement_reason = reason if in_team else ""
     row.save(update_fields=["stated_at", "stated_in_team", "statement_reason"])
     _save(audit)
     _event(
@@ -644,7 +655,8 @@ def state_independence(*, actor, audit, expected_revision, reason=""):
 
 
 @acting_change
-def start(*, actor, audit, expected_revision):
+@history.change(propagate_reason=True)
+def start(*, actor, audit, expected_revision, reason=""):
     """The lead auditor starts a Planned audit: In progress."""
     audit, actor = _lock(actor, audit, expected_revision)
     if audit.status != AuditStatus.PLANNED:
@@ -701,7 +713,8 @@ def question_payload(question):
 
 
 @acting_change
-def add_questions(*, actor, audit, expected_revision, questions, reference=""):
+@history.change(propagate_reason=True)
+def add_questions(*, actor, audit, expected_revision, questions, reference="", reason=""):
     """Add questions to the checklist (audit staff), one for each line of `questions`, numbered
     after the audit's last."""
     audit, actor = _plan_lock(actor, audit, expected_revision)
@@ -734,7 +747,8 @@ def add_questions(*, actor, audit, expected_revision, questions, reference=""):
 
 
 @acting_change
-def update_question(*, actor, audit, expected_revision, question, text, reference=""):
+@history.change(propagate_reason=True)
+def update_question(*, actor, audit, expected_revision, question, text, reference="", reason=""):
     """Change a question that has no answer yet (audit staff)."""
     audit, actor = _plan_lock(actor, audit, expected_revision)
     question = _locked_question(audit, question)
@@ -759,7 +773,8 @@ def update_question(*, actor, audit, expected_revision, question, text, referenc
 
 
 @acting_change
-def remove_question(*, actor, audit, expected_revision, question):
+@history.change(propagate_reason=True)
+def remove_question(*, actor, audit, expected_revision, question, reason=""):
     """Remove a question that has no answer yet (audit staff); it is kept as removed."""
     audit, actor = _plan_lock(actor, audit, expected_revision)
     question = _locked_question(audit, question)
@@ -775,7 +790,8 @@ def remove_question(*, actor, audit, expected_revision, question):
 
 
 @acting_change
-def answer_question(*, actor, audit, expected_revision, question, answer, note=""):
+@history.change(propagate_reason=True)
+def answer_question(*, actor, audit, expected_revision, question, answer, note="", reason=""):
     """An auditor answers a question while the audit is in progress: conforming, a finding, an
     observation or not examined, with a note (required except for conforming). Answering again
     replaces the answer; its history keeps each."""
@@ -948,6 +964,7 @@ def _locked_finding(audit, finding):
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def record_finding(
     *,
     actor,
@@ -960,6 +977,7 @@ def record_finding(
     respond_by=None,
     question=None,
     class_rule=None,
+    reason="",
 ):
     """An auditor records a finding while the audit is in progress, numbered in the audit.
     `class_rule`: whether the class needed corrective action as the form offered it (None from a
@@ -979,6 +997,7 @@ def record_finding(
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def update_finding(
     *,
     actor,
@@ -992,6 +1011,7 @@ def update_finding(
     respond_by=None,
     question=None,
     class_rule=None,
+    reason="",
 ):
     """An auditor changes a finding while the audit is in progress (`class_rule` as for
     record_finding)."""
@@ -1027,6 +1047,7 @@ def update_finding(
 
 
 @acting_change
+@history.change
 def withdraw_finding(*, actor, audit, expected_revision, finding, reason):
     """An auditor withdraws a finding, with a reason, while the audit is in progress; it is kept
     and is not part of the report."""
@@ -1168,23 +1189,23 @@ def _signer(actor, password_hash):
 
 
 def _events(record):
-    return AuditEvent.objects.filter(object_type=record._meta.label_lower, object_id=str(record.pk))
+    """Changes, including child events attributed to this record. Exports are separate."""
+    prefix = "audit_programme." if isinstance(record, Programme) else "internal_audit."
+    return AuditEvent.objects.filter(
+        object_type=record._meta.label_lower, object_id=str(record.pk), action__startswith=prefix
+    )
 
 
 def contributors(audit):
     """Count past work as well as current work, including changes by former auditors.
     Following up a finding and naming a replacement manager do not write the report."""
-    actors = (
-        _events(audit)
-        .filter(action__startswith="internal_audit.")
-        .exclude(
-            action__in=(
-                "internal_audit.manager_changed",
-                "internal_audit.finding_opened",
-                "internal_audit.finding_linked",
-                "internal_audit.finding_unlinked",
-                "internal_audit.finding_closed",
-            )
+    actors = _events(audit).exclude(
+        action__in=(
+            "internal_audit.manager_changed",
+            "internal_audit.finding_opened",
+            "internal_audit.finding_linked",
+            "internal_audit.finding_unlinked",
+            "internal_audit.finding_closed",
         )
     )
     return {
@@ -1232,6 +1253,7 @@ def _hold_report(audit, actor, facts):
 
 
 @acting_change
+@history.change
 def prepare_report(*, actor, audit, expected_revision, summary, reason="", shown_digest=None):
     """The lead saves the summary against this reading. Corrections retain the earlier text."""
     audit, actor = _lock(actor, audit, expected_revision)
@@ -1240,7 +1262,7 @@ def prepare_report(*, actor, audit, expected_revision, summary, reason="", shown
     if not is_lead(actor, audit) or not can_conduct(actor):
         raise PermissionDenied(PREPARER)
     summary = _text(summary, "summary", "The summary and conclusions")
-    reason = _reason(reason, required=bool(audit.summary))
+    reason = _reason(reason)
     actor = _hold_report(audit, actor, report_facts(audit, actor))
     if not can_conduct(actor):
         raise PermissionDenied(PREPARER)
@@ -1266,6 +1288,7 @@ def prepared_facts(audit, reader):
 
 @signing_attempt
 @acting_change
+@history.change(propagate_reason=True)
 def sign_report(
     *,
     actor,
@@ -1275,6 +1298,7 @@ def sign_report(
     password_hash=None,
     shown_digest=None,
     request_ref="",
+    reason="",
 ):
     """Approve exactly the saved report. Only the lead or a supervisor may sign and the
     laboratory's independence rule excludes contributors by default."""
@@ -1401,6 +1425,7 @@ def acknowledge_refusal(user, audit):
 
 @signing_attempt
 @acting_change
+@history.change(propagate_reason=True)
 def acknowledge(
     *,
     actor,
@@ -1410,6 +1435,7 @@ def acknowledge(
     password_hash=None,
     shown_digest=None,
     request_ref="",
+    reason="",
 ):
     """The manager named on the audit acknowledges its signed report (meaning Acknowledged). The
     audit closes when every finding is closed."""
@@ -1537,7 +1563,8 @@ def parse_number(raw):
 
 
 @acting_change
-def link_record(*, actor, audit, expected_revision, finding, number):
+@history.change(propagate_reason=True)
+def link_record(*, actor, audit, expected_revision, finding, number, reason=""):
     """Link an existing nonconformance or CAPA, by its number, that answers a finding (audit staff
     or the manager named on the audit). Needs the nonconformance module on."""
     audit, actor, finding = _follow_up(actor, audit, expected_revision, finding)
@@ -1559,6 +1586,7 @@ def link_record(*, actor, audit, expected_revision, finding, number):
 
 
 @acting_change
+@history.change
 def unlink_record(*, actor, audit, expected_revision, link, reason):
     """Remove a record answering a finding, with a reason; the link is kept as removed."""
     locked_link = FindingLink.objects.filter(pk=getattr(link, "pk", link)).first()
@@ -1593,8 +1621,19 @@ def unlink_record(*, actor, audit, expected_revision, link, reason):
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def open_nonconformance(
-    *, actor, audit, expected_revision, finding, title, description, severity, area="", owner=None
+    *,
+    actor,
+    audit,
+    expected_revision,
+    finding,
+    title,
+    description,
+    severity,
+    area="",
+    owner=None,
+    reason="",
 ):
     """Open a nonconformance for a finding, from the audit: Audit finding as its source, linked to
     the finding. Who may open one, and choose its owner, is the nonconformance module's rule."""
@@ -1615,7 +1654,8 @@ def open_nonconformance(
 
 
 @acting_change
-def open_capa(*, actor, audit, expected_revision, finding, title, problem, owner=None):
+@history.change(propagate_reason=True)
+def open_capa(*, actor, audit, expected_revision, finding, title, problem, owner=None, reason=""):
     """Open a CAPA for a finding, from the audit: Audit finding as what it was opened for, linked
     to the finding. A supervisor opens a CAPA (capa_services)."""
     audit, actor, finding = _follow_up(actor, audit, expected_revision, finding)
@@ -1629,7 +1669,8 @@ def open_capa(*, actor, audit, expected_revision, finding, title, problem, owner
 
 
 @acting_change
-def close_finding(*, actor, audit, expected_revision, finding, note):
+@history.change(propagate_reason=True)
+def close_finding(*, actor, audit, expected_revision, finding, note, reason=""):
     """Close a finding of a reported audit with what was carried out and how it was checked (an
     auditor named on it, or a supervisor, who is not its manager). The audit closes when this was
     its last open finding and its report is acknowledged."""
@@ -1680,7 +1721,8 @@ def _entries(text, field, label):
 
 
 @acting_change
-def save_settings(*, actor, expected_revision, action_classes, other_classes):
+@history.change(propagate_reason=True)
+def save_settings(*, actor, expected_revision, action_classes, other_classes, reason=""):
     """Save the laboratory's finding classes (a supervisor). A finding keeps the class it was
     recorded with."""
     require_staff(actor)
@@ -1691,6 +1733,7 @@ def save_settings(*, actor, expected_revision, action_classes, other_classes):
     row = current_settings(lock=True)
     if expected_revision is None or row.revision != expected_revision:
         raise ValidationError(SETTINGS_STALE)
+    history.track("audit-settings", row, created=row.revision == 0)
     action = _entries(action_classes, "action_classes", "Classes that need corrective action")
     other = _entries(other_classes, "other_classes", "Classes that need none")
     both = {entry.casefold() for entry in action} & {entry.casefold() for entry in other}
@@ -1881,7 +1924,8 @@ def _examined_note(note):
 
 
 @acting_change
-def add_examined(*, actor, audit, expected_revision, kind, number, note=""):
+@history.change(propagate_reason=True)
+def add_examined(*, actor, audit, expected_revision, kind, number, note="", reason=""):
     """An auditor lists something examined in the audit, by its number, while it is in progress:
     a ticket they may open now (`kind` "ticket"), a nonconformance or CAPA ("quality"; needs that
     module), or a controlled document ("document"; needs that module), whose version in effect
@@ -1937,6 +1981,7 @@ def _may_examine(user, audit):
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def link_examined_record(
     *,
     actor,
@@ -1950,6 +1995,7 @@ def link_examined_record(
     url="",
     note="",
     only_new=False,
+    reason="",
 ):
     """An auditor lists a record in one of the laboratory's other systems as examined, while the
     audit is in progress, reusing the link with the same system, record type, scheme and
@@ -1979,6 +2025,7 @@ def link_examined_record(
 
 
 @acting_change
+@history.change
 def remove_examined(*, actor, audit, expected_revision, examined, reason):
     """An auditor removes a record from what was examined, with a reason, while the audit is in
     progress; the row is kept with who removed it and why. A ticket only by someone who may open
@@ -2026,7 +2073,8 @@ def file_payload(audit_file):
 
 
 @acting_change
-def add_files(*, actor, audit, expected_revision, description, files):
+@history.change(propagate_reason=True)
+def add_files(*, actor, audit, expected_revision, description, files, reason=""):
     """An auditor adds one or more files to what was examined, with one description, in one
     change, while the audit is in progress. `files` are attachments.inspection.Inspected; their
     bytes are inspected again here under the limits in force, and the result is what is stored."""
@@ -2055,6 +2103,7 @@ def add_files(*, actor, audit, expected_revision, description, files):
 
 
 @acting_change
+@history.change
 def withdraw_file(*, actor, audit, expected_revision, audit_file, reason):
     """A supervisor withdraws one of an audit's files, with a reason, whatever the audit's state
     (a file that should not have been added, such as one that names a patient). It stays listed,

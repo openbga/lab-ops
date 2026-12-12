@@ -27,7 +27,7 @@ from request_forms.tests.conftest import (  # noqa: F401
     pickup_category,
 )
 from request_forms.tests.test_values import staff_raise
-from teams.models import Team, TeamMembership
+from teams.models import Team, TeamMembership, TeamPolicy
 from ticket_tasks import services as tasks
 
 pytestmark = pytest.mark.django_db
@@ -93,10 +93,16 @@ def test_module_switch_keeps_ticket_actions_subject_to_the_patient_grant(client,
 
 
 @pytest.mark.parametrize("assignment", ["task", "approval"])
-def test_assignment_alone_does_not_offer_privacy_work(client, admin, capable, pickup, assignment):
+@pytest.mark.parametrize("limit", ["region", "team"])
+def test_assignment_alone_does_not_offer_privacy_work(
+    client, admin, agent, capable, pickup, assignment, limit
+):
     LabModule.objects.create(key="privacy", is_enabled=True)
+    worker = capable if limit == "region" else agent
+    if limit == "team":
+        agent.user_permissions.add(*capable.user_permissions.all())
     if assignment == "approval":
-        step(pickup, 1, capable)
+        step(pickup, 1, worker)
     ticket = staff_raise(admin, pickup, {"count": 1})
     links = _contact_links(ticket, admin)
     if assignment == "task":
@@ -105,25 +111,32 @@ def test_assignment_alone_does_not_offer_privacy_work(client, admin, capable, pi
             slug="remote",
             laboratory=PerformingLaboratory.objects.create(code="FAR", name="Elsewhere"),
         )
-        TeamMembership.objects.create(team=team, user=capable)
+        TeamMembership.objects.create(team=team, user=worker)
         tasks.add(
             actor=admin,
             ticket=ticket,
             expected_revision=ticket.revision,
             title="Review pickup",
             team=team,
-            assignee=capable,
+            assignee=worker,
         )
-    client.force_login(capable)
-    _assert_links(client, ticket, links, visible=True)
-    RegionGrant.objects.create(
-        user=capable, region=Region.objects.create(name="Other"), granted_by=admin
-    )
-    RegionPolicy.objects.create(is_enabled=True)
-    assert not staff_requests(capable).filter(pk=ticket.pk).exists()
+    client.force_login(worker)
+    if limit == "region":
+        _assert_links(client, ticket, links, visible=True)
+        RegionGrant.objects.create(
+            user=worker, region=Region.objects.create(name="Other"), granted_by=admin
+        )
+        RegionPolicy.objects.create(is_enabled=True)
+    else:
+        # Incident reporting requires a supervisor even before the team limit.
+        _assert_links(client, ticket, links[:-1], visible=True)
+        TeamPolicy.objects.create(is_enabled=True)
+    assert not staff_requests(worker).filter(pk=ticket.pk).exists()
     _assert_links(client, ticket, links, visible=False)
-    for link in links:
+    for link in links[:-1]:
         assert client.get(link).status_code == 404
+    # Non-supervisors are refused before the incident form resolves a ticket.
+    assert client.get(links[-1]).status_code == (403 if limit == "team" else 404)
 
 
 def test_emergency_opening_does_not_offer_privacy_work(client, case, agent):

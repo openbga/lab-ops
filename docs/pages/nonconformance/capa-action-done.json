@@ -68,7 +68,7 @@
         },
         {
           "label": "What was done",
-          "description": "Required, up to 2,000 characters. What was done and what shows it: the record, result or check, with its number or reference (for example the filed note or the checklist entry). Whoever verifies the action reads it. Shown with the action under Done, verified or removed."
+          "description": "Required, up to 2,000 characters. What was done and what shows it: the record, result or check, with its number or reference (for example the filed note or the checklist entry). Whoever verifies the action reads it. Shown with the action under Done, verified or removed. This entry also gives the reason in history. You can insert a saved reason and edit it."
         },
         {
           "label": "Mark done",
@@ -120,6 +120,8 @@
     "templates/includes/kept_notice.html",
     "nonconformance/migrations/0005_capa_verification.py",
     "nonconformance/capa_selectors.py",
-    "nonconformance/templates/nonconformance/includes/capa_evidence.html"
+    "nonconformance/templates/nonconformance/includes/capa_evidence.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

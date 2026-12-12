@@ -31,7 +31,7 @@ from core import access, modules
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
 from core.lists import list_response
-from core.models import AuditEvent, SignOff
+from core.models import SignOff
 from desk.forms import person_name
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
@@ -65,7 +65,6 @@ from .forms import (
     AuditFilter,
     ClassesForm,
     CloseFindingForm,
-    ConfirmForm,
     ExaminedForm,
     ExaminedRecordForm,
     FindingFilter,
@@ -374,11 +373,7 @@ def _history(audit, findings, user):
     stored text. An
     event about a ticket examined is left out for a reader who may not open that ticket now; a
     file is named as the Files panel names it (a file never changes after it is added)."""
-    events = list(
-        AuditEvent.objects.filter(object_type="internal_audits.audit", object_id=str(audit.pk))
-        .select_related("actor")
-        .order_by("occurred_at", "pk")
-    )
+    events = list(services._events(audit).select_related("actor").order_by("occurred_at", "pk"))
     tickets = {
         (event.after or event.before or {}).get("request_id")
         for event in events
@@ -803,7 +798,6 @@ def audit_plan(request, pk):
         _plan_data(request, current=initial["items"]),
         eligible=eligible,
         items=items,
-        started=started,
         initial=initial,
     )
 
@@ -824,7 +818,7 @@ def audit_plan(request, pk):
             lead=data["lead"],
             auditors=list(data["auditors"]),
             items=list(data["items"]) if data.get("items_offered") else None,
-            reason=data.get("reason", ""),
+            reason=data["reason"],
         )
 
     notes = []
@@ -902,9 +896,10 @@ def audit_statement(request, pk):
     def apply(data):
         services.state_independence(
             actor=user,
+            shown_in_team=data["shown_in_team"],
             audit=audit,
             expected_revision=data["expected_revision"],
-            reason=data.get("reason", ""),
+            reason=data["reason"],
         )
 
     notes = [
@@ -937,11 +932,16 @@ def audit_statement(request, pk):
 def audit_start(request, pk):
     user = request.user
     audit = _audit_or_404(user, pk)
-    form = ConfirmForm(request.POST or None, initial=_revision(audit))
+    form = ReasonForm(request.POST or None, initial=_revision(audit))
     unavailable = "" if audit.status == AuditStatus.PLANNED else "This audit has started already."
 
     def apply(data):
-        services.start(actor=user, audit=audit, expected_revision=data["expected_revision"])
+        services.start(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            reason=data["reason"],
+        )
 
     return _form(
         request,
@@ -1028,6 +1028,7 @@ def questions_add(request, pk):
             expected_revision=data["expected_revision"],
             questions=data["questions"],
             reference=data["reference"],
+            reason=data["reason"],
         )
 
     return _form(
@@ -1071,6 +1072,7 @@ def question_edit(request, pk, question_pk):
             question=question,
             text=data["text"],
             reference=data["reference"],
+            reason=data["reason"],
         )
 
     _name_removed(request, form, question.removed_at, QUESTION_REMOVED)
@@ -1096,7 +1098,7 @@ def question_edit(request, pk, question_pk):
 def question_remove(request, pk, question_pk):
     user = request.user
     audit, question = _audit_and_question(user, pk, question_pk)
-    form = ConfirmForm(request.POST or None, initial=_revision(audit))
+    form = ReasonForm(request.POST or None, initial=_revision(audit))
     unavailable = (
         QUESTION_REMOVED
         if question.removed_at
@@ -1109,7 +1111,11 @@ def question_remove(request, pk, question_pk):
         if question.removed_at:  # removed since the form was drawn: say so, keep the typing
             raise ValidationError(QUESTION_REMOVED)
         services.remove_question(
-            actor=user, audit=audit, expected_revision=data["expected_revision"], question=question
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            question=question,
+            reason=data["reason"],
         )
 
     _name_removed(request, form, question.removed_at, QUESTION_REMOVED)
@@ -1151,6 +1157,7 @@ def question_answer(request, pk, question_pk):
             question=question,
             answer=data["answer"],
             note=data["note"],
+            reason=data["reason"],
         )
 
     _name_removed(request, form, question.removed_at, QUESTION_REMOVED)
@@ -1246,6 +1253,7 @@ def finding_add(request, pk):
             audit=audit,
             expected_revision=data["expected_revision"],
             **_finding_values(data),
+            reason=data["reason"],
         )
 
     _explain_class(request, form)
@@ -1283,6 +1291,7 @@ def finding_edit(request, pk, finding_pk):
             expected_revision=data["expected_revision"],
             finding=finding,
             **_finding_values(data),
+            reason=data["reason"],
         )
 
     _explain_class(request, form, finding=finding)
@@ -1368,6 +1377,7 @@ def finding_link(request, pk, finding_pk):
             expected_revision=data["expected_revision"],
             finding=finding,
             number=data["number"],
+            reason=data["reason"],
         )
 
     return _form(
@@ -1483,6 +1493,7 @@ def finding_nonconformance(request, pk, finding_pk):
             severity=data["severity"],
             area=data["area"],
             owner=data.get("owner"),
+            reason=data["reason"],
         )
         return reverse("nonconformance:detail", args=[nc.pk])
 
@@ -1527,6 +1538,7 @@ def finding_capa(request, pk, finding_pk):
             title=data["title"],
             problem=data["problem"],
             owner=data.get("owner"),
+            reason=data["reason"],
         )
         return reverse("nonconformance:capa-detail", args=[capa.pk])
 
@@ -1571,6 +1583,7 @@ def finding_close(request, pk, finding_pk):
             expected_revision=data["expected_revision"],
             finding=finding,
             note=data["note"],
+            reason=data["reason"],
         )
 
     return _form(
@@ -1606,7 +1619,6 @@ def prepare_report(request, pk):
             "summary": audit.summary,
             "shown_digest": services.facts_digest(facts, user),
         },
-        replacing=bool(audit.summary),
     )
 
     def save(data):
@@ -1660,6 +1672,7 @@ def audit_report(request, pk):
             proof=proof,
             shown_digest=data["shown_digest"],
             request_ref=request_ref,
+            reason=data["reason"],
         )
 
     return _closing_response(
@@ -1712,6 +1725,7 @@ def audit_acknowledge(request, pk):
             proof=proof,
             shown_digest=data["shown_digest"],
             request_ref=request_ref,
+            reason=data["reason"],
         )
 
     return _closing_response(
@@ -1765,6 +1779,7 @@ def classes_page(request):
                     expected_revision=data["expected_revision"],
                     action_classes=data["action_classes"],
                     other_classes=data["other_classes"],
+                    reason=data.get("reason", ""),
                 )
             except ValidationError as exc:
                 _errors(form, exc)
@@ -1856,6 +1871,7 @@ def examined_add(request, pk):
             kind=data["kind"],
             number=data["number"],
             note=data["note"],
+            reason=data["reason"],
         )
 
     return _form(
@@ -1992,6 +2008,7 @@ def files_add(request, pk):
             expected_revision=data["expected_revision"],
             description=data["description"],
             files=data["files"],
+            reason=data["reason"],
         )
 
     return _form(

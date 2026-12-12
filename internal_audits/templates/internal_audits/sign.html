@@ -12,6 +12,7 @@
   <fieldset class="vr-form-section">
     <legend>{% if acknowledging %}Acknowledgement{% else %}Report{% endif %}</legend>
     {% if not unavailable %}<p class="vr-form-note">You sign {% if acknowledging %}that you have read the report of <span class="vr-break-anywhere">{{ audit.number }}</span> shown above, as <strong>acknowledged</strong>{% else %}the report of <span class="vr-break-anywhere">{{ audit.number }}</span>, as it is shown above, as <strong>approved</strong>{% endif %} by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed.{% if not acknowledging %} The audit, its checklist, what was examined and its findings no longer change.{% endif %} A signature cannot be changed or taken back.</p>
+    {{ form.reason.as_field_group }}
     {% include "includes/signing_fields.html" with form=form %}{% endif %}
   </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}

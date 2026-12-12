@@ -26,6 +26,7 @@ def pending(module_on, lead, team, pdf):
         document=document,
         version_id=version.pk,
         expected_revision=fresh(document).revision,
+        reason="The draft is ready for approval.",
     )
     return fresh(document), fresh(version)
 
@@ -67,13 +68,14 @@ def test_creator_and_uploader_need_independent_signer(module_on, lead, team, pdf
         document=document,
         version_id=version.pk,
         expected_revision=fresh(document).revision,
+        reason="The draft is ready for approval.",
     )
     args = dict(
         document=document, version_id=version.pk, expected_revision=fresh(document).revision
     )
     for actor in (creator, uploader):
         with pytest.raises(ValidationError, match="did not work"):
-            services.approve_version(actor=actor, **args)
+            services.approve_version(actor=actor, reason="Checked the draft and its file.", **args)
         with pytest.raises(ValidationError, match="did not work"):
             services.return_version(actor=actor, reason="Revise.", **args)
     with pytest.raises(PermissionDenied):
@@ -87,7 +89,9 @@ def test_creator_and_uploader_need_independent_signer(module_on, lead, team, pdf
         expected_revision=policy.revision,
         reason="Synthetic test procedure.",
     )
-    approval = services.approve_version(actor=creator, **args).approval
+    approval = services.approve_version(
+        actor=creator, reason="Checked the draft and its file.", **args
+    ).approval
     assert approval.policy_revision == 1 and approval.signed_by_id == creator.pk
 
 
@@ -95,7 +99,9 @@ def test_old_or_stale_return_form_never_writes(pending, director, client, lead):
     document, version = pending
     client.force_login(director)
     url = reverse("documents:version-return", args=[document.pk, version.pk])
-    shown = signed_submission(client.get(url))
+    shown = signed_submission(
+        client.get(url), reason="Reviewed the document and its current version."
+    )
     shown["reason"] = "Please revise."
     old = shown.copy()
     del old["confirm_username"]

@@ -11,7 +11,7 @@
       "title": "Acknowledge the report",
       "steps": [
         "On the audit select [[Acknowledge report]].",
-        "Read [[What you sign]], with the summary and the report's signature.",
+        "Read [[What you sign]], with the summary and the report's signature. Review [[Changes since the last signature]] and give a [[Reason]].",
         "Enter [[Your username]] and [[Your password]]. If asked, enter a fresh [[Authenticator code]].",
         "Select [[Acknowledge report]]."
       ]
@@ -84,6 +84,18 @@
         "Your signature confirms that you have read the report. It records your name, username, roles, the time and a checksum. You cannot take it back."
       ],
       "items": [
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why you are acknowledging the report in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last verified report approval or acknowledgement. When no such revision can be verified, you see all available changes. Older changes may have missing values. If the history changes before you sign, reopen the form and review it again."
+        },
         {
           "label": "Your username",
           "description": "Type your current username exactly as it appears on your account for each signature."
@@ -166,6 +178,9 @@
     "core/signing.py",
     "core/signing_forms.py",
     "core/signing_policy.py",
-    "templates/includes/signing_fields.html"
+    "templates/includes/signing_fields.html",
+    "templates/includes/signing_history.html",
+    "internal_audits/record_history.py",
+    "core/change_reasons.py"
   ]
 }

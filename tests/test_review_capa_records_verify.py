@@ -49,7 +49,12 @@ def waiting_form(client, capa, owner, signer):
     pages.add(capa, owner)
     capa.refresh_from_db()
     plan_check_for(owner, capa)
-    capa_services.submit_plan(actor=owner, capa=capa, expected_revision=capa.revision)
+    capa_services.submit_plan(
+        note="The proposed plan is ready for review.",
+        actor=owner,
+        capa=capa,
+        expected_revision=capa.revision,
+    )
     client.force_login(signer)
     url = reverse("nonconformance:capa-approve", args=[capa.pk])
     response = client.get(url)
@@ -77,6 +82,7 @@ def test_signature_checks_the_signer_name_shown_on_the_form(client, capa, lead, 
     response = client.post(
         url,
         {
+            "reason": "I reviewed the proposed actions.",
             **pages.hidden_fields(drawn),
             "confirm_username": lead.username,
             "confirm_password": PASSWORD,
@@ -99,7 +105,12 @@ def test_password_validation_redraw_can_sign_only_the_facts_it_now_shows(
     change_account_name(agent, admin, "Morgan")
     response = client.post(
         url,
-        {**pages.hidden_fields(drawn), "confirm_username": lead.username, "confirm_password": ""},
+        {
+            "reason": "I reviewed the proposed actions.",
+            **pages.hidden_fields(drawn),
+            "confirm_username": lead.username,
+            "confirm_password": "",
+        },
     )
     assert response.status_code == 200 and not PlanApproval.objects.exists()
     assert "Morgan" in pages.main(response).split("What you sign")[1]
@@ -108,6 +119,7 @@ def test_password_validation_redraw_can_sign_only_the_facts_it_now_shows(
     retried = client.post(
         url,
         {
+            "reason": "I reviewed the proposed actions.",
             **pages.hidden_fields(response),
             "confirm_username": lead.username,
             "confirm_password": PASSWORD,
@@ -147,7 +159,11 @@ def test_a_restored_removal_reason_stays_bound_to_the_original_nc_revision(
 ):
     nc = cases.ready_nc(SimpleNamespace(lead=lead, agent=agent))
     link = capa_services.link_nonconformance(
-        actor=lead, capa=capa, expected_revision=capa.revision, nc=nc
+        reason="The plan addresses this incident.",
+        actor=lead,
+        capa=capa,
+        expected_revision=capa.revision,
+        nc=nc,
     )
     closed = cases.close_nc(SimpleNamespace(lead2=lead2), nc)
     url = reverse("nonconformance:capa-unlink", args=[capa.pk, link.pk])
@@ -184,7 +200,11 @@ def test_a_status_draft_with_a_reason_restores_the_original_choice_after_a_statu
         client, agent, client.get(url), {"status": "investigating", "reason": reason}
     )
     capa_services.change_status(
-        actor=lead, capa=capa, expected_revision=capa.revision, status="investigating"
+        reason="Move to the next stage of the investigation.",
+        actor=lead,
+        capa=capa,
+        expected_revision=capa.revision,
+        status="investigating",
     )
     result = client.get(url)
     restored = drafts.PostedControls(result).values
@@ -213,7 +233,12 @@ def test_waiting_notice_does_not_report_the_only_changed_action_as_still_open(
     )
     capa.refresh_from_db()
     plan_check_for(agent, capa)
-    capa_services.submit_plan(actor=agent, capa=capa, expected_revision=capa.revision)
+    capa_services.submit_plan(
+        note="The proposed plan is ready for review.",
+        actor=agent,
+        capa=capa,
+        expected_revision=capa.revision,
+    )
     assert not capa.actions.filter(state="open").exists()
     client.force_login(lead)
     main = pages.main(client.get(reverse("nonconformance:capa-detail", args=[capa.pk])))
@@ -236,7 +261,13 @@ def test_approval_help_distinguishes_a_link_change_from_an_edit_to_the_linked_nc
     client, capa, lead, agent
 ):
     nc = cases.make_nc(SimpleNamespace(lead=lead, agent=agent))
-    capa_services.link_nonconformance(actor=lead, capa=capa, expected_revision=capa.revision, nc=nc)
+    capa_services.link_nonconformance(
+        reason="The plan addresses this incident.",
+        actor=lead,
+        capa=capa,
+        expected_revision=capa.revision,
+        nc=nc,
+    )
     url, drawn = waiting_form(client, capa, agent, lead)
     nc.refresh_from_db()
     services.update_details(
@@ -252,6 +283,7 @@ def test_approval_help_distinguishes_a_link_change_from_an_edit_to_the_linked_nc
     posted = client.post(
         url,
         {
+            "reason": "I reviewed the proposed actions.",
             **pages.hidden_fields(drawn),
             "confirm_username": lead.username,
             "confirm_password": PASSWORD,
@@ -300,6 +332,7 @@ def test_another_capas_digest_is_refused_and_a_fresh_reading_signs(client, capa,
     refused = client.post(
         url,
         {
+            "reason": "I reviewed the proposed actions.",
             **fields,
             "shown_digest": foreign,
             "confirm_username": lead.username,
@@ -311,6 +344,7 @@ def test_another_capas_digest_is_refused_and_a_fresh_reading_signs(client, capa,
     retried = client.post(
         url,
         {
+            "reason": "I reviewed the proposed actions.",
             **pages.hidden_fields(refused),
             "confirm_username": lead.username,
             "confirm_password": PASSWORD,
@@ -354,7 +388,13 @@ def test_service_stale_refusal_redraws_from_one_current_reading(
     with monkeypatch.context() as patch:
         patch.setattr(capa_forms.ApprovePlanForm, "check_signing", save_after_password_check)
         refused = client.post(
-            url, {**fields, "confirm_username": lead.username, "confirm_password": PASSWORD}
+            url,
+            {
+                "reason": "I reviewed the proposed actions.",
+                **fields,
+                "confirm_username": lead.username,
+                "confirm_password": PASSWORD,
+            },
         )
     assert refused.context["refused"] == capa_services.STALE
     assert not PlanApproval.objects.exists()
@@ -367,7 +407,13 @@ def test_service_stale_refusal_redraws_from_one_current_reading(
         assert "Evening observations" in pages.main(refused)
         assert fresh_fields["shown_digest"] != fields["shown_digest"]
         retry = client.post(
-            url, {**fresh_fields, "confirm_username": lead.username, "confirm_password": PASSWORD}
+            url,
+            {
+                "reason": "I reviewed the proposed actions.",
+                **fresh_fields,
+                "confirm_username": lead.username,
+                "confirm_password": PASSWORD,
+            },
         )
         assert retry.status_code == 302
         signature = adopted._signoff_for_revision(capa, 1)
@@ -401,7 +447,9 @@ def test_reopen_serializes_with_capa_link_changes(capa, agent, lead, lead2, reop
                 expected_nc_revision=closed.revision,
                 reason="Separate incidents.",
             )
-        return capa_services.link_nonconformance(**args, nc=closed)
+        return capa_services.link_nonconformance(
+            reason="The plan addresses this incident.", **args, nc=closed
+        )
 
     first, second = (reopen, change_link) if reopen_first else (change_link, reopen)
     result = adopted._commit_while_waiting(first, second)
@@ -431,7 +479,11 @@ def test_link_from_nc_serializes_with_closure(capa, lead, agent, lead2, link_fir
 
     def link():
         return capa_services.link_from_nonconformance(
-            actor=agent, nc=nc, expected_revision=nc.revision, capa=capa
+            reason="The plan addresses this incident.",
+            actor=agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            capa=capa,
         )
 
     def close():
@@ -527,6 +579,7 @@ def test_removed_wording_tracks_the_latest_of_four_signed_plans(capa, agent, lea
 
 def test_seed_preserves_existing_custom_capa_lists_and_completes(module_on, lead, monkeypatch):
     lists = capa_services.save_settings(
+        reason="Align the lists with the revised procedure.",
         actor=lead,
         expected_revision=capa_services.current_settings().revision,
         risk_levels="Routine",
@@ -601,7 +654,11 @@ def test_nc_link_form_opened_before_close_stays_stale_through_a_concurrent_reope
 
     def link():
         return capa_services.link_from_nonconformance(
-            actor=agent, nc=nc, expected_revision=original_revision, capa=capa
+            reason="The plan addresses this incident.",
+            actor=agent,
+            nc=nc,
+            expected_revision=original_revision,
+            capa=capa,
         )
 
     result = adopted._commit_while_waiting(reopen, link)

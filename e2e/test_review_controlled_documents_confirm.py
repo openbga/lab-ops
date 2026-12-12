@@ -53,6 +53,7 @@ def waiting_form(page, demo, browser_context_args):
         assert other_form.status_code == 200
         data = {f.name: f.value() for f in other_form.context["form"].hidden_fields()}
         if second == "approve":
+            data["reason"] = "Reviewed the current version and its changes."
             data["confirm_username"] = approver.username
             data["confirm_password"] = demo.password
         else:
@@ -86,6 +87,7 @@ def test_withdrawn_version_cannot_submit_the_redrawn_approval_with_enter(page, d
     scope, version, path = waiting_form("approve", "withdraw")
     assert version.state == "withdrawn"
     password = field(scope, "Your password")
+    field(scope, "Reason").fill("Reviewed the file and change summary.")
     fill_signature(scope, "demo_technical", demo.password)
     submit = scope.get_by_role("button", name="Sign approval", exact=True)
     submit.click()
@@ -142,7 +144,11 @@ def test_older_approval_with_a_long_signer_name_fits_its_versions_table(
     before = dimensions()
     assert before["needed"] <= before["available"] + 1, before
     services.approve_version(
-        actor=signer, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=signer,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="Checked the draft and its file.",
     )
     document.refresh_from_db()
     services.withdraw_version(

@@ -44,12 +44,14 @@ CAPABILITIES = {
     "conduct_internal_audits": "Can conduct internal audits",
     "approve_validation_plans": "Can approve software validation plans",
     "approve_software_releases": "Can sign software releases for quality",
+    "access_all_teams": "Can access tickets across teams",
 }
 REVIEW_CAPABILITY = "review_audit_records"
 EMERGENCY_CAPABILITY = "use_emergency_access"
 AUDIT_CAPABILITY = "conduct_internal_audits"
 VALIDATION_PLAN_CAPABILITY = "approve_validation_plans"
 SOFTWARE_RELEASE_CAPABILITY = "approve_software_releases"
+ALL_TEAMS_CAPABILITY = "access_all_teams"
 
 
 def effective_roles(user):

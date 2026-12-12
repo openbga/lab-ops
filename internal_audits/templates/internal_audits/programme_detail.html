@@ -25,6 +25,7 @@ checks every change again.
   {% if programme.approved_revision %}<li>Revision {{ programme.approved_revision }} approved</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
+{% include "includes/record_history_link.html" with history_family="programme" history_pk=programme.pk only %}
 {% if can_keep %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-edit' programme.pk %}">Edit programme</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-item-add' programme.pk %}">Add an item</a>{% endif %}
 {% if can_approve and programme.status != "approved" %}{% if approve_refusal %}<button class="btn btn-primary" type="button" disabled aria-describedby="approve-unavailable">Approve programme</button>{% else %}<a class="btn btn-primary" href="{% url 'internal_audits:programme-approve' programme.pk %}">Approve programme</a>{% endif %}{% endif %}
 {% endblock %}

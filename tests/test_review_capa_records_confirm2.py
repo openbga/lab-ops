@@ -135,6 +135,7 @@ def test_approval_help_matches_the_response_after_loss_of_the_last_staff_role(
     response = client.post(
         url,
         {
+            "reason": "I reviewed the proposed actions.",
             **pages.hidden_fields(drawn),
             "confirm_username": lead.username,
             "confirm_password": PASSWORD,

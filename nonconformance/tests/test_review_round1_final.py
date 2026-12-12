@@ -83,7 +83,11 @@ def test_final_guard_checks_current_ticket_scope(
                 )
             elif change == "link":
                 services.link_ticket(
-                    actor=agent, nc=owned, expected_revision=owned.revision, request=plain_ticket
+                    reason="The ticket reports the same incident.",
+                    actor=agent,
+                    nc=owned,
+                    expected_revision=owned.revision,
+                    request=plain_ticket,
                 )
             else:
                 services.unlink_ticket(
@@ -235,7 +239,13 @@ def test_edit_form_does_not_distinguish_a_hidden_origin_from_manual_complaint_so
         reason="Synthetic classification",
     )
     sourced = verification.opened(complaint, lead)
-    services.set_owner(actor=lead, nc=sourced, expected_revision=sourced.revision, owner=tech)
+    services.set_owner(
+        reason="Assign someone to investigate.",
+        actor=lead,
+        nc=sourced,
+        expected_revision=sourced.revision,
+        owner=tech,
+    )
     manual = services.raise_nonconformance(
         actor=lead,
         owner=tech,
@@ -426,7 +436,11 @@ def test_failed_clearing_audit_rolls_back_action_revision_and_effectiveness(
     from django.utils import timezone
 
     nc = services.change_status(
-        actor=agent, nc=owned, expected_revision=owned.revision, status="verification"
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=owned,
+        expected_revision=owned.revision,
+        status="verification",
     )
     nc = services.record_effectiveness(
         actor=agent,
@@ -452,6 +466,7 @@ def test_failed_clearing_audit_rolls_back_action_revision_and_effectiveness(
     monkeypatch.setattr(services, "record_event", reject_event)
     with pytest.raises(RuntimeError, match="Synthetic audit refusal"):
         services.add_action(
+            reason="Address the cause found in the review.",
             actor=agent,
             nc=nc,
             expected_revision=nc.revision,

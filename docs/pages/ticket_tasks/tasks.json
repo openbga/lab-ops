@@ -17,14 +17,14 @@
   ],
   "good_to_know": [
     "Overdue tasks stay first even when you sort by another column. The date follows the ticket's performing laboratory.",
-    "You can open an ordinary ticket outside your usual area while a task is yours. On a restricted ticket you still need normal access.",
+    "An assigned task can let you open its unrestricted ticket for that work. With team access on, you still need location access.",
     "A task assigned to a team without a named person appears under [[Team tasks]] only. Clients never see tasks."
   ],
   "sections": [
     {"title": "Which work appears", "items": [
       {"label": "My tasks", "description": "Open tasks assigned to you while you remain an active staff member of that team. Finished and cancelled tasks stay on the ticket."},
       {"label": "Team tasks", "description": "Choose a team to list its open work on tickets you may read. A team marked inactive cannot take new assignments. A supervisor with access can still finish its work."},
-      {"label": "Temporary access", "description": "Outside your area you can see your own named assignments and tasks assigned to your active team without a named person. This gives no access to unrelated tasks or permission to change the ticket itself."}
+      {"label": "Temporary access", "description": "Within the location limits when team access is on, you can see your own named assignments and tasks assigned to your active team without a named person. This gives no access to unrelated tasks or permission to change the ticket itself."}
     ]},
     {"title": "Columns and actions", "items": [
       {"label": "Ticket", "description": "Select the number to go to this task on the ticket. Several rows can point to the same ticket."},
@@ -41,6 +41,7 @@
     ]}
   ],
   "sources": [
+    "teams/access.py",
     "ticket_tasks/urls.py", "ticket_tasks/views.py", "ticket_tasks/forms.py",
     "ticket_tasks/selectors.py", "ticket_tasks/templates/ticket_tasks/list.html",
     "ticket_tasks/templates/ticket_tasks/_tasks.html", "desk/local_days.py",

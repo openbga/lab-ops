@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "nonconformance",
     "audit_review",
     "documents",
+    "training",
     "internal_audits",
     "labeval",
     "assistants",

@@ -10,6 +10,7 @@
     {
       "title": "Close the record",
       "steps": [
+        "Review [[Changes since the last signature]] before you sign.",
         "On the record select [[Close nonconformance]].",
         "Read [[What you sign]]: the record, the decision on reported results, its actions, the check, the CAPA decision, linked records and files.",
         "Explain why it can close in [[Closing note]], enter your username, password and any required app code, then select [[Sign and close]]."
@@ -97,7 +98,7 @@
       "items": [
         {
           "label": "Closing note",
-          "description": "Required, up to 4,000 characters. Why the record can close. It is part of what you sign, and is shown in the record's Closing section."
+          "description": "Required, up to 4,000 characters. Why the record can close. It is part of what you sign, and is shown in the record's Closing section. This entry also gives the reason in history. You can insert a saved reason and edit it."
         },
         {
           "label": "Your username",
@@ -205,6 +206,15 @@
           "description": "When a time limit signs you out, the closing note you typed is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). Your password is never kept. The note keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and signing is refused with your note on the form. Copy what you need, then select Discard on the notice, or after a refused signing go back to the record, to see it as it stands. It comes back even where the form is no longer offered, for example after the record was closed."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last verified signature for this action. If no earlier signed revision can be verified, review all available history. Older entries may lack details. If history changes, review it again before signing."
+        }
+      ]
     }
   ],
   "sources": [
@@ -226,6 +236,9 @@
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
     "core/signing.py",
-    "core/signing_forms.py"
+    "core/signing_forms.py",
+    "core/change_reasons.py",
+    "templates/includes/signing_history.html",
+    "nonconformance/record_history.py"
   ]
 }

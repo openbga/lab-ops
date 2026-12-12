@@ -89,7 +89,11 @@ def close_investigation(record):
         )
         record.refresh_from_db()
     record = services.change_status(
-        actor=supervisor, nc=record, expected_revision=record.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=supervisor,
+        nc=record,
+        expected_revision=record.revision,
+        status=Status.VERIFICATION,
     )
     record = services.record_effectiveness(
         actor=supervisor,

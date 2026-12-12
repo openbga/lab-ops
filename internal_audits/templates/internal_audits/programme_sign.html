@@ -12,6 +12,7 @@
   <fieldset class="vr-form-section">
     <legend>Approval</legend>
     {% if not unavailable %}<p class="vr-form-note">You sign the programme <span class="vr-break-anywhere">{{ programme.number }}</span>, as it is shown above, as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. Audits can then be planned from the items listed under Items, while the programme's period has not ended. A signature cannot be changed or taken back.</p>
+    {{ form.reason.as_field_group }}
     {% include "includes/signing_fields.html" with form=form %}{% endif %}
   </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}

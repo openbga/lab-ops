@@ -37,7 +37,7 @@
   ],
   "good_to_know": [
     "Any staff member who can work the ticket can change the assignee within its team. Only a supervisor or current team lead can change laboratories or override a placement rule.",
-    "Moving a ticket to a team you do not belong to can hide it from you if its category is restricted.",
+    "Moving a ticket to another team can end your access. Check the destination team and performing laboratory before saving.",
     "A closed ticket cannot be reassigned. Choosing what is already set is refused: choose another team or person.",
     "The audit history keeps both laboratory names and your reason for a transfer. You may lose access after the move."
   ],
@@ -83,7 +83,7 @@
         },
         {
           "label": "Restricted categories",
-          "description": "Who may read a restricted ticket depends on team membership. After moving such a ticket to a team you do not belong to you may no longer be able to open it, unless you are a supervisor."
+          "description": "A team move can take the ticket outside your access when team access is on or the category is restricted. A move to another laboratory can also change who can open it."
         },
         {
           "label": "At the same moment",
@@ -100,6 +100,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "desk/urls.py",
     "desk/views.py",
     "desk/forms.py",

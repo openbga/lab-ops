@@ -31,6 +31,7 @@ def test_a_title_only_edit_records_the_same_team_name_on_both_sides(document, le
         title="Glucose assay, hexokinase",
         owner_team=team,
         expected_revision=fresh(document).revision,
+        reason="Correct the details of the synthetic document.",
     )
     event = AuditEvent.objects.get(action="document.edited")
     assert event.before["owner_team_name"] == event.after["owner_team_name"] == "Chemistry"
@@ -43,7 +44,11 @@ def test_a_supervisors_stale_withdrawal_after_an_approval_is_still_offered(
     version = submitted(lead, document, pdf)
     drawn = fresh(document).revision
     services.approve_version(
-        actor=director, document=fresh(document), version_id=version.pk, expected_revision=drawn
+        actor=director,
+        document=fresh(document),
+        version_id=version.pk,
+        expected_revision=drawn,
+        reason="Checked the draft and its file.",
     )
     client.force_login(lead)
     answer = client.post(
@@ -65,7 +70,11 @@ def test_an_approvers_stale_return_after_an_approval_offers_nothing_but_keeps_th
     opened = client.get(url)
     drawn = fresh(document).revision
     services.approve_version(
-        actor=director, document=fresh(document), version_id=version.pk, expected_revision=drawn
+        actor=director,
+        document=fresh(document),
+        version_id=version.pk,
+        expected_revision=drawn,
+        reason="Checked the draft and its file.",
     )
     answer = client.post(
         url,

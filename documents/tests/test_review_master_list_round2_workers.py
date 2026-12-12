@@ -16,7 +16,7 @@ from core import signoffs
 from core.models import AuditEvent, SignOff
 from documents import services
 from documents.models import Review, Version
-from tests.signing_helpers import signing_data
+from tests.signing_helpers import history_fields, signing_data
 
 from .conftest import PASSWORD
 from .test_reading import add
@@ -73,6 +73,7 @@ def test_mixed_release_journey_keeps_the_accepted_signature_and_review(
                 "expected_revision": hidden(opened, "expected_revision"),
                 "shown_digest": hidden(opened, "shown_digest"),
                 **signing_data(director, PASSWORD),
+                **history_fields(director, "document", document.pk),
             },
         )
         assert retry.status_code == 302
@@ -312,7 +313,17 @@ def test_cross_release_approval_form_requires_the_reader_to_check_the_changed_fa
 
     form = session.get(url).context["form"]
     checked = {field.name: field.value() for field in form.hidden_fields()}
-    assert session.post(url, {**checked, **signing_data(director, PASSWORD)}).status_code == 302
+    assert (
+        session.post(
+            url,
+            {
+                **checked,
+                **signing_data(director, PASSWORD),
+                **history_fields(director, "document", document.pk),
+            },
+        ).status_code
+        == 302
+    )
     signed = fresh(version).approval
     assert (
         signoffs.intact(signed)

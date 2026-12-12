@@ -29,6 +29,8 @@ SEED_APPS = (
     # After teams (its documents' owner teams) and the profile; grants demo_technical the
     # capabilities that approve documents.
     "documents",
+    # Training may refer to a released version of a controlled document.
+    "training",
     # After nonconformance, whose records two of its findings link.
     "internal_audits",
     "labeval",

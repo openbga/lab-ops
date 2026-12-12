@@ -37,6 +37,7 @@ def signed_records(record):
 def nc_order(record, system, scheme, identifier, label):
     record.refresh_from_db()
     return services.link_record(
+        reason="Include the record reviewed.",
         actor=actor("supervisor"),
         nc=record,
         expected_revision=record.revision,
@@ -142,7 +143,13 @@ def test_notice_tracks_an_action_person_from_open_to_done_to_verified(page, plan
         if state == "done":
             finish(plan, action)
         elif state == "verified":
-            change(capa_services.verify_action, plan, action=action, result="verified")
+            change(
+                capa_services.verify_action,
+                plan,
+                note="The evidence confirms completion.",
+                action=action,
+                result="verified",
+            )
         open_plan(page, plan)
         notice = page.get_by_role("status").filter(has_text="Its owner or a supervisor works")
         text = notice.inner_text()

@@ -13,7 +13,7 @@
         "Download the file with the link at the top of the form and read it.",
         "Check [[What you review]]: the document, the version, the file and its checksum, and where the review stands.",
         "Under [[What the review found]], choose [[No change needed]] or [[Revision needed]], and write what you found in [[Note]].",
-        "Enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]] and select [[Sign review]]."
+        "Give a [[Reason]], enter your signing details and select [[Sign review]]."
       ]
     },
     {
@@ -82,6 +82,14 @@
         {
           "label": "Laboratory director",
           "description": "Shown when the laboratory profile records one: the director's name and title, for reference. Nothing is checked against it."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Choose a laboratory reason or type why you are recording this review. The reason stays in Record history."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last signed periodic review before signing. If the record history changes while the form is open, review it again before submitting."
         }
       ]
     },
@@ -182,6 +190,9 @@
     "core/signing.py",
     "core/signing_forms.py",
     "core/signing_policy.py",
-    "templates/includes/signing_fields.html"
+    "templates/includes/signing_fields.html",
+    "core/change_reasons.py",
+    "documents/record_history.py",
+    "templates/includes/signing_history.html"
   ]
 }

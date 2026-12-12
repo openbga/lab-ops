@@ -47,6 +47,8 @@ NON_PAGE_ROUTES = {
     "access_review:unused-export": "CSV download of the access review's Unused accounts list",
     "access_review:reviews-export": "CSV download of the access review's Reviews list",
     "access_review:review-export": "CSV download of one access review's decisions",
+    "record_history:print": "Printable record and history, downloaded from the history page",
+    "record_history:csv": "CSV download of a record and its history",
     "inbound:capabilities": "Connected system capabilities in JSON",
     "inbound:nc-open": "Open a nonconformance from a connected system",
     "inbound:nc-read": "Read a nonconformance status in JSON",

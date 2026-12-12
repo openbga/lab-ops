@@ -146,6 +146,7 @@ STAFF_NAV = (
         (
             "nonconformance:action-list",
             "nonconformance:summary",
+            "record_history:detail",
             "nonconformance:create",
             "nonconformance:detail",
             "nonconformance:edit",
@@ -238,6 +239,20 @@ STAFF_NAV = (
             "documents:version-reading",
             "documents:reading-assign",
             "documents:reading-remove",
+        ),
+    ),
+    NavItem(
+        "training",
+        "Training",
+        "training:list",
+        "journal-text",
+        (
+            "training:people",
+            "training:person",
+            "training:create",
+            "training:detail",
+            "training:correct",
+            "training:review",
         ),
     ),
     # Quality (optional module "internal_audits", core.modules)
@@ -431,6 +446,13 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "team-access",
+        "Team access",
+        "teams:access-overview",
+        "people",
+        ("teams:policy-edit",),
+    ),
+    NavItem(
         "region-access",
         "Region access",
         "region_access:overview",
@@ -583,6 +605,9 @@ STAFF_NAV = (
             "second-factor-edit",
             "reveal-confirmation-edit",
             "signing-policy-edit",
+            "change-reason-list",
+            "change-reason-create",
+            "change-reason-edit",
         ),
     ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
@@ -630,7 +655,11 @@ STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
     ("desk", "Service desk", ("requests", "to-decide", "my-tasks", "teams")),
     ("clients", "Clients", ("clients", "import")),
-    ("quality", "Quality", ("nonconformances", "documents", "internal-audits", "lab-eval")),
+    (
+        "quality",
+        "Quality",
+        ("nonconformances", "documents", "training", "internal-audits", "lab-eval"),
+    ),
     ("privacy", "Privacy", ("privacy-requests", "disclosures", "incidents")),
     ("oversight", "Oversight", ("audit-review", "access-review")),
     (
@@ -646,6 +675,7 @@ STAFF_SECTIONS = (
             "locations",
             "region-access",
             "privacy-settings",
+            "team-access",
             "lab-profile",
             "assistant-access",
             "security-settings",
@@ -669,6 +699,7 @@ STAFF_MENU_ROLES = {
     "nonconformances": ROLES,
     # Every staff role reads controlled documents, while the module is on
     "documents": ROLES,
+    "training": ROLES,
     # Every staff role reads internal audits, while the module is on
     "internal-audits": ROLES,
     "lab-eval": ROLES,
@@ -688,6 +719,7 @@ STAFF_MENU_ROLES = {
     "disclosures": ROLES,
     "incidents": ("supervisor",),
     "privacy-settings": ("admin",),
+    "team-access": ("admin",),
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "assistant-access": ("admin",),
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
@@ -702,6 +734,7 @@ STAFF_MENU_ROLES = {
 MODULE_ITEMS = {
     "nonconformances": "nonconformance",
     "documents": "documents",
+    "training": "training",
     "internal-audits": "internal_audits",
     "lab-eval": "labeval",
     "privacy-requests": "privacy",
@@ -835,7 +868,16 @@ SECTION_TABS = {
 # declared under its usual item above; its view may name one of the alternatives listed here as
 # "nav_item" in the template context (a contact page that belongs to another item, say).
 # Any other value is ignored.
-SHARED_ROUTES = {}
+SHARED_ROUTES = {
+    "record_history:detail": {
+        "documents",
+        "internal-audits",
+        "lab-eval",
+        "requests",
+        "request-forms",
+        "security-settings",
+    }
+}
 
 ITEMS = {item.key: item for item in STAFF_NAV + PORTAL_NAV}
 

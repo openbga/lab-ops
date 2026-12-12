@@ -33,7 +33,7 @@ from core.ids import whole_number
 from core.lists import toolbar_context
 from core.models import LabModule
 from dataimport.importing import FORMULA_STARTS
-from region_access.scope import policy_off
+from desk.selectors import ticket_limits_off
 
 from . import people
 from .forms import READING_PARAMS, PeopleFilter, ReviewFilter
@@ -94,7 +94,7 @@ INTROS = {
     Source.USES: "Each page of this workspace's lists and of the Access review lists shown, each "
     "review opened and each export, with its filters.",
 }
-REGIONAL_INTROS = {
+SCOPED_INTROS = {
     Source.ASSISTANTS: "Assistant connections and requests. Ticket and organization "
     "records appear only while you can read them.",
     Source.CHANGES: "Changes to tickets and client organizations appear here only while you can "
@@ -112,7 +112,7 @@ def reading_account(request):
     """The same snapshot supplies both reviewer access and the workspace policy."""
     return current_account(
         request,
-        regional_access_off=policy_off(),
+        ticket_limits_off=ticket_limits_off(),
         privacy_state=Subquery(LabModule.objects.filter(key="privacy").values("is_enabled")),
     )
 
@@ -177,7 +177,7 @@ def workspace(request, source):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        scope = ReviewScope(account, enabled=not account.regional_access_off)
+        scope = ReviewScope(account, enabled=not account.ticket_limits_off)
         form = ReviewFilter(source, request.GET, scope=scope)
         upto = _upto(request, source, before, scope)
         chips = _chips(request, form)
@@ -201,7 +201,7 @@ def workspace(request, source):
                 "source": source,
                 "grid": f"audit_review.{source.value}",
                 "noun": NOUNS[source],
-                "intro": REGIONAL_INTROS.get(source, INTROS[source])
+                "intro": SCOPED_INTROS.get(source, INTROS[source])
                 if scope.enabled
                 else INTROS[source],
                 "actor_label": "System" if source == Source.INBOUND else "Person",
@@ -231,7 +231,7 @@ def export(request, source):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        scope = ReviewScope(account, enabled=not account.regional_access_off)
+        scope = ReviewScope(account, enabled=not account.ticket_limits_off)
         form = ReviewFilter(source, request.GET, scope=scope)
         upto = _upto(request, source, before, scope)
         back = request.GET.copy()
@@ -350,7 +350,7 @@ def people_page(request):
     with one_reading():
         account = reading_account(request)  # the reading's first query: its snapshot
         require_reviewer(account)
-        scope = ReviewScope(account, enabled=not account.regional_access_off)
+        scope = ReviewScope(account, enabled=not account.ticket_limits_off)
         marks = _people_marks(request, scope)
         form = PeopleFilter(
             request.GET, reading=PeopleFilter.reading_from(request.GET), scope=scope
@@ -424,7 +424,7 @@ def people_export(request):
     with one_reading():
         account = reading_account(request)  # the reading's first query: its snapshot
         require_reviewer(account)
-        scope = ReviewScope(account, enabled=not account.regional_access_off)
+        scope = ReviewScope(account, enabled=not account.ticket_limits_off)
         marks = _people_marks(request, scope)
         form = PeopleFilter(
             request.GET, reading=PeopleFilter.reading_from(request.GET), scope=scope

@@ -1,9 +1,12 @@
 from django import forms
 from django.db.models import Q
 
+from accounts.confirmation import ConfirmIdentity
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StaffChoiceField, StyledForm
+from core.lab_profile_forms import GroupedForm as PolicyGroupedForm
 from locations.models import PerformingLaboratory, locations_enabled
 
+from .access import MAX_REASON
 from .models import Team
 
 
@@ -73,3 +76,22 @@ class TeamFilter(ActiveFilter):
         required=False,
         choices=[("", "Any staffing"), ("no-active-member", "No active staff member")],
     )
+
+
+class TeamPolicyForm(ConfirmIdentity, PolicyGroupedForm, StyledForm, forms.Form):
+    is_enabled = forms.TypedChoiceField(
+        label="Limit staff access by team",
+        choices=(("off", "Off"), ("on", "On")),
+        coerce=lambda value: value == "on",
+        help_text="When on, staff usually need to belong to the ticket’s team. "
+        "Check who needs a team before you turn it on. Region and performing laboratory limits "
+        "still apply.",
+    )
+    reason = forms.CharField(
+        label="Reason",
+        max_length=MAX_REASON,
+        help_text=REASON_HELP,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    groups = (("Staff access", ["is_enabled", "reason"]),)

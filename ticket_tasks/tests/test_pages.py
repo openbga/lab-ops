@@ -166,3 +166,45 @@ def test_temporary_task_form_does_not_expose_other_work(
     )
     assert saved.url == reverse("ticket_tasks:mine")
     assert client.get(detail).status_code == 404
+
+
+def test_team_limit_temporarily_opens_only_the_holders_work(
+    client, admin, agent, ticket, quality, join
+):
+    from django.core.exceptions import ValidationError
+
+    from locations.models import PerformingLaboratory
+    from region_access.models import RegionGrant, RegionPolicy
+    from teams.models import TeamPolicy
+    from ticket_tasks.tests.test_services import add
+
+    quality.laboratory = PerformingLaboratory.objects.create(name="Coast", code="CST")
+    quality.save()
+    join(admin, ticket.team)
+    join(agent, quality)
+    TeamPolicy.objects.create(is_enabled=True)
+    RegionPolicy.objects.create(is_enabled=True)
+    client.force_login(admin)
+    form_url = reverse("ticket_tasks:add", args=[ticket.pk])
+    choice = f"{quality.pk}:{agent.pk}"
+    assert not client.get(form_url).context["form"].fields["assign_to"].valid_value(choice)
+    with pytest.raises(ValidationError, match="with access"):
+        add(ticket, admin, quality, assignee=agent)
+    grant = RegionGrant.objects.create(user=agent, granted_by=admin)
+    assert client.get(form_url).context["form"].fields["assign_to"].valid_value(choice)
+    task = add(ticket, admin, quality, assignee=agent)
+    client.force_login(agent)
+    detail = reverse("desk:request-detail", args=[ticket.pk])
+    finish = reverse("ticket_tasks:finish", args=[ticket.pk, task.pk])
+    body = client.get(detail).content
+    assert b"Assigned work" in body and finish.encode() in body
+    assert reverse("desk:request-entry", args=[ticket.pk]).encode() not in body
+    assert reverse("link_records:request-link-add", args=[ticket.pk]).encode() not in body
+    assert client.get(form_url).status_code == 404
+    assert client.get(reverse("desk:request-assign", args=[ticket.pk])).status_code == 404
+    grant.delete()
+    assert client.get(detail).status_code == client.get(finish).status_code == 404
+    RegionGrant.objects.create(user=agent, granted_by=admin)
+    data = dict(outcome="done", result="Checked", expected_revision=task.ticket.revision)
+    assert client.post(finish, data).url == reverse("ticket_tasks:mine")
+    assert client.get(detail).status_code == 404

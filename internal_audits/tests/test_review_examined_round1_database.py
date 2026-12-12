@@ -17,7 +17,7 @@ from internal_audits.tests.conftest import PASSWORD, fresh, go
 from internal_audits.tests.test_examined import add, record_args
 from internal_audits.tests.test_examined_files import LOG
 from internal_audits.tests.test_examined_files import add as add_file
-from internal_audits.tests.test_pages import hidden_fields, url
+from internal_audits.tests.test_pages import form_inputs, url
 from nonconformance.tests.test_review_recurrence_round1_concurrency import submit
 from nonconformance.tests.test_review_recurrence_round2_transactions import (
     wait_until_finished_or_blocked,
@@ -71,7 +71,7 @@ def test_manager_can_acknowledge_a_report_signed_before_the_examined_tables(
     assert page.status_code == 200
     response = client.post(
         address,
-        {**hidden_fields(page), "confirm_username": manager.username, "confirm_password": PASSWORD},
+        {**form_inputs(page), "confirm_username": manager.username, "confirm_password": PASSWORD},
     )
     assert response.status_code == 302
     closed = fresh(running)
@@ -96,7 +96,13 @@ def test_downgrade_uses_the_outcome_of_the_first_evidence_transaction(
         with ThreadPoolExecutor(1) as pool:
             with transaction.atomic():
                 if evidence == "external-record":
-                    row = go(services.link_examined_record, aud, running, **record_args(lis))
+                    row = go(
+                        services.link_examined_record,
+                        aud,
+                        running,
+                        **record_args(lis),
+                        reason="Cite the external evidence.",
+                    )
                 else:
                     (row,) = add_file(aud, running)
                 pid, reversal = submit(pool, downgrade)
@@ -216,8 +222,13 @@ def test_every_column_of_the_blob_and_download_is_fixed(running, aud, sup, clien
 
 def test_downloads_keep_the_audit_of_the_file_served(running, sup, make_audit, client):
     other = make_audit()
-    go(services.state_independence, sup, other)
-    other = go(services.start, sup, other)
+    go(
+        services.state_independence,
+        sup,
+        other,
+        reason="The work selected is outside my responsibilities.",
+    )
+    other = go(services.start, sup, other, reason="The audit team is ready to begin.")
     client.force_login(sup)
     files = []
     for audit in (running, other):
@@ -239,7 +250,13 @@ def test_downloads_keep_the_audit_of_the_file_served(running, sup, make_audit, c
 def test_database_preserves_every_evidence_table_after_a_download(
     running, aud, sup, client, lis, retired
 ):
-    row = go(services.link_examined_record, aud, running, **record_args(lis))
+    row = go(
+        services.link_examined_record,
+        aud,
+        running,
+        **record_args(lis),
+        reason="Cite the external evidence.",
+    )
     (item,) = add_file(aud, running)
     client.force_login(sup)
     assert client.get(url("file-download", running.pk, item.pk)).status_code == 200

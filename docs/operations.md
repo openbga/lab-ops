@@ -79,9 +79,10 @@ supply an isolated restored database.
    ```
 4. For a revision with shared signing, run `python manage.py check_signatures` on the restore
    and record the result. Investigate any discrepancy or incomplete scan before relying on it.
-5. Compare non-internal triggers against the original database and verify the restore
-   serves `/ready/`. Sign in, open a known ticket and download an attachment using an
-   account entitled to read it. Record the result of the drill.
+5. For a revision with record history, run `python manage.py check_history` on the restore
+   and record the result. Compare non-internal triggers against the original database.
+6. Verify the restore serves `/ready/`. Sign in, open a known ticket and download an
+   attachment using an account entitled to read it. Record the result of the drill.
 
 ## Recover production
 
@@ -173,6 +174,22 @@ The signing migrations protect stored evidence on reversal. In particular,
 once there is a version 2 sign-off, a saved policy or a positive signing-failure count.
 The document, CAPA and software release migrations also guard new decision history on reversal.
 
+## Upgrade for record history
+
+1. Take a [database backup](#take-a-backup). Stop routing traffic to the old application and
+   drain in-flight writes. Pause the scheduled job runner. Old workers can still make changes
+   using the earlier audit format on the expanded schema.
+2. Run `python manage.py migrate` once with the new image. Run
+   `python manage.py check_history` against the migrated database. Resolve any [reported
+   problems](#verify-history-protection) before resuming writes.
+3. Start the web application and job runner on the new revision. Check `/ready/` and
+   **Setup > Security settings > History protection**. Open **Record history** on a known quality
+   record with an account entitled to read it.
+
+The migrations add revision storage and saved reasons. Older events retain the data available
+at the time, so older records can show incomplete history. Migration `core.0018` refuses reversal
+once a record revision exists. Use a forward fix to keep recording revisions during recovery.
+
 ## Marking a password as compromised during an upgrade
 
 A superuser marks a password as compromised in the admin console. Only server processes running a
@@ -238,6 +255,15 @@ The country migrations refuse reversal once an affected address has a country. T
 calendar migration refuses reversal if records use an explicit calendar time zone, a target
 scoped to a laboratory or region, or clock transfer history or a saved zone different from the
 organization's. [Workflow setup](workflows.md#12-set-up-the-desk)
+
+## Upgrade for staff team access
+
+Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.
+The setting starts off and the upgrade grants nobody **Can access tickets across teams**.
+Review team memberships and any direct grants before enabling the setting. With **Region access**
+on, test an ordinary ticket and an active assignment in each location where staff need to work.
+Rolling back to an older application version stops enforcement of **Team access**. Reversing
+the migrations also removes the setting and cross-team grants.
 
 ## Assistant connections
 
@@ -365,7 +391,8 @@ Typing expires after 24 hours and stays in the database until a job removes it.
   records each job's counts and any error's class and frames.
 - The Scheduled jobs page (Setup) shows each job's last run and warns when no run started in the
   last 30 minutes. With region access on, job results that cover tickets across the organization
-  require **Every region**. Ticket notices follow the administrator's ticket access.
+  require **Every region**. When either team or region access is on, ticket notices follow
+  the administrator's ordinary ticket access.
 - Use `--job <name>` to run one job by hand, for example `--job send_notices`.
 
 On Render, a cron job with the web service's image works: schedule `*/5 * * * *`, command
@@ -396,6 +423,20 @@ shows which group and row to investigate. Preserve the affected records and comp
 a protected backup. If a scan stops early, investigate the reported timeout or database error
 and run it again. A full scan with discrepancies still completes the scheduled job, so consult
 the reported discrepancy count as well as the job status.
+
+## Verify history protection
+
+Run `python manage.py check_history` against the database used by the web application.
+Administrators see the same live result in **Setup > Security settings > History protection**.
+The check reads the PostgreSQL catalogue and verifies the expected triggers are on the relevant
+tables, enabled for application writes and configured for the expected events and timing. It
+includes triggers for modules that are switched off. The command exits with an error when a
+trigger is missing, disabled or has unexpected events or timing, or when it cannot read the
+catalogue.
+
+Use the reported table and trigger names to investigate the schema against the deployed release.
+The check reports the current protections. Verifying the contents of earlier records requires
+evidence such as a separately protected backup.
 
 ## Logs
 
@@ -436,13 +477,16 @@ Use a dedicated deployment with synthetic data. To display shared sign-in creden
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. Publishing credentials requires a demonstration
-initialized from an empty database, with regional ticket access off and no regional grants
-on the shared accounts.
+initialized from an empty database, with team and regional ticket access off and no regional
+grants on the shared accounts.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset erases application records, including sessions, sign-in history, audit history and access records, and reseeds in
 one transaction. It requires an empty or sealed demonstration database and matching
 migrations. A laboratory initialized with `setup_lab` is ineligible.
+
+A fresh demo and each reset turn on Training records and create two synthetic training sessions.
+On an existing demo, rerunning `seed_demo` preserves the laboratory's Training records setting.
 
 `render.demo.yaml` defines an optional paid cron job for an existing demonstration web
 service and database. The job shares their source revision, database connection and signing

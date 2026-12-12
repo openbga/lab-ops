@@ -84,6 +84,10 @@
           "description": "Procedures, policies, forms and external documents under the laboratory's own numbers, with versions uploaded as files, approved and signed by the staff allowed to approve each type, and an effective date. While it is on, every staff role sees Controlled documents under Quality in the sidebar. Turning it on gives nobody the right to approve: a superuser gives Can approve procedures, Can approve policies, Can approve forms or Can approve external documents in the admin console. The laboratory director on the laboratory profile stays there whether the module is on or off."
         },
         {
+          "label": "Training records",
+          "description": "While it is on, every staff role sees Training under Quality. Supervisors and the admin role manage training records. Other staff open their own history, including their document acknowledgements while Controlled documents is on."
+        },
+        {
           "label": "Privacy records",
           "description": "When on, administrators set response periods and check methods in Privacy settings. Staff need Can view patient information and ordinary ticket access for privacy work. Incidents also require supervisor access. Turning off stops new privacy intake and hides private records and links. Existing privacy tickets stay restricted in Tickets."
         }
@@ -102,6 +106,8 @@
     "desk/views.py",
     "desk/templates/desk/request_detail.html",
     "documents/urls.py",
+    "training/views.py",
+    "training/selectors.py",
     "accounts/roles.py",
     "privacy/permissions.py",
     "privacy/incident_selectors.py",

@@ -37,7 +37,14 @@ def test_create_only_refuses_an_existing_key_and_the_ordinary_form_still_reuses_
     assert created
     before = saved_state()
     with pytest.raises(ValidationError) as refusal:
-        go(services.link_examined_record, aud, running, **args, only_new=True)
+        go(
+            services.link_examined_record,
+            aud,
+            running,
+            **args,
+            only_new=True,
+            reason="Cite the external evidence.",
+        )
     assert "identifier" in refusal.value.message_dict
     assert saved_state() == before
 
@@ -68,10 +75,24 @@ def test_late_refusal_rolls_back_even_the_new_link_and_its_event(running, lis, a
     with monkeypatch.context() as patch:
         patch.setattr(services, "_event", refuse_after_event)
         with pytest.raises(ValidationError, match="Synthetic refusal"):
-            go(services.link_examined_record, aud, running, **args, only_new=True)
+            go(
+                services.link_examined_record,
+                aud,
+                running,
+                **args,
+                only_new=True,
+                reason="Cite the external evidence.",
+            )
     assert saved_state() == before
 
-    row = go(services.link_examined_record, aud, running, **args, only_new=True)
+    row = go(
+        services.link_examined_record,
+        aud,
+        running,
+        **args,
+        only_new=True,
+        reason="Cite the external evidence.",
+    )
     assert (row.link.identifier, row.added_by_id) == (args["identifier"], aud.pk)
     assert fresh(running).revision == running.revision + 1
     assert AuditEvent.objects.filter(action="external_link.created").count() == 1

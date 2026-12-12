@@ -43,10 +43,15 @@ def test_role_changes_record_only_their_own_facts_and_send_no_notice(
     caplog.set_level(logging.INFO, logger="lab_ops.request")
     caplog.clear()
     reason = "Synthetic rotation moved to another desk."
+    assign_reason = "This role uses the documented procedure."
     with django_capture_on_commit_callbacks(execute=True):
         assigned = supervisor.post(
             url("reading-assign", document.pk),
-            {"role": "account_manager", "expected_revision": fresh(document).revision},
+            {
+                "reason": assign_reason,
+                "role": "account_manager",
+                "expected_revision": fresh(document).revision,
+            },
         )
         assert assigned.status_code == 302
         assignment = ReadingAssignment.objects.get(document=document)
@@ -77,14 +82,14 @@ def test_role_changes_record_only_their_own_facts_and_send_no_notice(
     common = {"version": version.pk, "asked_on": day.isoformat()}
     assert events.count() == 4
     for response, action, actor, before, after, why in [
-        (assigned, "assigned", lead, {}, payload, ""),
+        (assigned, "assigned", lead, {}, payload, assign_reason),
         (
             assigned,
             "asked",
             lead,
             {},
             {**common, "because": "assigned", "people": [initial.pk], "assignment": assignment.pk},
-            "",
+            assign_reason,
         ),
         (
             changed,
@@ -92,7 +97,7 @@ def test_role_changes_record_only_their_own_facts_and_send_no_notice(
             owner,
             {},
             {**common, "because": "role", "people": [later.pk], "roles": ["account_manager"]},
-            "",
+            reading.READING_DELIVERY_REASON,
         ),
         (removed, "unassigned", lead, payload, {}, reason),
     ]:

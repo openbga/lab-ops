@@ -93,6 +93,8 @@ NON_PAGE_ROUTES = {
     "dataimport:template",
     # Attachments (M2-B): a binary download
     "attachments:download",
+    "record_history:print",
+    "record_history:csv",
     "assistants:mcp",
     "assistants:token",
     "assistants:protected",
@@ -162,20 +164,22 @@ def modules_on(db):
     """Every optional module on, so its pages are checked like the others; a module that is off
     hides its items (test_a_module_that_is_off_shows_no_item)."""
     from core.models import LabModule
+    from core.modules import MODULES
 
-    LabModule.objects.create(key="nonconformance", is_enabled=True, revision=1)
-    LabModule.objects.create(key="documents", is_enabled=True, revision=1)
-    LabModule.objects.create(key="internal_audits", is_enabled=True, revision=1)
-    LabModule.objects.create(key="labeval", is_enabled=True, revision=1)
-    LabModule.objects.create(key="privacy", is_enabled=True, revision=1)
+    LabModule.objects.bulk_create(
+        LabModule(key=key, is_enabled=True, revision=1) for key in MODULES
+    )
 
 
 @pytest.fixture
 def admin_user(staff):
-    """The admin role, also holding the review capability, so that every destination opens."""
+    """Grant the review and patient capabilities needed to visit every staff destination."""
     admin = staff("nav-admin", "admin")
     admin.user_permissions.add(
-        Permission.objects.get(content_type__app_label="accounts", codename="review_audit_records")
+        Permission.objects.get(content_type__app_label="accounts", codename="review_audit_records"),
+        Permission.objects.get(
+            content_type__app_label="accounts", codename="view_patient_information"
+        ),
     )
     return admin
 
@@ -296,6 +300,7 @@ COMMON_MENU = {
     "lab-profile",
     "nonconformances",
     "documents",
+    "training",
     "internal-audits",
     "lab-eval",
 }
@@ -357,6 +362,28 @@ def test_a_module_that_is_off_shows_no_item(client, staff, role):
     assert 'id="vr-nav-quality"' not in region(response.content, '<nav class="vr-sidenav')
     for key in MODULE_ITEMS:
         assert client.get(reverse(ITEMS[key].url_name)).status_code == 404
+
+
+def test_training_management_comes_from_the_laboratory_role(client, staff):
+    training = reverse("training:list")
+    create = reverse("training:create")
+    switch = reverse("lab-module", args=["training"])
+    technical = staff("training-technical", "technical")
+    technical.user_permissions.add(
+        *Permission.objects.filter(
+            content_type__app_label="accounts",
+            codename__in=["approve_policies", "review_audit_records"],
+        )
+    )
+    client.force_login(technical)
+    assert training in sidebar_links(client.get(reverse("dashboard")))
+    assert client.get(training).status_code == 200
+    assert client.get(create).status_code == 403
+    assert client.get(switch).status_code == 403
+
+    client.force_login(staff("training-supervisor", "supervisor"))
+    assert client.get(create).status_code == 200
+    assert client.get(switch).status_code == 403
 
 
 def test_combined_roles_and_revocations_change_the_next_menu(client, staff):

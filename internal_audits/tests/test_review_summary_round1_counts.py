@@ -41,6 +41,7 @@ def configure_classes(sup, names):
         expected_revision=services.current_settings().revision,
         action_classes="",
         other_classes=names,
+        reason="Apply the revised classification list.",
     )
 
 
@@ -171,7 +172,14 @@ def test_multiarea_report_after_item_rename_and_removal_and_later_finding_closur
     with happened_at(at_noon(date(2027, 2, 2))):
         edit(second, sup, c, area="Labelling", change_reason="Name changed.")
         remove(second, sup, c)
-        go(services.close_finding, sup, audit, finding=close_later, note="Confirmed on review.")
+        go(
+            services.close_finding,
+            sup,
+            audit,
+            finding=close_later,
+            note="Confirmed on review.",
+            reason="The correction has been checked.",
+        )
 
     counts = page_counts(client, tech)
     assert counts["month_totals"] == {
@@ -213,7 +221,14 @@ def test_overdue_band_edges_include_an_older_report_and_an_unreported_audit(
         closed = record(current, sup, respond_by=TODAY - 90 * DAY)
         sign(current, sup)
     with happened_at(at_noon(TODAY - DAY)):
-        go(services.close_finding, sup, current, finding=closed, note="Confirmed.")
+        go(
+            services.close_finding,
+            sup,
+            current,
+            finding=closed,
+            note="Confirmed.",
+            reason="The correction has been checked.",
+        )
 
     counts = page_counts(client, tech)
     assert counts["past_totals"]["by_band"] == [2, 2, 2]

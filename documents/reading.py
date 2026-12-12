@@ -45,7 +45,7 @@ from django.http import Http404
 
 from accounts.acting import hold_actor
 from accounts.roles import ROLE_LABELS, ROLES, has_role
-from core import signoffs
+from core import history, signoffs
 from core.audit import record_event
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
@@ -207,6 +207,10 @@ def _excused(document, version, people):
     )
 
 
+READING_DELIVERY_REASON = "The person was asked to read an assigned version."
+
+
+@history.change(reason_field=None, automatic_reason=READING_DELIVERY_REASON)
 def _ask(actor, document, version, people, asked_on, because, reason=""):
     """Ask `people` to read `version` from `asked_on`, except those excused and those asked
     already, and record whom (with `reason`, when given). Returns the ids of the people asked."""
@@ -219,10 +223,13 @@ def _ask(actor, document, version, people, asked_on, because, reason=""):
     if not people:
         return []
     asked = sorted(people)
-    ReadingRequest.objects.bulk_create(
-        [ReadingRequest(version=version, person_id=pk, asked_on=asked_on) for pk in asked],
-        ignore_conflicts=True,
+    # The audience lock serializes all writers of requests. Each request has its own history so
+    # deliveries and later signatures can use their existing locks and readers see only theirs.
+    requests = ReadingRequest.objects.bulk_create(
+        [ReadingRequest(version=version, person_id=pk, asked_on=asked_on) for pk in asked]
     )
+    for request in requests:
+        history.track("document-reading", request, created=True)
     record_event(
         actor=actor,
         action="document.reading_asked",
@@ -233,7 +240,7 @@ def _ask(actor, document, version, people, asked_on, because, reason=""):
             "asked_on": asked_on.isoformat(),
             **because,
         },
-        reason=reason,
+        reason=reason or READING_DELIVERY_REASON,
     )
     return asked
 
@@ -251,7 +258,7 @@ def _versions_to_ask(document, today):
     return [version for version in found if version is not None]
 
 
-def ask_on_schedule(actor, document, version):
+def ask_on_schedule(actor, document, version, reason=""):
     """Inside services.schedule_version, once the version has its effective date: ask everyone the
     document is assigned to now, from that day."""
     if document.retired_on is not None:
@@ -264,6 +271,7 @@ def ask_on_schedule(actor, document, version):
         assigned_people(document),
         version.effective_from,
         {"because": "effective"},
+        reason,
     )
 
 
@@ -496,7 +504,8 @@ def _assignment_payload(assignment, name):
 
 
 @transaction.atomic
-def assign(*, actor, document, expected_revision, team=None, person=None, role=""):
+@history.change
+def assign(*, actor, document, expected_revision, team=None, person=None, role="", reason=""):
     """Assign `document` for reading to a team, a laboratory role or a person (one of them), and
     ask whoever that adds to read the version in effect and the version due to take effect.
     Returns (assignment, {version id: [people asked]})."""
@@ -521,6 +530,7 @@ def assign(*, actor, document, expected_revision, team=None, person=None, role="
     refusal = assign_refusal(document)
     if refusal:
         raise ValidationError(refusal)
+    reason = services._text(reason, "reason", "A reason", services.TEXT_LIMIT)
     if team is not None:
         team = _eligible_team(held_team)
         if active_assignments(document).filter(team=team).exists():
@@ -550,6 +560,7 @@ def assign(*, actor, document, expected_revision, team=None, person=None, role="
         action="document.reading_assigned",
         obj=document,
         after=_assignment_payload(assignment, name),
+        reason=reason,
     )
     hold_audience()
     people = assigned_people(document)
@@ -559,11 +570,13 @@ def assign(*, actor, document, expected_revision, team=None, person=None, role="
         people,
         {"because": "assigned", "assignment": assignment.pk},
         services.laboratory_today(),
+        reason,
     )
     return assignment, asked
 
 
 @transaction.atomic
+@history.change
 def remove_assignment(*, actor, document, assignment_id, reason, expected_revision):
     """Remove an assignment, with a reason. The requests already written stay as they are."""
     from django.utils import timezone
@@ -643,11 +656,13 @@ def acknowledge_refusal(request, version, today):
 
 @signing_attempt
 @transaction.atomic
+@history.change
 def acknowledge(
     *,
     actor,
     document,
     version_id,
+    reason="",
     proof=None,
     expected_revision=None,
     password_hash=None,
@@ -691,6 +706,8 @@ def acknowledge(
         services._check_revision(document, expected_revision)
     facts = reading_facts(document, version)
     services._check_shown(shown_digest, facts, signer, proof=proof)
+    history.track("document-reading", request)
+    reason = services._text(reason, "reason", "A reason", services.TEXT_LIMIT)
     sign_off = signoffs.sign(
         signer=signer,
         meaning=SignOffMeaning.ACKNOWLEDGED,
@@ -716,6 +733,7 @@ def acknowledge(
         actor=signer,
         action="document.reading_acknowledged",
         obj=request,
+        reason=reason,
         after={
             "document": document.pk,
             "version": version.pk,

@@ -10,7 +10,8 @@
     {
       "title": "Assign a document to a team",
       "steps": [
-        "Choose the team in [[Team]], leave [[Role]] and [[Person]] empty, and select [[Assign]]."
+        "Choose the team in [[Team]], leave [[Role]] and [[Person]] empty, and select [[Assign]].",
+        "Give a [[Reason]] before you submit."
       ]
     },
     {
@@ -79,6 +80,10 @@
         {
           "label": "Cancel",
           "description": "Returns to the document without assigning."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Choose a laboratory reason or type why this audience needs to read the document. The reason stays in the document's Record history."
         }
       ]
     },
@@ -142,6 +147,8 @@
     "documents/templates/documents/reading_assign.html",
     "documents/templates/documents/document_detail.html",
     "core/form_surfaces.py",
-    "accounts/roles.py"
+    "accounts/roles.py",
+    "core/change_reasons.py",
+    "documents/record_history.py"
   ]
 }

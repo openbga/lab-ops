@@ -114,13 +114,21 @@ def test_a_cleared_effectiveness_check_reads_not_recorded_in_the_history(
         owner=agent,
     )
     nc = services.change_status(
-        actor=agent, nc=nc, expected_revision=nc.revision, status="verification"
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status="verification",
     )
     nc = services.record_effectiveness(
         actor=agent, nc=nc, expected_revision=nc.revision, result="no_action_needed", note="n/a"
     )
     services.change_status(
-        actor=agent, nc=nc, expected_revision=nc.revision, status="investigating"
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status="investigating",
     )
     client.force_login(agent)
     page = client.get(reverse("nonconformance:detail", args=[nc.pk])).content.decode()

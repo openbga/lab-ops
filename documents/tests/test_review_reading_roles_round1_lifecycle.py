@@ -96,7 +96,11 @@ def test_role_grant_paths_ask_for_today_and_the_scheduled_day(
         future.pk
     ]
     expected_actor = owner if path.startswith("admin-") else reader
-    expected_reason = "" if path.startswith("admin-") else reading.ROLE_GIVEN_WITHOUT_ACTOR
+    expected_reason = (
+        reading.READING_DELIVERY_REASON
+        if path.startswith("admin-")
+        else reading.ROLE_GIVEN_WITHOUT_ACTOR
+    )
     found = asked_events(doc)
     assert len(found) == 2
     by_version = {event.after["version"]: event for event in found}
@@ -308,7 +312,7 @@ def test_grant_during_deactivation_becomes_due_on_reactivation(
     (standing,) = reading.version_requests(version, today)
     assert standing.status == reading.NO_LONGER
     (event,) = asked_events(doc)
-    assert (event.actor_id, event.reason) == (owner.pk, "")
+    assert (event.actor_id, event.reason) == (owner.pk, reading.READING_DELIVERY_REASON)
 
     form = http.get(url).context["adminform"].form
     assert http.post(url, page_data(form, is_active="on")).status_code == 302
