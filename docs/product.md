@@ -225,6 +225,36 @@ time itself a target is still met; a notice waiting to be sent from an earlier r
 dropped. Clocks already past due when a deployment installs this
 release get no notice for that breach. The ticket itself does not change.
 
+## Electronic signatures
+
+At each signing, enter the current username and password for the signed-in staff account. If the
+laboratory requires an authenticator code for signing, enter a fresh code from the account's app.
+Each signature requires a fresh check. Sign-in, emailed codes, recovery codes and other account
+confirmations cannot supply the signing details. If your account has no password or lacks a
+required app, set it up before signing.
+
+The signed record shows the signer's printed name, the meaning and the date and time with its time
+zone. A sign-off binds the facts and the record signed to the signer and their roles at that time.
+It also keeps the record and policy revisions, the types of signing details checked and the method
+used to sign in to the session. It keeps no typed credentials. Records signed before this information
+was collected keep their original evidence. A changed record can require the signer to read a fresh
+copy before proceeding.
+
+Administrators set the policy under **Setup > Security settings > Electronic signatures**. The
+starting policy asks for an authenticator code only if an administrator turns that requirement on.
+Five consecutive incorrect entries start a 15-minute signing pause for the account. An accepted
+check or expiry of the pause clears the count. Signing has its own limit, separate from sign-in.
+An authenticated signing refusal is recorded in Sign-in history and in the change history that
+Audit review lists. A refusal because the facts changed, the policy changed or the signer is
+ineligible does not count as incorrect credentials.
+
+The policy starts by requiring a signer who did not do the work for document approval and signed
+returns, CAPA plan approval and signed rejection, CAPA closing, CAPA action verification and signed
+return, and internal audit report approval. An administrator can choose which kinds require
+independence and gives a reason for each change. The policy adds to each workflow's eligibility
+rules. Those rules still apply when a kind's independence setting is turned off. Audit reviews
+and access reviews are signed as they are created and have no separate preparer.
+
 ## Ticket approvals and tasks
 
 An administrator can add up to three approval steps to a ticket form and try them with
@@ -405,11 +435,15 @@ removes actions while the CAPA is Open, Investigating or Implementing. The plan 
 effectiveness check: what will be checked (the records, results or measures, over which period,
 and what will show the actions worked) and the first day it can be done, today or later when set.
 They send the plan for approval once the root cause is recorded, the plan has an action and its
-check is planned; either can return it with a reason. Actions wait for approval until a supervisor
-approves the plan. The approval form shows what the signature covers: the problem, the
-investigation, every action, with the actions removed since the last approval, and the planned
-check. The supervisor signs by entering their password again, and the
-sign-off keeps the meaning Approved, the signer's name, username and roles as they stood, the time,
+check is planned. While it waits, the owner or a supervisor can use Return plan for changes to
+withdraw the submission with a reason. A supervisor can instead sign a rejection of the proposal
+with the meaning Rejected and a reason. The CAPA returns to Investigating, or to Implementing if
+there is an earlier approved revision. The rejection stays under Signed decisions and leaves the
+earlier approved revision in place.
+
+Actions wait for approval until a supervisor signs approval. The approval form shows the problem,
+investigation, actions including those removed since the last approval, and the planned check.
+The sign-off keeps the meaning Approved, the signer's name, username and roles as they stood, the time,
 what was signed and its checksum, as for controlled documents. Each approval is a new revision of
 the plan: the actions waiting for it open and the CAPA moves to Implementing. Adding, changing or
 removing an action, or changing the planned check, afterwards marks the plan changed. A changed
@@ -424,19 +458,19 @@ number. Signing is
 refused when what would be signed, or the signer's own name, differs from what the form showed, for
 example when an action's person's name changed; the form then shows it as it stands. The sign-off
 keeps the signer's name as it stands when signing, which is therefore the name the form showed. The details and the investigation can be corrected without a new
-approval; each revision keeps what it signed. A supervisor may approve the plan of a CAPA they own:
-the rule that a signer does not sign their own work comes with the signatures item on the
-[roadmap](roadmap.md) (open decision 11).
+approval. Each revision keeps what it signed. By default, a supervisor who contributed to the plan
+or its investigation cannot approve or reject it, including when the work has been reassigned.
 
 An open action's person, the owner or a supervisor marks it done with what was done and what shows
 it: the record, result or check, with its number or reference. The action then waits as "Done, to
 verify". The owner or a supervisor who is neither the action's person nor whoever marked it done
-verifies it: Verified, with their name, the time and, optionally, what they checked; or Not
-verified, with a reason, which returns it to Open for its person. Until it is marked done again or
-removed, its row and its Mark done form show who returned it, when and why, with what was done as
-it was marked before it was returned; a removed action's row shows its removal instead, and the
-history keeps the return. Requiring
-someone else to verify is this product's choice; a closed CAPA's actions are not verified.
+signs Verified with an optional note on what they checked, or signs Not verified with a required
+reason and returns it to Open for its person. The decision keeps the action details and evidence
+shown at signing. Signed decisions keeps each verification with the meaning Verified and each
+return with the meaning Rejected. The default independence policy also excludes contributors to
+the work or its evidence. Until it is marked done again or removed, its row and its Mark done form
+show who returned it, when, why and what was marked done. A removed action shows its removal and
+the history keeps the return. Verification is available while the CAPA is open.
 
 An action that needs longer gets more time on request. Its person, the owner or a supervisor asks,
 on an open action, for a new due date after its due date and not in the past, with a reason; one
@@ -630,8 +664,7 @@ without setting them.
 #### Signed closings
 
 Closing a nonconformance or a CAPA is a signature. The closing page shows exactly what the
-signature covers, under What you sign, and the supervisor who closes it writes a closing note and
-enters their password again. For a CAPA that is the CAPA (number, title, owner, what it was opened
+signature covers, under What you sign. The supervisor writes a closing note and signs. For a CAPA that is the CAPA (number, title, owner, what it was opened
 for, the approved plan revision, the problem, extent, risk with its reasoning, root cause and
 method), every action (its kind, text, person and due date, the extensions granted with the first
 due date, what will show it is done, its status, when and by whom it was marked done with what was
@@ -648,14 +681,12 @@ with their checksums and whether each is withdrawn, the closing's number and the
 linked tickets are not part of it, because who may read each ticket differs.
 
 The sign-off keeps the meaning Approved, the signer's name, username and roles as they stood, the
-time, what was signed and its checksum, as for a plan's approval. Signing is refused, before the
-password is checked, when the record changed after the page was opened or when anything the page
-shows changed without it, such as a person's name, a linked record's title or status or the
-signer's own name; an edit of a linked record's label or its system's name saved while a closing is
-signed waits for the signature. The page is then drawn again as the record stands, with the closing note kept.
-A wrong password signs nothing and counts toward the failed sign-in limit, as for the other
-signatures. Typing kept across a session limit keeps the closing note, never the password. Only
-a supervisor who is not the record's owner signs a closing.
+time, what was signed and its checksum, as for a plan's approval. Signing is refused if the record
+changed after the page opened or if any facts shown changed, such as a person's name or a linked
+record's title or status. The refreshed form keeps the closing note. Typing kept across a session
+limit keeps that note and excludes signing credentials. Only a supervisor other than the owner
+can sign a closing. The starting policy for a CAPA also excludes someone who contributed to the
+work being closed.
 
 The record's page lists every signed closing under Closing, newest first, with its signer, time,
 meaning and checksum and what was signed, and marks one whose stored sign-off no longer matches.
@@ -685,14 +716,13 @@ It decides who is asked to read the version (Reading, below).
 Supervisors, the admin role included, add documents, change their title and owner team, upload
 versions and take each version through its steps. Approving needs one of four explicit grants, one
 for each type: Can approve procedures, Can approve policies, Can approve forms and Can approve
-external documents. Who must approve each type is the laboratory's decision. It names its approvers
-by giving these grants, and the application does not require the approver to differ from the person
-who uploaded or sent the version.
+external documents. The laboratory names its approvers by giving these grants. By default, neither
+the person who created the document nor the uploader can approve or sign a return of that version.
 
 | Status | What happens |
 | --- | --- |
 | Draft | Uploaded by a supervisor, who sends it for approval or withdraws it. |
-| In review | Sent for approval. An approver of the type approves it, or an approver or a supervisor withdraws it. |
+| In review | Sent for approval. An eligible approver signs an approval or a return. A supervisor can also withdraw it administratively. |
 | Approved | Signed by the approver. A supervisor sets the day it takes effect, today or up to 366 days ahead, or withdraws it. |
 | Effective | Its effective date has come. The version in effect before it was retired that day. |
 | Retired | Replaced by a later version, or its document was retired. |
@@ -705,22 +735,26 @@ day.
 
 The approver reads the file and the form shows what the signature covers: the document's number,
 title and type, the version's label and change summary, whether people need to read it, and the
-file's SHA-256 checksum, size and type. They sign by entering their password again. The sign-off keeps the signer's name, username and
-roles as they stood, the meaning Approved, the time, exactly what was signed and its checksum. It
-cannot be changed or taken back. Signing is refused when the document changed after the form was
-opened. The document's page shows each approval with its signer and time, and marks one whose
-stored record no longer matches what was signed.
+file's SHA-256 checksum, size and type. The sign-off keeps the signer's name, username and roles as
+they stood, the meaning Approved, the time, the facts and their checksum. Signing is refused when
+the document changed after the form was opened. The document's page shows the signer and time and
+marks an approval whose stored signature no longer matches.
+
+An approver who returns a version signs the same facts with the meaning Rejected and gives a reason.
+The version becomes Withdrawn and keeps the rejection. Upload the corrected file as a new version.
+A supervisor can use Withdraw version for a draft, a version in review or an approved version
+without an effective date. That action keeps the reason and any existing approval in history.
 
 A supervisor can give a document a review period, from 1 to 60 months, with a reason; no document
 has one until a supervisor sets it, and the reason is kept in the history. How often to review is
 the laboratory's decision; CMS State Operations Manual Appendix C, D5409, does not require an
 annual review. An approver of the document's type reviews the version
-in effect: they read the file and sign the review by entering their password again, with the
-meaning Reviewed. They record either no change needed or revision needed, with a note, which is
+in effect. They read the file and sign the review with the meaning Reviewed. They record either no change needed or revision needed, with a note, which is
 required for a revision. The sign-off covers the document, the version's label, effective date and
 file checksum, the review period, the outcome and the note. A review can be signed at any time, with
 or without a review period, and cannot be changed or deleted. A supervisor who holds the grant may
-review, and so may the person who wrote or approved the version.
+review. The laboratory can require document reviews to be independent of the document's creator
+and version uploader.
 
 The next review is worked out on each reading, and nothing is stored: it is the review period after
 the later of the day the version took effect and its latest review that found no change needed.
@@ -799,8 +833,8 @@ person is asked to read a version once.
 Each staff member has a To read tab beside Documents, listing only their own requests: To read (the
 version is in effect, asked from today or earlier, not acknowledged, and the document still assigned
 to them, to a team they belong to or to a role they hold), Acknowledged and Lapsed. The document's page shows a To read
-notice to the person asked. They open the version in effect, read its file and acknowledge it by
-entering their password again. The sign-off has the meaning Acknowledged and covers the document's
+notice to the person asked. They open the version in effect, read its file and sign the
+acknowledgement. The sign-off has the meaning Acknowledged and covers the document's
 number, title and type and the version's label, effective date and file checksum, size and type, as
 the form showed them; it cannot be changed or taken back. A request not acknowledged lapses when its
 version is no longer in effect, because the next version took effect or the document was retired,
@@ -846,7 +880,7 @@ name another manager with a reason.
 | --- | --- |
 | Planned | Audit staff write the plan and the checklist. Each auditor makes their statement. The lead auditor starts the audit. |
 | In progress | The auditors who have made their statement answer the checklist, list what they examined, add files and record findings. The plan can still change, with a reason. |
-| Reported | The lead auditor has signed the report. The plan, the auditors, the checklist, what was examined, the files and the findings no longer change, except that a supervisor can withdraw a file. Findings are followed up and closed, and the manager named acknowledges the report. |
+| Reported | An eligible signer has approved the prepared report. The plan, the auditors, the checklist, what was examined, the files and the findings no longer change, except that a supervisor can withdraw a file. Findings are followed up and closed, and the manager named acknowledges the report. |
 | Closed | The report is acknowledged and every finding is closed. Nothing changes any more, except that a supervisor can withdraw a file. |
 
 Each auditor states on the audit that they do not audit their own work in it. An auditor who
@@ -894,9 +928,15 @@ audit is closed; a withdrawn file stays listed and only supervisors can still do
 staff role reads what was examined and the files and downloads the files; each download is
 recorded, and supervisors read who downloaded which file.
 
-The lead auditor signs the report, once every auditor has made their statement and every question
-is answered, by writing a summary and conclusions and entering their password again. The sign-off
-keeps the meaning Approved and covers the plan, the auditors with their statements, the checklist
+Once every auditor has made their statement and every question is answered, the lead auditor uses
+Prepare report to save the summary and conclusions. A later change to the audit requires the lead
+to prepare it again. Preparing it again requires a reason and keeps the earlier summary in
+history. By default, a supervisor who did no work on the audit signs the prepared report. If the
+laboratory turns off independence for audit reports, the lead auditor or a supervisor can sign,
+subject to their existing eligibility. The named manager cannot sign approval and is responsible
+for acknowledging the report after approval.
+
+Approval keeps the meaning Approved and covers the plan, the auditors with their statements, the checklist
 with its answers, what was examined (each record by its number, a document with its version, a
 record in another system by its system, type, scheme, identifier and label, with the notes; the
 tickets the signer may open), the files (name, description, size and SHA-256 checksum, withdrawn
@@ -940,8 +980,8 @@ audits, nonconformances and incidents, complaints, external assessments) and the
 product sets no default frequency. Every staff role reads every programme. Audit staff write it and
 change it; an item is removed with a reason, kept as removed, and never deleted.
 
-A supervisor, the admin role included, approves the programme with a sign-off (meaning Approved,
-the password entered again) that covers its details and every item, those new in this revision
+A supervisor, including an administrator, signs the programme with the meaning Approved. The
+signature covers its details and every item, with those new in this revision
 marked, and the items removed with their reasons. Each approval is a numbered revision, kept with
 what it signed and readable on its own page. A programme is a Draft until its first approval, and
 Approved after one; any change to its details or items after an approval makes it Changed since
@@ -1130,7 +1170,7 @@ without keeping the conversation or returned values.
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
 | Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket within their location scope to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
 | Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace for change events, access records and account sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
-| Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Their holders approve a version of a document of that type that is in review, signing with their password, or withdraw it instead, and read every version of those documents, their history and who has read each version. |
+| Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Eligible holders sign approvals or returns for versions of that type in review and read every version, its history and who has read it. Administrative withdrawal requires a supervisor. |
 | Can conduct internal audits | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. Where the internal audits module is on, its holders plan internal audits and change their plan and checklist, and write and change the audit programme, as supervisors do, may be named as auditors, and as auditors named on an audit record it and close its findings unless they are its manager. |
 | Can approve software validation plans | Staff with this grant can sign a Lab eVal plan. |
 | Can sign software releases for quality | Staff with this grant can sign a Lab eVal release in the quality capacity. The other capacity belongs to the system owner. |
@@ -1219,7 +1259,8 @@ when a change is saved, its notices are recorded as not sent and are never sent 
 One command, `manage.py run_scheduled_jobs`, run by the deployment's scheduler every few minutes,
 retries notices, sends service target notices, evaluates timed ticket rules, closes resolved
 tickets after the configured period, counts the nonconformance module's trend rules and removes
-typing kept across a sign-out after 24 hours. Without a scheduler, notices are attempted once
+typing kept across a sign-out after 24 hours. It also checks stored signatures, including those in
+disabled modules and historical audit and access reviews. Without a scheduler, notices are attempted once
 right after each change, and trend rules are counted only when a supervisor saves them. The Scheduled jobs page shows
 administrators when each job last ran, warns when no run happened in the last 30 minutes, and
 lists notices that failed or wait to be retried; a notice about a person's sign-in factors is
@@ -1250,10 +1291,11 @@ It shows the password rule, the failed sign-in limit, sign-in with an emailed co
 access and security settings asks for, the session limits and what ends a session, how many active staff accounts with a role can view patient information, use emergency access or review access and audit records,
 whether staff confirm it is them before the first reveal of patient information in a session,
 how many active staff and portal accounts have a second factor, how many form fields hold patient
-information, and the HTTPS and content security policy settings. It describes this release's
-configuration and follows the deployment settings read from the environment; where a deployment
-has changed a setting in `config/settings.py`, the item says so and names the setting. It
-reports facts and gives no score. Administrators set the session limits on this page, separately
+information, and the HTTPS and content security policy settings. The Electronic signatures panel
+shows the active signing policy and lets an administrator edit it with a reason. Signature integrity
+shows the latest full scheduled check and warns of a newer incomplete check. When region access is
+on, these results require Every region. The page follows deployment settings read from the
+environment and names any setting that the deployment has changed in `config/settings.py`. Administrators set the session limits on this page, separately
 for staff and for client portal accounts: after how long without activity a session is signed out
 (5 to 60 minutes) and how long a session may last at most (1 to 24 hours), starting at 30 minutes
 and 12 hours. Each change needs a reason and is kept in the page's history with the values before
@@ -1358,7 +1400,8 @@ accepted), attempts refused by the failed sign-in limit before the password or c
 sign-ins refused because the account is deactivated (also when it was deactivated while the
 sign-in was under way) or the password alone was given while marked as compromised, and a password
 or code not accepted when a signed-in page asked for it again (the re-authentication pages, Confirm
-it is you, and the current password on Change password). Each entry shows the browser and the address the request
+it is you, and the current password on Change password). The list also includes signing refusals.
+Each entry shows the browser and the address the request
 reported; a sign-out shows those its session reported at sign-in. A warning above the list counts
 the failures and refusals shown. A wrong password, or one the failed sign-in limit refused, is kept
 only when the username or email address given names exactly one account; one that names no
@@ -1481,9 +1524,9 @@ system activity review, and §164.316(b), a written record of it, both read 2026
 the capability records a review for a period of at most 366 days that ends today or earlier: the
 lists examined (Changes, Access records, Sign-ins, People, Workspace use) or other records examined,
 the outcome (nothing that needs follow-up, or findings that need follow-up, which must then be
-described), the findings and the follow-up. They sign it in the same step by entering their password
-again; there are no drafts, and the second factor is not asked. A password not accepted signs
-nothing, keeps what was typed and is written to the sign-in history as a failed re-authentication.
+described), the findings and the follow-up. They sign it in the same step using the laboratory's
+signing policy. A refusal keeps the review entries for another attempt and clears the signing
+credentials.
 The review gets a number (AR-000001) and keeps the signer's name, username and roles as they stood,
 the meaning Reviewed, the time by the application's clock and a SHA-256 checksum of exactly what was
 signed. The database refuses to change or delete a review. Its page shows everything, opens each
@@ -1498,9 +1541,8 @@ pages, each review shown and each export are recorded as Workspace use, and sign
 interval changes are change events. The application keeps every review; how long to keep them is
 the laboratory's (§164.316(b)(2)(i) names six years from creation or from when the record was last
 in effect, whichever is later). Nothing reminds anyone when a review is due, a review has no second
-approver, and counts are not stored with it. Reviews keep their own signature columns rather than
-the sign-off record that controlled documents use; moving them onto it is planned on the
-[roadmap](roadmap.md).
+approver, and counts are not stored with it. New reviews link to the shared sign-off. Reviews
+signed before this change keep their original signature and checksum.
 
 Access review, also under Oversight and for the same holders, shows who can do what. Its Accounts
 tab lists every account, staff, client portal and the scheduled jobs' own, with its kind and
@@ -1528,9 +1570,9 @@ passed, with that day, and for a portal account the portal account itself with w
 organization it may see and the last day of that access. The scheduled jobs' account and
 staff accounts that hold no role, group, capability or admin console access are left out. One review
 covers at most 500 accounts and 900 grants. The reviewer decides Keep or Remove for every grant, with
-no default, may add findings and follow-up, and signs by entering their password again, as for the
-audit reviews: there are no drafts, the second factor is not asked, and a password not accepted
-signs nothing, keeps what was typed and is a failed re-authentication in the sign-in history. If an
+no default, may add findings and follow-up, and signs in the same step using the laboratory's
+signing policy. New reviews use the shared sign-off. Earlier reviews keep their original signature
+and checksum. If an
 account or its grants changed after the form was opened, a last day included, or a last day passed
 in the meantime, signing is refused and the form is drawn
 again as they stand, keeping the decisions on grants that did not change and marking the others "New

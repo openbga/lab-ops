@@ -63,6 +63,7 @@ from core import signoffs
 from core.audit import record_event, snapshot
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
+from core.signing import signing_attempt
 from desk.permissions import is_supervisor
 from links.services import quality_reference
 
@@ -79,6 +80,7 @@ from .models import (
     CapaCheck,
     CapaClosing,
     CapaDecision,
+    CapaDecisionSignature,
     CapaEffectiveness,
     CapaEvidenceFile,
     CapaEvidenceFileBlob,
@@ -96,6 +98,7 @@ from .models import (
 from .signing import (
     PASSWORD_CHANGED,
     SIGNED_CHANGED,
+    contributors,
     day,
     facts_digest,
     held_signer,
@@ -919,9 +922,18 @@ def closing_facts(capa):
     }
 
 
+@signing_attempt
 @acting_change
 def close(
-    *, actor, capa, expected_revision, note, password_hash=None, shown_digest=None, request_ref=""
+    *,
+    actor,
+    capa,
+    expected_revision,
+    note,
+    proof=None,
+    password_hash=None,
+    shown_digest=None,
+    request_ref="",
 ):
     """Close the CAPA, signed by `actor`: a supervisor who is not its owner, in Effectiveness check
     with every action verified or removed, an approved plan and a check that found it effective.
@@ -968,6 +980,10 @@ def close(
     number = facts["closing"]["number"]
     sign_off = signoffs.sign(
         signer=signer,
+        kind="capa_closing",
+        contributors=contributors(capa, "capa_closing"),
+        record_revision=capa.revision,
+        proof=proof,
         meaning=SignOffMeaning.APPROVED,
         record_type=SIGNED_RECORD,
         record_id=capa.pk,
@@ -1239,35 +1255,79 @@ def evidence_digest(action):
     return evidence_digest_of(files, records)
 
 
-def evidence_digest_of(files, records):
-    """The checksum of an action's evidence files (withdrawn ones marked) and current records,
-    each with its system's name, type, scheme, identifier and label, as one reading holds them:
-    the Verify form computes it from the rows it draws."""
-    content = json.dumps(
-        {
-            "files": [
-                [row.pk, row.original_name, row.description, row.size, row.withdrawn_at is not None]
-                for row in files
-            ],
-            "records": [
-                [
-                    row.pk,
-                    row.link.system.name,
-                    row.link.record_type,
-                    row.link.identifier_scheme,
-                    row.link.identifier,
-                    row.link.display_label,
-                ]
-                for row in records
-            ],
-        },
-        ensure_ascii=False,
-    )
+def evidence_facts(files, records):
+    return {
+        "files": [
+            {
+                "id": row.pk,
+                "name": row.original_name,
+                "description": row.description,
+                "size": row.size,
+                "sha256": row.sha256,
+                "withdrawn": row.withdrawn_at is not None,
+            }
+            for row in files
+        ],
+        "records": [
+            {
+                "id": row.pk,
+                "system": row.link.system.name,
+                "record_type": row.link.get_record_type_display(),
+                "scheme": row.link.identifier_scheme,
+                "identifier": row.link.identifier,
+                "label": row.link.display_label,
+            }
+            for row in records
+        ],
+    }
+
+
+def evidence_checksum(evidence):
+    content = json.dumps(evidence, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(content.encode()).hexdigest()
 
 
+def evidence_digest_of(files, records):
+    return evidence_checksum(evidence_facts(files, records))
+
+
+def verification_facts(capa, action, files, records):
+    evidence = evidence_facts(files, records)
+    return {
+        "capa": {"id": capa.pk, "number": capa.number, "title": capa.title},
+        "action": {
+            "id": action.pk,
+            "description": action.description,
+            "kind": action.get_kind_display(),
+            "person": person(action.owner),
+            "due_on": day(action.due_on),
+            "done_when": action.done_when,
+            "done": {
+                "by": person(action.finished_by),
+                "at": moment(action.finished_at),
+                "note": action.finish_note,
+            },
+        },
+        "evidence": evidence,
+        "evidence_digest": evidence_checksum(evidence),
+    }
+
+
+@signing_attempt
 @acting_change
-def verify_action(*, actor, capa, expected_revision, action, result, note="", shown_evidence=None):
+def verify_action(
+    *,
+    actor,
+    capa,
+    expected_revision,
+    action,
+    result,
+    note="",
+    shown_evidence=None,
+    shown_digest=None,
+    proof=None,
+    request_ref="",
+):
     """Verify a done action (the CAPA's owner or a supervisor, who is neither the action's person
     nor whoever marked it done), refused when `shown_evidence` (evidence_digest of what the form
     showed; None from callers without a form) no longer matches: verified, with what was checked
@@ -1285,42 +1345,75 @@ def verify_action(*, actor, capa, expected_revision, action, result, note="", sh
     if refusal := verify_refusal(actor, capa, action):
         raise ValidationError(refusal)
     _choice(result, VerificationResult, "result", "Choose whether it is verified.")
-    if shown_evidence is not None:
-        # `shown_evidence` is evidence_digest of what the form showed. The records the action
-        # links, and their systems, are held as a closing holds them, so a label or system name
-        # saved now waits for this verification, and one saved before is read here.
-        hold_links(
-            CapaEvidenceLink.objects.filter(action=action, removed_at__isnull=True).values_list(
-                "link_id", flat=True
-            )
+    verified = result == VerificationResult.VERIFIED
+    note = _text(
+        note,
+        "note",
+        "What was checked" if verified else "Why it is not verified",
+        2000,
+        required=not verified,
+    )
+    hold_people({"owner": person(action.owner), "finisher": person(action.finished_by)}, actor)
+    actor = held_signer(actor)
+    hold_links(
+        CapaEvidenceLink.objects.filter(action=action, removed_at__isnull=True).values_list(
+            "link_id", flat=True
         )
-        if evidence_digest(action) != shown_evidence:
-            raise ValidationError(EVIDENCE_CHANGED)
+    )
+    action = CapaAction.objects.select_related("owner", "finished_by").get(pk=action.pk)
+    facts = verification_facts(
+        capa,
+        action,
+        capa_selectors.evidence_files(capa).filter(action=action),
+        capa_selectors.evidence_links(capa).filter(action=action),
+    )
+    if shown_evidence is not None and facts["evidence_digest"] != shown_evidence:
+        raise ValidationError(EVIDENCE_CHANGED)
+    if shown_digest is not None and facts_digest(facts, actor) != shown_digest:
+        raise ValidationError(SIGNED_CHANGED)
+    sign_off = signoffs.sign(
+        signer=actor,
+        kind="capa_verification",
+        contributors=contributors(action, "capa_verification"),
+        record_revision=capa.revision,
+        proof=proof,
+        meaning=SignOffMeaning.VERIFIED if verified else SignOffMeaning.REJECTED,
+        record_type=action._meta.label_lower,
+        record_id=action.pk,
+        facts={**facts, "result": result, "note": note},
+        request_ref=request_ref,
+    )
+    CapaDecisionSignature.objects.create(
+        capa=capa, action=action, revision=capa.revision, sign_off=sign_off
+    )
     before = snapshot(action)
-    if result == VerificationResult.VERIFIED:
-        note = _text(note, "note", "What was checked", 2000, required=False)
+    if verified:
         action.state = CapaActionState.VERIFIED
-        action.verified_by, action.verified_at = actor, timezone.now()
+        action.verified_by, action.verified_at = actor, sign_off.signed_at
         action.verification_note = note
-        action.save()
-        _action_event(actor, action, "capa_action.verified", before)
     else:
-        reason = _text(note, "note", "Why it is not verified", 2000)
         action.returned_finish_note = action.finish_note
         action.state = CapaActionState.OPEN
         action.finished_by, action.finished_at, action.finish_note = None, None, ""
-        action.returned_by, action.returned_at = actor, timezone.now()
-        action.return_reason = reason
-        action.save()
-        _action_event(actor, action, "capa_action.not_verified", before, reason)
-        if capa.status == CapaStatus.EFFECTIVENESS_CHECK:
-            capa_before = snapshot(capa)
-            _clear_effectiveness(capa)
-            capa.status = CapaStatus.IMPLEMENTING
-            _save(capa)
-            _audit(actor, "capa.status_changed", capa, capa_before, BACK_TO_IMPLEMENTING)
-            return action
-    _save(capa)
+        action.returned_by, action.returned_at = actor, sign_off.signed_at
+        action.return_reason = note
+    action.save()
+    record_event(
+        actor=actor,
+        obj=action,
+        before=before,
+        action="capa_action.verified" if verified else "capa_action.not_verified",
+        after={**snapshot(action), "sign_off": sign_off.pk, "meaning": sign_off.meaning},
+        reason="" if verified else note,
+    )
+    if not verified and capa.status == CapaStatus.EFFECTIVENESS_CHECK:
+        capa_before = snapshot(capa)
+        _clear_effectiveness(capa)
+        capa.status = CapaStatus.IMPLEMENTING
+        _save(capa)
+        _audit(actor, "capa.status_changed", capa, capa_before, BACK_TO_IMPLEMENTING)
+    else:
+        _save(capa)
     return action
 
 
@@ -1792,9 +1885,71 @@ def plan_actions(capa):
     return shown
 
 
+def _sign_plan(capa, signer, shown_digest, proof, request_ref, *, reason=""):
+    revision = capa.approved_revision + 1
+    # Changes to the work hold the CAPA. A change of name on an account does not.
+    hold_people(signed_facts(capa, plan_actions(capa), revision), signer)
+    signer = held_signer(signer)
+    actions = plan_actions(capa)
+    facts = signed_facts(capa, actions, revision)
+    if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
+        raise ValidationError(SIGNED_CHANGED)
+    if reason:
+        facts["reason"] = reason
+    sign_off = signoffs.sign(
+        signer=signer,
+        kind="capa_plan",
+        contributors=contributors(capa, "capa_plan"),
+        record_revision=capa.revision,
+        proof=proof,
+        meaning=SignOffMeaning.REJECTED if reason else SignOffMeaning.APPROVED,
+        record_type=SIGNED_RECORD,
+        record_id=capa.pk,
+        facts=facts,
+        request_ref=request_ref,
+    )
+    return sign_off, actions
+
+
+@signing_attempt
+@acting_change
+def reject_plan(
+    *, actor, capa, expected_revision, reason, shown_digest=None, proof=None, request_ref=""
+):
+    """Supervisor rejection leaves approved_revision intact, even across repeated attempts."""
+    capa, signer = _lock(actor, capa, expected_revision)
+    if not is_supervisor(signer):
+        raise PermissionDenied("A supervisor rejects a CAPA's plan.")
+    if capa.status != CapaStatus.PLAN_APPROVAL:
+        raise ValidationError("The plan is not waiting for approval.")
+    reason = _text(reason, "note", "Reason")
+    sign_off, _ = _sign_plan(capa, signer, shown_digest, proof, request_ref, reason=reason)
+    CapaDecisionSignature.objects.create(capa=capa, revision=capa.revision, sign_off=sign_off)
+    before = snapshot(capa)
+    capa.status = CapaStatus.IMPLEMENTING if capa.approved_revision else CapaStatus.INVESTIGATING
+    _save(capa)
+    record_event(
+        actor=signer,
+        action="capa.plan_rejected",
+        obj=capa,
+        reason=reason,
+        before=before,
+        after={**snapshot(capa), "sign_off": sign_off.pk, "meaning": sign_off.meaning},
+    )
+    return capa
+
+
+@signing_attempt
 @acting_change
 def approve_plan(
-    *, actor, capa, expected_revision, password_hash=None, shown_digest=None, request_ref=""
+    *,
+    actor,
+    capa,
+    expected_revision,
+    proof=None,
+    password_hash=None,
+    shown_digest=None,
+    request_ref="",
 ):
     """Approve the plan sent for approval, signed by `actor`, a supervisor: a new revision whose
     sign-off (meaning Approved) holds the CAPA's investigation and every action of the plan. Its
@@ -1810,19 +1965,7 @@ def approve_plan(
     if refusal := approve_refusal(signer, capa, live_count(capa), latest_failure(capa)):
         raise ValidationError(refusal)
     revision = capa.approved_revision + 1
-    # Every change to an action locks the CAPA first, so the plan read here is the one signed.
-    actions = plan_actions(capa)
-    facts = signed_facts(capa, actions, revision)
-    if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
-        raise ValidationError(SIGNED_CHANGED)
-    sign_off = signoffs.sign(
-        signer=signer,
-        meaning=SignOffMeaning.APPROVED,
-        record_type=SIGNED_RECORD,
-        record_id=capa.pk,
-        facts=facts,
-        request_ref=request_ref,
-    )
+    sign_off, actions = _sign_plan(capa, signer, shown_digest, proof, request_ref)
     PlanApproval.objects.create(capa=capa, number=revision, sign_off_id=sign_off.pk)
     planned = [action for action in actions if action.state == CapaActionState.PLANNED]
     before = snapshot(capa)

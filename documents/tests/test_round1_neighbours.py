@@ -7,8 +7,10 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from core import signing as signing_service
 from documents import services
 from documents.models import Version
+from documents.tests.conftest import signed_submission
 
 from .conftest import PASSWORD, grant
 
@@ -64,24 +66,26 @@ def approved(lead, director, document, pdf, label="1"):
 @pytest.fixture
 def checks(monkeypatch):
     """Every call of the signing password check, counted."""
-    from documents import forms
 
     calls = []
-    real = forms.signing_refusal
+    real = signing_service.check_factors
 
-    def counted(request, password):
-        calls.append(password)
-        return real(request, password)
+    def counted(request, **details):
+        calls.append(details["password"])
+        return real(request, **details)
 
-    monkeypatch.setattr(forms, "signing_refusal", counted)
+    monkeypatch.setattr(signing_service, "check_factors", counted)
     return calls
 
 
 @pytest.mark.django_db
-def test_a_stale_withdrawal_by_an_approver_spends_no_password_and_keeps_the_reason(
+def test_a_stale_return_by_an_approver_spends_no_password_and_keeps_the_reason(
     client, document, lead, director, team, pdf, checks
 ):
     version = submitted(lead, document, pdf)
+    client.force_login(director)
+    url = reverse("documents:version-return", args=[document.pk, version.pk])
+    opened = client.get(url)
     drawn = fresh(document).revision
     services.edit_document(
         actor=lead,
@@ -90,10 +94,9 @@ def test_a_stale_withdrawal_by_an_approver_spends_no_password_and_keeps_the_reas
         owner_team=team,
         expected_revision=drawn,
     )
-    client.force_login(director)
     answer = client.post(
-        reverse("documents:version-withdraw", args=[document.pk, version.pk]),
-        {"expected_revision": drawn, "reason": "Needs the new reagent."},
+        url,
+        {**signed_submission(opened), "reason": "Needs the new reagent."},
     )
     assert answer.status_code == 200 and b"Needs the new reagent." in answer.content
     assert b"changed after you opened" in answer.content and checks == []
@@ -123,7 +126,9 @@ def test_a_current_signing_still_checks_the_password_once(
     client.force_login(director)
     answer = client.post(
         reverse("documents:version-approve", args=[document.pk, version.pk]),
-        {"expected_revision": fresh(document).revision, "confirm_password": PASSWORD},
+        signed_submission(
+            client.get(reverse("documents:version-approve", args=[document.pk, version.pk]))
+        ),
     )
     assert answer.status_code == 302 and len(checks) == 1
     assert fresh(version).state == "approved"

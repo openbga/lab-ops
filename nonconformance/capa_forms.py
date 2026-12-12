@@ -3,12 +3,8 @@ required values, dates, the CAPA's state) is checked again in nonconformance.cap
 refusals the views show on these forms."""
 
 from django import forms
-from django.views.decorators.debug import sensitive_variables
 
-from accounts import confirmation
-from audit_review.review_forms import NO_PASSWORD, signing_refusal
 from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
-from documents.forms import NO_PASSWORD_TO_SIGN
 
 from .forms import (
     SHOW_ALL,
@@ -19,6 +15,7 @@ from .forms import (
     FilesForm,
     LinkRecordForm,
     RevisionForm,
+    SignedRevisionForm,
     TextAreaField,
     WithdrawFileForm,
     _text,
@@ -262,7 +259,8 @@ class FinishCapaActionForm(RevisionForm):
     )
 
 
-class VerifyCapaActionForm(RevisionForm):
+class VerifyCapaActionForm(SignedRevisionForm):
+    signing_kind = "capa_verification"
     result = forms.ChoiceField(
         label="Result",
         choices=[
@@ -280,7 +278,13 @@ class VerifyCapaActionForm(RevisionForm):
         "reads it.",
     )
     # capa_services.evidence_digest of the evidence the form shows.
-    shown_evidence = forms.CharField(widget=forms.HiddenInput, required=False, max_length=64)
+    shown_evidence = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
+
+    def clean(self):
+        data = super().clean()
+        if data.get("result") == "not_verified" and not data.get("note"):
+            self.add_error("note", "Why it is not verified is required.")
+        return data
 
 
 class AskExtensionForm(RevisionForm):
@@ -442,55 +446,21 @@ class EffectivenessForm(RevisionForm):
 class CloseForm(NonconformanceCloseForm):
     """Close the CAPA and sign the closing (capa_services.close), as forms.CloseForm."""
 
+    signing_kind = "capa_closing"
     note = _text("Closing note", help_text="Why the CAPA can close.")
 
 
-class ApprovePlanForm(StyledForm, forms.Form):
-    """Approve the plan and sign it (capa_services.approve_plan). The password is asked for at
-    each signing, and checked only once everything else on the form is accepted
-    (check_password)."""
+class ApprovePlanForm(SignedRevisionForm):
+    signing_kind = "capa_plan"
+    password_help = (
+        "An approval cannot be changed or taken back. A later change needs a new approval."
+    )
+    password_required = "Enter your password to sign this approval."
 
-    expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
-    # capa_services.facts_digest of what the page shows: what is signed must be exactly that.
-    shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
 
-    def __init__(self, *args, request=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.request = request
-        field = confirmation.password_field()
-        field.help_text = (
-            "Signing asks for your password each time. An approval cannot be changed or taken "
-            "back; a later change to the plan needs a new approval."
-        )
-        field.error_messages["required"] = "Enter your password to sign this approval."
-        self.fields[confirmation.PASSWORD_FIELD] = field
-        if self.request is not None:
-            confirmation.mark_sensitive(self.request)
-
-    @property
-    def password(self):
-        return self[confirmation.PASSWORD_FIELD]
-
-    @sensitive_variables()
-    def full_clean(self):
-        return super().full_clean()
-
-    @sensitive_variables()
-    def check_password(self):
-        """Once every other field is accepted: whether the password entered is accepted (the
-        refusal is added to its field). False without checking it when anything else is
-        refused."""
-        name = confirmation.PASSWORD_FIELD
-        if not self.is_valid():
-            return False
-        refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
-        if refusal == NO_PASSWORD:
-            refusal = NO_PASSWORD_TO_SIGN
-        if refusal:
-            self.add_error(name, refusal)
-            return False
-        self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
-        return True
+class RejectPlanForm(SignedRevisionForm):
+    signing_kind = "capa_plan"
+    note = _reason()
 
 
 class SettingsForm(StyledForm, forms.Form):

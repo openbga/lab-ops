@@ -15,7 +15,7 @@ from accounts.models import SignInEvent
 from core.models import AuditEvent, SignOff
 from internal_audits import services
 from internal_audits.models import Finding, finding_code
-from internal_audits.tests.conftest import PASSWORD, go
+from internal_audits.tests.conftest import PASSWORD, go, prepare_and_sign
 from internal_audits.tests.test_pages import hidden_fields, main, record, url
 from nonconformance.seed import happened_at
 
@@ -52,7 +52,7 @@ def test_audit_list_counts_searches_and_limits_mine(client, start_audit, sup, au
         withdrawn = record(audit, aud, respond_by=earlier)
         go(services.withdraw_finding, aud, audit, finding=withdrawn, reason="Repeated inspection.")
     record(audit, sup)
-    go(services.sign_report, sup, second, summary="No findings.")
+    prepare_and_sign(sup, second, summary="No findings.")
     go(services.acknowledge, tech, second)
 
     client.force_login(aud)
@@ -81,7 +81,7 @@ def test_finding_list_open_mine_overdue_and_all(client, start_audit, sup, aud, t
     due_today = record(other, sup, respond_by=timezone.localdate())
     undated = record(audit, aud, statement="Condenser was inaccessible.")
     closed = record(audit, sup, respond_by=timezone.localdate())
-    go(services.sign_report, sup, audit, summary="Inspection finished.")
+    prepare_and_sign(sup, audit, summary="Inspection finished.")
     go(services.close_finding, sup, audit, finding=closed, note="Correction checked.")
     client.force_login(aud)
     assert list_rows(client, "finding-list") == [overdue, due_today, undated]
@@ -216,19 +216,19 @@ def test_history_displays_both_answer_codes_and_withdrawal_reason_without_record
 
 @pytest.mark.parametrize("route", ["report", "acknowledge"])
 def test_signing_passwords_stay_out_of_pages_events_redirects_and_logs(
-    client, caplog, start_audit, sup, manager, route
+    client, caplog, start_audit, sup, sup2, manager, route
 ):
     audit = start_audit()
     if route == "acknowledge":
-        go(services.sign_report, sup, audit, summary="Finished review.")
-    actor = manager if route == "acknowledge" else sup
+        prepare_and_sign(sup, audit, summary="Finished review.")
+    else:
+        go(services.prepare_report, sup, audit, summary="Finished review.")
+    actor = manager if route == "acknowledge" else sup2
     client.force_login(actor)
     address = url(route, audit.pk)
     page = client.get(address)
     assert page.status_code == 200
-    data = hidden_fields(page)
-    if route == "report":
-        data["note"] = "Synthetic inspection summary from the review."
+    data = {**hidden_fields(page), "confirm_username": actor.username}
     wrong = "synthetic-mistyped-review-passwd"
     caplog.set_level(logging.INFO)
     rejected = client.post(address, {**data, "confirm_password": wrong})
@@ -289,7 +289,7 @@ def test_both_genuine_signatures_are_shown_when_recorded_clocks_run_in_opposite_
     audit = start_audit()
     now = timezone.now()
     with happened_at(now + timedelta(minutes=4)):
-        go(services.sign_report, sup, audit, summary="Synthetic process check finished.")
+        prepare_and_sign(sup, audit, summary="Synthetic process check finished.")
     with happened_at(now):
         go(services.acknowledge, manager, audit)
     client.force_login(sup)

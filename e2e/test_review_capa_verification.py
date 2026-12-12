@@ -6,6 +6,7 @@ import pytest
 from django.urls import reverse
 from helpers import field, pick, sign_in
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 from test_capa import dialog_of, plan_row, sign_in_fresh
 from test_capa_verification import (
     FIRST,
@@ -76,6 +77,7 @@ def test_verification_and_extension_surfaces(page, view, demo, plan):
     expect(dialog.get_by_label(VERIFIED, exact=True)).to_be_visible()
     check_surface(page, view, "Verify dialog", problems)
     dialog.get_by_label(VERIFIED, exact=True).check()
+    fill_signature(dialog, "demo_supervisor", demo.password)
     dialog.get_by_role("button", name="Record verification", exact=True).click()
     expect(plan_row(page, FIRST).get_by_text("Verified", exact=True)).to_be_visible()
     expect(action_list_rows(page, "verify").filter(has_text=FIRST)).to_have_count(0)
@@ -144,6 +146,7 @@ def test_three_full_pages_save_without_script(browser, live_server, demo, plan, 
         expect(page.get_by_role("heading", level=1)).to_contain_text("Verify action")
         expect(page.locator("#vr-form-dialog")).to_be_hidden()
         page.get_by_label(VERIFIED, exact=True).check()
+        fill_signature(page, "demo_supervisor", demo.password)
         page.get_by_role("button", name="Record verification", exact=True).click()
         expect(row.get_by_text("Verified", exact=True)).to_be_visible()
 

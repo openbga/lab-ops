@@ -4,7 +4,7 @@ import re
 
 import pytest
 from django.urls import reverse
-from helpers import field, native_select, sign_in
+from helpers import field, make_user, native_select, sign_in
 from playwright.sync_api import expect
 
 from accounts.models import User
@@ -22,6 +22,20 @@ def audit_url(route, *records):
 def change(audit, service, actor, **fields):
     audit.refresh_from_db()
     return service(actor=actor, audit=audit, expected_revision=audit.revision, **fields)
+
+
+def independent_supervisor(demo):
+    """A reviewer outside the demonstration audits, including the one managed by admin."""
+    return make_user("synthetic_reviewer", demo.password, "supervisor")
+
+
+def review_report(audit, lead, demo, route):
+    change(audit, services.prepare_report, lead, summary="Synthetic equipment records checked.")
+    signer = independent_supervisor(demo)
+    if route == "acknowledge":
+        change(audit, services.sign_report, signer)
+        return audit.manager
+    return signer
 
 
 def show_help(page, route):
@@ -98,6 +112,10 @@ def test_all_audit_routes_fit_and_open_their_own_help(page, demo, view):
 
     for question in services.live_questions(running).filter(answer=""):
         change(running, services.answer_question, lead, question=question, answer=Answer.CONFORMING)
+    check_page(page, view, "report-prepare", (running,), "Save report")
+    signer = review_report(running, lead, demo, "report")
+    page.context.clear_cookies()
+    sign_in(page, signer.username, demo.password)
     check_page(page, view, "report", (running,), "Sign report")
 
     for link in (answer_link, FindingLink.objects.get(finding__audit=closed)):
@@ -195,10 +213,7 @@ def test_signed_answer_names_its_author_in_the_preview(page, demo, route):
     audit.refresh_from_db()
     facts = services.report_facts(audit)
     answer = next(q for q in facts["questions"] if q["by"]["id"] == other.pk)
-    signer = lead
-    if route == "acknowledge":
-        change(audit, services.sign_report, lead, summary="Synthetic equipment records checked.")
-        signer = audit.manager
+    signer = review_report(audit, lead, demo, route)
     sign_in(page, signer.username, demo.password)
     page.goto(audit_url(route, audit))
     preview = page.get_by_role("group", name="What you sign")
@@ -224,6 +239,9 @@ def test_start_help_describes_signing_an_audit_without_questions(page, demo):
     expect(dialog).to_be_hidden()
 
     change(audit, services.state_independence, lead, reason="Checked another person's records.")
+    signer = review_report(audit, lead, demo, "report")
+    page.context.clear_cookies()
+    sign_in(page, signer.username, demo.password)
     page.goto(audit_url("report", audit))
     expect(dialog.get_by_role("group", name="What you sign")).to_contain_text("No questions.")
     expect(dialog.get_by_role("button", name="Sign report", exact=True)).to_be_enabled()

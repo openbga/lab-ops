@@ -9,7 +9,7 @@ from psycopg import sql
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import Audit, AuditSettings, ChecklistQuestion
-from internal_audits.tests.conftest import go
+from internal_audits.tests.conftest import go, prepare_and_sign
 
 pytestmark = pytest.mark.django_db
 
@@ -115,7 +115,7 @@ def test_closed_audit_guard_does_not_freeze_another_audits_checklist(make_audit,
     ongoing = make_audit()
     go(services.state_independence, sup, finished)
     go(services.start, sup, finished)
-    go(services.sign_report, sup, finished, summary="Reviewed.")
+    prepare_and_sign(sup, finished, summary="Reviewed.")
     go(services.acknowledge, finished.manager, finished)
     go(services.add_questions, sup, ongoing, questions="Was the handover checked?")
     assert ChecklistQuestion.objects.filter(audit=ongoing).count() == 1

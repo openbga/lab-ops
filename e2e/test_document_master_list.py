@@ -32,6 +32,11 @@ HEADER = [
     "Next review",
     "Review status",
     "Retired from",
+    "Approval meaning",
+    "Approved at",
+    "Reviewed by",
+    "Review meaning",
+    "Reviewed at",
 ]
 NUMBER = "POL-PRIV-001"
 

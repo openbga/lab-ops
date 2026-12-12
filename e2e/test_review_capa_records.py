@@ -37,7 +37,7 @@ def check_day_today(record, actor):
     apply_to(
         record,
         service.plan_check,
-        actor,
+        record.owner,
         check_plan=record.check_plan,
         check_from=timezone.localdate(),
         reason="The check can be done now.",
@@ -50,19 +50,12 @@ def finish_open_actions(record, actor):
     from nonconformance import capa_services as service
 
     for action in record.actions.filter(state="open"):
-        apply_to(record, service.finish_action, actor, action=action, note="Completion checked.")
-    # Verified by someone who is neither its person nor whoever marked it done: the administrator,
-    # or the CAPA's owner for the administrator's own action.
-    from accounts.models import User
-
-    for action in record.actions.filter(state="done"):
-        verifier = User.objects.get(
-            username="demo_client_services"
-            if action.owner.username == "demo_admin"
-            else "demo_admin"
-        )
         apply_to(
-            record, service.verify_action, verifier, action=action, result="verified", note="Seen."
+            record, service.finish_action, record.owner, action=action, note="Completion checked."
+        )
+    for action in record.actions.filter(state="done"):
+        apply_to(
+            record, service.verify_action, actor, action=action, result="verified", note="Seen."
         )
 
 
@@ -149,7 +142,7 @@ def test_all_capa_page_states_and_form_surfaces(page, browser, view, supervisor,
             form(name, draft.pk, action.pk)
         apply_to(draft, service.submit_plan, supervisor)
         detail(draft, "Plan approval")
-        for name in ("capa-approve", "capa-return"):
+        for name in ("capa-approve", "capa-reject", "capa-return"):
             form(name, draft.pk)
         detail(approved, "Implementing")
         form("capa-action-done", approved.pk, open_action.pk)
@@ -159,7 +152,11 @@ def test_all_capa_page_states_and_form_surfaces(page, browser, view, supervisor,
         detail(approved, "Effectiveness check")
         form("capa-effectiveness", approved.pk)
         apply_to(
-            approved, service.record_effectiveness, supervisor, result="effective", note="Checked."
+            approved,
+            service.record_effectiveness,
+            approved.owner,
+            result="effective",
+            note="Checked.",
         )
         form("capa-close", approved.pk)
         apply_to(approved, service.close, supervisor, note="Reviewed.")
@@ -208,7 +205,7 @@ def test_each_record_dialog_names_the_object_being_changed(page, supervisor):
     for name in ("capa-action-edit", "capa-action-remove"):
         check_dialog(name, (action.description,), draft.pk, action.pk)
     apply_to(draft, service.submit_plan, supervisor)
-    for name in ("capa-approve", "capa-return"):
+    for name in ("capa-approve", "capa-reject", "capa-return"):
         check_dialog(name, capa, draft.pk)
     check_dialog("capa-action-done", (open_action.description,), approved.pk, open_action.pk)
     capa = (approved.number, approved.title)
@@ -217,7 +214,7 @@ def test_each_record_dialog_names_the_object_being_changed(page, supervisor):
     apply_to(approved, service.change_status, supervisor, status="effectiveness_check")
     check_dialog("capa-effectiveness", capa, approved.pk)
     apply_to(
-        approved, service.record_effectiveness, supervisor, result="effective", note="Checked."
+        approved, service.record_effectiveness, approved.owner, result="effective", note="Checked."
     )
     check_dialog("capa-close", capa, approved.pk)
     apply_to(approved, service.close, supervisor, note="Reviewed.")

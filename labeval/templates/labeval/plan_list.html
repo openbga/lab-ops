@@ -31,7 +31,7 @@
               <th scope="row"><a class="vr-row-link" href="{% url 'labeval:plan-detail' version.system_id version.pk row.pk %}">Revision {{ row.number }}</a></th>
               <td>{% if row.intact %}{% status label="Approved" tone="success" plain=True %}{% elif row.is_approved %}{% status label="Cannot verify" tone="danger" plain=True %}{% else %}{% status label="Draft" tone="progress" plain=True %}{% endif %}</td>
               <td class="vr-wrap"><span><time datetime="{% reader_time row.created_at 'c' %}">{% reader_time row.created_at 'exact' %}</time> by {{ row.created_by|person }}</span></td>
-              <td class="vr-wrap">{{ row.sign_off.signer_name|default:"—" }}</td>
+              <td class="vr-wrap">{% if row.sign_off %}<span>{{ row.sign_off.signer_name }} · {{ row.sign_off.get_meaning_display }}<br><time datetime="{% reader_time row.sign_off.signed_at 'c' %}">{% reader_time row.sign_off.signed_at 'Y-m-d H:i:s T' %}</time></span>{% else %}—{% endif %}</td>
               <td class="text-end">{{ row.requirements.all|length }}</td>
             </tr>
             {% endfor %}

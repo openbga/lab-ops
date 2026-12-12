@@ -12,7 +12,7 @@ from django.utils import timezone
 from accounts.models import User
 from internal_audits import services, summary
 from internal_audits import summary_views as summary_views
-from internal_audits.tests.conftest import go
+from internal_audits.tests.conftest import go, prepare_and_sign
 from internal_audits.tests.test_programme_services import add, approve, write
 from internal_audits.tests.test_services import classes as classes
 from internal_audits.tests.test_services import start_audit
@@ -53,7 +53,7 @@ def test_all_tables_keep_one_reading_through_a_signed_report(
                 late = finding
 
     def sign_and_close():
-        go(services.sign_report, sup, audit, summary="Synthetic review finished.")
+        prepare_and_sign(sup, audit, summary="Synthetic review finished.")
         go(services.close_finding, sup, audit, finding=late, note="Response checked.")
 
     original_months = summary._months

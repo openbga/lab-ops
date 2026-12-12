@@ -1,9 +1,8 @@
 """Sign-offs: one person's signature on one record, kept as history (core.models.SignOff).
 
-A module that asks for a signature (controlled documents: documents.services) decides who may
-sign and checks the password entered again at signing (accounts.confirmation via the module's
-form), holds the acting account (accounts.acting.hold_actor) and locks its record, and then calls
-sign() in the same transaction as the change the signature makes and its audit event.
+A module holds the actor and record, checks eligibility, revision and facts, then writes
+the signature, link, change and audit event in one transaction. New signatures include
+the evidence from core.signing. Original signatures retain their unversioned envelope.
 
 What is signed is exactly `content`: the record's facts the module passes (`facts`), which record
 they are of, the meaning, and the signer's id, name, username and roles as they stand at that
@@ -24,6 +23,7 @@ from django.utils import timezone
 
 from accounts.roles import ROLE_LABELS, ROLES, effective_roles
 
+from . import signing, signing_policy
 from .models import SignOff, SignOffMeaning
 
 
@@ -40,8 +40,9 @@ def name_of(account):
     return account.get_full_name() or account.username
 
 
-def _content(*, record_type, record_id, facts, meaning, signer, signed_at):
+def _content(*, record_type, record_id, facts, meaning, signer, signed_at, **evidence):
     document = {
+        **evidence,
         "record_type": record_type,
         "record_id": record_id,
         "record": facts,
@@ -56,22 +57,43 @@ def checksum_of(content):
     return hashlib.sha256(content.encode()).hexdigest()
 
 
-def sign(*, signer, meaning, record_type, record_id, facts, request_ref=""):
-    """Write `signer`'s sign-off of the record (`record_type`, `record_id`) whose facts are
-    `facts` (a JSON-serializable dict: what the signer was shown and signs), with `meaning`
-    (SignOffMeaning). `signer` is the account as the caller's transaction holds it; the caller
-    has decided that it may sign and checked its password. Returns the SignOff."""
+def sign(
+    *,
+    signer,
+    meaning,
+    record_type,
+    record_id,
+    facts,
+    request_ref="",
+    kind=None,
+    record_revision=None,
+    contributors=None,
+    proof=None,
+    signed_at=None,
+):
+    """Write the locked record's signature. No kind or revision denotes an offline v1 fixture."""
     if not connection.in_atomic_block:
         raise RuntimeError("A sign-off is written in the transaction of the change it signs.")
     if meaning not in SignOffMeaning.values:
         raise ValueError(f"Unknown meaning {meaning!r}.")
-    signed_at = timezone.now()
+    if kind is None and record_revision is None and proof is None and contributors is None:
+        signing.require_offline()
+        evidence = {}
+    else:
+        evidence = signing.evidence(
+            signer=signer,
+            kind=kind,
+            record_revision=record_revision,
+            contributors=contributors,
+            proof=proof,
+        )
     who = {
         "id": signer.pk,
         "name": name_of(signer),
         "username": signer.username,
         "roles": roles_label(signer),
     }
+    signed_at = signed_at or timezone.now()
     content = _content(
         record_type=record_type,
         record_id=record_id,
@@ -79,6 +101,7 @@ def sign(*, signer, meaning, record_type, record_id, facts, request_ref=""):
         meaning=meaning,
         signer=who,
         signed_at=signed_at,
+        **evidence,
     )
     return SignOff.objects.create(
         record_type=record_type,
@@ -92,6 +115,7 @@ def sign(*, signer, meaning, record_type, record_id, facts, request_ref=""):
         content=content,
         checksum=checksum_of(content),
         request_ref=(request_ref or "")[:32],
+        **evidence,
     )
 
 
@@ -100,13 +124,53 @@ def signed(sign_off):
     return json.loads(sign_off.content)
 
 
-def intact(sign_off):
+def _evidence_matches(row, document):
+    if row.version == 1:
+        return (
+            "version" not in document
+            and not row.kind
+            and not row.origin
+            and not row.factors
+            and not row.session_factor
+            and row.record_revision is None
+            and row.policy_revision is None
+        )
+    if row.version != 2 or row.kind not in signing_policy.KIND_LABELS:
+        return False
+    for key in ("version", "policy_revision", "record_revision"):
+        value = document.get(key)
+        if type(value) is not int or value != getattr(row, key) or value < 0:
+            return False
+    if any(
+        document.get(key) != getattr(row, key)
+        for key in (
+            "kind",
+            "origin",
+            "factors",
+            "session_factor",
+        )
+    ):
+        return False
+    if row.origin == "internal":
+        return not row.factors and not row.session_factor
+    return row.origin == "web" and row.factors in (
+        ["username", "password"],
+        ["username", "password", "totp"],
+    )
+
+
+def intact(sign_off, *, strict_decode=False):
     """Whether the sign-off as stored still matches its checksum, and its columns match the
-    content that was signed (signer, meaning, time and record)."""
+    content that was signed (signer, meaning, time and record). A closing reader that logs
+    unexpected decoding failures itself can request that a depth error reach it."""
     if checksum_of(sign_off.content) != sign_off.checksum:
         return False
     try:
         content = signed(sign_off)
+    except RecursionError:
+        if strict_decode:
+            raise
+        return False
     except ValueError:
         return False
     if not isinstance(content, dict) or not isinstance(content.get("signer"), dict):
@@ -114,7 +178,8 @@ def intact(sign_off):
     signer = content["signer"]
     record_id, signer_id = content.get("record_id"), signer.get("id")
     return (
-        content.get("record_type") == sign_off.record_type
+        _evidence_matches(sign_off, content)
+        and content.get("record_type") == sign_off.record_type
         # Integers as written: JSON true is not the id 1.
         and type(record_id) is int
         and record_id == sign_off.record_id

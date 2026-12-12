@@ -8,6 +8,7 @@ from conftest import View
 from django.urls import reverse
 from helpers import field, make_user, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 
 from labeval.tests.history_setup import released
 
@@ -46,7 +47,7 @@ def test_software_history(page: Page, view: View):
     expect(dialog.get_by_text("Toolbar unused", exact=False)).to_be_visible()
     expect(dialog.get_by_text("Preview clipped", exact=False)).to_be_visible()
     field(dialog, "Conclusion").fill("Continue printing the calendar")
-    field(dialog, "Your password").fill(password)
+    fill_signature(page, actor.username, password)
     dialog.get_by_role("button", name="Sign review").click()
     expect(page.get_by_text("Review signed.", exact=True)).to_be_visible()
     expect(page.get_by_text("Continue printing the calendar", exact=True)).to_be_visible()

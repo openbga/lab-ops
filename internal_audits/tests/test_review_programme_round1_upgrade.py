@@ -11,7 +11,7 @@ from core.audit import record_event
 from core.models import AuditEvent, Lab, LabModule, SignOff
 from internal_audits import coverage, services
 from internal_audits.models import Audit, AuditCoverage, Programme, ProgrammeApproval, ProgrammeItem
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_pages import url
 from internal_audits.tests.test_programme_services import add, approve, write
 from internal_audits.tests.test_review_examined_round1_seed import seed as seed
@@ -135,7 +135,7 @@ def pre_upgrade_plan(old, sup, plan_args):
 def sign_report(audit, sup):
     go(services.state_independence, sup, audit)
     go(services.start, sup, audit)
-    return go(services.sign_report, sup, audit, summary="Legacy work reviewed.")
+    return prepare_and_sign(sup, audit, summary="Legacy work reviewed.")
 
 
 @pytest.mark.django_db(transaction=True)

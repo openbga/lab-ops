@@ -1,0 +1,119 @@
+{
+  "id": "nonconformance-capa-reject",
+  "routes": [
+    "nonconformance:capa-reject"
+  ],
+  "title": "Reject plan",
+  "purpose": "Sign a rejection and return a proposed CAPA plan for changes.",
+  "summary": "Review a proposed plan and sign a rejection with the reason. The team can revise the plan and send it again.",
+  "tasks": [
+    {
+      "title": "Reject a proposal",
+      "steps": [
+        "Read [[What you sign]], including actions, changes and the planned check.",
+        "Explain in [[Reason]] what needs to change.",
+        "Enter your username, password and any required app code. Select [[Sign rejection]]."
+      ]
+    },
+    {
+      "title": "Withdraw a submission without a signed decision",
+      "steps": [
+        "Select [[Cancel]]. On the CAPA, open [[More]] and select [[Return plan for changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "By default the signer cannot have raised the CAPA, edited its details, investigated, written or changed actions or planned the check. Earlier work counts after reassignment.",
+    "Rejection keeps the last approved revision and opens no actions.",
+    "If the CAPA changes, read the updated proposal before signing again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "A supervisor can open Reject plan from More on a CAPA waiting for approval. With the module off the page is unavailable.",
+        "By default the signer cannot have raised the CAPA, edited its details, investigated, written or changed actions or planned the check. Earlier work counts after reassignment."
+      ]
+    },
+    {
+      "title": "What you sign",
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "The CAPA's number and title as they stand when the form is drawn."
+        },
+        {
+          "label": "Plan revision",
+          "description": "The proposed revision number. The number stays available for the next proposal until approval."
+        },
+        {
+          "label": "Opened for, Problem statement, Extent, Risk, Reasoning for the risk, Root cause, Method",
+          "description": "The CAPA's details and investigation as recorded, or Not recorded."
+        },
+        {
+          "label": "Actions",
+          "description": "Your signature covers each action’s description, kind, person, due date, status and completion criteria. For actions removed since the last approval, it covers the approved wording. The removal reason is shown for context only."
+        },
+        {
+          "label": "Effectiveness check",
+          "description": "Read what will be checked and the first day the result can be recorded. Your signature covers both."
+        }
+      ]
+    },
+    {
+      "title": "Sign-off",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required. Explain why you reject this proposal."
+        },
+        {
+          "label": "Your username",
+          "description": "Enter the exact username of your signed-in account each time you sign."
+        },
+        {
+          "label": "Your password",
+          "description": "Enter your current password every time. Set one on Change password if you have none."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Required when the laboratory asks for one at signing. Enter a fresh code from your app. Recovery codes cannot sign."
+        },
+        {
+          "label": "Signing refused",
+          "description": "A refusal leaves the work unchanged and appears in Sign-in history and the audit record. Incorrect signing details count toward a separate signing limit. If signing pauses, wait for the laboratory’s pause to end. Reload if the signing policy changed. Signing details are never kept with a draft."
+        },
+        {
+          "label": "Sign rejection",
+          "description": "Signing records your reason and the proposal as Rejected. The CAPA returns to Investigating, or to Implementing if there was a previous approval. Find each rejection in Signed decisions with the signer’s name, time and time zone."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the CAPA without signing."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/migrations/0004_capa.py",
+    "nonconformance/templates/nonconformance/capa_approve.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "core/signoffs.py",
+    "core/models.py",
+    "accounts/confirmation.py",
+    "nonconformance/migrations/0008_capa_planned_check.py",
+    "core/signing.py",
+    "core/signing_forms.py",
+    "nonconformance/migrations/0013_decision_signatures.py",
+    "nonconformance/tests/test_decision_signatures.py"
+  ]
+}

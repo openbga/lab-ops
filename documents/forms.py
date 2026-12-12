@@ -1,13 +1,11 @@
 """Forms of the controlled documents module (documents.views)."""
 
 from django import forms
-from django.views.decorators.debug import sensitive_variables
 
-from accounts import confirmation
 from attachments.forms import AttachmentsField
-from audit_review.review_forms import NO_PASSWORD, signing_refusal
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
 from core.lookups import RemoteSelect, role_holders
+from core.signing_forms import SigningForm as BaseSigningForm
 from teams.models import Team
 
 from . import reading, services
@@ -217,67 +215,33 @@ class ReviewPeriodForm(StyledForm, forms.Form):
     shown_version = forms.IntegerField(widget=forms.HiddenInput, required=False, min_value=0)
 
 
-class SigningForm(StyledForm, forms.Form):
-    """A form signed with the password entered again (core.signoffs). The password is asked for
-    at each signing, and checked only once everything else on the form is accepted
-    (check_password)."""
-
-    password_help = ""
-    password_required = ""
-    no_password = NO_PASSWORD_TO_SIGN
+class SigningForm(BaseSigningForm):
+    """The locked document revision and the facts shown to the signer."""
 
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
-    # services.digest_shown of what the form showed, the signer's name included.
-    shown_digest = forms.CharField(widget=forms.HiddenInput, required=False, max_length=64)
-
-    def __init__(self, *args, request=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.request = request
-        field = confirmation.password_field()
-        field.help_text = self.password_help
-        field.error_messages["required"] = self.password_required
-        self.fields[confirmation.PASSWORD_FIELD] = field
-        if self.request is not None:
-            confirmation.mark_sensitive(self.request)
-
-    @property
-    def password(self):
-        return self[confirmation.PASSWORD_FIELD]
-
-    @sensitive_variables()
-    def full_clean(self):
-        return super().full_clean()
-
-    @sensitive_variables()
-    def check_password(self):
-        """Once every other field is accepted: whether the password entered is accepted (the
-        refusal is added to its field). False without checking it when anything else is
-        refused."""
-        name = confirmation.PASSWORD_FIELD
-        if not self.is_valid():
-            return False
-        refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
-        if refusal == NO_PASSWORD:
-            refusal = self.no_password
-        if refusal:
-            self.add_error(name, refusal)
-            return False
-        self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
-        return True
+    shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
 
 
 class ApproveForm(SigningForm):
     """Approve a version and sign it (services.approve_version)."""
 
+    signing_kind = "document_approval"
+    no_password = NO_PASSWORD_TO_SIGN
     password_help = (
         "Signing asks for your password each time. An approval cannot be changed or taken back."
     )
     password_required = "Enter your password to sign this approval."
 
 
+class ReturnForm(SigningForm):
+    signing_kind = "document_approval"
+    reason = _reason(help_text="What needs to change. Your reason is part of the signed return.")
+
+
 class ReviewForm(SigningForm):
     """Review the version in effect and sign the review (services.review_version)."""
 
+    signing_kind = "document_review"
     password_help = (
         "Signing asks for your password each time. A review cannot be changed or taken back."
     )
@@ -389,16 +353,9 @@ class RemoveAssignmentForm(StyledForm, forms.Form):
 
 
 class AcknowledgeForm(SigningForm):
-    """Acknowledge the version in effect and sign it (documents.reading.acknowledge). The form
-    checks what it showed (shown_digest), not the document's revision."""
+    """Sign the version in effect against the current document revision."""
 
-    password_help = (
-        "Signing asks for your password each time. An acknowledgement cannot be changed or taken "
-        "back."
-    )
+    signing_kind = "document_reading"
+    password_help = "An acknowledgement cannot be changed or taken back."
     password_required = "Enter your password to sign this acknowledgement."
     no_password = reading.NO_PASSWORD_TO_SIGN
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        del self.fields["expected_revision"]

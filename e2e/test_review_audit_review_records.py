@@ -7,6 +7,7 @@ import pytest
 from django.utils import timezone
 from helpers import field, sign_in
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from accounts.models import User
 from audit_review import reviews
@@ -105,7 +106,7 @@ def test_review_forms_show_their_controls_and_save(view, new_context, demo, scri
     record.get_by_role("checkbox").first.check()
     record.get_by_label("Nothing that needs follow-up").check()
     field(record, "Findings").fill("Synthetic summary.")
-    field(record, "Your password").fill(demo.password)
+    fill_signature(record, REVIEW_HOLDER, demo.password)
     sign.click()
     expect(page.get_by_role("heading", name="What was reviewed")).to_be_visible()
     expect(page.get_by_text("Synthetic summary.", exact=True)).to_be_visible()

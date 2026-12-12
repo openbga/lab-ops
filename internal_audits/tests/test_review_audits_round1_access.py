@@ -14,7 +14,7 @@ from core import modules
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import Audit, FindingLink
-from internal_audits.tests.conftest import go, grant_audit
+from internal_audits.tests.conftest import go, grant_audit, prepare_and_sign
 from internal_audits.tests.test_pages import all_routes, programme_routes, record, url
 from internal_audits.urls import urlpatterns
 from nonconformance import capa_services
@@ -91,9 +91,9 @@ AUDIENCES = {
     "planner": READ | PLAN | FOLLOW,
     "manager": READ | FOLLOW | {"acknowledge"},
     "aud": AUDITOR,
-    "aud2": AUDITOR | {"start", "report"},
+    "aud2": AUDITOR | {"start", "report-prepare"},
     "sup": SUPERVISOR,
-    "admin": SUPERVISOR,
+    "admin": SUPERVISOR | {"report"},
 }
 
 
@@ -158,7 +158,7 @@ def addresses(make_audit, aud, aud2, sup, lis):
     go(services.link_record, aud, running, finding=finding, number=capa.number)
     reported = start()
     reported_finding = record(reported, aud)
-    go(services.sign_report, aud2, reported, summary="Review of rota complete.")
+    prepare_and_sign(aud2, reported, summary="Review of rota complete.")
     examined = go(services.add_examined, aud, running, kind="quality", number=nc.number, note="")
     (audit_file,) = go(
         services.add_files,
@@ -167,6 +167,7 @@ def addresses(make_audit, aud, aud2, sup, lis):
         description="Balance log",
         files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
     )
+    go(services.prepare_report, aud2, running, summary="Review complete.")
     routes = all_routes(running, answered, finding, link, examined, audit_file)
     routes.update(
         {
@@ -205,7 +206,11 @@ def test_route_access_and_cache_policy(client, addresses, request, audience):
                 allowed = name in AUDIENCES[audience]
                 if name == "classes" and method == "post":
                     allowed = audience in {"sup", "admin"}
-                assert response.status_code == (200 if allowed else 403), context
+                if name == "report" and audience in {"sup", "aud2"}:
+                    # Both worked on this audit, so opening the page explains the refusal.
+                    assert response.status_code == (200 if method == "post" else 302), context
+                else:
+                    assert response.status_code == (200 if allowed else 403), context
                 if allowed and method == "get" and name in {"nc-detail", "capa-detail"}:
                     assert 'id="audit-findings-heading"' in response.content.decode(), context
             assert "no-store" in response.headers.get("Cache-Control", "").split(", "), context

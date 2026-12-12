@@ -30,7 +30,7 @@
     {
       "title": "Approve the programme (supervisors)",
       "steps": [
-        "Select [[Approve programme]], read what you sign and sign with your password."
+        "Select [[Approve programme]], read what you sign and sign with your username, password and an app code if required."
       ]
     }
   ],
@@ -80,7 +80,7 @@
         },
         {
           "label": "Approve programme",
-          "description": "Supervisors only, while the programme is a Draft or Changed since approval; not shown once it is Approved and unchanged. Opens the approval with your signature (see Approve programme). Disabled, with Not ready to approve and the reason below the notices, while the programme has no item."
+          "description": "Supervisors only, while the programme is a Draft or Changed since approval; not shown once it is Approved and unchanged. Opens the approval with your signature (see Approve programme). Disabled with the reason if there are no items or the laboratory requires independent approval and you worked on the programme."
         },
         {
           "label": "Details",
@@ -128,7 +128,7 @@
         },
         {
           "label": "Approved revisions",
-          "description": "Every approval, newest first: Revision n (opens what it signed), Signed by and Signed. Does not match what was signed marks a revision whose stored signature is not what approving the programme wrote. Not approved yet when there is none."
+          "description": "Every approval, newest first: Revision n (opens what it signed), Signed by with the printed name and meaning Approved, and Signed with the date, time and time zone. Does not match what was signed marks a revision whose stored signature is not what approving the programme wrote. Not approved yet when there is none."
         },
         {
           "label": "History",

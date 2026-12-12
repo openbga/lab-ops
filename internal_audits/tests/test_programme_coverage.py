@@ -10,7 +10,7 @@ from django.utils import timezone
 from attachments.inspection import inspect_bytes
 from internal_audits import coverage, services
 from internal_audits.models import Audit, AuditCoverage, ProgrammeItem
-from internal_audits.tests.conftest import go
+from internal_audits.tests.conftest import go, prepare_and_sign
 from internal_audits.tests.test_programme_services import (  # noqa: F401  (fixtures and helpers)
     add,
     approve,
@@ -155,7 +155,7 @@ def begin(audit, at, auditors, sup, *, report=None, findings=()):
                 description="Balance log",
                 files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
             )
-            audit = go(services.sign_report, sup, audit, summary="In order.")
+            audit = prepare_and_sign(sup, audit, summary="In order.")
     return audit
 
 

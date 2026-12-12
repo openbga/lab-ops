@@ -33,7 +33,11 @@ class HiddenInputs(HTMLParser):
     def handle_starttag(self, tag, attrs):
         field = dict(attrs)
         if tag == "input" and field.get("type") == "hidden":
-            if field.get("name") in {"shown_digest", "expected_revision"}:
+            if field.get("name") in {
+                "shown_digest",
+                "expected_revision",
+                "signing_policy_revision",
+            }:
                 self.fields[field["name"]] = field["value"]
 
 
@@ -53,7 +57,8 @@ def signing(request, module_on, lead, team, director, pdf, client):
 def form_payload(response, action, password=PASSWORD):
     assert response.status_code == 200
     data = HiddenInputs(response).fields
-    assert set(data) == {"expected_revision", "shown_digest"}
+    assert set(data) == {"expected_revision", "shown_digest", "signing_policy_revision"}
+    data["confirm_username"] = response.wsgi_request.user.username
     data["confirm_password"] = password
     if action == "review":
         data.update(outcome="revision_needed", note="Synthetic reference needs revision.")
@@ -137,7 +142,7 @@ def test_title_edit_and_name_change_redraw_the_document_and_advance_both_hidden_
     )
 
 
-def test_legacy_approval_form_acquires_current_digest_after_a_password_correction(
+def test_legacy_approval_form_acquires_current_digest_before_signing(
     module_on, lead, team, director, pdf, client
 ):
     document = new_document(lead, team)
@@ -150,7 +155,8 @@ def test_legacy_approval_form_acquires_current_digest_after_a_password_correctio
         "confirm_password": "synthetic-typo",
     }
     refused = client.post(url, old_fields)
-    assert refused.context["form"].errors == {"confirm_password": ["Incorrect password."]}
+    assert services.SHOWN_CHANGED in refused.context["form"].non_field_errors()
+    assert not fresh(version).approval_id
     current_fields = form_payload(refused, "approve")
     set_name(director, "Maya")
     renamed = client.post(url, current_fields)
@@ -161,7 +167,7 @@ def test_legacy_approval_form_acquires_current_digest_after_a_password_correctio
     assert AuditEvent.objects.filter(action="document.version_approved").count() == 1
 
 
-def test_old_approval_post_still_signs_with_the_current_name_and_messages(
+def test_old_approval_post_requires_current_factors_and_record_before_signing(
     module_on, lead, team, director, pdf, client
 ):
     document = new_document(lead, team)
@@ -172,7 +178,9 @@ def test_old_approval_post_still_signs_with_the_current_name_and_messages(
     # Before the change, approval POSTs carried just the revision and the password.
     legacy = {"expected_revision": fresh(document).revision, "confirm_password": PASSWORD}
     set_name(director, "Mara")
-    done = client.post(url, legacy, follow=True)
+    refused = client.post(url, legacy)
+    assert refused.status_code == 200 and not fresh(version).approval_id
+    done = client.post(url, form_payload(refused, "approve"), follow=True)
     assert done.redirect_chain == [(reverse("documents:detail", args=[document.pk]), 302)]
     assert "Version approved. Set the day it takes effect next." in {
         str(message) for message in done.context["messages"]

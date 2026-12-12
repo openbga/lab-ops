@@ -331,7 +331,7 @@ def seed_records(ctx):
         return
     users = User.objects.in_bulk([AGENT, LEAD, TECH, MANAGER, "demo_admin"], field_name="username")
     lead = users.get(LEAD)
-    if lead is None:
+    if lead is None or "demo_admin" not in users:
         return
     now = timezone.now()
     with transaction.atomic(), happened_at(now - timedelta(days=130)):
@@ -452,13 +452,14 @@ def _closed_audit(users, now, team, manager, documents, item=None):
     )
     _step(
         clock,
-        services.sign_report,
+        services.prepare_report,
         minutes=60,
         actor=lead,
         audit=audit,
         summary="Reception follows its procedures, apart from collection times on labels, which "
         "the labelling nonconformance already addresses. Late log entries are worth watching.",
     )
+    _step(clock, services.sign_report, minutes=5, actor=users["demo_admin"], audit=audit)
     labelling = Nonconformance.objects.filter(
         title="Specimen labels printed with the wrong collection time"
     ).first()
@@ -651,13 +652,14 @@ def _reported_audit(users, now, team, manager, item=None):
     )
     _step(
         clock,
-        services.sign_report,
+        services.prepare_report,
         minutes=90,
         actor=lead,
         audit=audit,
         summary="Complaints are recorded and reviewed as the procedure says. Clients were not "
         "always told about late results; the courier CAPA already covers the cause.",
     )
+    _step(clock, services.sign_report, minutes=5, actor=users["demo_admin"], audit=audit)
     courier = (
         Capa.objects.filter(
             title="Courier pickup changes reach the laboratory", status=CapaStatus.IMPLEMENTING

@@ -1,8 +1,8 @@
 """Demonstration seed for review records (core.seeding): a review interval of 31 days and one review
 of last month's activity, signed by the demonstration's reviewer (desk.story.REVIEW_HOLDER, who
 holds "Can review access and audit records"), with a note added a few days later. Written through
-the audited services at moments in the past (nonconformance.seed.happened_at); the seed signs
-without a password, which only a person signing on the form is asked for.
+the audited services at moments in the past (nonconformance.seed.happened_at); the seed uses the
+internal signing path for its synthetic records.
 
 For the Access review section (audit_review.access_report): an unused account period of 90 days,
 and one active staff account that has not signed in for longer (UNUSED_USERNAME, created months ago

@@ -68,6 +68,12 @@ JOBS = (
         "the sign-out.",
         "accounts.kept.remove_expired",
     ),
+    Job(
+        "check_signatures",
+        "Check signature integrity",
+        "Checks stored signatures and historical review checksums, including in disabled modules.",
+        "core.signature_integrity.scheduled_check",
+    ),
 )
 JOBS_BY_NAME = {job.name: job for job in JOBS}
 

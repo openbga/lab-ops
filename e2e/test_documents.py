@@ -10,6 +10,7 @@ import pytest
 from conftest import NARROW
 from helpers import field, pick, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 
 from documents.sample import text_pdf
 
@@ -90,13 +91,13 @@ def test_a_document_goes_from_draft_to_in_effect_and_is_read_by_everyone(page: P
     expect(dialog).to_contain_text("What you sign")
     expect(dialog).to_contain_text(NUMBER)
     sign = dialog.get_by_role("button", name="Sign approval", exact=True)
-    field(dialog, "Your password").fill("not-the-password-" + demo.password[:4])
+    fill_signature(dialog, "demo_technical", "not-the-password-" + demo.password[:4])
     sign.click()
     expect(dialog).to_contain_text("Incorrect password.")
     from documents.models import Version
 
     assert Version.objects.get(document__number=NUMBER).state == "in_review"
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_technical", demo.password)
     sign.click()
     expect(page.get_by_text("Version approved.", exact=False)).to_be_visible()
     expect(dialog).to_be_hidden()

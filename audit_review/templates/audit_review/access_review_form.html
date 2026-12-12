@@ -7,7 +7,7 @@ of grants). The accounts to review are chosen first (choice: audit_review.access
 ScopeForm, sent with GET); the review lists every grant of every active account they cover as it
 stands, grouped by account, each with Keep and Remove and no default. A form drawn again after the
 grants changed keeps the decisions on grants that did not change and marks the others "New or
-changed". Signing asks for the password every time. Context: page_title, form
+changed". Signing asks for fresh signing details every time. Context: page_title, form
 (AccessReviewForm), choice, scope, organization, reading (access_reviews.Reading), accounts (the
 form's grants by account, each row (grant, bound decision field, changed)), undecided, signer,
 submit_label, cancel_url, most_accounts, most_grants, crumbs. Drawing it is recorded (WorkspaceUse).
@@ -63,8 +63,8 @@ submit_label, cancel_url, most_accounts, most_grants, crumbs. Drawing it is reco
   </fieldset>
   <fieldset class="vr-form-section">
     <legend>Sign-off</legend>
-    <p class="vr-form-note">By entering your password you sign this access review as <strong>reviewed</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps every grant listed with your decision, your name, username and roles as they are now, the time and a checksum of what you signed. A signed access review cannot be changed or removed. Removing a grant is done where it is given, after signing.</p>
-    {{ form.password.as_field_group }}
+    <p class="vr-form-note">By supplying your signing details you sign this access review as <strong>reviewed</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps every grant listed with your decision, your name, username and roles as they are now, the time and a checksum of what you signed. A signed access review cannot be changed or removed. Removing a grant is done where it is given, after signing.</p>
+    {% include "includes/signing_fields.html" with form=form %}
   </fieldset>
 {% endform_page %}
 {% endif %}

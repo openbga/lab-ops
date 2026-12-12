@@ -28,7 +28,7 @@ from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_GET
 
-from core import access
+from core import access, signing
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
 
@@ -199,7 +199,7 @@ def review_page(request, pk):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        review = Review.objects.filter(pk=pk).first()
+        review = Review.objects.select_related("sign_off").filter(pk=pk).first()
         if review is None:
             raise Http404("No such review.")
         notes = list(review.notes.order_by("pk"))
@@ -222,15 +222,15 @@ def review_page(request, pk):
 # ------------------------------------------------------------------------------ forms
 
 
-def _form_reading(view):
-    """A form page opened with GET is drawn in one reading with the account read in it (and its
-    access checked there); a form sent runs in the request's transaction where the deployment asks
-    for one (ATOMIC_REQUESTS), and its service decides with the account as it holds it."""
+def _form_reading(view=None, *, for_signing=False):
+    """Read GET forms in one snapshot. Signing POSTs commit each refusal outside the write."""
+    if view is None:
+        return lambda view: _form_reading(view, for_signing=for_signing)
 
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         if request.method == "POST":
-            if connection.settings_dict.get("ATOMIC_REQUESTS"):
+            if not for_signing and connection.settings_dict.get("ATOMIC_REQUESTS"):
                 with transaction.atomic():
                     return view(request, *args, **kwargs)
             return view(request, *args, **kwargs)
@@ -278,6 +278,15 @@ def _carry_revision(form, revision, what):
         form.add_error(None, REDRAWN.format(what=what))
 
 
+def _require_signer(request, kind):
+    try:
+        require_reviewer(request.user)
+    except PermissionDenied:
+        if request.method == "POST":
+            signing.refused(request, kind)
+        raise
+
+
 def _refused(request, exc):
     """A service refused the account: it may no longer review. 403, as for a page opened now."""
     if not may_review(request.user):
@@ -300,17 +309,17 @@ def _crumbs(title, review=None):
 
 
 @login_required
-@_form_reading
+@_form_reading(for_signing=True)
 def review_create(request):
     """Record a review and sign it."""
-    require_reviewer(request.user)
+    _require_signer(request, reviews.SIGNING_KIND)
     state = reviews.status()
     if request.method == "POST":
         form = ReviewForm(request.POST, request=request)
     else:
         start, end = reviews.suggested_period(state)
         form = ReviewForm(initial={"period_from": start, "period_to": end}, request=request)
-    if request.method == "POST" and form.check_password():
+    if request.method == "POST" and form.check_signing():
         data = form.cleaned_data
         try:
             review = reviews.sign_review(
@@ -323,7 +332,7 @@ def review_create(request):
                 findings=data["findings"],
                 follow_up=data["follow_up"],
                 request_ref=getattr(request, "request_id", "") or "",
-                password_hash=form.checked_hash,
+                proof=form.proof,
             )
         except ValidationError as exc:
             _errors(form, exc)

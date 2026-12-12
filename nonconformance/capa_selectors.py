@@ -171,6 +171,8 @@ def approval_holds(approval, sign_off, capa):
         return False
     if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
         return False
+    if sign_off.version == 2 and sign_off.kind != "capa_plan":
+        return False
     record = signoffs.signed(sign_off).get("record")
     if not isinstance(record, dict) or not isinstance(record.get("capa"), dict):
         return False
@@ -181,6 +183,14 @@ def approval_holds(approval, sign_off, capa):
         and type(signed_capa) is int
         and signed_capa == capa.pk
     )
+
+
+def signed_decisions(capa):
+    rows = list(capa.signed_decisions.select_related("action", "sign_off"))
+    for row in rows:
+        row.intact = signing.decision_holds(row)
+        row.signed = signoffs.signed(row.sign_off)["record"] if row.intact else {}
+    return rows
 
 
 def checks_of(capa):

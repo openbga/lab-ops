@@ -43,7 +43,7 @@
         },
         {
           "label": "Signed",
-          "description": "When it was signed, and the meaning, Approved."
+          "description": "The signing date, time and time zone, and the meaning Approved."
         },
         {
           "label": "Checksum (SHA-256)",

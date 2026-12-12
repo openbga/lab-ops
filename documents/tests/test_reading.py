@@ -19,6 +19,7 @@ from core.models import AuditEvent, SignOff
 from documents import services
 from documents.forms import READING_CHOICES, VersionForm
 from documents.models import READING_LABELS, Version
+from tests.signing_helpers import signing_data
 
 from .conftest import PASSWORD
 from .test_review_pages import text_of
@@ -247,7 +248,13 @@ def test_the_approval_page_for_a_version_people_need_to_read(client, document, l
     revision = fresh(document).revision
     done = client.post(
         reverse("documents:version-approve", args=[document.pk, version.pk]),
-        {"expected_revision": revision, "confirm_password": PASSWORD},
+        {
+            **signing_data(director, PASSWORD),
+            "expected_revision": revision,
+            "shown_digest": services.digest_shown(
+                services.signed_facts(document, version), director
+            ),
+        },
     )
     assert done.status_code == 302
     sign_off = SignOff.objects.get()

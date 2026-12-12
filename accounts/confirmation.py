@@ -82,6 +82,7 @@ from allauth.core import context
 from django import forms
 from django.core.exceptions import ValidationError
 
+USERNAME_FIELD = "confirm_username"
 PASSWORD_FIELD = "confirm_password"
 CODE_FIELD = "confirm_code"
 # The field allauth's re-authentication page posts the password in (accounts.forms.
@@ -295,7 +296,7 @@ def mark_sensitive(request):
         # traceback's variables reads the marker as a list of names, so name them all.
         marked = request.POST.keys()
     request.sensitive_post_parameters = sorted(
-        {*(marked or ()), PASSWORD_FIELD, CODE_FIELD, REAUTHENTICATION_FIELD}
+        {*(marked or ()), USERNAME_FIELD, PASSWORD_FIELD, CODE_FIELD, REAUTHENTICATION_FIELD}
     )
 
 

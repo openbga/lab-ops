@@ -18,21 +18,23 @@
       "title": "Sign this plan",
       "steps": [
         "Check your details under [[Sign-off]].",
-        "Enter [[Your password]] and select [[Sign approval]]."
+        "Retype [[Your username]] and [[Your password]]. Enter [[Authenticator code]] if shown. Select [[Sign approval]]."
       ]
     }
   ],
   "good_to_know": [
     "A plan approval allows testing. The laboratory makes a separate decision about use.",
     "Any change to the record can stop signing. Review the latest plan before trying again.",
-    "You cannot take a signature back. The owner or a supervisor can start a new revision."
+    "You cannot take a signature back. The owner or a supervisor can start a new revision.",
+    "Check whether your laboratory requires an independent signer. If it does, a contributor cannot sign this record."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Any staff member with Can approve software validation plans can sign, including the author if granted this capability. An administrator or supervisor also needs this grant.",
-        "Lab eVal must be on. Only the current draft on an active system under validation can be approved. It must have at least one requirement."
+        "Only staff with Can approve software validation plans can sign. An administrator or supervisor also needs this grant.",
+        "Lab eVal must be on. Only the current draft on an active system under validation can be approved. It must have at least one requirement.",
+        "When the laboratory requires independent plan approval, the person who entered the version, anyone who wrote or edited this plan or a plan it copies, and anyone who uploaded its evidence cannot approve it. This includes changes to requirements."
       ]
     },
     {
@@ -55,8 +57,16 @@
           "description": "Select each filename to download it. Check the byte count, type and SHA-256 checksum against the file you reviewed. Files have no virus scan."
         },
         {
+          "label": "Your username",
+          "description": "Check the displayed name and roles. Retype your current username exactly for this signature."
+        },
+        {
           "label": "Your password",
-          "description": "Required for each signature. Check your signing name, username and roles first. Enter your current password. A wrong password counts as a failed attempt. If you have no password, set one before signing."
+          "description": "Enter your current password each time you sign. Set a password first if you have none."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Shown and required when the laboratory requires a code for signing. Enter a fresh code from your authenticator app. Set up the app first if needed. Recovery codes cannot sign."
         },
         {
           "label": "Sign approval",
@@ -66,6 +76,13 @@
           "label": "Cancel",
           "description": "Return without saving."
         }
+      ]
+    },
+    {
+      "title": "If signing stops",
+      "paragraphs": [
+        "Each refusal appears in sign-in history and the audit record. Incorrect signing details count toward a separate signing limit. If you reach it, wait for the laboratory’s signing pause to end.",
+        "If your account, the record or the signing rules change, reload the page, check the current record and enter your signing details again."
       ]
     }
   ],
@@ -83,8 +100,11 @@
     "labeval/plan_evidence.py",
     "attachments/forms.py",
     "attachments/inspection.py",
-    "documents/forms.py",
     "core/signoffs.py",
-    "audit_review/review_forms.py"
+    "core/signing.py",
+    "core/signing_policy.py",
+    "core/signing_forms.py",
+    "labeval/signing_forms.py",
+    "templates/includes/signing_fields.html"
   ]
 }

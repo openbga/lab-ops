@@ -5,14 +5,15 @@
   ],
   "title": "Approve programme",
   "purpose": "As a supervisor, approve an audit programme as it stands with your signature, which makes a new approved revision and lets audits be planned from the items it lists under Items.",
-  "summary": "Read what you sign and approve the programme with your password. Only a supervisor can, once the programme has an item and has changed since its last approval.",
+  "summary": "A supervisor can approve the programme once it has an item and has changed since its last approval. Check every item before signing.",
   "tasks": [
     {
       "title": "Approve the programme",
       "steps": [
         "On the programme select [[Approve programme]].",
         "Read [[What you sign]]: the details, the revision number, every item and the items removed.",
-        "Enter [[Your password]] and select [[Approve programme]]."
+        "Enter [[Your username]] and [[Your password]]. If asked, enter a fresh [[Authenticator code]].",
+        "Select [[Approve programme]]."
       ]
     },
     {
@@ -25,7 +26,7 @@
   "good_to_know": [
     "Each approval is a new revision, kept with what it signed. Earlier revisions stay readable on the programme's page.",
     "Audits can be planned from an item only once an approval includes it. Items new in this revision are marked so.",
-    "A signature cannot be changed or taken back. A wrong password counts toward the failed sign-in limit.",
+    "Incorrect signing details count toward a separate signing limit. If you reach the limit, wait for the laboratory’s signing pause to end.",
     "Nothing stops the supervisor who wrote or changed the programme from approving it."
   ],
   "sections": [
@@ -33,7 +34,8 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Only supervisors (the admin role included) see Approve programme at the top of the programme and open this form, as a dialog or a full page. Holders of Can conduct internal audits who are not supervisors do not see it, and anyone else is refused: A supervisor approves the audit programme. The button is offered while the programme is a Draft or Changed since approval, and not shown once it is Approved and unchanged. While it has no item, the button is shown disabled with Not ready to approve and the reason. When the programme cannot be approved now, opening this address returns to the programme with the reason."
+        "Only supervisors (the admin role included) see Approve programme at the top of the programme and open this form, as a dialog or a full page. Holders of Can conduct internal audits who are not supervisors do not see it, and anyone else is refused: A supervisor approves the audit programme. The button is offered while the programme is a Draft or Changed since approval, and not shown once it is Approved and unchanged. While it has no item, the button is shown disabled with Not ready to approve and the reason. When the programme cannot be approved now, opening this address returns to the programme with the reason.",
+        "If the laboratory requires independent programme approval, anyone who wrote or edited the programme or its items is excluded. Previous approval alone does not exclude a supervisor."
       ]
     },
     {
@@ -59,12 +61,20 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form says: By entering your password you sign the programme, as it is shown above, as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. Audits can then be planned from the items listed under Items, while the programme's period has not ended. A signature cannot be changed or taken back."
+        "Your signature approves the programme shown here. It records your name, username, roles, the time and a checksum. You cannot take it back."
       ],
       "items": [
         {
+          "label": "Your username",
+          "description": "Type your current username exactly as it appears on your account for each signature."
+        },
+        {
           "label": "Your password",
-          "description": "Your own password, entered at each signing. See Rules."
+          "description": "Type your current password again. If your account has no password, set one on Change password first."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Only shown and required when the laboratory requires an app code for signing. Use a fresh code from your own authenticator app. Recovery codes cannot sign."
         },
         {
           "label": "Approve programme",
@@ -100,16 +110,16 @@
           "description": "Something the page shows changed without a change to the programme, such as your own name. Nothing is signed and the page is drawn again."
         },
         {
-          "label": "Your password changed while this page was open. Enter your password again to sign.",
-          "description": "Your password was changed between the check and the signing."
-        },
-        {
-          "label": "Your password",
-          "description": "Entered at each signing (Enter your password to sign. when empty), checked only once the rest of the form is accepted. A wrong password shows Incorrect password., signs nothing and counts toward the failed sign-in limit. An account without a password is asked to set one on Change password first. Your password is never kept across a time limit."
-        },
-        {
           "label": "Fixed once signed",
           "description": "An approved revision and its signature never change and are never deleted; the database refuses it. The revision an item was first approved in stays with the item."
+        },
+        {
+          "label": "Signing refused",
+          "description": "Incorrect signing details count toward a separate signing limit. If you reach the limit, wait for the laboratory’s signing pause to end. Refusals appear in the sign-in history and audit history. Signing details you type are never kept for reuse."
+        },
+        {
+          "label": "Account or signing requirements changed",
+          "description": "Reopen the form, review the record again and enter your signing details. A signature records the revision, the factors used and how you signed in."
         }
       ]
     }
@@ -127,9 +137,12 @@
     "nonconformance/views.py",
     "nonconformance/signing.py",
     "core/signoffs.py",
-    "audit_review/review_forms.py",
     "accounts/confirmation.py",
     "desk/permissions.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "core/signing.py",
+    "core/signing_forms.py",
+    "core/signing_policy.py",
+    "templates/includes/signing_fields.html"
   ]
 }

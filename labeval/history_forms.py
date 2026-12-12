@@ -3,9 +3,9 @@
 from django import forms
 
 from core.forms import SearchFilter, StyledForm
-from documents.forms import SigningForm
 
 from .register_forms import NoteField, VersionForm
+from .signing_forms import SoftwareSigningForm
 
 
 class ReviewFilter(SearchFilter):
@@ -85,10 +85,10 @@ class RetireForm(HistoryForm):
     )
 
 
-class ReviewForm(SigningForm):
+class ReviewForm(SoftwareSigningForm):
+    signing_kind = "eval_review"
     password_help = "Enter your password to sign this permanent review."
     password_required = "Enter your password to sign this review."
     conclusion = NoteField(
         help_text="What did you find about continued use? Include any limits or follow-up work."
     )
-    shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)

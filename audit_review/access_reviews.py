@@ -24,20 +24,12 @@ capabilities and admin console access on the account's page in the admin console
 portal account by deactivating it there. A review's page shows, for each grant decided for removal,
 whether the account still holds it (still_held), read as it stands when the page is drawn.
 
-Signing. As for review records (audit_review.reviews): the reviewer enters their password again at
-each signing, which the form checks before anything is locked. The service then reads which
-accounts the scope covers and takes their access gates shared, with the signer's own, in key order
-(accounts.acting.share_access: the order close_access takes them in, so the two never wait for each
-other in a cycle), before anything else it locks; then it holds the acting account (hold_actor) and
-decides from the account as held that it still may review and still has the password that was
-checked. It reads the accounts and their grants again, as they stand, and compares them, with the
-accounts chosen, with what the form showed (fingerprint): any difference, an account added to the
-scope or leaving it included, refuses the signing, and the form is drawn again as the grants stand,
-keeping the decisions on grants that did not change. Then it reads the signer's roles and takes the
-moment of signing, so everything the review records was read before that moment. Only what the
-reading shows is written: the review, a decision for each grant (AccessReviewItem), the sign-off
-(the signer's name, username and roles, the meaning Reviewed, the moment, and a SHA-256 checksum of
-exactly what was signed, signed_content) and its audit event, in one transaction.
+Signing. The reviewer supplies fresh signing details (audit_review.reviews). The service takes
+shared access gates for the accounts in scope and for the signer in key order (accounts.acting).
+It checks the acting account and reads each grant again. When the fingerprint differs from the
+form, signing is refused and the form keeps decisions for unchanged grants. The review, ordered
+decisions, linked sign-off and audit event commit together. Historical reviews keep their original
+checksums.
 
 Known limit, one rule: what waits for a signing is what takes an account's gate exclusively, the
 account's page, a removal of a role, a capability or a team membership, and portal access; until
@@ -62,7 +54,6 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import Exists, OuterRef, Q
-from django.utils import timezone
 
 from accounts import directory
 from accounts.acting import share_access
@@ -70,6 +61,7 @@ from accounts.grant_ends import has_ended, iso
 from accounts.roles import CAPABILITIES, ROLE_LABELS, ROLES, direct_grants
 from clients.models import PortalAccess
 from core.audit import record_event
+from core.signing import signing_attempt
 from locations.models import hold_locations
 from region_access.clients import staff_clients
 from region_access.models import RegionGrant
@@ -83,13 +75,13 @@ from .models import (
     AccessScope,
     Decision,
     GrantKind,
-    Meaning,
 )
-from .reviews import PASSWORD_CHANGED, roles_label
+from .reviews import PASSWORD_CHANGED, linked_intact, sign_record
 from .reviews import _reviewer as reviewer
 from .reviews import _text as text_value
 
 SIGNED = "access_review.signed"
+SIGNING_KIND = "access_review"
 TEXT_LIMIT = 4000
 # The most accounts one review covers: their access gates are held until it commits (each takes a
 # slot of PostgreSQL's shared lock table, accounts.acting.close_access).
@@ -415,12 +407,8 @@ def reading(scope, organization=None):
 # ------------------------------------------------------------------------------ what is signed
 
 
-def signed_content(review, items):
-    """Exactly what a sign-off signs, as the bytes its checksum is taken of: the review's number,
-    its scope, every grant reviewed with its decision (in order), the counts, the findings and
-    follow-up, and the sign-off itself (who by id, name, username and roles, the meaning and the
-    moment), as JSON with sorted keys and no spaces."""
-    content = {
+def _facts(review, items):
+    return {
         "record": "access review",
         "number": review.number,
         "scope": review.scope,
@@ -449,6 +437,12 @@ def signed_content(review, items):
         "removals": review.removals,
         "findings": review.findings,
         "follow_up": review.follow_up,
+    }
+
+
+def signed_content(review, items):
+    """The unchanged signed bytes for an access review recorded before unified sign-offs."""
+    content = _facts(review, items) | {
         "signer": {
             "id": review.signed_by_id,
             "name": review.signer_name,
@@ -469,7 +463,10 @@ def intact(review, items=None):
     """Whether the review and its decisions as stored still match the checksum taken when it was
     signed."""
     items = list(review.items.order_by("position")) if items is None else items
-    return checksum(review, items) == review.checksum
+    if review.sign_off_id is None:
+        return checksum(review, items) == review.checksum
+    facts = _facts(review, items) | {"scope_fingerprint": review.scope_fingerprint}
+    return linked_intact(review, kind=SIGNING_KIND, facts=facts)
 
 
 # ------------------------------------------------------------------------------ signing
@@ -499,6 +496,7 @@ def _decisions(grants, decisions):
     return chosen
 
 
+@signing_attempt
 @transaction.atomic
 def sign_access_review(
     *,
@@ -511,12 +509,9 @@ def sign_access_review(
     follow_up="",
     request_ref="",
     password_hash=None,
+    proof=None,
 ):
-    """Write an access review signed by `actor` as reviewed (see the module docstring).
-    `decisions` maps each grant's key (Grant.key) to "keep" or "remove"; `expected` is the
-    fingerprint of the grants the form showed. The caller checked the password entered at signing;
-    `password_hash` is the stored hash that check accepted, and the account as held must still have
-    it. Returns the review."""
+    """Record the review and signature. `expected` identifies the grants shown on the form."""
     if scope not in AccessScope.values:
         raise ValidationError({"scope": "Choose which accounts to review."})
     if organization is not None and scope != AccessScope.PORTAL:
@@ -553,8 +548,6 @@ def sign_access_review(
         raise ValidationError(STALE)
     if not current.grants:
         raise ValidationError(NOTHING)
-    signer_roles = roles_label(signer)
-    signed_at = timezone.now()
     chosen = _decisions(current.grants, decisions)
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", list(SIGNING_LOCK))
@@ -572,12 +565,7 @@ def sign_access_review(
         removals=chosen.count(Decision.REMOVE),
         findings=findings,
         follow_up=follow_up,
-        signed_by_id=signer.pk,
-        signer_name=access_report.person_name(signer),
-        signer_username=signer.username,
-        signer_roles=signer_roles,
-        meaning=Meaning.REVIEWED,
-        signed_at=signed_at,
+        scope_fingerprint=current.fingerprint,
         request_ref=(request_ref or "")[:32],
     )
     items = [
@@ -596,7 +584,8 @@ def sign_access_review(
         )
         for position, (grant, decision) in enumerate(zip(current.grants, chosen, strict=True), 1)
     ]
-    review.checksum = checksum(review, items)
+    facts = _facts(review, items) | {"scope_fingerprint": review.scope_fingerprint}
+    sign_record(review, signer=signer, kind=SIGNING_KIND, facts=facts, proof=proof)
     review.save(force_insert=True)
     AccessReviewItem.objects.bulk_create(items)
     record_event(actor=signer, action=SIGNED, obj=review, after=_snapshot(review, items))
@@ -627,6 +616,7 @@ def _snapshot(review, items):
         "meaning": review.meaning,
         "signed_at": review.signed_at.isoformat(),
         "checksum": review.checksum,
+        "sign_off": review.sign_off_id,
     }
 
 

@@ -25,7 +25,7 @@ from internal_audits.models import (
     Finding,
     FindingLink,
 )
-from internal_audits.tests.conftest import fresh, go, grant_audit, today, tomorrow
+from internal_audits.tests.conftest import fresh, go, grant_audit, prepare_and_sign, today, tomorrow
 from nonconformance import services as nc_services
 from nonconformance.models import Capa
 from nonconformance.signing import SIGNED_CHANGED
@@ -119,8 +119,7 @@ def report_ready(running, sup, aud, question, classes):
 
 
 def sign(audit, actor, **extra):
-    return go(
-        services.sign_report,
+    return prepare_and_sign(
         actor,
         audit,
         summary=extra.pop("summary", "Receiving is mostly in order."),
@@ -881,18 +880,18 @@ class TestFindings:
 
 
 class TestReport:
-    def test_the_lead_signs_once_everything_is_in(self, report_ready, sup):
-        audit = sign(report_ready, sup, password_hash=sup.password)
+    def test_a_supervisor_signs_once_everything_is_in(self, report_ready, sup, sup2):
+        audit = sign(report_ready, sup, signer=sup2, password_hash=sup2.password)
         assert audit.status == AuditStatus.REPORTED and audit.is_reported
         assert audit.summary == "Receiving is mostly in order."
         sign_off = SignOff.objects.get(pk=audit.report_sign_off_id)
         assert sign_off.meaning == "approved"
         assert sign_off.record_type == "internal_audits.audit" and sign_off.record_id == audit.pk
-        assert sign_off.signed_by == sup
+        assert sign_off.signed_by == sup2
         event = events(audit, "internal_audit.report_signed").get()
         assert event.after["sign_off"] == sign_off.pk and event.before == {"status": "in_progress"}
 
-    def test_only_the_lead_signs(self, report_ready, aud, sup2, manager):
+    def test_only_the_lead_prepares(self, report_ready, aud, sup2, manager):
         for who in (aud, sup2, manager):
             refused(PermissionDenied, sign, report_ready, who)
 
@@ -931,20 +930,24 @@ class TestReport:
         assert error.messages == [SIGNED_CHANGED]
         assert not SignOff.objects.exists()
 
-    def test_the_digest_of_the_facts_shown_signs(self, report_ready, sup):
+    def test_the_digest_of_the_facts_shown_signs(self, report_ready, sup, sup2):
         from nonconformance.signing import facts_digest
 
-        facts = services.report_facts(report_ready)
-        audit = sign(report_ready, sup, shown_digest=facts_digest(facts, sup))
+        prepared = go(services.prepare_report, sup, report_ready, summary="Ready.")
+        facts = services.prepared_facts(prepared, sup2)
+        audit = go(services.sign_report, sup2, prepared, shown_digest=facts_digest(facts, sup2))
         assert audit.is_reported
 
-    def test_a_name_changed_since_the_page_was_drawn_is_refused(self, report_ready, sup, aud):
+    def test_a_name_changed_since_the_page_was_drawn_is_refused(self, report_ready, sup, sup2, aud):
         from nonconformance.signing import facts_digest
 
-        shown = facts_digest(services.report_facts(report_ready), sup)
+        prepared = go(services.prepare_report, sup, report_ready, summary="Ready.")
+        shown = facts_digest(services.prepared_facts(prepared, sup2), sup2)
         aud.first_name = "Renamed"
         aud.save()
-        error = refused(ValidationError, sign, report_ready, sup, shown_digest=shown)
+        error = refused(
+            ValidationError, go, services.sign_report, sup2, prepared, shown_digest=shown
+        )
         assert error.messages == [SIGNED_CHANGED]
 
     def test_withdrawn_findings_are_listed_apart_in_the_facts(self, report_ready, sup, aud):
@@ -1501,6 +1504,7 @@ def test_every_change_records_its_event_on_the_audit(
         "internal_audit.questions_added",
         "internal_audit.question_answered",
         "internal_audit.finding_recorded",
+        "internal_audit.report_prepared",
         "internal_audit.report_signed",
         "internal_audit.finding_linked",
         "internal_audit.acknowledged",

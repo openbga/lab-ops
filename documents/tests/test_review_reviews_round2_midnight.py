@@ -11,6 +11,7 @@ from core import signoffs
 from core.models import AuditEvent, SignOff
 from documents import services
 from documents.models import Review
+from documents.tests.conftest import signed_submission
 
 from .conftest import PASSWORD
 from .test_reviews import (
@@ -54,9 +55,8 @@ def test_signed_review_belongs_to_the_version_and_day_of_its_signature(
     url = reverse("documents:version-review", args=[doc.pk, first.pk])
     response = client.get(url)
     assert response.status_code == 200
-    form = response.context["form"]
     assert response.context["next_if_clear"] == date(2027, 4, 14)
-    submitted = {name: form[name].value() for name in ("expected_revision", "shown_digest")}
+    submitted = signed_submission(response)
     submitted.update(
         outcome="no_change", note="Reviewed the current issue.", confirm_password=PASSWORD
     )
@@ -142,8 +142,7 @@ def test_review_form_shows_the_due_date_of_the_version_that_accepts_its_review(
     assert opened.context["version"].pk == v1.pk
     due_shown = opened.context["document"].next_review
     assert f'datetime="{due_shown.isoformat()}"' in opened.content.decode()
-    form = opened.context["form"]
-    submitted = {key: form[key].value() for key in ("expected_revision", "shown_digest")}
+    submitted = signed_submission(opened)
     submitted.update(outcome="revision_needed", note="Update the index.", confirm_password=PASSWORD)
 
     with at(evening):

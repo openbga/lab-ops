@@ -14,14 +14,16 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, connections, transaction
 from django.http import Http404
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import User
 from core import signoffs
-from core.models import AuditEvent, LabModule
+from core.models import AuditEvent, LabModule, SigningPolicy
 from labeval import exceptions, history, packages, testing
 from labeval.models import ChangeDecision
 from labeval.register_forms import version_initial
 from nonconformance.services import raise_nonconformance
+from tests.signing_helpers import signing_data
 
 from .history_setup import args, released
 from .testing_setup import approve
@@ -238,6 +240,10 @@ def test_package_archive_and_print_audited_after_retirement(system, client):
                 assert bundle.read(f"signatures/{signature.pk}.json") == signature.content.encode()
                 data = bundle.read("report.html")
         assert b"private-name" not in data
+        for signature in (decision.owner_sign_off, decision.quality_sign_off):
+            assert f"Approved by {signature.signer_name}".encode() in data
+            moment = timezone.localtime(signature.signed_at)
+            assert moment.strftime("%Y-%m-%d %H:%M:%S %Z %z").encode() in data
         for value in (
             "Seven columns",
             "Five columns",
@@ -351,3 +357,33 @@ def test_history_pages_observe_visibility_and_signed_record_boundaries(system, c
     LabModule.objects.filter(key="labeval").update(is_enabled=False)
     for route in (overview, url("package-print", system, system.approved), url("review-list")):
         assert client.get(route).status_code == 404
+
+
+def test_review_signing_requires_current_policy_and_independent_work(system, client):
+    password = secrets.token_urlsafe(24)
+    reviewer = person("reviewer")
+    reviewer.set_password(password)
+    reviewer.save(update_fields=["password"])
+    client.force_login(reviewer)
+    page = url("review-sign", system)
+    fields = client.get(page).context["form"].initial | {"conclusion": "Continue use"}
+    old_form = client.post(page, fields | {"confirm_password": password})
+    assert "confirm_username" in old_form.context["form"].errors
+    assert password.encode() not in old_form.content
+    before_policy = signing_data(reviewer, password)
+    SigningPolicy.objects.create(pk=1, revision=1, independent_kinds=["eval_review"])
+    stale = client.post(page, fields | before_policy)
+    assert "signing_policy_revision" in stale.context["form"].errors
+    assert not system.reviews.exists()
+    assert AuditEvent.objects.filter(action="signing.refused", actor=reviewer).count() == 2
+    with pytest.raises(ValidationError, match="did not work"):
+        sign(system)
+    response = client.post(page, fields | signing_data(reviewer, password))
+    review = system.reviews.get()
+    assert response.url == url("review-detail", system, review)
+    signature = review.sign_off
+    assert signature.kind == "eval_review" and signature.origin == "web"
+    assert signature.record_revision == fields["expected_revision"]
+    assert signature.policy_revision == 1
+    assert signature.signed_by == reviewer and signature.meaning == "reviewed"
+    assert history.signed_review(review)["conclusion"] == "Continue use"

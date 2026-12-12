@@ -50,7 +50,13 @@ def test_programme_flow(client, modules_on, sup, aud, tech, plan_args):
     digest, revision = _sign_digest(client, url)
     response = client.post(
         url,
-        {"expected_revision": revision, "shown_digest": digest, "confirm_password": PASSWORD},
+        {
+            "expected_revision": revision,
+            "shown_digest": digest,
+            "signing_policy_revision": 0,
+            "confirm_username": sup.username,
+            "confirm_password": PASSWORD,
+        },
     )
     assert response.status_code == 302, response.content[:2000]
     programme = fresh(programme)

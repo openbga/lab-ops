@@ -675,6 +675,7 @@ def fake_jobs(monkeypatch, settings):
     monkeypatch.setattr("nonconformance.trends.count_trends", fake("count_trends"))
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
+    monkeypatch.setattr("core.signature_integrity.scheduled_check", fake("check_signatures"))
     return seen
 
 
@@ -702,6 +703,7 @@ def test_a_failure_writing_the_finish_state_fails_that_job_only(monkeypatch, fak
         "count_trends",
         "send_notices",
         "remove_kept_typing",
+        "check_signatures",
     ]
     done = JobState.objects.filter(last_outcome="succeeded").values_list("name", flat=True)
     assert set(done) == {
@@ -711,6 +713,7 @@ def test_a_failure_writing_the_finish_state_fails_that_job_only(monkeypatch, fak
         "count_trends",
         "send_notices",
         "remove_kept_typing",
+        "check_signatures",
     }
 
 

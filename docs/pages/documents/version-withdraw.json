@@ -5,7 +5,7 @@
   ],
   "title": "Withdraw version",
   "purpose": "Withdraw a version of a controlled document that will not be used, with a reason; it stays on record as Withdrawn.",
-  "summary": "Mark a version that will not be used as Withdrawn, with a reason. It stays on record. Supervisors withdraw a version not yet given an effective date; approvers, one in review.",
+  "summary": "Supervisors can withdraw a version before it has an effective date. Give a reason. The version and any approval stay on record.",
   "tasks": [
     {
       "title": "Withdraw the version",
@@ -24,13 +24,13 @@
   "good_to_know": [
     "Withdrawing is final. The version stays in All versions with your reason and is never sent or approved again.",
     "A version with an effective date cannot be withdrawn. Once it has taken effect, upload a newer version or retire the document.",
-    "An approver can withdraw only a version in review of a type they approve. A supervisor can also withdraw a draft or an approved version without a date."
+    "An approver who needs changes to a version in review can choose Return version and sign a rejection instead."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Supervisors and the admin role withdraw a draft, a version in review or an approved version without an effective date. Staff with a laboratory role who hold the approval permission for the document's type withdraw a version in review. Anyone else who reads the document's versions is refused, and anyone who does not gets Not found.",
+        "Supervisors and admins can withdraw a draft, a version in review or an approved version without an effective date. Approval permission alone does not allow withdrawal.",
         "It opens from Withdraw version under Version on its way on the document's page, as a dialog or a full page. Opened for a version already withdrawn or one with an effective date, it returns to the document with the reason. While the optional controlled documents module is off it answers Not found."
       ]
     },

@@ -74,7 +74,14 @@ def test_signature_checks_the_signer_name_shown_on_the_form(client, capa, lead, 
     assert "Robin" in pages.main(drawn).split("<legend>Sign-off</legend>")[1]
     change_account_name(lead, admin, "Rowan")
 
-    response = client.post(url, {**pages.hidden_fields(drawn), "confirm_password": PASSWORD})
+    response = client.post(
+        url,
+        {
+            **pages.hidden_fields(drawn),
+            "confirm_username": lead.username,
+            "confirm_password": PASSWORD,
+        },
+    )
     signatures = signoffs.for_record(capa_services.SIGNED_RECORD, capa.pk)
     actual_names = list(signatures.values_list("signer_name", flat=True))
     assert not actual_names, ("Robin", actual_names)
@@ -90,12 +97,22 @@ def test_password_validation_redraw_can_sign_only_the_facts_it_now_shows(
     old_name = agent.first_name
     url, drawn = waiting_form(client, capa, agent, lead)
     change_account_name(agent, admin, "Morgan")
-    response = client.post(url, {**pages.hidden_fields(drawn), "confirm_password": ""})
+    response = client.post(
+        url,
+        {**pages.hidden_fields(drawn), "confirm_username": lead.username, "confirm_password": ""},
+    )
     assert response.status_code == 200 and not PlanApproval.objects.exists()
     assert "Morgan" in pages.main(response).split("What you sign")[1]
     if restore_old_name:
         change_account_name(agent, admin, old_name)
-    retried = client.post(url, {**pages.hidden_fields(response), "confirm_password": PASSWORD})
+    retried = client.post(
+        url,
+        {
+            **pages.hidden_fields(response),
+            "confirm_username": lead.username,
+            "confirm_password": PASSWORD,
+        },
+    )
     if restore_old_name:
         signatures = signoffs.for_record(capa_services.SIGNED_RECORD, capa.pk)
         actual_names = [
@@ -232,7 +249,14 @@ def test_approval_help_distinguishes_a_link_change_from_an_edit_to_the_linked_nc
         severity=nc.severity,
         reason="Specify shift.",
     )
-    posted = client.post(url, {**pages.hidden_fields(drawn), "confirm_password": PASSWORD})
+    posted = client.post(
+        url,
+        {
+            **pages.hidden_fields(drawn),
+            "confirm_username": lead.username,
+            "confirm_password": PASSWORD,
+        },
+    )
     assert posted.status_code == 302 and PlanApproval.objects.filter(capa=capa).exists()
     guide = json.loads(
         (Path(settings.BASE_DIR) / "docs/pages/nonconformance/capa-approve.json").read_text()
@@ -273,10 +297,25 @@ def test_another_capas_digest_is_refused_and_a_fresh_reading_signs(client, capa,
     fields = pages.hidden_fields(shown)
     foreign = pages.hidden_fields(other_shown)["shown_digest"]
     assert foreign != fields["shown_digest"]
-    refused = client.post(url, {**fields, "shown_digest": foreign, "confirm_password": PASSWORD})
+    refused = client.post(
+        url,
+        {
+            **fields,
+            "shown_digest": foreign,
+            "confirm_username": lead.username,
+            "confirm_password": PASSWORD,
+        },
+    )
     assert refused.context["refused"] == capa_services.SIGNED_CHANGED
     assert not PlanApproval.objects.exists()
-    retried = client.post(url, {**pages.hidden_fields(refused), "confirm_password": PASSWORD})
+    retried = client.post(
+        url,
+        {
+            **pages.hidden_fields(refused),
+            "confirm_username": lead.username,
+            "confirm_password": PASSWORD,
+        },
+    )
     assert retried.status_code == 302 and PlanApproval.objects.get().capa_id == capa.pk
 
 
@@ -287,7 +326,7 @@ def test_service_stale_refusal_redraws_from_one_current_reading(
 ):
     url, drawn = waiting_form(client, capa, agent, lead)
     fields = pages.hidden_fields(drawn)
-    original_check = capa_forms.ApprovePlanForm.check_password
+    original_check = capa_forms.ApprovePlanForm.check_signing
 
     def another_save():
         try:
@@ -313,8 +352,10 @@ def test_service_stale_refusal_redraws_from_one_current_reading(
         return valid
 
     with monkeypatch.context() as patch:
-        patch.setattr(capa_forms.ApprovePlanForm, "check_password", save_after_password_check)
-        refused = client.post(url, {**fields, "confirm_password": PASSWORD})
+        patch.setattr(capa_forms.ApprovePlanForm, "check_signing", save_after_password_check)
+        refused = client.post(
+            url, {**fields, "confirm_username": lead.username, "confirm_password": PASSWORD}
+        )
     assert refused.context["refused"] == capa_services.STALE
     assert not PlanApproval.objects.exists()
     fresh_fields = pages.hidden_fields(refused)
@@ -325,7 +366,9 @@ def test_service_stale_refusal_redraws_from_one_current_reading(
     else:
         assert "Evening observations" in pages.main(refused)
         assert fresh_fields["shown_digest"] != fields["shown_digest"]
-        retry = client.post(url, {**fresh_fields, "confirm_password": PASSWORD})
+        retry = client.post(
+            url, {**fresh_fields, "confirm_username": lead.username, "confirm_password": PASSWORD}
+        )
         assert retry.status_code == 302
         signature = adopted._signoff_for_revision(capa, 1)
         assert signoffs.signed(signature)["record"]["capa"]["title"] == "Evening observations"

@@ -48,7 +48,9 @@ def test_manager_can_acknowledge_a_report_signed_before_the_examined_tables(
         with monkeypatch.context() as old:
             old.setattr(services, "examined_facts", lambda audit, reader: {})
             old.setattr(services, "examined_link_ids", lambda audit: [])
-            reported = services.sign_report(
+            from internal_audits.tests import previous_release
+
+            reported = previous_release.sign_report(
                 audit=running, actor=sup, expected_revision=running.revision, summary=summary
             )
         report = SignOff.objects.get(pk=reported.report_sign_off_id)
@@ -67,7 +69,10 @@ def test_manager_can_acknowledge_a_report_signed_before_the_examined_tables(
     address = url("acknowledge", running.pk)
     page = client.get(address)
     assert page.status_code == 200
-    response = client.post(address, {**hidden_fields(page), "confirm_password": PASSWORD})
+    response = client.post(
+        address,
+        {**hidden_fields(page), "confirm_username": manager.username, "confirm_password": PASSWORD},
+    )
     assert response.status_code == 302
     closed = fresh(running)
     assert closed.status == "closed"

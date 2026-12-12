@@ -12,7 +12,7 @@ from attachments.inspection import inspect_bytes
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import AuditCoverage, AuditStatus
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_programme_services import (  # noqa: F401  (fixtures and helpers)
     add,
     approve,
@@ -160,7 +160,7 @@ def reported(items, make_audit, aud, sup, make_ticket):
         description="Balance log",
         files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
     )
-    audit = go(services.sign_report, sup, audit, summary="Receiving is in order.")
+    audit = prepare_and_sign(sup, audit, summary="Receiving is in order.")
     assert audit.status == AuditStatus.REPORTED
     return audit
 

@@ -1,5 +1,5 @@
-"""What the module's signatures sign, shared by the CAPA plan's approval and the closings of CAPAs
-and nonconformances (core.signoffs writes the sign-off).
+"""What the module's signatures sign, including plan and action decisions, CAPA closings
+and nonconformance closings (core.signoffs writes the sign-off).
 
 A signing page shows exactly what the signature covers and carries a checksum of it with the
 signer (facts_digest): the service computes the facts again under the record's lock and refuses
@@ -18,9 +18,10 @@ import re
 from datetime import UTC, date, datetime
 
 from django.db import connection
+from django.db.models import Q
 
 from core import signoffs
-from core.models import SignOff, SignOffMeaning
+from core.models import AuditEvent, SignOff, SignOffMeaning
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,70 @@ SIGNED_CHANGED = (
 PASSWORD_CHANGED = (
     "Your password changed while this page was open. Enter your password again to sign."
 )
+
+
+def contributors(record, kind):
+    """Credit substantive work across reassignments, including superseded submissions.
+
+    A prior decision, routing the work or changing an assignment alone isn't authorship.
+    For verification it is the work done and its evidence, not planning the action, that
+    the verifier examines. Read only after locking the parent, which all writers lock.
+    """
+    from .models import CapaAction, CorrectiveAction
+
+    evidence = (
+        "capa_action.done",
+        "capa_action.evidence_added",
+        "capa_action.evidence_withdrawn",
+        "capa_action.record_linked",
+        "capa_action.record_unlinked",
+    )
+    subject = Q(object_type=record._meta.label_lower, object_id=str(record.pk))
+    if kind == "capa_verification":
+        authors = {record.owner_id, record.finished_by_id}
+        work = subject & Q(action__in=evidence)
+    elif kind == "nc_closing":
+        authors = {record.raised_by_id, record.effectiveness_checked_by_id}
+        actions = CorrectiveAction.objects.filter(nonconformance=record)
+        work = subject & ~Q(
+            action__in=(
+                "nonconformance.owner_changed",
+                "nonconformance.status_changed",
+                "nonconformance.closed",
+                "nonconformance.reopened",
+                "nonconformance.ticket_linked",
+                "nonconformance.ticket_unlinked",
+            )
+        )
+        work |= Q(
+            object_type=CorrectiveAction._meta.label_lower,
+            object_id__in=[str(pk) for pk in actions.values_list("pk", flat=True)],
+        )
+    else:
+        authors = {record.raised_by_id}
+        changes = ["capa.updated", "capa.investigation_recorded", "capa.check_planned"]
+        steps = ["capa_action.added", "capa_action.updated", "capa_action.removed"]
+        if kind == "capa_closing":
+            authors.add(record.effectiveness_checked_by_id)
+            changes.extend(
+                [
+                    "capa.effectiveness_recorded",
+                    "capa.nonconformance_linked",
+                    "capa.nonconformance_unlinked",
+                ]
+            )
+            steps.extend(evidence)
+        work = subject & Q(action__in=changes)
+        work |= Q(
+            object_type=CapaAction._meta.label_lower,
+            object_id__in=[str(pk) for pk in record.actions.values_list("pk", flat=True)],
+            action__in=steps,
+        )
+    authors.update(
+        AuditEvent.objects.filter(work).order_by().values_list("actor_id", flat=True).distinct()
+    )
+    authors.discard(None)
+    return authors
 
 
 def person(account):
@@ -473,7 +538,13 @@ def closing_holds(closing, sign_off, record_type, record_id, key):
     empty). Anything else stored there is not shown as signed."""
     if sign_off is None or (sign_off.record_type, sign_off.record_id) != (record_type, record_id):
         return False
-    if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
+    if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(
+        sign_off, strict_decode=True
+    ):
+        return False
+    if sign_off.version == 2 and sign_off.kind != (
+        "capa_closing" if key == "capa" else "nc_closing"
+    ):
         return False
     record = signoffs.signed(sign_off).get("record")
     if not isinstance(record, dict):
@@ -513,3 +584,62 @@ def closings(rows, record_type, record_id, key):
             )
             row.intact, row.signed = False, {}
     return rows
+
+
+def decision_holds(row):
+    """Return only the signed decision about this action or plan, never today's data."""
+    from .capa_services import VerificationResult, evidence_checksum
+
+    sign_off = row.sign_off
+    if (
+        sign_off.version != 2
+        or sign_off.record_revision != row.revision
+        or not signoffs.intact(sign_off)
+    ):
+        return False
+    facts = signoffs.signed(sign_off).get("record")
+    if not _shaped(facts, {"capa": {"id": NUMBER}}) or facts["capa"]["id"] != row.capa_id:
+        return False
+    if row.action_id is None:
+        return (
+            sign_off.kind == "capa_plan"
+            and sign_off.meaning == SignOffMeaning.REJECTED
+            and sign_off.record_type == "nonconformance.capa"
+            and sign_off.record_id == row.capa_id
+            and _shaped(
+                facts, {"plan_revision": NUMBER, "reason": NONBLANK, "actions": [{"id": NUMBER}]}
+            )
+        )
+    if not _shaped(
+        facts,
+        {
+            "action": {
+                "id": NUMBER,
+                "description": NONBLANK,
+                "done": {"by": PERSON, "at": MOMENT, "note": NONBLANK},
+            },
+            "note": TEXT,
+            "result": TEXT,
+            "evidence": EVIDENCE.shape,
+            "evidence_digest": SHA256,
+        },
+    ):
+        return False
+    return (
+        sign_off.kind == "capa_verification"
+        and sign_off.record_type == "nonconformance.capaaction"
+        and sign_off.record_id == row.action_id == facts["action"]["id"]
+        and row.action.capa_id == row.capa_id
+        and evidence_checksum(facts["evidence"]) == facts["evidence_digest"]
+        and (
+            (
+                facts["result"] == VerificationResult.VERIFIED
+                and sign_off.meaning == SignOffMeaning.VERIFIED
+            )
+            or (
+                facts["result"] == VerificationResult.NOT_VERIFIED
+                and sign_off.meaning == SignOffMeaning.REJECTED
+                and bool(facts["note"].strip())
+            )
+        )
+    )

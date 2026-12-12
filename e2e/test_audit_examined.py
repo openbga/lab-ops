@@ -376,11 +376,15 @@ def test_signing_the_report_shows_what_was_examined_and_the_files(page: Page, de
         )
     examine(audit, "ticket", number=readable_ticket().number)
     add_file(audit)
-    assert not services.report_refusal(Audit.objects.get(pk=audit.pk))
+    audit.refresh_from_db()
+    assert not services.report_refusal(audit)
+    services.prepare_report(
+        actor=lead, audit=audit, expected_revision=audit.revision, summary="Reviewed the evidence."
+    )
 
     page.set_viewport_size(NARROW)
     page.emulate_media(color_scheme="dark")
-    sign_in(page, "demo_supervisor", demo.password)
+    sign_in(page, "demo_admin", demo.password)
     page.goto(f"/audits/{audit.pk}/")
     page.get_by_role("link", name="Sign report", exact=True).click()
     dialog = dialog_of(page)

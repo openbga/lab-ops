@@ -17,10 +17,10 @@ included and that are not removed (internal_audits.programme_services). Each
 auditor states that they do not audit their own work; one who belongs to the team responsible
 when they state it gives the reason. The lead auditor starts the audit. While it is In progress,
 the auditors who have made their statement answer the questions and record findings, and the lead
-auditor signs the report (core.signoffs, meaning Approved, the password entered again) once every
-auditor has made their statement and every question is answered: the audit, its checklist and its
-findings no longer change. The manager named on the audit acknowledges the report (meaning
-Acknowledged); until then audit staff can name another manager, with a reason.
+auditor prepares the report once every auditor has made their statement and every question is
+answered. A supervisor independent of that work signs by default. After approval the audit, its
+checklist and findings no longer change. The manager named on the audit acknowledges the report.
+Until then audit staff can name another manager with a reason.
 
 What was examined. While the audit is in progress, the auditors who have made their statement
 list what they examined: a ticket they may open (by its number), a nonconformance or CAPA, a
@@ -53,10 +53,11 @@ from django.utils import timezone
 from accounts.acting import acting_change
 from accounts.roles import AUDIT_CAPABILITY, has_capability, require_staff
 from attachments.services import check_batch
-from core import signoffs
+from core import signing_policy, signoffs
 from core.audit import record_event
-from core.models import SignOffMeaning
+from core.models import AuditEvent, SignOffMeaning
 from core.modules import ModuleOff, lock_enabled
+from core.signing import signing_attempt
 from desk.permissions import is_supervisor
 from links.services import quality_reference
 from nonconformance import capa_services
@@ -117,7 +118,10 @@ NOT_STATED = (
 )
 STARTER = "The lead auditor starts the audit."
 NOT_IN_PROGRESS = "This is recorded while the audit is in progress."
-SIGNER = "The lead auditor signs the report."
+PREPARER = "The lead auditor prepares the report."
+SIGNER = "A supervisor other than the named manager signs the report."
+PREPARE_FIRST = "The lead auditor must prepare the report for this revision of the audit."
+PREPARED = "internal_audit.report_prepared"
 ACKNOWLEDGER = "The manager named on this audit acknowledges the report."
 FOLLOWER = "Audit staff and the manager named on this audit link the records that answer a finding."
 CLOSER = "An auditor named on this audit, or a supervisor, who is not its manager closes a finding."
@@ -584,6 +588,8 @@ def change_manager(*, actor, audit, expected_revision, manager, reason):
         raise ValidationError(
             {"manager": "The manager named on the audit is not one of its auditors."}
         )
+    if (report := report_sign_off(audit)) and manager.pk == report.signed_by_id:
+        raise ValidationError({"manager": "Choose someone other than the report signer."})
     manager = _staff_account(manager, "manager", "the manager")
     actor = _recheck(actor, can_conduct, PLANNER)
     before = {"manager_id": audit.manager_id}
@@ -1161,41 +1167,129 @@ def _signer(actor, password_hash):
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
 
 
+def _events(record):
+    return AuditEvent.objects.filter(object_type=record._meta.label_lower, object_id=str(record.pk))
+
+
+def contributors(audit):
+    """Count past work as well as current work, including changes by former auditors.
+    Following up a finding and naming a replacement manager do not write the report."""
+    actors = (
+        _events(audit)
+        .filter(action__startswith="internal_audit.")
+        .exclude(
+            action__in=(
+                "internal_audit.manager_changed",
+                "internal_audit.finding_opened",
+                "internal_audit.finding_linked",
+                "internal_audit.finding_unlinked",
+                "internal_audit.finding_closed",
+            )
+        )
+    )
+    return {
+        audit.created_by_id,
+        audit.started_by_id,
+        *live_auditors(audit).values_list("user_id", flat=True),
+        *actors.values_list("actor_id", flat=True),
+    }
+
+
+def prepared(audit):
+    """Only a saved report for this exact audit revision is ready to sign. A subsequent
+    change leaves the summary available for correction, but requires a fresh preparation."""
+    return (
+        bool(audit.summary)
+        and _events(audit)
+        .filter(
+            action=PREPARED,
+            after__revision=audit.revision,
+            after__summary=audit.summary,
+            actor_id__in=live_auditors(audit).filter(is_lead=True).values("user_id"),
+        )
+        .exists()
+    )
+
+
+def report_signer(user, audit):
+    return user.pk != audit.manager_id and (
+        is_supervisor(user) or (can_conduct(user) and is_lead(user, audit))
+    )
+
+
+def approval_refusal(user, audit):
+    """Page hint only. The signing service enforces independence under lock."""
+    if signing_policy.is_independent("audit_report") and user.pk in contributors(audit):
+        return "A supervisor who did no work on this audit must sign the report."
+    return ""
+
+
+def _hold_report(audit, actor, facts):
+    hold_people(facts, actor)
+    _hold_team(audit)
+    hold_links(examined_link_ids(audit))
+    return held_signer(actor)
+
+
+@acting_change
+def prepare_report(*, actor, audit, expected_revision, summary, reason="", shown_digest=None):
+    """The lead saves the summary against this reading. Corrections retain the earlier text."""
+    audit, actor = _lock(actor, audit, expected_revision)
+    if refusal := report_refusal(audit):
+        raise ValidationError(refusal)
+    if not is_lead(actor, audit) or not can_conduct(actor):
+        raise PermissionDenied(PREPARER)
+    summary = _text(summary, "summary", "The summary and conclusions")
+    reason = _reason(reason, required=bool(audit.summary))
+    actor = _hold_report(audit, actor, report_facts(audit, actor))
+    if not can_conduct(actor):
+        raise PermissionDenied(PREPARER)
+    if shown_digest is not None and facts_digest(report_facts(audit, actor), actor) != shown_digest:
+        raise ValidationError(SIGNED_CHANGED)
+    before = {"summary": audit.summary, "revision": audit.revision}
+    audit.summary = summary
+    _save(audit)
+    _event(
+        actor,
+        PREPARED,
+        audit,
+        before=before,
+        after={"summary": summary, "revision": audit.revision},
+        reason=reason,
+    )
+    return audit
+
+
+def prepared_facts(audit, reader):
+    return {**report_facts(audit, reader), "report": {"summary": audit.summary}}
+
+
+@signing_attempt
 @acting_change
 def sign_report(
     *,
     actor,
     audit,
     expected_revision,
-    summary,
+    proof=None,
     password_hash=None,
     shown_digest=None,
     request_ref="",
 ):
-    """The lead auditor signs the report of an audit in progress (meaning Approved): report_facts
-    and the summary typed with it. The audit moves to Reported, and its plan, auditors, checklist
-    and findings no longer change. The caller checked the password entered at signing;
-    `password_hash` is the stored hash that check accepted, and the account as held must still
-    have it. `shown_digest` is facts_digest of the facts the page showed: the signing is refused
-    when what it would sign differs."""
+    """Approve exactly the saved report. Only the lead or a supervisor may sign and the
+    laboratory's independence rule excludes contributors by default."""
     audit, signer = _lock(actor, audit, expected_revision)
-    if audit.status != AuditStatus.IN_PROGRESS:
-        raise ValidationError(PLAN_FROZEN if audit.is_reported else NOT_IN_PROGRESS)
-    if not is_lead(signer, audit) or not can_conduct(signer):
+    if not report_signer(signer, audit):
         raise PermissionDenied(SIGNER)
-    _signer(signer, password_hash)
     if refusal := report_refusal(audit):
         raise ValidationError(refusal)
-    summary = _text(summary, "summary", "The summary and conclusions")
-    # Every change to an auditor, a question or a finding locks the audit first, so what is read
-    # here is what is signed. The people it names and the signer are held, and both read again
-    # under that hold, so a name signed is the person's name until this commits.
-    hold_people(report_facts(audit, signer), signer)
-    _hold_team(audit)
-    hold_links(examined_link_ids(audit))
-    signer = held_signer(signer)
+    if not prepared(audit):
+        raise ValidationError(PREPARE_FIRST)
+    signer = _hold_report(audit, signer, report_facts(audit, signer))
+    if not report_signer(signer, audit):
+        raise PermissionDenied(SIGNER)
     _signer(signer, password_hash)
-    facts = report_facts(audit, signer)
+    facts = prepared_facts(audit, signer)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)
     sign_off = signoffs.sign(
@@ -1203,10 +1297,13 @@ def sign_report(
         meaning=SignOffMeaning.APPROVED,
         record_type=SIGNED_RECORD,
         record_id=audit.pk,
-        facts={**facts, "report": {"summary": summary}},
+        facts=facts,
         request_ref=request_ref,
+        kind="audit_report",
+        record_revision=audit.revision,
+        proof=proof,
+        contributors=contributors(audit),
     )
-    audit.summary = summary
     audit.status = AuditStatus.REPORTED
     audit.reported_at, audit.report_sign_off_id = sign_off.signed_at, sign_off.pk
     _save(audit)
@@ -1215,7 +1312,7 @@ def sign_report(
         "internal_audit.report_signed",
         audit,
         before={"status": AuditStatus.IN_PROGRESS},
-        after={"status": audit.status, "summary": summary, **sign_off_payload(sign_off)},
+        after={"status": audit.status, "summary": audit.summary, **sign_off_payload(sign_off)},
     )
     return audit
 
@@ -1245,6 +1342,53 @@ def report_sign_off(audit):
     return SignOff.objects.filter(pk=audit.report_sign_off_id).first()
 
 
+def signature_matches(audit, signature, *, acknowledgement=False):
+    """Match stable facts only. The manager and evidence visibility may change after approval."""
+    if not signature or not signoffs.intact(signature):
+        return False
+    kind, meaning, at = (
+        ("audit_acknowledgement", SignOffMeaning.ACKNOWLEDGED, audit.acknowledged_at)
+        if acknowledgement
+        else ("audit_report", SignOffMeaning.APPROVED, audit.reported_at)
+    )
+    if (
+        signature.record_type != SIGNED_RECORD
+        or signature.record_id != audit.pk
+        or signature.pk
+        != (audit.acknowledgement_sign_off_id if acknowledgement else audit.report_sign_off_id)
+        or signature.meaning != meaning
+        or signature.signed_at != at
+        or (signature.version >= 2 and signature.kind != kind)
+    ):
+        return False
+    facts = signoffs.signed(signature).get("record")
+    if not isinstance(facts, dict):
+        return False
+    target, report = facts.get("audit"), facts.get("report")
+    return (
+        isinstance(target, dict)
+        and type(target.get("id")) is int
+        and target["id"] == audit.pk
+        and target.get("number") == audit.number
+        and isinstance(report, dict)
+        and report.get("summary") == audit.summary
+        and (
+            not acknowledgement
+            or (
+                signature.signed_by_id == audit.manager_id
+                and type(report.get("sign_off_id")) is int
+                and report["sign_off_id"] == audit.report_sign_off_id
+            )
+        )
+    )
+
+
+def independent_acknowledgement_refusal(user, audit):
+    if signing_policy.is_independent("audit_acknowledgement") and user.pk in contributors(audit):
+        return "The manager who acknowledges this report must be independent of the work."
+    return ""
+
+
 def acknowledge_refusal(user, audit):
     if audit.status != AuditStatus.REPORTED:
         return "The report is acknowledged once it is signed."
@@ -1252,12 +1396,20 @@ def acknowledge_refusal(user, audit):
         return "The report is acknowledged already."
     if audit.manager_id != getattr(user, "pk", None):
         return ACKNOWLEDGER
-    return ""
+    return independent_acknowledgement_refusal(user, audit)
 
 
+@signing_attempt
 @acting_change
 def acknowledge(
-    *, actor, audit, expected_revision, password_hash=None, shown_digest=None, request_ref=""
+    *,
+    actor,
+    audit,
+    expected_revision,
+    proof=None,
+    password_hash=None,
+    shown_digest=None,
+    request_ref="",
 ):
     """The manager named on the audit acknowledges its signed report (meaning Acknowledged). The
     audit closes when every finding is closed."""
@@ -1268,10 +1420,9 @@ def acknowledge(
         raise PermissionDenied(ACKNOWLEDGER)
     _signer(signer, password_hash)
     report = report_sign_off(audit)
-    hold_people(acknowledgement_facts(audit, report, signer), signer)
-    _hold_team(audit)
-    hold_links(examined_link_ids(audit))
-    signer = held_signer(signer)
+    if not signature_matches(audit, report):
+        raise ValidationError("The report signature does not match this audit.")
+    signer = _hold_report(audit, signer, acknowledgement_facts(audit, report, signer))
     _signer(signer, password_hash)
     facts = acknowledgement_facts(audit, report, signer)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
@@ -1283,6 +1434,10 @@ def acknowledge(
         record_id=audit.pk,
         facts=facts,
         request_ref=request_ref,
+        kind="audit_acknowledgement",
+        proof=proof,
+        contributors=contributors(audit) | {report.signed_by_id},
+        record_revision=audit.revision,
     )
     audit.acknowledged_at, audit.acknowledgement_sign_off_id = sign_off.signed_at, sign_off.pk
     _save(audit)

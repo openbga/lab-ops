@@ -1,0 +1,48 @@
+{% load ui %}
+{% comment %}
+Signature integrity panel for Security settings. Context: signature_integrity
+(core.signature_integrity.IntegrityStatus). Only an admin with every region can see results.
+{% endcomment %}
+{% panel title="Signature integrity" heading_id="signature-integrity-heading" class="mb-3" %}
+  {% if signature_integrity.restricted %}
+    <p>Results cover the whole laboratory and require access to every region.</p>
+  {% else %}
+    {% if signature_integrity.interrupted %}
+      {% with attempt=signature_integrity.interrupted %}
+      {% notice tone="warning" label="Latest check incomplete" %}
+        <time datetime="{% reader_time attempt.finished_at "c" %}">{% reader_time attempt.finished_at %}</time>.
+        {{ signature_integrity.interruption }}
+        Checked {{ attempt.checked }} row{{ attempt.checked|pluralize }} and found {{ attempt.mismatches }} discrepanc{{ attempt.mismatches|pluralize:"y,ies" }} before stopping.
+      {% endnotice %}
+      {% endwith %}
+    {% endif %}
+    {% if signature_integrity.completed %}
+      {% with report=signature_integrity.completed %}
+      <dl class="vr-facts">
+        {% fact label="Last full check" wide=True %}
+          <time datetime="{% reader_time report.finished_at "c" %}">{% reader_time report.finished_at %}</time>
+          {% if signature_integrity.stale %}{% status tone="warning" label="Stale result" %}{% endif %}
+        {% endfact %}
+        {% fact label="Result" wide=True %}
+          {% if report.mismatches %}
+            {% status tone="danger" label="Discrepancies found" %}
+          {% else %}
+            {% status tone="success" label="No discrepancies" %}
+          {% endif %}
+        {% endfact %}
+        {% for group in report.groups.values %}
+          {% fact label=group.label wide=True %}
+            {{ group.checked }} checked, {{ group.mismatches }} discrepanc{{ group.mismatches|pluralize:"y,ies" }}
+            {% if group.mismatch_ids %}<span class="vr-sub">Row IDs: {{ group.mismatch_ids|join:", " }}{% if group.mismatches > group.mismatch_ids|length %} (first {{ group.mismatch_ids|length }} shown){% endif %}</span>{% endif %}
+          {% endfact %}
+        {% endfor %}
+      </dl>
+      {% endwith %}
+    {% elif signature_integrity.interrupted %}
+      <p>No full check has completed.</p>
+    {% else %}
+      <p>No signature check has run yet.</p>
+    {% endif %}
+    <p>Scheduled jobs check signatures across all modules, including disabled modules.</p>
+  {% endif %}
+{% endpanel %}

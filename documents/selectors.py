@@ -157,8 +157,12 @@ def with_approval(documents, today):
     (current_approver) and the laboratory's day they signed on, whatever zone a caller has
     activated (current_approved_on); None without a version in effect."""
     current = in_effect(today).filter(document=OuterRef("pk")).order_by("-effective_from", "-pk")
+    latest = Review.objects.filter(version=OuterRef("current_id")).order_by("-pk")
     return documents.annotate(
         current_approver=Subquery(current.values("approval__signer_name")[:1]),
+        current_signed_at=Subquery(current.values("approval__signed_at")[:1]),
+        last_review_name=Subquery(latest.values("sign_off__signer_name")[:1]),
+        last_review_signed_at=Subquery(latest.values("sign_off__signed_at")[:1]),
         current_approved_on=TruncDate(
             Subquery(current.values("approval__signed_at")[:1]),
             tzinfo=timezone.get_default_timezone(),

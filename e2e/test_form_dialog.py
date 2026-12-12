@@ -528,7 +528,6 @@ def capa_surfaces():
     admin = User.objects.get(username="demo_admin")
     agent = User.objects.get(username="demo_client_services")
     supervisor = User.objects.get(username="demo_supervisor")
-    supervisor = User.objects.get(username="demo_supervisor")
     unowned = Nonconformance.objects.filter(status=Status.OPEN, owner__isnull=True).order_by("pk")[
         0
     ]
@@ -553,12 +552,12 @@ def capa_surfaces():
         ]
         reached = order.index(through)
         capa = capa_services.raise_capa(
-            actor=admin, title=title, problem="Synthetic.", origin="trend", owner=agent
+            actor=supervisor, title=title, problem="Synthetic.", origin="trend", owner=agent
         )
         if reached < 1:
             return capa
         capa = capa_services.record_investigation(
-            actor=admin,
+            actor=supervisor,
             capa=capa,
             expected_revision=capa.revision,
             extent="",
@@ -568,7 +567,7 @@ def capa_surfaces():
             root_cause_method="",
         )
         action = capa_services.add_action(
-            actor=admin,
+            actor=supervisor,
             capa=capa,
             expected_revision=fresh(capa).revision,
             kind="corrective",
@@ -578,7 +577,7 @@ def capa_surfaces():
             done_when="Synthetic evidence.",
         )
         capa = capa_services.plan_check(
-            actor=admin,
+            actor=supervisor,
             capa=fresh(capa),
             expected_revision=fresh(capa).revision,
             check_plan="Synthetic: read the log for a month.",
@@ -586,7 +585,7 @@ def capa_surfaces():
         )
         if reached >= 2:
             capa = capa_services.submit_plan(
-                actor=admin, capa=capa, expected_revision=capa.revision
+                actor=supervisor, capa=capa, expected_revision=capa.revision
             )
         if reached >= 3:
             capa = capa_services.approve_plan(
@@ -619,7 +618,7 @@ def capa_surfaces():
             )
         if reached >= 6:
             capa = capa_services.record_effectiveness(
-                actor=admin,
+                actor=supervisor,
                 capa=fresh(capa),
                 expected_revision=fresh(capa).revision,
                 result="effective",
@@ -753,6 +752,7 @@ def capa_surfaces():
         "nonconformance:capa-submit": url("capa-submit", draft.pk),
         "nonconformance:capa-return": url("capa-return", sent.pk),
         "nonconformance:capa-approve": url("capa-approve", sent.pk),
+        "nonconformance:capa-reject": url("capa-reject", sent.pk),
         "nonconformance:capa-effectiveness": url("capa-effectiveness", checking.pk),
         "nonconformance:capa-close": url("capa-close", ready.pk),
         "nonconformance:capa-reopen": url("capa-reopen", closed.pk),
@@ -951,6 +951,9 @@ def documents_surfaces():
         "documents:version-withdraw": reverse(
             "documents:version-withdraw", args=[drafted.pk, version_drafted.pk]
         ),
+        "documents:version-return": reverse(
+            "documents:version-return", args=[reviewed.pk, version_reviewed.pk]
+        ),
         "documents:version-approve": reverse(
             "documents:version-approve", args=[reviewed.pk, version_reviewed.pk]
         ),
@@ -1018,6 +1021,13 @@ def internal_audit_surfaces():
             question=question,
             answer=Answer.CONFORMING,
         )
+    progress.refresh_from_db()
+    services.prepare_report(
+        actor=lead,
+        audit=progress,
+        expected_revision=progress.revision,
+        summary="Synthetic review",
+    )
     question = services.live_questions(planned).order_by("number").first()
     finding = services.live_findings(progress).order_by("number").first()
     closing = services.live_findings(reported).order_by("number").first()
@@ -1055,6 +1065,7 @@ def internal_audit_surfaces():
         "internal_audits:examined-remove": route("examined-remove", progress, examined.pk),
         "internal_audits:files-add": route("files-add", progress),
         "internal_audits:file-withdraw": route("file-withdraw", progress, audit_file.pk),
+        "internal_audits:report-prepare": route("report-prepare", progress),
         "internal_audits:report": route("report", progress),
         "internal_audits:acknowledge": route("acknowledge", reported),
         "internal_audits:programme-create": reverse("internal_audits:programme-create"),
@@ -1160,6 +1171,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "lab-contact-edit": reverse("lab-contact-edit", args=["privacy"]),
         "session-limits-edit": reverse("session-limits-edit", args=["portal"]),
         "second-factor-edit": reverse("second-factor-edit"),
+        "signing-policy-edit": reverse("signing-policy-edit"),
         "reveal-confirmation-edit": reverse("reveal-confirmation-edit"),
         # Request desk
         "desk:request-create": reverse("desk:request-create"),
@@ -1213,16 +1225,23 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     audit_staff_only = {
         name: path for name, path in paths.items() if name.startswith("internal_audits:")
     }
+    admin_report = {"internal_audits:report": audit_staff_only.pop("internal_audits:report")}
     acknowledger_only = {
         "internal_audits:acknowledge": audit_staff_only.pop("internal_audits:acknowledge")
     }
     approver_only = {
-        name: paths[name] for name in ("documents:version-approve", "documents:version-review")
+        name: paths[name]
+        for name in (
+            "documents:version-approve",
+            "documents:version-review",
+            "documents:version-return",
+        )
     }
     reader_only = {"documents:acknowledge": paths["documents:acknowledge"]}
     agent_only = {
         name: paths[name] for name in ("desk:request-emergency", "desk:request-emergency-open")
     }
+    open_and_cancel(admin_report)
     open_and_cancel(by_role.get("demo_admin", {}))
     open_and_cancel(
         {

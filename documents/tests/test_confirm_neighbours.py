@@ -8,7 +8,7 @@ from django.urls import reverse
 from core.models import AuditEvent
 from documents import services
 
-from .conftest import grant
+from .conftest import grant, signed_submission
 from .test_round1_neighbours import approved, fresh, submitted, upload  # noqa: F401
 
 
@@ -55,22 +55,24 @@ def test_a_supervisors_stale_withdrawal_after_an_approval_is_still_offered(
 
 
 @pytest.mark.django_db
-def test_an_approvers_stale_withdrawal_after_an_approval_offers_nothing_but_keeps_the_reason(
+def test_an_approvers_stale_return_after_an_approval_offers_nothing_but_keeps_the_reason(
     client, document, lead, director, make_user, pdf
 ):
     other = grant(make_user("approver5", "technical"), "approve_procedures")
     version = submitted(lead, document, pdf)
+    client.force_login(other)
+    url = reverse("documents:version-return", args=[document.pk, version.pk])
+    opened = client.get(url)
     drawn = fresh(document).revision
     services.approve_version(
         actor=director, document=fresh(document), version_id=version.pk, expected_revision=drawn
     )
-    client.force_login(other)
     answer = client.post(
-        reverse("documents:version-withdraw", args=[document.pk, version.pk]),
-        {"expected_revision": drawn, "reason": "Section 4 is wrong."},
+        url,
+        {**signed_submission(opened), "reason": "Section 4 is wrong."},
     )
     assert answer.status_code == 200 and answer.context["unavailable"]
-    assert b">Withdraw version</button>" not in answer.content
+    assert b">Sign return</button>" not in answer.content
     assert b"Section 4 is wrong." in answer.content
 
 

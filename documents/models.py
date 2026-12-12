@@ -3,7 +3,7 @@
 A document is one procedure, policy, form or external document the laboratory controls, under
 the number the laboratory gives it. Its content is a file, uploaded as a version with a change
 summary. A version goes from Draft to In review, is approved by someone allowed to approve that
-type of document (a sign-off with the password entered again, core.signoffs), and takes effect on
+type of document (a sign-off, core.signoffs), and takes effect on
 a date; the version it replaces is retired on that date. A version that will not be used is
 withdrawn with a reason. Nothing is deleted, and a version's file and facts never change after
 upload (database triggers, migration 0001).
@@ -163,6 +163,11 @@ class Version(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     # The approver's sign-off (core.signoffs), with what they signed.
     approval = models.OneToOneField(
+        "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # A signed return ends a version in review. A supervisor's ordinary withdrawal
+    # and withdrawals predating signed returns have no rejection.
+    rejection = models.OneToOneField(
         "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     withdrawn_by = models.ForeignKey(

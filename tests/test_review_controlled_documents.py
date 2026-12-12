@@ -31,13 +31,15 @@ from accounts.models import CapabilityEnd, User
 from accounts.roles import ROLES
 from attachments.inspection import inspect_bytes
 from core import lab_profile, modules, signoffs
+from core import signing as signing_service
 from core.models import Announcement, AuditEvent, Lab, LabContact, LabModule, SignOff
-from documents import forms, services, views
+from documents import services, views
 from documents.models import APPROVER_CAPABILITIES, Document, Version, VersionFile, VersionState
 from documents.seed import APPROVER_CAPABILITIES as DEMO_APPROVER_CAPABILITIES
 from documents.tests import conftest as document_fixtures
 from documents.tests import test_flow as flow_examples
 from documents.tests import test_pages as page_examples
+from documents.tests.conftest import signed_submission
 from jobs.actor import system_account
 from teams.models import Team
 
@@ -206,6 +208,7 @@ def route_states(at_stage, director):
         "version-add": document_url("version-add", empty),
         "version-submit": document_url("version-submit", draft, draft_version),
         "version-approve": document_url("version-approve", review, review_version),
+        "version-return": document_url("version-return", review, review_version),
         "version-withdraw": document_url("version-withdraw", review, review_version),
         "version-schedule": document_url("version-schedule", approved, approved_version),
         "version-file": document_url("version-file", review, review_version),
@@ -247,7 +250,9 @@ def expected_route_status(audience, route, method):
         return 200 if manages else 403
     if not (manages or approves):
         return 404
-    if route == "version-approve" and not approves:
+    if route == "version-withdraw" and not manages:
+        return 403
+    if route in ("version-approve", "version-return") and not approves:
         return 403
     if route in ("version-submit", "version-schedule") and not manages:
         return 403
@@ -305,10 +310,9 @@ def test_each_document_approval_grant(at_stage, account_for_review, kind, audien
     session = review_session(actor)
     address = document_url("version-approve", document, version)
     if allowed:
-        rev = form_revision(session.get(address))
-        assert session.post(
-            address, {"expected_revision": rev, "confirm_password": PASSWORD}
-        ).url == (document_url("detail", document))
+        assert session.post(address, signed_submission(session.get(address))).url == (
+            document_url("detail", document)
+        )
         version.refresh_from_db()
         assert version.state == "approved" and version.approval.signed_by_id == actor.pk
     else:
@@ -367,12 +371,11 @@ def test_approval_displays_exact_file_facts_kept_in_signature(at_stage, director
     session = review_session(director)
     address = document_url("version-approve", document, version)
     form = session.get(address)
-    revision = form_revision(form)
     section = (
         form.content.decode().split("<legend>What you sign</legend>")[1].split("</fieldset>")[0]
     )
     visible = " ".join(unescape(strip_tags(section)).split())
-    response = session.post(address, {"expected_revision": revision, "confirm_password": PASSWORD})
+    response = session.post(address, signed_submission(form))
     assert response.status_code == 302
     version.refresh_from_db()
     file_facts = signoffs.signed(version.approval)["record"]["version"]["file"]
@@ -402,7 +405,7 @@ def test_superseded_approval_is_refused_before_password_check(
     document, version = at_stage("in_review")
     signer = review_session(director)
     address = document_url("version-approve", document, version)
-    rev = form_revision(signer.get(address))
+    shown = signed_submission(signer.get(address))
     if change == "approval":
         second = review_session(
             grant(make_user("second-signer", "technical"), "approve_procedures")
@@ -410,10 +413,7 @@ def test_superseded_approval_is_refused_before_password_check(
         assert (
             second.post(
                 address,
-                {
-                    "expected_revision": form_revision(second.get(address)),
-                    "confirm_password": PASSWORD,
-                },
+                signed_submission(second.get(address)),
             ).status_code
             == 302
         )
@@ -441,10 +441,10 @@ def test_superseded_approval_is_refused_before_password_check(
         )
     # Observe the actual checker, preserving its normal return value and side effects.
 
-    check = Mock(wraps=forms.signing_refusal)
-    monkeypatch.setattr(forms, "signing_refusal", check)
+    check = Mock(wraps=signing_service.check_factors)
+    monkeypatch.setattr(signing_service, "check_factors", check)
     before = SignOff.objects.count()
-    refused = signer.post(address, {"expected_revision": rev, "confirm_password": PASSWORD})
+    refused = signer.post(address, shown)
     assert refused.status_code == 200 and b"changed after you opened" in refused.content
     assert form_revision(refused) == revision_of(document)
     assert SignOff.objects.count() == before
@@ -462,7 +462,7 @@ def test_approval_opened_before_account_or_module_change(
     document, version = at_stage("in_review")
     session = review_session(director)
     address = document_url("version-approve", document, version)
-    rev = form_revision(session.get(address))
+    shown = signed_submission(session.get(address))
     if change == "grant":
         director.user_permissions.clear()
     elif change == "role":
@@ -477,9 +477,9 @@ def test_approval_opened_before_account_or_module_change(
         module_on.is_enabled = False
         module_on.save(update_fields=["is_enabled"])
 
-    check = Mock(wraps=forms.signing_refusal)
-    monkeypatch.setattr(forms, "signing_refusal", check)
-    result = session.post(address, {"expected_revision": rev, "confirm_password": PASSWORD})
+    check = Mock(wraps=signing_service.check_factors)
+    monkeypatch.setattr(signing_service, "check_factors", check)
+    result = session.post(address, shown)
     assert (
         result.status_code
         == {"grant": 404, "role": 403, "inactive": 302, "password": 302, "module": 404}[change]
@@ -1661,21 +1661,18 @@ def test_366_day_limit_includes_the_last_day_and_refuses_one_day_beyond(
     assert getattr(record, date_field) == last_day
 
 
-def test_uploader_can_sign_their_own_version_when_given_its_approval_capability(at_stage, lead):
+def test_uploader_needs_an_independent_approver_even_with_approval_capability(at_stage, lead):
     document, version = at_stage("in_review")
     assert version.created_by_id == version.submitted_by_id == lead.pk
     session = review_session(grant(lead, "approve_procedures"))
     address = document_url("version-approve", document, version)
+    assert session.get(address).status_code == 302
     result = session.post(
-        address,
-        {
-            "expected_revision": form_revision(session.get(address)),
-            "confirm_password": PASSWORD,
-        },
+        address, {"expected_revision": revision_of(document), "confirm_password": PASSWORD}
     )
-    assert result.status_code == 302
+    assert result.status_code == 200
     version.refresh_from_db()
-    assert version.state == "approved" and version.approval.signed_by_id == lead.pk
+    assert version.state == "in_review" and version.approval_id is None
 
 
 def test_upgrade_release_note_accounts_for_visible_profile_changes_with_module_off(admin):

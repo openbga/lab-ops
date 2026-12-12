@@ -15,7 +15,7 @@ ticket, a nonconformance, a CAPA, a controlled document or a record in another s
 note) and keep files of it (AuditFile).
 
 Planned, In progress, Reported and Closed: the lead auditor starts the audit, records it with the
-other auditors, and signs the report (core.signoffs, meaning Approved), which fixes the audit, its
+other auditors, and prepares the report. Approval (core.signoffs) fixes the audit, its
 checklist, what was examined and its findings; the manager named on the audit acknowledges it
 (meaning Acknowledged). A finding whose class needs corrective action is answered by a
 nonconformance or a CAPA (FindingLink), and every finding is closed by an auditor named on the
@@ -102,7 +102,7 @@ class Audit(models.Model):
     started_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
-    # The report: its summary and conclusions, written by the lead auditor when signing it, and
+    # The report: its summary and conclusions, prepared by the lead auditor, and
     # the sign-off (core.models.SignOff, by id) that signed it.
     summary = models.TextField("summary and conclusions", blank=True, max_length=4000)
     reported_at = models.DateTimeField(null=True, blank=True)

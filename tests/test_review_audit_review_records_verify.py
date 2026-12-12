@@ -15,7 +15,7 @@ from time import monotonic, sleep
 import pytest
 from allauth.core import context
 from django.conf import settings
-from django.contrib.auth.hashers import PBKDF2PasswordHasher, identify_hasher
+from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import connection, connections, transaction
@@ -29,7 +29,8 @@ from accounts.models import AccountSession, SignInEvent, User
 from audit_review.tests.conftest import PASSWORD, review_permission
 from audit_review.tests.conftest import make_user as make_user
 from audit_review.tests.conftest import reviewer as reviewer
-from core.models import AuditEvent, SessionLimit
+from core import signing
+from core.models import AuditEvent, SessionLimit, SigningAttempts, SigningPolicy
 from nonconformance.seed import happened_at
 
 # The feature-independent flows in this file also run on the released base revision.
@@ -44,9 +45,9 @@ if find_spec("tests.test_review_audit_review_records") is not None:
     from tests import test_review_audit_review_records as round_one
 
 
-def password_request(flow, password):
+def password_request(flow, password, user):
     if flow == "signing":
-        return reverse("audit_review:review-create"), form_data(confirm_password=password)
+        return reverse("audit_review:review-create"), form_data(user, confirm_password=password)
     if flow == "sign-in":
         return reverse("account_login"), {"login": "verification-admin", "password": password}
     if flow == "reauthentication":
@@ -70,15 +71,16 @@ def test_password_flows_still_refuse_then_accept_and_record_the_right_effect(
     user.user_permissions.add(review_permission())
     if flow != "sign-in":
         client.force_login(user)
-    path, wrong = password_request(flow, "wrong synthetic input")
+    path, wrong = password_request(flow, "wrong synthetic input", user)
     refusal = client.post(path, wrong)
     assert refusal.status_code == 200
     assert "wrong synthetic input" not in refusal.content.decode()
-    failure = (
-        SignInEvent.Kind.FAILED if flow == "sign-in" else SignInEvent.Kind.REAUTHENTICATION_FAILED
-    )
+    failure = {
+        "sign-in": SignInEvent.Kind.FAILED,
+        "signing": SignInEvent.Kind.SIGNING_REFUSED,
+    }.get(flow, SignInEvent.Kind.REAUTHENTICATION_FAILED)
     assert SignInEvent.objects.filter(user=user, kind=failure).count() == 1
-    path, right = password_request(flow, PASSWORD)
+    path, right = password_request(flow, PASSWORD, user)
     accepted = client.post(path, right)
     assert accepted.status_code == 302
     if flow == "sign-in":
@@ -107,13 +109,14 @@ def test_credential_filter_covers_the_workflow_around_the_adapter(
     user = make_user("verification-admin", "admin")
     user.user_permissions.add(review_permission())
     client.force_login(user)
-    path, data = password_request(flow, PASSWORD)
+    path, data = password_request(flow, PASSWORD, user)
     seen = set()
     visible = set()
     checkpoints = {
         ("accounts.adapter", "reauthenticate"),
         ("accounts.adapter", "authenticate"),
         ("audit_review.reviews", "check_period"),
+        ("core.signing", "check_factors"),
     }
     relevant_modules = {
         "accounts.adapter",
@@ -121,6 +124,8 @@ def test_credential_filter_covers_the_workflow_around_the_adapter(
         "audit_review.review_forms",
         "audit_review.review_views",
         "allauth.account.forms",
+        "core.signing",
+        "core.signing_forms",
     }
 
     def sample(frame, event, _arg):
@@ -153,15 +158,19 @@ def test_credential_filter_covers_the_workflow_around_the_adapter(
     finally:
         sys.setprofile(previous)
     assert response.status_code == 302
-    assert ("accounts.adapter", "reauthenticate") in seen
-    assert ("accounts.adapter", "authenticate") in seen
     if flow == "signing":
         assert ("audit_review.reviews", "check_period") in seen
+        assert ("core.signing", "check_factors") in seen
+    else:
+        assert ("accounts.adapter", "reauthenticate") in seen
+        assert ("accounts.adapter", "authenticate") in seen
     assert not visible, sorted(visible)
 
 
 @pytest.mark.confirmation
-def test_signing_uses_the_upgraded_hash_and_commits_its_review_once(client, reviewer, monkeypatch):
+def test_signing_accepts_an_older_password_hash_and_commits_its_review_once(
+    client, reviewer, monkeypatch
+):
     hasher = PBKDF2PasswordHasher()
     legacy = hasher.encode(PASSWORD, hasher.salt(), iterations=100)
     User.objects.filter(pk=reviewer.pk).update(password=legacy)
@@ -172,21 +181,20 @@ def test_signing_uses_the_upgraded_hash_and_commits_its_review_once(client, revi
 
     def observe(**kwargs):
         stored = User.objects.values_list("password", flat=True).get(pk=reviewer.pk)
-        matches.append(kwargs["password_hash"] == stored and stored != legacy)
+        matches.append(kwargs["proof"].user_id == reviewer.pk and stored == legacy)
         return service(**kwargs)
 
     monkeypatch.setattr(reviews, "sign_review", observe)
-    response = client.post(reverse("audit_review:review-create"), form_data())
+    response = client.post(reverse("audit_review:review-create"), form_data(reviewer))
     assert response.status_code == 302
     assert matches == [True]
     reviewer.refresh_from_db()
-    assert not identify_hasher(reviewer.password).must_update(reviewer.password)
+    assert reviewer.password == legacy
     review = Review.objects.get(signed_by=reviewer)
     assert response.url == reverse("audit_review:review", args=[review.pk])
     assert reviews.intact(review)
     assert AuditEvent.objects.filter(action=reviews.SIGNED).count() == 1
-    # The release's session policy treats maintenance of the stored hash as a hash change.
-    assert AccountSession.objects.get(user=reviewer).ending == AccountSession.Ending.NEW_PASSWORD
+    assert AccountSession.objects.get(user=reviewer).ended_at is None
 
 
 @pytest.mark.confirmation
@@ -202,10 +210,10 @@ def test_an_old_credential_receipt_is_refused_even_with_the_signers_current_sess
     def receipt(password):
         request = client.get(url).wsgi_request
         with context.request_context(request):
-            form = ReviewForm(form_data(confirm_password=password), request=request)
-            assert form.check_password()
+            form = ReviewForm(form_data(reviewer, confirm_password=password), request=request)
+            assert form.check_signing()
             assert confirmation.PASSWORD_FIELD not in form.cleaned_data
-            return form.checked_hash
+            return form.proof
 
     original = receipt(PASSWORD)
     changed = "birch telescope pepper fixture"
@@ -219,12 +227,13 @@ def test_an_old_credential_receipt_is_refused_even_with_the_signers_current_sess
     assert client.get(url).status_code == 200
     current = receipt(changed)
     assert original and current and original != current
-    with pytest.raises(ValidationError) as refused:
-        sign(reviewer, password_hash=original)
-    assert "confirm_password" in refused.value.message_dict
+    with context.request_context(original.request), pytest.raises(ValidationError) as refused:
+        sign(reviewer, proof=original)
+    assert refused.value.messages
     assert not Review.objects.exists()
     assert not AuditEvent.objects.filter(action=reviews.SIGNED).exists()
-    assert reviews.intact(sign(reviewer, password_hash=current))
+    with context.request_context(current.request):
+        assert reviews.intact(sign(reviewer, proof=current))
 
 
 @pytest.mark.parametrize("operation", ["sign", "note", "interval"])
@@ -235,7 +244,15 @@ def test_empty_submission_binds_and_identifies_every_missing_required_field(
     client.force_login(reviewer)
     if operation == "sign":
         path = reverse("audit_review:review-create")
-        missing = {"period_from", "period_to", "outcome", "examined", "confirm_password"}
+        missing = {
+            "period_from",
+            "period_to",
+            "outcome",
+            "examined",
+            "confirm_password",
+            "confirm_username",
+            "signing_policy_revision",
+        }
     # Adapted (confirmation C3, second confirmation 2): a missing revision is repaired on the
     # redraw; with a visible field refused, that field's error alone guides.
     elif operation == "note":
@@ -318,7 +335,9 @@ def test_seed_records_accept_no_credential_receipt_and_do_not_claim_a_password_c
     assert Review.objects.get().checksum == record.checksum
     client.force_login(reviewer)
     response = client.get(reverse("audit_review:review", args=[record.pk]))
-    assert response.status_code == 200 and b"Record a review asks" in response.content
+    assert response.status_code == 200
+    assert record.sign_off.origin == "internal" and record.sign_off.factors == []
+    assert record.checksum.encode() in response.content
 
 
 def test_export_refreshes_only_note_counts_in_the_original_reading(client, reviewer):
@@ -507,11 +526,11 @@ def _review_thread(call, *args):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_queued_signing_allows_notes_interval_and_failed_password_accounting(
-    reviewer, client, settings, monkeypatch
+def test_queued_signings_recheck_the_pause_while_notes_and_interval_remain_available(
+    reviewer, client, monkeypatch
 ):
     cache.clear()
-    settings.ACCOUNT_RATE_LIMITS = {"reauthenticate": "20/m/user", "login_failed": "1/m/key"}
+    SigningPolicy.objects.update_or_create(pk=1, defaults={"failure_limit": 1})
     create = reverse("audit_review:review-create")
     old_review = sign(reviewer)
     browsers = [Client() for _ in range(3)]
@@ -542,7 +561,7 @@ def test_queued_signing_allows_notes_interval_and_failed_password_accounting(
 
     def sign_from_session(http, label, first=False):
         phase.first = first
-        return http.post(create, form_data(findings=label)).status_code
+        return http.post(create, form_data(reviewer, findings=label))
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         first = pool.submit(
@@ -559,8 +578,10 @@ def test_queued_signing_allows_notes_interval_and_failed_password_accounting(
             def independent_forms():
                 # The earlier checks have finished. The third session can spend one failed
                 # attempt and see the refusal on its next attempt while both signings remain open.
-                failed = browsers[2].post(create, form_data(confirm_password="synthetic-wrong"))
-                limited = browsers[2].post(create, form_data())
+                failed = browsers[2].post(
+                    create, form_data(reviewer, confirm_password="synthetic-wrong")
+                )
+                limited = browsers[2].post(create, form_data(reviewer))
                 note = client.post(
                     reverse("audit_review:review-note", args=[old_review.pk]),
                     {"text": "Independent correction.", "expected_revision": 1},
@@ -574,19 +595,34 @@ def test_queued_signing_allows_notes_interval_and_failed_password_accounting(
             failed, limited, note, interval = pool.submit(_review_thread, independent_forms).result(
                 timeout=10
             )
-            assert b"Incorrect password" in failed and b"Too many failed" in limited
+            assert signing.BLOCKED.encode() in failed
+            assert signing.BLOCKED.encode() in limited
             assert (note, interval) == (302, 302)
             assert old_review.notes.get().text == "Independent correction."
             assert reviews.schedule().interval_days == 17
             assert Review.objects.count() == 1
-            assert SignInEvent.objects.filter(user=reviewer, kind="reauth_failed").count() == 1
-            assert SignInEvent.objects.filter(user=reviewer, kind="locked_out").count() == 1
+            assert (
+                SignInEvent.objects.filter(
+                    user=reviewer, kind=SignInEvent.Kind.SIGNING_REFUSED
+                ).count()
+                == 2
+            )
+            assert SigningAttempts.objects.get(user=reviewer).failures == 1
+            assert not SignInEvent.objects.filter(
+                user=reviewer, kind__in=["reauth_failed", "locked_out"]
+            ).exists()
         finally:
             unblock.set()
-        assert (first.result(timeout=10), second.result(timeout=10)) == (302, 302)
-    assert list(
-        Review.objects.exclude(pk=old_review.pk).order_by("id").values_list("findings", flat=True)
-    ) == ["First synthetic signing", "Second synthetic signing"]
+        for request in (first, second):
+            refused = request.result(timeout=10)
+            assert refused.status_code == 200
+            assert signing.BLOCKED.encode() in refused.content
+    assert list(Review.objects.all()) == [old_review]
+    assert SigningAttempts.objects.get(user=reviewer).failures == 1
+    assert (
+        SignInEvent.objects.filter(user=reviewer, kind=SignInEvent.Kind.SIGNING_REFUSED).count()
+        == 4
+    )
 
 
 @pytest.mark.django_db(transaction=True)

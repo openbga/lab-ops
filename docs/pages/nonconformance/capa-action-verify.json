@@ -5,21 +5,21 @@
   ],
   "title": "Verify CAPA action",
   "purpose": "Record whether an action marked done was done as planned: verified, or not verified with the reason, which returns it to its person.",
-  "summary": "Check an action marked done against what will show it is done, then record Verified or Not verified. The CAPA's owner or a supervisor does this, never the action's own person or whoever marked it done.",
+  "summary": "Sign your decision on a completed action. Verified accepts the work. Not verified signs a rejection and sends the action back with your reason.",
   "tasks": [
     {
       "title": "Verify a done action",
       "steps": [
         "On the CAPA, in the Plan table, select [[Verify]] on an action that is Done, to verify.",
         "Compare [[What was done]] and [[Evidence]] with [[What will show it is done]], for example by downloading a file or opening the record it names.",
-        "Choose [[Verified: it was done as planned]], say what you checked if you like, and select [[Record verification]]."
+        "Choose [[Verified: it was done as planned]], say what you checked if you like, and enter your signing details. Select [[Record verification]]."
       ]
     },
     {
       "title": "Return an action that is not done",
       "steps": [
         "Choose [[Not verified: return it to its person]].",
-        "Say what is missing in [[What was checked, or why it is not verified]] and select [[Record verification]]. The action is open again for its person."
+        "Say what is missing in [[What was checked, or why it is not verified]] and enter your signing details. Select [[Record verification]]. The action is open again for its person."
       ]
     },
     {
@@ -30,7 +30,7 @@
     }
   ],
   "good_to_know": [
-    "You cannot verify your own action, or one you marked done. Someone else who works the CAPA does it.",
+    "By default anyone who marked this action done or added, withdrew or removed evidence cannot sign. The current action owner and finisher can never verify it.",
     "A CAPA moves to Effectiveness check, and closes, only when every action of its plan is verified or removed.",
     "Not verified needs a reason. Its person reads it under the action on the CAPA and on the Mark done form, with what was done before.",
     "A verification cannot be changed or taken back. It shows on the action with your name and the date.",
@@ -41,7 +41,8 @@
       "title": "Access",
       "paragraphs": [
         "Opens from Verify on an action that is Done, to verify in the Plan table of the CAPA, as a button or in the action's Actions menu, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused (The CAPA's owner or a supervisor verifies an action.). Verify is offered only to those who may use it now. Opened otherwise, it returns to the CAPA with the reason: This CAPA is closed. A supervisor can reopen it.; Only an action marked done is verified.; It is your own action: someone else verifies it.; or You marked it done: someone else verifies it. While the optional nonconformance module is off it answers Not found.",
-        "Verifying someone else's work, by someone who is neither the action's person nor whoever marked it done, is how this product works; the laboratory decides what its own procedures ask for."
+        "Verifying someone else's work, by someone who is neither the action's person nor whoever marked it done, is how this product works; the laboratory decides what its own procedures ask for.",
+        "By default anyone who marked this action done or added, withdrew or removed evidence cannot sign. The current action owner and finisher can never verify it."
       ]
     },
     {
@@ -80,12 +81,32 @@
           "description": "Up to 2,000 characters. Optional when verified: what you checked, shown under the verification on the CAPA. Required when not verified (Why it is not verified is required.): what is missing, shown to its person on the CAPA and kept with the change in the history as its reason."
         },
         {
+          "label": "Your username",
+          "description": "Enter the exact username of your signed-in account each time you sign."
+        },
+        {
+          "label": "Your password",
+          "description": "Enter your current password every time. Set one on Change password if you have none."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Required when the laboratory asks for one at signing. Enter a fresh code from your app. Recovery codes cannot sign."
+        },
+        {
+          "label": "Signing refused",
+          "description": "A refusal leaves the work unchanged and appears in Sign-in history and the audit record. Incorrect signing details count toward a separate signing limit. If signing pauses, wait for the laboratory’s pause to end. Reload if the signing policy changed. Signing details are never kept with a draft."
+        },
+        {
           "label": "Record verification",
           "description": "Saves the result, returns to the CAPA and confirms Verification recorded. Verified sets the action to Verified with you and the time; the history records Action verified. Not verified sets it back to Open and clears who marked it done and when; what was done is kept on the action as it was marked. Until it is marked done again or removed (a removed action's row shows its removal instead), the CAPA shows Not verified, the date, your name and the reason under the action's description, and Done before it was returned: with what was done under Done, verified or removed; its Mark done form shows both too. The history records Action not verified: returned to its person, with the reason. On a CAPA in Effectiveness check (one that got there with actions done before verification existed), Not verified also moves the CAPA back to Implementing and clears the result of its effectiveness check, which stays listed on the CAPA; the history records Status changed with the reason An action was not verified: it is worked again before the effectiveness check."
         },
         {
           "label": "Cancel",
           "description": "Returns to the CAPA without changing anything."
+        },
+        {
+          "label": "Signed decisions",
+          "description": "Each signature keeps the action and completion details, evidence including file checksums and linked records, your decision, note, printed name and time with zone. On the CAPA, Signed decisions shows Verified or Rejected for each attempt. If the evidence, action or signer changes, read the updated form before signing again."
         }
       ]
     },
@@ -139,6 +160,8 @@
     "nonconformance/templates/nonconformance/capa_detail.html",
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
-    "nonconformance/templates/nonconformance/includes/capa_evidence.html"
+    "nonconformance/templates/nonconformance/includes/capa_evidence.html",
+    "core/signing.py",
+    "core/signing_forms.py"
   ]
 }

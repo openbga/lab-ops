@@ -12,6 +12,7 @@ from conftest import DESKTOP, NARROW, Lab
 from django.utils import timezone
 from helpers import field, grid_search, pick, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 from test_phone_layout import check
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -110,11 +111,11 @@ def test_the_owner_plans_a_supervisor_signs_and_the_owner_works_the_actions(
     sign = dialog.get_by_role("button", name="Sign approval", exact=True)
     sign.click()
     expect(dialog).to_contain_text("Enter your password")
-    field(dialog, "Your password").fill("not-the-password-" + demo.password[:4])
+    fill_signature(dialog, "demo_supervisor", "not-the-password-" + demo.password[:4])
     sign.click()
     expect(dialog).to_contain_text("Incorrect password.")
     assert not PlanApproval.objects.filter(capa=capa_named(SEAL)).exists()
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_supervisor", demo.password)
     sign.click()
     expect(dialog).to_be_hidden()
     expect(page.get_by_role("heading", name="Revision 1")).to_be_visible()

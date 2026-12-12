@@ -206,6 +206,7 @@ def test_audit_staff_write_a_programme_and_a_supervisor_approves_it(
     expect(dialog).to_contain_text(
         "Enter your password to sign."
     )  # the password is asked every time
+    field(dialog, "Your username").fill("demo_supervisor")
     field(dialog, "Your password").fill(demo.password)
     submit.click()
     expect(dialog).to_be_hidden()

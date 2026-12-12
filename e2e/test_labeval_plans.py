@@ -8,6 +8,7 @@ from django.contrib.auth.models import Permission
 from django.urls import reverse
 from helpers import field, make_user, pick, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 
 from accounts.roles import VALIDATION_PLAN_CAPABILITY
 from core.models import LabModule
@@ -67,7 +68,7 @@ def test_planning_through_approval(page: Page, view: View):
     page.get_by_role("link", name="Approve plan", exact=True).first.press("Enter")
     expect(dialog.get_by_role("link", name="summary.txt")).to_be_visible()
     fits(page, dialog)
-    field(dialog, "Your password").fill(password)
+    fill_signature(page, user.username, password)
     dialog.get_by_role("button", name="Sign approval").click()
     expect(page.get_by_text("Validation plan approved.", exact=True)).to_be_visible()
     expect(page.get_by_role("link", name="Coverage", exact=True).first).to_be_visible()

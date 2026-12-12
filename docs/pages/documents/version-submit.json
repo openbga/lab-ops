@@ -23,7 +23,7 @@
   "good_to_know": [
     "The application sends no notice. Tell the approvers; they find the version with Show In review on Controlled documents.",
     "A version in review cannot go back to Draft. To change it, withdraw it and upload again.",
-    "If you also hold the approval permission for this type, you can approve the version yourself. The application does not require a different approver; your laboratory decides that."
+    "By default the person who created the document and the person who uploaded this version cannot approve or return it. The laboratory sets this rule on Security settings."
   ],
   "sections": [
     {
@@ -41,7 +41,7 @@
         },
         {
           "label": "Send for approval",
-          "description": "Moves the version to In review, records you and the time as Sent for approval, confirms Version sent for approval. and returns to the document. The history records Version sent for approval. Holders of the approval permission for the document's type then see Approve version on its page."
+          "description": "Moves the version to In review, records you and the time as Sent for approval, confirms Version sent for approval. and returns to the document. The history records Version sent for approval. Eligible approvers then see Approve version and Return version on its page."
         },
         {
           "label": "Cancel",

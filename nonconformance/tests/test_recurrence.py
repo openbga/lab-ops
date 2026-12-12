@@ -107,14 +107,27 @@ def link(c, nc):
     )
 
 
-def prepare(c, *specs):
+def legacy_verification(c):
+    """A pre-0013 verification. A signed decision would prevent an earlier downgrade."""
+    c.capa.actions.filter(pk=c.action.pk).update(
+        state="verified",
+        verified_by=c.agent,
+        verified_at=timezone.now(),
+        verification_note="Checked the dispatch log.",
+    )
+
+
+def prepare(c, *specs, legacy=False):
     """Take `c.capa` to a closable state with a nonconformance linked for each (area, source)."""
     investigate(c)
     c.action = add(c)
     submit(c)
     approve(c)
     finish(c)
-    verify(c)
+    if legacy:
+        legacy_verification(c)
+    else:
+        verify(c)
     for area, source in specs:
         link(c, raise_nc(c.lead, area=area, source=source))
     c.linked_ncs = [
@@ -132,7 +145,7 @@ def other_world(c, title="Another CAPA", owner=None):
     """A second CAPA owned by the same people, as a copy of the world."""
     other = SimpleNamespace(**vars(c))
     other.capa = capa_services.raise_capa(
-        actor=c.lead,
+        actor=c.capa.raised_by,
         title=title,
         problem="Tubes were labelled from a stale list again.",
         origin="trend",
@@ -142,11 +155,11 @@ def other_world(c, title="Another CAPA", owner=None):
     return other
 
 
-def watched(c, days=DAYS, specs=((AREA, "internal"),), when=None):
+def watched(c, days=DAYS, specs=((AREA, "internal"),), when=None, *, legacy=False):
     """Set the period, take the CAPA to a signed closing and return the world with its watch."""
     if days is not None:
         set_days(c, days) if capa_services.current_settings().recurrence_watch_days != days else 0
-    prepare(c, *specs)
+    prepare(c, *specs, legacy=legacy)
     if when is None:
         close(c)
     else:
@@ -384,7 +397,12 @@ def post_close(client, c, drawn, note="Checked and complete."):
 
     return client.post(
         reverse("nonconformance:capa-close", args=[c.capa.pk]),
-        {**hidden(drawn), "note": note, confirmation.PASSWORD_FIELD: PASSWORD},
+        {
+            **hidden(drawn),
+            "note": note,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
 
 
@@ -1194,7 +1212,7 @@ def test_the_migration_reverses_when_no_watch_exists_and_no_period_is_set(ctx): 
 @pytest.mark.django_db(transaction=True)
 def test_the_migration_is_not_reversed_while_a_watch_exists(ctx):  # noqa: F811
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
-    watched(ctx)
+    watched(ctx, legacy=True)
     try:
         with pytest.raises(DatabaseError, match="0010 cannot be reversed"):
             migrate_previous()

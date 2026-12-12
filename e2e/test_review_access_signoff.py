@@ -4,6 +4,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from helpers import field
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from audit_review.models import AccessReview
 from clients.models import Client, ClientSite, PortalAccess
@@ -61,7 +62,7 @@ def test_long_portal_names_fit_list_form_redraw_and_signed_review(
     remove = accounts.first.get_by_role("radio", name="Remove")
     remove.check()
     field(page, "Findings").fill("Check the first monitor's assignment.")
-    field(page, "Your password").fill(demo.password)
+    fill_signature(page, "demo_supervisor", demo.password)
     submit = page.get_by_role("button", name="Sign access review")
     submit.click()
 
@@ -75,7 +76,7 @@ def test_long_portal_names_fit_list_form_redraw_and_signed_review(
 
     for index in range(1, ACCOUNT_COUNT):
         accounts.nth(index).get_by_role("radio", name="Keep").check()
-    field(page, "Your password").fill(demo.password)
+    fill_signature(page, "demo_supervisor", demo.password)
     submit.click()
     expect(page.get_by_text("Matches the access review as stored.")).to_be_visible()
     signed = AccessReview.objects.get(organization=org.pk)

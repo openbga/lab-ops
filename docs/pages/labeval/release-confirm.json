@@ -19,7 +19,7 @@
       "title": "Complete the decision",
       "steps": [
         "Review [[Decision]], [[Reason]] and any limits. Check the [[First signature]].",
-        "Check [[Sign as]] and your identity. Enter [[Your password]].",
+        "Check [[Sign as]] and your identity. Retype [[Your username]] and [[Your password]]. Enter [[Authenticator code]] if shown.",
         "Select [[Confirm decision]]."
       ]
     }
@@ -28,14 +28,16 @@
     "Signing a new proposal replaces any incomplete one. All earlier signatures stay on record.",
     "A change to the system record after the first signature stops confirmation. Start a new decision after checking the changes. The first signer must still be eligible when the second signs.",
     "An accepted exception with limits requires approval with limits. Include every restriction that should appear in the register.",
-    "Not approved leaves the version under validation. Any previous approval remains in place."
+    "Not approved leaves the version under validation. Any previous approval remains in place.",
+    "Check whether your laboratory requires an independent signer. If it does, a contributor cannot sign this record."
   ],
   "sections": [
     {
       "title": "Who can sign",
       "paragraphs": [
-        "The current system owner and a staff member with Can sign software releases for quality must each sign. Either can start. If one person holds both roles, they sign separately in each. Administrators also need the explicit quality grant to sign for quality.",
-        "Lab eVal must be on and the version must be under validation with a signed, verifiable plan. Both signatures cover the same decision, version, plan revisions, results, evidence checksums, exceptions and readiness answers."
+        "The current system owner and a staff member with Can sign software releases for quality must each sign. Either can start. One person with both roles can sign separately in each only if the laboratory allows it. Administrators also need the explicit quality grant to sign for quality.",
+        "Lab eVal must be on and the version must be under validation with a signed, verifiable plan. Both signatures cover the same decision, version, plan revisions, results, evidence checksums, exceptions and readiness answers.",
+        "When the laboratory requires independent release decisions, two different people must sign. Neither can have entered the version, prepared a plan or its evidence, written or run a test, recorded or resolved an exception, or entered readiness questions or answers. The check includes earlier revisions and copied plans."
       ]
     },
     {
@@ -73,7 +75,7 @@
         },
         {
           "label": "First signature",
-          "description": "Verify the original signer’s name, username, signing capacity and time. If you disagree, cancel and discuss the decision. Either eligible signer may propose a new decision."
+          "description": "Verify the original signer’s name, username, signing capacity, meaning and time with its time zone. If you disagree, cancel and discuss the decision. Either eligible signer may propose a new decision."
         }
       ]
     },
@@ -85,12 +87,20 @@
           "description": "Only the outstanding capacity is available."
         },
         {
+          "label": "Your username",
+          "description": "Check the displayed name and roles. Retype your current username exactly for this signature."
+        },
+        {
           "label": "Your password",
-          "description": "Check your name, username and roles. Enter your current password for each signature. An incorrect password counts as a failed attempt. If you have no password, set one before signing."
+          "description": "Enter your current password each time you sign. Set a password first if you have none."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Shown and required when the laboratory requires a code for signing. Enter a fresh code from your authenticator app. Set up the app first if needed. Recovery codes cannot sign."
         },
         {
           "label": "Confirm decision",
-          "description": "Adds a permanent signature with your identity, roles, time, meaning and a checksum. A positive decision is signed as Approved. Not approved is signed as Reviewed. The second signature completes the decision. If your name, password or the record changes, check the latest form before signing again."
+          "description": "Adds a permanent signature with your identity, roles, time, meaning and a checksum. A positive decision is signed as Approved. Not approved records Rejected. Older signatures on the same decision can still show Reviewed. The second signature completes the decision. If your name, password or the record changes, check the latest form before signing again."
         },
         {
           "label": "Cancel",
@@ -105,6 +115,13 @@
         "A change to the system record after the first signature stops confirmation. Start a new decision after checking the changes. The first signer must still be eligible when the second signs.",
         "An accepted exception with limits requires approval with limits. Include every restriction that should appear in the register.",
         "Approval takes effect in the register on the laboratory date of the second signature. It retires any previous approved version. Not approved leaves this version under validation and any existing approval in place. Neither outcome switches software on or off."
+      ]
+    },
+    {
+      "title": "If signing stops",
+      "paragraphs": [
+        "Each refusal appears in sign-in history and the audit record. Incorrect signing details count toward a separate signing limit. If you reach it, wait for the laboratory’s signing pause to end.",
+        "If your account, the record or the signing rules change, reload the page, check the current record and enter your signing details again."
       ]
     }
   ],
@@ -128,7 +145,11 @@
     "labeval/testing.py",
     "core/signoffs.py",
     "accounts/roles.py",
-    "documents/forms.py",
-    "accounts/confirmation.py"
+    "accounts/confirmation.py",
+    "core/signing.py",
+    "core/signing_policy.py",
+    "core/signing_forms.py",
+    "labeval/signing_forms.py",
+    "templates/includes/signing_fields.html"
   ]
 }

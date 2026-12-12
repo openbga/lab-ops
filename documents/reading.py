@@ -25,7 +25,7 @@ assignment, a member added to a team, a role given and an effective date set at 
 each see the others.
 
 Acknowledging. The person opens the version in effect and acknowledges it with a sign-off (meaning
-Acknowledged, the password entered again) of the document and the version as shown, its file's
+Acknowledged) of the document and the version as shown, its file's
 checksum included. A request not acknowledged lapses, and stays on record, when its version is no
 longer in effect: the next version took effect or the document was retired.
 
@@ -49,6 +49,7 @@ from core import signoffs
 from core.audit import record_event
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
+from core.signing import signing_attempt
 from jobs.locks import share_lock
 from teams.models import Team, TeamMembership
 
@@ -640,13 +641,21 @@ def acknowledge_refusal(request, version, today):
     return ""
 
 
+@signing_attempt
 @transaction.atomic
 def acknowledge(
-    *, actor, document, version_id, password_hash=None, shown_digest=None, request_ref=""
+    *,
+    actor,
+    document,
+    version_id,
+    proof=None,
+    expected_revision=None,
+    password_hash=None,
+    shown_digest=None,
+    request_ref="",
 ):
     """`actor` acknowledges their request to read version `version_id` of `document`, signing it
-    (meaning Acknowledged). The caller checked the password entered at signing; `password_hash` is
-    the stored hash that check accepted, and the account as held must still have it.
+    (meaning Acknowledged) against the document revision and file the reader saw.
     `shown_digest` is services.digest_shown of reading_facts and the signer as the form showed
     them (None: not checked). Returns the request."""
     signer = hold_actor(actor)  # first: before anything else this change locks
@@ -678,13 +687,19 @@ def acknowledge(
     refusal = acknowledge_refusal(request, version, services.laboratory_today())
     if refusal:
         raise ValidationError(refusal)
+    if proof is not None or expected_revision is not None:
+        services._check_revision(document, expected_revision)
     facts = reading_facts(document, version)
-    services._check_shown(shown_digest, facts, signer)
+    services._check_shown(shown_digest, facts, signer, proof=proof)
     sign_off = signoffs.sign(
         signer=signer,
         meaning=SignOffMeaning.ACKNOWLEDGED,
         record_type=SIGNED_RECORD,
         record_id=request.pk,
+        kind="document_reading",
+        record_revision=document.revision,
+        contributors=services.contributors(document, version),
+        proof=proof,
         facts=facts,
         request_ref=request_ref,
     )
@@ -779,7 +794,7 @@ def version_requests(version, today):
         request.status_label = STATUS_LABELS[request.status]
         request.status_tone = STATUS_TONES[request.status]
         request.sign_off_intact = (
-            signoffs.intact(request.sign_off) if request.sign_off_id is not None else None
+            acknowledgement_intact(request) if request.sign_off_id is not None else None
         )
     found.sort(
         key=lambda r: (
@@ -803,3 +818,21 @@ def counts(requests):
 def overdue_since(request, today):
     """How many days `request` has waited on `today` (0 on the day it is asked)."""
     return max((today - request.asked_on) // timedelta(days=1), 0)
+
+
+def acknowledgement_intact(request):
+    facts = services.signature_facts(
+        request.version,
+        request.sign_off,
+        "document_reading",
+        SignOffMeaning.ACKNOWLEDGED,
+        record_type=SIGNED_RECORD,
+        record_id=request.pk,
+    )
+    return bool(
+        facts
+        and request.person_id == request.sign_off.signed_by_id
+        and request.acknowledged_at == request.sign_off.signed_at
+        and request.version.effective_from is not None
+        and facts["version"].get("effective_from") == request.version.effective_from.isoformat()
+    )
