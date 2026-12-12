@@ -58,11 +58,14 @@ def _problem(params):
 
 
 @sensitive_variables()
-def _return(request, params, **answer):
+def _return(request, client, params, **answer):
     answer["iss"] = base.origin()
     if "state" in params:
         answer["state"] = params["state"]
-    uri = params["redirect_uri"]
+    # Use the registered address itself. The request can only select an exact match.
+    uri = next((url for url in client.redirect_uris if url == params.get("redirect_uri")), None)
+    if uri is None:
+        return _refuse(request, client)
     separator = "&" if "?" in uri else "?"
     destination = uri + separator + urlencode(answer)
     # Browsers enforce the site's same-origin form policy across redirect chains.
@@ -95,7 +98,7 @@ def _refuse(request, client=None, *, params=None, error="invalid_request", recor
                 outcome=Activity.Outcome.DENIED if denied else Activity.Outcome.INVALID,
             )
     if params:
-        return _return(request, params, error=error)
+        return _return(request, client, params, error=error)
     return render(request, "assistants/consent.html", {"page_title": TITLE}, status=400)
 
 
@@ -205,7 +208,7 @@ def _authorize(request):
             if not connection:
                 return _refuse(request, client, params=params, error="access_denied", recorded=True)
             request.session.pop(REVIEW, None)
-            return _return(request, params, code=code)
+            return _return(request, client, params, code=code)
     else:
         # Keep only a nonce for the newest approval page in this browser.
         nonce = request.session[REVIEW] = secrets.token_urlsafe()

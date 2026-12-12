@@ -250,29 +250,39 @@ def test_responses_past_their_date_and_the_link(client, modules_on, make_audit, 
 # ------------------------------------------------------------------------------ navigation
 
 
+def assert_contents(response, programmes):
+    sidebar, page = text(response).split("<main", 1)
+    toc = sidebar.split('aria-label="On this page"', 1)[1].split("</nav>", 1)[0]
+    assert 'aria-controls="vr-context"' in page
+    expected = [
+        *programmes,
+        ("months-heading", "Audits by month"),
+        ("classes-heading", "Findings by class"),
+        ("areas-heading", "Findings by area"),
+        ("past-heading", "Responses past their date"),
+    ]
+    assert re.findall(r'href="#([^"]+)">([^<]+)</a>', toc) == expected
+    for anchor, label in expected:
+        assert f'id="{anchor}">{label}</h2>' in page
+
+
 def test_table_of_contents_has_one_entry_per_programme(client, modules_on, aud):
     one = write(aud, title="One", period_from=D(2027, 1, 1), period_to=D(2027, 12, 31))
     two = write(aud, title="Two", period_from=D(2026, 3, 1), period_to=D(2026, 12, 31))
     client.force_login(aud)
-    page = main(client.get(URL))
-    for shown in (one, two):
-        assert f"Audits against {shown.number}" in page
-        assert f"#programme-{shown.pk}-heading" in page
-    assert "Audits against the programme" not in page
-    for label in (
-        "Audits by month",
-        "Findings by class",
-        "Findings by area",
-        "Responses past their date",
-    ):
-        assert label in page
+    response = client.get(URL)
+    assert_contents(
+        response,
+        [(f"programme-{p.pk}-heading", f"Audits against {p.number}") for p in (one, two)],
+    )
+    assert "Audits against the programme" not in main(response)
 
 
 def test_table_of_contents_without_a_programme(client, modules_on, sup):
     client.force_login(sup)
-    page = main(client.get(URL))
-    assert "#programmes-heading" in page and "Audits against the programme" in page
-    assert "Audits against PRG-" not in page
+    response = client.get(URL)
+    assert_contents(response, [("programmes-heading", "Audits against the programme")])
+    assert "Audits against PRG-" not in main(response)
 
 
 def test_the_audit_list_links_to_the_summary_not_the_classes(client, modules_on, sup):
