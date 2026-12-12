@@ -1,0 +1,51 @@
+{
+  "id": "assistants-policy",
+  "routes": ["assistants:settings"],
+  "title": "Assistant access",
+  "purpose": "Review who can connect a read-only assistant and which fields it can receive.",
+  "summary": "Only administrators can manage assistant access. Check the switch, connection limits, allowed assistants and fields before anyone connects.",
+  "tasks": [
+    {"title": "Set up read-only access", "steps": [
+      "For initial setup, leave [[Metadata hosts]] empty and wait to add an active assistant.",
+      "Select [[Edit assistant access]], choose eligible accounts and look-ups, check [[Enable assistant access]], give a reason and save.",
+      "Review [[Look-ups and fields]] before you allow any assistant.",
+      "Select [[Add assistant]] to register one client, or use [[Edit assistant access]] to allow a metadata host."]},
+    {"title": "Review or change an assistant", "steps": [
+      "In [[Registered assistants]], check the exact client ID and return addresses.",
+      "Select the assistant's name to see the agreement statement or change its settings."]},
+    {"title": "Stop access", "steps": [
+      "For one connection, select [[All assistant connections]] and end that connection.",
+      "For everyone, select [[Edit assistant access]], clear [[Enable assistant access]], give a reason and save."]}
+  ],
+  "good_to_know": [
+    "Turning off access ends every connection. People must approve new connections if you turn it on again.",
+    "Dates, text and external links can identify patients even without a patient mark. Only enable ordinary look-ups where the laboratory knows the fields carry no patient information.",
+    "A metadata host alone never permits patient information. Only an individually registered assistant can have that permission.",
+    "People must approve newly offered look-ups or field classes before an assistant can use them."
+  ],
+  "sections": [
+    {"title": "Connection settings", "items": [
+      {"label":"On or Off","description":"Off initially. The switch controls this deployment. While off, the server and its discovery addresses are unavailable. The last editor and time appear after settings are saved."},
+      {"label":"Edit assistant access","description":"Opens the laboratory settings. An administrator confirms their identity and records a reason for changes."},
+      {"label":"Server address","description":"The address to give an assistant. If missing, the deployment operator must configure the public HTTPS address. A demonstration accepts only client IDs named by its operator."},
+      {"label":"Staff roles and Portal accounts","description":"A staff member needs a listed role by direct assignment. Portal access is separate and requires a current grant. Neither is allowed initially."},
+      {"label":"Metadata hosts","description":"Exact hosts trusted to identify assistants and their return addresses. Starts empty. No one can connect until an account type and an assistant or trusted host are allowed."},
+      {"label":"Maximum lifetime and End after inactivity","description":"A connection ends at the earlier limit, measured in days from approval and days since use respectively. Before first use, inactivity starts at approval."},
+      {"label":"Calls per minute","description":"The request limit applies independently to each connection."},
+      {"label":"Look-up groups and Additional fields","description":"The groups the laboratory selects and the extra field classes it allows alongside record facts. Both start empty."},
+      {"label":"All assistant connections","description":"See all accounts' approvals and end an individual connection with a reason."}
+    ]},
+    {"title":"Registered assistants","items":[
+      {"label":"Add assistant","description":"Register an assistant manually. If none appear, approved metadata hosts can still allow assistants."},
+      {"label":"Assistant and Status","description":"Select the assistant's name to edit its registration. Active permits connections subject to all other controls. Inactive blocks that exact client ID, including on an allowed host."},
+      {"label":"Client ID and Return addresses","description":"The public identifier and exact addresses the assistant can use after approval. The list is ordered by assistant name."},
+      {"label":"Patient information","description":"Shows the separate permission and, when present, who recorded a written agreement statement and when. Select the name to read the statement. An allowed assistant still needs the person's approval and current capability."}
+    ]},
+    {"title":"Look-ups and fields","items":[
+      {"label":"Look-up and Audience","description":"Each entry names an operation and the kind of account it serves. The person's own page permissions and module availability can narrow the list. Restricted tickets are always excluded."},
+      {"label":"Status and Fields","description":"An operation that is off shows no fields. One that is on lists the fields it can return under these settings. Each connection can use only what its owner approved. Patient values have separate controls and are requested one at a time."},
+      {"label":"History","description":"Up to 20 recent changes to access and registrations, with the administrator, time and reason. Empty until the first change."}
+    ]}
+  ],
+  "sources": ["assistants/urls.py", "assistants/policy_views.py", "assistants/policy.py", "assistants/models.py", "assistants/base.py", "assistants/registry.py", "assistants/connection_views.py", "assistants/templates/assistants/policy.html", "assistants/tests/test_policy.py"]
+}

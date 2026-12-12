@@ -43,15 +43,21 @@ last part ships, then move it to Built in that same change.
 | Area | What is in place |
 | --- | --- |
 | Client organizations | Organizations with sites and contacts, their identifiers in other systems, and a timeline for each client. Directories import from CSV files with a preview. An import takes its turn with other saves instead of failing: new organizations, changes to an organization's name, code or group, and changes to a site's code. An organization's account owner is checked as the person stands when the save or import is made |
+| Countries on addresses | The organization profile, performing laboratories, client organizations and sites accept a country. Client records can be filtered by country and their CSV imports accept country names and two-letter codes. Older addresses keep their blank country until corrected |
+| Regions and performing laboratories | One organization can define regions and operate multiple laboratories. Each team belongs to one laboratory. A ticket keeps its country, region and performing laboratory. Moving work to another laboratory or correcting the country records a reason. Location filters and grouping appear after adding a region or a second laboratory |
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
 | Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
 | Nonconformance progress | A record shows the date it last reached each step, the first requirement for closing and links to the decisions, actions, CAPA and effectiveness check. The list gives the step number beside the status |
 | Ticket rules | Administrators can order and try rules for intake, assignment, status, category, priority, replies, form corrections, time in a state and service targets. Rules can set a team or priority. After intake they can also add a note or tell staff. Runs refer to immutable revisions and are visible only for tickets the reader can open |
 | Decision tables | A rule can look up a team or priority from a versioned CSV table. Imports check for overlap and show the differences before publication. Each run records the table version and the matching row |
+| Placement at intake | Placement rules use the same engine as ordinary rules and decision tables. They choose a team and its laboratory by country or region, category or group, and an optional choice answer. The most specific usable rule applies and keeps its revision on the ticket. Administrators can try rules, preview CSV imports and retire rules. A supervisor or team lead records the reason for an exception |
+| Staff access by region and performing laboratory | With the policy enabled, a staff account reads tickets in its granted regions or at its teams' laboratories, subject to category and capability checks. Every region is a separate grant. The access report and signed reviews record grants and last days. A move outside a reader's scope ends their access |
+| Client organizations by region | With the policy enabled, a staff member can read a client organization through a country mapped to a region they hold on the organization or an active site, or a ticket they can read. Directory functions, imports and portal account administration use this scope |
 | Ticket forms | Forms per category with client, shared and staff-only fields, and an optional patient field behind a capability. Corrections take a reason. The portal has a service menu and "Request again". Supply orders come from the laboratory's catalog, and pickups are one-time |
 | Links | Typed references to orders, samples, reports and other records in the laboratory's systems, and optional, masked person-level links. Attaching, removing, showing or hiding a ticket's link is a change to the ticket. A change sent from a page of the ticket opened before it, its link pages included, is refused (a correction of form details checks the fields it changes) |
-| Service clocks | First-response and resolution targets by category and priority, on the laboratory's calendars. The clocks pause while the laboratory waits on the client |
+| Service clocks | First-response and resolution targets can vary by performing laboratory, region, category and priority. Business calendars use local opening hours and holidays. The resolution clock pauses while the laboratory waits on the client. On transfer, time already counted stays on the earlier calendar and time remaining can use the destination calendar |
+| Local ticket days and display time zone | Once a second laboratory is added, ticket age, waits and automatic closing use the performing laboratory's time zone. Staff can follow their active teams' common zone or choose a display zone. Organization-wide dates and the portal use the deployment zone |
 | Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites. A reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up. A ticket's page is read at one moment, so its reply form always matches the conversation it shows |
 | Notifications | Email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the laboratory's security contact, and carries no code, address or ticket content |
 | Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The laboratory's security and privacy contacts are on its profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
@@ -60,9 +66,9 @@ last part ships, then move it to Built in that same change.
 | Safeguards: sign-in, passwords and sessions | Sign-in uses an authenticator app with recovery codes. An administrator can require it of every staff account, of chosen roles, of holders of the patient-information capability, of admin console accounts or of portal accounts. An account the rule covers sets one up at its next sign-in, before anything else. Passwords have at least 15 characters, or 8 where a second factor is required. Common or expected passwords are refused: a common password, a name of the laboratory, the application or the account with only digits, symbols, spaces or letter case changed, a repeat or a run. There are no composition rules and no periodic change, and each password form states the rule for its account. A superuser can mark a password someone else may know as compromised, with a reason. That ends the account's sessions and stops the password signing in on its own. A sign-in that also gave a second factor or an emailed code is held to choosing a new password. Any new password lifts the mark, and the marked one is refused. Failed sign-ins are limited, counted in the database so that every server process counts the same attempts. An administrator sets sign-out after a period without activity and after a longest session, for staff and for portal accounts, with a warning and Stay signed in. Deactivation and a new password end sessions at once, and a superuser can end a person's sessions from the account administration, with a reason. Each person sees on one page where they are signed in, with the browser and address each session reported, and can sign out the others. Each account's sign-ins, sign-outs and failed or refused sign-in attempts are kept in the database, append-only, and each person reads their own on a Sign-in history page. The password, and the second factor where the account has one, is asked for again before a change to an account, a role, the session limits, the second-factor rule or the confirmation before revealing, unless given in the last 5 minutes. Where an administrator turns it on, it is also asked before the first reveal of patient information in each session. The changes a person makes on their own two-factor pages produce audit events |
 | Safeguards: typed text and stale saves | When a limit signs a person out, what they were typing is kept for 24 hours and given back in the same form when they sign in again in the same browser. This covers a ticket's reply, note or logged contact, a new ticket logged by staff (with its category, organization and ticket form), a portal reply, a new portal ticket, and a nonconformance form, including a form typed in the form dialog on its own page. A nonconformance form keeps the revision it was typed against, so its save is refused, with the typing kept, when the record changed since. An account page refuses a save when the account changed after the page was opened, and password changes save only the password |
 | Platform | Page help on every page, announcements, laboratory certificates and a retention statement, What's new, and a synthetic demonstration. Each person's list layouts, page sizes, sidebar state and What's new visits are saved for their account and read for each page, so a change in one tab or on one workstation shows on the next page in the others. The limit of 300 saved preferences holds when two are added at the same moment |
-| Dashboards: framework | The Dashboard is a set of dashboards at one address, one for each kind of work. A person who has more than one sees them as tabs. Each is declared once in the code with who sees it, the modules it needs and its rows in order, work first and then what is at risk. Each row names the list it opens and the filters it opens it with. A row is counted with one query over what that list shows, read through the same scope helpers, so the count on the dashboard and on the list agree at the moment of reading. One test checks this for every declared row, and another fixes the most database queries the dashboard may run. A row at zero is still shown, with no warning tone. A row that fails says it could not be counted while the rest of the page shows. The page is counted on each visit in one reading, never cached, and drawn on the server in one response. It shows the time of the count in the laboratory's time zone, and every figure is counted as at that moment. A module that is off has no row, and a person who may not open a list has no row for it. Rows count tickets and quality records and never show form answers, person-level keys or patient-marked values. Not built: dated work from the due lists, approval decisions and tasks, which join My work with those items; a dashboard builder, tiles each person arranges, figures pushed to the page as they change, export to business-intelligence tools, comparison between laboratories, forecasts, and first-contact resolution, which the desk does not record |
+| Dashboards: framework | The Dashboard is a set of dashboards at one address, one for each kind of work. A person who has more than one sees them as tabs. Each is declared once in the code with who sees it, the modules it needs and its rows in order, work first and then what is at risk. Each row names the list it opens and the filters it opens it with. A row is counted with one query over what that list shows, read through the same scope helpers, so the count on the dashboard and on the list agree at the moment of reading. One test checks this for every declared row, and another fixes the most database queries the dashboard may run. A row at zero is still shown, with no warning tone. A row that fails says it could not be counted while the rest of the page shows. The page is counted on each visit in one reading, never cached, and drawn on the server in one response. It shows the time of the count in the reader's display time zone, and every figure is counted as at that moment. A module that is off has no row, and a person who may not open a list has no row for it. Rows count tickets and quality records and never show form answers, person-level keys or patient-marked values. Not built: dated work from the due lists, approval decisions and tasks, which join My work with those items; a dashboard builder, tiles each person arranges, figures pushed to the page as they change, export to business-intelligence tools, comparison between laboratories, forecasts, and first-contact resolution, which the desk does not record |
 | Dashboards: My work | My work is the first dashboard, for every staff account. Its work rows are: my open tickets, with the overdue and due soon parts, the oldest measured from the latest assignment; waiting for our answer, where the client spoke last in a portal reply or a logged contact and the laboratory has neither replied nor reached the client since; unassigned in my teams; and my complaints with no decision recorded. Client services and account managers also see active organizations without an active contact. For each quality module that is on, a person sees their nonconformance actions and CAPA actions with the overdue part, documents to read, and findings of audits they are named on whose response is overdue. Each is its own row, so a person with every module on sees more than seven rows. At risk, tickets waiting on the client for more than the laboratory's number of days are listed (7 until an administrator changes it, from 1 to 90, with a reason, each change audited). The ticket list gained the filters Waiting for our answer, Waiting on client since before a date and complaints with no decision recorded. The findings list gained Mine, response overdue. Recently added organizations left the dashboard, and the client list keeps them. On the demonstration, each row that client services, technical and account manager accounts see has something to count for at least one of those accounts |
-| Desk oversight | Supervisors land here for every team. Leads can check their own teams. Complaint decisions and reviews, open work by age and assignee and eight full weeks of service measures link to the tickets behind them. Restricted tickets are excluded from complaint and service measures |
+| Desk oversight | Supervisors land here and see counts within their ticket scope. Leads can check their own teams. Complaint decisions and reviews, open work by age and assignee and eight full weeks of service measures link to the tickets behind them. Restricted tickets are excluded from complaint and service measures |
 | Client accounts and portal home | Owners see waits, missing contacts, expiring grants and 90 days of service. Each portal account sees its own new replies, waiting and resolved tickets, services, contact details and any upcoming end to access |
 | Quality work | Supervisors, approvers and auditors see applicable decisions and deadlines across the quality modules in use |
 | Laboratory setup and Records review | Administrators see gaps in routing and service targets, expiring certificates, jobs and notices. Reviewers see audit dates, emergency uses and unused accounts |
@@ -72,8 +78,10 @@ last part ships, then move it to Built in that same change.
 | Quality records: audit programme | An audit programme (`PRG-000123`) covers a period of up to three years that the laboratory sets, with its approach and its items. Items are the areas, processes and requirements it covers, each with how many audits fall due in the period, what that frequency takes into account and the reason. An item is removed with a reason and never deleted. A supervisor approves the programme with a signed sign-off (meaning Approved, the password entered again). Each approved revision is kept with what it signed, and any later change marks the programme as changed since approval. Audits are planned from approved items, and the plan opens from an item with its scope filled in. Coverage is worked out on each reading: each item's parts of the period as audited, in progress, overdue, planned, due or not yet due, with the open findings of the audits planned from it. An audit summary of the last twelve months for management review is read by every staff role. It shows each programme's items by the state of their parts; audits started and reports signed by month, split by whether the audit was planned from the programme; the findings of those reports by class and by the area of the items their audit was planned from, closed or open; and open findings past their response date by class and by how long ago. Counts only, with no target. Not built: a default frequency for an audit programme's items |
 | Quality records: CAPA plans | CAPA records (`CAPA-000123`) are part of the nonconformance module. A supervisor opens one for a nonconformance, a complaint, an audit finding, a trend, a problem that has not happened yet or another reason. The owner or a supervisor can also start one from an open nonconformance. A CAPA is linked to the nonconformances it answers, closed ones included, or to none. A CAPA for a complaint is linked to the nonconformance opened from that complaint, not to the ticket. A nonconformance records, before it closes, whether a CAPA is needed, with the CAPA linked or the reason none is. A CAPA holds the extent, the risk on the laboratory's own scale with the reasoning, and the root cause with the method used. Supervisors keep the risk levels and methods, and the product ships neither. The plan lists corrections, corrective actions and preventive actions, each with a person, a due date and what will show it is done. A supervisor approves the plan with a signed sign-off (meaning Approved, the password entered again) before its actions open. Every change to an approved plan is approved again, and every approved revision is kept with what it signed. The statuses are Open, Investigating, Plan approval, Implementing, Effectiveness check and Closed. Not built: refusing a supervisor who approves the plan of a CAPA they own, which comes with signatures at the level of OpenBGA QM LIMS ([open decision](#open-decisions) 11); and a preset risk scale ([open decision](#open-decisions) 4) |
 | Quality records: CAPA actions, evidence and closing | An action is marked done with what was done and what shows it. The CAPA's owner, or a supervisor who is neither the action's person nor whoever marked it done, then verifies it or returns it with a reason. More time for an open action is asked for with a reason and a new date, without a new approval of the plan. A supervisor who did not ask and is not the action's person grants or refuses it. The first due date and every extension are kept and counted. Evidence on an action, open or waiting for verification, is added by its person, the CAPA's owner or a supervisor. It can be files, inspected and given a checksum, never changed or deleted, and withdrawn by a supervisor with a reason, with each download recorded and listed for supervisors. It can also be records in the laboratory's systems, linked as typed references and removed with a reason, never a patient, participant or donor. Evidence shows on the Mark done and Verify forms and is signed with the closing. Effectiveness check: the check is planned with the plan, with what will be checked and the first day it can be done, and approved and signed with it. A plan is sent and approved only with its check planned. The check is recorded as effective or not effective once every action is verified or removed, and not before that day. Not effective returns the CAPA to Implementing for a new revision of its plan, whose next check is planned on a later day. Every check is kept and never changed. A closing signs the planned check and the checks before the one it closes on. A supervisor who is not the owner signs the closing. Reopening takes a reason, and every signed closing is kept. Lists show open, mine and overdue CAPAs, and open, mine, overdue and to-verify actions and requests for more time. Not built: an action's verification signed with the meaning Verified, which comes with signatures at the level of OpenBGA QM LIMS |
-| Quality records: trends, recurrence and the quality summary | Trend rules on nonconformances are written by a supervisor. A rule names the sources counted, all together or by area, source or both, over a period of laboratory days that includes today, at or above a threshold. A scheduled job counts them, and a rule is counted again whenever it is saved. Each record is counted once per rule, and one trend per rule and group waits at a time. What a rule counts is fixed once written. Its name, period and threshold can change, and the rule is retired with a reason, never deleted. Each trend reached (`TRD-000123`) keeps the rule as it stood and the records it counted. Every staff role reads it, and its supervisors are told by an email notice with no content. A supervisor records its CAPA decision once: a CAPA opened for the trend, a CAPA that is not closed linked, or no CAPA with the reason. A recurrence watch follows each signed CAPA closing, for a period of 1 to 730 days that a supervisor sets (none by default), over the areas and sources of the nonconformances linked to the CAPA. It is signed with the closing and ended by a reopening. A nonconformance raised during the watch with one of those areas and sources, or corrected to one, is marked on both records as a possible recurrence and listed under Recurrences. Its CAPA's owner is told by an email notice with no content. The CAPA's owner or a supervisor records once, with a note, whether it is a recurrence. Watches and marks are never deleted. A quality summary of the last twelve months for management review is read by every staff role. It shows nonconformances raised by month and source and by area; CAPAs opened and signed closings by month, with the median and longest days from opening to each closing and the effectiveness checks recorded, effective or not, and by what they were opened for and by the area of their linked nonconformances; the actions of approved plans by the month they fall due, done on time, done late, overdue or not yet due, and how many were given more time; and requests for more time by the month asked, granted, refused, lapsed or waiting. Counts only, with no target. Supervisors can also count complaints or tickets in chosen categories, by client organization or category. Restricted tickets never count. Trends below threshold leave the decision queue. A recount withdraws a pending trend with too few eligible tickets |
-| Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It tells the people responsible, as they stand when it decides, when a service clock passes its due time, and when an administrator sets a period, it closes resolved tickets. An administrators' page shows the jobs' last runs and the notices that need attention. The jobs act as an account of their own, named with a random suffix nobody can know in advance, so a person's account registered at the same moment under its old name, in any letter case, neither delays its first use nor ends up differing from it only in case. The public demonstration has no scheduler and keeps email off |
+| Quality records: trends, recurrence and the quality summary | Trend rules on nonconformances are written by a supervisor. A rule names the sources counted, all together or by area, source or both, over a period of laboratory days that includes today, at or above a threshold. A scheduled job counts them, and a rule is counted again whenever it is saved. Each record is counted once per rule, and one trend per rule and group waits at a time. What a rule counts is fixed once written. Its name, period and threshold can change, and the rule is retired with a reason, never deleted. Each trend reached (`TRD-000123`) keeps the rule as it stood and the records it counted. Staff need enough eligible tickets in scope to see a ticket or complaint trend. Eligible supervisors receive notices with the trend number. A supervisor records its CAPA decision once: a CAPA opened for the trend, a CAPA that is not closed linked, or no CAPA with the reason. A recurrence watch follows each signed CAPA closing, for a period of 1 to 730 days that a supervisor sets (none by default), over the areas and sources of the nonconformances linked to the CAPA. It is signed with the closing and ended by a reopening. A nonconformance raised during the watch with one of those areas and sources, or corrected to one, is marked on both records as a possible recurrence and listed under Recurrences. Its CAPA's owner is told by an email notice with no content. The CAPA's owner or a supervisor records once, with a note, whether it is a recurrence. Watches and marks are never deleted. A quality summary of the last twelve months for management review is read by every staff role. It shows nonconformances raised by month and source and by area; CAPAs opened and signed closings by month, with the median and longest days from opening to each closing and the effectiveness checks recorded, effective or not, and by what they were opened for and by the area of their linked nonconformances; the actions of approved plans by the month they fall due, done on time, done late, overdue or not yet due, and how many were given more time; and requests for more time by the month asked, granted, refused, lapsed or waiting. Counts only, with no target. Supervisors can also count complaints or tickets in chosen categories, by client organization or category. Restricted tickets never count. Trends below threshold leave the decision queue. A recount withdraws a pending trend with too few eligible tickets |
+| Lab eVal | Staff can follow the software register, intended use, risk-rated requirements, signed plans, test results and corrections, evidence, exceptions and release decisions. The owner and quality signer sign the same release record. Each approved version has a printable record and an archive. Changes, periodic reviews with linked nonconformances, and retirement remain in the system history. The module starts off. |
+| [Assistant access](assistant-access.md) | A laboratory can allow selected assistants to read a limited set of records with the signed-in person’s permission. The connection can be ended by the person or an administrator. Patient information has separate controls. Reviewers can trace each call. |
+| Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It sends service target notices to the people currently responsible, evaluates timed ticket rules and closes resolved tickets after any configured period. An administrators' page shows the jobs' last runs and the notices that need attention. Ordinary jobs and timed ticket rules use separate non-sign-in accounts. The public demonstration has no scheduler and keeps email off |
 | Release checks | On every pull request and weekly: static analysis of the application code and its workflows, an audit of the locked and vendored dependencies for known vulnerabilities, a scan of the history for committed secrets and a scan of the container image. A software bill of materials of the image is made for each run and each published release. The security policy says what is checked and what is not. Penetration testing, a bug bounty and scanning of anyone's deployment are left out |
 
 ## Why this order
@@ -81,7 +89,7 @@ last part ships, then move it to Built in that same change.
 The maintainers prioritized quality records ([open decision](#open-decisions) 1):
 
 1. Corrective and preventive action (CAPA) is built, including trends and management review counts.
-   Complaint and ticket trends exclude restricted categories.
+   Every complaint and ticket trend excludes restricted tickets for every role.
 2. Internal audits are built, including the work examined, the audit programme and its management
    review summary. Findings can open or join a CAPA.
 3. Document control is built, including review periods, the master list and read acknowledgement.
@@ -142,9 +150,9 @@ reader's scope. Both ways of opening a ticket use its normal access and change c
 ([decisions 23 to 25](#open-decisions)).
 
 The 2026-12-11 routing study found that a category alone could not identify the team for
-every new ticket. The same event and condition model handles intake, later changes and
-elapsed time. Approval steps will reuse the condition and table choices
-([decisions 26 to 29](#open-decisions)).
+every new ticket. The same event-driven engine handles placement, other intake decisions,
+later changes and elapsed time. Approval steps will reuse the engine's condition and table
+choices ([decisions 26 to 29](#open-decisions)).
 
 - A rule is an event, conditions and actions, each chosen from a fixed list. The service desk
   products whose documentation could be read work this way. The laboratory writes no script and
@@ -164,16 +172,34 @@ elapsed time. Approval steps will reuse the condition and table choices
   that waited for ever. The order is shown, and decision 16 stands: a rule never approves, declines
   or closes.
 
+An organization with laboratories in three regions described why it wanted a single
+deployment on 2026-12-11. It had a separate copy of its request system for each region,
+and those copies had drifted apart. It routes requests by product line and country with a
+manager's exception. Some of its laboratories serve one region and others serve several or all.
+This led to countries on addresses, regions and performing laboratories, placement,
+staff and client directory access, and local time and calendars. An empty placement condition
+lets staff describe exceptions and set a catch-all without writing every combination. These are in Built.
+Quality records by performing laboratory remain in Later because the desk can run
+without the quality modules and no laboratory asked for the quality feature.
+
+The request's region and the laboratory performing the work are recorded separately. Regional
+staff can follow work sent to another laboratory, and a laboratory serving multiple regions can
+see the work it receives without an **Every region** grant. Both operate in one database.
+Application access depends on the current grant or team membership and the ticket's recorded
+places. The intake country-to-region mapping stays with the ticket until someone records a
+correction. Reports that connect directly to PostgreSQL would need separate database permissions
+and are being explored. The organization remains responsible for where it hosts and processes
+its data. The design references include multi-site accreditation policies, examples of service
+desk routing and the 2026-12-11 organization account ([Sources](#sources)).
+
 Later starts with time worked on a ticket, which is ready to build, then daily desk features and
 remaining quality records in dependency order. Outbound webhooks, single sign-on and fuller
 supplies and pickups come last because they matter to laboratories using the desk every day.
 
 Lab eVal came from a 2026-12-08 study of software validation in laboratories, covering LIMS
-upgrades, instrument software, spreadsheets, interfaces and hosted services. Its five Next items
-follow document control and come before request approvals ([open decision](#open-decisions) 18).
-They cover a register and intended use, requirements and risk, tests and evidence, exceptions and
-release, then history, changes and periodic review. The first is ready, and each later item needs
-only the one before it.
+upgrades, instrument software, spreadsheets, interfaces and hosted services. The five parts are built ([decision 18](#open-decisions)). They cover the
+register, plans, testing, release and review. The laboratory decides which evidence to
+accept and whether software is fit for its intended use.
 
 - One record serves all industries. The sources call for intended use, the laboratory's own
   requirements, testing sized to risk, supplier evidence for unchanged software and local checks
@@ -185,14 +211,11 @@ only the one before it.
   unscripted. The guidance calls for depth to match risk.
 - The findings most often concerned a supplier change whose effects went unrecorded or a system
   that was never reviewed again. Keep every approved version and start the next change from it.
-- The items specify the records and decisions. Choose fields, pages and wording after rereading
-  the sources and examining how multiple industries do the work.
 
 Assistant access was proposed on 2026-12-09 ([open decision](#open-decisions) 30). It uses
 the Model Context Protocol to let an assistant act as the person who connects it. The
-laboratory decides whether to turn it on and which assistants may connect. Three items in
-Next follow Lab eVal and come before request approvals ([open decision](#open-decisions)
-31). Later adds a small set of desk actions.
+laboratory decides whether to turn it on and which assistants may connect. Connections and reads followed Lab eVal ([open decision](#open-decisions) 31).
+A small set of desk actions remains in Later.
 
 - Connections come first. They identify the signed-in person and return no ticket or
   quality records. Look-ups then apply the same permissions as the record's page, and
@@ -205,255 +228,6 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Lab eVal: software register and intended use
-
-- **Delivers:** a register of the software the laboratory relies on, whatever its kind: a LIMS or
-  LIS, instrument and data-system software, spreadsheets and calculations the laboratory wrote,
-  interfaces between systems, and services a supplier hosts. It is the first part of Lab eVal, an
-  optional software validation module that an administrator switches on.
-- **What each entry holds:** its owner, its intended use in the laboratory's words, the supplier, the
-  version and configuration in use, the systems it is connected to, and a risk level with the
-  reasoning, on a scale the laboratory keeps. The register shows which version of each system is
-  approved for use, which is being validated and which is retired.
-- **Basis:** ISO/IEC 17025:2017 §7.11.2 (the laboratory information management system validated for
-  functionality, interfaces included, before introduction) and §6.4.13 (software and firmware
-  versions in equipment records); ISO 15189:2022 §7.6.3; and, where they apply, 21 CFR §11.10(a),
-  ISO 13485:2016 §4.1.6, EU GMP Annex 11 §4.3 (an up-to-date listing of systems), PIC/S PI 041-1 and
-  OECD GLP Advisory Document No. 17. Guidance on risk-based assurance starts from the intended use
-  of each system or function (FDA, Computer Software Assurance, 2026).
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** finding software on the network; licences and asset management; the equipment
-  register, which is its own item and which an instrument's software can refer to once both exist;
-  a risk scale or a classification of software shipped as a default
-  ([open decision](#open-decisions) 4); and any statement by the product that a system is validated.
-
-### Lab eVal: validation plans, requirements and risks
-
-- **Delivers:** a validation record for a new system or for a change to one: an upgrade, a change of
-  configuration, a release the supplier applies, a new connection or a new use. For a change it
-  states what differs from the version last approved.
-- **Requirements:** the record holds the requirements the laboratory sets, each with its risk. For
-  each it says how the requirement will be shown to be met: a test by the laboratory; evidence from
-  the supplier or from an earlier validation, attached with the reason it is accepted; or no test,
-  with the reason. How much is planned follows the risk, at a level of formality the laboratory
-  chooses.
-- **Approval:** the people the laboratory names approve the plan with a signed sign-off before
-  testing starts, and every approved revision is kept.
-- **Basis:** ISO/IEC 17025:2017 §7.11.2, with its note that commercial software used within its
-  designed range can be considered sufficiently validated, while the laboratory's configuration and
-  modifications are validated; ISO 15189:2022 §7.6.3 (validated by the supplier and verified for
-  functionality by the laboratory); FDA, Computer Software Assurance (2026), on effort that follows
-  risk and on a supplier's records as evidence; EU GMP Annex 11 §1, §3 and §4; ISPE GAMP 5, Second
-  Edition (2022), on critical thinking and on using what the supplier has already done. Guidance,
-  except where a rule that applies to the laboratory says otherwise.
-- **Depends on:** Lab eVal: software register and intended use.
-- **Leaves out:** fixed phases or document names, since installation, operational and performance
-  qualification, verification and assurance are words a laboratory may use for its own records;
-  libraries of requirements or tests; audits of suppliers and the supplier register, which is its
-  own item; deciding what must be tested; and drafting by AI, which is [not planned](#not-planned).
-
-### Lab eVal: testing and evidence
-
-- **Delivers:** tests under an approved plan, each linked to the requirements it addresses. A test
-  is scripted, with steps and expected results, or unscripted, with what was examined and what was
-  found.
-- **Runs and evidence:** each run records the actual result, whether it passed, who ran it and when.
-  Evidence is attached as files: screenshots, exports, logs and the output of automated tests,
-  inspected and given a checksum like other files. A recorded result is never changed, and a
-  correction adds a record with its reason.
-- **Coverage:** a coverage view, worked out on each reading, shows requirements with no test or
-  evidence, tests not yet run and failures still open.
-- **Basis:** ISO/IEC 17025:2017 §7.11.2 and §7.11.6 (calculations and data transfers checked); 42
-  CFR §493.1291(a) (results sent accurately from entry to final report, interfaced or entered by
-  hand); FDA, Computer Software Assurance (2026), on scripted and unscripted testing, on the record
-  of each and on records the system itself produces as evidence; EU GMP Annex 11 §4.
-- **Depends on:** Lab eVal: validation plans, requirements and risks.
-- **Leaves out:** running the tests, test automation and test environments, which stay with the
-  laboratory and its tools; and real patient information in evidence, which the forms warn against
-  ([open decision](#open-decisions) 5).
-
-### Lab eVal: exceptions and release decision
-
-- **Delivers:** an exception record for a failed test or anything unexpected: what happened, its
-  effect, the correction and the retest, with the first result kept, or its acceptance with a reason
-  and any limit on use.
-- **Readiness list:** a list the laboratory keeps, such as procedures updated, people trained,
-  access set and data moved, each item answered with a note.
-- **Release decision:** signed by the system's owner and by the quality role the laboratory names,
-  on a form that shows the open exceptions, the requirements not covered and the readiness list. The
-  outcome is approved for use, approved with stated limits or not approved, and the register shows
-  the version approved from that date.
-- **Basis:** ISO/IEC 17025:2017 §7.11.2 and §7.11.3 (system failures and their corrective actions
-  recorded); ISO 15189:2022 §7.6.3; EU GMP Annex 11 §4.2 (deviations seen during validation
-  reported); FDA, Computer Software Assurance (2026), on the issues found, their disposition and a
-  conclusion in the record. Who approves differs: a laboratory director or designee in clinical
-  accreditation checklists, the process owner and the quality unit under drug GMP, and no named
-  role in ISO/IEC 17025.
-- **Depends on:** Lab eVal: testing and evidence.
-- **Leaves out:** who must sign, which the laboratory sets as it does for controlled documents
-  ([open decision](#open-decisions) 2); installing, switching on or blocking any software; and
-  judging whether an exception is acceptable.
-
-### Lab eVal: validation history, changes and periodic review
-
-- **Delivers:** for each approved version, an evidence package a reader outside the application can
-  follow, printable and as an archive with its files. It holds the intended use, the plan, the
-  requirements with their coverage, the tests and results, the exceptions and the sign-offs. Each
-  export is recorded.
-- **Change notice:** a notice on a system, including a release the laboratory did not choose. It
-  records what is changing, what it affects among the functions the laboratory uses, and the
-  decision. The decision is either no validation needed, with the reason, or a validation started
-  from the last approved one, whose requirements and tests are carried over for the laboratory to
-  choose what to assess again.
-- **Periodic review:** at an interval the laboratory sets. It gathers the changes, exceptions and
-  linked nonconformances since the last one and is signed with its conclusion.
-- **Retirement:** a system is retired with the reason and where its records remain readable.
-- **Basis:** ISO/IEC 17025:2017 §7.11.2 (changes authorized, documented and validated before
-  implementation); ISO 13485:2016 §4.1.6 (validation before first use and after changes); EU GMP
-  Annex 11 §10 and §11 (change control; periodic evaluation); OECD GLP Advisory Document No. 17;
-  PIC/S PI 041-1; FDA, Computer Software Assurance (2026), on a supplier's change notices, the
-  laboratory's assessment of their effect and testing by risk. Clinical accreditation checklists
-  ask for testing after each change and set intervals for some checks.
-- **Depends on:** Lab eVal: exceptions and release decision. Review dates join reminders and due
-  lists and the overdue group of the Quality work dashboard, and a change notice can refer to a
-  change record, where those are built.
-- **Leaves out:** a default review interval or retention period ([open decision](#open-decisions)
-  4); reading a supplier's release notes or proposing what to test again; and what is being
-  explored: checks of moved data, results sent by test tools, and instrument qualification.
-
-### Assistant access (MCP), part 1: connections
-
-- **Delivers:** a Model Context Protocol server inside the application, off until an administrator
-  switches it on, through which a person connects an AI assistant that then acts as that person and
-  as nobody else. An Assistant access page for administrators holds the switch; the staff roles that
-  may connect and whether portal accounts may, none at the start; the assistants allowed, as hosts
-  whose client metadata documents are accepted and as clients registered by hand with their redirect
-  addresses, also none at the start, so nobody connects until the laboratory names a role and an
-  assistant; the longest life of a connection, 1 to 90 days and 30 at the start; the days without
-  use after which a connection ends, 1 to 30 and 7 at the start; and the calls a connection may make
-  in a minute, 60 at the start. Each change asks again who is making it, takes a reason and is
-  recorded. While the switch is off, the server's address and its discovery addresses answer as not
-  found, and switching it off ends every connection. To connect, a person signs in as they always
-  do, with the second factor their account needs, confirms it is them, and approves a page that
-  names the assistant, the host they will be sent back to, with a warning when that is their own
-  computer, and what the assistant will be able to read. The application is the authorization server
-  for this one address: authorization code with PKCE (S256) only, redirect addresses matched
-  exactly, the issuer returned with the code, tokens issued for this deployment's address and
-  refused when issued for another, kept only as digests, an access token good for at most 15 minutes
-  and a refresh token replaced at each use, where a replaced one presented again ends the
-  connection. A client's metadata document is fetched over HTTPS, from public addresses only,
-  without following redirects, within a size and a time limit. Each person sees their connections on
-  their account pages, with the assistant, the day approved, the last use and the end, and ends any
-  of them; administrators see every connection and end one with a reason. The server speaks the
-  current revision of the protocol over HTTPS with one JSON answer to each request, no session and
-  no stream, checks the request's headers against its body and its origin against the deployment's
-  hosts, and also answers clients of the earlier revisions that open with a handshake. Each call is
-  checked as the person stands at that moment: an account that is deactivated, no longer holds a
-  role allowed to connect, has a password marked as compromised, lacks a second factor its rule
-  requires, or whose portal access has ended gets no answer, and the application's session cookies
-  are never accepted at this address. Each call is limited to the access the person approved for
-  this connection. A newly enabled look-up or class needs that person's approval before an existing
-  connection can use it. In this part an assistant can ask one thing, whom it acts for:
-  the person's name and roles, the organization of a portal account, the laboratory's name and which
-  kinds of look-up the connection may use. Nothing from a ticket or any other record leaves. Each
-  approval, refusal, renewal, ended connection and call is recorded, append-only, with the account,
-  the connection and its assistant, what was asked for by name, the outcome and the request
-  identifier, never the content of a request or of an answer; the audit review workspace lists them
-  with its filters and its export. The Security settings page states whether assistant access is on
-  and who set it, and the safeguards reference says what the application does.
-- **Basis:** the Model Context Protocol specification, revision 2026-07-28: one address that accepts
-  POST and answers in JSON, no session, a discovery call every server answers, request headers that
-  match the body, and authorization as an OAuth 2.1 resource server with protected resource metadata
-  (RFC 9728), authorization server metadata (RFC 8414), resource indicators (RFC 8707), the issuer
-  in the authorization response (RFC 9207) and client ID metadata documents (an Internet-Draft, not
-  yet a standard); the same revision deprecates registration of clients by the clients themselves.
-  45 CFR §164.312(a)(2)(i) (unique user identification), §164.312(b) (audit controls), §164.312(d)
-  (person or entity authentication) and §164.312(e)(1) (transmission security).
-- **Depends on:** nothing unbuilt. The public demonstration allows no assistant unless its operator
-  names one in a deployment setting, so the tests stand in for a connection.
-- **Leaves out:** look-ups of records, which are part 2; registration of clients by the clients
-  themselves; tokens a person copies into a client by hand; the protocol's resources, prompts,
-  subscriptions and streams; a connection for a system instead of a person, which is the inbound
-  API; assistants approved through the laboratory's identity provider, which is being explored; and
-  a model the application calls itself, which is [not planned](#not-planned).
-
-### Assistant access (MCP), part 2: look-ups
-
-- **Delivers:** look-ups an assistant makes as the person, each with fixed wording, a described
-  input and a described answer. For staff: find tickets by number, status, category, team, assignee,
-  client organization, priority, service clock state and dates, and open one ticket; find client
-  organizations by name or account code and open one with its sites; and, where its module is on,
-  find and open nonconformances, CAPAs and their actions, the controlled documents in effect with
-  their versions and review dates, the person's own To read list, and internal audits with their
-  findings. For portal accounts, where the laboratory lets them connect: find and open the tickets
-  their portal lists, and read the service menu. The list of look-ups an assistant is given is the
-  list that person may use at that moment. Every look-up applies the rules of the page that shows
-  the same record: role, capability, team and category, organization and sites, and the module's
-  switch. A record the person may not open, another organization's included, answers as not found. A
-  ticket in a restricted category is never found or returned through an assistant, whoever asks.
-  Answers come in pages of at most 50 rows in a stated order, and each record carries the address of
-  its page in the application. Every field a look-up can return is declared in one class: record
-  facts (numbers, statuses, categories, priorities, teams, organizations by name and account code,
-  dates and service clock state); text people wrote (subjects, replies, internal notes for staff,
-  resolutions, complaint and quality record text, and form answers); links to records in the
-  laboratory's other systems; and contact details. Record facts are returned when a look-up is on.
-  The other three classes start off. The Assistant access page explains that text, dates and
-  external record links can contain patient information even when a field has no patient mark. The
-  laboratory enables a look-up or class in this part only where the fields it returns carry no
-  patient information. Field declarations cannot establish that a particular value is free of it.
-  A field with no class is never returned, and a test fails the build when a look-up would return
-  one. Patient-marked answers and person-level keys are in no class in this part: they are never
-  returned, masked or not, and no look-up searches them. The administrator also switches each group
-  of look-ups on or off (tickets, client organizations and each quality module), and the page lists,
-  for every look-up, the fields it returns under the settings as they stand, from the declarations
-  the server itself uses. The wording of a look-up and the server's instructions to an assistant are
-  fixed text in the code and never contain anything from a record. Each look-up is recorded as in
-  part 1, with the record opened or the number of rows returned and the classes included, never the
-  search text or what was returned; opening a ticket also writes that ticket's access record, marked
-  as read through an assistant, so Who opened it shows it.
-- **Basis:** 45 CFR §164.502(b) and §164.514(d)(2) and (3) (minimum necessary uses and
-  disclosures), and §164.312(b) (audit controls). The Model Context Protocol
-  specification, revision 2026-07-28, on tools (inputs validated, access controlled and calls
-  limited by the server; the list of tools may differ with the authorization presented; a described
-  answer is checked against its description); OWASP API Security Top 10 (2023), API1 and API3
-  (authorization for each object and each property).
-- **Depends on:** assistant access, part 1. Where staff access by team is built, look-ups follow it,
-  as every list does.
-- **Leaves out:** files and their content; the audit history of a record, Who opened it and the
-  audit review workspace; accounts, roles, grants and settings; counts and indicators, which belong
-  to the pages that define them, so assistant access adds no figure of its own; search across all
-  text; patient information, which is part 3; and changes, which are in Later.
-
-### Assistant access (MCP), part 3: patient information
-
-- **Delivers:** the choice to let an assistant receive patient-marked answers and person-level keys,
-  off at the start and separate from every other setting ([open decision](#open-decisions) 32). An
-  administrator turns it on for one allowed assistant at a time, after recording for that assistant,
-  with a reason, that the laboratory has a written agreement covering patient information sent to
-  the service behind it. The application records the statement, who made it and when, and judges
-  nothing. A connection then carries patient information only while all of these hold at the moment
-  of a call: the setting is on for that assistant; the person holds the patient-information
-  capability, within its end date; the person approved patient information for this connection, on a
-  consent page that says so, after confirming it is them; and the ticket is one they may open. A
-  patient-marked answer or a person-level key is returned only when asked for by name on one ticket,
-  one value to a call, never in a list or a search result, and each value returned writes the access
-  record and the audit event a reveal on the page writes, marked with the assistant it was sent to.
-  Search by an exact key is not offered. Emergency access never applies through an assistant.
-  Removing the capability, the statement or the setting stops it at the next call. The audit review
-  workspace counts, by person, patient information sent to assistants beside patient information
-  shown.
-- **Basis:** 45 CFR §160.103 defines business associates. For disclosures to a business associate
-  where §164.502(e) applies, the required assurances are documented as set out in §164.504(e).
-  See §164.502(b) for minimum necessary disclosures and §164.312(b) for audit controls. The
-  safe harbor in §164.514(b)(2)(i) lists dates, record numbers and other unique codes among its
-  identifiers. Text and links that name a specimen or an order can carry patient information
-  without a name. The laboratory determines whether it needs an agreement and whether the
-  agreement covers the disclosure.
-- **Depends on:** assistant access, part 2.
-- **Leaves out:** judging an agreement or a provider; removing identifiers from text; patient
-  information for portal accounts; tickets in restricted categories; and several values in one
-  answer.
 
 ### Approval steps on ticket forms
 
@@ -506,8 +280,8 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
   it.
 - **Conditions:** a condition on a step makes it apply only to some tickets. A condition can be a
   choice answered with one of the listed values, a number at or above a value the laboratory enters,
-  a confirmation ticked, a catalog item ordered, or the ticket's priority. Up to three such tests
-  can be set, and all must hold. A step whose condition does not hold is recorded as not needed,
+  a confirmation ticked, a catalog item ordered, or the ticket's priority, country, region or
+  performing laboratory. Up to three such tests can be set, and all must hold. A step whose condition does not hold is recorded as not needed,
   with the answers that made it so. While a step waits or has not started, a correction of an answer
   its condition reads works the condition out again. After the step's decision, the correction marks
   it as made before the change, as it does under approval steps on ticket forms.
@@ -529,22 +303,25 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
 ### Approvers by rule and table
 
 - **Delivers:** an approval step can take its condition and its approvers from the rules. Its
-  condition can use the groups and the tests of routing rules, the client organization, its type
-  and its site included. Its approvers can come from a lookup table: the row that matches the
-  ticket names staff, a team or both, in place of the list on the step.
+  condition reuses the event-driven rule engine's groups, typed tests and decision tables.
+  Use inputs such as the client organization, its type and site, and the ticket's country and
+  region. Add the performing laboratory as an input for approval. Extend the existing decision
+  table so the matching row can name
+  staff, a team or both in place of the list on the step.
 - **Skipping a step:** which steps a ticket needs is worked out before the first is asked. A step
   that no condition or table row asks for is recorded as not needed, with the rule or the row that
   made it so. While a step waits or has not started, a correction of an answer works it out again,
   as approval steps by condition and in order has it. A step already decided is never skipped.
 - **Events:** a decision recorded on a step becomes an event for rules on ticket changes, so a rule
-  can move an approved ticket to a team or tell people.
+  can move an approved ticket to another team in its laboratory or tell people.
 - **Checks:** a row whose approvers are all inactive marks the step as one with no active approver,
   as today. For a restricted category a row may name only people who can open its tickets, checked
-  at import and again when the step is asked.
+  at import and again when the step is asked. Apply regional access when choosing approvers
+  and at the time of the decision.
 - **Basis:** the same as approval steps by condition and in order. In the accounts read, who
   approved depended on the test, its cost and who asked. No action that skips an approval was found in the products
   read: a request that needs none does not reach the step.
-- **Depends on:** approval steps by condition and in order; lookup tables for rules.
+- **Depends on:** approval steps by condition and in order. Ticket rules and decision tables are built.
 - **Leaves out:** a rule that approves or declines ([open decision](#open-decisions) 16); skipping
   a step that waits; more than three steps; steps that run side by side; and approvers taken from a
   personnel directory.
@@ -804,7 +581,8 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
   theirs, in a category that is not restricted.
 - **Basis:** 45 CFR §164.502(b) and §164.514(d)(2) (minimum necessary: which classes of people need
   access, and to what).
-- **Depends on:** nothing unbuilt.
+- **Depends on:** nothing unbuilt. Where staff access by region and performing laboratory is on,
+  the team setting narrows access within that scope.
 - **Leaves out:** staff scope by client organization, and per-field rules beyond the
   patient-information capability.
 
@@ -967,6 +745,23 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
   11 applies, 21 CFR §11.50 and §11.70, as for signatures at the level of OpenBGA QM LIMS.
 - **Depends on:** approval steps on ticket forms; signatures at the level of OpenBGA QM LIMS.
 - **Leaves out:** signatures by portal accounts, and what that item leaves out.
+
+### Quality records by performing laboratory
+
+- **Delivers:** a nonconformance, CAPA, internal audit, audit programme item or controlled
+  document names the performing laboratory concerned or the whole organization. Lists filter
+  and group by laboratory. The document master list and reading reports can be exported for
+  one laboratory. Organization documents can be assigned for reading across laboratories,
+  and documents for one laboratory to people assigned in its teams. The quality and audit
+  summaries give laboratory and organization counts. Staff retain their existing access to
+  the quality system. A linked ticket remains visible only within the reader's ticket scope
+  ([decision 36](#open-decisions)).
+- **Basis:** the multi-site policies studied ask for a common management system and consideration
+  of whether a finding at one site affects the others. The study also considered ISO/IEC
+  17025:2017 §8.1.1 and §8.2.4 ([Sources](#sources)).
+- **Depends on:** regions and performing laboratories, which are built.
+- **Leaves out:** document versions or effective dates that vary by laboratory, and limiting
+  quality record access by laboratory.
 
 ### Competency and task authorization
 
@@ -1148,7 +943,7 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
 - **Basis:** 21 CFR §58.81(a) and §211.100(b) (changes authorized; deviations recorded and
   justified); ISO 15189:2022 §5.5 c).
 - **Depends on:** controlled documents; CAPA records, whose actions can open a change record.
-- **Leaves out:** multi-stage routing, and validation plans, which are Lab eVal, under Next.
+- **Leaves out:** multi-stage routing, and software validation plans, which are part of Lab eVal.
 
 ### Declarations of impartiality and confidentiality
 
@@ -1363,6 +1158,11 @@ Not ready to build. Each waits for evidence that laboratories want it.
   software, beside the equipment register.
 - Records particular to one laboratory type (biorepository, environmental, food, workplace drug
   testing) beyond the presets.
+- Interface languages and locale-specific date, number and currency formats for an organization
+  whose laboratories work in several languages.
+- Read-only reporting views limited by region and performing laboratory through PostgreSQL
+  row-level security, for deployments that grant database access to a reporting tool.
+- Reviewed emergency access to one ticket outside the account's regional and laboratory scope.
 - For assistant access: files sent to an assistant, a reply to a client that an assistant drafts and
   a person sends from the application, and assistants approved through the laboratory's identity
   provider instead of one person at a time.
@@ -1406,19 +1206,22 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 15 | Whether the person working a ticket may decide an approval step on it | Yes, when the step names them: the staff who work a specimen decide most add-on tests. Only the person who raised a ticket with no client organization is refused. A laboratory that wants the two apart names approvers who do not work the tickets |
 | 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
 | 17 | Where requests that wait for a decision sit in the order | In Next after document control and before signatures, with approval by the client organization, signed decisions and the counts in Later. The maintainers can move them |
-| 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08: the module is Lab eVal, and its five items are in Next, after document control and ahead of the requests that wait for a decision. The maintainers can move them |
-| 19 | Where the role dashboards sit in the order | In Next after document control, which is built, and before Lab eVal, which moves back by six items. The maintainers can move them after Lab eVal and before the requests that wait for a decision |
+| 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08. The module is Lab eVal. The five parts were built after document control and before ticket approvals. |
+| 19 | Where the role dashboards sit in the order | Built after document control and before Lab eVal. |
 | 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | Built after the role dashboards and before Lab eVal |
 | 24 | Whether a ticket shown beside the list is recorded as opened | Yes. The pane is the ticket's page, read by the same view, and writes the same access record. Moving the highlight through the list records nothing, as decision 8 has it for the rows of a list |
 | 25 | What the tickets workspace changes for a person who has chosen nothing | Nothing. Tickets open on their own page, the single-key shortcuts are off, the list keeps the person's saved sort and the conversation stays latest first. The ticket beside the list and the shortcuts are settings each person saves. The maintainers can make the split what a new account starts with, or show the conversation oldest first with the entry form under it, once laboratories have used the workspace |
-| 26 | Where the rules sit in the order | Decided 2026-12-11: before Lab eVal. Routing rules for new tickets, lookup tables for rules, and rules on ticket changes and elapsed time are in Next after the tickets workspace and before Lab eVal, which moves back by three items, because a laboratory asked for them. Approvers by rule and table follows approval steps by condition and in order. |
-| 27 | What happens when several routing rules hold for one ticket | Decided 2026-12-11: each applies in order and the later one decides a value two of them set; a rule can be marked to end the pass. A lookup table always allows one row |
-| 28 | What routing to a region or to another laboratory means | One deployment serves one laboratory, so a rule routes to a team, and a laboratory with several locations keeps a team for each. Organizations and sites record a state and no region or country: a lookup table can group states, organizations or sites into the teams that serve them. A region or country field, and passing a ticket to another deployment, wait for a laboratory that needs them |
-| 29 | Whether a rule's notice may carry ticket content or go to an address that is not an account | No. A rule sends the notice of today, with the ticket number and no content, to accounts that can open the ticket. The email channel decides what an email may carry, by category |
+| 26 | Where the rules and multi-laboratory work sit in the order | Decided 2026-12-11. Ticket rules, decision tables, placement and the related address, access and calendar changes were built after the tickets workspace and ahead of Lab eVal. Approvers by rule and table follows approval steps by condition and in order. Quality records by laboratory remain in Later. |
+| 27 | What happens when several routing rules hold for one ticket | Decided 2026-12-11. The shared engine tries placement at intake first and stops at the first applicable placement with an active destination. Country precedes region or any, then category precedes group or any, then a choice-answer condition precedes no answer condition. Ordinary rules apply in order and a later rule can replace a value until an applied rule ends the pass. A decision table admits at most one match. |
+| 28 | What routing to a region or to another laboratory means | A deployment serves one organization with one or more performing laboratories. The ticket records its country and region. Its team determines the laboratory at intake. A supervisor or current team lead can transfer work to another laboratory in the deployment with a reason. Transfer between deployments remains outside the scope. |
+| 29 | Who receives a rule's notice and what it contains | A notice provides the ticket number and a sign-in link to eligible accounts with current access. The email-channel work defines any future category-specific mail content. |
 | 30 | Whether an AI assistant may connect to the application | Decided 2026-12-09: yes, through a Model Context Protocol server that is off until the laboratory switches it on and acts as the signed-in person. The application still calls no model itself |
-| 31 | Where assistant access sits in the order | Three items in Next, after Lab eVal and ahead of the requests that wait for a decision, with desk actions in Later. The maintainers can move them |
-| 32 | Patient information through an assistant | Off. Turned on for one assistant at a time after the laboratory records that an agreement covers it, for holders of the capability only, one value to a call. The inbound API keeps its own rule ([open decision](#open-decisions) 5). The maintainers can drop part 3 |
-| 33 | Whether an assistant may change anything | Nothing in Next. In Later: internal notes, taking a ticket, logging a ticket, and a portal account's own tickets and replies, each off until switched on. Never a signature, a decision, a reply from staff to a client or a change of status |
+| 31 | Where assistant access sits in the order | Read-only access followed Lab eVal. Desk actions remain in Later. |
+| 32 | Patient information through an assistant | Off. Turned on for one assistant at a time after the laboratory records that an agreement covers it, for holders of the capability only, one value to a call. The inbound API keeps its own rule ([open decision](#open-decisions) 5). |
+| 33 | Whether an assistant may change anything | The current interface is read-only. Planned for Later are internal notes, taking a ticket, logging a ticket, and a portal account's own tickets and replies, each off until switched on. Never a signature, a decision, a reply from staff to a client or a change of status |
+| 34 | Whether a staff role reads every region | No. Supervisors and administrators follow the same location predicate as other staff. Every region is a separate, reviewable grant that also covers tickets without a region. |
+| 35 | Whether earlier readers retain access after a transfer or country correction | Access follows the ticket's current region and laboratory. Readers who lose their only basis for access no longer see the ticket. Its change and access history is preserved. |
+| 36 | Whether future quality records are limited by performing laboratory | The planned records are labelled, filtered and counted by laboratory within one quality system. They retain the existing quality access rules. A ticket linked from a quality record keeps its own scope. |
 
 ## Sources
 
@@ -1464,3 +1267,10 @@ rules, accreditation and contracts that apply to it.
 | For the rules: package index and repository pages of open-source rule and expression libraries for Python | 2026-12-11 | Read for licence, last release and whether each has nested condition groups and decision tables that refuse overlapping rows. None of those read had both, so the items plan an evaluator of the product's own. Not named here; the research notes list them |
 | For assistant access: the [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2026-07-28), revision 2026-07-28, with its [changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) and [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) pages and its [security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices); [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html), [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414.html), [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html), [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html) and the Internet-Drafts [draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [draft-ietf-oauth-client-id-metadata-document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) | 2026-12-09 | A specification that changes: the revision before it, 2025-11-25, opened with a handshake and kept sessions. The RFCs were read as the specification cites them, not in full. Read the current revision again before building |
 | For assistant access: 45 CFR [§160.103](https://www.ecfr.gov/current/title-45/section-160.103), [§164.312](https://www.ecfr.gov/current/title-45/section-164.312), [§164.502](https://www.ecfr.gov/current/title-45/section-164.502), [§164.504](https://www.ecfr.gov/current/title-45/section-164.504) and [§164.514](https://www.ecfr.gov/current/title-45/section-164.514), plus [HHS business associate contract guidance](https://www.hhs.gov/hipaa/for-professionals/covered-entities/sample-business-associate-agreement-provisions/index.html) | 2026-12-11 | United States federal rules and guidance. The laboratory determines which rules apply and whether an agreement permits a particular disclosure |
+| For regions and performing laboratories: an organization's account of its own request process, heard on 2026-12-11 | 2026-12-11 | One organization with laboratories in three regions described a copy of its request system for each region, the performing laboratory chosen by rule from the product line and the country with a manager's exception, laboratories that serve one region or all, and approvers that depend on the country, the product line and the kind of request. Not named here |
+| For regions and performing laboratories: ISO/IEC 17025:2017 §4.2.1, §5.3, §5.4, §7.8.2.1, §7.11.3, §8.1.1 and §8.2.4 | 2026-12-11 | §7.1.1 is cited as read on 2026-12-07. Read in a [public copy of the text](https://law.resource.org/pub/us/cfr/ibr/inc/iec/iec.17025.2017.pdf), not ISO's own. The standard says nothing on which of a management system's activities are central and which belong to a site. ISO 15189:2022 was not read for this; UKAS's [LAB 61](https://www.ukas.com/wp-content/uploads/2025/06/LAB-61-Guidance-for-medical-laboratory-services-provided-as-part-of-a-network-or-multi-site-organisation.pdf) (May 2025), guidance on it for multi-site medical laboratories, was |
+| For regions and performing laboratories: multi-site accreditation policies of three accreditation bodies, [UKAS GEN 1](https://www.ukas.com/wp-content/uploads/schedule_uploads/759164/GEN-1-General-Principles-for-the-Assessment-of-CABs-by-UKAS-1.pdf) Edition 4 (March 2025), Appendix C (United Kingdom), [IAS/ADM/100](https://www.iasonline.org/wp-content/uploads/2025/01/IAS_ADM_100-IAS-Integrated-Accreditation-20250109.pdf) (2025-01-09), §5 (United States), and NATA's [Accreditation of multi-site facilities](https://nata.com.au/files/2022/10/Accreditation-of-multi-site-facilities-effective-Jan-2023.pdf) (effective January 2023, Australia) | 2026-12-11 | Each body's own policy, binding only on the laboratories it accredits. A single management system; internal audits, management review, complaints and corrective action managed centrally; each site with its own scope; the allocation and transfer of work between locations documented. No policy of ILAC or EA for laboratories at several sites was found, nor a freely readable one from A2LA, ANAB or DAkkS |
+| For regions and performing laboratories: [ISO 3166-1](https://www.iso.org/iso-3166-country-codes.html) and United Nations [M49](https://unstats.un.org/unsd/methodology/m49/) | 2026-12-11 | M49 groups countries for statistics. The organization defines its own service regions. The shipped country data comes from Unicode CLDR and is attributed in the [third-party notices](../THIRD_PARTY_NOTICES.md) |
+| For regions and performing laboratories, on personal data read across borders: [Regulation (EU) 2016/679](https://eur-lex.europa.eu/eli/reg/2016/679/oj), Article 44, and [EDPB Guidelines 05/2021](https://www.edpb.europa.eu/system/files/documents/2023-02/edpb_guidelines_05-2021_interplay_between_the_application_of_art3-chapter_v_of_the_gdpr_v2_en_0.pdf), version 2.0 (2023-02-14), section 2.2 and examples 8 and 11 (European Union); China's Personal Information Protection Law, Articles 38 to 40, and the Cyberspace Administration's [provisions on cross-border data flows](http://www.cac.gov.cn/2024-03/22/c_1712776611775634.htm) (2024-03-22) | 2026-12-11 | Background for the distinction between regional application access and cross-border data processing. The study read Article 44 in an unofficial copy and the Chinese texts in translation. Examples 8 and 11 of the EDPB guidance discuss access by an employee and by a separate entity |
+| For regions and performing laboratories: public documentation of five service desk products, five laboratory information systems and four quality management systems, and published accounts of joining regional copies of a system into one and of routing and approval tables | 2026-12-11 | Read for what each scopes by, whether the scope is a partition or a filter on what a role reads, how people who work across regions get access, how rules are ordered and tried, where time zones and holidays are set, and what passes the boundary: reports, exports, tokens, mentions and records with no scope. The service desk pages were mostly opened; several were read in search results only. The laboratory and quality systems were read mostly in brochures, and none said whether a sample carries both the site that sent it and the laboratory that tests it, nor how a document for the whole organization and one for a site are told apart. Not named here, since this page describes no other product |
+| For regions and performing laboratories: PostgreSQL documentation, [Row Security Policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html), [CREATE POLICY](https://www.postgresql.org/docs/current/sql-createpolicy.html) and [CREATE VIEW](https://www.postgresql.org/docs/current/sql-createview.html) | 2026-12-11 | For the reporting views being explored. A table's owner, a superuser and a role with BYPASSRLS pass every policy, and a view applies its owner's policies unless created with `security_invoker` |

@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "documents",
     "internal_audits",
     "labeval",
+    "assistants",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew
@@ -78,6 +79,7 @@ MIDDLEWARE = [
     # off its addresses do not exist, and every answer of one that is on is never stored
     # (core.modules).
     "core.modules.ModuleAddressMiddleware",
+    "assistants.middleware.ProtocolBoundaryMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -218,6 +220,12 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@example.inval
 # sent after a change commits, with no request to take the host from. Unset: Render's
 # RENDER_EXTERNAL_URL, then the first non-local ALLOWED_HOSTS entry over https.
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
+# A sealed public demonstration accepts no assistant until its operator opts in by ID.
+ASSISTANT_DEMO_CLIENTS = tuple(
+    value.strip()
+    for value in os.environ.get("ASSISTANT_DEMO_CLIENTS", "").split(",")
+    if value.strip()
+)
 # Emailed one-time sign-in codes; offered only when mail can actually be delivered.
 ACCOUNT_LOGIN_BY_CODE_ENABLED = EMAIL_BACKEND != "django.core.mail.backends.dummy.EmailBackend"
 ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 300

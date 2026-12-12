@@ -93,6 +93,12 @@ NON_PAGE_ROUTES = {
     "dataimport:template",
     # Attachments (M2-B): a binary download
     "attachments:download",
+    "assistants:mcp",
+    "assistants:token",
+    "assistants:protected",
+    "assistants:authorization-server",
+    "assistants:disconnect",
+
     # Controlled documents: a version's file, the master list and who has read a version (CSV)
     "documents:version-file",
     "documents:master-list",
@@ -112,6 +118,7 @@ NON_PAGE_ROUTES = {
     "audit_review:changes-export",
     "audit_review:access-export",
     "audit_review:sign-ins-export",
+    "audit_review:assistants-export",
     "audit_review:people-export",
     "audit_review:uses-export",
     "audit_review:reviews-export",

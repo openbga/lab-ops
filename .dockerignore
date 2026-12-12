@@ -31,6 +31,7 @@
 !documents/**/*.py
 !internal_audits/**/*.py
 !labeval/**/*.py
+!assistants/**/*.py
 !request_forms/**/*.py
 !service_levels/**/*.py
 !taxonomy/**/*.py

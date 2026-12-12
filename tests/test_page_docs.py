@@ -18,6 +18,11 @@ from core.page_docs import (
 # Each exclusion is deliberately named: a newly mounted page must acquire help.
 # Actions/downloads are explained on their invoking page, not a second endpoint.
 NON_PAGE_ROUTES = {
+    "assistants:mcp": "Assistant protocol endpoint",
+    "assistants:token": "OAuth token exchange",
+    "assistants:protected": "Protected resource metadata",
+    "assistants:authorization-server": "Issuer metadata",
+    "assistants:disconnect": "Post-only action on the list of assistant connections",
     "decision_tables:version-export": "CSV download of a decision table version",
     "labeval:package-archive": "Software evidence archive with inspected files",
     "labeval:package-print": "Printable signed software evidence package",
@@ -33,6 +38,7 @@ NON_PAGE_ROUTES = {
     "audit_review:changes-export": "CSV download of the audit review's Changes list",
     "audit_review:access-export": "CSV download of the audit review's Access records list",
     "audit_review:sign-ins-export": "CSV download of the audit review's Sign-ins list",
+    "audit_review:assistants-export": "CSV download of the audit review's Assistants list",
     "audit_review:people-export": "CSV download of the audit review's People summary",
     "audit_review:uses-export": "CSV download of the audit review's Workspace use list",
     "audit_review:reviews-export": "CSV download of the audit review's Reviews list",

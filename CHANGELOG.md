@@ -18,13 +18,43 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Allow selected assistants to read records (2026-12-11, Assistant access)
+
+  An administrator can choose which assistants, people and look-ups to allow. Each person approves their own connection and can end it. Current permissions apply on every call. Sharing one patient value requires separate approval. Audit review lists calls and their outcomes.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the assistants, core and audit_review migrations. Access starts off. Set PUBLIC_URL to the public HTTPS origin and check request logging before enabling the Model Context Protocol endpoint. Follow docs/assistant-access.md for registration and connection recovery.
+
+  </details>
+
 - **Added:** Check setup and records review from Dashboard (2026-12-11, Dashboard)
 
   Administrators can check routing, certificates and scheduled jobs. Reviewers can see when audit reviews are due and follow up on emergency access and unused accounts.
 
+- **Added:** Choose the performing laboratory for new tickets (2026-12-11, Ticket rules)
+
+  Administrators can route new tickets by country, region, category or a choice on a form. Try an example or preview a CSV file before saving. Placement rules show which team will take the ticket and which rules need review.
+
+  <details><summary>Technical notes</summary>
+
+  Apply routing migration 0003 with the location and ticket migrations. Existing tickets stay with their recorded laboratory. Reversal is blocked after a placement rule or a placement review has been recorded.
+
+  </details>
+
 - **Added:** Follow decisions on Quality work (2026-12-11, Dashboard)
 
   Supervisors, document approvers and internal auditors can open pending decisions, overdue work and period summaries from the Dashboard.
+
+- **Added:** Keep a software register in Lab eVal (2026-12-11, Lab eVal)
+
+  Staff can check which software version the laboratory approved, its intended use, configuration, connections and risk.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before enabling Lab eVal on the laboratory profile. It starts off. A supervisor sets the laboratory’s risk scale before registering software. The initial migration cannot be reversed once the register or its risk scale contains records.
+
+  </details>
 
 - **Added:** Limit client organizations by region (2026-12-11, Client organizations)
 
@@ -50,6 +80,26 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   With region access on, superusers can manage portal accounts only for client organizations they can read. To move an account, they need access to both organizations.
 
+- **Added:** Plan and approve software checks (2026-12-11, Lab eVal)
+
+  Record each requirement’s risk, planned test or reason for relying on existing evidence or skipping a test. Named approvers sign before testing.
+
+  <details><summary>Technical notes</summary>
+
+  Apply migration labeval 0002_plans. Grant Can approve software validation plans to the staff the laboratory names. No role includes it automatically.
+
+  </details>
+
+- **Added:** Record software tests and evidence (2026-12-11, Lab eVal)
+
+  Link tests to an approved plan, keep results and corrections with their evidence, and see missing tests and open failures.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before use. Lab eVal migration 0003 adds software tests, results and their links to requirements and evidence.
+
+  </details>
+
 - **Added:** Review and sign region grants (2026-12-11, Access review)
 
   Reviewers can sign off on each region grant. With region access on, Audit review follows the reviewer’s current ticket and client access.
@@ -57,6 +107,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Run migrations before signing region grants. The new decision type preserves existing signed reviews.
+
+  </details>
+
+- **Added:** Review changes and export software evidence (2026-12-11, Lab eVal)
+
+  Assess software changes, sign periodic reviews and download the evidence for each approved version, even after retirement.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before use. Migration 0005 preserves notices, decisions, nonconformance links and signed reviews. It cannot be reversed once those records exist. Supervisors set review intervals per system.
 
   </details>
 
@@ -119,6 +179,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   Run migrations before starting the updated application. The locations migration creates one
   laboratory from the existing profile. The teams migration assigns every team to that laboratory.
   No regions are added. To move a team, reassign or close its outstanding tickets first.
+
+  </details>
+
+- **Added:** Sign a software release decision (2026-12-11, Lab eVal)
+
+  Review exceptions and readiness, then record the system owner’s and quality signer’s decision about use and any limits.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before use. Lab eVal migration 0004 preserves both signatures and cannot be reversed once release records exist. Grant Can sign software releases for quality to the staff or groups the laboratory names.
 
   </details>
 

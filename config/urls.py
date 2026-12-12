@@ -39,6 +39,7 @@ def admin_login(request, extra_context=None):
 admin.site.login = admin_login
 
 urlpatterns = [
+    path("", include("assistants.urls")),
     path("", views.dashboard, name="dashboard"),
     path(
         "dashboard/settings/",

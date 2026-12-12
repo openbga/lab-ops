@@ -897,7 +897,7 @@ def test_people_export_and_drilldowns_keep_counts_when_pending_rows_commit(clien
     exported = tuple(
         int(row[key]) for key in ("Changes made", "Tickets opened", "Failed or refused sign-ins")
     )
-    details = tuple(client.get(person.cells[i].url).context["total"] for i in (5, 2, 1))
+    details = tuple(client.get(person.cells[i].url).context["total"] for i in (6, 2, 1))
     assert exported == details == _marker_vector(person), (
         exported,
         details,
@@ -993,7 +993,7 @@ def test_people_pager_sort_and_export_reuse_all_three_inclusive_markers(client, 
     assert second.context["summary"].totals == client.get(sort).context["summary"].totals == totals
     [subject] = [p for p in second.context["page_obj"] if p.account_id == subjects[-1].pk]
     assert _marker_vector(subject) == (1, 1, 1)
-    assert [client.get(subject.cells[i].url).context["total"] for i in (1, 2, 5)] == [1, 1, 1]
+    assert [client.get(subject.cells[i].url).context["total"] for i in (1, 2, 6)] == [1, 1, 1]
     [line] = [
         row for row in _marker_csv(client.get(export)) if row["Username"] == subjects[-1].username
     ]
@@ -1086,6 +1086,7 @@ _COUNT_HEADINGS = (
     "Tickets opened",
     "Files downloaded",
     "Patient information shown",
+    "Patient information sent to assistants",
     "Changes made",
 )
 
@@ -1170,6 +1171,10 @@ def test_count_links_return_the_seeded_rows_for_each_measure(
     for only_outside, row in ((False, all_row), (True, outside_row)):
         assert [cell.label for cell in row.cells[:-1]] == list(_COUNT_HEADINGS)
         for cell in row.cells[:-1]:
+            if cell.label == "Patient information sent to assistants":
+                # The accounts in this organization are portal users.
+                assert cell.value == 0 and not cell.url
+                continue
             moments = expected[(cell.label, True)]
             if not only_outside:
                 moments = moments | expected[(cell.label, False)]
@@ -1219,10 +1224,10 @@ def test_scheduled_job_changes_drill_down_and_deleted_accounts_remain_unlinked(
     assert set(rows) == {runner.pk, removed_id}
     gone = rows[removed_id]
     assert (gone.name, gone.username) == (f"Account {removed_id}", "no longer exists")
-    assert [cell.value for cell in gone.cells] == [0, 1, 1, 0, 0, 0, 2]
+    assert [cell.value for cell in gone.cells] == [0, 1, 1, 0, 0, 0, 0, 2]
     assert all(not cell.url for cell in gone.cells)
     assert rows[runner.pk].name == "Scheduled jobs"
-    [event] = client.get(rows[runner.pk].cells[5].url).context["page_obj"]
+    [event] = client.get(rows[runner.pk].cells[6].url).context["page_obj"]
     assert (event.person, event.username, event.occurred_at) == (
         "Scheduled jobs",
         runner.username,
@@ -1273,7 +1278,7 @@ def test_full_csv_matches_order_totals_headings_and_text_cells_on_both_pages(
     assert [person.username for person in shown] == [name for name, display in want_order]
     for result in (first, second):
         summary = result.context["summary"]
-        assert summary.measure_totals == [sum(v[0] for v in expected.values()), 0, 0, 0, 0, 0]
+        assert summary.measure_totals == [sum(v[0] for v in expected.values()), 0, 0, 0, 0, 0, 0]
         assert summary.totals["outside"] == sum(v[1] for v in expected.values())
     response = client.get(second.context["export_url"])
     assert re.fullmatch(
@@ -1296,7 +1301,7 @@ def test_full_csv_matches_order_totals_headings_and_text_cells_on_both_pages(
         name = "'=Émilie" if row.username == "@review" else row.name
         username = "'@review" if row.username == "@review" else row.username
         signed_in, outside = expected[row.username]
-        assert [c.value for c in row.cells] == [signed_in, 0, 0, 0, 0, 0, outside]
+        assert [c.value for c in row.cells] == [signed_in, 0, 0, 0, 0, 0, 0, outside]
         assert line == [
             day,
             day,
@@ -1304,6 +1309,7 @@ def test_full_csv_matches_order_totals_headings_and_text_cells_on_both_pages(
             username,
             "'" + clinic.name,
             str(signed_in),
+            "0",
             "0",
             "0",
             "0",
@@ -1329,7 +1335,7 @@ def test_people_export_has_no_list_row_limit(client, reviewer):
     assert header[-1] == "Changes made"
     assert len(lines) == len(retired_ids) > 10_000
     assert {row[2] for row in lines} == {f"Account {n}" for n in retired_ids}
-    assert all(row[5:] == ["1", "0", "0", "0", "0", "0"] for row in lines)
+    assert all(row[5:] == ["1", "0", "0", "0", "0", "0", "0"] for row in lines)
 
 
 def test_sort_by_each_count_uses_its_own_values_and_orders_ties_by_name_then_username(
@@ -1340,11 +1346,11 @@ def test_sort_by_each_count_uses_its_own_values_and_orders_ties_by_name_then_use
     ticket = make_ticket(clinic)
     when = timezone.make_aware(datetime(2018, 2, 5, 7))
     cal = BusinessCalendar.objects.create(name="Sort hours", hours={"mon": [["09:00", "17:00"]]})
-    columns = ("sign_ins", "failed", "tickets", "downloads", "shown", "changes", "outside")
+    columns = ("sign_ins", "failed", "tickets", "downloads", "shown", "sent", "changes", "outside")
     data = [
-        ("user3", "Rae", [1, 2, 1, 3, 1, 1]),
-        ("user2", "Rae", [1, 1, 3, 2, 2, 2]),
-        ("user1", "Abe", [2, 1, 2, 1, 2, 3]),
+        ("user3", "Rae", [1, 2, 1, 3, 1, 3, 1]),
+        ("user2", "Rae", [1, 1, 3, 2, 2, 1, 2]),
+        ("user1", "Abe", [2, 1, 2, 1, 2, 2, 3]),
     ]
     expected = {}
     for username, display, values in data:
@@ -1364,7 +1370,9 @@ def test_sort_by_each_count_uses_its_own_values_and_orders_ties_by_name_then_use
                             "tickets": AccessKind.TICKET,
                             "downloads": AccessKind.FILE,
                             "shown": AccessKind.PATIENT_ANSWER,
+                            "sent": AccessKind.PERSON_KEY,
                         }[key],
+                        connection_id=1 if key == "sent" else None,
                     )
         expected[username] = dict(zip(columns, [*values, sum(values)], strict=True))
     client.force_login(reviewer)

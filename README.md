@@ -2,10 +2,11 @@
 
 [![Checks](https://github.com/openbga/lab-ops/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/openbga/lab-ops/actions/workflows/checks.yml)
 
-OpenBGA Lab Ops is a free, open-source client service desk for US laboratories. Staff track
+OpenBGA Lab Ops is a free, open-source client service desk for laboratories. Staff track
 questions, complaints, pickups and supply orders from intake to resolution. Clients use a
 portal to open tickets, reply to their laboratory and follow work for their organization or
-sites. Each deployment serves one laboratory.
+sites. Each deployment serves one organization and its clients. The organization can run one
+or several performing laboratories.
 
 [Product website](https://openbga.github.io/lab-ops/) · [Compare laboratory service workflows](https://openbga.github.io/lab-ops/#service-workflows) · [Try the public demo](https://openbga-lab-ops.onrender.com/) · [Deployment guide](#deploy-to-render) · [Roadmap](docs/roadmap.md)
 
@@ -15,10 +16,13 @@ sites. Each deployment serves one laboratory.
 | --- | --- |
 | Client records | Manage organizations, sites, contacts and portal access. Preview CSV imports and see each client's ticket history. |
 | Service desk | Route tickets to teams and staff. Record calls, send client-visible replies, attach files and keep internal notes. Filter work queues, save views and review complaints. |
+| Regions and laboratories | Group countries into regions, set placement rules and limit staff access by region and performing laboratory. |
 | Service requests | Offer pickup, supply order and other forms through the portal. Configure required fields and orderable items. |
-| Targets and references | Measure first response and resolution on the lab's business calendar, and tell the people responsible when a target passes. Link tickets to orders, samples and reports in existing systems. |
+| Targets and references | Measure first response and resolution on local business calendars, and tell the people responsible when a target passes. Link tickets to orders, samples and reports in existing systems. |
 | Quality records | Optionally record nonconformances with containment, impact on reported results, root cause, actions, files that show what happened, an effectiveness check and independent closing. Open one from a complaint, link the orders, samples and reports it concerns or that were reviewed, and link related or recurring nonconformances. Open a CAPA for one or more nonconformances, an audit finding, a trend or a problem that has not happened yet: record its extent, risk and root cause, plan its actions, have a supervisor approve and sign the plan before they start, keep files and linked records that show each action was done, have someone else verify each action once it is done, grant or refuse more time for an action, and check that they worked, from a day planned and approved with the plan, a check that finds them not effective sending the plan back for a new revision. Write trend rules that count nonconformances by area or source over a period, and have a supervisor decide whether each trend reached needs a CAPA. After a CAPA closes, watch for a new nonconformance in the same area and from the same source for a period the laboratory sets, and have the CAPA's owner or a supervisor record whether it is a recurrence. Optionally control procedures, policies, forms and external documents: upload each version as a file, have it approved and signed by the people you name for its type, set the day it takes effect, and let every staff member read the version in effect. Give a document a review period, have its approvers sign each review of the version in effect as no change needed or revision needed, and list the documents whose review is due. Export the master list as CSV, and record on each new version whether people need to read it. Assign a document for reading to teams, roles and people, let each person acknowledge the version in effect from their To read list with their password, and see who has read each version and who has not, exported as CSV. Optionally plan internal audits with their scope, criteria and a checklist, have each auditor state that they do not audit their own work, list the tickets, quality records, documents and records in other systems examined and keep files of them, record findings with a date for the response, have the lead auditor sign the report and the manager acknowledge it, follow a finding up with a nonconformance or CAPA, and close each finding with what was carried out and how it was checked. Write an audit programme of the areas and processes to audit in a period, how often and why, have a supervisor approve and sign each revision, plan audits from its items, and see which parts of the period are audited, overdue or due. Count audits against the programme, audits started and reports signed by month, findings by class and area, and responses past their date for a management review. |
-| Administration | Set up roles, account permissions, announcements and the lab's contact details. Review attributed changes in the audit history, and who opened each ticket, downloaded its files or was shown its patient-marked answers. Holders of an explicit review grant filter and export every change, access record and sign-in across the laboratory in Audit review, and count them by person over a period, including what happened outside business hours. List every account's roles and capabilities with who gave them, and the accounts with no sign-in for a period the laboratory sets, in Access review, and record a signed access review deciding whether each grant is kept or removed. Give a capability or a portal account's access a last day, after which it gives nothing. Deactivate an account with a reason, and its page keeps what it held then. Let staff you name, in an emergency and for 60 minutes after giving a reason, reveal the patient information on one ticket or read one restricted ticket outside their team, and review each use in Access review. Record each review of these records with its findings, signed with the reviewer's password, and see when the next one is due. Follow scheduled jobs and email notices that need attention, and close resolved tickets automatically after a set period. |
+| Lab eVal | Keep a software register, approve validation plans, record tests and evidence, sign release decisions and schedule reviews. |
+| [Assistant access](docs/assistant-access.md) | Allow selected assistants to read records with a person's permission. Review calls and end connections. Starts off. |
+| Administration | Set up roles, account permissions, announcements and the lab's contact details. Review attributed changes in the audit history, and who opened each ticket, downloaded its files or was shown its patient-marked answers. Holders of an explicit review grant filter and export changes and access records within their scope and sign-ins across the organization. They can count activity by person over a period, including what happened outside business hours. List every account's roles and capabilities with who gave them, and the accounts with no sign-in for a period the laboratory sets, in Access review, and record a signed access review deciding whether each grant is kept or removed. Set a last day on a direct capability grant, region grant or a portal account's access. Deactivate an account with a reason, and its page keeps what it held then. Let staff you name, in an emergency and for 60 minutes after giving a reason, reveal the patient information on one ticket or read one restricted ticket outside their team within their location scope, and review each use in Access review. Record each review of these records with its findings, signed with the reviewer's password, and see when the next one is due. Follow scheduled jobs and email notices that need attention, and close resolved tickets automatically after a set period. |
 
 ## Hosted demo
 
@@ -101,10 +105,13 @@ to access person-level identifiers, including staff with the administrator role,
 **Can review access and audit records** grant to open **Audit review** and **Access review**.
 With the controlled documents module on, **Can approve procedures**, **Can approve policies**,
 **Can approve forms** and **Can approve external documents** name who approves and reviews each type of document.
+For [Lab eVal](docs/product.md#lab-eval), grant **Can approve software validation plans**
+and **Can sign software releases for quality** to the appropriate staff. Neither comes with a role.
 
-Under **Setup**, enter your laboratory profile, configure teams and choose ticket categories.
-Add client organizations and contacts, then grant portal access to the appropriate organization
-or sites. The help icon on each page explains its fields and permissions.
+Under **Setup**, enter your organization's laboratory profile, configure teams and choose ticket
+categories. For a regional desk, add regions and performing laboratories, then configure placement
+rules and staff region grants. Add client organizations and contacts, then grant portal access to
+the appropriate organization or sites. [Desk setup](docs/workflows.md#12-set-up-the-desk)
 
 ## Deploy to Render
 

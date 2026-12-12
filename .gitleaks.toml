@@ -19,6 +19,8 @@ regexTarget = "secret"
 regexes = [
   # A sign-in owner's password in the first-run setup tests.
   '''^a-long-unique-passphrase-93$''',
+  # Synthetic password used only for the disabled automation account in tests/test_rule_notifications.py.
+  '''^Synthetic-test-passphrase-42$''',
   # A made-up donor key for the person-link disclosure tests.
   '''^SIM-DONOR-11223344$''',
   # The wrong password the sign-in limit tests submit.

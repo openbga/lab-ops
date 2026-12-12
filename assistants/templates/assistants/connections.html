@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_intro %}<p class="vr-page-intro">{% if admin %}Review connections across accounts and manage approved assistants in <a href="{% url 'assistants:settings' %}">Assistant access</a>.{% else %}End any connection you no longer use or recognize.{% endif %}</p>{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter assistant connections" grid=grid invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="connections" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No assistant connections yet" empty_body="Connections appear here after approval." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1">
+      <thead><tr>
+        {% sort_header label="Assistant" asc="assistant" desc="-assistant" col="assistant" locked=True %}
+        {% if admin %}{% sort_header label="Account" asc="account" desc="-account" col="account" %}{% endif %}
+        {% sort_header label="Approved" asc="approved" desc="-approved" first="desc" col="approved" %}
+        {% sort_header label="Last used" asc="used" desc="-used" first="desc" col="used" %}
+        <th scope="col" data-vr-col="end">End</th>
+        <th scope="col" class="text-end" data-vr-col="actions" data-vr-col-locked>Actions</th>
+      </tr></thead>
+      <tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row" class="text-break">{{ row.client_name }}{% if row.patient %} {% status label="Patient information approved" tone="warning" plain=True %}{% endif %}</th>
+          {% if admin %}<td class="text-break">{{ row.user.get_username }}</td>{% endif %}
+          <td class="vr-nowrap"><time datetime="{% reader_time row.approved_at "c" %}">{% reader_time row.approved_at %}</time></td>
+          <td class="vr-nowrap">{% if row.last_used_at %}<time datetime="{% reader_time row.last_used_at "c" %}">{% reader_time row.last_used_at %}</time>{% else %}<span class="vr-muted">Never</span>{% endif %}</td>
+          <td><span>{% if row.ended_at %}Ended{% elif row.open %}Due{% else %}Expired{% endif %} <time class="vr-nowrap" datetime="{% reader_time row.until "c" %}">{% reader_time row.until %}</time></span></td>
+          <td class="text-end">
+            {% if not row.open %}<span class="vr-muted">Ended</span>
+            {% elif admin %}<a class="btn btn-sm btn-outline-danger" href="{% url 'assistants:end' row.pk %}">End connection<span class="visually-hidden"> to {{ row.client_name }} for {{ row.user.get_username }}</span></a>
+            {% else %}<button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#end-{{ row.pk }}">End connection<span class="visually-hidden"> to {{ row.client_name }}, approved {% reader_time row.approved_at %}</span></button>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% if not admin %}
+  {% for row in page_obj %}{% if row.open %}
+    {% url 'assistants:disconnect' row.pk as disconnect_url %}
+    {% with number=row.pk|stringformat:"s" %}{% confirm_dialog id="end-"|add:number label="End connection" object=row.client_name title="End this connection?" action=disconnect_url body="The assistant loses this access immediately. To connect again, start a new request from your assistant." %}{% endwith %}
+  {% endif %}{% endfor %}
+{% endif %}
+{% endblock %}

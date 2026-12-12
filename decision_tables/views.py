@@ -307,8 +307,8 @@ def upload(request, pk=None):
 def _reference_response(request, template, rows, *, default_sort, **context):
     try:
         grid = GridRequest.parse(request.GET, REFERENCE_COLUMNS, default_sort=default_sort)
-    except ValueError as exc:
-        return HttpResponseBadRequest(str(exc))
+    except ValueError:
+        return HttpResponseBadRequest("Choose a valid sort order and page size.")
     form = SearchFilter({"q": grid.query})
     valid = form.is_valid()
     if valid:

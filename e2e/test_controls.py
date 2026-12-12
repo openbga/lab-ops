@@ -275,6 +275,7 @@ def test_clear_button_and_keys_reset_a_filter_and_an_optional_dialog_field(page:
     pick(state, label="Ohio")
     state.hover()
     expect(clear).to_be_visible()
+    expect(clear.locator("svg.vr-icon use")).to_have_attribute("href", re.compile("#i-x$"))
     clear.click()
     expect(state).to_contain_text("Any state")
     expect(state).to_be_focused()

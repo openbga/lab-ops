@@ -30,7 +30,7 @@ HOURS_HELP = (
     "Split a night shift at midnight: 22:00-24:00 here, 00:00-06:00 on the next day."
 )
 _TIME = re.compile(r"^(\d{1,2})(?::?(\d{2}))?$")
-_SEPARATOR = re.compile(r"\s*(?:-|–|—|\bto\b)\s*")
+_SEPARATOR = re.compile(r"[-–—]|\bto\b")
 
 
 def _minutes(text):

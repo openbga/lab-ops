@@ -196,6 +196,9 @@ def test_review_grid_layout_follows_account_and_list(page, demo, new_context):
         expect(dialog.get_by_role("checkbox", name="When")).to_be_disabled()
         moved = defaults[name][3]
         move = dialog.locator(f'[data-vr-col-move="up"][data-vr-col-id="{moved}"]')
+        expect(move.locator("svg.vr-icon use")).to_have_attribute(
+            "href", page.locator("body").get_attribute("data-vr-icons") + "#i-arrow-up"
+        )
         move.click()
         settled()
         dialog.get_by_role("checkbox", name="Person").uncheck()

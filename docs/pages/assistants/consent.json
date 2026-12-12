@@ -1,0 +1,67 @@
+{
+  "id": "assistants-consent",
+  "routes": ["assistants:authorize"],
+  "title": "Connect an assistant",
+  "purpose": "Review a request from an assistant and decide what it may read using your account.",
+  "summary": "Check the assistant and where your browser will return. Choose what the assistant may read or decline the request. A connection cannot make changes.",
+  "tasks": [
+    {
+      "title": "Approve a request you started",
+      "steps": [
+        "Check [[Assistant]], [[Assistant ID]], [[Return to]] and [[Your account]].",
+        "Read [[What the assistant can read]]. Select only the extra fields the assistant needs and your laboratory allows you to share.",
+        "Confirm your identity if asked, then select [[Approve connection]]. Your browser returns to the assistant."
+      ]
+    },
+    {
+      "title": "Stop a request you do not recognize",
+      "steps": [
+        "Select [[Decline]] to refuse the connection and return to the assistant. You can also close the page to leave without returning.",
+        "Open [[Assistant connections]] from your account menu to check earlier approvals."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "When you see [[Return to this computer]], a program on this device will receive the decision. Check that you started the request there.",
+    "Text, dates and links can identify a patient even when a field has no patient mark.",
+    "The request lasts ten minutes. If you open another request in this browser, use the latest page.",
+    "Approving a new connection leaves earlier connections in place. You can end them separately."
+  ],
+  "sections": [
+    {
+      "title": "Connection request",
+      "items": [
+        {"label": "Assistant and Assistant ID", "description": "The assistant's name and identifier. Check both against the service where you started the request."},
+        {"label": "Return to", "description": "The host and any explicit port that receive your decision. The return address must match an address registered for this assistant."},
+        {"label": "Your account", "description": "The signed-in username. The laboratory must allow your role or portal account to connect. You need any second factor required for your account."},
+        {"label": "Connection limits", "description": "The maximum lifetime and the number of days without use before access expires. The earlier limit applies. An administrator can shorten access."}
+      ]
+    },
+    {
+      "title": "Information included",
+      "paragraphs": [
+        "Approval includes your name, laboratory, roles or portal organization, the available lookups and their record facts. Each read checks your current permissions and the laboratory's settings. Tickets in restricted categories are excluded. New lookups and new classes of information need another approval.",
+        "Optional fields start clear and appear only where available. Leave a box clear to exclude those fields."
+      ],
+      "items": [
+        {"label": "Text people wrote", "description": "Can include subjects, replies, internal notes for staff and answers on forms."},
+        {"label": "Links to external records", "description": "Links to records in the laboratory's other systems."},
+        {"label": "Contact details", "description": "Contact information available through the listed lookups."},
+        {"label": "Allow patient information for this connection", "description": "A separate staff choice for a registered assistant with a recorded agreement and permission from the laboratory. Requires current patient access. Each request can return one named patient answer or person-level key from one ticket you may open. Emergency access never applies."}
+      ]
+    },
+    {
+      "title": "Your decision",
+      "items": [
+        {"label": "Confirm it is you", "description": "Enter your password and any requested authenticator or recovery code. Recent confirmation in this browser can count. If confirmation fails, enter the requested details again. Without a way to confirm, approval is unavailable."},
+        {"label": "Approve connection", "description": "Records your approval and returns to the assistant to complete the connection. An expired request or a change to access or the assistant may prevent approval. Start again from the assistant."},
+        {"label": "Decline", "description": "Records your refusal and returns to the assistant without granting access. No password or code is needed."},
+        {"label": "Continue", "description": "If your browser pauses on Return to the assistant, follow this link to send the decision to the displayed destination."},
+        {"label": "Connection unavailable", "description": "The request could not be verified. Start again in the assistant or ask your administrator to check its registration. An unverified address receives no reply."}
+      ]
+    }
+  ],
+  "sources": [
+    "assistants/urls.py", "assistants/consent.py", "assistants/connection_forms.py", "assistants/templates/assistants/consent.html", "assistants/templates/assistants/consent_return.html", "assistants/authorization.py", "assistants/base.py", "assistants/registry.py", "assistants/clients.py", "accounts/confirmation.py", "assistants/tests/test_consent.py"
+  ]
+}
