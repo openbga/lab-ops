@@ -28,7 +28,9 @@ def test_cancel_then_confirm_person_key_in_one_tab_and_reveal_in_another(page, d
 
     RevealConfirmationRule.objects.create(pk=1, revision=1, first_reveal=True)
     attachment = LinkAttachment.objects.select_related("link").get(
-        link__record_type="patient", removed_at__isnull=True
+        request__subject="Result not received for order ORD-TEST-000042",
+        link__record_type="patient",
+        removed_at__isnull=True,
     )
     key = attachment.link.identifier
     ticket_url = reverse("desk:request-detail", args=[attachment.request_id])

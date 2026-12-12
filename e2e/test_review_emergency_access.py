@@ -140,7 +140,9 @@ def test_filter_before_the_first_use_shows_the_documented_empty_queue(page, monk
 def test_both_reveals_work_as_full_pages_without_javascript(page, demo):
     row = hidden_patient_row()
     attachment = LinkAttachment.objects.select_related("link", "request").get(
-        link__record_type="patient", removed_at__isnull=True
+        request__subject="Result not received for order ORD-TEST-000042",
+        link__record_type="patient",
+        removed_at__isnull=True,
     )
     sign_in(page, AGENT, demo.password)
     for ticket_id, address, button, value in (

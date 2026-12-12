@@ -1261,11 +1261,13 @@ def test_rollback_preserves_signed_review_or_reviews_use(review_exists, use_exis
         signed = sign(user)
     if use_exists:
         shown = WorkspaceUse.objects.create(kind="viewed", source="reviews", account_id=112, rows=0)
-    latest = "0003_review_records"
+    # A signed review made by the current service also has its record binding.
+    # Reversal must stop there, before reaching the original review table.
+    latest = "0009_unified_review_signatures" if review_exists else "0003_review_records"
     try:
         with pytest.raises(DatabaseError) as refused:
             _review_migration("0002_people_summary")
-        reason = "Signed reviews exist" if review_exists else "workspace_use_source"
+        reason = "Linked signed reviews exist" if review_exists else "workspace_use_source"
         assert reason in str(refused.value)
         assert MigrationRecorder.Migration.objects.filter(app="audit_review", name=latest).exists()
         if review_exists:

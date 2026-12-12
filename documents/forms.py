@@ -165,6 +165,7 @@ class VersionForm(StyledForm, forms.Form):
     upload = AttachmentsField(
         label="File",
         required=True,
+        single=True,
         help_text="The document as it will be used: a PDF is easiest to read on a phone. One file.",
     )
     label = forms.CharField(
