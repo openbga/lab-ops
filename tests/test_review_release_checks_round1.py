@@ -639,7 +639,7 @@ def image_inputs(lock, python):
 
 # Adapted: --runtime is now check_image(sbom, contents, pyproject, vendor). The contents listing
 # is the reviewer's runtime closure (every package the image installs on Linux) plus a Debian
-# package, the Python version and the operating system; the SBOM lists the seven direct
+# package, the Python version and the operating system; the SBOM lists the direct
 # dependencies and those extras, as the reviewer's did, and must now fail for each transitive one.
 def test_runtime_coverage_requires_every_python_package_the_image_installs():
     """sbom_coverage.py --image: everything image_contents.py found; SECURITY.md: the image scan
@@ -650,7 +650,8 @@ def test_runtime_coverage_requires_every_python_package_the_image_installs():
     direct = coverage.runtime_names(pyproject)
     closure = runtime_closure(lock)
     transitive = closure - direct
-    assert {"asgiref", "sqlparse", "cryptography", "psycopg-binary"} <= transitive
+    assert "cryptography" in direct
+    assert {"asgiref", "sqlparse", "psycopg-binary"} <= transitive
     contents, extras = image_inputs(lock, {name: locked[name] for name in closure})
     listed = sbom_of({name: locked[name] for name in direct}, coverage.vendored(vendor))
     document = cyclonedx(*listed["components"], *extras)
