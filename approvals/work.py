@@ -9,6 +9,7 @@ from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 from request_forms import kinds
 from request_forms.models import FieldValue
+from request_forms.protection import read as read_answer
 from teams.models import Team
 
 from . import eligibility
@@ -120,7 +121,7 @@ def _answers(ticket, attempts):
             current.add(pk)
         if pk not in selected or recorded or protected:
             continue
-        answers[pk] = (label, kinds.display(kind, value) or ["No answer"])
+        answers[pk] = (label, kinds.display(kind, read_answer(value)) or ["No answer"])
     return current, answers
 
 

@@ -110,12 +110,16 @@ Each deployment is operated by the laboratory that runs it. The operator is resp
 its secrets, HTTPS configuration, user accounts, multi-factor authentication policy, backups and
 updates. Two documented design limits matter when assessing risk:
 
-- Authenticator-app secrets and recovery codes are stored unencrypted in the database, so
-  database dumps must be encrypted and access to them restricted.
+- Until an operator activates field encryption, authenticator secrets, recovery codes,
+  person-level link keys and form answers are stored in the clear. Protect the deployment
+  keys separately from the database. Encrypt and restrict all backups, including files and
+  free text outside the scope of field encryption.
 - History tables reject updates and deletes through database triggers, but a database owner or
   superuser can disable them. In the packaged deployment the application's own database role
   owns its tables, so this includes anyone who holds the application's database credentials.
-  This is not tamper evidence against database administrators.
+  The scheduled job checks sealed history. To detect replacement of a chain by someone with
+  database control, retain and verify signed checkpoints outside the database. Protect the
+  signing key separately. A checkpoint covers only history through its seal.
 
 See [Operations](docs/operations.md) for both. The [safeguards reference](docs/safeguards.md) lists, for each safeguard
 the roadmap cites, what the application records or enforces and what stays with the operator.

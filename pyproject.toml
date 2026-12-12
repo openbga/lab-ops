@@ -14,6 +14,7 @@ dependencies = [
   "pillow>=13,<14",
   "dj-database-url>=3,<4",
   "jsonschema>=4.23,<5",
+  "cryptography>=50.0.2,<51",
 ]
 
 [project.urls]

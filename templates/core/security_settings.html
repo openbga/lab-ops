@@ -2,7 +2,7 @@
 {% load ui %}
 {% comment %}
 Security settings (the admin role): laboratory rules and running deployment facts, with a
-contents list, the latest signature integrity result and the history of settings changes.
+contents list, the latest signature and audit seal checks and the history of settings changes.
 {% endcomment %}
 {% block page_intro %}<p class="vr-page-intro">What protects sign-in, sessions, patient information and electronic signatures in this deployment, and who sets each part.</p>{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'change-reason-list' %}">Saved reasons</a>{% endblock %}
@@ -13,13 +13,14 @@ contents list, the latest signature integrity result and the history of settings
 {% include "core/_reveal_confirmation_panel.html" %}
 {% include "core/_signing_policy_panel.html" %}
 {% include "core/_signature_integrity.html" with signature_integrity=signature_integrity only %}
+{% include "core/_audit_seals.html" with audit_seal_status=audit_seal_status only %}
 {% include "core/_history_integrity.html" with history_integrity=history_integrity only %}
 
 {% for group in groups %}
 {% with heading_id="security-"|add:group.key|add:"-heading" %}
 {% panel title=group.title heading_id=heading_id table=True flush=True class="mb-3" %}
   <div class="vr-table-wrap">
-    <table class="table vr-table" aria-labelledby="{{ heading_id }}">
+    <table class="table vr-table vr-table-compact" aria-labelledby="{{ heading_id }}">
       <thead><tr>
         <th scope="col">Setting</th>
         <th scope="col">In force</th>
@@ -31,7 +32,7 @@ contents list, the latest signature integrity result and the history of settings
         <tr>
           <th scope="row" class="vr-wrap">{% if fact.key == "assistant-access" %}<a href="{% url 'assistants:settings' %}">{{ fact.label }}</a>{% else %}{{ fact.label }}{% endif %}</th>
           <td class="vr-wrap">{{ fact.value }}</td>
-          <td>{{ fact.source_label }}{% if fact.setting %}<br><code>{{ fact.setting }}</code>{% endif %}</td>
+          <td class="vr-wrap">{{ fact.source_label }}{% if fact.setting %}<br><code>{{ fact.setting }}</code>{% endif %}</td>
           <td class="vr-wrap">{% if fact.note %}{{ fact.note }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
         </tr>
         {% endfor %}
@@ -45,7 +46,7 @@ contents list, the latest signature integrity result and the history of settings
 {% panel title="About this page" heading_id="about-heading" class="mb-3" %}
     <ul>
       <li>The page reads the current settings when it opens. The admin role changes the contacts, the session limits, the second sign-in factor rule, the confirmation before revealing patient information and the signing policy here.</li>
-      <li>Set by names where a value is changed: on this page, this release's code, the application's configuration file, a deployment setting (the environment variable named), each person for their own account, or another page of the application.</li>
+      <li>Set by names where a value is changed: on this page, this release's code, the application's configuration file, a deployment setting, each person for their own account, or another page of the application.</li>
       <li>The page states what is in force. It does not rate the deployment or say whether it meets any rule or standard.</li>
     </ul>
 {% endpanel %}

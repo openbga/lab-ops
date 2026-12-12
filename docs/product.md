@@ -1396,6 +1396,14 @@ listed as an Account notice, without saying whose account it is. Changes the job
 "Automation rules" account. With regional access on, only administrators with **Every region**
 see organization-wide totals for ticket jobs. The demonstration has no scheduler.
 
+### Checking audit records
+
+The scheduler checks earlier seals, then adds change events, sensitive access records, sign-in
+events and sign-offs in linked batches. An administrator with access to every region can see
+the last scheduled result and the number still waiting in Security settings. An operator can
+check the chain on demand and retain a signed checkpoint outside the database. The checkpoint
+covers records through the selected seal. The operator controls its storage and signing key.
+
 ## Security settings and contacts
 
 The laboratory profile records the laboratory's security contact and privacy contact: a name or
@@ -1423,7 +1431,8 @@ information, and the HTTPS and content security policy settings. The Electronic 
 shows the active signing policy and lets an administrator edit it with a reason. Signature integrity
 shows the latest full scheduled check and warns of a newer incomplete check. When region access is
 on, these results require Every region. **History protection** checks the live database schema
-for the expected history triggers, including those for modules switched off. The page follows
+for the expected history triggers, including those for modules switched off. **Field encryption
+at rest** shows whether the deployment has configured a key. The page follows
 deployment settings read from the environment and names any setting that the deployment has changed
 in `config/settings.py`. Administrators set the session limits on this page, separately
 for staff and for client portal accounts: after how long without activity a session is signed out
@@ -1844,6 +1853,19 @@ patient information does not cover holders of "Can use emergency access" who lac
 an administrator who wants them covered chooses their role or every staff account. Who is eligible,
 when to use emergency access, how to follow up a use found not appropriate and how staff obtain
 information while the application is unavailable stay with the laboratory.
+
+## Field encryption at rest
+
+When the deployment activates field encryption, Lab Ops encrypts stored authenticator secrets,
+pending authenticator setup secrets and recovery-code data. It also encrypts person-level link
+keys and every saved answer and correction note on a filled ticket form, including prior
+versions and answers in unmarked fields. Encrypting those answers also protects them if a
+field is later marked as patient information.
+
+Staff use the same permissions and confirmation before revealing protected values. Staff with
+access can still use **Find by patient key** with the complete key. Attachments, ticket subjects,
+conversation text and other free-text records rely on the deployment's storage and backup
+protections. [Activation, rotation and recovery](operations.md#activate-field-encryption-at-rest)
 
 ## Record keeping and laboratory policy
 

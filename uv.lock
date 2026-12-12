@@ -261,6 +261,7 @@ name = "lab-ops"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "dj-database-url" },
     { name = "django" },
     { name = "django-allauth", extra = ["mfa"] },
@@ -284,6 +285,7 @@ e2e = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=50.0.2,<51" },
     { name = "dj-database-url", specifier = ">=3,<4" },
     { name = "django", specifier = ">=5.2.19,<5.3" },
     { name = "django-allauth", extras = ["mfa"], specifier = ">=65.21.1,<66" },

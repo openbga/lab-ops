@@ -4,9 +4,33 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-11)
+## December 2026 (2026-12-01 to 2026-12-12)
 
 ### High impact
+
+- **Added:** Field encryption for sign-in and ticket data (2026-12-12, Security settings)
+
+  Deployments can encrypt authenticator secrets, recovery-code data, person-level link keys, and
+  saved ticket form answers and correction notes.
+
+  <details><summary>Technical notes</summary>
+
+  Set `DATA_ENCRYPTION_KEYS` to activate protection. Migration `core.0020_data_encryption` converts
+  existing values if a key is configured. Use `rotate_data_key` to activate after migration or to
+  rotate keys. Follow the offline activation, rotation and recovery procedures in the operations
+  guide.
+
+  </details>
+
+- **Added:** Verify audit history with seals (2026-12-12, Security settings)
+
+  Administrators can see whether the scheduled check verified sealed change history, sensitive access records, sign-in events and sign-offs.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migration and deploy the updated scheduler. The first successful run seals existing history. Use `check_audit_seals` to verify the chain and retain a signed checkpoint outside the database for backup and recovery checks.
+
+  </details>
 
 - **Added:** Act on ticket changes and elapsed time (2026-12-11, Ticket rules)
 
