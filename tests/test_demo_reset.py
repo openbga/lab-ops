@@ -121,5 +121,7 @@ def test_reset_is_refused_outside_an_opted_in_demonstration(demo, monkeypatch):
     Lab.objects.all().delete()
     with pytest.raises(CommandError, match="no demonstration laboratory"):
         reset()
-    assert User.objects.count() == len(seeded["accounts"])
-    assert AuditEvent.objects.count() == len(seeded["audit"])
+    remaining = state()
+    assert remaining["accounts"] == seeded["accounts"]
+    assert remaining["scheduled"] == seeded["scheduled"]
+    assert remaining["audit"] == seeded["audit"]
