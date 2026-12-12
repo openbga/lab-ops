@@ -561,8 +561,8 @@ granted. Having a supervisor other than the asker decide is also this product's 
 moves the due date without a new approval of the plan, and each approved revision keeps the date
 it signed. The request keeps the earlier date, so the plan shows how many times an action was
 extended and its first due date, and the CAPA's page lists every request with its decision. A
-request still waiting when its action is marked done, changed or removed lapses. The application
-sends no notice of a request or a decision.
+request still waiting when its action is marked done, changed or removed lapses. Eligible
+supervisors find waiting decisions in [Due](#dated-work-and-reminders) with the current due date.
 
 A CAPA moves to Effectiveness check once its plan is approved, with no change waiting and every
 action verified or removed. Actions that were already done when verification was added are "Done,
@@ -846,7 +846,7 @@ creates no version for it: a supervisor uploads the revised version as a draft. 
 Overdue once its day has passed, and Due from 30 days before; the 30 days are fixed. Reviews are of
 one version, so a new version's next review counts from its own effective date. A retired document,
 or one with a retirement day to come, has no next review, is not reviewed and its period is not
-changed. The application sends no reminder.
+changed. Eligible approvers see dated reviews in [Due](#dated-work-and-reminders).
 
 A supervisor retires a document from a day, today or up to 366 days ahead, with a reason, once no
 version is on its way. Its version in effect is retired that day, and it takes no new version.
@@ -874,7 +874,7 @@ only what every staff role already reads: versions not in effect, versions in re
 history are not in it. A cell a spreadsheet would read as a formula starts with an apostrophe. The
 file is named documents-master-list-YYYYMMDD-HHMMSS.csv in the laboratory's time.
 
-The application sends no notice about documents. A document's page and the approval form show
+A document's page and the approval form show
 the director named on the original performing laboratory's profile for reference (Security
 settings and contacts, below).
 
@@ -928,8 +928,8 @@ document is assigned to (teams, marked (team), then roles, marked (role), then p
 have acknowledged, have not yet and lapsed. Each version opens a Reading of version page listing
 everyone asked, with their status (Not yet acknowledged, Asked from a later day, Acknowledged, Lapsed
 or No longer assigned), the day they are asked from and the acknowledgement's signer and time, and
-exports the same rows as CSV. Reading is never a condition for other work, and the application sends
-no notice or reminder about it.
+exports the same rows as CSV. Reading runs independently of other work. Current requests
+appear under Document reading in [Due](#dated-work-and-reminders), using the day asked.
 
 Known limits. While the application is being upgraded, the previous release does not know role
 assignments: it asks named people and team members as before, but someone assigned only through a
@@ -1075,7 +1075,8 @@ The Internal audits list opens on the audits not closed and shows each one's ope
 whether a response is overdue; Mine lists those on which the reader is an auditor or the manager.
 Audit findings lists the findings of every audit, the open ones by response date, with filters for
 overdue responses and the reader's audits. The audit's history lists each change with who made it,
-when and the reason. The module sends no email notices.
+when and the reason. Planned audit dates and open finding response dates appear in
+[Due](#dated-work-and-reminders) for eligible staff.
 
 #### Audit programme
 
@@ -1183,9 +1184,9 @@ dashboards. Portal users land on their own [home page](#client-portal-rules).
 | Laboratory setup | Administrators | Empty teams, missing service targets, certificates expired or expiring within 90 days, scheduled jobs and notices |
 | Records review | Staff with Can review access and audit records | Audit review dates, emergency access to review and unused accounts |
 
-With Lab eVal on, **My work** separates overdue reviews of systems you own from those due
-today through the next 30 days. **Quality work** shows overdue reviews across the laboratory
-to supervisors, administrators and holders of either software approval permission.
+With Lab eVal on, **Due** includes dated reviews of systems you own. **Quality work** shows
+overdue reviews across the laboratory to supervisors, administrators and holders of either
+software approval permission.
 
 Every dashboard keeps these rules:
 
@@ -1206,26 +1207,24 @@ Every dashboard keeps these rules:
   patient-marked values, so no figure counts or names a patient. The only people a row can name
   are staff, by their work.
 
-My work answers what to pick up next and what is about to go wrong for the person. A row is one
-link to one list, so the dated quality work of a module that is on shows as a group with one row
-for each of its lists:
+My work answers what to pick up next and what is about to go wrong for the person. Each row
+opens a list. The **Due** row opens the personal list across the modules in use.
 
 | Row | What it counts | Shown to |
 | --- | --- | --- |
 | My open tickets | Tickets assigned to the person that are open or waiting, with how many have a service clock past its due time and how many are due soon. The oldest is measured from the latest assignment to the person. | Every staff role |
+| To decide | Waiting approval steps the person can decide, with the overdue part. | Every staff role |
+| My tasks | Open ticket tasks assigned to the person, with the overdue part. | Every staff role |
 | Waiting for our answer | Tickets assigned to the person, open or waiting, where the client spoke last: the latest portal reply or logged contact from the client has no reply from the laboratory, and no logged contact that reached the client, after it. A voicemail or a call with no answer is not an answer, a withdrawn reply counts for neither side, and internal notes change nothing. The oldest is measured from the client's entry. | Every staff role |
 | Unassigned in my teams | Open or waiting tickets in the person's teams with nobody assigned. | Every staff role |
 | My complaints with no decision recorded | Complaints assigned to the person, not closed, with no decision recorded on whether to investigate. | Every staff role |
 | Active organizations without an active contact | Active client organizations with no active contact. | Client services, account managers and administrators |
-| My corrective actions | Open actions on nonconformances assigned to the person, with the overdue part and the earliest due date. | While the nonconformance module is on |
-| My CAPA actions | Planned or open actions of CAPA plans that are the person's, with the overdue part and the earliest due date. | While the nonconformance module is on |
-| Documents to read | Versions in effect the person is asked to read and has not acknowledged, with the earliest day asked. | While the controlled documents module is on |
-| Findings with an overdue response | Open findings of audits the person is named on, as an auditor or as the manager, whose response date has passed. | While the internal audits module is on |
+| Due | The items in the person's [Due list](#dated-work-and-reminders), with the earliest date and a link to just the overdue items. | Every staff role |
 | Waiting on the client too long | Tickets assigned to the person that have waited on the client for more than the laboratory's number of days, counted in whole laboratory days from the latest change to that status. | Every staff role |
 
-The ticket list has the filters these rows open it with: Our answer (Waiting for our answer),
-Waiting on client since before a date, and No decision recorded among the complaint filters. The
-findings list has Mine, response overdue.
+The ticket list includes filters for Waiting for our answer, Waiting on client since before
+a date, and complaints with No decision recorded. The findings list also offers Mine, response
+overdue.
 
 The number of days after which a ticket has waited on the client too long is the laboratory's
 setting. It starts at 7, which is a starting value and not a rule, and an administrator changes
@@ -1427,13 +1426,15 @@ when a change is saved, its notices are recorded as not sent and are never sent 
 
 One command, `manage.py run_scheduled_jobs`, run by the deployment's scheduler every few minutes,
 retries notices, sends service target notices, evaluates timed ticket rules, closes resolved
-tickets after the configured period, counts the nonconformance module's trend rules and removes
-typing kept across a sign-out after 24 hours. It also checks stored signatures, including those in
-disabled modules and historical audit and access reviews. Without a scheduler, notices are attempted once
-right after each change, and trend rules are counted only when a supervisor saves them. The Scheduled jobs page shows
-administrators when each job last ran, warns when no run happened in the last 30 minutes, and
-lists notices that failed or wait to be retried; a notice about a person's sign-in factors is
-listed as an Account notice, without saying whose account it is. Changes the jobs make are recorded under a
+tickets after the configured period, and prepares approval and [Due
+reminders](#dated-work-and-reminders). It counts the nonconformance module's trend rules and
+removes typing kept across a sign-out after 24 hours. It also checks stored signatures,
+including those in disabled modules and historical audit and access reviews. Without a
+scheduler, notices triggered by changes are attempted once after each change, and trend rules
+are counted only when a supervisor saves them. The Scheduled jobs page shows administrators
+when each job last ran, warns when no run happened in the last 30 minutes, and lists notices
+that failed or wait to be retried. A notice about sign-in factors appears as Account notice,
+with the account kept private. Changes the jobs make are recorded under a
 "Scheduled jobs" account that cannot sign in. Timed rule actions use the separate
 "Automation rules" account. With regional access on, only administrators with **Every region**
 see organization-wide totals for ticket jobs. The demonstration has no scheduler.
@@ -1445,6 +1446,38 @@ events and sign-offs in linked batches. An administrator with access to every re
 the last scheduled result and the number still waiting in Security settings. An operator can
 check the chain on demand and retain a signed checkpoint outside the database. The checkpoint
 covers records through the selected seal. The operator controls its storage and signing key.
+
+## Dated work and reminders
+
+**Due** shows work with dates that staff can open in the modules the laboratory uses. **My work**
+shows your own assignments and work you are eligible to do. Team leads can choose the active teams
+they lead, and supervisors can choose any active team or **Oversight**. Each view keeps the
+source module's access rules, including ticket scope and capabilities. Some work has no team, such
+as scheduled access reviews, and appears in personal or oversight views for eligible staff.
+
+| Work | Dates shown |
+| --- | --- |
+| Ticket approvals and tasks | Waiting decisions with a target and open tasks with a due date. Approvals use their exact target time and tasks use the performing laboratory's day. |
+| Nonconformance and CAPA | Open corrective actions, planned or open CAPA actions, pending extension decisions for eligible supervisors, and dates from which CAPA effectiveness checks can be recorded. |
+| Internal audits | Planned audit starts and open finding response deadlines. A planned audit becomes overdue after its planned end. |
+| Controlled documents | Document reviews in the module's due or overdue window and requests to read effective versions. Reading uses the day asked. |
+| Training and Lab eVal | Training expiry or repeat dates and periodic reviews of active software. |
+| Audit and access reviews | Activity reviews with an interval and a prior signature, and scheduled reviews of staff or all portal accounts for eligible reviewers. |
+| Privacy requests | Deadlines on requests that still await notification and that the reader can access with the patient-information capability. |
+| Laboratory certificates | Expired certificates and those ending within 90 days, for administrators. |
+
+Use **Work type** or choose **Overdue only** under **Timing** to narrow the list. Work starts
+with overdue items, then other dated work, earliest first in each group. A start or reading request date can appear
+without an overdue state. Open a row to reach the source record or list.
+
+Administrators with access to every region can open **Reminders** from **Due**. Reminders start
+off. The laboratory sets how many days ahead to send the first reminder (0 to 365) and how often
+to repeat while overdue (1 to 365 days). Enter both intervals or leave both blank. Each change
+takes a reason and is recorded. The scheduled job uses the personal list to remind staff who
+accept email notices and have an address. It records one overdue notice per item and deadline for
+an eligible supervisor with access. The email gives the laboratory name and a sign-in link to
+**Due**. Delivery checks current access and whether the reminder still applies. Ticket approvals
+keep their own reminder schedule.
 
 ## Security settings and contacts
 
@@ -1720,9 +1753,10 @@ the last day reviewed, and the runs of days between reviewed periods that no rev
 pages, each review shown and each export are recorded as Workspace use, and signing, notes and
 interval changes are change events. The application keeps every review; how long to keep them is
 the laboratory's (§164.316(b)(2)(i) names six years from creation or from when the record was last
-in effect, whichever is later). Nothing reminds anyone when a review is due, a review has no second
-approver, and counts are not stored with it. New reviews link to the shared sign-off. Reviews
-signed before this change keep their original signature and checksum.
+in effect, whichever is later). A scheduled review appears in [Due](#dated-work-and-reminders)
+after the first review is signed. A review has no second approver, and counts are not stored with
+it. New reviews link to the shared sign-off. Historical reviews keep their original signature
+and checksum.
 
 Access review, also under Oversight and for the same holders, shows who can do what. Its Accounts
 tab lists every account, staff, client portal and the scheduled jobs' own, with its kind and
@@ -1764,8 +1798,17 @@ deactivates a portal account, on the account's page in the admin console. The re
 for each grant decided for removal, whether the account still holds it, read as the accounts stand
 when the page is drawn and not part of what was signed, and checks the checksum against the review
 as stored. The list and each review's decisions export as spreadsheet files. Each page, export and
-drawing of the form is recorded as Workspace use, and each signing is a change event. Access reviews
-have no notes, no interval or due date, no reminder and no second approver.
+drawing of the form is recorded as Workspace use, and each signing is a change event.
+
+Reviewers with access to every region can set separate schedules for staff accounts and for portal
+accounts across all organizations. Both schedules start off. Set a first review date if the
+group has never had a full review, and a repeat interval from 1 to 366 days. Once a full review
+exists, the next date is the latest full review's signing day in the deployment time zone plus
+the interval. Reviews of a single organization leave the portal schedule as it stands. Clearing
+the interval stops scheduling that group. Each change takes a reason and is recorded. Scheduled
+reviews appear in [Due](#dated-work-and-reminders) for eligible reviewers. Staff reviews can
+appear for region-limited reviewers, while due dates for all portal accounts require access to
+every region. Access review signatures have no notes or second approver.
 
 A capability given directly to an account and a portal account's access may each have a last day,
 set by a superuser on the account's page in the admin console and by client services, account

@@ -51,6 +51,13 @@ JOBS = (
         "approvals.reminders.notice_reminders",
     ),
     Job(
+        "due_reminders",
+        "Due reminders",
+        "Reminds staff of dated work and tells one supervisor when it is overdue. "
+        "Off until the laboratory sets both intervals.",
+        "due.reminders.notice_reminders",
+    ),
+    Job(
         "count_trends",
         "Count trends",
         "Counts each trend rule of the nonconformance module and records the trends reached. "
@@ -97,6 +104,7 @@ NOTICE_TOPICS = {
     "desk.request": "desk.notifications.prepare_request_notice",
     "desk.breach": "desk.notifications.prepare_breach_notice",
     "routing.rule": "routing.notices.prepare",
+    "due.work": "due.reminders.prepare",
     "approvals.decision": "approvals.notices.prepare",
     "ticket_tasks.assignment": "ticket_tasks.hooks.prepare",
     "accounts.security": "accounts.security_notices.prepare_security_notice",

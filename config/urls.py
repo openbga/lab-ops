@@ -202,6 +202,7 @@ urlpatterns = [
     # Request forms
     path("approvals/", include("approvals.urls")),
     path("task-work/", include("ticket_tasks.urls")),
+    path("due/", include("due.urls")),
     path("setup/request-forms/", include("request_forms.urls")),
     path("request-forms/", include("request_forms.request_urls")),
     path("portal/forms/", include("request_forms.portal_urls")),

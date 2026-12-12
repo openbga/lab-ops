@@ -26,10 +26,10 @@ pytestmark = pytest.mark.django_db
 STAFF = ("technical", "client_services", "account_manager", "supervisor", "admin")
 AUDIENCES = (*STAFF, "anonymous", "inactive", "no-role", "superuser", "portal")
 DESK = {"my-open", "waiting-for-answer", "complaints-undecided", "unassigned", "waiting-on-client"}
-MODULE_ROWS = {
-    "nonconformance": {"corrective-actions", "capa-actions"},
-    "documents": {"to-read"},
-    "internal_audits": {"findings-overdue"},
+MODULE_LISTS = {
+    "nonconformance": {"nonconformance:action-list", "nonconformance:capa-action-list"},
+    "documents": {"documents:to-read"},
+    "internal_audits": {"internal_audits:finding-list"},
 }
 
 
@@ -105,27 +105,28 @@ def test_settings_direct_addresses(client, staff, portal_user, client_org, audie
 @pytest.mark.parametrize("role", STAFF)
 def test_drawn_rows_link_to_lists_available_to_this_role(client, staff, role):
     client.force_login(staff("review-worker", role))
-    audience_rows = DESK | {"to-decide", "my-tasks"}
+    audience_rows = DESK | {"to-decide", "my-tasks", "due"}
     if role in ("admin", "client_services", "account_manager"):
         audience_rows.add("no-contact")
 
-    for module in MODULE_ROWS:
+    for module in MODULE_LISTS:
         LabModule.objects.update_or_create(key=module, defaults={"is_enabled": True})
     dashboard = reverse("dashboard", query={"dashboard": "my-work"})
     rendered = client.get(dashboard)
     all_rows = {row.row.key: row for row in rendered.context["queues"]}
-    assert set(all_rows) == audience_rows.union(*MODULE_ROWS.values())
+    assert set(all_rows) == audience_rows
     for key, row in all_rows.items():
         assert not row.failed, key
         for link in [row.url, *(part["url"] for part in row.parts if part["url"])]:
             assert client.get(link).status_code == 200, (role, key, link)
 
-    for module, hidden in MODULE_ROWS.items():
+    for module, hidden in MODULE_LISTS.items():
         LabModule.objects.filter(key=module).update(is_enabled=False)
         visible = {row.row.key for row in client.get(dashboard).context["queues"]}
-        assert visible == set(all_rows) - hidden
-        for key in hidden:
-            assert client.get(all_rows[key].url).status_code == 404, (role, key)
+        assert visible == set(all_rows)
+        assert client.get(all_rows["due"].url).status_code == 200
+        for route in hidden:
+            assert client.get(reverse(route)).status_code == 404, (role, route)
         LabModule.objects.filter(key=module).update(is_enabled=True)
 
 

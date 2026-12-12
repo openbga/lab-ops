@@ -20,12 +20,7 @@ CLIENT_SERVICES_WORK = [
     "Unassigned in my teams",
     "My complaints with no decision recorded",
     "Active organizations without an active contact",
-    "My corrective actions",
-    "My CAPA actions",
-    "Documents to read",
-    "Findings with an overdue response",
-    "My overdue software reviews",
-    "My software reviews due within 30 days",
+    "Due",
 ]
 
 
@@ -70,7 +65,7 @@ def test_my_work_counts_what_its_lists_show(page: Page, demo, view: View):
     expect(row(page, "My open tickets").locator(".vr-queue-part").first).to_have_text(
         re.compile(r"^\d+ overdue$")
     )
-    nothing = row(page, "Findings with an overdue response")
+    nothing = row(page, "To decide")
     assert count_of(nothing) == 0
     expect(nothing).to_have_attribute("data-tone", "neutral")
     expect(page.get_by_text("Nothing is waiting for you right now.")).to_have_count(0)
@@ -82,6 +77,7 @@ def test_my_work_counts_what_its_lists_show(page: Page, demo, view: View):
     expect(sheet).to_be_focused()
     expect(sheet).to_contain_text("Tickets assigned to you that are open or waiting.")
     expect(sheet).to_contain_text("more than 7 days")
+    expect(sheet).to_contain_text("Dated work on your Due page")
     expect(sheet).not_to_contain_text("Complaints awaiting my review")  # supervisors only
     expect(sheet.get_by_role("link", name=re.compile("Dashboard settings"))).to_have_count(0)
     page.keyboard.press("Escape")
@@ -130,30 +126,32 @@ def test_each_account_sees_the_rows_of_its_own_work(page: Page, demo):
     expect(work).to_be_visible()
     expect(row(page, "Active organizations without an active contact")).to_have_count(0)
     expect(row(page, "Complaints awaiting my review")).to_have_count(0)
-    actions = row(page, "My corrective actions")
-    expect(actions.locator(".vr-queue-part")).to_have_text(re.compile(r"^\d+ overdue$"))
-    expected = count_of(actions)
-    actions.click()
-    expect(page).to_have_url(re.compile(r"/quality/actions/\?show=mine$"))
+    due = row(page, "Due")
+    expect(due).to_contain_text("Earliest date")
+    expected = count_of(due)
+    overdue = work.get_by_role("link", name=re.compile(r"^\d+ overdue · Due$"))
+    late = int(overdue.inner_text().split()[0])
+    assert 0 < late <= expected
+    due.press("Enter")
+    expect(page).to_have_url(re.compile(r"/due/$"))
+    expect(page.get_by_role("heading", level=1, name="Due")).to_be_visible()
     assert listed(page) == expected
 
     page.goto("/")
-    overdue = row(page, "My overdue software reviews")
-    assert count_of(overdue) == 1
-    overdue.click()
-    expect(page.get_by_role("heading", level=1, name="Review schedule")).to_be_visible()
-    expect(page.locator("main table tbody")).to_contain_text("Example office supply order summary")
-    assert listed(page) == 1
+    overdue.press("Enter")
+    expect(page).to_have_url(re.compile(r"/due/\?overdue=1$"))
+    body = page.locator("main table tbody")
+    expect(body).to_contain_text("Nonconformance action")
+    expect(body).to_contain_text("Software review")
+    assert listed(page) == late
+    expect(body.locator("tr").filter(has_text="Overdue")).to_have_count(late)
 
     # The account manager manages the audited area whose finding is past its response date.
     sign_out(page)
     sign_in(page, "demo_account_manager", demo.password)
-    findings = row(page, "Findings with an overdue response")
-    expected = count_of(findings)
-    assert expected >= 1
-    findings.click()
-    expect(page).to_have_url(re.compile(r"/audits/findings/\?show=mine-overdue$"))
-    assert listed(page) == expected
+    overdue.press("Enter")
+    expect(page).to_have_url(re.compile(r"/due/\?overdue=1$"))
+    expect(body).to_contain_text("Finding response")
 
     # Supervisors land on Desk oversight. Their review work moved there.
     sign_out(page)

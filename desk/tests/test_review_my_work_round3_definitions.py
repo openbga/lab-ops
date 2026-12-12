@@ -32,7 +32,7 @@ def test_definitions_reports_only_the_oldest_values_there_are(client, settings, 
         response = client.get(reverse("dashboard"))
         assert response.status_code == 200
         rows = {row.row.key: row for row in response.context["queues"]}
-        requests_to_read = records_at_link(client, rows["to-read"])
+        dated_work = records_at_link(client, rows["due"])
         unassigned = records_at_link(client, rows["unassigned"])
 
     help_content = response.context["page_documentation"]
@@ -55,10 +55,10 @@ def test_definitions_reports_only_the_oldest_values_there_are(client, settings, 
     definitions = {entry.findtext("dt"): entry.find("dd") for entry in facts}
     assert set(definitions) == {row.label for row in rows.values()}
 
-    # The day the reading was requested stays a date. The clock time on a ticket names its zone.
-    day_asked = min(request.asked_on for request in requests_to_read).isoformat()
-    reading_time = definitions[rows["to-read"].label].find("time")
-    assert (reading_time.text, reading_time.get("datetime")) == (day_asked, day_asked)
+    # The earliest date on Due stays a date. The clock time on a ticket names its zone.
+    earliest = min(item["deadline"] for item in dated_work).isoformat()
+    reading_time = definitions[rows["due"].label].find("time")
+    assert (reading_time.text, reading_time.get("datetime")) == (earliest, earliest)
 
     oldest_ticket = min(ticket.created_at for ticket in unassigned)
     local = oldest_ticket.astimezone(ZoneInfo(settings.TIME_ZONE))

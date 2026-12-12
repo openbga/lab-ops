@@ -1,0 +1,135 @@
+"""Dated work from quality records, internal audits and the software register.
+
+Every staff role reads all three registers while their switches are on. Use the
+scope's reading of those gates and the same assignment rules as the native lists.
+"""
+
+from django.db.models import CharField, Q, Value
+from django.db.models.functions import Cast, Concat
+from django.urls import reverse
+
+from internal_audits import selectors as audits
+from internal_audits.models import Audit, AuditStatus, Finding
+from labeval.history import scheduled_reviews
+from nonconformance import capa_selectors
+from nonconformance.models import (
+    ActionStatus,
+    Capa,
+    CapaAction,
+    CapaActionState,
+    CapaStatus,
+    CorrectiveAction,
+)
+
+from .common import Source
+
+
+def sources(scope):
+    if scope.modules.get("nonconformance"):
+        yield from _actions(scope)
+    if scope.modules.get("internal_audits"):
+        yield from _audits(scope)
+    if scope.modules.get("labeval"):
+        reviews = scheduled_reviews()
+        if not scope.supervising:
+            reviews = reviews.filter(owner_id__in=scope.owners)
+        yield Source(
+            key="software-review",
+            label="Software review",
+            rows=reviews,
+            day="due_on",
+            url=lambda obj, target: reverse("labeval:history", args=[target]),
+        )
+
+
+def _actions(scope):
+    corrective = CorrectiveAction.objects.filter(status=ActionStatus.OPEN)
+    actions = CapaAction.objects.filter(state__in=capa_selectors.UNFINISHED)
+    checks = Capa.objects.filter(status=CapaStatus.EFFECTIVENESS_CHECK, effectiveness="")
+    if not scope.supervising:
+        corrective = corrective.filter(assignee_id__in=scope.owners)
+        actions = actions.filter(owner_id__in=scope.owners)
+        checks = checks.filter(owner_id__in=scope.owners)
+
+    yield Source(
+        key="corrective-action",
+        label="Nonconformance action",
+        rows=corrective,
+        day="due_on",
+        target="nonconformance_id",
+        reference="nonconformance__number",
+        url=lambda obj, target: (
+            reverse("nonconformance:detail", args=[target]) + "#actions-heading"
+        ),
+    )
+    yield Source(
+        key="capa-action",
+        label="CAPA action",
+        rows=actions,
+        day="due_on",
+        # An action still awaiting plan approval is never overdue.
+        late=Q(state=CapaActionState.OPEN, due_on__lt=scope.today),
+        target="capa_id",
+        reference="capa__number",
+        url=lambda obj, target: (
+            reverse("nonconformance:capa-detail", args=[target]) + "#plan-heading"
+        ),
+    )
+    yield Source(
+        key="capa-check",
+        label="CAPA effectiveness check",
+        rows=checks,
+        day="check_from",
+        date_label="Available from",
+        late=Value(False),
+        reference="number",
+        url=lambda obj, target: (
+            reverse("nonconformance:capa-detail", args=[target]) + "#effectiveness-heading"
+        ),
+    )
+    if not scope.team and "supervisor" in scope.roles:
+        # The requested date does not apply until a supervisor grants the extension.
+        yield Source(
+            key="capa-extension",
+            label="CAPA extension decision",
+            rows=capa_selectors.extension_decisions(scope.user),
+            day="due_on_before",
+            date_label="Current due date",
+            target="action__capa_id",
+            reference="action__capa__number",
+            url=lambda obj, target: reverse(
+                "nonconformance:capa-extension-decide", args=[target, obj]
+            ),
+        )
+
+
+def _audits(scope):
+    records = Audit.objects.all()
+    if scope.team:
+        records = records.filter(team=scope.team)
+    elif not scope.supervising:
+        records = audits.mine(records, scope.user)
+
+    yield Source(
+        key="planned-audit",
+        label="Planned audit",
+        rows=records.filter(status=AuditStatus.PLANNED),
+        day="planned_from",
+        late_day="planned_to",
+        date_label="Starts",
+        late=Q(planned_to__lt=scope.today),
+        reference="number",
+        url=lambda obj, target: reverse("internal_audits:detail", args=[target]),
+    )
+    findings = audits.open_findings(Finding.objects.filter(audit__in=records))
+    yield Source(
+        key="finding-response",
+        label="Finding response",
+        rows=findings,
+        day="respond_by",
+        target="audit_id",
+        reference=Concat("audit__number", Value("-F"), Cast("number", CharField())),
+        url=lambda obj, target: (
+            reverse("internal_audits:detail", args=[target]) + "#findings-heading"
+        ),
+    )

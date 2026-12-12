@@ -168,24 +168,22 @@ def test_organizations_without_contacts_keep_search_sort_filters_and_paging(clie
 
 
 @pytest.mark.django_db(transaction=True)
-def test_error_building_one_rows_overdue_condition_keeps_the_dashboard_usable(
+def test_error_building_one_due_source_keeps_the_dashboard_usable(
     client, staff, monkeypatch, caplog
 ):
-    """Fault injection at the calculation of a part, before its aggregate reaches PostgreSQL."""
+    """Fault injection while selecting dated actions, before its aggregate reaches PostgreSQL."""
     client.force_login(staff("calculation-reader", "technical"))
     LabModule.objects.create(key="nonconformance", is_enabled=True)
 
-    def unavailable_condition():
+    def unavailable_condition(scope):
         raise ValueError("Example unavailable action state")
 
-    monkeypatch.setattr(dashboards, "_open_capa_action", unavailable_condition)
+    monkeypatch.setattr("due.quality._actions", unavailable_condition)
     client.raise_request_exception = False
     response = client.get(reverse("dashboard"))
     assert response.status_code == 200
-    assert [item.row.key for item in response.context["queues"] if item.failed] == ["capa-actions"]
-    assert (
-        row(response, "corrective-actions").count == row(response, "waiting-on-client").count == 0
-    )
+    assert [item.row.key for item in response.context["queues"] if item.failed] == ["due"]
+    assert row(response, "my-tasks").count == row(response, "waiting-on-client").count == 0
     assert b"It could not be counted this time." in response.content
     [warning] = [r for r in caplog.records if r.name == "core.dashboards"]
-    assert warning.args == ("capa-actions", "ValueError")
+    assert warning.args == ("due", "ValueError")

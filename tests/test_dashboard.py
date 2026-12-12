@@ -25,16 +25,17 @@ EVERYONE = {
     "my-open",
     "to-decide",
     "my-tasks",
+    "due",
     "waiting-for-answer",
     "unassigned",
     "complaints-undecided",
     "waiting-on-client",
 }
-MODULE_ROWS = {
-    "nonconformance": {"corrective-actions", "capa-actions"},
-    "documents": {"to-read"},
-    "internal_audits": {"findings-overdue"},
-    "labeval": {"my-overdue-software-reviews", "my-upcoming-software-reviews"},
+MODULE_WORK = {
+    "nonconformance": {"corrective-action", "capa-action", "capa-check"},
+    "documents": {"document-reading"},
+    "internal_audits": {"planned-audit", "finding-response"},
+    "labeval": {"software-review"},
 }
 # The admin role also does every operational role's work (accounts.roles.OPERATIONAL_ROLES).
 SUPERVISORS = {"supervisor", "admin"}
@@ -162,35 +163,40 @@ def test_rows_follow_the_account_s_roles_with_every_module_off(client, staff, ro
         expected.add(NO_CONTACT)
     assert set(keys(response)) == expected, role
     assert len(keys(response)) == len(expected)
-    for hidden in MODULE_ROWS.values():
-        assert not hidden & set(keys(response))  # a module that is off has no row
 
 
-def test_approval_and_task_rows_require_a_human_staff_account(client, staff):
+def test_approval_task_and_due_rows_require_a_human_staff_account(client, staff):
     automated = staff("automation", "admin")
     JobSettings.objects.create(rule_account=automated)
     client.force_login(automated)
     response = client.get(reverse("dashboard"), {"dashboard": "my-work"})
     assert response.status_code == 200
-    assert not {"to-decide", "my-tasks"} & set(keys(response))
-    for route in ("approvals:todo", "ticket_tasks:mine"):
+    assert not {"to-decide", "my-tasks", "due"} & set(keys(response))
+    for route in ("approvals:todo", "ticket_tasks:mine", "due:work"):
         assert client.get(reverse(route)).status_code == 403
     oversight = client.get(reverse("dashboard"), {"dashboard": "desk-oversight"})
     assert oversight.status_code == 200
     assert 'aria-label="Overdue approvals and tasks by team"' not in oversight.text
 
 
-@pytest.mark.parametrize("module", MODULE_ROWS)
-def test_a_module_s_rows_show_only_while_that_module_is_on(client, staff, module):
+@pytest.mark.parametrize("module", MODULE_WORK)
+def test_due_row_keeps_the_same_link_as_available_work_changes(client, staff, module):
     client.force_login(staff("rows-module", "technical"))
-    assert not MODULE_ROWS[module] & set(keys(client.get(reverse("dashboard"))))
+
+    def work_types():
+        board = client.get(reverse("dashboard"))
+        assert set(keys(board)) == EVERYONE
+        due = row(board, "due")
+        assert due.count == 0 and due.url == reverse("due:work")
+        form = client.get(due.url).context["filter_form"]
+        return {key for key, _ in form.fields["kind"].choices if key}
+
+    core = {"approval", "ticket-task"}
+    assert work_types() == core
     switch_on(module)
-    on = client.get(reverse("dashboard"))
-    assert MODULE_ROWS[module] <= set(keys(on))
-    others = set().union(*(rows for key, rows in MODULE_ROWS.items() if key != module))
-    assert not others & set(keys(on))  # the other modules are still off
+    assert work_types() == core | MODULE_WORK[module]
     LabModule.objects.filter(key=module).update(is_enabled=False)
-    assert not MODULE_ROWS[module] & set(keys(client.get(reverse("dashboard"))))
+    assert work_types() == core
 
 
 def test_a_row_that_counts_nothing_shows_at_zero_without_a_warning_tone(

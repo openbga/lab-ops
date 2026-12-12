@@ -39,6 +39,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Find dated work in Due (2026-12-12, Due)
+
+  Open Due to see deadlines across the modules you use. The laboratory can schedule recurring access reviews and email reminders.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the new migrations with `python manage.py migrate`. Reminders and access review schedules start off. The existing `run_scheduled_jobs` command runs Due reminders once the laboratory sets both intervals.
+
+  </details>
+
 - **Changed:** Open profiles for individual laboratories (2026-12-12, Regions and laboratories)
 
   Select a laboratory in Regions and laboratories to see its contact details, logo, director,

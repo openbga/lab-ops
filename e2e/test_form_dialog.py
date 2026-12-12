@@ -941,6 +941,8 @@ def audit_review_surfaces():
         "audit_review:review-note": reverse("audit_review:review-note", args=[review.pk]),
         "audit_review:review-interval": reverse("audit_review:review-interval"),
         "access_review:unused-period": reverse("access_review:unused-period"),
+        "due:reminders": reverse("due:reminders"),
+        "access_review:review-schedule": reverse("access_review:review-schedule", args=["staff"]),
     }
 
 

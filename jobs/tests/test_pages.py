@@ -241,6 +241,12 @@ def test_no_notice_while_running_and_outcomes_in_words(signed_in):
         last_counts={"ticket_rules": 2, "busy": 1},
     )
     state("approval_reminders", now, last_outcome=JobOutcome.SUCCEEDED)
+    state(
+        "due_reminders",
+        now,
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={"due_reminders": 2, "due_escalations": 1},
+    )
     state("send_notices", now, last_outcome=JobOutcome.RUNNING)
     state(
         AUDIT_SEAL_JOB_NAME,
@@ -257,6 +263,7 @@ def test_no_notice_while_running_and_outcomes_in_words(signed_in):
     assert "Succeeded" in text
     assert "3 tickets closed, 1 ticket kept open until its complaint review" in text
     assert "2 ticket rules checked, 1 left for the next run" in text
+    assert "2 due reminders, 1 overdue item escalated" in text
     assert (
         "2 audit seals in the chain, 3 records covered by a seal, 1 audit record newly sealed"
         in text
@@ -296,7 +303,9 @@ def test_event_labels_cover_every_notice_event():
     from nonconformance.trends import EVENT as TREND_EVENT
 
     assert set(views.EVENT_LABELS) == (
-        set(PHRASES) | set(PRECEDENCE) | {TREND_EVENT, RECURRENCE_EVENT}
+        set(PHRASES)
+        | set(PRECEDENCE)
+        | {TREND_EVENT, RECURRENCE_EVENT, "due_reminder", "due_overdue"}
     )
 
 

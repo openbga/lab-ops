@@ -672,6 +672,7 @@ def fake_jobs(monkeypatch, settings):
     monkeypatch.setattr("service_levels.jobs.notice_breaches", fake("service_target_breaches"))
     monkeypatch.setattr("routing.timers.ticket_rule_timers", fake("ticket_rule_timers"))
     monkeypatch.setattr("approvals.reminders.notice_reminders", fake("approval_reminders"))
+    monkeypatch.setattr("due.reminders.notice_reminders", fake("due_reminders"))
     monkeypatch.setattr("nonconformance.trends.count_trends", fake("count_trends"))
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
     monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
@@ -702,6 +703,7 @@ def test_a_failure_writing_the_finish_state_fails_that_job_only(monkeypatch, fak
         "service_target_breaches",
         "ticket_rule_timers",
         "approval_reminders",
+        "due_reminders",
         "count_trends",
         "send_notices",
         "remove_snapshots",
@@ -714,6 +716,7 @@ def test_a_failure_writing_the_finish_state_fails_that_job_only(monkeypatch, fak
         "service_target_breaches",
         "ticket_rule_timers",
         "approval_reminders",
+        "due_reminders",
         "count_trends",
         "send_notices",
         "remove_snapshots",

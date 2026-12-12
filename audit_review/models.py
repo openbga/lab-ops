@@ -293,6 +293,28 @@ class AccessScope(models.TextChoices):
     PORTAL = "portal", "Client portal accounts"
 
 
+class AccessReviewSchedule(models.Model):
+    """One optional schedule per whole account scope. Signing never edits this policy."""
+
+    scope = models.CharField(max_length=12, choices=AccessScope.choices, primary_key=True)
+    first_due = models.DateField(null=True, blank=True)
+    interval_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    revision = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(scope__in=AccessScope.values), name="access_schedule_scope"
+            ),
+            models.CheckConstraint(
+                condition=Q(interval_days__isnull=True, first_due__isnull=True)
+                | Q(interval_days__isnull=False, interval_days__range=(1, 366)),
+                name="access_schedule_interval",
+            ),
+        ]
+
+
 class GrantKind(models.TextChoices):
     """What an access review item is about (audit_review.access_reviews.Grant)."""
 

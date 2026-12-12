@@ -86,13 +86,19 @@ def extension_waiting(actions):
     return actions.filter(Exists(_waiting()))
 
 
+def extension_decisions(user):
+    """Requests awaiting an independent decision (capa_services.decide_refusal).
+    The caller has checked that the reader is a supervisor."""
+    return CapaActionExtension.objects.filter(
+        state=ExtensionState.ASKED, action__capa__status__in=CAPA_ACTIVE_STATUSES
+    ).exclude(Q(asked_by=user) | Q(action__owner=user))
+
+
 def for_extension_decision(actions, user):
     """One waiting request per action, for another supervisor (capa_services.decide_refusal)."""
     if not is_supervisor(user):
         return actions.none()
-    return actions.exclude(owner=user).filter(
-        Exists(_waiting().exclude(asked_by=user)), capa__status__in=CAPA_ACTIVE_STATUSES
-    )
+    return actions.filter(pk__in=extension_decisions(user).values("action_id"))
 
 
 def with_waiting_extension(actions):

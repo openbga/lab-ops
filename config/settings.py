@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "assistants",
     "inbound",
     "privacy",
+    "due",
     "ticket_mail",
 ]
 MIDDLEWARE = [

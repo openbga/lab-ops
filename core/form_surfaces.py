@@ -261,6 +261,8 @@ FORM_SURFACES = {
     "audit_review:review-note": "lg",
     "audit_review:review-interval": "lg",
     "access_review:unused-period": "lg",
+    "access_review:review-schedule": "lg",
+    "due:reminders": "lg",
 }
 
 

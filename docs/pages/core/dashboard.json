@@ -12,6 +12,7 @@
       "steps": [
         "If you see several tabs, select [[My work]].",
         "Under [[Your work]], select [[To decide]] for approvals you can decide or [[My tasks]] for open tasks assigned to you.",
+        "Under [[Dated work]], select [[Due]] or its overdue count.",
         "Select [[Waiting for our answer]] to find clients who wrote or called last."
       ]
     },
@@ -35,7 +36,7 @@
       "title": "Follow up quality work",
       "steps": [
         "On [[Quality work]], choose a row under [[Decisions and open audits]] or [[Overdue and due soon]].",
-        "For reviews of software you own, use the [[Lab eVal]] rows on [[My work]].",
+        "For dated reviews of software you own, open [[Due]] on [[My work]] and choose [[Software review]] under [[Work type]].",
         "Open a record in the list to see what you can do next."
       ]
     },
@@ -72,7 +73,7 @@
         },
         {
           "label": "Your work",
-          "description": "The work waiting for you, grouped by area: Service desk, Clients, then a group for each optional module that is on (Quality, Controlled documents, Internal audits, Lab eVal). Each row is one link to one list. A row shows only to a person who may open its list, and a module's rows only while that module is on. A row whose audience could not be worked out is left out. Rows keep their order whatever their counts."
+          "description": "The work waiting for you, grouped under Service desk, Clients and Dated work. Due gathers dated work across the modules in use. Each row opens one list and appears only when you may open that list. A row whose audience could not be worked out is left out. Rows keep their order whatever their counts."
         },
         {
           "label": "At risk",
@@ -109,11 +110,11 @@
         },
         {
           "label": "Overdue / due soon",
-          "description": "Parts of the count, shown on the second line when they count something: tickets whose service clock is past its due time or due within its warning time, or actions whose due date has passed."
+          "description": "Parts of the count, shown on the second line when they count something: tickets whose service clock is past its due time or due within its warning time, or dated work that its source considers overdue."
         },
         {
           "label": "Oldest",
-          "description": "On the second line: how long ago the oldest item started waiting (Oldest assigned to you, Oldest client entry, Oldest logged, Oldest waiting), or a date for dated work (Earliest due, Asked on, Earliest response date). Definitions gives the exact time or date. A row with work but no oldest shows its status instead, such as Incomplete. With several performing laboratories, a ticket’s age counts changes of date in its own laboratory. Today means the event took place on that laboratory’s current date."
+          "description": "On the second line: how long ago the oldest item started waiting (Oldest assigned to you, Oldest client entry, Oldest logged, Oldest waiting), or a date for dated work (Earliest date or Earliest due). Definitions gives the exact time or date. A row with work but no oldest shows its status instead, such as Incomplete. With several performing laboratories, a ticket’s age counts changes of date in its own laboratory. Today means the event took place on that laboratory’s current date."
         },
         {
           "label": "Could not be counted",
@@ -153,28 +154,8 @@
           "description": "Account managers, client services staff and the admin role. Active client organizations with no active contact. Opens Client organizations filtered to Active and No active contact. Add a contact on the organization's page to clear it."
         },
         {
-          "label": "My corrective actions",
-          "description": "While the nonconformance module is on. Open actions on nonconformances assigned to you, with the overdue part (due date has passed) and the earliest due date. Opens the corrective actions list on Mine."
-        },
-        {
-          "label": "My CAPA actions",
-          "description": "While the nonconformance module is on. Planned or open actions of CAPA plans that are yours, with the overdue part (an open action whose due date has passed) and the earliest due date. Opens the CAPA actions list on Mine."
-        },
-        {
-          "label": "Documents to read",
-          "description": "While the controlled documents module is on. Versions of controlled documents in effect that you are asked to read and have not acknowledged. Asked on gives the earliest day you were asked. Opens your To read list."
-        },
-        {
-          "label": "Findings with an overdue response",
-          "description": "While the internal audits module is on. Open findings of audits you are named on, as an auditor or as the manager of what was audited, whose response date has passed. Opens Audit findings with Show set to Mine, response overdue."
-        },
-        {
-          "label": "My overdue software reviews",
-          "description": "While Lab eVal is on. Reviews of active software you own whose due date is before today in the laboratory. Opens Review schedule with Due date set to Overdue and Owner set to Owned by me."
-        },
-        {
-          "label": "My software reviews due within 30 days",
-          "description": "While Lab eVal is on. Reviews of active software you own due from today through 30 days from today in the laboratory. Opens Review schedule with Due date set to Today or next 30 days and Owner set to Owned by me."
+          "label": "Due",
+          "description": "Every staff role. Opens your dated assignments and work you can act on across the modules in use, including approvals and tasks with dates. Select the overdue part to open Due with Overdue only applied. Earliest date can be a deadline, a start date or the day you were asked to read a document."
         },
         {
           "label": "Waiting on the client too long",
@@ -355,6 +336,8 @@
     "config/urls.py",
     "core/views.py",
     "core/dashboards.py",
+    "due/sources.py",
+    "due/views.py",
     "core/dashboard_settings.py",
     "core/lists.py",
     "templates/core/dashboard.html",

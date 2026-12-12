@@ -542,15 +542,23 @@ logs.
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
 same image, settings and database as the web service. One run retries waiting notices, sends
 service target notices, checks timed ticket rules (`ticket_rule_timers`) and approval deadlines
-(`approval_reminders`), closes resolved tickets
+(`approval_reminders`), prepares dated work notices (`due_reminders`), closes resolved tickets
 after the period an administrator sets, counts active trend rules when the nonconformance
 module is on, removes typing kept across a sign-out after 24 hours, checks stored signatures,
-and verifies and extends the chain of audit seals. `count_trends` runs
-before `send_notices` so its notices can go out in the same run. Without the scheduler, notices
-are attempted once after a change, and a trend rule is counted only when a supervisor saves it.
+and verifies and extends the chain of audit seals.
+`due_reminders` and `count_trends` run before `send_notices` so their notices can go out in the
+same run. Without the scheduler, notices triggered by changes are attempted once after each
+change, and a trend rule is counted only when a supervisor saves it.
 Approval requests remain open when a target passes. A delayed run sends the latest due
 reminder and records any outstanding supervisor escalation. The scheduler never decides a step.
 Typing expires after 24 hours and stays in the database until a job removes it.
+
+Due reminders start off. An administrator with access to every region enters both intervals
+under **Due > Reminders**. The job prepares personal reminders and one notice per overdue item
+and deadline for an eligible supervisor. After missed runs, it considers the latest applicable
+interval. The email outbox rechecks current access, dates and notice preferences before sending.
+Dated work and scheduled access reviews are visible in the application independently of mail
+or the scheduler. Both access review schedules start off and are set by an authorized reviewer.
 
 - Overlap is safe: a run that starts while another holds the lock prints that nothing was done and
   exits normally.

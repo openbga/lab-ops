@@ -15,7 +15,6 @@ import io
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Q
 from django.forms.utils import ErrorDict
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect
@@ -40,7 +39,7 @@ from .forms import (
     RemoveAssignmentForm,
     ToReadFilter,
 )
-from .models import ReadingAssignment, ReadingRequest, Version, VersionState
+from .models import ReadingAssignment, ReadingRequest, Version
 from .views import (
     LIST_TITLE,
     _account_now,
@@ -82,14 +81,7 @@ def _show(today):
             return queryset.filter(sign_off__isnull=False)
         if show == SHOW_LAPSED:
             return queryset.filter(sign_off__isnull=True, version__retired_on__lte=today)
-        return queryset.filter(
-            Q(version__retired_on__isnull=True) | Q(version__retired_on__gt=today),
-            sign_off__isnull=True,
-            version__state=VersionState.APPROVED,
-            version__effective_from__lte=today,
-            asked_on__lte=today,
-            is_assigned=True,
-        )
+        return reading.waiting_requests(queryset, today)
 
     return refine
 
