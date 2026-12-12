@@ -1028,6 +1028,7 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     from clients.models import Client as Organization
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
+    from teams.models import Team, TeamMembership
 
     org = Organization.objects.create(name="Verification Laboratory", account_number="VERIFY")
     site = ClientSite.objects.create(client=org, name="Verification Site")
@@ -1039,31 +1040,54 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     portal = User.objects.create_user(
         "verificationportal", email="portal@example.invalid", client=org
     )
+    admin = User.objects.create_user("verification-rule-admin", email="admin@example.invalid")
+    admin.groups.add(Group.objects.get_or_create(name="admin")[0])
+    team = Team.objects.create(slug="verification-team", name="Verification team")
+    assignee = User.objects.create_user(
+        "verification-assignee", email="assignee@example.invalid", first_name="Rule candidate"
+    )
+    assignee.groups.add(Group.objects.get_or_create(name="technical")[0])
+    TeamMembership.objects.create(team=team, user=assignee)
+    unassigned = User.objects.create_user(
+        "verification-unassigned", email="unassigned@example.invalid", first_name="Rule candidate"
+    )
+    unassigned.groups.add(Group.objects.get_or_create(name="technical")[0])
+    ClientSite.objects.create(client=org, name=f"Inactive {site.name}", is_active=False)
+
     cases = {
-        "clients": (org, org.name, org.name),
-        "active-clients": (org, org.name, org.name),
-        "desk-contacts": (contact, contact.name, f"{contact.name} · {org.name}"),
-        "desk-sites": (site, site.name, f"{site.name} · {org.name}"),
-        "role-holders": (staff, staff.username, staff.username),
-        "staff": (staff, staff.username, staff.username),
-        "portal-contacts": (contact, contact.name, contact.name),
+        "clients": (staff, org, org.name, org.name),
+        "active-clients": (staff, org, org.name, org.name),
+        "desk-contacts": (staff, contact, contact.name, f"{contact.name} · {org.name}"),
+        "desk-sites": (staff, site, site.name, f"{site.name} · {org.name}"),
+        "role-holders": (staff, staff, staff.username, staff.username),
+        "staff": (staff, staff, staff.username, staff.username),
+        "portal-contacts": (portal, contact, contact.name, contact.name),
+        "rule-sites": (admin, site, site.name, f"{org.name} · {site.name}"),
+        "rule-assignees": (admin, assignee, assignee.first_name, assignee.username),
     }
-    if "review-accounts" in LOOKUPS:
+    if find_spec("audit_review"):
         staff.user_permissions.add(
             Permission.objects.get(
                 content_type__app_label="accounts", codename="review_audit_records"
             )
         )
-        cases["review-accounts"] = (portal, portal.username, f"{portal.username} · {org.name}")
-    assert set(cases) == set(LOOKUPS)
-    for route, (obj, query, label) in cases.items():
-        client.force_login(portal if route == "portal-contacts" else staff)
+        cases["review-accounts"] = (
+            staff,
+            portal,
+            portal.username,
+            f"{portal.username} · {org.name}",
+        )
+    for route, (actor, obj, query, label) in cases.items():
+        client.force_login(actor)
         response = client.get(reverse("lookup", args=[route]), {"q": query})
         assert response.status_code == 200, route
         assert response.json() == {
             "results": [{"value": str(obj.pk), "text": label}],
             "more": False,
         }, route
+
+    # Resolving the lookup URL imports the URLconf and registers its form lookups.
+    assert set(cases) == set(LOOKUPS)
 
 
 # Reversing and reapplying the migration

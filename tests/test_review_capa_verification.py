@@ -941,7 +941,7 @@ def test_extension_events_keep_only_dates_states_ids_and_the_separate_reason(ctx
     assert event.after == after
     assert (event.actor, event.reason) == (actor, reason)
 
-    history = capa_views._history(service_cases.cur(ctx), [ctx.action])
+    history = capa_views._history(service_cases.cur(ctx), [ctx.action], {})
     item = next(
         item
         for item in history

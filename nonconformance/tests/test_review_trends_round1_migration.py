@@ -1,9 +1,8 @@
 """Independent PostgreSQL regression checks for migration 0009 and the synthetic demonstration."""
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import timedelta
 from io import StringIO
-from queue import Queue
 from time import monotonic, sleep
 
 import pytest
@@ -105,14 +104,25 @@ def test_reverse_refuses_even_an_unreached_rule(lead, module_on, retired):
 @pytest.mark.django_db(transaction=True)
 def test_reverse_keeps_first_rule_committed_while_rollback_waits(lead, module_on):
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
-    backend = Queue()
+    backend = Future()
 
     def rollback():
         try:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT pg_backend_pid()")
-                backend.put(cursor.fetchone()[0])
-            migrate_previous()
+                pid = cursor.fetchone()[0]
+
+            def rendered(event, *args):
+                # Build the historical app registry before timing the database lock.
+                # This step grows with every unrelated migration in the project.
+                if event == "render_success":
+                    backend.set_result(pid)
+
+            MigrationExecutor(connection, progress_callback=rendered).migrate(PREVIOUS)
+        except Exception as exc:
+            if not backend.done():
+                backend.set_exception(exc)
+            raise
         finally:
             connection.close()
 
@@ -121,7 +131,7 @@ def test_reverse_keeps_first_rule_committed_while_rollback_waits(lead, module_on
             with transaction.atomic():
                 rule, _ = create_rule(lead, "First rule saved during rollback")
                 future = pool.submit(rollback)
-                pid = backend.get(timeout=10)
+                pid = backend.result(timeout=120)
                 with connection.cursor() as cursor:
                     deadline = monotonic() + 15
                     while monotonic() < deadline:

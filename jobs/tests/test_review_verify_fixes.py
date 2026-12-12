@@ -485,22 +485,9 @@ def test_resolving_clears_the_run_identifier_and_a_new_breach_gets_a_new_one(
     assert second is not None and second != first
 
 
-@pytest.fixture
-def at_migration(transactional_db):
-    executor = MigrationExecutor(connection)
-    latest = executor.loader.graph.leaf_nodes()
-
-    def go(name):
-        MigrationExecutor(connection).migrate([("service_levels", name)])
-
-    yield go
-    executor = MigrationExecutor(connection)
-    executor.loader.build_graph()
-    executor.migrate(latest)
-
-
+@pytest.mark.django_db(transaction=True)
 def test_the_migration_marks_old_breaches_without_a_run_identifier(
-    at_migration, agent, category, accessioning, join, frozen
+    agent, category, accessioning, join, frozen
 ):
     ServiceTarget.objects.create(name="Both", first_response_minutes=60, resolution_minutes=120)
     join(agent, accessioning)
@@ -509,12 +496,18 @@ def test_the_migration_marks_old_breaches_without_a_run_identifier(
     RequestClock.objects.filter(request=ticket).update(
         first_response_due_at=now - timedelta(hours=2), resolution_due_at=now - timedelta(hours=1)
     )
-    at_migration("0002_ticket_terminology")
-    at_migration("0003_breach_notices")
-    clock = RequestClock.objects.get(request=ticket)
-    assert clock.first_response_breach_noticed_at is not None
-    assert clock.resolution_breach_noticed_at is not None
-    assert clock.first_response_breach_run is None and clock.resolution_breach_run is None
+    latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    try:
+        MigrationExecutor(connection).migrate([("service_levels", "0002_ticket_terminology")])
+        apps = (
+            MigrationExecutor(connection).migrate([("service_levels", "0003_breach_notices")]).apps
+        )
+        clock = apps.get_model("service_levels", "RequestClock").objects.get(request_id=ticket.pk)
+        assert clock.first_response_breach_noticed_at is not None
+        assert clock.resolution_breach_noticed_at is not None
+        assert clock.first_response_breach_run is None and clock.resolution_breach_run is None
+    finally:
+        MigrationExecutor(connection).migrate(latest)
     # An old mark without a run is not a run any waiting notice can belong to.
     assert clock_job.notice_breaches(now=now) == {"breaches": 0, "notices": 0}
 
