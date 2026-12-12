@@ -32,6 +32,7 @@ GROUPS = {
     "desk": {
         "client_notices",
         "clients",
+        "pickups",
         "portal",
         "portal_forms",
         "approvals",

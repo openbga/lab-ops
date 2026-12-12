@@ -1,0 +1,112 @@
+{
+  "id": "pickups-schedule-create",
+  "routes": [
+    "pickups:create"
+  ],
+  "title": "New standing pickup",
+  "purpose": "Set the dates and service window for recurring pickups at a client site.",
+  "summary": "Schedule recurring pickups at this site. Choose the service weekdays, date range and local window.",
+  "tasks": [
+    {
+      "title": "Set up the pickup window",
+      "steps": [
+        "Choose a [[Ticket category]] and the site's [[Time zone]].",
+        "Select one or more [[Weekdays]].",
+        "Enter the [[First date]], [[Window start]] and [[Window end]]."
+      ]
+    },
+    {
+      "title": "Schedule for a fixed period",
+      "steps": [
+        "Set [[Last date]] to the final day the schedule can run.",
+        "Enter a [[Reason]] and select [[Create standing pickup]]."
+      ]
+    },
+    {
+      "title": "Schedule until stopped",
+      "steps": [
+        "Leave [[Last date]] empty.",
+        "Enter a [[Reason]] and select [[Create standing pickup]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Set [[First date]] to today or later in the chosen zone. At least one selected weekday must fall within the date range.",
+    "Enter one same-day window with the end later than the start.",
+    "Once saved, use [[Stop standing pickup]] and create a replacement to change the schedule."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Ticket category",
+          "description": "Required. Choose an active category under an active parent. Both must be open to ordinary staff access and neither can be a privacy or complaint category. Each service date opens an internal ticket through ordinary routing and service targets."
+        },
+        {
+          "label": "Time zone",
+          "description": "Required. Starts with the deployment time zone. Select the zone for the site's service dates and clock times."
+        },
+        {
+          "label": "Weekdays",
+          "description": "Required. Choose one or more days of the week. The job opens tickets on these days within the date range."
+        },
+        {
+          "label": "First date",
+          "description": "Required. Today or later in the chosen zone. The first pickup is the first selected weekday on or after this date. Its window must still be open or upcoming when you save."
+        },
+        {
+          "label": "Last date",
+          "description": "Optional. Leave blank to continue until stopped. The date is included when it falls on a selected weekday. The range must include at least one selected day."
+        },
+        {
+          "label": "Window start and Window end",
+          "description": "Required. Enter times to the minute, such as 14:30 or 2:30 pm. End must be later than start on the same date. If a clock time repeats, the earlier occurrence applies. A skipped time moves forward by the gap. If the adjusted end would be at or before the start, the window keeps its original length."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Record why the standing pickup is needed. The reason is kept in the site's schedule history for staff."
+        }
+      ],
+      "paragraphs": [
+        "The form names the client organization and site. Fields are grouped under Ticket, Schedule and History."
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Create standing pickup",
+          "description": "Saves the schedule and returns to Standing pickups. A job will open tickets on the selected dates. The ticket uses internal intake without a ticket form or the form's approval and task steps."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Standing pickups without saving."
+        },
+        {
+          "label": "Overlapping schedules",
+          "description": "Two live schedules at this site cannot use the same category, time zone and window on a shared service date. Review the existing schedule before trying again."
+        },
+        {
+          "label": "Access and availability",
+          "description": "The client and site must be active and within scope. The form requires an administrator, account manager or client services staff member. The save checks these rules again and validates the current category and dates."
+        },
+        {
+          "label": "No ticket categories available",
+          "description": "No eligible category is available. The form has no save action. Ask an administrator to set up an active, unrestricted category for standing pickups."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "pickups/urls.py",
+    "pickups/views.py",
+    "pickups/forms.py",
+    "pickups/templates/pickups/form.html",
+    "pickups/services.py",
+    "pickups/models.py",
+    "pickups/calendar.py",
+    "pickups/jobs.py",
+    "pickups/tests/test_site_pages.py"
+  ]
+}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=schedule no_submit=form.no_categories %}
+  {% fill note %}
+    {{ site.client.name }} · {{ site.name }}.
+    {% if schedule %}Schedule {{ schedule.pk }} runs from {{ schedule.starts_at|time:"H:i" }} to {{ schedule.ends_at|time:"H:i" }} in {{ schedule.time_zone }}. Stopping it prevents new tickets and leaves existing tickets unchanged.
+    {% else %}Choose a window that starts and ends on the same day. To change the schedule later, stop it and create another.{% endif %}
+  {% endfill %}
+  {% if schedule %}
+    <fieldset class="vr-form-section">{{ form.reason.as_field_group }}</fieldset>
+  {% else %}
+    {% if form.no_categories %}{% notice tone="warning" label="No ticket categories available" %}Ask an administrator to set up an active, unrestricted category for standing pickups.{% endnotice %}{% endif %}
+    {% include "includes/grouped_fields.html" %}
+  {% endif %}
+{% endform_page %}
+{% endblock %}

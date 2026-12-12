@@ -45,6 +45,7 @@ def test_desk_and_portal_pages(page, view, demo, settings, monkeypatch):
     admin_routes = {
         "client_notices:detail": [notice.pk],
         "clients:client-detail": [clinic.pk],
+        "pickups:site": [clinic.pk, clinic.sites.get(code="MAIN").pk],
         "clients:client-timeline": [clinic.pk],
         "link_records:link-detail": [link.link_id],
         "problem_reasons:detail": [problem_reason.pk],

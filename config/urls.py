@@ -232,6 +232,7 @@ urlpatterns = [
     path("checklists/", include("checklists.urls")),
     path("equipment/", include("equipment.urls")),
     path("agreements/", include("agreements.urls")),
+    path("pickups/", include("pickups.urls")),
     path("continuity/", include("continuity.urls")),
     path("validation/", include("labeval.urls")),
     path("privacy/", include("privacy.urls")),

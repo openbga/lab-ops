@@ -77,6 +77,10 @@
           "description": "For a ticket with an order, the record gives the current fulfilment status at the time of export and indicates when it needs review after a correction."
         },
         {
+          "label": "Pickup window, Pickup outcome, Pickup notices and Pickup history",
+          "description": "For a standing pickup ticket, both formats show the window and the current pickup outcome. They show the recipient count if the job recorded a missed window and list any recorded decisions with their times, staff members and reasons."
+        },
+        {
           "label": "Conversation and timeline",
           "description": "Staff-visible replies, notes, logged contacts and timeline events appear in chronological order. This includes withdrawn replies as staff can see them. Opening notes and opening client messages, later notes or portal replies, and assignments made through an assistant show Via assistant with the approved name. Each linked ticket keeps its own record."
         },
@@ -132,6 +136,7 @@
     "desk/templates/desk/record/_files.html",
     "desk/templates/desk/request_detail.html",
     "core/reveal_confirmation_views.py",
-    "desk/fulfilment.py"
+    "desk/fulfilment.py",
+    "pickups/outcomes.py"
   ]
 }

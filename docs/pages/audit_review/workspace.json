@@ -55,6 +55,13 @@
   ],
   "sections": [
     {
+      "title": "Standing pickups",
+      "paragraphs": [
+        "You can review a schedule change only while you have access to the site. Its pickup tickets follow ticket access. Counts, filters and exports use the same scope.",
+        "Saved filters for schedule changes require access to every region."
+      ]
+    },
+    {
       "title": "Record retention",
       "paragraphs": [
         "Period changes, holds and releases appear under Changes for administrators who have Can review access and audit records and access to every region. The action filter and export use the same limits.",
@@ -271,6 +278,7 @@
     "audit_review/views.py",
     "audit_review/sources.py",
     "audit_review/tests/test_administrative_scope.py",
+    "audit_review/tests/test_pickup_scope.py",
     "attachments/scan_job.py",
     "continuity/selectors.py",
     "continuity/services.py",

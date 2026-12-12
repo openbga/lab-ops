@@ -678,6 +678,7 @@ def fake_jobs(monkeypatch, settings):
     monkeypatch.setattr(
         "client_notices.delivery.queue_client_notices", fake("queue_client_notices")
     )
+    monkeypatch.setattr("pickups.jobs.run_pickups", fake("standing_pickups"))
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
     monkeypatch.setattr("webhooks.dispatch.deliver_due", fake("send_webhooks"))
     monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
@@ -713,6 +714,7 @@ def test_a_failure_writing_the_finish_state_fails_that_job_only(monkeypatch, fak
         "due_reminders",
         "count_trends",
         "queue_client_notices",
+        "standing_pickups",
         "send_notices",
         "send_webhooks",
         "remove_snapshots",
@@ -730,6 +732,7 @@ def test_a_failure_writing_the_finish_state_fails_that_job_only(monkeypatch, fak
         "due_reminders",
         "count_trends",
         "queue_client_notices",
+        "standing_pickups",
         "send_notices",
         "send_webhooks",
         "remove_snapshots",

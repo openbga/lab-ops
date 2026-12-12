@@ -12,7 +12,8 @@
       "steps": [
         "Look for a [[Not running]] notice at the top. Without one, the jobs ran in the last 30 minutes.",
         "In [[Jobs]], read [[Last run]] and [[Outcome]] for each job. A failed job shows the error's name.",
-        "If the deployment scans files, look for [[Scan attachments]]."
+        "If the deployment scans files, look for [[Scan attachments]].",
+        "For [[Standing pickups]], check [[Last run did]] for tickets opened and missed windows."
       ]
     },
     {
@@ -63,7 +64,7 @@
       "items": [
         {
           "label": "Never run",
-          "description": "Shown when no scheduled job has ever started on this deployment. An immediate email send can still run when a change is saved. Future-dated client notice email, email retries, webhooks, service target notices, timed ticket rules, checklist runs, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
+          "description": "Shown when no scheduled job has ever started on this deployment. An immediate email send can still run when a change is saved. Future-dated client notice email, email retries, webhooks, service target notices, timed ticket rules, checklist runs, standing pickups, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
         },
         {
           "label": "No run in the last 30 minutes",
@@ -120,6 +121,10 @@
         {
           "label": "Queue client notices",
           "description": "Prepares email for effective client notices with recipients still eligible to read them. It runs before Send email notices. If a notice has more recipients than one run can process, later runs continue the queue."
+        },
+        {
+          "label": "Standing pickups",
+          "description": "Opens internal tickets for the site's applicable local service dates. Each run opens at most seven tickets per schedule and 100 overall, including catch-up dates. Stopped schedules end generation, and the job still checks their existing pickup tickets. Missed windows are recorded once. For an unresolved pickup, notices go to eligible staff who are assigned to the ticket or lead the team. When the team has neither an assignee nor a lead, eligible team members receive them. The outbox attempts immediate delivery and Send email notices handles waiting notices. Last run did lists any nonzero counts for pickup tickets opened, pickup windows missed, pickup schedules unavailable, notices recorded and busy work left for the next run. Administrators see these totals with access to every region."
         },
         {
           "label": "Send email notices",
@@ -227,7 +232,7 @@
         },
         {
           "label": "Notice",
-          "description": "Ticket notices include Reply, Waiting on client, Resolved, Assigned, Client reply, Ticket rule matched, First-response target passed and Resolution target passed. Ticket closed as a duplicate is the notice for the account that raised the closed ticket. Any ticket link here opens the closed ticket. Follow and mention notices appear as Reply on a followed ticket, Status changed on a followed ticket, Assignment changed on a followed ticket, or Mention in an internal note. Account notices can list several events, including Password marked as compromised, Authenticator removed, Authenticator added and New recovery codes. Supervisors and reviewers can see Emergency access used or Emergency access used to open a restricted ticket. A trend rule sends supervisors Trend reached. A possible recurrence sends the CAPA owner Possible recurrence of a closed CAPA. Dated work appears as Due reminder or Overdue work. Email about an effective client notice appears as Client notice available."
+          "description": "Ticket notices include Reply, Waiting on client, Resolved, Assigned, Client reply, Ticket rule matched, First-response target passed and Resolution target passed. Ticket closed as a duplicate is the notice for the account that raised the closed ticket. Any ticket link here opens the closed ticket. Follow and mention notices appear as Reply on a followed ticket, Status changed on a followed ticket, Assignment changed on a followed ticket, or Mention in an internal note. Account notices can list several events, including Password marked as compromised, Authenticator removed, Authenticator added and New recovery codes. Supervisors and reviewers can see Emergency access used or Emergency access used to open a restricted ticket. A trend rule sends supervisors Trend reached. A possible recurrence sends the CAPA owner Possible recurrence of a closed CAPA. Dated work appears as Due reminder or Overdue work. Email about an effective client notice appears as Client notice available. A standing pickup miss appears as Pickup window missed. A queued notice can be marked not sent if the pickup is no longer pending or the staff recipient no longer qualifies."
         },
         {
           "label": "Status",
@@ -296,6 +301,8 @@
     "region_access/scope.py",
     "desk/local_days.py",
     "client_notices/delivery.py",
-    "client_notices/tests/test_delivery.py"
+    "client_notices/tests/test_delivery.py",
+    "pickups/jobs.py",
+    "pickups/escalation.py"
   ]
 }

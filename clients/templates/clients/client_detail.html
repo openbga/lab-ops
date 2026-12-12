@@ -95,7 +95,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
   {% fill actions %}{% if can_manage_clients %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clients:site-create' client.pk %}">Add site</a>{% endif %}{% endfill %}
   {% list_results items=sites empty_title="No sites" empty_body="Add the offices, departments, collection sites, plants or sampling locations of this organization when tickets or portal access need narrowing to them." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table">
-      <thead><tr><th scope="col">Site</th><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Phone</th><th scope="col">Address</th></tr></thead>
+      <thead><tr><th scope="col">Site</th><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Phone</th><th scope="col">Address</th><th scope="col">Pickups</th></tr></thead>
       <tbody>
         {% for site in sites %}
         <tr>
@@ -104,6 +104,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
           <td>{{ site.get_kind_display }}</td>
           <td class="vr-nowrap">{% if site.phone %}<a href="tel:{{ site.phone|cut:' ' }}">{{ site.phone }}</a>{% else %}—{% endif %}</td>
           <td class="vr-wrap">{{ site.address_lines|join:", "|default:"—" }}</td>
+          <td>{% if site.pickups_visible %}<a href="{% url 'pickups:site' client.pk site.pk %}">Standing pickups<span class="visually-hidden"> for {{ site.name }}</span></a>{% else %}—{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

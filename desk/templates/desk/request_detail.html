@@ -91,6 +91,16 @@ follows the conversation. In the pane it opens just above the conversation.
         <h3 id="ticket-intake-heading">Intake</h3>
         <dl class="vr-facts">
           {% fact label="Category" %}{{ req.category.parent.name }} › {{ req.category.name }}{% endfact %}
+          {% if pickup %}
+            {% fact label="Pickup window" wide=True %}{{ pickup.summary.service_date|date:"Y-m-d" }} · {{ pickup.summary.window }}{% endfact %}
+            {% fact label="Pickup outcome" wide=True %}
+              {% if pickup.summary.missed %}{% status label=pickup.summary.label tone="warning" %}{% else %}{{ pickup.summary.label }}{% endif %}
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'pickups:outcome' req.pk %}?list={{ list_query|urlencode }}">Record pickup</a>
+            {% endfact %}
+            {% if pickup.recipient_count is not None %}
+              {% fact label="Pickup notices" wide=True %}{% if pickup.recipient_count %}Queued for {{ pickup.recipient_count }} recipient{{ pickup.recipient_count|pluralize }}{% else %}No recipients{% endif %}{% endfact %}
+            {% endif %}
+          {% endif %}
           {% if fulfilment %}
           {% fact label="Fulfilment" wide=True %}
             {{ fulfilment.status.label }}

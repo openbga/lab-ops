@@ -62,6 +62,18 @@
           "description": "Shows the earlier and new fulfilment status, who recorded the change, when and the reason. An order can have several changes. Return to the ticket for its current status."
         },
         {
+          "label": "Ticket pickup created",
+          "description": "The Scheduled jobs account opened this ticket for a local service date on a standing schedule."
+        },
+        {
+          "label": "Ticket pickup changed",
+          "description": "Shows the earlier and new pickup outcomes and who recorded the change. Decision reasons remain on the pickup record, under Pickup history on Record pickup."
+        },
+        {
+          "label": "Ticket pickup missed",
+          "description": "Records when the job marked the pickup window missed and gives the number of staff notices recorded. The number can be zero. Later pickup decisions leave this event in history."
+        },
+        {
           "label": "Duplicate tickets",
           "description": "Both tickets keep a record of who closed the duplicate, when and why. The closure and link records appear here when you can read both tickets through ordinary access."
         },
@@ -147,6 +159,10 @@
     "privacy/permissions.py",
     "privacy/templates/privacy/request_detail.html",
     "privacy/templates/privacy/disclosures/ticket.html",
-    "privacy/templates/privacy/incidents/detail.html"
+    "privacy/templates/privacy/incidents/detail.html",
+    "pickups/jobs.py",
+    "pickups/outcomes.py",
+    "pickups/escalation.py",
+    "core/templatetags/ui.py"
   ]
 }

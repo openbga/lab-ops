@@ -5,7 +5,7 @@
   ],
   "title": "Ticket",
   "purpose": "Follow one ticket, reply to the laboratory, review a client approval if offered, or raise a follow-up once the ticket is closed.",
-  "summary": "Read your ticket and reply to the laboratory. If your ticket is closed, check for a ticket that continues the work or open a follow-up.",
+  "summary": "Read your ticket and reply to the laboratory. Check the window and outcome on a standing pickup. If the ticket closes, follow any link to continuing work or open a follow-up.",
   "tasks": [
     {
       "title": "Reply to the laboratory",
@@ -145,6 +145,22 @@
       ]
     },
     {
+      "title": "Standing pickup",
+      "items": [
+        {
+          "label": "Pickup window",
+          "description": "The date and service window in the time zone the laboratory scheduled."
+        },
+        {
+          "label": "Pickup outcome",
+          "description": "Pending until the laboratory records Collected or Cancelled. Missed means the window passed without a current collection or cancellation recorded in time. You may see Missed with a later collection or cancellation. These details stay available after the ticket closes."
+        }
+      ],
+      "paragraphs": [
+        "Available on a generated pickup ticket that your account can open. The laboratory records the outcome. Staff names, reasons and notices stay on the desk."
+      ]
+    },
+    {
       "title": "Form details",
       "paragraphs": [
         "Shown when the ticket was raised with one of the laboratory's ticket forms. It lists the form's name and the answers you gave, under the labels they had then, and answers the laboratory records for you, such as a tracking number. Fields only the laboratory uses are not shown."
@@ -281,6 +297,8 @@
     "desk/visibility.py",
     "assistants/desk_actions.py",
     "assistants/mutations.py",
-    "desk/fulfilment.py"
+    "desk/fulfilment.py",
+    "pickups/outcomes.py",
+    "pickups/calendar.py"
   ]
 }

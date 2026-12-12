@@ -1,0 +1,159 @@
+{
+  "id": "pickups-site",
+  "routes": [
+    "pickups:site"
+  ],
+  "title": "Standing pickups",
+  "purpose": "Review a client site's standing pickup schedules and open its generated pickup tickets.",
+  "summary": "Review standing pickup schedules for this site and find pickup tickets you can read.",
+  "tasks": [
+    {
+      "title": "Open a pickup ticket",
+      "steps": [
+        "Under [[Pickup tickets]], find the service date and select the ticket number.",
+        "Check the window and recorded outcome on the ticket."
+      ]
+    },
+    {
+      "title": "Set up recurring pickups",
+      "steps": [
+        "Select [[New standing pickup]] if you manage this site.",
+        "Set the days, window and time zone, and save the schedule."
+      ]
+    },
+    {
+      "title": "Change or end a schedule",
+      "steps": [
+        "Select [[Stop standing pickup]] for the schedule and give a reason.",
+        "If the pickup should continue with different details, create a replacement."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The job opens a ticket on each local service date. Tickets for future dates appear when those dates arrive.",
+    "A missed job can leave dates waiting for tickets. Later runs catch up on schedules that can still open tickets.",
+    "Stopped schedules stay in [[Schedules]]. Their existing tickets and pickup outcomes stay available.",
+    "A closed ticket can still need a pickup decision. Check the pickup outcome on the ticket."
+  ],
+  "sections": [
+    {
+      "title": "Navigation and access",
+      "paragraphs": [
+        "Staff need access to the client directory. With region access enabled, they also need scope over this site's country. If the site has no country, access follows the organization's country. Ticket access is checked separately."
+      ],
+      "items": [
+        {
+          "label": "Client organizations",
+          "description": "Returns to the client directory. The organization in the breadcrumb returns to its Sites panel."
+        },
+        {
+          "label": "Active / Inactive",
+          "description": "The heading shows the organization and site. Inactive means either record is inactive. A notice explains that new schedules and tickets require both to be active."
+        },
+        {
+          "label": "New standing pickup",
+          "description": "Opens the schedule form. Shown to administrators, account managers and client services staff for an active client and site within their scope."
+        }
+      ]
+    },
+    {
+      "title": "Schedules",
+      "paragraphs": [
+        "The page keeps stopped schedules for reference. When you need different days, times or ticket category, stop the old schedule and create a replacement."
+      ],
+      "items": [
+        {
+          "label": "Schedule",
+          "description": "The schedule's number. Newer schedules appear first."
+        },
+        {
+          "label": "Status",
+          "description": "Active schedules can open tickets. Ended means the last date passed in the schedule's zone, though earlier dates can still be waiting for tickets. Inactive means the site or organization is inactive. Category unavailable means the category can no longer be used. Stopped means a staff member ended generation."
+        },
+        {
+          "label": "Weekdays",
+          "description": "Days of the week on which the pickup can take place."
+        },
+        {
+          "label": "Window",
+          "description": "The scheduled start and end times and the time zone."
+        },
+        {
+          "label": "Dates",
+          "description": "The first and optional last dates. Both are inclusive. Onwards means the schedule has no last date."
+        },
+        {
+          "label": "Ticket category",
+          "description": "The category and its parent as named in the directory."
+        },
+        {
+          "label": "Action",
+          "description": "Stop standing pickup is offered to staff who maintain this site, including for ended and inactive schedules. It stops generation and keeps tickets already opened. Stopped schedules show a dash."
+        },
+        {
+          "label": "No standing pickups",
+          "description": "Shown when this site has no schedules."
+        }
+      ]
+    },
+    {
+      "title": "Pickup tickets",
+      "paragraphs": [
+        "Only tickets you can open through ordinary staff ticket access appear in this list."
+      ],
+      "items": [
+        {
+          "label": "Ticket",
+          "description": "The ticket number opens the generated ticket."
+        },
+        {
+          "label": "Service date",
+          "description": "The local date selected by the schedule."
+        },
+        {
+          "label": "Window",
+          "description": "The pickup's start and end times in the schedule's time zone."
+        },
+        {
+          "label": "Pickup",
+          "description": "Pending, Collected or Cancelled. Missed appears after the end if the pickup has no current decision recorded in time. A late decision can appear beside Missed."
+        },
+        {
+          "label": "Schedule",
+          "description": "The number of the schedule that opened this ticket."
+        },
+        {
+          "label": "Pagination",
+          "description": "The list shows your visible pickup tickets, newest service dates first, 20 per page. Use the pager for more."
+        },
+        {
+          "label": "No pickup tickets to show",
+          "description": "Shown before the job opens any tickets and whenever there are no pickup tickets in your ordinary staff ticket scope for this site."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "Schedule history stays here. Pickup decisions belong to the generated tickets."
+      ],
+      "items": [
+        {
+          "label": "Created schedule, Stopped schedule",
+          "description": "The schedule number, who made the change, when and the reason. The oldest event appears first."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "pickups/urls.py",
+    "pickups/views.py",
+    "pickups/templates/pickups/site.html",
+    "pickups/models.py",
+    "pickups/services.py",
+    "pickups/outcomes.py",
+    "pickups/jobs.py",
+    "clients/templates/clients/client_detail.html",
+    "pickups/tests/test_site_pages.py"
+  ]
+}

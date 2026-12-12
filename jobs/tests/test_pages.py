@@ -261,6 +261,12 @@ def test_no_notice_while_running_and_outcomes_in_words(signed_in):
     )
     state("approval_reminders", now, last_outcome=JobOutcome.SUCCEEDED)
     state(
+        "standing_pickups",
+        now,
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={"generated": 2, "missed": 1, "unavailable": 1},
+    )
+    state(
         "due_reminders",
         now,
         last_outcome=JobOutcome.SUCCEEDED,
@@ -283,6 +289,7 @@ def test_no_notice_while_running_and_outcomes_in_words(signed_in):
     assert "3 tickets closed, 1 ticket kept open until its complaint review" in text
     assert "2 ticket rules checked, 1 left for the next run" in text
     assert "2 due reminders, 1 overdue item escalated" in text
+    assert "2 pickup tickets opened, 1 pickup window missed, 1 pickup schedule unavailable" in text
     assert (
         "2 audit seals in the chain, 3 records covered by a seal, 1 audit record newly sealed"
         in text
@@ -357,6 +364,14 @@ def test_a_failed_notice_shows_its_ticket_to_an_admin_without_ticket_text(signed
     assert "Waiting to retry" in text
     assert "Not available to you" not in text
     assert SUBJECT not in content and BODY not in content
+
+
+def test_missed_pickup_notice_opens_its_ticket(signed_in, ticket, agent):
+    notice(ticket, agent, topic="pickups.missed", events=["pickup_missed"], attempts=1)
+    response = signed_in.get(reverse(OVERVIEW))
+    assert "Pickup window missed" in page_text(response)
+    url = reverse("desk:request-detail", args=[ticket.pk])
+    assert f'href="{url}">{ticket.number}</a>' in response.content.decode()
 
 
 def test_follow_and_mention_events_are_named_on_scheduled_jobs(signed_in, ticket, agent):

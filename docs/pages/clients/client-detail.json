@@ -35,7 +35,8 @@
       "steps": [
         "To change the organization's details, select [[Edit organization]], give a reason and save.",
         "In Sites select [[Add site]], or in Contacts select [[Add contact]], and fill in the form.",
-        "To change one, select its name, change it, give a reason and save."
+        "To change one, select its name, change it, give a reason and save.",
+        "In Sites, select [[Standing pickups]] on a site's row to view its pickup schedules."
       ]
     },
     {
@@ -293,6 +294,10 @@
         {
           "label": "Add site",
           "description": "Opens the form to add a site. Offered to account managers, client services staff and the admin role."
+        },
+        {
+          "label": "Standing pickups",
+          "description": "The Pickups column shows this link when you can read the site. With region access on, the link requires access to the site's country. A blank site country uses the organization's country. Generated ticket links follow ordinary staff ticket access. Administrators, account managers and client services staff with site access can add a schedule for an active client and site or stop an existing schedule."
         }
       ]
     },
@@ -403,6 +408,9 @@
     "clients/templates/clients/onboarding_panel.html",
     "agreements/selectors.py",
     "agreements/agreement_views.py",
-    "clients/templates/clients/agreements_panel.html"
+    "clients/templates/clients/agreements_panel.html",
+    "pickups/views.py",
+    "pickups/services.py",
+    "pickups/templates/pickups/site.html"
   ]
 }

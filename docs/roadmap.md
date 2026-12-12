@@ -70,7 +70,8 @@ last part ships, then move it to Built in that same change.
 | Staff access by region and performing laboratory | With the policy enabled, a staff account reads tickets in its granted regions or at its teams' laboratories, subject to category and capability checks. Every region is a separate grant. The access report and signed reviews record grants and last days. A move outside a reader's scope ends their access |
 | Staff access by team | An optional setting limits staff ticket access to their own teams. Administrators and supervisors can read across teams within their location scope. A superuser can give staff an explicit grant for unrestricted tickets across teams and set a last day on a direct grant. Lists, searches, counts, timelines and notices follow ordinary ticket access. While a decision or task is assigned, staff can open its unrestricted ticket for that work within their location scope. |
 | Client organizations by region | With the policy enabled, a staff member can read a client organization through a country mapped to a region they hold on the organization or an active site, or a ticket they can read. Directory functions, imports and portal account administration use this scope |
-| [Ticket forms](product.md#ticket-forms) | Administrators offer forms to named organizations, whole organization types or both. A match on either list qualifies. Forms include client, shared and staff-only fields. Patient fields require a capability and corrections take a reason. The portal has a service menu and Request again. Pickups are one-time. |
+| [Ticket forms](product.md#ticket-forms) | Administrators offer forms to named organizations, whole organization types or both. A match on either list qualifies. Forms include client, shared and staff-only fields. Patient fields require a capability and corrections take a reason. The portal has a service menu and Request again. Clients can use a form for a one-time pickup. |
+| [Standing pickups](product.md#standing-pickups) | Staff set weekly pickup windows at a client site. The scheduled job opens one ticket per service date and alerts eligible staff when a window is missed. Recording or correcting a pickup outcome keeps the reason. The client sees the window and outcome. |
 | [Supply orders](product.md#supply-order-fulfilment) | A catalog can be available to every organization or only to named organizations. The ticket and its printable record show fulfilment separately from ticket status. Existing approval steps must cover the current items before staff mark the order partly or fully filled. |
 | Links | Typed references to orders, samples, reports and other records in the laboratory's systems, and optional, masked person-level links. Attaching, removing, showing or hiding a ticket's link is a change to the ticket. A change sent from a page of the ticket opened before it, its link pages included, is refused (a correction of form details checks the fields it changes) |
 | Service clocks | First-response and resolution targets can vary by performing laboratory, region, category and priority. Business calendars use local opening hours and holidays. The resolution clock pauses while the laboratory waits on the client. On transfer, time already counted stays on the earlier calendar and time remaining can use the destination calendar |
@@ -275,16 +276,6 @@ Ticket actions require separate approval for each change the assistant may make.
 
 ## Next
 
-### Standing courier pickups
-
-- **Delivers:** recurring pickups per site with service windows, a ticket for each occurrence, and
-  escalation of a missed pickup.
-- **Basis:** 42 CFR §493.1242(a) (policies for specimen transport).
-- **Depends on:** scheduled jobs and the notification outbox.
-- **Leaves out:** route planning, courier tracking and custody of transport containers.
-
-## Later
-
 ### Inbound email by mailbox polling
 
 - **Delivers:** inbound email from a mailbox the laboratory keeps, polled by the scheduled job, for
@@ -293,6 +284,10 @@ Ticket actions require separate approval for each change the assistant may make.
 - **Leaves out:** shared-mailbox rules and folders.
 - **Skip until:** an application registration with a mail provider for a test mailbox, which is new
   access.
+
+## Later
+
+No further features are scheduled. The ideas below still need feedback from laboratories.
 
 ## Exploring
 
@@ -392,6 +387,7 @@ rules, accreditation and contracts that apply to it.
 
 | Source | Read | Note |
 | --- | --- | --- |
+| US [42 CFR §493.1242(a)](https://www.law.cornell.edu/cfr/text/42/493.1242) | 2026-12-12 | Background for recording scheduled pickups and missed windows. Each laboratory defines its own policies. The desk records appointments and leaves routing of couriers and custody to the laboratory. |
 | US [42 CFR §493.1105](https://www.law.cornell.edu/cfr/text/42/493.1105), [45 CFR §164.316(b)](https://www.law.cornell.edu/cfr/text/45/164.316) and [§164.530(j)](https://www.law.cornell.edu/cfr/text/45/164.530) | 2026-12-12 | Minimum periods vary by record type. The six years for documentation required by the cited privacy and security rules run from creation or the last effective date, whichever is later. The laboratory chooses its own review periods and checks individual requirements. |
 | Ticket copies in the United States, [42 CFR §493.1773(b)(5) and (c)](https://www.law.cornell.edu/cfr/text/42/493.1773) and [45 CFR §164.524(a) and (c)(2)](https://www.law.cornell.edu/cfr/text/45/164.524) | 2026-12-12 | Inspection records and choices of format for access requests. The laboratory determines applicability, scope and the copy it can release. See also the [published 2026 rule and its dates](https://www.federalregister.gov/d/2026-23429). |
 | [PJLA assessment material for ISO 15189:2022](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) §§7.6.4 and 7.8 | 2026-12-12 | Background for keeping separate records of limited service and continuity exercises. The laboratory sets its plans and decides when to exercise them. |
