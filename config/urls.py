@@ -191,6 +191,7 @@ urlpatterns = [
     # Optional module: its addresses are Not found while it is off (core.modules).
     path("quality/", include("nonconformance.urls")),
     path("documents/", include("documents.urls")),
+    path("training/", include("training.urls")),
     path("audits/", include("internal_audits.urls")),
     path("validation/", include("labeval.urls")),
     path("audit-review/", include("audit_review.urls")),

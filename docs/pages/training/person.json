@@ -1,0 +1,111 @@
+{
+  "id": "training-person",
+  "routes": [
+    "training:person"
+  ],
+  "title": "Training history",
+  "purpose": "Read one person’s current training and signed document acknowledgements in date order.",
+  "summary": "See completed training and signed document acknowledgements together. Supervisors and the admin role can read anyone’s history. Other staff can read their own.",
+  "tasks": [
+    {
+      "title": "Find an entry",
+      "steps": [
+        "Enter a topic or document in [[Search]].",
+        "Select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Show only training or only acknowledgements",
+      "steps": [
+        "Choose [[Entry type]].",
+        "Select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only the current revision of each training record appears here.",
+    "The expiry or repeat date uses the dates and interval the laboratory recorded.",
+    "Signed acknowledgements can appear here even when their document version has retired.",
+    "You can see your own training status. The full roster and review notes are available to supervisors and the admin role from the training record."
+  ],
+  "sections": [
+    {
+      "title": "Access and navigation",
+      "paragraphs": [
+        "Open a person from People, or select a staff member’s name in a training record. The person’s name is in the title. Staff outside the supervisor and admin roles can read only their own training history."
+      ]
+    },
+    {
+      "title": "Find entries",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of a training title or document label, without regard to capitalization. On this list it also matches the title of an acknowledged document."
+        },
+        {
+          "label": "Entry type",
+          "description": "Show all entries or only Training or Acknowledgement."
+        },
+        {
+          "label": "Apply",
+          "description": "Start at the first page of matching entries. The default order puts the most recent dates first."
+        }
+      ]
+    },
+    {
+      "title": "History columns",
+      "items": [
+        {
+          "label": "Topic or document",
+          "description": "The training topic, the linked document number and version, or both. An acknowledgement shows the document number, version and title. Select a linked title to open its record or controlled document."
+        },
+        {
+          "label": "Date",
+          "description": "The training completion date or the date the person acknowledged the document, using the laboratory time zone."
+        },
+        {
+          "label": "Entry type",
+          "description": "Training for a completed session or Acknowledgement for a signed reading."
+        },
+        {
+          "label": "Status",
+          "description": "Training is Reviewed or Awaiting review. Signed readings are Acknowledged or Check signature if the saved acknowledgement needs checking."
+        },
+        {
+          "label": "Method and Trainer",
+          "description": "The way the training took place and who delivered it. These fields are blank for acknowledgements."
+        },
+        {
+          "label": "Expiry or repeat date",
+          "description": "A date entered by the laboratory or calculated from the completion date and repeat interval. The label next to the date shows how soon it falls due. A dash means no date is recorded."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "Select a column heading with a sort arrow to change the order. On a phone, open Filter and sort for the search, filters and sort options.",
+        "Use Columns to show, hide or move the available columns in this table. The first column stays in place. Change Rows per page to 25, 50 or 100. Your table layout, page size and sort are saved for you.",
+        "Clear all removes all search terms and filters. An invalid filter shows its error and hides the results until it is corrected. When valid filters find nothing, clear a filter to broaden your search."
+      ]
+    },
+    {
+      "title": "What appears",
+      "paragraphs": [
+        "Completed training appears where the person is an attendee on the current revision. With Controlled documents on, completed acknowledgements also appear. A linked document opens where available. When no entry is visible, the page says No training history yet."
+      ]
+    }
+  ],
+  "sources": [
+    "training/urls.py",
+    "training/views.py",
+    "training/policies.py",
+    "training/selectors.py",
+    "training/forms.py",
+    "training/services.py",
+    "training/models.py",
+    "training/templates/training/person.html",
+    "training/templates/training/status.html",
+    "training/tests/test_pages.py"
+  ]
+}

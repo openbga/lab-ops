@@ -43,6 +43,11 @@ MODULES = {
         "with versions as files, approval by the people allowed to approve each type, effective "
         "and retirement dates, and a current list every staff member can read.",
     ),
+    "training": (
+        "Training records",
+        "Training sessions, attendance, review and repeat dates, with a personal list of "
+        "training and any acknowledgements of controlled documents.",
+    ),
     "internal_audits": (
         "Internal audits",
         "Audits of the laboratory's own work against its requirements: scope and criteria, "
@@ -69,6 +74,7 @@ def _known(key):
 MODULE_URLCONFS = {
     "nonconformance": "nonconformance.urls",
     "documents": "documents.urls",
+    "training": "training.urls",
     "internal_audits": "internal_audits.urls",
     "labeval": "labeval.urls",
 }

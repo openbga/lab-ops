@@ -59,6 +59,10 @@ FORM_SURFACES = {
     "change-reason-create": "lg",
     "change-reason-edit": "lg",
     "reveal-confirmation-edit": "lg",
+    # Training records (optional module)
+    "training:create": "lg",
+    "training:correct": "lg",
+    "training:review": "lg",
     # Controlled documents (optional module)
     "documents:create": "lg",
     "documents:edit": "lg",

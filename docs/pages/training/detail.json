@@ -1,0 +1,97 @@
+{
+  "id": "training-detail",
+  "routes": [
+    "training:detail"
+  ],
+  "title": "Training record",
+  "purpose": "Check the completed session, attendees, review and history for one training record.",
+  "summary": "See what training took place, who attended, and whether the current revision was reviewed. Only supervisors and the admin role can open a training record.",
+  "tasks": [
+    {
+      "title": "Check the current record",
+      "steps": [
+        "Read [[Training details]] to see how the session was delivered.",
+        "Check [[Attendees]] for the training roster."
+      ]
+    },
+    {
+      "title": "Review completed training",
+      "steps": [
+        "Select [[Review training record]]."
+      ]
+    },
+    {
+      "title": "Correct a training record",
+      "steps": [
+        "Select [[Correct training record]].",
+        "Enter the reason for the correction."
+      ]
+    },
+    {
+      "title": "Read earlier changes",
+      "steps": [
+        "Open [[History]] and read the entries from oldest to newest."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A supervisor who attended the training cannot review it. Ask another supervisor or administrator to review.",
+    "A correction creates a new revision. Any review of an earlier revision stays in History.",
+    "When Controlled documents is off, records linked to a version still show their training details. Review and correction are unavailable until Controlled documents is on.",
+    "The laboratory sets any expiry or repeat interval. The date on the record follows this entry."
+  ],
+  "sections": [
+    {
+      "title": "At a glance",
+      "paragraphs": [
+        "The header shows the training topic or document, review status, type, completion date and current revision number. If recorded, it also shows an expiry or repeat date. The breadcrumb and footer show the permanent training record number."
+      ]
+    },
+    {
+      "title": "Current revision",
+      "items": [
+        {
+          "label": "Training details",
+          "description": "The method, trainer and any linked document version, repeat interval and summary. Bloodborne pathogens records also show trainer qualifications. Hazardous materials shipping records show materials, trainer address and the training and testing statement."
+        },
+        {
+          "label": "Attendees",
+          "description": "The number of people who took part and each person’s name as recorded. A name opens the person’s training history. Bloodborne pathogens records also show the job title recorded for each attendee."
+        },
+        {
+          "label": "Review",
+          "description": "Appears when the current revision has been reviewed. Shows the name of the reviewer at the time, the review time and the attributed note."
+        },
+        {
+          "label": "History",
+          "description": "Shows the recorded and corrected revisions and reviews, oldest first. For each, it shows who entered it and when. Corrections include a reason and show previous and new values. Review entries show the review note."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Review training record",
+          "description": "Opens the review form when the current revision is awaiting review and you did not attend. If you attended, the page says that another supervisor must review."
+        },
+        {
+          "label": "Correct training record",
+          "description": "Opens the current revision in a correction form. A successful save preserves the previous revision and gives the new one its own review status."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "training/urls.py",
+    "training/views.py",
+    "training/policies.py",
+    "training/selectors.py",
+    "training/forms.py",
+    "training/services.py",
+    "training/models.py",
+    "training/templates/training/detail.html",
+    "training/templates/training/status.html",
+    "training/tests/test_pages.py"
+  ]
+}

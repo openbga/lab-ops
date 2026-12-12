@@ -445,6 +445,9 @@ The reset erases application records, including sessions, sign-in history, audit
 one transaction. It requires an empty or sealed demonstration database and matching
 migrations. A laboratory initialized with `setup_lab` is ineligible.
 
+A fresh demo and each reset turn on Training records and create two synthetic training sessions.
+On an existing demo, rerunning `seed_demo` preserves the laboratory's Training records setting.
+
 `render.demo.yaml` defines an optional paid cron job for an existing demonstration web
 service and database. The job shares their source revision, database connection and signing
 key. Set both demo passwords when configuring it. Its default schedule is 08:00 UTC daily.

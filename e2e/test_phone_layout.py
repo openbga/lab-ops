@@ -28,6 +28,10 @@ STAFF = [
     "/lab/profile/",
     "/validation/",
     "/validation/reviews/",
+    "/training/",
+    "/training/people/",
+    "/training/{training}/",
+    "/training/people/{attendee}/",
     "/lab/profile/edit/",
     "/lab/profile/logo/",
     "/lab/profile/certificates/new/",
@@ -78,9 +82,13 @@ def check(page: Page, where: str, problems: list):
 
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
 def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone):
+    from accounts.models import User
     from clients.models import Client
+    from training.models import TrainingRevision, TrainingType
 
     clinic = Client.objects.get(account_number="EXCLIN").pk
+    training = TrainingRevision.objects.get(kind=TrainingType.GENERAL).record_id
+    attendee = User.objects.get(username="demo_client_services").pk
     page.set_viewport_size(phone)
     problems = []
     for url in ANONYMOUS:
@@ -89,7 +97,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
     sign_in(page, "demo_admin", demo.password)
     for url in STAFF:
-        page.goto(url.format(clinic=clinic))
+        page.goto(url.format(clinic=clinic, training=training, attendee=attendee))
         check(page, url, problems)
 
     # Surfaces that open over a page: the navigation drawer, page help and a form dialog.
@@ -145,6 +153,9 @@ LISTS = [
     "/audit-review/uses/",
     "/documents/",
     "/documents/to-read/",
+    "/training/",
+    "/training/people/",
+    "/training/people/{attendee}/",
     "/approvals/to-decide/",
     "/task-work/",
 ]
@@ -242,6 +253,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         action=Activity.Action.REFUSAL,
         outcome=Activity.Outcome.DENIED,
     )
+    attendee = User.objects.get(username="demo_client_services").pk
     page.set_viewport_size(phone)
     signed_in = None
     problems = []
@@ -255,7 +267,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
                 from desk.models import ServiceRequest
 
                 page.goto(f"/requests/{ServiceRequest.objects.order_by('pk').first().pk}/")
-        page.goto(url)
+        page.goto(url.format(attendee=attendee))
         row = page.locator("table.vr-table tbody tr").first
         expect(row).to_be_visible()
         # The first row starts in the first screen, above the thumb bar, with its title showing.

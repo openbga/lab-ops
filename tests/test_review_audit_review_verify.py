@@ -1025,9 +1025,14 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     from django.urls import reverse
 
     from accounts.models import User
+    from attachments.inspection import inspect_bytes
     from clients.models import Client as Organization
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
+    from core.models import LabModule
+    from documents.services import laboratory_today
+    from documents.tests.conftest import PDF, grant
+    from documents.tests.test_reviews import in_effect, new_document, upload
     from request_forms.models import Audience, FieldKind, RequestTemplate, TemplateField
     from taxonomy.models import RequestCategory
     from teams.models import Team, TeamMembership
@@ -1089,6 +1094,21 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         kind=FieldKind.SHORT_TEXT,
         audience=Audience.STAFF,
     )
+    LabModule.objects.create(key="training", is_enabled=True)
+    LabModule.objects.create(key="documents", is_enabled=True)
+    inactive_attendee = User.objects.create_user(
+        "verification-inactive-attendee",
+        email="inactive-attendee@example.invalid",
+        first_name=staff.username,
+        is_active=False,
+    )
+    inactive_attendee.groups.add(Group.objects.get_or_create(name="technical")[0])
+    approver = grant(staff, "approve_procedures")
+    pdf = inspect_bytes("verification.pdf", PDF)
+    document = new_document(admin, team, number="VERIFY-DOC-01")
+    version = in_effect(admin, approver, document, pdf, day=laboratory_today())
+    upload(admin, new_document(admin, team, number="VERIFY-DOC-02"), pdf)
+
     cases = {
         "clients": (staff, org, org.name, org.name),
         "active-clients": (staff, org, org.name, org.name),
@@ -1118,6 +1138,13 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
             field,
             field.label,
             f"{inbound_form.name} / {field.label} ({field.key})",
+        ),
+        "training-attendees": (admin, staff, staff.username, staff.username),
+        "training-versions": (
+            admin,
+            version,
+            "VERIFY-DOC",
+            f"{document.number} · version {version.label} · {document.title}",
         ),
     }
     if find_spec("audit_review"):

@@ -180,7 +180,7 @@
         },
         {
           "label": "What it adds",
-          "description": "What the module adds to the application."
+          "description": "What the module adds to the application. Training records adds Training under Quality, where supervisors record and review completed sessions and staff see their own training history."
         },
         {
           "label": "Status",

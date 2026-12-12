@@ -130,6 +130,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Record and review staff training (2026-12-11, Training)
+
+  Supervisors can record and review completed training. Staff can see their training and document acknowledgements together.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the Training migrations with the regular database upgrade. An administrator can turn on
+  Training records from the laboratory profile. A fresh or reset demo enables it and adds synthetic
+  sessions. Rerunning the seed on an existing demo preserves the module setting.
+
+  </details>
+
 - **Added:** Record software tests and evidence (2026-12-11, Lab eVal)
 
   Link tests to an approved plan, keep results and corrections with their evidence, and see missing tests and open failures.

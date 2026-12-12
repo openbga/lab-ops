@@ -176,6 +176,14 @@ TRIGGERS = {
     ("routing_rulerun", "routing_run_immutable"): BEFORE_CHANGE,
     ("ticket_tasks_plan", "ticket_task_plan_history"): BEFORE_CHANGE,
     ("ticket_tasks_task", "ticket_task_history"): BEFORE_WRITE,
+    ("training_attendance", "training_attendance_history"): BEFORE_CHANGE,
+    ("training_attendance", "training_roster_limit"): AFTER | INSERT,
+    ("training_review", "training_independent_review"): BEFORE | INSERT,
+    ("training_review", "training_review_history"): BEFORE_CHANGE,
+    ("training_trainingrecord", "training_record_history"): BEFORE_CHANGE,
+    ("training_trainingrevision", "training_revision_history"): BEFORE_CHANGE,
+    ("training_trainingrevision", "training_revision_order"): BEFORE | INSERT,
+    ("training_trainingrevision", "training_roster"): AFTER | INSERT,
 }
 
 INBOUND_TRIGGERS = {

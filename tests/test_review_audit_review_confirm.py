@@ -156,9 +156,14 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     from django.urls import reverse
 
     from accounts.models import User
+    from attachments.inspection import inspect_bytes
     from clients.models import Client as Organization
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
+    from core.models import LabModule
+    from documents.services import laboratory_today
+    from documents.tests.conftest import PDF, grant
+    from documents.tests.test_reviews import in_effect, new_document
     from request_forms.models import FieldKind, RequestTemplate, TemplateField
     from taxonomy.models import RequestCategory
     from teams.models import Team, TeamMembership
@@ -222,6 +227,21 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
             for n, label in enumerate(labels)
         ]
     )
+    LabModule.objects.create(key="training", is_enabled=True)
+    LabModule.objects.create(key="documents", is_enabled=True)
+    approver = grant(reader, "approve_procedures")
+    pdf = inspect_bytes("directory.pdf", PDF)
+    today = laboratory_today()
+    versions = [
+        in_effect(
+            admin,
+            approver,
+            new_document(admin, team, number=f"{prefix}-{n:02}"),
+            pdf,
+            day=today,
+        )
+        for n in range(len(labels))
+    ]
     directories = {
         "clients": (reader, organizations),
         "active-clients": (reader, organizations),
@@ -238,6 +258,8 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
         "inbound-sites": (admin, sites),
         "inbound-categories": (admin, categories),
         "inbound-order-fields": (admin, fields),
+        "training-attendees": (admin, people),
+        "training-versions": (admin, versions),
     }
 
     lookup_params = {"approval-staff": {"template": approval_form.pk}}
