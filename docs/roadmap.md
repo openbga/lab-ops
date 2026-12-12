@@ -1,7 +1,7 @@
 # OpenBGA Lab Ops roadmap
 
-Built covers the current release. Next and Later give the planned order. Exploring covers ideas
-still under consideration. Timing is open, and priorities can change as laboratories use Lab Ops.
+Built covers the current release. Next and Later list scheduled work. Exploring covers ideas
+still under consideration. Priorities can change as laboratories use Lab Ops.
 Reviewed 2026-12-12.
 
 See the [product scope](product.md) for current features and [workflows](workflows.md) for how
@@ -80,7 +80,7 @@ last part ships, then move it to Built in that same change.
 | Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites. A reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up. A ticket's page is read at one moment, so its reply form always matches the conversation it shows |
 | [Client instructions library](product.md#client-instructions-library) | While Controlled documents is on, signed-in portal accounts at active client organizations can download the approved versions in effect of documents marked **Instruction for clients**. This type has its own approval permission. An administrator can link an instruction from a ticket form, and the download follows the document as new versions take effect. |
 | Notifications | Standard email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app, key or recovery codes. They also get a notice when they add or remove an app or key, rename a key or generate recovery codes. Each names what changed, when and the security contact from the original performing laboratory's profile, and carries no code, network address or ticket content |
-| Ticket email | An optional channel sends staff replies to a ticket's recorded contact through the SMTP outbox. The message is a sign-in notice by default. The laboratory can allow plain-text replies in eligible categories. Signed SendGrid Inbound Parse mail can open a ticket or append a reply for a verified contact. Authorized supervisors review held mail. Activation requires deployment settings and a laboratory decision. The public demonstration has no mail route. [Ticket email setup](operations.md#ticket-email) |
+| Ticket email | An optional channel sends staff replies to a ticket's recorded contact through the SMTP outbox. The message is a sign-in notice by default. The laboratory can allow plain-text replies in eligible categories. Signed SendGrid Inbound Parse mail can open a ticket or append a reply for a verified contact. Alternatively, the scheduled job can poll one dedicated POP3 mailbox over TLS. An eligible supervisor must verify the sender independently before releasing a polled message to a new or existing ticket. Activation requires deployment settings and a laboratory decision. The public demonstration has no mail route. [Ticket email setup](operations.md#ticket-email) |
 | [Record retention](workflows.md#review-record-retention) | Administrators set review periods for tickets, files, quality records, privacy records, and audit and access records. The review list shows unheld records past their period. Individual holds and releases keep a reason. Nothing is deleted. |
 | [Attachment scanning](operations.md#attachment-scanning) | A local ClamAV service can check stored uploads. Files await a scan before release. Quarantined files stay unavailable and show a reason. Unchecked uploads show Not scanned when the service is off, including on the demonstration. |
 | Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The deployment's security and privacy contacts are on the original performing laboratory's profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
@@ -275,18 +275,11 @@ Ticket actions require separate approval for each change the assistant may make.
 
 ## Next
 
-### Inbound email by mailbox polling
-
-- **Delivers:** inbound email from a mailbox the laboratory keeps, polled by the scheduled job, for
-  laboratories that do not route mail through a provider webhook.
-- **Depends on:** Ticket email.
-- **Leaves out:** shared-mailbox rules and folders.
-- **Skip until:** an application registration with a mail provider for a test mailbox, which is new
-  access.
+The scheduled features are in place. See [Built](#built) for the current release.
 
 ## Later
 
-No further features are scheduled. The ideas below still need feedback from laboratories.
+Further work depends on feedback from laboratories.
 
 ## Exploring
 
@@ -352,7 +345,7 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 6 | Whether the application ever disposes of records | Nothing is deleted. The retention item lists and holds only |
 | 7 | Starting values for sign-out and passwords | 30 minutes without activity and 12 hours overall; 15 characters, or 8 with a required second factor |
 | 8 | Which reads are recorded | Ticket, history and form detail opens, file downloads, patient-marked answers shown, and exports. Not each row of a list |
-| 9 | Inbound email route first | Provider webhook first, mailbox polling second |
+| 9 | Which inbound email route to use | Choose either a signed SendGrid webhook or a dedicated POP3 mailbox with independent sender verification. The laboratory enables one route at a time |
 | 10 | Whether a CAPA is a record of its own or the nonconformance grows into one | A record of its own, linked to one or more nonconformances, so that one CAPA can answer several problems and a preventive action needs no nonconformance |
 | 11 | Whether a signer may sign work they wrote or did | Refused by default for document approval, CAPA plan approval and closing, action verification and audit reports, and turned off for a kind of signature only with a reason. The CAPA owner and the person who did an action remain subject to the checks on those roles |
 | 12 | Which OpenBGA product keeps deviations and CAPA for work done in OpenBGA QM LIMS | Lab Ops keeps nonconformances and CAPA. QM LIMS keeps its out-of-specification investigations and impact assessments and opens or references Lab Ops records through the API. QM LIMS lists deviation and CAPA records of its own as later work, which would duplicate these; the maintainers of both products decide |

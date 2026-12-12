@@ -872,59 +872,114 @@ It keeps the specific notice and recipient private on that page.
 
 ### Ticket email
 
-Ticket email starts off. This release provisions no mail domain, mailbox, DNS records or
-live SendGrid service. Its public demonstration keeps the channel unavailable. The laboratory
-chooses which messages can use email and which belong in the portal. Review transport,
-provider and recipient mailbox handling, and database and backup protection before enabling
-the channel. For US deployments subject to HIPAA, transmission security and its addressable
-integrity and encryption specifications are in 45 CFR §164.312(e), checked in the eCFR on
-2026-12-12 UTC. The laboratory determines what applies to its deployment and which safeguards
-to use. [US eCFR, 45 CFR §164.312(e)](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C/section-164.312#p-164.312(e))
+Ticket email starts off and is unavailable on the public demonstration. The laboratory supplies
+the mail infrastructure and chooses which messages can use email and which belong in the portal.
+Review transport, provider and recipient mailbox handling, and database and backup protection
+before enabling the channel. For US deployments subject to HIPAA, transmission security and its
+addressable integrity and encryption specifications are in 45 CFR §164.312(e), checked in the
+eCFR on 2026-12-12 UTC. The laboratory determines what applies to its deployment and which
+safeguards to use. [US eCFR, 45 CFR §164.312(e)](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C/section-164.312#p-164.312(e))
+
+Choose one incoming route. Set `TICKET_MAIL_ADDRESS=desk@tickets.example.org` for either
+route. Use an ASCII base address without a plus sign in the part before `@`. Use the same
+application release, database, Django `SECRET_KEY` and incoming route settings on the web
+and scheduled jobs services. Apply migrations before enabling the route.
+Lab Ops sends replies through its usual Django SMTP backend. Configure an authorized
+`DEFAULT_FROM_EMAIL` and the outgoing SMTP settings separately.
+
+#### Mailbox polling
+
+1. Provision one dedicated mailbox. Deliver messages to the base address and to the
+   generated `reply+…@tickets.example.org` addresses at that mailbox. Keep the original
+   address in the visible `To` header. POP3 routing requires one `From`, one `To` and a
+   `Message-ID`. Keep general correspondence in separate mailboxes. The poller reads
+   the mailbox exposed over POP3, with no folder or shared mailbox selection.
+2. Enable POP3 with implicit TLS on the mail server, stable message identifiers
+   (`UIDL`) and message sizes (`LIST`). Set the hostname to match the server's
+   certificate. The job verifies the certificate before authenticating.
+   [RFC 8314, section 3.1](https://www.rfc-editor.org/rfc/rfc8314.html#section-3.1),
+   [RFC 1939, command summary](https://www.rfc-editor.org/rfc/rfc1939.html#section-9).
+3. Supply the settings below and leave `SENDGRID_PARSE_PUBLIC_KEY` unset. Configuring
+   both routes makes incoming mail unavailable. Keep the password in deployment secrets.
+4. Start the [scheduler](#scheduled-jobs) and follow [activation and verification](#activation-and-verification).
+
+| Setting | Value |
+| --- | --- |
+| `TICKET_MAIL_POP3_HOST` | POP3 server hostname. |
+| `TICKET_MAIL_POP3_PORT` | Implicit TLS port, 995 by default. |
+| `TICKET_MAIL_POP3_USERNAME` | Dedicated mailbox login. Use visible ASCII characters without spaces. |
+| `TICKET_MAIL_POP3_PASSWORD` | Password for that login. Use printable ASCII characters. |
+| `TICKET_MAIL_POP3_CA_FILE` | Optional path to a private CA certificate bundle. Configure a path the scheduled jobs service can read. When set, the bundle supplies the trust roots. |
+
+The job processes up to ten previously unseen messages per run, including mail already
+present when polling first starts. Check the mailbox before enabling or re-enabling intake.
+The job leaves mail on the server and refuses a mailbox listing above 10,000 items. Set
+server-side retention to leave enough time for polling to catch up and to keep the mailbox
+below that limit. Mail that exceeds the inbound size limit appears in **Held email** for
+dismissal, without a preview. A local Mailpit instance can exercise the route with TLS,
+authentication and synthetic messages. Mailpit exposes only its latest 100 messages over POP3.
+[Mailpit POP3 setup](https://mailpit.axllent.org/docs/configuration/pop3/).
+
+#### Signed SendGrid webhook
 
 1. Use a dedicated, authenticated receiving hostname such as `tickets.example.org`. Publish
-   an MX record for that hostname with priority 10 and target `mx.sendgrid.net`. Reserve the
-   hostname for Inbound Parse, which receives mail for every address on it. Use a separate
-   sending domain and an authorized `DEFAULT_FROM_EMAIL`. Lab Ops uses its configured Django
-   SMTP backend for outgoing replies. If using SendGrid as the SMTP relay, use its SMTP
-   integration. [Twilio Inbound Parse setup](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/setting-up-the-inbound-parse-webhook), [Twilio SMTP integration](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/integrating-with-the-smtp-api).
+   an MX record for that hostname with priority 10 and target `mx.sendgrid.net`. Inbound Parse
+   receives mail for every address on that hostname. Use a separate sending domain. If
+   using SendGrid as the SMTP relay, use its SMTP integration.
+   [Twilio Inbound Parse setup](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/setting-up-the-inbound-parse-webhook),
+   [Twilio SMTP integration](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/integrating-with-the-smtp-api).
 2. In SendGrid Inbound Parse, use the dedicated hostname and the exact HTTPS endpoint
    `https://lab-ops.example.org/api/v1/mail/receive/`, including the trailing slash. Use the
    default parsed multipart format and leave **Send Raw** off. Create a webhook security
    policy with signature verification enabled and attach it to the Parse setting. The
    reverse proxy must preserve the body and signature headers and report HTTPS correctly
    to Django. [Twilio signed Inbound Parse guide](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/securing-your-parse-webhooks).
-3. Set `TICKET_MAIL_ADDRESS=desk@tickets.example.org` and set `SENDGRID_PARSE_PUBLIC_KEY`
-   to the signing policy's base64-encoded DER public key. Apply migrations and deploy the
-   same settings and secret key to the web and scheduled jobs services. Keep their clocks
-   synchronized. Lab Ops accepts a webhook timestamp within 300 seconds of server time
-   and verifies the signature before reading the multipart fields. The request size
-   limit above applies to the entire payload.
-4. Sign in as an administrator with access to every region. In **Setup → Ticket email**,
-   choose **Edit ticket email**, select **Enable ticket email** and choose **New ticket
-   category**. Use an active client category in an active group, with no ticket form.
-   Restricted and privacy categories and groups are ineligible. Save with a reason.
-   Leave **Categories that can email reply text** empty for sign-in notices only. Add
-   categories only under the laboratory's email policy. Automatic patient-information checks
-   cover patient-marked fields and person-level links only. The laboratory and the sender
-   are responsible for what the sender writes in a reply.
-5. Verify the route with synthetic data and a test contact. Send a new plain-text message
-   to the base address, check the resulting ticket's organization and site, add a staff
-   reply and reply to its email from the same contact. Check **Service desk → Held email**
-   with a supervisor who has **Can view patient information** and access to every region.
-   Check a sender-verification hold and the dismissal of a message with no usable text.
-   Check **Scheduled jobs** for waiting or failed deliveries. Verify this before publishing
-   the address for clients.
+3. Set `SENDGRID_PARSE_PUBLIC_KEY` to the signing policy's base64-encoded DER public key.
+   Leave the POP3 settings unset. Keep service clocks synchronized. Lab Ops accepts a webhook
+   timestamp within 300 seconds of server time and verifies the signature before reading
+   the multipart fields. The request size limit above applies to the entire payload.
+
+#### Activation and verification
+
+1. Sign in as an administrator with access to every region. In **Setup → Ticket email**,
+   check **Incoming mail** and choose **Edit ticket email**. Select **Enable ticket email**
+   and choose an active, unrestricted client category in an active group, with no ticket
+   form, as the **New ticket category**. Privacy categories and groups are ineligible.
+2. Leave **Categories that can email reply text** empty for sign-in notices only. Add
+   categories only under the laboratory's email policy and save with a reason. Automatic
+   patient-information checks cover patient-marked fields and person-level links only.
+   Follow the laboratory's policy for what to write in a reply.
+3. Send a synthetic plain-text message to the base address from a test contact. If polling,
+   check **Setup → Scheduled jobs**, then open **Service desk → Held email** as a supervisor
+   with **Can view patient information** and access to every region. Independently verify
+   the sender and message before release. Check the new ticket's organization and site.
+4. Post a staff reply, then reply to its email from the same contact. Review and release the
+   polled reply after independent verification. Check that it lands in the same ticket.
+   Check **Held email** with a sender-verification hold and a message with no usable text,
+   then check **Scheduled jobs** for waiting or failed deliveries before publishing the
+   address for clients.
+
+Changing the incoming route to or from polling, or changing the mailbox host, port, login
+or address, pauses the channel and shows **Incoming mail changed**. Review the route and
+its pending mail, then confirm the settings in **Edit ticket email** with a reason. Rotating
+the POP3 password or CA certificate alone keeps the route approval. After changing mailbox settings, test both
+a new message and a reply.
+
+Migration `ticket_mail.0002_mailboxitem` adds the poller's recorded mail history and
+mailbox approval. Once a poll or approval is recorded, use a forward fix for upgrades or
+recovery to preserve these records.
 
 #### Review and recovery
 
 | Symptom | What to check or do |
 | --- | --- |
-| No ticket or reply appears | Confirm the provider's webhook status and check **Held email**. A `204` means the POST was handled and can represent a ticket write, a hold, an ignored automatic message or a duplicate. A `404` can mean the channel is disabled or unavailable. A `401` means the signature check failed. Verify the Parse policy, public key, unmodified request bytes and server time. A `413` means the payload exceeded the request limit. A `503` means the attempt could not finish and can be retried. Use the exact URL. SendGrid retries 5xx responses and discards undeliverable messages after three days. [Twilio Inbound Parse delivery behavior](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/inbound-email). |
-| The message is held for sender verification | Confirm the sender through an independent, approved method using existing contact information. Only a message with one matching active contact, readable plain text, available files and its original destination still available can be released. Review shows each retained file's scan status. A pending scan can finish on a later run. A quarantined file blocks release and you can dismiss the message. Opening a message is recorded. Choose **Release held email** or **Dismiss held email** and give a reason. Release checks the contact, site, ticket or category and files again. Neither decision emails the sender. |
-| The message is unreadable or the reply cannot be matched | Unusable plain text, unsafe or oversized files and unknown or conflicting reply references can prevent delivery. There is no HTML fallback. Held files cannot be opened or downloaded from the review page. Unreleasable messages can only be dismissed. Ask the contact through an approved channel to use valid plain text with a new Message-ID, reply to a current notice or use the portal. Never treat a failed reply as a fresh request unless the client is starting separate work. |
+| A polled message does not appear | On **Scheduled jobs**, check **Poll ticket mailbox**. Run `python manage.py run_scheduled_jobs --job poll_ticket_mail` to check now. If it fails, check the route settings, TLS trust and hostname, authentication, mailbox size, and `UIDL` and `LIST` support. If it succeeds, check **Held email** and whether the server still exposes the message. Already recorded mail is skipped and remaining unseen messages wait for the next run. If duplicate identifiers are reported as ambiguous, check the mail server before relying on that message. |
+| A SendGrid ticket or reply does not appear | Confirm the provider's webhook status and check **Held email**. A `204` means the POST was handled and can represent a ticket write, a hold, an ignored automatic message or a duplicate. A `404` can mean the channel is disabled or unavailable. A `401` means the signature check failed. Verify the Parse policy, public key, unmodified request bytes and server time. A `413` means the payload exceeded the request limit. A `503` means the attempt could not finish and can be retried. Use the exact URL. SendGrid retries 5xx responses and discards undeliverable messages after three days. [Twilio Inbound Parse delivery behavior](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/inbound-email). |
+| The message is held for sender verification | Confirm the sender and message through an independent, approved method using existing contact information. Every eligible polled message needs this check. Only a message with one matching active contact, readable plain text, available files and its original destination still available can be released. Review shows each retained file's scan status. A pending scan can finish on a later run. A quarantined file blocks release and you can dismiss the message. Opening a message is recorded. Choose **Release held email** or **Dismiss held email** and give a reason. Release checks the contact, site, ticket or category and files again. Neither decision emails the sender. |
+| The message is unreadable or the reply cannot be matched | Unusable plain text, an oversized message, unsafe files and unknown or conflicting reply references can prevent delivery. There is no HTML fallback. Held files cannot be opened or downloaded from the review page. Unreleasable messages can only be dismissed. Ask the contact through an approved channel to use valid plain text with a new Message-ID, reply to a current notice or use the portal. Never treat a failed reply as a fresh request unless the client is starting separate work. |
 | The staff reply was not delivered | Verify the SMTP configuration and check the notice status in **Scheduled jobs**. The matching portal notice waits while the contact send is pending. If the contact send fails or no longer applies, an eligible portal account can still receive its ordinary notice. A sent status means SMTP accepted the message. Its final delivery depends on the mail systems. SMTP can accept a message before Lab Ops records the outcome, so a retry can deliver a second copy. |
-| The route needs to be stopped | Clear **Enable ticket email** in **Ticket email** and save with a reason. The application stops intake, held review and contact dispatch while disabled. Held data and earlier decisions remain in the database. Reconcile expected messages through the laboratory's approved channel. Check the provider and pending outbox before enabling the route again. |
-| The database or secret key changed | Compare the restored database's receipt and outbox history with confirmed messages before allowing traffic. Restoring an older database can lose the receipts used to recognize retries. Rotating Django's `SECRET_KEY` invalidates earlier signed reply addresses and keyed matches for earlier deliveries. Use the portal or send a new eligible staff reply to start a usable email thread. |
+| The route needs to be stopped | Clear **Enable ticket email** in **Ticket email** and save with a reason. The application stops intake, held review and contact dispatch while disabled. Held data and earlier decisions remain in the database. Reconcile expected messages through the laboratory's approved channel. Check the provider, mailbox backlog and pending outbox before enabling the route again. |
+| The database or secret key changed | Compare the restored database's receipt and outbox history with confirmed messages before allowing traffic. Restoring an older database can lose the receipts and polling history used to recognize mail already processed. Rotating Django's `SECRET_KEY` invalidates earlier signed reply addresses and keyed matches for earlier deliveries. Use the portal or send a new eligible staff reply to start a usable email thread. |
 
 Lab Ops stores accepted mail text in the ticket conversation and inspected files as ticket
 attachments. Held messages can retain sender, subject, plain text and, for messages eligible
@@ -932,9 +987,9 @@ for release, inspected files in PostgreSQL. A review decision leaves the stored 
 place. Treat the database and backups accordingly. The outbound message exists in the receiving
 mail systems and can be forwarded or retained there. The SMTP console backend prints the whole
 message, including the address, reply address and any enabled reply text. Use synthetic data
-with that backend. Keep webhook bodies, mail addresses, headers with reply addresses or
-credentials, and message content out of provider diagnostics, error reports and operational
-logs.
+with that backend. Keep credentials, webhook bodies, raw mailbox identifiers, mail
+addresses, reply headers and message content out of provider diagnostics, error reports
+and operational logs.
 
 ## Scheduled jobs
 
@@ -944,7 +999,8 @@ service target notices, checks timed ticket rules (`ticket_rule_timers`) and app
 (`approval_reminders`), generates dated checklist runs (`generate_checklists`),
 prepares dated work notices (`due_reminders`), closes resolved tickets
 after the period an administrator sets, counts active trend rules when the nonconformance
-module is on, sends and retries registered webhooks (`send_webhooks`), removes typing kept
+module is on, sends and retries registered webhooks (`send_webhooks`),
+[polls the ticket mailbox](#mailbox-polling) (`poll_ticket_mail`) when enabled, removes typing kept
 across a sign-out after 24 hours, [scans attachments](#attachment-scanning)
 (`scan_attachments`) when configured, checks stored signatures,
 and verifies and extends the chain of audit seals.

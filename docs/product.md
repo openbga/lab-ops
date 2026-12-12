@@ -2088,7 +2088,8 @@ audience, and the acknowledgement records the individual account's response.
 ## Ticket email
 
 An administrator with access to every region can enable **Ticket email** after the deployment
-configures the mail route. The channel starts off. An administrator chooses the category for
+configures incoming mail through a signed SendGrid webhook or scheduled polling of a
+dedicated POP3 mailbox. The channel starts off. An administrator chooses the category for
 new tickets. It must be an active, unrestricted client category with no ticket form. Privacy
 categories are excluded, including descendants of a privacy or restricted group.
 
@@ -2098,7 +2099,9 @@ with one eligible site opens work for that site. A contact with no sites opens w
 organization. When several sites are recorded, the desk holds the message for review.
 Replies are matched to a previously sent staff reply. They follow the same ticket and site
 access checks, reopen eligible tickets like a portal reply and never reopen a closed ticket.
-A contact's email address grants no portal access.
+A contact's email address grants no portal access. All eligible polled messages wait in
+**Held email** for an independent verification of the sender and message before release.
+The mail server controls retention in the POP3 mailbox.
 
 Staff replies visible to the client can be emailed to the ticket's recorded contact. The email
 has the ticket number, a fixed event description, the laboratory name, a sign-in link and a
@@ -2111,11 +2114,12 @@ and the portal account still has access.
 
 **Held email** is available to supervisors who can view patient information and have access
 to every region. They can release a message held for sender verification only after checking
-the sender independently, with the original contact, ticket or intake category, and site
-still eligible. All retained files must be available and pass inspection again. The files added to
-the ticket enter its scan queue when scanning is enabled. A supervisor can still dismiss a message with
-files awaiting scan or quarantined. Other holds can only be dismissed. Both
-decisions require a reason and leave a record. See [Ticket email setup and recovery](operations.md#ticket-email).
+the sender and message independently through a trusted contact method already on record.
+The original contact, ticket or intake category, and site must still be eligible. All retained
+files must be available and pass inspection again. The files added to the ticket enter its scan
+queue when scanning is enabled. A supervisor can still dismiss a message with files awaiting
+scan or quarantined. Other holds can only be dismissed. Both decisions require a reason and
+leave a record. See [Ticket email setup and recovery](operations.md#ticket-email).
 
 ## Notifications
 

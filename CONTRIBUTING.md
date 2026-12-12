@@ -68,6 +68,11 @@ PostgreSQL must allow the configured user to create a separate test database. To
 test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beginning with
 `test_`. Collect static assets again after changing templates' assets.
 
+To test ticket email with [Mailpit](https://mailpit.axllent.org/docs/configuration/pop3/)
+on your path, run `TEST_MAILPIT=1 uv run pytest ticket_mail/tests/test_mailpit.py`.
+The test starts a temporary loopback service with its own certificate, password and inbox.
+It submits synthetic mail over SMTP and polls over TLS, leaving any running Mailpit service alone.
+
 ### Browser journeys
 
 The headless browser suite starts its own server on an ephemeral port and uses a separate
