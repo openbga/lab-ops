@@ -57,7 +57,7 @@
         },
         {
           "label": "Category",
-          "description": "Required. Lists active categories under active groups, written as the group, a colon and the category. When editing, the form's current category stays in the list even if it is now inactive. A group alone is refused. An active form cannot use an inactive category. Tickets raised with the form are filed under this category, which routes them to its team and proposes its priority."
+          "description": "Required. Lists active categories under active groups, written as the group, a colon and the category. When editing, the form's current category stays in the list even if it is now inactive. A group alone is refused. An active form cannot use an inactive category. Privacy forms stay in their original category and can never appear in the portal. You cannot move another form into a privacy category. Tickets raised with the form are filed under this category, which routes them to its team and proposes its priority."
         },
         {
           "label": "Instructions",

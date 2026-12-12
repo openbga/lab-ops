@@ -36,6 +36,7 @@ SEED_APPS = (
     "core",
     # Keep approval and task work on a separate, staff-only example.
     "approvals",
+    "privacy",
     # Publish example rules after all the story tickets. Only subsequent work should run them.
     "routing",
 )

@@ -6,11 +6,14 @@ import re
 import pytest
 from approval_dialogs import approval_surfaces
 from conftest import NARROW
+from disclosure_dialogs import disclosure_surfaces
 from django.urls import reverse
 from helpers import field, sign_in
+from incident_dialogs import incident_surfaces
 from labeval_dialogs import labeval_surfaces
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
+from privacy_dialogs import privacy_surfaces
 from test_emergency_access import hidden_patient_row
 
 from core.form_surfaces import FORM_SURFACES
@@ -1232,8 +1235,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         **internal_audit_surfaces(),
     }
     by_role = labeval_surfaces()
-    for username, routes in approval_surfaces().items():
-        by_role.setdefault(username, {}).update(routes)
+    for surfaces in (approval_surfaces, privacy_surfaces, disclosure_surfaces, incident_surfaces):
+        for username, routes in surfaces().items():
+            by_role.setdefault(username, {}).update(routes)
     assert set(by_role) <= {"demo_admin", "demo_technical", "demo_supervisor"}
     covered = set(paths).union(*by_role.values())
     assert covered == set(FORM_SURFACES), "A form route was added or removed: update this test."

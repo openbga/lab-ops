@@ -1,11 +1,13 @@
 """Content-free requests and reminders addressed to the current staff undertaking a decision."""
 
+from django.db.models import OuterRef
 from django.utils import timezone
 
 from accounts.acting import try_hold_access
 from accounts.directory import human_accounts
 from accounts.models import User
 from desk import notifications
+from desk.selectors import patient_grant
 from jobs import outbox
 from jobs.locks import share_lock
 from teams.models import Team
@@ -19,7 +21,7 @@ TOPIC = "approvals.decision"
 def _supervisors(ticket):
     from region_access.scope import ticket_recipients
 
-    return human_accounts(
+    supervisors = human_accounts(
         User.objects.filter(
             ticket_recipients(ticket),
             is_active=True,
@@ -27,6 +29,9 @@ def _supervisors(ticket):
             groups__name__in=("admin", "supervisor"),
         ).distinct()
     )
+    if ticket.category.preset == "privacy":
+        supervisors = supervisors.filter(patient_grant(OuterRef("pk")))
+    return supervisors
 
 
 def _recipients(ticket, attempt, event):

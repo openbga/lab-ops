@@ -1,0 +1,67 @@
+{
+  "id": "privacy-request-decide",
+  "routes": [
+    "privacy:request-decide"
+  ],
+  "title": "Record decision",
+  "purpose": "Record what the laboratory decided on this privacy request.",
+  "summary": "Record what the laboratory decided on this privacy request.",
+  "tasks": [
+    {
+      "title": "Record the outcome",
+      "steps": [
+        "Enter the outcome in [[Decision]].",
+        "Select [[Record decision]]."
+      ]
+    },
+    {
+      "title": "Record the date after telling the person",
+      "steps": [
+        "After communicating the decision, open [[Record notification]] on the request."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The record shows your name and when you saved the decision.",
+    "If a decision already exists, use [[Correct record]] on the request to fix a mistake.",
+    "Recording the decision and telling the person are separate steps."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Decision",
+          "description": "Required, up to 500 characters. Record the outcome according to the laboratory's process."
+        },
+        {
+          "label": "Record decision",
+          "description": "Records the outcome, account and time. Available only before a decision is recorded."
+        }
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Available while Privacy records is on. Staff need the patient-information capability and ordinary access to the ticket. A restricted ticket also follows its team and location scope. Portal and emergency access offer no privacy actions.",
+        "A save that no longer matches the record is refused. The form keeps any values that still apply. Reload and compare the current record before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog. On a page of its own, returns to the originating record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/action_form.html",
+    "privacy/services.py"
+  ]
+}

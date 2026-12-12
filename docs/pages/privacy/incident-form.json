@@ -1,0 +1,49 @@
+{
+  "id": "privacy-incident-form",
+  "routes": ["privacy:incident-create", "privacy:incident-update"],
+  "title": "New incident or Correct incident",
+  "purpose": "Record discovery, the laboratory’s response, its assessment and notices already given.",
+  "summary": "Record what you know now. You can return to add findings or correct an entry with a reason. Keep patient names and identifiers out of the text.",
+  "tasks": [
+    {"title": "Start an incident", "steps": ["Check the linked ticket or enter its number if needed.", "Complete [[What happened]], [[Date discovered]] and [[How it was discovered]].", "Choose any relevant [[External systems]] and select [[Create incident]]."]},
+    {"title": "Add a response or correct a detail", "steps": ["Open [[Correct incident]] on the current record.", "Add the response and dates, or correct the details. Explain the change in [[Reason]].", "Select [[Correct incident]] to keep a new revision."]},
+    {"title": "Record an assessment", "steps": ["Describe the information, the unauthorized user or recipient, whether anyone saw or acquired the information, and how the risk changed.", "Enter your [[Conclusion]] when all four factors are complete."]}
+  ],
+  "good_to_know": [
+    "The ticket determines who can open the incident. You cannot change the ticket later.",
+    "Changing an assessment with a conclusion records you as its assessor. Adding notice dates alone leaves the earlier assessor in place.",
+    "Enter notice dates only after giving notice separately. Saving never sends a notice or sets a deadline.",
+    "Each change keeps the previous revision, even if you clear an optional entry."
+  ],
+  "sections": [
+    {"title": "Discovery", "items": [
+      {"label": "Access", "description": "With Privacy records on, supervisors, including administrators, need an explicit Can view patient information grant. Only tickets you can open without emergency access qualify."},
+      {"label": "Ticket number", "description": "Enter an exact number, up to 20 characters. Leave blank for an incident without a ticket only if regional access is off or you hold Every region. Opening from a ticket fixes its number. The link or absence of one stays fixed after creation."},
+      {"label": "What happened", "description": "Required description of up to 2,000 characters. Refer to a ticket or order and omit patient details."},
+      {"label": "Date discovered", "description": "Required date the laboratory learned of the incident, no later than today. The yearly list uses this date. A correction cannot move discovery past a retained assessment."},
+      {"label": "How it was discovered", "description": "Required account of how the incident came to light, up to 1,000 characters."},
+      {"label": "External systems", "description": "Optional. Choose one or more active systems. You can retain a previously selected system after it becomes inactive."},
+      {"label": "Records on this ticket", "description": "Appears with a fixed ticket. Choose any of its current non-person record links. If you typed a ticket number, save first and use Correct incident to select its records. You can keep an earlier selection since removed from the ticket."}
+    ]},
+    {"title": "Response and notices", "items": [
+      {"label": "Containment and Date contained", "description": "Optional pair. Describe what contained the incident in up to 1,000 characters and enter the date from discovery through today."},
+      {"label": "Mitigation and Date mitigated", "description": "Optional pair. Describe what reduced the harm in up to 1,000 characters and enter the date from discovery through today."},
+      {"label": "Outcome", "description": "Optional result of the response, up to 1,000 characters."},
+      {"label": "Nonconformance or CAPA number", "description": "Optional full number for one existing record, up to 24 characters. Clear to remove the link in the new revision. When Nonconformance and corrective action is off, the field disappears and an existing link stays in place."},
+      {"label": "Individuals, HHS Secretary and Media", "description": "Optional separate notice dates from discovery through today. HHS Secretary means the Secretary of Health and Human Services. The laboratory determines which notices to give and when."}
+    ]},
+    {"title": "Breach assessment", "items": [
+      {"label": "Nature and extent of the information", "description": "Describe the information, types of identifiers and likelihood of re-identification. Each assessment field allows up to 1,000 characters."},
+      {"label": "Unauthorized user or recipient", "description": "Describe who used or received the information without authorization."},
+      {"label": "Whether anyone acquired or viewed the information", "description": "Record the laboratory’s findings about actual acquisition or viewing."},
+      {"label": "How far the risk was reduced", "description": "Describe the extent of the reduction in risk to the information."},
+      {"label": "Conclusion", "description": "You can save partial factors without a conclusion. Entering a conclusion requires all four factors. A new or revised assessment with a conclusion records your account and save time. The application makes no determination."}
+    ]},
+    {"title": "Saving", "items": [
+      {"label": "Create incident", "description": "Assigns an INC number and opens the first revision. Nothing is added to a ticket timeline."},
+      {"label": "Reason and Correct incident", "description": "For additions or corrections, change at least one detail and give a reason of up to 500 characters. Earlier revisions stay available. Changes to the incident or a preselected ticket since opening can prevent saving. Reload and compare the latest details before retrying."},
+      {"label": "Cancel", "description": "Leave without saving. If a field fails validation, check its message and correct it before submitting again."}
+    ]}
+  ],
+  "sources": ["privacy/incident_urls.py", "privacy/incident_views.py", "privacy/incident_forms.py", "privacy/incident_models.py", "privacy/incident_services.py", "privacy/incident_selectors.py", "privacy/templates/privacy/incidents/form.html", "privacy/tests/test_incidents.py"]
+}

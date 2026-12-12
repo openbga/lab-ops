@@ -6,7 +6,7 @@ opened with emergency access (desk.emergency)."""
 from django.core.exceptions import PermissionDenied
 from django.db.models import Exists, OuterRef, Q
 
-from accounts.roles import ROLES, effective_roles
+from accounts.roles import ROLES, direct_grants, effective_roles
 from region_access.scope import policy_off, ticket_scope, ticket_scope_for_id
 from teams.models import TeamMembership
 
@@ -57,13 +57,35 @@ def emergency_requests(user):
 
     if not is_eligible(user):
         return ServiceRequest.objects.none()
-    return ServiceRequest.objects.filter(ticket_scope(user))
+    return ServiceRequest.objects.filter(ticket_scope(user)).exclude(category__preset="privacy")
 
 
 def review_requests(user, roles=None):
     """For the audit workspace and its notices after checking reviewer access. Until regional
     access is enabled, reviewers retain their existing view of all tickets."""
     return _staff_scope(user, roles, review=True)
+
+
+def patient_grant(user_id):
+    """Apply the additional grant in the ticket query, including when checking another
+    account's reach through a ticket. A switch-off keeps existing desk tickets protected."""
+    from django.contrib.auth.models import Group
+
+    direct = direct_grants(
+        user_id=user_id,
+        permission__codename="view_patient_information",
+        permission__content_type__app_label="accounts",
+    )
+    through_role = Group.objects.filter(
+        user=user_id,
+        permissions__codename="view_patient_information",
+        permissions__content_type__app_label="accounts",
+    )
+    return Exists(direct) | Exists(through_role)
+
+
+def _privacy_scope(user_id):
+    return ~Q(category__preset="privacy") | patient_grant(user_id)
 
 
 def reads_client_ticket(client_id):
@@ -80,6 +102,7 @@ def reads_client_ticket(client_id):
     tickets = ServiceRequest.objects.filter(
         Exists(roles),
         ticket_scope_for_id(account_id),
+        _privacy_scope(OuterRef(account_id)),
         Q(category__is_restricted=False) | supervisor | member,
         client_id=client_id,
     )
@@ -98,15 +121,15 @@ def _staff_scope(user, roles, *, opened=None, review=False, assignments=False):
 
         own_work = Q(pk__in=eligibility.assigned(user)) | Q(pk__in=tasks.assigned(user))
         scope |= Q(category__is_restricted=False) & own_work
-    requests = ServiceRequest.objects.filter(scope)
+    requests = ServiceRequest.objects.filter(scope, _privacy_scope(user.pk))
     if roles.intersection(SUPERVISOR_ROLES):
         return requests
     member = TeamMembership.objects.filter(team=OuterRef("team"), user=user)
     readable = Q(category__is_restricted=False) | Exists(member)
     if opened is not None:
-        readable |= Q(pk__in=opened)
+        readable |= ~Q(category__preset="privacy") & Q(pk__in=opened)
     if review:
-        readable |= policy_off()
+        readable |= ~Q(category__preset="privacy") & policy_off()
     return requests.filter(readable)
 
 

@@ -167,6 +167,7 @@ def modules_on(db):
     LabModule.objects.create(key="documents", is_enabled=True, revision=1)
     LabModule.objects.create(key="internal_audits", is_enabled=True, revision=1)
     LabModule.objects.create(key="labeval", is_enabled=True, revision=1)
+    LabModule.objects.create(key="privacy", is_enabled=True, revision=1)
 
 
 @pytest.fixture
@@ -305,7 +306,15 @@ ROLE_MENUS = {
     "technical": COMMON_MENU,
     # Audit review and Access review also need their capability
     # (test_the_review_capability_adds_audit_review).
-    "admin": STAFF_KEYS - {"accounts-roles", "audit-review", "access-review"},
+    "admin": STAFF_KEYS
+    - {
+        "accounts-roles",
+        "audit-review",
+        "access-review",
+        "privacy-requests",
+        "disclosures",
+        "incidents",
+    },
 }
 
 
@@ -360,7 +369,7 @@ def test_combined_roles_and_revocations_change_the_next_menu(client, staff):
 
 
 @pytest.mark.parametrize("group_grant", [False, True])
-def test_the_patient_capability_changes_no_menu_item(client, staff, group_grant):
+def test_the_patient_capability_shows_only_enabled_privacy_records(client, staff, group_grant):
     supervisor = staff("capability-menu", "supervisor")
     permission = Permission.objects.get(
         content_type__app_label="accounts", codename="view_patient_information"
@@ -369,7 +378,9 @@ def test_the_patient_capability_changes_no_menu_item(client, staff, group_grant)
     client.force_login(supervisor)
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
     grants.add(permission)
-    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(
+        ROLE_MENUS["supervisor"] | {"privacy-requests", "disclosures", "incidents"}
+    )
     grants.remove(permission)
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
 

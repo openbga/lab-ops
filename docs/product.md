@@ -55,9 +55,8 @@ Each ticket has a permanent number, a team, a category, a status and a priority.
 if any, must be an active member of its team. When the assignee leaves the team or their
 account is deactivated, work that is still open or resolved returns to the team's queue.
 Among staff with access to its location, a restricted ticket appears only to the responsible
-team's members and supervisors. In the client portal it appears only to the account that raised it. Staff the laboratory names can open
-one restricted ticket for a short time with emergency access (below), to read it without changing
-it; it still appears in none of their lists.
+team's members and supervisors. In the client portal it appears only to the account that raised it. Staff the laboratory names can temporarily read certain restricted tickets with emergency
+access (below). Privacy tickets always require ordinary access and Can view patient information.
 
 | Status | Who acts next |
 | --- | --- |
@@ -298,8 +297,45 @@ link or action, and its addresses do not exist. Its records are kept and reappea
 switched on again. History elsewhere keeps what it recorded: a ticket's timeline and a complaint's
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
-nonconformance and corrective action (with CAPA), controlled documents, internal audits and
-Lab eVal for software validation.
+nonconformance and corrective action (with CAPA), controlled documents, internal audits,
+Privacy records and Lab eVal for software validation.
+
+### Privacy records
+
+Privacy records is an administrative module for privacy requests, identity and authority checks,
+disclosures and security incidents. An administrator turns it on in **Laboratory profile**.
+For request intake, load the **Privacy requests** preset from **Ticket categories**. It adds staff
+forms and restricted categories for access to records, amendment, restriction, confidential
+communication, accounting of disclosures and privacy complaints. The preset routes new tickets
+to Quality initially and is available for any laboratory type.
+
+An administrator enters the laboratory's actual response periods in calendar days and its
+approved identity and authority check methods in **Privacy settings**. Each request type needs a
+period before registration, and recording a check needs an active method of each type. Start by
+logging the ticket, then register the date the request arrived. The registered request keeps its
+original period. Record one extension if needed, the decision and the date the laboratory told
+the person. Staff can record a check for an authorized ticket or link it to a particular logged
+contact.
+
+The **Disclosure log** records the date, recipient, address if known, information disclosed and
+the purpose or a request reference. A current person link can tie an entry to one person. The
+accounting export covers current entries explicitly linked to that same person record on tickets
+the reader can open, for the inclusive dates the reader chooses. The laboratory determines
+what belongs in an accounting and delivers it through its own process.
+
+**Incidents** gives supervisors a discovery-year list and a place to document the incident,
+response, four assessment factors, their conclusion and notices already given. An incident can
+link to an authorized ticket, its non-person record references and relevant external systems.
+With regional access on, a standalone incident requires **Every region**. When **Nonconformance
+and corrective action** is on, the incident can link to an authorized nonconformance or CAPA.
+Turning that module off hides the corrective-work link and keeps the reference in history.
+
+Privacy work requires **Can view patient information** and ordinary ticket access. Incidents
+also require the supervisor role. Portal access, emergency access and an approval or task
+assignment alone give no access to privacy records. Turning off **Privacy records** hides its
+pages and pauses privacy intake. Existing privacy tickets remain protected by the same grant
+and ordinary scope. Corrections preserve earlier records and their attribution. The laboratory
+conducts verification, makes determinations and handles all notification and external reporting.
 
 ### Nonconformance and corrective action
 
@@ -1175,8 +1211,8 @@ without keeping the conversation or returned values.
 | Supervisor | Read restricted tickets across teams within their location scope, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions, retire documents and assign them for reading. Plan internal audits, be named as an auditor, write and approve the audit programme, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
 | Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, the dashboards' settings, teams, taxonomy, forms, catalogs, external systems, regions, laboratories, regional staff grants, placement and ticket rules, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
-| Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
-| Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket within their location scope to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
+| Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records, and privacy work within ordinary scope while Privacy records is on. |
+| Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one eligible restricted ticket within their location scope to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
 | Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace for change events, access records and account sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
 | Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Eligible holders sign approvals or returns for versions of that type in review and read every version, its history and who has read it. Administrative withdrawal requires a supervisor. |
 | Can conduct internal audits | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. Where the internal audits module is on, its holders plan internal audits and change their plan and checklist, and write and change the audit programme, as supervisors do, may be named as auditors, and as auditors named on an audit record it and close its findings unless they are its manager. |
@@ -1284,7 +1320,8 @@ office, a title, an email address and a phone number. Every staff member reads t
 profile. An administrator records, changes or clears a contact with a reason, and the change is
 kept in the profile's history with the details before and after. The application designates no
 one and checks nothing against a contact. Email notices about a person's sign-in factors name the
-security contact as whom to contact.
+security contact as whom to contact. Staff use the recorded contacts to route reports under the
+laboratory's own procedure. Contact details give no account a permission.
 
 The profile also names the laboratory director, in a panel of its own, with the same details. An
 administrator records, changes or clears it the same way, with a reason. It is not listed on

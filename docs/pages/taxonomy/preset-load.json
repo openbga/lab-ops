@@ -15,6 +15,13 @@
       ]
     },
     {
+      "title": "Add privacy intake for any laboratory",
+      "steps": [
+        "Turn on [[Privacy records]] in the laboratory profile.",
+        "Select [[Privacy requests]] and [[Load presets]]. Review routing to Quality and set your own request periods before registering requests."
+      ]
+    },
+    {
       "title": "Check what is still missing",
       "steps": [
         "Look at the [[Not here yet]] column. All here means every category of that preset already exists."
@@ -58,6 +65,10 @@
         {
           "label": "Biorepository",
           "description": "Deposits and distributions, access approvals and shipments."
+        },
+        {
+          "label": "Privacy requests",
+          "description": "Available with Privacy records for any laboratory. Adds six restricted categories and staff forms for access, amendment, restriction, confidential communication, accounting of disclosures and privacy complaints. They start with Quality. A privacy complaint starts the complaint workflow. The older clinical Privacy request category stays separate. No request periods are supplied."
         }
       ]
     },
@@ -89,11 +100,12 @@
     {
       "title": "Rules",
       "paragraphs": [
-        "Two administrators loading at the same moment are made to take turns, so the same category is not created twice. The starting rules of a preset category (default team, priority, whether clients may raise it, complaint and restricted) are set when it is created and can be changed afterwards on the edit form. The laboratory chooses its own categories, teams and service targets."
+        "Two administrators loading at the same moment are made to take turns, so the same category is not created twice. The starting rules of a preset category (default team, priority, whether clients may raise it, complaint and restricted) are set when it is created and can be changed afterwards on the edit form. Privacy requests always stays restricted and staff-only. Its categories stay in their group and its forms stay in their categories. A group, category or form that conflicts with this preset stops the whole load. The message identifies the conflict. Existing records remain unchanged."
       ]
     }
   ],
   "sources": [
+    "request_forms/tests/test_privacy_intake.py",
     "request_forms/presets.py",
     "taxonomy/forms.py",
     "taxonomy/presets.py",

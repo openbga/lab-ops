@@ -1,0 +1,120 @@
+{
+  "id": "privacy-request-list",
+  "routes": [
+    "privacy:request-list"
+  ],
+  "title": "Privacy requests",
+  "purpose": "Find privacy tickets you can work on, from requests that need registration to requests whose notification is recorded.",
+  "summary": "Find privacy tickets you can work on, from requests that need registration to requests whose notification is recorded.",
+  "tasks": [
+    {
+      "title": "Find a request",
+      "steps": [
+        "Type a ticket number in [[Search]], or choose a [[Request type]] or [[Stage]].",
+        "Select [[Apply]], then select the ticket number."
+      ]
+    },
+    {
+      "title": "Start a request",
+      "steps": [
+        "Select [[New ticket]] and choose a category from Privacy requests.",
+        "Save the ticket and open its privacy record to register it."
+      ]
+    },
+    {
+      "title": "Find requests that need registration",
+      "steps": [
+        "Set [[Stage]] to [[Needs registration]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A privacy ticket appears before registration. Register it to set its due date.",
+    "The ticket number opens the privacy record. The ticket itself opens from that record.",
+    "An administrator loads the Privacy requests preset if the category group is missing."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "paragraphs": [
+        "Available while Privacy records is on. Staff need the patient-information capability and ordinary access to the ticket. A restricted ticket also follows its team and location scope. Portal and emergency access offer no privacy actions."
+      ],
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the ticket number in the requests you may open."
+        },
+        {
+          "label": "Request type",
+          "description": "Limits the list to one of the six types or shows all."
+        },
+        {
+          "label": "Stage",
+          "description": "Limits the list to tickets that need registration, await a decision, await notification, or are notified. All stages is the default."
+        },
+        {
+          "label": "New ticket",
+          "description": "Opens the staff ticket form. Select the appropriate category in the Privacy requests group."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Ticket",
+          "description": "Opens the privacy record."
+        },
+        {
+          "label": "Request type",
+          "description": "The category type at registration or, while unregistered, the ticket's current privacy category."
+        },
+        {
+          "label": "Stage",
+          "description": "Reflects the privacy record's progress."
+        },
+        {
+          "label": "Due date",
+          "description": "The current due date, if registered. A due or overdue label appears until notification is recorded."
+        },
+        {
+          "label": "Date received",
+          "description": "The date the request was received, as entered at registration or corrected later."
+        }
+      ]
+    },
+    {
+      "title": "List controls",
+      "paragraphs": [
+        "The default due date order puts tickets that need registration first, then open work by due date, then notified requests. Sort by column headers and choose 25, 50, or 100 rows per page."
+      ],
+      "items": [
+        {
+          "label": "Apply",
+          "description": "Shows only matching rows. A filter error keeps the list empty until corrected."
+        },
+        {
+          "label": "Clear all",
+          "description": "Removes the filters."
+        },
+        {
+          "label": "Columns",
+          "description": "Changes which optional columns you see."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the filters, column choices and sort options."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/request_list.html"
+  ]
+}

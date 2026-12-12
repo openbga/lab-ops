@@ -27,7 +27,8 @@
       "title": "Log a call or message outside the application",
       "steps": [
         "Choose [[Log contact]] and fill in [[Direction]], [[By]], [[With whom]] and [[Outcome]].",
-        "Describe it in [[Message]] and select [[Send]]. It is internal; the client does not see it."
+        "Describe it in [[Message]] and select [[Send]]. It is internal; the client does not see it.",
+        "If verification was part of the contact, select [[Record identity and authority check]] on its saved entry."
       ]
     },
     {
@@ -52,13 +53,14 @@
     "If a notice says Nobody in the portal sees this ticket, a reply is recorded but reaches nobody. Call the client and log the contact instead.",
     "Changes to a ticket, including updates from a linked system, can make this page or its link pages stale. Reload and try again. Edit form details checks only its own fields.",
     "A complaint closes only after a supervisor who did not record the decision, and was never assigned the ticket, has reviewed it.",
-    "A closed ticket cannot be reopened or reassigned; only internal notes can be added. Raise a new ticket for anything more."
+    "A closed ticket cannot be reopened or reassigned. Use an internal note or log a new ticket for further desk work."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
         "Every active staff role can open a ticket it may read. A ticket outside your scope, such as one in a restricted category whose team you do not belong to, answers Not found, as if it did not exist. Supervisors and administrators can read restricted tickets within their scope. Client portal accounts cannot open this page. Opened from the Tickets list, the page keeps the list's filters and the order it showed, so Previous in list and Next in list can step through it and the Tickets breadcrumb returns to it. Opened any other way, such as from Find or the dashboard, it shows no Previous or Next, and the breadcrumb opens the Tickets list with your saved sort and page size.",
+        "A ticket in the Privacy requests preset is staff-only and requires Can view patient information as well as ordinary team and location access. The same ticket protection applies when Privacy records is off.",
         "A restricted ticket you opened with emergency access opens for you too, until that use ends, read-only: see Emergency access below. It is in none of your lists or search results; open it again by its number in Find.",
         "The page is read at one moment: its details, conversation, links and the ticket revision its forms send agree with each other, and your roles are checked in the same reading. A change saved from it is refused as stale only if the ticket changed after the page opened. When an entry is refused, the page is shown again read the same way, and the entry form keeps what you typed and the revision it was opened with.",
         "If a complaint's reviewer is later assigned the ticket, or has recorded or revised its decision, the review no longer counts: the Complaint section says so, closing is refused, and another supervisor reviews it again.",
@@ -114,6 +116,35 @@
         {
           "label": "Correct country",
           "description": "Under More once a region or a second laboratory has been added. Staff who can work the ticket can correct or clear its country with a reason until it closes. This recalculates the region and leaves the team and laboratory unchanged."
+        }
+      ]
+    },
+    {
+      "title": "Privacy records",
+      "paragraphs": [
+        "These actions require Privacy records to be on, Can view patient information and ordinary access to the ticket. An emergency opening, approval assignment or task assignment alone cannot open the privacy records. Keep patient names and identifiers out of ticket text and attachments. Use a ticket or order reference.",
+        "The privacy record pages keep their own histories. From a privacy request or disclosure log, select the ticket number to return. A check tied to a contact links directly to that entry."
+      ],
+      "items": [
+        {
+          "label": "Privacy request",
+          "description": "Under More on a privacy ticket. Register the date received once an administrator has set a period for this type of request. Return here to record any extension, the decision and the date the person was told."
+        },
+        {
+          "label": "Identity and authority checks",
+          "description": "Under More on other tickets. Record or review a verification for the ticket as a whole. On a privacy ticket, the same checks appear under Privacy request."
+        },
+        {
+          "label": "Record identity and authority check",
+          "description": "On an individual logged contact. Select the methods used for identity and authority. An administrator must set up an active method of each type. The saved check links to this contact on the same ticket."
+        },
+        {
+          "label": "Disclosure log",
+          "description": "Under More. Opens disclosures for this ticket and their correction history. Where there is a current person link, you can open the accounting for that person and choose which dates to export."
+        },
+        {
+          "label": "Record incident",
+          "description": "Under More for supervisors and administrators with the patient-information grant. Opens the incident form with this ticket selected. The incident keeps the ticket link and its own revision history."
         }
       ]
     },
@@ -595,6 +626,12 @@
     "ticket_tasks/services.py",
     "ticket_tasks/forms.py",
     "service_levels/rules.py",
-    "approvals/tests/test_work.py"
+    "approvals/tests/test_work.py",
+    "privacy/views.py",
+    "privacy/disclosure_views.py",
+    "privacy/incident_views.py",
+    "privacy/permissions.py",
+    "privacy/templates/privacy/request_detail.html",
+    "privacy/tests/test_pages_requests.py"
   ]
 }

@@ -70,6 +70,7 @@ def portal_templates(user):
     offered = RequestTemplate.objects.filter(
         _USABLE, offered_in_portal=True, category__client_may_raise=True
     )
+    offered = offered.exclude(category__preset="privacy")
     # Offered to every organization (no organizations listed), or to this account's own.
     everyone = offered.filter(clients__isnull=True).values("pk")
     listed = offered.filter(clients=user.client_id).values("pk")
@@ -85,7 +86,7 @@ def portal_menu(user):
     return portal_templates(user).filter(featured=True)
 
 
-def staff_templates(category=None, client=None):
+def staff_templates(category=None, client=None, *, user=None):
     """Active templates for staff intake, optionally only those filing under `category`, and
     only those offered to `client` (a Client or its id) when one is given. Each carries
     `offered_to_some`: offered to selected organizations only."""
@@ -95,6 +96,10 @@ def staff_templates(category=None, client=None):
         .select_related("category")
         .annotate(offered_to_some=Exists(listed))
     )
+    from taxonomy.services import allows_privacy_intake
+
+    if not allows_privacy_intake(user):
+        templates = templates.exclude(category__preset="privacy")
     if category is not None:
         templates = templates.filter(category=category)
     if client is not None:

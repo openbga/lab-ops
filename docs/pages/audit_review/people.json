@@ -44,7 +44,7 @@
   "good_to_know": [
     "Counts only: what was changed or shown stays on the record's own pages. A count opens the matching list.",
     "Business hours are read as the calendar stands now: a holiday added since changes which earlier records count as outside.",
-    "When region access is on, the totals and export include only changes and reads in your current scope. Sign-ins still count for every account.",
+    "Private activity counts only while you have access to it. Regional limits also apply when enabled. Sign-ins still count for every account.",
     "Each page you open here and each export is recorded, and other reviewers see it under [[Workspace use]].",
     "Someone with nothing counted in the period is not listed. A count of an account that no longer exists opens nothing."
   ],
@@ -88,7 +88,7 @@
         },
         {
           "label": "Changes made",
-          "description": "Every change event the account made. A connected system can contribute more than one event for a single call, including the API call and changes to individual records. These events count only while all the call’s targets are in your access."
+          "description": "Change events within your current review access. This can include metadata for privacy records where you have access. A connected system can contribute more than one event for a call, and these events count only while all targets are in your access."
         },
         {
           "label": "Outside business hours",
@@ -157,7 +157,7 @@
     {
       "title": "Links from the counts",
       "paragraphs": [
-        "Each count above zero opens the list holding the records it counted: Sign-ins for Sign-ins and Failed or refused sign-ins, Access records for Tickets opened, Files downloaded, Patient information shown and Patient information sent to assistants, and Changes for Changes made. The list opens filtered to the same person, the same From and To, the matching Event or What choice, and, with Only outside business hours, Outside the hours of the same calendar. It is drawn as of the same moment as this tab, so it lists exactly the rows counted.",
+        "Each count above zero opens the list holding the records it counted: Sign-ins for Sign-ins and Failed or refused sign-ins, Access records for Tickets opened, Files downloaded, Patient information shown and Patient information sent to assistants, and Changes for Changes made. The list opens filtered to the same person, the same From and To, the matching Event or What choice, and, with Only outside business hours, Outside the hours of the same calendar. The list uses the same cutoff. It checks current access when you open it.",
         "With All activity, the Outside business hours count opens this tab again for that person with Only outside business hours, as of the same moment. A count of an account that no longer exists opens nothing, since the lists cannot choose it."
       ]
     },
@@ -165,7 +165,7 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, as for the rest of the Audit review workspace. Everyone else is refused, and nothing is recorded for them. The tab is read-only.",
-        "The counts and their links check your access again on each page. If a ticket moves outside your scope after you open the list, its changes and reads leave your counts. The same applies to changes to client organizations.",
+        "The counts and their links check your access again on each page. If a ticket moves outside your scope after you open the list, its changes and reads leave your counts. The same applies to changes to client organizations. Private ticket activity and separate privacy record events follow the access rules on Changes and Access records. If your patient-information grant ends, the protected rows leave the totals, count links and export.",
         "Each page shown and each export is recorded under Workspace use, with the source People, before it is sent: the period, person, organization, business calendar and activity (All activity or Only outside business hours) as applied, defaults included, the sort when it is not by person, the page after the first, and how many people were listed. If the record cannot be written, nothing is shown or exported. These records are never changed or deleted."
       ]
     }
@@ -189,6 +189,8 @@
     "region_access/clients.py",
     "desk/selectors.py",
     "core/models.py",
-    "audit_review/tests/test_assistants.py"
+    "audit_review/tests/test_assistants.py",
+    "privacy/permissions.py",
+    "audit_review/tests/test_privacy.py"
   ]
 }

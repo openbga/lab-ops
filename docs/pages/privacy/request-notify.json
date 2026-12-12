@@ -1,0 +1,68 @@
+{
+  "id": "privacy-request-notify",
+  "routes": [
+    "privacy:request-notify"
+  ],
+  "title": "Record notification",
+  "purpose": "Record the day the laboratory told the person about a decision already recorded here.",
+  "summary": "Record the day the laboratory told the person about a decision already recorded here.",
+  "tasks": [
+    {
+      "title": "Record the date",
+      "steps": [
+        "Enter [[Date person notified]].",
+        "Select [[Record notification]]."
+      ]
+    },
+    {
+      "title": "Review or correct the date",
+      "steps": [
+        "After saving, check [[Date person notified]] on the request.",
+        "To fix an error, select [[Correct record]] and give a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Tell the person through your laboratory's process before completing this form.",
+    "The earliest allowed date is the day the decision was recorded.",
+    "The request's stage changes to Notified when you save."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Date person notified",
+          "description": "Required. Enter YYYY-MM-DD or choose from the calendar. The date must be from the decision day through today."
+        },
+        {
+          "label": "Record notification",
+          "description": "Records one notification date after the decision and returns to the request."
+        }
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Available while Privacy records is on. Staff need the patient-information capability and ordinary access to the ticket. A restricted ticket also follows its team and location scope. Portal and emergency access offer no privacy actions.",
+        "A save that no longer matches the record is refused. The form keeps any values that still apply. Reload and compare the current record before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog. On a page of its own, returns to the originating record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/action_form.html",
+    "privacy/services.py"
+  ]
+}

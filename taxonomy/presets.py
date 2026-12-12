@@ -252,3 +252,37 @@ PRESETS = {
     )
 }
 ALWAYS = "all"
+
+# An optional module, separate from the laboratory types. In particular, the clinical
+# preset's existing privacy-request category keeps its own identity and setup.
+PRIVACY_GROUP = "privacy-requests"
+PRIVACY_GUIDANCE = (
+    "Keep names and patient information out of ticket text and attachments. "
+    "Use a ticket or order reference. After saving the ticket, register the request "
+    "to record its receipt date and calculate the deadline."
+)
+PRIVACY = Preset(
+    "privacy",
+    "Privacy requests",
+    "Six restricted categories and staff forms for any laboratory. They route to Quality. "
+    "A conflicting category, group or form stops the whole load.",
+    tuple(
+        C(
+            key,
+            name,
+            PRIVACY_GROUP,
+            "quality",
+            client_may_raise=False,
+            is_restricted=True,
+            is_complaint=key == "privacy-complaint",
+        )
+        for key, name in (
+            ("privacy-access", "Access to records"),
+            ("privacy-amendment", "Amendment of records"),
+            ("privacy-restriction", "Restriction"),
+            ("privacy-communication", "Confidential communication"),
+            ("privacy-accounting", "Accounting of disclosures"),
+            ("privacy-complaint", "Privacy complaint"),
+        )
+    ),
+)

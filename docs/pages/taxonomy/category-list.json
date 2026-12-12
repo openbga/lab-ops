@@ -95,7 +95,7 @@
         },
         {
           "label": "Add category",
-          "description": "Opens the category form with this group already chosen. Not offered for an inactive group."
+          "description": "Opens the category form with this group already chosen. Unavailable for inactive groups and the Privacy requests group. Only the preset can add privacy categories."
         }
       ]
     },

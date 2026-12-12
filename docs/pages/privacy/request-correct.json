@@ -1,0 +1,87 @@
+{
+  "id": "privacy-request-correct",
+  "routes": [
+    "privacy:request-correct"
+  ],
+  "title": "Correct record",
+  "purpose": "Correct a date, reason or decision already recorded for this request. A reason accompanies the change in History.",
+  "summary": "Correct a date, reason or decision already recorded for this request. A reason accompanies the change in History.",
+  "tasks": [
+    {
+      "title": "Fix an entry",
+      "steps": [
+        "Change the field that needs correction.",
+        "Enter [[Reason for correction]] and select [[Correct record]]."
+      ]
+    },
+    {
+      "title": "Review the change",
+      "steps": [
+        "After saving, open [[History]] to compare the earlier and corrected values."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The form shows the steps the request has already reached.",
+    "Use the workflow actions on the request to record a new extension, decision or notification.",
+    "History keeps the earlier entry and identifies who made the correction."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Date received",
+          "description": "Required. Must be today or earlier and cannot follow a decision already recorded. A correction recalculates the original due date using the recorded period."
+        },
+        {
+          "label": "Revised due date",
+          "description": "Shown only after extension. Required if shown, and must be later than the original due date."
+        },
+        {
+          "label": "Reason for extension",
+          "description": "Required if the request was extended. Up to 500 characters."
+        },
+        {
+          "label": "Decision",
+          "description": "Required if a decision was recorded. Up to 500 characters. The original decision's attribution remains and the correction has its own author and time."
+        },
+        {
+          "label": "Date person notified",
+          "description": "Required if notification was recorded. Must be from the decision day through today."
+        },
+        {
+          "label": "Reason for correction",
+          "description": "Required, up to 500 characters. Explains the correction in history."
+        },
+        {
+          "label": "Correct record",
+          "description": "Records a new revision when something changed, then returns to the request."
+        }
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Available while Privacy records is on. Staff need the patient-information capability and ordinary access to the ticket. A restricted ticket also follows its team and location scope. Portal and emergency access offer no privacy actions.",
+        "A save that no longer matches the record is refused. The form keeps any values that still apply. Reload and compare the current record before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog. On a page of its own, returns to the originating record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/action_form.html",
+    "privacy/services.py"
+  ]
+}

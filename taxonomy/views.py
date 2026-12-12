@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from core import modules
 from core.grids import active_filters
 from core.ids import ascii_digits
 from core.lists import list_rows, toolbar_context
@@ -221,7 +222,8 @@ def category_move(request, pk, direction):
 @login_required
 def preset_load(request):
     require_setup(request.user)
-    form = PresetForm(request.POST or None)
+    privacy = modules.is_enabled("privacy")
+    form = PresetForm(request.POST or None, privacy=privacy)
     if request.method == "POST" and form.is_valid():
         try:
             counts = load_presets(actor=request.user, keys=form.cleaned_data["presets"])
@@ -239,15 +241,18 @@ def preset_load(request):
                 messages.info(request, "Nothing new: everything in these presets is already here.")
             return redirect(_list_url())
     loaded_keys = set(RequestCategory.objects.values_list("key", flat=True))
+    available = list(catalogue.PRESETS.values())
+    if privacy:
+        available.append(catalogue.PRIVACY)
     presets = [
         {
-            "key": key,
+            "key": preset.key,
             "name": preset.name,
             "description": preset.description,
             "count": len(preset.categories),
             "missing": sum(item.key not in loaded_keys for item in preset.categories),
         }
-        for key, preset in catalogue.PRESETS.items()
+        for preset in available
     ]
     return render(
         request,
@@ -256,6 +261,7 @@ def preset_load(request):
             "page_title": "Load presets",
             "form": form,
             "presets": presets,
+            "privacy": privacy,
             "crumbs": [(LIST_TITLE, _list_url()), ("Load presets", None)],
             "cancel_url": _list_url(),
         },

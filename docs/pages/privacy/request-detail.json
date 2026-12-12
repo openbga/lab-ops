@@ -1,0 +1,159 @@
+{
+  "id": "privacy-request-detail",
+  "routes": [
+    "privacy:request-detail"
+  ],
+  "title": "Privacy request",
+  "purpose": "Review the dates, decision and checks for a privacy request. Other tickets show only their identity and authority checks.",
+  "summary": "Review the dates, decision and checks for a privacy request. Other tickets show only their identity and authority checks.",
+  "tasks": [
+    {
+      "title": "Register the request",
+      "steps": [
+        "Select [[Register privacy request]].",
+        "Enter [[Date received]] and save."
+      ]
+    },
+    {
+      "title": "Finish the request record",
+      "steps": [
+        "If the request needs more time, select [[Extend due date]] and record the new date and reason.",
+        "Select [[Record decision]] and enter the outcome.",
+        "After telling the person, select [[Record notification]] and enter the date."
+      ]
+    },
+    {
+      "title": "Record checks",
+      "steps": [
+        "Select [[Record check]] for a ticket-level check.",
+        "To attach a check to a particular contact, open the ticket and use the link on that logged contact."
+      ]
+    },
+    {
+      "title": "Correct a record",
+      "steps": [
+        "Select [[Correct record]] for a date or decision. Select [[Correct check]] beside a current check.",
+        "Give a reason and save."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An administrator must set a period for the request type before you can register it.",
+    "The request keeps the period that applied when you registered it.",
+    "Each request can have one extension before the decision.",
+    "Recording notification records a date. Tell the person through your laboratory's process.",
+    "History keeps previous entries and identifies who made each correction."
+  ],
+  "sections": [
+    {
+      "title": "Request details",
+      "paragraphs": [
+        "Available while Privacy records is on. Staff need the patient-information capability and ordinary access to the ticket. A restricted ticket also follows its team and location scope. Portal and emergency access offer no privacy actions."
+      ],
+      "items": [
+        {
+          "label": "Response period",
+          "description": "Calendar days the laboratory provides for the request type. Once registered, the request keeps that period."
+        },
+        {
+          "label": "Date received",
+          "description": "The recorded day the laboratory received the request."
+        },
+        {
+          "label": "Due date",
+          "description": "The registered date received plus the response period, or the revised date when extended. Due labels remain until you record notification."
+        },
+        {
+          "label": "Original due date",
+          "description": "Appears after an extension. Uses the recorded date received and the original number of calendar days."
+        },
+        {
+          "label": "Reason for extension",
+          "description": "The explanation entered when extending the request."
+        },
+        {
+          "label": "Decision",
+          "description": "The recorded outcome. The record also identifies who made the decision and when it was recorded."
+        },
+        {
+          "label": "Date person notified",
+          "description": "The day the laboratory told the person, entered after recording the decision."
+        }
+      ]
+    },
+    {
+      "title": "Actions and navigation",
+      "paragraphs": [
+        "The ticket number in the breadcrumb opens the staff ticket. Disclosures opens the disclosure records scoped to the same ticket."
+      ],
+      "items": [
+        {
+          "label": "Register privacy request",
+          "description": "The primary action on a privacy ticket with a configured period and no registration."
+        },
+        {
+          "label": "Extend due date",
+          "description": "Available before a decision and before an extension has been recorded."
+        },
+        {
+          "label": "Record decision",
+          "description": "Available after registration until a decision is recorded."
+        },
+        {
+          "label": "Record notification",
+          "description": "Available after the decision until the date has been recorded."
+        },
+        {
+          "label": "Correct record",
+          "description": "Available after registration. Corrects details in existing steps with a reason."
+        },
+        {
+          "label": "Record check",
+          "description": "Opens a form for the whole ticket. Use the link on a logged contact for a contact-specific check."
+        },
+        {
+          "label": "Correct check",
+          "description": "Replaces the selected current check on the same ticket or contact and keeps both entries."
+        },
+        {
+          "label": "History",
+          "description": "Shows request changes, who recorded them and when, oldest first."
+        }
+      ]
+    },
+    {
+      "title": "Identity and authority checks",
+      "paragraphs": [
+        "The table includes current and corrected checks. Earlier checks remain readable after a correction and after a method is retired. Checks are recorded independently of the request decision."
+      ],
+      "items": [
+        {
+          "label": "Recorded",
+          "description": "When the check was written and by whom."
+        },
+        {
+          "label": "Applies to",
+          "description": "Shows Ticket for a ticket-level check or a link to the logged contact, with its channel and date."
+        },
+        {
+          "label": "Methods",
+          "description": "The methods recorded for checking identity and for checking authority."
+        },
+        {
+          "label": "Status",
+          "description": "Current unless a replacement was recorded. A correction's reason appears on the replacement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/request_detail.html",
+    "privacy/services.py"
+  ]
+}

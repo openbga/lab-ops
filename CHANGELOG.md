@@ -96,6 +96,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Keep restricted privacy records (2026-12-11, Privacy requests)
+
+  Record privacy requests, identity and authority checks, disclosures and security incidents with restricted access and a history of corrections.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the privacy migrations with the release. An administrator can turn on Privacy records, load the Privacy requests preset for intake, and enter the laboratory's actual response periods and check methods in Privacy settings. Record access requires Can view patient information and ordinary scope. Incidents also require supervisor access.
+
+  </details>
+
 - **Added:** Limit client organizations by region (2026-12-11, Client organizations)
 
   With region access on, staff can open organizations in their regions and those with a ticket they can read.

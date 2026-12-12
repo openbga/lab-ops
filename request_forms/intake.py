@@ -66,11 +66,11 @@ class RequestFormPicker(StyledForm, forms.Form):
         error_messages={"invalid_choice": NO_LONGER},
     )
 
-    def __init__(self, category, *args, client=None, **kwargs):
+    def __init__(self, category, *args, client=None, user=None, **kwargs):
         """`client`: list only the forms offered to it (a page being drawn); a submission is
         read against every form of the category and its offer checked on save (Intake)."""
         super().__init__(*args, **kwargs)
-        self.fields["request_form"].queryset = staff_templates(category, client)
+        self.fields["request_form"].queryset = staff_templates(category, client, user=user)
         self.fields["request_form"].widget.attrs.update(
             {
                 "hx-get": reverse_lazy("desk:category-guidance"),
@@ -211,7 +211,7 @@ def slot(category, user, *, intake=None, query=None):
         if client and not staff_clients(user).filter(pk=client).exists():
             # As for a missing organization, show only forms offered to everyone.
             client = 0
-        picker = RequestFormPicker(category, client=client)
+        picker = RequestFormPicker(category, client=client, user=user)
         queryset = picker.fields[PICKER].queryset
         for _reading in range(READINGS):
             before = list(queryset.all())
@@ -268,7 +268,7 @@ class Intake:
         self.picker, self.template = None, None
 
         def choose(category):
-            self.picker = RequestFormPicker(category, data)
+            self.picker = RequestFormPicker(category, data, user=user)
             self.template = None
             if self.picker.is_valid():
                 if PICKER not in data:
@@ -329,7 +329,7 @@ class Intake:
 
     def _list(self, category):
         """The forms of `category` (a submission is read against every form of the category)."""
-        return list(staff_templates(category))
+        return list(staff_templates(category, user=self.user))
 
     def check_offer(self, client):
         """Refuse, on the picker, a form not offered to `client`, the organization the request
@@ -379,7 +379,7 @@ class Intake:
         self.template, self.values_form = None, None
         data = self.picker.data.copy()
         data[PICKER] = ""
-        self.picker = RequestFormPicker(self.category, data)
+        self.picker = RequestFormPicker(self.category, data, user=self.user)
         self.picker.is_valid()
         self.picker.add_error(PICKER, reason)
 
@@ -409,7 +409,7 @@ def bound_intake(category, data, user):
     """The Intake of posted `data`, or None when the category has no form and none was named."""
     if category is None:
         return None
-    if PICKER not in data and not staff_templates(category).exists():
+    if PICKER not in data and not staff_templates(category, user=user).exists():
         return None
     return Intake(category, data, user)
 

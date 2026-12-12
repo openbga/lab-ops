@@ -62,6 +62,9 @@ last part ships, then move it to Built in that same change.
 | Notifications | Email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the laboratory's security contact, and carries no code, address or ticket content |
 | Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The laboratory's security and privacy contacts are on its profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
 | Safeguards: access records and audit review | The application writes an access record each time a staff or client portal account opens a ticket, its audit history, its form details or its complaint forms, downloads a file, is shown a patient-marked answer or a person-level key, or is shown its entries on a client organization's timeline. The record has who, when, in which capacity, which record and the request identifier, and never what was shown. Access records are append-only and kept apart from the change history. Supervisors read them on the ticket's Who opened it page. An Audit review workspace is for holders of the review capability. They filter the change history, the access records and every account's sign-in history by person, ticket, client organization, action, dates and activity outside a business calendar's hours, and export them without values, reasons or what was shown. They also count, by person over a period, each account's sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown, changes and how many fell outside business hours. Each count opens the rows it counted. Each page shown and each export is recorded, append-only. A signed review record covers each period reviewed: what was examined, the findings and follow-up, the reviewer's signature and a checksum of what was signed. It is never changed and is corrected by notes. The next review falls due at the interval the laboratory sets. An access report lists every account with who gave each role and capability, and the accounts unused for a period the laboratory sets. A signed access review records each grant as kept or to be removed. A capability given directly, and portal access, can have an optional last day, after which the grant gives nothing at every check. When the application deactivates an account, it records what the account held, who deactivated it, when and, from the Deactivate page, the reason. The database refuses to change that record |
+| Privacy requests and identity verification | An optional Privacy records module provides six restricted staff intake categories and forms for any laboratory. Register the date received and calculate a due date from the laboratory's period. Record one extension, the decision and when the person was told. Staff record identity and authority checks against an authorized ticket or logged contact using the laboratory's methods. Corrections keep the original history |
+| Disclosure log | Record what was disclosed, the date, the recipient and the purpose or request reference. An entry can apply to its ticket or to a person link on it. Staff with patient-information access can export the current entries linked to one person on tickets they can open for a period they choose. The laboratory reviews and delivers the accounting |
+| Security incident and breach assessment records | Supervisors with patient-information access record discovery, containment, mitigation, related systems and records, the four assessment factors, their conclusion and notice dates. A list by discovery year helps the laboratory prepare its own reports. Incidents retain earlier revisions and may link to corrective work when that module is on |
 | Safeguards: emergency access | Staff the laboratory names can, after giving a reason, reveal the patient information on one ticket, or open one restricted ticket outside their team to read it without changing it, for 60 minutes. A banner shows while it lasts. Supervisors and reviewers get email notices, the access records name the use, and someone else reviews each use |
 | Safeguards: sign-in, passwords and sessions | Sign-in uses an authenticator app with recovery codes. An administrator can require it of every staff account, of chosen roles, of holders of the patient-information capability, of admin console accounts or of portal accounts. An account the rule covers sets one up at its next sign-in, before anything else. Passwords have at least 15 characters, or 8 where a second factor is required. Common or expected passwords are refused: a common password, a name of the laboratory, the application or the account with only digits, symbols, spaces or letter case changed, a repeat or a run. There are no composition rules and no periodic change, and each password form states the rule for its account. A superuser can mark a password someone else may know as compromised, with a reason. That ends the account's sessions and stops the password signing in on its own. A sign-in that also gave a second factor or an emailed code is held to choosing a new password. Any new password lifts the mark, and the marked one is refused. Failed sign-ins are limited, counted in the database so that every server process counts the same attempts. An administrator sets sign-out after a period without activity and after a longest session, for staff and for portal accounts, with a warning and Stay signed in. Deactivation and a new password end sessions at once, and a superuser can end a person's sessions from the account administration, with a reason. Each person sees on one page where they are signed in, with the browser and address each session reported, and can sign out the others. Each account's sign-ins, sign-outs and failed or refused sign-in attempts are kept in the database, append-only, and each person reads their own on a Sign-in history page. The password, and the second factor where the account has one, is asked for again before a change to an account, a role, the session limits, the second-factor rule or the confirmation before revealing, unless given in the last 5 minutes. Where an administrator turns it on, it is also asked before the first reveal of patient information in each session. The changes a person makes on their own two-factor pages produce audit events |
 | Safeguards: typed text and stale saves | When a limit signs a person out, what they were typing is kept for 24 hours and given back in the same form when they sign in again in the same browser. This covers a ticket's reply, note or logged contact, a new ticket logged by staff (with its category, organization and ticket form), a portal reply, a new portal ticket, and a nonconformance form, including a form typed in the form dialog on its own page. A nonconformance form keeps the revision it was typed against, so its save is refused, with the typing kept, when the record changed since. An account page refuses a save when the account changed after the page was opened, and password changes save only the password |
@@ -106,9 +109,9 @@ signatures fourth brings CAPA closings, audit reports and acknowledgements up to
 The API needs nonconformance status and its CAPAs. The five areas have useful parts that can
 ship independently. Training follows them and supplies the records needed for competency.
 
-The privacy work and quality work are independent. Staff access by team, privacy records,
-application encryption and tamper-evident audit records follow the quality work in their listed
-order. Incident records reuse existing corrective actions and CAPAs. Audit sealing uses the
+Privacy records is built and can be used independently of the quality modules. Incident
+records can link to existing corrective work when its module is on. Staff access by team,
+application encryption and tamper-evident audit records remain planned. Audit sealing uses the
 scheduled job and covers the fuller history and sign-offs from item 4. Email uses the outbox,
 and reminders and due lists draw on dates set by each module.
 
@@ -287,54 +290,6 @@ A small set of desk actions remains in Later.
   the team setting narrows access within that scope.
 - **Leaves out:** staff scope by client organization, and per-field rules beyond the
   patient-information capability.
-
-### Privacy requests and identity verification
-
-- **Delivers:** a restricted Privacy requests group of categories, available to every laboratory
-  type. Its forms cover a request for access to records, an amendment, a restriction or confidential
-  communication, an accounting of disclosures and a privacy complaint. Each request records the date
-  received, a due date from a period the laboratory sets, one extension with its reason, the
-  decision, who made it and when the person was told. On any logged contact or ticket, a record shows
-  how the requester's identity and authority were checked, from options the laboratory lists. It is
-  part of an optional privacy records module.
-- **Basis:** 45 CFR §164.524, §164.526, §164.522, §164.528, §164.530(d) and §164.514(h). The period
-  for access is 30 days today. A final rule filed for publication on 2026-11-19 (FR Doc. 2026-23429)
-  shortens it to 15 calendar days, with compliance due 240 days after publication. The product ships
-  neither period.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** deciding what belongs to a designated record set, producing the records, and
-  letters of denial. Also preset periods, until the maintainers decide whether a preset may carry a
-  rule's period when it names its source ([open decision](#open-decisions) 4).
-
-### Disclosure log
-
-- **Delivers:** a disclosure record on a ticket or a person-level link, with the date, who received
-  the information and their address if known, a short description of what was disclosed, and its
-  purpose or a reference to the request. It is visible only with the patient-information capability.
-  An accounting for one person over a chosen period is exported for the laboratory to send. It is
-  part of the privacy records module.
-- **Basis:** 45 CFR §164.528(a)(1), (b)(2), (d) (what an accounting holds, for the six years before
-  the request). Which disclosures must be accounted for is the laboratory's decision, and the rule
-  excludes many.
-- **Depends on:** privacy requests and identity verification.
-- **Leaves out:** deciding whether a disclosure is accountable, and disclosures made from other
-  systems.
-
-### Security incident and breach assessment records
-
-- **Delivers:** a restricted incident record (`INC-000123`). It holds what happened, when and how it
-  was discovered, the records and systems involved as links, containment and mitigation with dates,
-  and the outcome. An assessment section holds the four factors the rule lists, the conclusion, who
-  reached it and when. The record also holds the dates of notice to individuals, the Secretary of
-  Health and Human Services and the media where given, and corrective actions through a linked
-  nonconformance or a CAPA. A yearly list of incidents serves the laboratory's own reporting. The
-  product records the assessment and decides nothing. It is part of the privacy records module.
-- **Basis:** 45 CFR §164.308(a)(6)(ii) (document security incidents and their outcomes, required);
-  §164.402 (the risk assessment and its four factors); §164.404, §164.406, §164.408 and §164.410
-  (notice without unreasonable delay and within 60 calendar days of discovery; a log of breaches
-  that affect fewer than 500 people); §164.414(b); §164.530(j).
-- **Depends on:** nonconformance and corrective action.
-- **Leaves out:** drafting notices, counting a deadline by default, and detecting incidents.
 
 ### Encryption of sign-in secrets and patient information
 
@@ -935,7 +890,8 @@ rules, accreditation and contracts that apply to it.
 | --- | --- | --- |
 | [45 CFR Part 164](https://www.ecfr.gov/current/title-45/part-164), HIPAA Security, Breach Notification and Privacy Rules | 2026-11-18 | eCFR text as of 2026-11-16. "Required" and "addressable" are the rule's own labels; an addressable specification is assessed, then implemented or the reason documented (§164.306(d)(3)) |
 | [90 FR 898](https://www.federalregister.gov/d/2024-30983), proposed changes to the HIPAA Security Rule (2025-01-06, RIN 0945-AA22) | 2026-11-18 | A proposal, not in force. The [Unified Agenda](https://www.reginfo.gov/public/do/eAgendaViewRule?pubId=202510&RIN=0945-AA22) lists it as a long-term action with final action in July 2027 |
-| [FR Doc. 2026-23429](https://www.federalregister.gov/d/2026-23429), HIPAA Privacy Rule final rule | 2026-11-18 | Read in the public inspection copy filed 2026-11-16 for publication on 2026-11-19. Effective 60 days and compliance 240 days after publication. Confirm the dates in the published rule |
+| Privacy records: [45 CFR Part 164](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164), §§164.308(a)(6)(ii), 164.402–414, 164.514(h), 164.522, 164.524, 164.526, 164.528 and 164.530(d), (j) | 2026-12-11 | United States federal sources for incident response, assessment, notices, verification and privacy request records. See [Safeguards](safeguards.md) for what the application records |
+| [91 FR 74848](https://www.federalregister.gov/d/2026-23429), HIPAA Privacy Rule final rule (United States, 2026-11-19) | Published text checked 2026-12-11 | See Dates in the published rule and its changes to §164.524. Lab Ops ships no response periods |
 | [OCR Cybersecurity Newsletter, January 2017](https://www.hhs.gov/sites/default/files/january-2017-cyber-newsletter.pdf), audit controls | 2026-11-18 | Guidance |
 | [NIST SP 800-66 Rev. 2](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-66r2.pdf) (February 2024) and [NIST SP 800-63B-4](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63B-4.pdf) (July 2025) | 2026-11-18; SP 800-63B-4 §2.2.3, §5.1, §5.2 and its usability guidance on timeouts again on 2026-11-21; §3.1.1.2 (password verifiers), §3.2.2 (rate limiting), §4.3 (compromised authenticators), §4.5 and §4.6 (invalidation and notifications) on 2026-11-23; §2.2.3, §4.1.2.1 (binding an additional authenticator) and §5.2 (reauthentication) on 2026-11-24 | Recommendations, not HIPAA requirements |
 | [45 CFR §84.84](https://www.ecfr.gov/current/title-45/section-84.84), accessibility of web content under Section 504 | 2026-11-18 | Applies to recipients of HHS funding |

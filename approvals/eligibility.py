@@ -10,7 +10,7 @@ from accounts.models import User
 from core.lookups import role_holders
 from desk.models import Status
 from desk.permissions import SUPERVISOR_ROLES, is_supervisor
-from desk.selectors import staff_requests
+from desk.selectors import patient_grant, staff_requests
 from region_access.scope import ticket_scope_for_id
 from teams.models import TeamMembership
 
@@ -68,6 +68,7 @@ def approvers(attempt):
         Attempt.objects.filter(pk=attempt.pk)
         .alias(region_id=F("ticket__region_id"), laboratory_id=F("ticket__laboratory_id"))
         .filter(Q(ticket__category__is_restricted=False) | restricted)
+        .filter(~Q(ticket__category__preset="privacy") | patient_grant(OuterRef(account)))
         .exclude(ticket__client_id=None, ticket__created_by_id=OuterRef("pk"))
     )
     return role_holders().filter(named, Exists(tickets))

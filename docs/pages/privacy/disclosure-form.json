@@ -1,0 +1,121 @@
+{
+  "id": "privacy-disclosure-form",
+  "routes": [
+    "privacy:disclosure-add",
+    "privacy:disclosure-correct"
+  ],
+  "title": "Record or correct a disclosure",
+  "purpose": "Keep a private record of a disclosure or correct its details with a reason.",
+  "summary": "Record what a recipient received and why. Choose the current person link to include the disclosure in that person’s accounting, or keep it on the ticket alone.",
+  "tasks": [
+    {
+      "title": "Record a disclosure for a person",
+      "steps": [
+        "Verify the person on the ticket. Choose the masked label and system under [[Record on]].",
+        "Enter [[Date disclosed]], [[Recipient]], the address if known and [[Information disclosed]].",
+        "Enter [[Purpose]] or [[Request reference]], then select [[Record disclosure]]."
+      ]
+    },
+    {
+      "title": "Keep an entry on the ticket alone",
+      "steps": [
+        "Choose [[Ticket only]] under [[Record on]].",
+        "Complete the disclosure details and select [[Record disclosure]]."
+      ]
+    },
+    {
+      "title": "Correct the association or details",
+      "steps": [
+        "Check the ticket and entry number. Change the association or details.",
+        "Explain the change in [[Reason for correction]] and select [[Correct disclosure]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Adding a person link to the ticket later leaves a ticket-only disclosure outside the accounting. A correction can associate it with a verified link.",
+    "Keep names of patients, keys and results out of the text. Refer to a ticket or order instead.",
+    "If the original link was removed, check the person again. A new link may refer to someone else."
+  ],
+  "sections": [
+    {
+      "title": "What was disclosed",
+      "paragraphs": [
+        "The ticket number identifies the ticket that will keep this entry. A correction starts with the previous details and shows the entry number."
+      ],
+      "items": [
+        {
+          "label": "Record on",
+          "description": "Required. Choose Ticket only or the current masked person link. Without a link, only Ticket only is available. A correction starts with the earlier choice unless the link was removed, in which case you must choose again."
+        },
+        {
+          "label": "Date disclosed",
+          "description": "Required. Enter the actual date as YYYY-MM-DD, today or earlier."
+        },
+        {
+          "label": "Recipient",
+          "description": "Required. Name of the person or organization that received the information, up to 200 characters."
+        },
+        {
+          "label": "Recipient address",
+          "description": "Enter the address if known, up to 500 characters. Leave blank if unknown."
+        },
+        {
+          "label": "Information disclosed",
+          "description": "Required. Briefly describe what the recipient received in up to 500 characters."
+        },
+        {
+          "label": "Purpose",
+          "description": "Why the disclosure was made, up to 500 characters. Required if there is no request reference."
+        },
+        {
+          "label": "Request reference",
+          "description": "How to locate the relevant request, up to 200 characters. Required if there is no purpose. Both may be recorded. The export contains this text only."
+        },
+        {
+          "label": "Reason for correction",
+          "description": "Required for a correction only. Explain the change in up to 500 characters. The reason stays in private history."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Blank spaces alone do not count. If validation fails, correct the highlighted fields. If the ticket or person link changed, reload and check the current details. A correction of an already replaced entry cannot be saved."
+      ],
+      "items": [
+        {
+          "label": "Record disclosure",
+          "description": "Saves a new dated entry, records who entered it and when, then returns to the ticket’s disclosures."
+        },
+        {
+          "label": "Correct disclosure",
+          "description": "Saves a replacement and its reason. At least one detail or the association must change. Earlier entries stay in history."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving. In a dialog, closing with unsaved edits offers to discard changes or keep editing."
+        }
+      ]
+    },
+    {
+      "title": "Who can use this page",
+      "paragraphs": [
+        "Privacy records must be on. You need a staff role, Can view patient information and ordinary access to the ticket. Team and location restrictions still apply. Portal and emergency access alone do not open the disclosure log."
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/disclosure_urls.py",
+    "privacy/disclosure_views.py",
+    "privacy/disclosure_selectors.py",
+    "privacy/disclosure_services.py",
+    "privacy/disclosure_models.py",
+    "privacy/disclosure_forms.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/tests/test_disclosures.py",
+    "privacy/templates/privacy/disclosures/form.html",
+    "privacy/forms.py",
+    "links/services.py"
+  ]
+}

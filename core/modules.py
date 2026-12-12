@@ -50,6 +50,11 @@ MODULES = {
         "for the response, a report signed by the lead auditor and acknowledged by the manager "
         "of what was audited, and the nonconformance or CAPA each finding needs.",
     ),
+    "privacy": (
+        "Privacy records",
+        "Restricted privacy requests, identity and authority checks, disclosures and security "
+        "incidents. Administrators set the time periods and the methods of verification.",
+    ),
     "labeval": (
         "Lab eVal",
         "A register of software, its intended use, the versions under evaluation and the "
@@ -71,6 +76,7 @@ MODULE_URLCONFS = {
     "documents": "documents.urls",
     "internal_audits": "internal_audits.urls",
     "labeval": "labeval.urls",
+    "privacy": "privacy.urls",
 }
 
 # This request's one reading of the switches ({key: on}), set by ModuleAddressMiddleware or the

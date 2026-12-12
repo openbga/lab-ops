@@ -1,0 +1,107 @@
+{
+  "id": "privacy-disclosure-accounting",
+  "routes": [
+    "privacy:disclosure-accounting"
+  ],
+  "title": "Accounting of disclosures",
+  "purpose": "Export current disclosures for one person across accessible tickets over a period you choose.",
+  "summary": "Prepare a CSV for laboratory review. The file covers the selected person link and period within your ticket access. The laboratory decides what to send.",
+  "tasks": [
+    {
+      "title": "Check who the file concerns",
+      "steps": [
+        "Check [[Person link]] and its source system.",
+        "Use the [[Ticket]] number if you need to verify the person on the staff ticket."
+      ]
+    },
+    {
+      "title": "Download a period",
+      "steps": [
+        "Enter the first date in [[From]] and the last date in [[Through]].",
+        "Select [[Export CSV]].",
+        "Review the file and supply any necessary copies of written requests separately."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The file skips ticket-only entries, removed links, tickets outside your access and other systems.",
+    "The dates include both endpoints. No period is chosen for you.",
+    "A header-only file means no current entries matched within your access. Check the person and dates before drawing conclusions.",
+    "Lab Ops records the export. Your laboratory handles review and delivery."
+  ],
+  "sections": [
+    {
+      "title": "Person and period",
+      "paragraphs": [
+        "A current person link on the chosen ticket is required. If the ticket or link changes while this page is open, reopen the ticket’s disclosures and verify the person again."
+      ],
+      "items": [
+        {
+          "label": "Person link",
+          "description": "Masked label and source system. Only the same source record matches across tickets. A matching label or the same key under another system, type or identifier scheme is insufficient."
+        },
+        {
+          "label": "Ticket",
+          "description": "Opens the staff ticket so you can verify the link."
+        },
+        {
+          "label": "From",
+          "description": "Required first disclosure date, YYYY-MM-DD."
+        },
+        {
+          "label": "Through",
+          "description": "Required last disclosure date, YYYY-MM-DD, on or after From. The same date in both fields selects a single day. Correct any date error and submit again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the ticket’s disclosures without exporting."
+        }
+      ]
+    },
+    {
+      "title": "Export CSV",
+      "paragraphs": [
+        "Downloads the current matching entries in disclosure date order, oldest first. Each download leaves an audit event. Lab Ops does not send the file or decide which disclosures belong in an accounting."
+      ],
+      "items": [
+        {
+          "label": "Scope",
+          "description": "Only current versions explicitly associated with this same person link on tickets you can open are included. Removed associations stay excluded even if the ticket is linked again. Check other records and systems separately."
+        },
+        {
+          "label": "File contents",
+          "description": "Date disclosed, Recipient, Recipient address, Information disclosed, Purpose and Request reference. Missing optional values are blank. A reference helps you find a request. It does not attach the request."
+        },
+        {
+          "label": "Private details",
+          "description": "The file omits the person key, masked label, ticket details, staff attribution and correction history. A cell that could be interpreted as a spreadsheet formula starts with an apostrophe."
+        },
+        {
+          "label": "No matches",
+          "description": "The CSV has column headings only. This makes no statement about entries outside your access."
+        }
+      ]
+    },
+    {
+      "title": "Who can use this page",
+      "paragraphs": [
+        "Privacy records must be on. You need a staff role, Can view patient information and ordinary access to the ticket. Team and location restrictions still apply. Portal and emergency access alone do not open the disclosure log."
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/disclosure_urls.py",
+    "privacy/disclosure_views.py",
+    "privacy/disclosure_selectors.py",
+    "privacy/disclosure_services.py",
+    "privacy/disclosure_models.py",
+    "privacy/disclosure_forms.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/tests/test_disclosures.py",
+    "privacy/templates/privacy/disclosures/accounting.html",
+    "attachments/downloads.py",
+    "privacy/forms.py",
+    "dataimport/importing.py"
+  ]
+}

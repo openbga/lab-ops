@@ -54,7 +54,7 @@
         },
         {
           "label": "Assign to",
-          "description": "Required. Active teams, each listing Team (nobody yet) followed by the team's active staff members. It starts on the ticket's current team and person. A person is always assigned together with their own team. Once a region or a second performing laboratory has been added, each team also shows its laboratory. A person must be able to read the ticket after assignment."
+          "description": "Required. Active teams, each listing Team (nobody yet) followed by the team's active staff members. It starts on the ticket's current team and person. A person is always assigned together with their own team. Once a region or a second performing laboratory has been added, each team also shows its laboratory. A person must be able to read the ticket after assignment. Only people with Can view patient information can take a privacy ticket."
         },
         {
           "label": "Reason",

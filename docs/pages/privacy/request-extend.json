@@ -1,0 +1,71 @@
+{
+  "id": "privacy-request-extend",
+  "routes": [
+    "privacy:request-extend"
+  ],
+  "title": "Extend due date",
+  "purpose": "Record one extension to the request's due date before the decision.",
+  "summary": "Record one extension to the request's due date before the decision.",
+  "tasks": [
+    {
+      "title": "Record the revised deadline",
+      "steps": [
+        "Check the current due date shown on the form.",
+        "Enter [[Revised due date]] and [[Reason for extension]], then select [[Extend due date]]."
+      ]
+    },
+    {
+      "title": "Review the extension",
+      "steps": [
+        "On the request, compare [[Due date]] and [[Original due date]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The revised due date must be later than the original due date.",
+    "A request can have one extension before the decision.",
+    "The original due date and the extension reason remain in the request's history."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Revised due date",
+          "description": "Required. Enter a later date in YYYY-MM-DD form or choose it on the calendar."
+        },
+        {
+          "label": "Reason for extension",
+          "description": "Required, up to 500 characters. State why the laboratory extended the deadline."
+        },
+        {
+          "label": "Extend due date",
+          "description": "Records the new deadline and reason. If an extension or decision is already recorded, the form shows why the action is unavailable."
+        }
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Available while Privacy records is on. Staff need the patient-information capability and ordinary access to the ticket. A restricted ticket also follows its team and location scope. Portal and emergency access offer no privacy actions.",
+        "A save that no longer matches the record is refused. The form keeps any values that still apply. Reload and compare the current record before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog. On a page of its own, returns to the originating record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/action_form.html",
+    "privacy/services.py"
+  ]
+}

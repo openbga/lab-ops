@@ -73,7 +73,7 @@
       "items": [
         {
           "label": "Group",
-          "description": "Required. The active groups, plus the category's current group even if it is inactive. Choosing another group moves the category there. A category can only be in a group."
+          "description": "Required. The active groups, plus the category's current group even if it is inactive. Choosing another group moves the category there. Categories cannot move into or out of Privacy requests. A category can only be in a group."
         },
         {
           "label": "Intake guidance",
@@ -89,7 +89,7 @@
         },
         {
           "label": "Clients may raise it in the portal",
-          "description": "When on, client portal users can choose this category."
+          "description": "When on, client portal users can choose this category. Always off for Privacy requests."
         },
         {
           "label": "Complaint: tickets follow the complaint rules",
@@ -97,7 +97,7 @@
         },
         {
           "label": "Restricted: visible only to the team's members and supervisors",
-          "description": "When on, tickets in this category are visible only to members of their team and to supervisors."
+          "description": "When on, tickets in this category are visible only to members of their team and to supervisors. Always on for Privacy requests, which also requires Can view patient information."
         }
       ]
     },
