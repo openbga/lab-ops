@@ -22,6 +22,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Verify audit history with seals (2026-12-12, Security settings)
+
+  Administrators can see whether the scheduled check verified sealed change history, sensitive access records, sign-in events and sign-offs.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migration and deploy the updated scheduler. The first successful run seals existing history. Use `check_audit_seals` to verify the chain and retain a signed checkpoint outside the database for backup and recovery checks.
+
+  </details>
+
 - **Added:** Act on ticket changes and elapsed time (2026-12-11, Ticket rules)
 
   Rules can change a team or priority, add an internal note and notify staff after a ticket changes, a service target passes or a ticket stays in a state for a chosen period. Each action names the rule responsible.

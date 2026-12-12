@@ -8,6 +8,8 @@ from dataclasses import dataclass
 
 from django.utils.module_loading import import_string
 
+AUDIT_SEAL_JOB_NAME = "seal_audit_records"
+
 
 @dataclass(frozen=True)
 class Job:
@@ -79,6 +81,12 @@ JOBS = (
         "Check signature integrity",
         "Checks stored signatures and historical review checksums, including in disabled modules.",
         "core.signature_integrity.scheduled_check",
+    ),
+    Job(
+        AUDIT_SEAL_JOB_NAME,
+        "Seal audit records",
+        "Verifies existing seals and seals newly recorded history.",
+        "jobs.audit_seals.seal_records",
     ),
 )
 JOBS_BY_NAME = {job.name: job for job in JOBS}

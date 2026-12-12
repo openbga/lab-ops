@@ -85,9 +85,13 @@ supply an isolated restored database.
    ```
 4. For a revision with shared signing, run `python manage.py check_signatures` on the restore
    and record the result. Investigate any discrepancy or incomplete scan before relying on it.
-5. For a revision with record history, run `python manage.py check_history` on the restore
+5. For a revision with audit seals, run `python manage.py check_audit_seals` on the restore
+   before resuming scheduled jobs. If you retained a signed checkpoint for this backup or an
+   earlier one from this database, pass its path with `--checkpoint`. Investigate a failed check
+   before relying on the restored history.
+6. For a revision with record history, run `python manage.py check_history` on the restore
    and record the result. Compare non-internal triggers against the original database.
-6. Start the restored application and verify it serves `/ready/`. Sign in, open a known
+7. Start the restored application and verify it serves `/ready/`. Sign in, open a known
    ticket and download an attachment using an account entitled to read it. For an encrypted
    restore, check authenticator sign-in, exact **Find by patient key**, and authorized
    reveals of a person-level key and a stored form answer. Use a designated test account
@@ -449,7 +453,8 @@ same image, settings and database as the web service. One run retries waiting no
 service target notices, checks timed ticket rules (`ticket_rule_timers`) and approval deadlines
 (`approval_reminders`), closes resolved tickets
 after the period an administrator sets, counts active trend rules when the nonconformance
-module is on, removes typing kept across a sign-out after 24 hours, and checks stored signatures. `count_trends` runs
+module is on, removes typing kept across a sign-out after 24 hours, checks stored signatures,
+and verifies and extends the chain of audit seals. `count_trends` runs
 before `send_notices` so its notices can go out in the same run. Without the scheduler, notices
 are attempted once after a change, and a trend rule is counted only when a supervisor saves it.
 Approval requests remain open when a target passes. A delayed run sends the latest due
@@ -508,6 +513,41 @@ catalogue.
 Use the reported table and trigger names to investigate the schema against the deployed release.
 The check reports the current protections. Verifying the contents of earlier records requires
 evidence such as a separately protected backup.
+
+## Verify audit seals
+
+Apply the audit seals migration (`core.0021`) before starting the updated job runner. Once a
+seal exists, the migration refuses reversal to preserve evidence.
+
+On each run, **Seal audit records** verifies the entire stored chain. After a successful
+check it adds seals for pending change events, sensitive access records, sign-in events and
+sign-offs. The first successful run includes existing history. New records remain pending
+until the job seals them. A failed verification makes the scheduler command exit with an
+error.
+
+| Command | Result |
+| --- | --- |
+| `python manage.py run_scheduled_jobs --job seal_audit_records` | Runs the job immediately with the application's database and settings. |
+| `python manage.py check_audit_seals` | Checks the stored chain without writing to the database. Reports checked seals, covered records and records awaiting a seal. |
+| `python manage.py check_audit_seals --checkpoint PATH` | Also checks that an independently retained signed seal is present and matches. That checkpoint can come from an earlier point in the same chain. |
+| `python manage.py check_audit_seals --write-checkpoint PATH` | After verification, writes a signed checkpoint for the latest seal. Use a new path. A checkpoint requires at least one seal. Both options can be used together. |
+
+If the job fails, run the read-only command with the newest checkpoint expected to be present.
+Preserve the database and checkpoint and compare them with a protected backup before taking
+recovery action. A pending count shows records still waiting for a seal. The command exits
+nonzero on a failed check or when it cannot read or write the requested file.
+
+Keep dated checkpoints in protected storage outside the database and restrict who can replace
+them. A checkpoint contains the seal's number, time, record count and hashes and is signed
+with the deployment's `SECRET_KEY`. Keep the signing key separately protected and available
+for verification. The chain shows changes to sealed records and missing links. An independent
+checkpoint anchors the chain through its seal and helps detect replacement or removal
+through that point, including a restore from before the checkpoint.
+
+For a backup with a matching checkpoint, pause writes and the regular schedule. Run just the
+sealing job and confirm it finished with no pending records, then save the checkpoint and
+take the dump. Record which checkpoint belongs to each backup so the restore drill uses a
+checkpoint the restored chain should contain.
 
 ## Logs
 

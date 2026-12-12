@@ -677,6 +677,7 @@ def fake_jobs(monkeypatch, settings):
     monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
     monkeypatch.setattr("core.signature_integrity.scheduled_check", fake("check_signatures"))
+    monkeypatch.setattr("jobs.audit_seals.seal_records", fake("seal_audit_records"))
     return seen
 
 
@@ -706,6 +707,7 @@ def test_a_failure_writing_the_finish_state_fails_that_job_only(monkeypatch, fak
         "remove_snapshots",
         "remove_kept_typing",
         "check_signatures",
+        "seal_audit_records",
     ]
     done = JobState.objects.filter(last_outcome="succeeded").values_list("name", flat=True)
     assert set(done) == {
@@ -717,6 +719,7 @@ def test_a_failure_writing_the_finish_state_fails_that_job_only(monkeypatch, fak
         "remove_snapshots",
         "remove_kept_typing",
         "check_signatures",
+        "seal_audit_records",
     }
 
 

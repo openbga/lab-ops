@@ -5,16 +5,22 @@ role."""
 
 import base64
 import secrets
+from datetime import timedelta
 
 import pytest
 from django.contrib.auth.models import Group
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.html import strip_tags
 
 from accounts.models import User
 from accounts.roles import ROLES
 from clients.models import Client
 from core import lab_profile, security_settings
 from core.models import AuditEvent, Lab, LabContact
+from jobs.models import JobOutcome, JobState
+from jobs.registry import AUDIT_SEAL_JOB_NAME
+from region_access.models import RegionGrant, RegionPolicy
 
 pytestmark = pytest.mark.django_db
 
@@ -165,6 +171,119 @@ def test_admin_sees_every_group_both_contacts_and_edit_links(client, lab, admin)
     form = reverse("lab-contact-edit", args=["security"])
     assert f'href="{form}?from=security"' in text
     assert f'href="{reverse("lab-contact-edit", args=["privacy"])}?from=security"' in text
+
+
+@pytest.fixture
+def seal_job():
+    finished = timezone.now() - timedelta(seconds=5)
+    return JobState.objects.create(
+        name=AUDIT_SEAL_JOB_NAME,
+        last_started_at=finished - timedelta(seconds=5),
+        last_finished_at=finished,
+        last_succeeded_at=finished,
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={
+            "audit_seals_checked": 17,
+            "audit_records_checked": 230,
+            "audit_records_sealed": 4,
+            "audit_records_pending": 0,
+            "private_record_details": "synthetic private record details",
+        },
+    )
+
+
+def audit_seals_panel(response):
+    assert response.status_code == 200
+    return response.content.split(b'aria-labelledby="audit-seals-heading">', 1)[1].split(
+        b"</section>", 1
+    )[0]
+
+
+def test_audit_seals_page_shows_never_run_without_starting_a_check(client, admin, monkeypatch):
+    def unexpected_check(*args, **kwargs):
+        pytest.fail("Security settings must only read the saved result")
+
+    monkeypatch.setattr("core.audit_seals.verify", unexpected_check)
+    monkeypatch.setattr("core.audit_seals.seal", unexpected_check)
+    client.force_login(admin)
+    response = client.get(reverse("security-settings"))
+    panel = audit_seals_panel(response)
+
+    assert b'href="#audit-seals-heading"' in response.content
+    assert b"No audit seal check has run yet." in panel
+    assert "python manage.py check_audit_seals --checkpoint PATH" in strip_tags(panel.decode())
+    assert b"checkpoint retained outside the database" in panel
+    assert not JobState.objects.filter(name=AUDIT_SEAL_JOB_NAME).exists()
+
+
+def test_audit_seals_page_shows_completed_counts_and_warns_when_outdated(client, admin, seal_job):
+    client.force_login(admin)
+    url = reverse("security-settings")
+    response = client.get(url)
+    panel = audit_seals_panel(response)
+    assert b"Completed</span>" in panel
+    for label, count in (
+        ("Seals in the chain", 17),
+        ("Records covered by a seal", 230),
+        ("Records newly sealed", 4),
+        ("Records awaiting a seal", 0),
+    ):
+        assert f"<dt>{label}</dt><dd>{count}</dd>".encode() in panel
+    assert b"synthetic private record details" not in response.content
+    assert response.context["audit_seal_status"]["at"] == seal_job.last_succeeded_at
+
+    JobState.objects.filter(pk=seal_job.pk).update(
+        last_succeeded_at=timezone.now() - timedelta(minutes=31)
+    )
+    panel = audit_seals_panel(client.get(url))
+    assert b"Outdated result" in panel
+    assert b"<dt>Records awaiting a seal</dt>" in panel
+
+
+@pytest.mark.parametrize(
+    ("outcome", "age_minutes", "label"),
+    [
+        (JobOutcome.FAILED, 0, "Latest check failed"),
+        (JobOutcome.RUNNING, 1, "Check in progress"),
+        (JobOutcome.RUNNING, 31, "Check overdue"),
+    ],
+)
+def test_audit_seals_page_hides_old_counts_on_later_attempt(
+    client, admin, seal_job, outcome, age_minutes, label
+):
+    started = timezone.now() - timedelta(minutes=age_minutes)
+    finished = started + timedelta(seconds=1)
+    JobState.objects.filter(pk=seal_job.pk).update(
+        last_outcome=outcome,
+        last_started_at=started,
+        last_finished_at=finished if outcome == JobOutcome.FAILED else seal_job.last_finished_at,
+        last_error="SyntheticPrivateError",
+    )
+    client.force_login(admin)
+    response = client.get(reverse("security-settings"))
+    panel = audit_seals_panel(response)
+    assert label.encode() in panel
+    assert b"<dt>Records awaiting a seal</dt>" not in panel
+    assert b"SyntheticPrivateError" not in response.content
+    assert "counts" not in response.context["audit_seal_status"]
+    assert response.context["audit_seal_status"]["at"] == (
+        finished if outcome == JobOutcome.FAILED else started
+    )
+
+
+def test_audit_seals_page_requires_every_region_for_results(client, admin, seal_job):
+    RegionPolicy.objects.create(is_enabled=True)
+    client.force_login(admin)
+    url = reverse("security-settings")
+    response = client.get(url)
+    panel = audit_seals_panel(response)
+    assert response.context["audit_seal_status"] == {"restricted": True}
+    assert b"Results cover the whole laboratory and require access to every region." in panel
+    assert b"<dt>Seals in the chain</dt>" not in panel
+
+    RegionGrant.objects.create(user=admin, granted_by=admin)
+    panel = audit_seals_panel(client.get(url))
+    assert b"<dt>Seals in the chain</dt><dd>17</dd>" in panel
 
 
 @pytest.mark.parametrize(

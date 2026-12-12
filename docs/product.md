@@ -1396,6 +1396,14 @@ listed as an Account notice, without saying whose account it is. Changes the job
 "Automation rules" account. With regional access on, only administrators with **Every region**
 see organization-wide totals for ticket jobs. The demonstration has no scheduler.
 
+### Checking audit records
+
+The scheduler checks earlier seals, then adds change events, sensitive access records, sign-in
+events and sign-offs in linked batches. An administrator with access to every region can see
+the last scheduled result and the number still waiting in Security settings. An operator can
+check the chain on demand and retain a signed checkpoint outside the database. The checkpoint
+covers records through the selected seal. The operator controls its storage and signing key.
+
 ## Security settings and contacts
 
 The laboratory profile records the laboratory's security contact and privacy contact: a name or

@@ -264,6 +264,18 @@ the current token, policy and applicable module authorization through the domain
 Successful writes commit with an append-only receipt and activity. Activity review checks the
 reviewer's current access to every target. [Inbound API reference](inbound-api.md)
 
+## Audit seals
+
+The scheduled job checks the chain before appending to it. It serializes writers on the seal
+tables. Each batch hashes up to 500 change events, access records, sign-in events or sign-offs,
+including the stored attribution, in a versioned order. Membership identifies the exact records
+covered. A later run still finds transactions committed out of sequence. Sealing does not rewrite
+records, and ordinary activity can continue while a batch is being sealed.
+
+Anyone able to change the database could replace a complete chain or remove its tail.
+Operators can [verify a signed checkpoint](operations.md#verify-audit-seals) kept independently
+to detect a change at or before that checkpoint. Pending records have no seal yet.
+
 ## Audit review workspace
 
 `audit_review` reads `AuditEvent`, `AccessRecord` and `SignInEvent`. Its lists write only its own
@@ -2245,7 +2257,8 @@ is 64 lowercase hexadecimal digits. The order of its times is not checked: each 
 the clock of the server process that recorded it, clocks can disagree by a moment, and a genuine
 closing must never be hidden. Content this reader cannot read shows as not matching; the page
 still draws. The checksum is not keyed, so whoever can rewrite a sign-off can write a well-formed
-false one; sealing records against that is the roadmap's tamper-evident audit records. The `capa.closed` and `nonconformance.closed` events add to their `after` the
+false one. The audit seal check can detect a rewrite of a sealed record against an independently
+retained checkpoint. The `capa.closed` and `nonconformance.closed` events add to their `after` the
 closing's number (`closing`), the sign-off's id (`sign_off`), its `meaning`, `signer_roles`,
 `signed_at` and `checksum`; the history shows them as Signed closing N. Reopening clears the
 record's closing columns and keeps its closing rows. The triggers
