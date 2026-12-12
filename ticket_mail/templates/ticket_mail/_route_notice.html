@@ -1,0 +1,6 @@
+{% load ui %}
+{% if not available %}
+  {% notice tone="warning" label="Deployment unavailable" %}Ask the deployment operator to check that incoming mail is available and configured.{% endnotice %}
+{% elif route_changed %}
+  {% notice tone="warning" label="Incoming mail changed" %}Review the current route and save the settings with a reason to resume ticket email.{% endnotice %}
+{% endif %}

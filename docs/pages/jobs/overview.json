@@ -46,7 +46,7 @@
     }
   ],
   "good_to_know": [
-    "Without a scheduler, some email is attempted when changes are saved. Future-dated client notice email and retries need the scheduler.",
+    "Without a scheduler, some email is attempted when changes are saved. Mailbox polling, future-dated client notice email and retries need the scheduler.",
     "When email is off on this deployment, notices are recorded but never sent, even after email is turned on.",
     "A complaint stays resolved until its review is recorded, whatever the period.",
     "Ticket rules make changes as Automation rules. Automatic closing uses Scheduled jobs. Nobody can sign in as either account.",
@@ -64,7 +64,7 @@
       "items": [
         {
           "label": "Never run",
-          "description": "Shown when no scheduled job has ever started on this deployment. An immediate email send can still run when a change is saved. Future-dated client notice email, email retries, webhooks, service target notices, timed ticket rules, checklist runs, standing pickups, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
+          "description": "Shown when no scheduled job has ever started on this deployment. An immediate email send can still run when a change is saved. Mailbox polling, future-dated client notice email, email retries, webhooks, service target notices, timed ticket rules, checklist runs, standing pickups, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
         },
         {
           "label": "No run in the last 30 minutes",
@@ -125,6 +125,10 @@
         {
           "label": "Standing pickups",
           "description": "Opens internal tickets for the site's applicable local service dates. Each run opens at most seven tickets per schedule and 100 overall, including catch-up dates. Stopped schedules end generation, and the job still checks their existing pickup tickets. Missed windows are recorded once. For an unresolved pickup, notices go to eligible staff who are assigned to the ticket or lead the team. When the team has neither an assignee nor a lead, eligible team members receive them. The outbox attempts immediate delivery and Send email notices handles waiting notices. Last run did lists any nonzero counts for pickup tickets opened, pickup windows missed, pickup schedules unavailable, notices recorded and busy work left for the next run. Administrators see these totals with access to every region."
+        },
+        {
+          "label": "Poll ticket mailbox",
+          "description": "When Ticket email is on and the deployment uses POP3 mailbox polling, records up to ten unseen messages each run. Eligible messages wait in Held email for independent verification. After a successful run, administrators with access to every region see nonzero counts for messages recorded, held, ignored, over the size limit or to retry, and ambiguous mailbox identifiers. Oversized messages count as held. A failed poll shows the error name. Messages stay on the mail server."
         },
         {
           "label": "Send email notices",
@@ -303,6 +307,7 @@
     "client_notices/delivery.py",
     "client_notices/tests/test_delivery.py",
     "pickups/jobs.py",
-    "pickups/escalation.py"
+    "pickups/escalation.py",
+    "ticket_mail/polling.py"
   ]
 }

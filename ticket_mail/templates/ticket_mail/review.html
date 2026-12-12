@@ -28,21 +28,25 @@
         {% endif %}
         <dl class="vr-facts">
           {% fact label="Reason held" value=hold_reason wide=True %}
-          {% fact label="Sender shown in the email" class="vr-break-anywhere" wide=True %}{% if item.sender %}<bdi>{{ item.sender }}</bdi>{% else %}<span class="vr-muted">Unavailable</span>{% endif %}{% endfact %}
-          {% fact label="Subject" class="vr-break-anywhere" wide=True value=item.subject empty="Unavailable" %}
-          {% for scan in scans %}
-            {% fact wide=True %}{% fill label %}File {{ forloop.counter }}{% endfill %}{% scan_label scan %}{% endfact %}
-          {% endfor %}
+          {% if not oversized %}
+            {% fact label="Sender shown in the email" class="vr-break-anywhere" wide=True %}{% if item.sender %}<bdi>{{ item.sender }}</bdi>{% else %}<span class="vr-muted">Unavailable</span>{% endif %}{% endfact %}
+            {% fact label="Subject" class="vr-break-anywhere" wide=True value=item.subject empty="Unavailable" %}
+            {% for scan in scans %}
+              {% fact wide=True %}{% fill label %}File {{ forloop.counter }}{% endfill %}{% scan_label scan %}{% endfact %}
+            {% endfor %}
+          {% endif %}
         </dl>
         {% endpanel_section %}
-        {% panel_section %}
-          <h3 class="h6">Body</h3>
-          {% if item.body %}
-            <div class="vr-entry-body vr-break-anywhere" dir="auto">{{ item.body|force_escape|linebreaks }}</div>
-          {% else %}
-            <p class="vr-muted">No plain text available.</p>
-          {% endif %}
-        {% endpanel_section %}
+        {% if not oversized %}
+          {% panel_section %}
+            <h3 class="h6">Body</h3>
+            {% if item.body %}
+              <div class="vr-entry-body vr-break-anywhere" dir="auto">{{ item.body|force_escape|linebreaks }}</div>
+            {% else %}
+              <p class="vr-muted">No plain text available.</p>
+            {% endif %}
+          {% endpanel_section %}
+        {% endif %}
       {% endpanel %}
     {% endfill %}
   {% endrecord_layout %}

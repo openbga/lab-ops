@@ -1,6 +1,7 @@
 {% load ui %}
 <dl class="vr-facts">
   {% fact label="Enable ticket email" %}{% if current.enabled %}On{% else %}Off{% endif %}{% endfact %}
+  {% fact label="Incoming mail" value=route_label %}
   {% fact label="New ticket category" value=category_name empty="None selected" %}
   {% fact label="Categories that can email reply text" wide=True %}
     {% if text_category_names %}
