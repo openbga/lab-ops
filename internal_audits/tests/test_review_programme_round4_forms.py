@@ -54,7 +54,11 @@ def test_valid_post_rereads_a_removal_committed_after_join(
     values = PostedControls(editor.get(address)).values
     other = PostedControls(colleague.get(removal)).values
     before = events(programme).count()
-    draft = {"area": "Night shift"} if action == "edit" else {"reason": "My proposed reason."}
+    draft = (
+        {"area": "Night shift", "change_reason": "Cover evening dispatch."}
+        if action == "edit"
+        else {"reason": "My proposed reason."}
+    )
 
     def save_removal():
         try:

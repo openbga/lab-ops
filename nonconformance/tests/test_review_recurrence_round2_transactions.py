@@ -6,12 +6,13 @@ from time import monotonic, sleep
 from unittest.mock import patch
 
 import pytest
-from django.db import DatabaseError, connection, transaction
+from django.core.exceptions import ValidationError
+from django.db import connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 
 from core.models import AuditEvent
 from nonconformance import recurrence
-from nonconformance.models import Capa, RecurrenceWatch
+from nonconformance.models import Capa, Nonconformance, RecurrenceWatch
 from nonconformance.tests import test_capa_services as capa
 from nonconformance.tests.test_recurrence import (
     AREA,
@@ -25,7 +26,11 @@ from nonconformance.tests.test_recurrence import (
     watched,
 )
 from nonconformance.tests.test_recurrence_round1_fixes import raw_reopen
-from nonconformance.tests.test_review_recurrence_round1_concurrency import complaint_nc, submit
+from nonconformance.tests.test_review_recurrence_round1_concurrency import (
+    complaint_nc,
+    submit,
+    wait_for_watch_lock,
+)
 from nonconformance.tests.test_review_recurrence_round1_upgrade import PREVIOUS, at_0010
 
 ctx = capa.ctx
@@ -54,14 +59,6 @@ def previous_release_reopen(world):
         return reopen(world)
 
 
-# Adopted in round 2. Documented limit (docs/architecture.md, recurrence watch): the release before
-# 0010, still serving during an upgrade, takes no watches' lock, so a reopening or an owner change
-# it makes at the same moment as a raise or correction on this release is not ordered against it.
-UPGRADE_WINDOW = (
-    "Documented limit: a change made at the same moment by the release before 0010, serving during "
-    "an upgrade, takes no watches' lock"
-)
-
 # Adopted in round 2. Documented (docs/architecture.md, recurrence watch): an end the database
 # records for a reopening by the release before 0010 names nobody and writes no event; the
 # reopening's own capa.reopened event is its record.
@@ -70,15 +67,7 @@ DATABASE_END = "Documented: an end recorded by the database writes no capa.recur
 
 @pytest.mark.parametrize("writer", ["previous-release", "sql"])
 @pytest.mark.parametrize("source", ["internal", "complaint"])
-@pytest.mark.parametrize(
-    "commit",
-    [
-        pytest.param(
-            True, id="commit", marks=pytest.mark.xfail(strict=True, reason=UPGRADE_WINDOW)
-        ),
-        pytest.param(False, id="rollback"),
-    ],
-)
+@pytest.mark.parametrize("commit", [True, False], ids=["commit", "rollback"])
 def test_raise_during_a_previous_release_reopening(ctx, complaint, source, commit, writer):
     watched(ctx, specs=((AREA, source),))
     raise_record = (
@@ -93,10 +82,18 @@ def test_raise_during_a_previous_release_reopening(ctx, complaint, source, commi
             else:
                 raw_reopen(ctx.capa)
             end = fresh(ctx.watch).ended_at
-            pid, worker = submit(pool, raise_record)
-            wait_until_finished_or_blocked(pid, worker)
+            # Neither writer holds the watches' lock. Marking must refuse the busy CAPA
+            # without waiting, and roll back the entire raise before the caller retries.
+            records = Nonconformance.objects.count()
+            events = AuditEvent.objects.filter(action="nonconformance.raised")
+            raised = events.count()
+            _, worker = submit(pool, raise_record)
+            with pytest.raises(ValidationError, match="A watched CAPA is changing"):
+                worker.result(timeout=15)
+            assert Nonconformance.objects.count() == records
+            assert events.count() == raised
             transaction.set_rollback(not commit)
-        record = worker.result(timeout=15)
+    record = raise_record()
     watch = fresh(ctx.watch)
     assert record.raised_at >= end
     assert watch.ended_at == (end if commit else None)
@@ -108,29 +105,18 @@ def test_reversal_with_an_in_flight_previous_release_reopening(ctx):
     close(ctx)
     assert not RecurrenceWatch.objects.exists()
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
-    errors = {}
-
-    def reverse_schema():
-        try:
-            MigrationExecutor(connection).migrate(PREVIOUS)
-        except DatabaseError as exc:
-            errors["migration"] = exc.__cause__.sqlstate
-
     try:
         at_0010()
         with ThreadPoolExecutor(1) as pool:
-            try:
-                with transaction.atomic():
-                    Capa.objects.select_for_update().get(pk=ctx.capa.pk)
-                    pid, worker = submit(pool, reverse_schema)
-                    assert wait_until_finished_or_blocked(pid, worker) == "blocked"
-                    raw_reopen(ctx.capa)
-            except DatabaseError as exc:
-                errors["reopening"] = exc.__cause__.sqlstate
+            with transaction.atomic():
+                # Later CAPA columns do not exist on 0010.
+                Capa.objects.select_for_update().only("pk").get(pk=ctx.capa.pk)
+                pid, worker = submit(pool, lambda: MigrationExecutor(connection).migrate(PREVIOUS))
+                assert wait_until_finished_or_blocked(pid, worker) == "blocked"
+                raw_reopen(ctx.capa)
             worker.result(timeout=15)
-        assert not errors, f"PostgreSQL aborted an operation: {errors}"
         assert RecurrenceWatch._meta.db_table not in connection.introspection.table_names()
-        assert not fresh(ctx.capa).is_closed
+        assert Capa.objects.filter(pk=ctx.capa.pk, status="implementing").exists()
     finally:
         MigrationExecutor(connection).migrate(leaves)
 
@@ -141,40 +127,39 @@ def test_a_closing_with_no_period_and_its_eligible_schema_reversal_can_both_comm
     from nonconformance import capa_services
 
     prepare(ctx, (AREA, "internal"), legacy=True)
-    leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
-    errors = {}
+    # Exercise 0010's actual reversal in isolation. The closing service needs later
+    # fields (including laboratory_id), and reversing those first would block on a
+    # different table lock before 0010 even tries to take the watches' lock.
+    loader = MigrationExecutor(connection).loader
+    migration = loader.get_migration("nonconformance", "0010_recurrence_watch")
+    state = loader.project_state(PREVIOUS)
     jobs = []
     lock = capa_services._lock
 
     def reverse_schema():
-        try:
-            MigrationExecutor(connection).migrate(PREVIOUS)
-        except DatabaseError as exc:
-            errors["migration"] = exc.__cause__.sqlstate
+        with connection.schema_editor() as editor:
+            migration.unapply(state, editor)
 
     try:
-        at_0010()
         with ThreadPoolExecutor(1) as pool:
 
             def reverse_after_capa_lock(*args, **kwargs):
                 result = lock(*args, **kwargs)
                 pid, future = submit(pool, reverse_schema)
                 jobs.append(future)
-                assert wait_until_finished_or_blocked(pid, future) == "blocked"
+                wait_for_watch_lock(pid, future, "ExclusiveLock")
                 return result
 
             monkeypatch.setattr(capa_services, "_lock", reverse_after_capa_lock)
-            try:
-                close(ctx)
-            except DatabaseError as exc:
-                errors["closing"] = exc.__cause__.sqlstate
+            close(ctx)
             assert len(jobs) == 1
             jobs[0].result(timeout=15)
-        assert not errors, f"PostgreSQL aborted an operation: {errors}"
         assert fresh(ctx.capa).is_closed
         assert RecurrenceWatch._meta.db_table not in connection.introspection.table_names()
     finally:
-        MigrationExecutor(connection).migrate(leaves)
+        if RecurrenceWatch._meta.db_table not in connection.introspection.table_names():
+            with connection.schema_editor() as editor:
+                migration.apply(state, editor)
 
 
 def test_forward_migration_waits_for_a_reopening_on_the_0009_schema(ctx):
@@ -185,21 +170,28 @@ def test_forward_migration_waits_for_a_reopening_on_the_0009_schema(ctx):
         MigrationExecutor(connection).migrate(PREVIOUS)
         with ThreadPoolExecutor(1) as pool:
             with transaction.atomic():
-                previous_release_reopen(ctx)
-                pid, migrating = submit(pool, lambda: MigrationExecutor(connection).migrate(leaves))
+                # Write only columns available to the release before recurrence watches.
+                raw_reopen(ctx.capa)
+                Capa.objects.filter(pk=ctx.capa.pk).update(
+                    effectiveness="",
+                    effectiveness_note="",
+                    effectiveness_checked_by=None,
+                    effectiveness_checked_at=None,
+                )
+                pid, migrating = submit(pool, at_0010)
                 assert wait_until_finished_or_blocked(pid, migrating) == "blocked"
             migrating.result(timeout=15)
-        assert not fresh(ctx.capa).is_closed and not RecurrenceWatch.objects.exists()
-        set_days(ctx, 7)
-        capa.status(ctx, "effectiveness_check")
-        capa.check(ctx)
-        close(ctx)
-        watch = RecurrenceWatch.objects.get(capa=ctx.capa)
-        assert watch.period_days == 7 and watch.ended_at is None
-        raw_reopen(ctx.capa)
-        assert fresh(watch).ended_at is not None
     finally:
         MigrationExecutor(connection).migrate(leaves)
+    assert not fresh(ctx.capa).is_closed and not RecurrenceWatch.objects.exists()
+    set_days(ctx, 7)
+    capa.status(ctx, "effectiveness_check")
+    capa.check(ctx)
+    close(ctx)
+    watch = RecurrenceWatch.objects.get(capa=ctx.capa)
+    assert watch.period_days == 7 and watch.ended_at is None
+    raw_reopen(ctx.capa)
+    assert fresh(watch).ended_at is not None
 
 
 @pytest.mark.xfail(strict=True, reason=DATABASE_END)

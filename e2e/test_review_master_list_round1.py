@@ -60,8 +60,9 @@ def test_saved_layout_and_reading_pages(page, demo, view):
     pending = Document.objects.get(number="SOP-CHEM-012")
     page.goto(f"/documents/{pending.pk}/")
     page.get_by_role("link", name="Approve version", exact=True).click()
-    expect(dialog.get_by_text("Reading", exact=True)).to_be_visible()
-    expect(dialog.get_by_text("People need to read it", exact=True)).to_be_visible()
+    reading = dialog.locator("dt", has_text="Reading")
+    expect(reading).to_be_visible()
+    expect(reading.locator("xpath=following-sibling::dd[1]")).to_have_text("People need to read it")
     fits(page)
     assert page.console_errors == []
 

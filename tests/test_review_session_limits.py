@@ -452,6 +452,7 @@ def test_demo_reset_and_rerun_handle_open_sessions_and_saved_limits(monkeypatch)
     assert User.objects.filter(username="demo_admin").exists()
 
 
+@pytest.mark.django_db(transaction=True)
 def test_upgrade_from_previous_schema_retires_legacy_login(person):
     from accounts import sessions
     from accounts.models import AccountSession
@@ -460,8 +461,8 @@ def test_upgrade_from_previous_schema_retires_legacy_login(person):
     executor = MigrationExecutor(connection)
     targets = executor.loader.graph.leaf_nodes()
     old = [("accounts", "0002_ticket_permission_labels"), ("core", "0004_labcontact")]
-    executor.migrate(old)
     try:
+        executor.migrate(old)
         # At the previous schema the login signal only had the pre-release receivers.
         uid = "lab_ops_account_session_start"
         assert user_logged_in.disconnect(dispatch_uid=uid)

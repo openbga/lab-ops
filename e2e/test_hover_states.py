@@ -9,7 +9,7 @@ quiet button takes a fill, and a checkbox answers from its label.
 
 import pytest
 from helpers import sign_in
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -143,6 +143,13 @@ def test_every_control_answers_the_pointer_with_one_cue(page: Page, demo, theme)
         page.goto(record)
         page.locator("a.vr-row-link").first.click()
         page.wait_for_load_state("networkidle")
+        if account == "demo_admin":
+            # A closed details element can still report geometry for the calendar
+            # button inside. Open the composer section so the pointer reaches it.
+            time_fields = page.locator("details").filter(has=page.locator('[name="worked_on"]'))
+            if not time_fields.evaluate("el => el.open"):
+                time_fields.locator("summary").click()
+            expect(time_fields.locator(".vr-date-icon")).to_be_visible()
         sweep(page, f"{record}<record>", seen, problems)
         # A menu: its items are links and buttons side by side.
         page.locator(".vr-topbar [data-bs-toggle=dropdown]").last.click()

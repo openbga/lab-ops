@@ -68,6 +68,13 @@ def test_command_reenters_seed_lock_and_serializes_standalone_grant(command, dem
     seed_days = []
     grant = story._grant_capabilities
 
+    def standalone_grant():
+        # The waiter spans the remainder of a full synthetic demo installation.
+        # Leave headroom for the data work while asserting the actual lock below.
+        with connection.cursor() as cursor:
+            cursor.execute("SET lock_timeout = '180s'")
+        story.grant_capability()
+
     with ThreadPoolExecutor(max_workers=1) as pool:
 
         def observe_acquisition():
@@ -86,7 +93,7 @@ def test_command_reenters_seed_lock_and_serializes_standalone_grant(command, dem
             nonlocal other
             if current_thread() is owner:
                 seed_days.append(day)
-                other = pool.submit(on_database_connection, pid, story.grant_capability)
+                other = pool.submit(on_database_connection, pid, standalone_grant)
                 backend = pid.result(timeout=5)
                 assert waits_for_this_transaction(backend, other)
                 assert waiter_on(demo.SEED_LOCK) == (backend,)

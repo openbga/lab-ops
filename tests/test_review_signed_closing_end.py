@@ -359,7 +359,12 @@ def test_seed_clock_closings_survive_reopening_and_its_last_minute(
     latest, original = detail.context["closings"]
     assert [latest.number, original.number] == [2, 1] and latest.intact and original.intact
     assert (original.sign_off_id, original.sign_off.checksum) == first_signature
-    assert page_of(detail).count("<summary>What was signed</summary>") == 2
+    content = page_of(detail)
+    for closing in (latest, original):
+        section = content.split(f'aria-labelledby="closing-{closing.number}"', 1)[1]
+        section = section.split("</section>", 1)[0]
+        assert section.count("<summary>What was signed</summary>") == 1
+        assert closing.sign_off.checksum in section
 
 
 @pytest.mark.parametrize("fraction", [0, *range(999990, 1000000)])

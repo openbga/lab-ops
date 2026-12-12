@@ -304,8 +304,8 @@ def test_audit_report_signer_can_join_the_team_named_in_the_signature(
     assigned_document, team, lead, make_audit, sup
 ):
     audit = make_audit(creator=lead, lead=lead)
-    go(auditing.state_independence, lead, audit)
-    go(auditing.start, lead, audit)
+    go(auditing.state_independence, lead, audit, reason="I did not perform the work under review.")
+    go(auditing.start, lead, audit, reason="The audit team is ready.")
     with overlapping(partial(teams.add_member, actor=lead, team=team, user=sup)) as start_join:
         with transaction.atomic():
             signed = prepare_and_sign(lead, audit, signer=sup, summary="Synthetic review complete.")

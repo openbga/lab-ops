@@ -71,6 +71,8 @@ def test_record_identities_survive_detail_mark_done_verify_and_signing(page, pla
         else:
             page.goto(reverse("nonconformance:capa-action-" + state, args=[plan.pk, action.pk]))
             rows = dialog_of(page).locator("dd li")
+        # The signing dialog also contains lists in its history and Help panels.
+        rows = rows.filter(has_text=f"Identifier: {number}")
         expect(rows).to_have_count(len(orders))
         for i, (scheme, label) in enumerate(orders):
             text = rows.nth(i).inner_text()
@@ -186,6 +188,14 @@ def test_action_person_who_adds_evidence_after_marking_done_is_not_told_read_onl
     page.keyboard.press("Tab")
     expect(field(dialog, "Description")).to_be_focused()
     page.keyboard.type("Final handover")
+    page.keyboard.press("Tab")
+    expect(dialog.get_by_role("combobox", name="Insert a saved reason")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(field(dialog, "Reason")).to_be_focused()
+    page.keyboard.type("Keep the final handover with the action.")
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Shift+Tab")
+    expect(field(dialog, "Description")).to_be_focused()
     page.keyboard.press("Enter")
     expect(dialog).to_be_hidden()
     assert CapaEvidenceFile.objects.get(action__capa=plan).description == "Final handover"
@@ -225,6 +235,14 @@ def test_keyboard_removes_only_the_chosen_file_from_an_evidence_batch(page, plan
     page.keyboard.press("Tab")
     expect(field(dialog, "Description")).to_be_focused()
     page.keyboard.type("Day count.")
+    page.keyboard.press("Tab")
+    expect(dialog.get_by_role("combobox", name="Insert a saved reason")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(field(dialog, "Reason")).to_be_focused()
+    page.keyboard.type("Keep the dispatch count.")
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Shift+Tab")
+    expect(field(dialog, "Description")).to_be_focused()
     page.keyboard.press("Enter")
     expect(dialog).to_be_hidden()
     assert list(

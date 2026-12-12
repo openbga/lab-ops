@@ -41,26 +41,7 @@ def transfer(world, revision):
     )
 
 
-# Adopted in round 2. Documented limit (docs/architecture.md, recurrence watch): the release before
-# 0010, still serving during an upgrade, takes no watches' lock, so a reopening or an owner change
-# it makes at the same moment as a raise or correction on this release is not ordered against it.
-UPGRADE_WINDOW = (
-    "Documented limit: a change made at the same moment by the release before 0010, serving during "
-    "an upgrade, takes no watches' lock"
-)
-
-
-@pytest.mark.parametrize(
-    "previous_release",
-    [
-        pytest.param(
-            True,
-            id="previous-release",
-            marks=pytest.mark.xfail(strict=True, reason=UPGRADE_WINDOW),
-        ),
-        pytest.param(False, id="candidate"),
-    ],
-)
+@pytest.mark.parametrize("previous_release", [True, False], ids=["previous-release", "candidate"])
 def test_owner_at_correction_commit_receives_the_notice(ctx, previous_release):
     watched(ctx)
     nc = raise_nc(ctx.tech, area="Unmatched at raising")
@@ -77,12 +58,15 @@ def test_owner_at_correction_commit_receives_the_notice(ctx, previous_release):
         with transaction.atomic():
             correct(ctx, nc, area=AREA)
             pid, later = submit(pool, change_owner)
-            wait_until_finished_or_blocked(pid, later)
+            # Marking holds the CAPA row until commit, even against a transfer
+            # from a release that does not take the watches' advisory lock.
+            assert wait_until_finished_or_blocked(pid, later) == "blocked"
             owner_at_commit = fresh(ctx.capa).owner_id
         later.result(timeout=15)
     [mark] = marks_of(nc)
     notice = Notice.objects.get(topic=recurrence.TOPIC, object_id=mark.pk)
-    assert notice.recipient_id == owner_at_commit
+    assert notice.recipient_id == owner_at_commit == reopened.owner_id
+    assert fresh(ctx.capa).owner_id == ctx.helper.pk
 
 
 def run_neighbor(world, operation, nc, mark, removal):
