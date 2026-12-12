@@ -925,6 +925,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   On a ticket, open Time entries to see the larger touch targets for Correct time.
 
+- **Fixed:** Show the plus icon on Start checklist (2026-12-12, Client organizations)
+
+  The Start checklist button on a client's onboarding list now displays the same plus icon as the button on the organization page.
+
 - **Fixed:** A form whose record is no longer there stays on its own page (2026-12-06)
 
   When a CAPA's or an internal audit's form was saved just as what it concerned left your reach, the
