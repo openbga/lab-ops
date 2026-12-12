@@ -17,6 +17,7 @@ from django.views.decorators.cache import never_cache
 
 from accounts.grant_ends import has_ended, last_day_of
 from accounts.models import User
+from accounts.roles import effective_roles
 from agreements import selectors as contracts
 from checklists.onboarding import selectors as onboarding
 from core import access, modules
@@ -352,14 +353,14 @@ def new_request_url(client):
     return f"{reverse('desk:request-create')}?client={client.pk}"
 
 
-def _requests_overview(request, client):
+def _requests_overview(request, client, roles):
     """Open requests and counts by status for one organization, read through staff_requests so
     restricted categories stay hidden from staff who may not read them (C5)."""
     from desk.models import Status
     from desk.report_views import client_problem_panel
     from desk.selectors import staff_requests
 
-    requests = staff_requests(request.user).filter(client=client)
+    requests = staff_requests(request.user, roles=roles).filter(client=client)
     counts = dict(requests.values("status").annotate(n=Count("pk")).values_list("status", "n"))
     open_statuses = (Status.OPEN, Status.WAITING_CLIENT, Status.WAITING_THIRD_PARTY)
     open_requests = list(
@@ -381,7 +382,8 @@ def _requests_overview(request, client):
 @never_cache
 @_directory_page
 def client_detail(request, pk):
-    scope = staff_clients(request.user)
+    roles = effective_roles(request.user)
+    scope = staff_clients(request.user, roles=roles)
     client = get_object_or_404(
         scope.select_related("parent", "account_owner").annotate(
             parent_visible=Exists(scope.filter(pk=OuterRef("parent_id")))
@@ -394,10 +396,10 @@ def client_detail(request, pk):
     portal_users = list(_portal_accounts(client))
     sites = list(
         client.sites.annotate(
-            pickups_visible=Exists(sites_for(request.user).filter(pk=OuterRef("pk")))
+            pickups_visible=Exists(sites_for(request.user, roles=roles).filter(pk=OuterRef("pk")))
         ).order_by("-is_active", "name", "pk")
     )
-    overview = _requests_overview(request, client)
+    overview = _requests_overview(request, client, roles)
     onboarding_panel = _onboarding(request.user, client)
     agreement_panel = _agreements(request.user, client)
     return render(
