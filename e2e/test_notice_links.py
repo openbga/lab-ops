@@ -79,6 +79,7 @@ def test_notice_evidence_and_follow_up(page, view, settings):
     trigger = page.get_by_role("link", name=re.compile("^New follow-up ticket"))
     trigger.press("Enter")
     expect(dialog).to_be_visible()
+    expect(dialog.get_by_role("button", name="Close form")).to_be_enabled()
     fits(page, dialog, view)
     page.keyboard.press("Escape")
     expect(trigger).to_be_focused()
