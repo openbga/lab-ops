@@ -1,0 +1,8 @@
+{% load ui %}
+{% if credential.withdrawn_at %}
+  {% status label="Withdrawn" tone="neutral" plain=plain %}
+{% elif credential.valid_until and credential.valid_until < today %}
+  {% status label="Expired" tone="danger" plain=plain %}
+{% else %}
+  {% status label="Recorded" tone="info" plain=plain %}
+{% endif %}

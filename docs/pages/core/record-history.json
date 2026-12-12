@@ -70,6 +70,14 @@
           "description": "Each review and action has its own attributed history. Only supervisors and administrators with access to every region can open or export it while Management reviews is on. Meeting history covers saved meeting fields. Live counts reflect current source records and appear on the review."
         },
         {
+          "label": "Personnel records",
+          "description": "Open Record history on the person's page for supervisor and position changes, or on a credential for its changes. The person, their named active supervisor and administrators can open and export these histories while Training records is on."
+        },
+        {
+          "label": "Position and evidence details",
+          "description": "A position version appears only while Controlled documents is on and you can read the version. Credential history keeps numbered evidence references and file details. Open the credential to download a file you can access."
+        },
+        {
           "label": "History is incomplete",
           "description": "Some earlier events have only the values or reason available in the original audit entry. Some details may also be unavailable within a numbered revision. Comparisons use available numbered revisions and cannot fill in older gaps."
         },
@@ -135,6 +143,7 @@
     "nonconformance/record_history.py",
     "nonconformance/proficiency_history.py",
     "nonconformance/indicator_history.py",
-    "management_reviews/history.py"
+    "management_reviews/history.py",
+    "training/personnel/history.py"
   ]
 }

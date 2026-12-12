@@ -1,0 +1,40 @@
+{% load ui %}
+{% panel title="Recent competency assessments" heading_id="assessments-heading" table=True class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'training:competence:list' %}?person={{ person.pk }}&amp;kind=assessment">All assessments</a>{% endfill %}
+  {% list_results items=personnel.assessments empty_title="No assessments yet" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table vr-table-compact" aria-label="Recent competency assessments">
+        <thead><tr><th scope="col">Area</th><th scope="col">Outcome</th><th scope="col">Assessment date</th><th scope="col">Next due</th></tr></thead>
+        <tbody>
+          {% for entry in personnel.assessments %}
+            <tr>
+              <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'training:competence:assessment' entry.record_id %}">{{ entry.record.area }}</a></th>
+              <td>{% if entry.voided %}{% status label="Voided" tone="neutral" plain=True %}{% elif entry.outcome == "pass" %}{% status label=entry.get_outcome_display tone="success" plain=True %}{% else %}{% status label=entry.get_outcome_display tone="warning" plain=True %}{% endif %}</td>
+              <td><time datetime="{{ entry.assessed_on|date:'Y-m-d' }}">{{ entry.assessed_on|date:"Y-m-d" }}</time></td>
+              <td>{% if entry.next_on %}<span><time class="vr-nowrap" datetime="{{ entry.next_on|date:'Y-m-d' }}">{{ entry.next_on|date:"Y-m-d" }}</time> {% due_pill due=entry.next_on plain=True %}</span>{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% panel title="Recent task authorizations" heading_id="authorizations-heading" table=True %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'training:competence:list' %}?person={{ person.pk }}&amp;kind=authorization">All task authorizations</a>{% endfill %}
+  {% list_results items=personnel.authorizations empty_title="No task authorizations yet" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table vr-table-compact" aria-label="Recent task authorizations">
+        <thead><tr><th scope="col">Task or area</th><th scope="col">Status</th><th scope="col">Grant date</th></tr></thead>
+        <tbody>
+          {% for entry in personnel.authorizations %}
+            <tr>
+              <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'training:competence:authorization' entry.record_id %}">{{ entry.record.task }}</a></th>
+              <td>{% if entry.active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Withdrawn" tone="neutral" plain=True %}{% endif %}</td>
+              <td><time datetime="{{ entry.granted_on|date:'Y-m-d' }}">{{ entry.granted_on|date:"Y-m-d" }}</time></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}

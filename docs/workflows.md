@@ -602,6 +602,25 @@ a team there. **Export CSV** downloads the rows in view. To stop asking a team, 
 a supervisor selects **Remove** in the assignment's row, gives a **Reason** and selects **Remove
 assignment**; what was asked and acknowledged stays on record.
 
+### Maintain a personnel record
+
+Most staff open **Training** for their own history. As a supervisor or administrator, use
+**Training**, then **People**, and select a name. The page shows training and lets you open
+the person's competency assessments and task authorizations. Personnel details and their
+history are available to the person, the named supervisor and administrators.
+
+| To do this | On the person's page |
+| --- | --- |
+| Name the direct supervisor | As an administrator, select **Edit supervisor**, choose an active supervisor, enter a **Reason** and select **Save supervisor**. Clear the choice to remove the assignment. |
+| Link a position description | As the named supervisor or an administrator, select **Edit position description**. Choose the **Document version**, give a **Reason** and select **Save position description**. Clear the choice to remove the link. The version must be approved, in effect and available to you. |
+| Record a credential | As the named supervisor or an administrator, select **Add credential**. Enter the type, name, issuer and issue date. Enter the issuer's number and last valid day if available. Attach one evidence file if needed, then select **Add credential**. |
+| Correct or withdraw a credential | Open the credential and select **Correct credential** or **Withdraw credential**. Give the reason and save. Find previous files under **Evidence history**. |
+
+To check expiry dates, open **Due**, choose **Personnel credential** under **Work type** and
+select **Apply**. Open the credential number to see its details. **Valid until** is its last
+valid day. Open **Record history** from the credential or the person's record to review
+earlier values and reasons.
+
 ### Find quality work by laboratory
 
 On **Nonconformances**, **CAPAs**, **Proficiency testing**, **Internal audits** or **Controlled

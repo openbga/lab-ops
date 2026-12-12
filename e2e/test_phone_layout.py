@@ -98,6 +98,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     from accounts.models import User
     from clients.models import Client
     from training.models import TrainingRevision, TrainingType
+    from training.personnel.models import Credential
 
     clinic = Client.objects.get(account_number="EXCLIN").pk
     training = TrainingRevision.objects.get(kind=TrainingType.GENERAL).record_id
@@ -111,6 +112,15 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     sign_in(page, "demo_admin", demo.password)
     for url in STAFF:
         page.goto(url.format(clinic=clinic, training=training, attendee=attendee))
+        check(page, url, problems)
+
+    credential = Credential.objects.get()
+    for route, args in (
+        ("training:person", [credential.person_id]),
+        ("training:personnel:detail", [credential.person_id, credential.pk]),
+    ):
+        url = reverse(route, args=args)
+        assert page.goto(url).status == 200
         check(page, url, problems)
 
     for route, args in (

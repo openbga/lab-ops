@@ -3,14 +3,18 @@
 from datetime import timedelta
 
 from accounts.models import User
+from attachments.inspection import inspect_bytes
 from core import modules
 from core.models import LabModule
+from documents.sample import text_pdf
 from documents.selectors import in_effect
 from documents.services import laboratory_today
 
 from .competence.models import Outcome
 from .competence.services import grant_authorization, record_assessment
 from .models import TrainingRecord, TrainingType
+from .personnel.models import CredentialKind
+from .personnel.services import add_credential, set_supervisor
 from .policies import MODULE
 from .services import create_record, review_record
 
@@ -88,4 +92,23 @@ def seed_records(ctx):
         task="Dispatch handoff",
         authorizer="Alex Example",
         granted_on=today,
+    )
+    set_supervisor(
+        actor=admin,
+        person=tech,
+        expected_revision=0,
+        supervisor=manager,
+        reason="Assign the example dispatch supervisor.",
+    )
+    name = "Dispatch coordination certificate"
+    add_credential(
+        actor=manager,
+        person=tech,
+        kind=CredentialKind.CERTIFICATION,
+        name=name,
+        issuer="Example Service Training Centre",
+        identifier="EX-042",
+        issued_on=completed,
+        valid_until=today + timedelta(days=25),
+        files=[inspect_bytes("example.pdf", text_pdf([name, "EX-042", "Fictional example"]))],
     )

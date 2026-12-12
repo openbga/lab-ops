@@ -31,7 +31,7 @@
       "title": "Open someone’s history",
       "steps": [
         "As a supervisor, select [[People]].",
-        "Select the person’s name."
+        "Select the person’s name to open their training history and any personnel details you can access."
       ]
     },
     {
@@ -43,7 +43,7 @@
   ],
   "good_to_know": [
     "A correction adds a revision for review. The list shows the current revision.",
-    "Open People to find both current staff and former staff with saved records.",
+    "Open People to find current staff and former staff with records you can access.",
     "With Controlled documents off, a linked version appears as Controlled document."
   ],
   "sections": [
@@ -58,7 +58,7 @@
       "items": [
         {
           "label": "People",
-          "description": "Open the list of people whose history you can read, including former staff with saved records."
+          "description": "Open the list of people whose history you can read. The person's page also shows their supervisor, position description and credentials if you have personnel access."
         },
         {
           "label": "Competency and task authorization",

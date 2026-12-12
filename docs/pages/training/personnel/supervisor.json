@@ -1,0 +1,46 @@
+{
+  "id": "training-personnel-supervisor",
+  "routes": ["training:personnel:supervisor"],
+  "title": "Edit supervisor",
+  "purpose": "Name, replace or clear the person’s direct supervisor.",
+  "summary": "Choose who can manage this person’s credentials and position description. Only administrators can change the supervisor.",
+  "tasks": [
+    {"title": "Name or replace the supervisor", "steps": [
+      "Search for and select an active supervisor in [[Supervisor]].",
+      "Explain the assignment in [[Reason]].",
+      "Select [[Save supervisor]]."
+    ]},
+    {"title": "End the assignment", "steps": [
+      "Clear the choice in [[Supervisor]].",
+      "Explain the change in [[Reason]] and select [[Save supervisor]]."
+    ]}
+  ],
+  "good_to_know": [
+    "The choice must be a different person with an active supervisor or administrator account.",
+    "A change ends the previous supervisor’s access unless their current role still grants it.",
+    "For former staff, you can clear an existing assignment. Naming or replacing a supervisor requires an active staff member."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Staff member and Current assignment", "description": "Check the person named on the form. Current assignment shows the saved supervisor when there is one."},
+      {"label": "Supervisor", "description": "Search for an eligible account. Choose a different person from the one named on the form. Clear the selection to remove the assignment."},
+      {"label": "Reason", "description": "Required, up to 2,000 characters. Explain why you are naming, replacing or clearing the supervisor. If saved reasons are available, you can insert one and edit it. Record history keeps the final text."},
+      {"label": "Save supervisor", "description": "Save the assignment and return to the person’s training history. The assignment gives the supervisor access to this person's personnel record while they still hold the role."},
+      {"label": "Cancel", "description": "Return to the person’s training history without saving."}
+    ]},
+    {"title": "Access and validation", "paragraphs": [
+      "Training records must be on. Saving checks that the account you selected is still eligible. Choose a different supervisor or clear an existing choice to save a change.",
+      "Cannot save explains a blocked change. If someone changed the record while you were editing, check the current record before trying again."
+    ]}
+  ],
+  "sources": [
+    "training/personnel/urls.py",
+    "training/personnel/views.py",
+    "training/personnel/forms.py",
+    "training/personnel/services.py",
+    "training/personnel/selectors.py",
+    "core/change_reasons.py",
+    "core/lookups.py",
+    "training/templates/training/personnel/form.html"
+  ]
+}

@@ -1179,6 +1179,13 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
             field.label,
             f"{inbound_form.name} / {field.label} ({field.key})",
         ),
+        "personnel-supervisors": (admin, admin, admin.username, admin.username),
+        "personnel-positions": (
+            admin,
+            version,
+            "VERIFY-DOC",
+            f"{document.number} · version {version.label} · {document.title}",
+        ),
         "training-attendees": (admin, staff, staff.username, staff.username),
         "training-versions": (
             admin,
@@ -1200,6 +1207,8 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
             f"{portal.username} · {org.name}",
         )
     lookup_params = {
+        "personnel-supervisors": {"person": staff.pk},
+        "personnel-positions": {"person": staff.pk},
         "approval-staff": {"template": approval_form.pk},
         "ticket-mention-colleagues": {"viewer": admin.pk, "ticket": ticket.pk},
     }

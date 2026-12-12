@@ -4,8 +4,8 @@
     "training:person"
   ],
   "title": "Training history",
-  "purpose": "Read one person’s current training and signed document acknowledgements in date order.",
-  "summary": "See completed training and signed document acknowledgements together. Supervisors and the admin role can read anyone’s history. Other staff can read their own.",
+  "purpose": "See one person’s training, competency and task authorization history, along with personnel records you can access.",
+  "summary": "See training, signed document acknowledgements, competency and task authorization for one person. Personnel details are visible to the person, their named supervisor and administrators.",
   "tasks": [
     {
       "title": "Find an entry",
@@ -24,7 +24,20 @@
     {
       "title": "Check assessments and task authorizations",
       "steps": [
-        "Select [[Competency and task authorization]]."
+        "Select [[Competency and task authorization]] for the complete register.",
+        "If you can read this person's personnel record, you can also open the recent entries directly from this page."
+      ]
+    },
+    {
+      "title": "Check a credential",
+      "steps": [
+        "Under [[Credentials]], select a credential name to open its details and evidence."
+      ]
+    },
+    {
+      "title": "Add a credential",
+      "steps": [
+        "If you manage this person’s personnel record, select [[Add credential]] under [[Credentials]]."
       ]
     }
   ],
@@ -32,7 +45,8 @@
     "Only the current revision of each training record appears here.",
     "The expiry or repeat date uses the dates and interval the laboratory recorded.",
     "Signed acknowledgements can appear here even when their document version has retired.",
-    "You can see your own training status. The full roster and review notes are available to supervisors and the admin role from the training record."
+    "The full roster and review notes are available to supervisors and administrators from the training record.",
+    "A supervisor can open another person’s training history. Access to the person’s credentials and position description requires a current supervisor assignment or the admin role."
   ],
   "sections": [
     {
@@ -44,6 +58,83 @@
         {
           "label": "Competency and task authorization",
           "description": "Open the competency register filtered to this person. Select an area or task there to read its history."
+        }
+      ]
+    },
+    {
+      "title": "Personnel",
+      "paragraphs": [
+        "The person, their current named active supervisor and administrators can read the Personnel and Credentials panels. Administrators choose the supervisor. Administrators and the named supervisor maintain the position description and credentials."
+      ],
+      "items": [
+        {
+          "label": "Staff member",
+          "description": "The person’s name and username shown together when both are available."
+        },
+        {
+          "label": "Supervisor",
+          "description": "The supervisor named on the person’s record, or Not assigned. No longer eligible means that supervisor’s account or role has changed and their assignment no longer gives them access."
+        },
+        {
+          "label": "Position description",
+          "description": "The document number, version and title open the controlled document page. Choose Download version and the version label to get that version’s file. No longer in effect marks an older version. No visible assignment appears when no link is available to you."
+        },
+        {
+          "label": "Edit supervisor",
+          "description": "Administrators can name, replace or clear the person’s supervisor, with a reason. If Staff member unavailable appears for a former staff member, administrators can still clear an existing assignment."
+        },
+        {
+          "label": "Edit position description",
+          "description": "Administrators and the named supervisor can link a version in effect or clear a link. The field and action appear while Controlled documents is on. For a former staff member, they can clear an existing visible link."
+        },
+        {
+          "label": "Record history",
+          "description": "Appears after the first supervisor or position change. Open the saved changes. Position details follow current document access."
+        }
+      ]
+    },
+    {
+      "title": "Credentials",
+      "items": [
+        {
+          "label": "Add credential",
+          "description": "Administrators and the named supervisor can record a credential for an active staff member. Staff member unavailable explains why Add credential is disabled for a former staff member."
+        },
+        {
+          "label": "Name",
+          "description": "Select a name to read its details, evidence and history, including for a withdrawn credential. The latest issue dates appear first, ten records per page. No credentials yet appears before any are recorded."
+        },
+        {
+          "label": "Status",
+          "description": "Recorded through the last valid day, or indefinitely when no end date is entered. Expired after the last valid day. Withdrawn once the record is closed."
+        },
+        {
+          "label": "Type and Issuer",
+          "description": "The credential’s category and issuing organization."
+        },
+        {
+          "label": "Valid until",
+          "description": "The last valid day. The label by an upcoming date shows how soon the credential expires. A dash means no end date is recorded."
+        }
+      ]
+    },
+    {
+      "title": "Competency and task authorization",
+      "paragraphs": [
+        "Readers with personnel access see Recent competency assessments and Recent task authorizations. Each shows up to three current entries, newest dates first. The training filters apply only to training and acknowledgements."
+      ],
+      "items": [
+        {
+          "label": "Area, Outcome, Assessment date and Next due",
+          "description": "Select the area to read the assessment. Outcome shows Pass, Further work needed or Voided. Next due is calculated from the assessment date and repeat interval. No assessments yet appears when the person has none."
+        },
+        {
+          "label": "Task or area, Status and Grant date",
+          "description": "Select the task to read its authorization. Status shows Active or Withdrawn. Grant date is the day the task was granted. No task authorizations yet appears when the person has none."
+        },
+        {
+          "label": "All assessments and All task authorizations",
+          "description": "Open the complete register filtered to the person and the selected type."
         }
       ]
     },
@@ -111,6 +202,7 @@
   "sources": [
     "training/urls.py",
     "training/views.py",
+    "training/personnel/views.py",
     "training/policies.py",
     "training/selectors.py",
     "training/forms.py",
@@ -118,6 +210,10 @@
     "training/models.py",
     "training/templates/training/person.html",
     "training/templates/training/status.html",
-    "training/tests/test_pages.py"
+    "training/tests/test_pages.py",
+    "training/personnel/selectors.py",
+    "training/templates/training/personnel/summary.html",
+    "training/templates/training/personnel/competence.html",
+    "training/competence/selectors.py"
   ]
 }

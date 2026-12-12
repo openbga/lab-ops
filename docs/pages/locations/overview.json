@@ -55,7 +55,7 @@
       "Administrators see this panel. Turning a module off hides its pages and links and retains its records. Switching a module leaves existing permissions in effect."
     ], "items": [
       {"label": "Module", "description": "The module's name."},
-      {"label": "What it adds", "description": "The work available when you turn on a module. Nonconformance and corrective action includes the Proficiency testing register. Lab eVal adds a software register, validation plans, evidence, release decisions and periodic reviews. Management reviews adds meeting records, live counts and assigned follow-up."},
+      {"label": "What it adds", "description": "The work available when you turn on a module. Nonconformance and corrective action includes the Proficiency testing register. Training records includes private personnel records, as well as training, competency and task authorizations. Lab eVal adds a software register, validation plans, evidence, release decisions and periodic reviews. Management reviews adds meeting records, live counts and assigned follow-up."},
       {"label": "Status", "description": "On or Off for the whole deployment. A module starts Off until switched on."},
       {"label": "Turn on / Turn off", "description": "Opens the form to switch the module, with a reason. For Privacy records, enter the laboratory's response periods and check methods in Privacy settings after turning it on."}
     ]},

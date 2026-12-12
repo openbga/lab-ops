@@ -15,6 +15,7 @@ from nonconformance.models import CapaEvidenceFile, ProficiencyEvent, RecordFile
 from privacy.models import Disclosure, Incident, PrivacyRequest, RequestKind
 from training.competence.models import AssessmentRecord, AuthorizationRecord
 from training.models import TrainingRecord
+from training.personnel.models import Credential
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -62,6 +63,7 @@ def _record_pages():
     disclosure = Disclosure.objects.earliest("pk")
     access = PrivacyRequest.objects.filter(kind=RequestKind.ACCESS).latest("revision")
     assessment = AssessmentRecord.objects.get(area="Dispatch desk")
+    credential = Credential.objects.get()
     return {
         **_software_pages(),
         "management_reviews:detail": (action.review_id,),
@@ -85,7 +87,8 @@ def _record_pages():
         "privacy:incident-detail": (Incident.objects.earliest("pk").pk,),
         "privacy:request-detail": (access.ticket_id,),
         "training:detail": (TrainingRecord.objects.earliest("pk").pk,),
-        "training:person": (assessment.person_id,),
+        "training:person": (credential.person_id,),
+        "training:personnel:detail": (credential.person_id, credential.pk),
         "training:competence:assessment": (assessment.pk,),
         "training:competence:authorization": (
             AuthorizationRecord.objects.get(task="Dispatch handoff").pk,

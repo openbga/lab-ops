@@ -27,8 +27,9 @@ from documents.models import APPROVER_CAPABILITIES, Document, ReadingRequest, Ve
 from training import selectors as training
 from training.competence.models import Assessment, AssessmentRecord
 from training.models import Attendance, TrainingRecord
+from training.personnel.selectors import scoped_credentials
 
-from .common import Source
+from .common import Source, register_number
 
 
 def sources(scope):
@@ -44,6 +45,7 @@ def sources(scope):
     if scope.modules.get("training") and (not scope.team or supervisor):
         yield _training(scope, supervisor)
         yield _competency(scope)
+        yield _credentials(scope)
     if not scope.team and REVIEW_CAPABILITY in scope.capabilities:
         yield _activity_reviews()
     yield _certificates(scope)
@@ -91,6 +93,28 @@ def _reading_requests(scope, types, oversee):
         target="version__document_id",
         reference="version__document__number",
         url=lambda obj, target: reverse("documents:detail", args=[target]),
+    )
+
+
+def _credentials(scope):
+    records = scoped_credentials(scope.user).filter(
+        valid_until__isnull=False, withdrawn_at__isnull=True
+    )
+    if scope.team:
+        records = records.filter(person_id__in=scope.owners)
+    elif not scope.supervising:
+        records = records.filter(
+            Q(person=scope.user) | Q(person__personnel_file__supervisor=scope.user)
+        )
+    return Source(
+        key="personnel-credential",
+        label="Personnel credential",
+        rows=records,
+        day="valid_until",
+        date_label="Valid until",
+        reference=register_number("CRD-", "pk"),
+        target="person_id",
+        url=lambda obj, target: reverse("training:personnel:detail", args=[target, obj]),
     )
 
 
