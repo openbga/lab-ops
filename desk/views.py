@@ -888,6 +888,8 @@ def _detail_context(request, request_obj, composer=None):
     closed = request_obj.status == Status.CLOSED
     if composer is None:
         composer = EntryForm(
+            actor=user,
+            ticket=request_obj,
             closed=closed,
             initial={
                 "kind": EntryKind.REPLY if audience and not closed else EntryKind.NOTE,
@@ -908,8 +910,19 @@ def _detail_context(request, request_obj, composer=None):
     emergency_state = emergency.ticket_state(user, request_obj)
     work_only = getattr(request_obj, "work_only", False)
     read_only = emergency_state["opened"] is not None or work_only
+    is_following, follow_version = False, 0
+    ticket_tags = []
     if not read_only:
+        from .following import describe_mentions, follow_state
+        from .tagging.models import tags_for_ticket
+
         composer.fields["worked_on"].widget.zone = work_zone(request_obj)
+        try:
+            is_following, follow_version = follow_state(user, request_obj)
+        except ServiceRequest.DoesNotExist:
+            raise Http404("No such ticket.") from None
+        describe_mentions(user, request_obj, entries)
+        ticket_tags = list(tags_for_ticket(request_obj))
     ordinary = staff_requests(user)
     locations = locations_enabled()
     approval_steps = (
@@ -935,6 +948,9 @@ def _detail_context(request, request_obj, composer=None):
         else "",
         "work_only": work_only,
         "read_only": read_only,
+        "is_following": is_following,
+        "follow_version": follow_version,
+        "ticket_tags": ticket_tags,
         "time_worked": None if read_only else time_summary(request_obj, user, supervisor),
         "page_title": f"{request_obj.number} {request_obj.subject}",
         "req": request_obj,
@@ -1081,7 +1097,13 @@ def request_entry(request, pk):
         # the queue it was opened from.
         return redirect(_record_url(ServiceRequest(pk=pk), _back(request)))
     request_obj = _request_or_404(request.user, pk)
-    form = EntryForm(request.POST, request.FILES, closed=request_obj.status == Status.CLOSED)
+    form = EntryForm(
+        request.POST,
+        request.FILES,
+        actor=request.user,
+        ticket=request_obj,
+        closed=request_obj.status == Status.CLOSED,
+    )
     if form.is_valid():
         data = form.cleaned_data
         no_audience = data["kind"] == EntryKind.REPLY and not portal_audience(request_obj)
@@ -1096,6 +1118,7 @@ def request_entry(request, pk):
                 contact=form.contact(),
                 work_time=form.work_time(),
                 new_status=data["new_status"] or None,
+                mention_ids=data["mentions"],
             )
         except ServiceRequest.DoesNotExist:
             raise Http404("No such ticket.") from None  # left the actor's scope meanwhile
@@ -1113,6 +1136,7 @@ def request_entry(request, pk):
         request_obj = _request_or_404(reading_account(request), pk)
         if request_obj.status == Status.CLOSED:
             form.offer_note_only()  # closed meanwhile: as the page shows it
+        form.refresh_mentions(request.user, request_obj)
         context = _detail_context(request, request_obj, composer=form)
         response = render(request, "desk/request_detail.html", context, status=400)
         access.note(request, AccessKind.TICKET, ticket_id=request_obj.pk)

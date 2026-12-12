@@ -650,7 +650,16 @@ def _write_entry(request, actor, kind, capacity, body, **fields):
 
 @acting_change
 def add_entry(
-    *, actor, request, kind, body, expected_revision, contact=None, new_status=None, work_time=None
+    *,
+    actor,
+    request,
+    kind,
+    body,
+    expected_revision,
+    contact=None,
+    new_status=None,
+    work_time=None,
+    mention_ids=(),
 ):
     """Add a reply, note or logged contact to `request` and return the entry.
 
@@ -658,7 +667,7 @@ def add_entry(
     `new_status` to Open or one of the waiting statuses in the same change. A client portal
     account always adds a reply; it reopens a request that waits on the client or is resolved,
     and cannot write on a closed one. Staff cannot reply or log a contact on a closed request.
-    Optional staff time shares this entry's transaction and ticket revision.
+    Optional staff time and internal note mentions share this entry's transaction and revision.
     """
     portal = is_portal_account(actor)
     if not portal:
@@ -666,10 +675,10 @@ def add_entry(
     request = _locked_request(actor, request.pk, portal=portal)
     if portal:
         settle_portal(actor, request)
-        if work_time is not None:
+        if work_time is not None or mention_ids:
             raise PermissionDenied("A client account can only reply.")
     else:
-        actor = settle(actor, request, hold_category=work_time is not None)
+        actor = settle(actor, request, hold_category=work_time is not None or bool(mention_ids))
     if request.revision != expected_revision:
         raise ValidationError(STALE)
     fields = {}
@@ -696,7 +705,9 @@ def add_entry(
             fields = _contact_fields(contact)
         elif contact is not None:
             raise ValidationError({"kind": "Contact details belong to a logged contact."})
-    return _append_entry(
+    if mention_ids and kind != EntryKind.NOTE:
+        raise ValidationError({"mentions": "Mention colleagues only on an internal note."})
+    entry = _append_entry(
         request,
         actor,
         kind,
@@ -706,6 +717,11 @@ def add_entry(
         work_time=work_time,
         **fields,
     )
+    if mention_ids:
+        from .following import _record_mentions
+
+        _record_mentions(actor, request, entry, mention_ids)
+    return entry
 
 
 def _client_reply(request, actor, body):
@@ -731,7 +747,7 @@ def _append_entry(request, actor, kind, capacity, body, new_status, *, work_time
     _save(request)
     clock_hooks.entry_added(request, entry)
     if old_status is not None:
-        _after_status(request, actor, old_status)
+        clock_hooks.request_changed(request, previous={"status": old_status})
     if events:
         previous_priority = request.priority
         rule_actions.after_change(request=request, actor=actor, pending=pending, events=events)
@@ -739,6 +755,8 @@ def _append_entry(request, actor, kind, capacity, body, new_status, *, work_time
             # A reply meets an existing first response before the priority changes.
             # If only the new priority has a target, meet that new clock as well.
             clock_hooks.entry_added(request, entry)
+    if old_status is not None:
+        notifications.status_changed(request, old=old_status, new=request.status, actor=actor)
     notifications.entry_added(request, entry)
     return entry
 
@@ -1028,6 +1046,8 @@ def _save_assignment(
     )
     # Access to a restricted ticket follows the saved team. A rule moving the ticket
     # again may also have cleared the assignment before it could take effect.
+    if (request.team_id, request.assignee_id) != (old_team_id, old_assignee_id):
+        notifications.followers_changed(request, actor.pk, "follow_assignment")
     if request.assignee_id and request.assignee_id != old_assignee_id and assignee != actor:
         notifications.assigned(request, assignee=assignee, actor=actor)
 
@@ -1116,12 +1136,8 @@ def _change_status(request, actor, new, *, summary="", reason="", event_data=Non
         reason=(reason or "").strip(),
     )
     _save(request)
-    _after_status(request, actor, old)
-    rule_actions.after_change(request=request, actor=actor, pending=pending, events=events)
-
-
-def _after_status(request, actor, old):
     clock_hooks.request_changed(request, previous={"status": old})
+    rule_actions.after_change(request=request, actor=actor, pending=pending, events=events)
     notifications.status_changed(request, old=old, new=request.status, actor=actor)
 
 

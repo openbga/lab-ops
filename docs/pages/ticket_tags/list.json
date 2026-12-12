@@ -1,0 +1,73 @@
+{
+  "id": "ticket-tags-list",
+  "routes": ["ticket_tags:list"],
+  "title": "Ticket tags",
+  "purpose": "Find and manage the labels staff can apply to tickets.",
+  "summary": "Manage the shared list of tags staff can use to group and find tickets. Only administrators with unrestricted region access can open this setup page.",
+  "tasks": [
+    {
+      "title": "Find a tag",
+      "steps": [
+        "Enter all or part of its name in [[Search]] and select [[Apply]].",
+        "Select the tag name to see its details and history."
+      ]
+    },
+    {
+      "title": "Add a tag for staff to use",
+      "steps": [
+        "Select [[New ticket tag]].",
+        "Enter a name and create the tag."
+      ]
+    },
+    {
+      "title": "Find retired tags",
+      "steps": [
+        "Choose [[Retired]] under [[Status]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The list starts with both active and retired tags.",
+    "A retired tag remains on tickets that already use it and works in ticket filters.",
+    "Each name can belong to only one tag, including retired tags."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {"label": "Columns", "description": "Show, hide or move columns. Tag is always shown."},
+        {"label": "Search", "description": "Find tags by all or part of their name. On a phone, open Filter and sort to show the list controls."},
+        {"label": "Status", "description": "All statuses includes Active and Retired. Choose one to limit the results."},
+        {"label": "Apply / Clear all", "description": "Apply runs your search and filters from the first page. Clear all removes them. Use the removable filter labels to clear one criterion at a time."},
+        {"label": "New ticket tag", "description": "Opens the form to create a tag for the staff desk."}
+      ]
+    },
+    {
+      "title": "Columns and list controls",
+      "items": [
+        {"label": "Tag", "description": "Select the name to see the tag's current status and history."},
+        {"label": "Status", "description": "Staff can add Active tags to tickets. Retired tags stay in this list and on tickets that still carry them."},
+        {"label": "Last changed", "description": "When the tag was created, last renamed or retired, whichever happened most recently."},
+        {"label": "Sort and paging", "description": "The list starts in name order. Select a heading to sort, or use Sort by on a phone. Choose 25, 50 or 100 in Rows per page and select Show. Use the page controls when the results span several pages."}
+      ]
+    },
+    {
+      "title": "Empty results",
+      "paragraphs": [
+        "If the laboratory has no tags, use New ticket tag. If your filters find nothing, check your search or clear the filters. Correct a highlighted filter if it could not be applied."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/tagging/urls.py",
+    "desk/tagging/views.py",
+    "desk/tagging/forms.py",
+    "desk/tagging/models.py",
+    "desk/templates/desk/tagging/list.html",
+    "core/templatetags/navigation.py",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

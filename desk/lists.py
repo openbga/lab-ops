@@ -63,6 +63,7 @@ from .performance import (
 )
 from .permissions import is_supervisor
 from .selectors import staff_requests
+from .tagging.models import TicketTag, TicketTagAssignment
 
 ACTIVE = (Status.OPEN, Status.WAITING_CLIENT, Status.WAITING_THIRD_PARTY)
 RECENTLY_CLOSED_DAYS = 7
@@ -376,6 +377,9 @@ class RequestFilter(AccountOwnerFilter, PerformanceFilter, SearchFilter):
     team = forms.ModelChoiceField(
         required=False, queryset=Team.objects.all(), empty_label="Any team"
     )
+    tag = forms.ModelChoiceField(
+        required=False, queryset=TicketTag.objects.all(), empty_label="Any tag"
+    )
     region = forms.ChoiceField(required=False)
     laboratory = forms.ModelChoiceField(
         label="Performing laboratory",
@@ -475,6 +479,7 @@ MORE = (
     "oversight",
     "person",
     "category",
+    "tag",
     "priority",
     "client",
     "site",
@@ -565,6 +570,9 @@ def refine(user, now=None, *, counts_only=False):
             queryset = queryset.filter(assignee=user)
         elif cleaned.get("assignee") == "none":
             queryset = queryset.filter(assignee__isnull=True)
+        if tag := cleaned.get("tag"):
+            tagged = TicketTagAssignment.objects.filter(ticket=OuterRef("pk"), tag=tag)
+            queryset = queryset.filter(Exists(tagged))
         if cleaned.get("priority"):
             queryset = queryset.filter(priority=cleaned["priority"])
         if cleaned.get("site"):

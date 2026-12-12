@@ -126,6 +126,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Tag tickets and follow updates (2026-12-12, Tickets)
+
+  Staff can organize tickets with tags, follow a ticket for email updates and mention colleagues in internal notes.
+
+  <details><summary>Technical notes</summary>
+
+  Run the desk migrations to add ticket tags, follow choices and mention records. The existing Email notices preference covers the new notices.
+
+  </details>
+
 - **Added:** Track quality records by laboratory (2026-12-12, Controlled documents)
 
   Record the performing laboratory on quality work, filter lists and document exports by laboratory, and see laboratory counts in summaries.

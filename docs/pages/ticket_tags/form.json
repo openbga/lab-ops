@@ -1,0 +1,54 @@
+{
+  "id": "ticket-tags-form",
+  "routes": ["ticket_tags:create", "ticket_tags:edit"],
+  "title": "Ticket tag form",
+  "purpose": "Create a ticket tag or rename an active one.",
+  "summary": "Give staff a new tag to use on tickets or revise the name of an existing tag.",
+  "tasks": [
+    {
+      "title": "Create a tag",
+      "steps": [
+        "Enter a [[Name]], such as Pickup coordination.",
+        "Select [[Create tag]]."
+      ]
+    },
+    {
+      "title": "Rename an active tag",
+      "steps": [
+        "Open the tag and select [[Edit ticket tag]].",
+        "Change the [[Name]], enter the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "All staff can see tag names, so leave personal information out.",
+    "Names must be different even when one of the tags is retired. Capitalization alone does not distinguish two tags.",
+    "Tickets and saved views keep the tag when you change its name."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Name", "description": "Required, up to 80 characters. Spaces at the beginning and end are removed and repeated whitespace becomes one space. A normalized name must be unique across active and retired tags regardless of capitalization."},
+        {"label": "Reason", "description": "Required for a rename. Explain why the name is changing. The reason is recorded with your account and the time."},
+        {"label": "Create tag", "description": "Creates an active tag and opens its page. Staff can then add the tag to tickets."},
+        {"label": "Save changes", "description": "Records the new name and opens the tag's page. The name must change."},
+        {"label": "Cancel", "description": "Returns to Ticket tags when creating, or to the tag's page when editing."}
+      ]
+    },
+    {
+      "title": "Access and errors",
+      "paragraphs": [
+        "Only administrators with unrestricted region access can use this form. If someone changed or retired the tag while you were editing, the save is refused. Review the tag as it stands before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/tagging/urls.py",
+    "desk/tagging/views.py",
+    "desk/tagging/forms.py",
+    "desk/tagging/models.py",
+    "desk/tagging/services.py",
+    "desk/templates/desk/tagging/form.html"
+  ]
+}

@@ -1,0 +1,13 @@
+{% load ui %}
+{% url 'desk:request-follow' request_obj.pk as follow_url %}
+{% if is_following %}
+  {% querystring action="unfollow" list=list_query as follow_query %}
+  {% with action_url=follow_url|add:follow_query %}
+    {% post_button action=action_url label="Unfollow ticket" name="expected_version" value=follow_version small=True %}
+  {% endwith %}
+{% else %}
+  {% querystring action="follow" list=list_query as follow_query %}
+  {% with action_url=follow_url|add:follow_query %}
+    {% post_button action=action_url label="Follow ticket" name="expected_version" value=follow_version small=True %}
+  {% endwith %}
+{% endif %}

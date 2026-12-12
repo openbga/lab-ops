@@ -77,6 +77,7 @@ NON_PAGE_ROUTES = {
     "desk:ticket-export",  # POST from the current ticket list
     "desk:request-entry",
     "desk:request-templates",  # Staff composer JSON
+    "desk:request-follow",
     "desk:request-take",
     "desk:category-guidance",
     "desk:view-delete",

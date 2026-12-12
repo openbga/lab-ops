@@ -1,0 +1,60 @@
+{
+  "id": "desk-request-tags",
+  "routes": ["desk:request-tags"],
+  "title": "Edit tags",
+  "purpose": "Change the tags on one staff ticket and record why they changed.",
+  "summary": "Choose the tags that apply to this ticket. Staff can use them to find the ticket in a queue or saved view.",
+  "tasks": [
+    {
+      "title": "Add a tag",
+      "steps": [
+        "Select the tags that should apply in [[Tags]].",
+        "Enter a [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Remove a tag",
+      "steps": [
+        "Clear the tag in [[Tags]].",
+        "Enter a [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A ticket can carry multiple tags, or none.",
+    "A retired tag appears here only if the ticket already carries it. If you remove it, you cannot add it back.",
+    "Your change and reason are recorded in the ticket's audit history."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Tags", "description": "Starts with the tags currently on the ticket. You can select any active tag. Retired tags already on the ticket can stay selected or be cleared."},
+        {"label": "Reason", "description": "Required. Explain why you are changing the tags. Supervisors can see the reason in the ticket's audit history."},
+        {"label": "Save changes", "description": "Saves the selected tags and returns to the ticket. Add or remove at least one tag. If the ticket or selected tags changed while the form was open, reload the ticket and review its tags before trying again."},
+        {"label": "Cancel", "description": "Returns to the ticket without saving your changes."}
+      ]
+    },
+    {
+      "title": "No tags available",
+      "paragraphs": [
+        "If there are no tags to choose, Cancel returns to the ticket. An administrator can create tags from Ticket tags in Setup."
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Staff who can work the ticket through ordinary access can edit its tags before it closes. Clients, staff who opened a ticket using emergency access and staff who can open a ticket only for an assigned task or approval cannot change tags."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/urls.py",
+    "desk/tagging/views.py",
+    "desk/tagging/forms.py",
+    "desk/tagging/services.py",
+    "desk/templates/desk/request_detail.html",
+    "desk/templates/desk/request_action.html",
+    "desk/templates/desk/tagging/ticket.html"
+  ]
+}

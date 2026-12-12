@@ -6040,6 +6040,10 @@ details.card:not([open]) > summary.card-header {
   display: none;
 }
 
+.vr-composer:not(:has(input[name="kind"][value="note"]:checked)) .vr-composer-mentions {
+  display: none;
+}
+
 .vr-entries {
   display: flex;
   flex-direction: column;

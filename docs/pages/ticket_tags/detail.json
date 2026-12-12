@@ -1,0 +1,55 @@
+{
+  "id": "ticket-tags-detail",
+  "routes": ["ticket_tags:detail"],
+  "title": "Ticket tag",
+  "purpose": "Review and manage one ticket tag and see the changes made to it.",
+  "summary": "Check a tag's status and history. You can rename or retire an active tag here.",
+  "tasks": [
+    {
+      "title": "Check who changed the tag",
+      "steps": [
+        "Read [[History]] for the person, time and reason for each change."
+      ]
+    },
+    {
+      "title": "Change the name or retire the tag",
+      "steps": [
+        "Select [[Edit ticket tag]] to rename an active tag.",
+        "To end its use on new tickets, choose [[Retire ticket tag]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A rename changes the name staff see wherever the tag is already used.",
+    "Retirement is permanent. Staff can still filter for tickets that carry the retired tag.",
+    "The tag's history keeps earlier names and the reasons for changes."
+  ],
+  "sections": [
+    {
+      "title": "Tag details and actions",
+      "items": [
+        {"label": "Name and status", "description": "The title is the current name. Active tags are available for ticket tagging. A Retired tag can stay on a ticket where it already applies."},
+        {"label": "Revision", "description": "Starts at 1. Each rename or retirement advances the number."},
+        {"label": "Last changed", "description": "The time the tag was created, last renamed or retired."},
+        {"label": "Changed by", "description": "The person who made the last change."},
+        {"label": "Edit ticket tag", "description": "Opens the form for renaming an active tag. Renaming preserves the tag on tickets and in saved view filters. This action is disabled after retirement."},
+        {"label": "Retire ticket tag", "description": "Opens a confirmation for an active tag. Give a reason to retire the tag permanently. This action is disabled after retirement."},
+        {"label": "Ticket tags", "description": "Returns to the setup list."}
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "History records who created, renamed or retired the tag and when. A rename shows the old and new names. Renames and retirement include the reason."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/tagging/urls.py",
+    "desk/tagging/views.py",
+    "desk/tagging/models.py",
+    "desk/tagging/services.py",
+    "desk/templates/desk/tagging/detail.html",
+    "desk/templates/desk/tagging/_status.html"
+  ]
+}

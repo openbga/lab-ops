@@ -61,7 +61,10 @@ follows the conversation. In the pane it opens just above the conversation.
 {% record_layout aside_label=composer_title stacked_lead=True %}
   {% fill lead %}
   {% panel title="Ticket details" heading_id="request-facts-heading" %}
-    {% fill actions %}<a class="btn btn-sm btn-outline-secondary d-xl-none" href="#conversation-heading">Conversation</a>{% endfill %}
+    {% fill actions %}
+      {% if not read_only %}{% include "desk/_following.html" with request_obj=req is_following=is_following follow_version=follow_version %}{% endif %}
+      <a class="btn btn-sm btn-outline-secondary d-xl-none" href="#conversation-heading">Conversation</a>
+    {% endfill %}
     <div class="vr-ticket-fact-groups">
       <section aria-labelledby="client-contact-heading">
         <h3 id="client-contact-heading">Client and contact</h3>
@@ -80,6 +83,7 @@ follows the conversation. In the pane it opens just above the conversation.
         <h3 id="ticket-intake-heading">Intake</h3>
         <dl class="vr-facts">
           {% fact label="Category" %}{{ req.category.parent.name }} › {{ req.category.name }}{% endfact %}
+          {% if not read_only %}{% include "desk/tagging/_tags.html" with ticket_tags=ticket_tags req=req list_query=list_query is_closed=is_closed only %}{% endif %}
           {% if locations %}{% fact label="Performing laboratory" value=req.laboratory.name %}{% endif %}
           {% if placement %}{% fact label="Original placement" wide=True %}{{ placement.team.name }} · {{ placement.revision }}{% endfact %}{% endif %}
           {% fact label="Arrived by" value=req.get_channel_display %}
@@ -120,6 +124,9 @@ follows the conversation. In the pane it opens just above the conversation.
         </div>
         {% if entry.kind == "contact" %}<p class="vr-entry-contact">{{ entry.get_contact_direction_display }} by {{ entry.get_contact_channel_display|lower }}{% if entry.contact_with %}, {{ entry.contact_with }}{% endif %}: <strong>{{ entry.get_contact_outcome_display }}</strong></p>{% endif %}
         <div class="vr-entry-body">{{ entry.body|linebreaks }}</div>
+        {% if entry.mentioned_staff %}
+          <p class="vr-muted mb-0">Mentioned {% for colleague in entry.mentioned_staff %}{{ colleague|person }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        {% endif %}
         {% if entry.kind == "contact" and can_access_privacy %}
           <a class="btn btn-sm btn-outline-secondary" href="{% url 'privacy:check-record' req.pk %}?contact={{ entry.pk }}">Record identity and authority check<span class="visually-hidden"> for contact {{ entry.pk }}</span></a>
         {% endif %}

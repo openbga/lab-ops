@@ -61,6 +61,7 @@ STAFF_NAV = (
             "desk:request-create",
             "desk:request-find",
             "desk:request-detail",
+            "desk:request-tags",
             "client_approvals:record-external",
             "client_approvals:request-change",
             "desk:request-assign",
@@ -549,6 +550,13 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "ticket-tags",
+        "Ticket tags",
+        "ticket_tags:list",
+        "tag",
+        ("ticket_tags:create", "ticket_tags:detail", "ticket_tags:edit", "ticket_tags:retire"),
+    ),
+    NavItem(
         "reply-templates",
         "Reply templates",
         "reply_templates:list",
@@ -725,6 +733,7 @@ STAFF_SECTIONS = (
             "ticket-rules",
             "service-targets",
             "work-time",
+            "ticket-tags",
             "reply-templates",
             "business-calendars",
             "external-systems",
@@ -770,6 +779,7 @@ STAFF_MENU_ROLES = {
     "ticket-rules": ("supervisor",),  # supervisors may inspect runs, administrators publish
     "service-targets": ("admin",),
     "work-time": ("admin",),
+    "ticket-tags": ("admin",),
     "reply-templates": ("admin",),
     "business-calendars": ("admin",),
     "external-systems": ("admin",),
@@ -837,7 +847,13 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None, *, re
     for key, module in MODULE_ITEMS.items():
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
-    unrestricted_items = {"ticket-email", "held-email", "work-time", "reply-templates"}
+    unrestricted_items = {
+        "ticket-email",
+        "held-email",
+        "work-time",
+        "reply-templates",
+        "ticket-tags",
+    }
     if visible.intersection(unrestricted_items):
         from accounts.directory import human_accounts
         from accounts.models import User

@@ -125,6 +125,11 @@ def _privacy_scope(user_id):
 def reads_client_ticket(client_id):
     """An Exists condition on User for the choice of an organization's account owner. The
     outer account may reach the client through a ticket only if it can read that ticket."""
+    return reads_ticket(client_id=client_id)
+
+
+def reads_ticket(**filters):
+    """On User, ordinary staff scope for at least one matching ticket, in the same query."""
     from accounts.models import User
 
     account_id = OuterRef(OuterRef("pk"))
@@ -140,7 +145,7 @@ def reads_client_ticket(client_id):
         supervisor
         | member
         | (Q(category__is_restricted=False) & team_access.across_teams(account_id)),
-        client_id=client_id,
+        **filters,
     )
     return Exists(tickets)
 

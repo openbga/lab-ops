@@ -2,7 +2,7 @@
 
 Built covers the current release. Next and Later give the planned order. Exploring covers ideas
 still under consideration. Timing is open, and priorities can change as laboratories use Lab Ops.
-Reviewed 2026-12-11.
+Reviewed 2026-12-12.
 
 See the [product scope](product.md) for current features and [workflows](workflows.md) for how
 staff and clients use them.
@@ -47,6 +47,7 @@ last part ships, then move it to Built in that same change.
 | Regions and performing laboratories | One organization can define regions and operate multiple laboratories. Each team belongs to one laboratory. A ticket keeps its country, region and performing laboratory. Moving work to another laboratory or correcting the country records a reason. Location filters and grouping appear after adding a region or a second laboratory |
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
 | Reply templates | Administrators with unrestricted region access manage templates for client replies or internal notes, for all staff or one team. Staff can insert ticket-specific text into a draft and edit it before sending or saving. Edits and retirement keep attributed history |
+| Ticket tags, followers and mentions | Staff use laboratory-managed tags on tickets, in filters and in saved views. A retired tag stays on tickets that carry it until removed. Staff can follow a ticket for notices of replies, status changes and assignments. An internal note can notify colleagues the author selects from staff who already have ordinary access to the ticket. |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
 | [Request and approval counts](product.md#request-and-approval-counts) | Desk reports shows ticket volume by form, approval outcomes and elapsed times, missed deadlines, client decisions and team tasks by month. A form can name one number field for totals by outcome. Each table has an audited CSV. Restricted tickets are excluded for all roles. |
 | Desk reports and list export | Supervisors and administrators see monthly ticket counts, service targets, elapsed times, complaints and corrected time worked within their current ticket scope. Team leads see the teams they lead. Restricted tickets are excluded from every report for every role. Each report table downloads as a CSV. Staff can also export the Tickets queue within their ordinary access, with its current filters and order. Every download is recorded |
@@ -250,17 +251,6 @@ A small set of desk actions remains in Later.
 
 ## Next
 
-### Ticket tags, followers and mentions
-
-- **Delivers:** tags from a list the laboratory keeps, usable in filters and saved views. Staff can
-  follow a ticket to receive its notices. Naming a colleague in an internal note notifies them,
-  within what they are allowed to read.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** tags that clients can see or set, and following by portal accounts beyond today's
-  notices.
-
-## Later
-
 ### Sample and requisition problem reasons
 
 - **Delivers:** a reason list the laboratory keeps (labelling, volume, container, transport,
@@ -285,6 +275,8 @@ A small set of desk actions remains in Later.
   ones). Whether a laboratory is a recipient is its own question.
 - **Depends on:** nothing unbuilt.
 - **Leaves out:** a third-party audit or certification.
+
+## Later
 
 ### Client notices with acknowledgement
 
