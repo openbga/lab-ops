@@ -71,6 +71,11 @@ FORM_SURFACES = {
     "training:competence:grant": "lg",
     "training:competence:regrant": "lg",
     "training:competence:withdraw": "lg",
+    "training:personnel:supervisor": "lg",
+    "training:personnel:position": "lg",
+    "training:personnel:create": "lg",
+    "training:personnel:edit": "lg",
+    "training:personnel:withdraw": "lg",
     # Controlled documents (optional module)
     "documents:create": "lg",
     "documents:edit": "lg",

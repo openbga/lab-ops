@@ -64,6 +64,8 @@ from request_forms.models import FilledForm
 from service_levels.models import BusinessCalendar, RequestClock
 from teams.models import Team
 from ticket_mail import policy as mail_policy
+from training.personnel import selectors as personnel
+from training.personnel.models import Credential, CredentialFile, PersonnelFile
 
 from . import hours, inbound
 from .models import (
@@ -476,6 +478,35 @@ def organization_objects(clients, tickets):
     return condition
 
 
+PERSONNEL_PARTS = {
+    PersonnelFile: "person__in",
+    Credential: "person__in",
+    CredentialFile: "credential__person__in",
+}
+PERSONNEL_EVENTS = Q(object_type__in=[model._meta.label_lower for model in PERSONNEL_PARTS])
+POSITION_CHANGE = "training.position_changed"
+PERSONNEL_FILTERS = Q(source=Source.CHANGES, filters__has_key="action") & (
+    Q(filters__action__startswith="training.credential_")
+    | Q(filters__action__in=["training.supervisor_changed", POSITION_CHANGE])
+)
+
+
+def _personnel_events(reader):
+    # An export uses a shared action name. Match the immutable subject through
+    # the event's object, never through the actor who made the change.
+    people = personnel.audit_subjects(reader)
+    allowed = ~PERSONNEL_EVENTS
+    for model, lookup in PERSONNEL_PARTS.items():
+        allowed |= Q(
+            object_type=model._meta.label_lower,
+            object_id__in=_text_ids(model.objects.filter(**{lookup: people})),
+        )
+    return allowed & (
+        ~Q(action=POSITION_CHANGE)
+        | Exists(LabModule.objects.filter(key="documents", is_enabled=True))
+    )
+
+
 MAIL_EVENTS = Q(action__startswith="ticket_mail.") | Q(object_type__startswith="ticket_mail.")
 MAIL_FILTERS = Q(
     source=Source.CHANGES,
@@ -573,7 +604,9 @@ class ReviewScope:
 
         records = (
             inbound.visible_changes(
-                AuditEvent.objects.filter(self.private_events).exclude(MAIL_EVENTS),
+                AuditEvent.objects.filter(
+                    self.private_events, _personnel_events(self.reader)
+                ).exclude(MAIL_EVENTS),
                 self.inbound_activity,
             )
             | self.mail_events
@@ -672,12 +705,26 @@ class ReviewScope:
 
     def uses(self):
         """An old filter or an individual review may point outside today's scope."""
-        records = WorkspaceUse.objects.alias(
-            inbound_ticket=KT("filters__ticket"), mail_action=KT("filters__action")
-        ).filter(
-            ~MAIL_FILTERS | Q(mail_action__in=self.mail_events.order_by().values("action")),
-            ~Q(source=Source.INBOUND, filters__has_key="ticket")
-            | Q(inbound_ticket__in=_text_ids(self.inbound_tickets)),
+        # A saved action and actor filter can cover several personnel files.
+        # The original use does not identify those subjects to recheck them.
+        records = (
+            WorkspaceUse.objects.annotate(
+                personnel_scope=Exists(LabModule.objects.filter(key="training"))
+            )
+            .alias(inbound_ticket=KT("filters__ticket"), mail_action=KT("filters__action"))
+            .filter(
+                ~PERSONNEL_FILTERS
+                | (
+                    Exists(personnel.admin_scope(self.reader))
+                    & (
+                        ~Q(filters__action=POSITION_CHANGE)
+                        | Exists(LabModule.objects.filter(key="documents", is_enabled=True))
+                    )
+                ),
+                ~MAIL_FILTERS | Q(mail_action__in=self.mail_events.order_by().values("action")),
+                ~Q(source=Source.INBOUND, filters__has_key="ticket")
+                | Q(inbound_ticket__in=_text_ids(self.inbound_tickets)),
+            )
         )
         if not self.enabled:
             return records
@@ -706,6 +753,7 @@ def records_for(source, scope):
             return scope.changes()
         return AuditEvent.objects.filter(
             ~MAIL_EVENTS,
+            ~PERSONNEL_EVENTS,
             ticket_limits_off(),
             ~Exists(LabModule.objects.filter(key="privacy")),
             actor__is_machine=False,
@@ -714,7 +762,9 @@ def records_for(source, scope):
         records = MODELS[source].objects.filter(
             ticket_limits_off(), ~Exists(LabModule.objects.filter(key="privacy"))
         )
-        return records.exclude(MAIL_FILTERS) if source == Source.USES else records
+        return (
+            records.exclude(MAIL_FILTERS | PERSONNEL_FILTERS) if source == Source.USES else records
+        )
     if source == Source.USES and scope:
         return scope.uses()
     if scope and scope.enabled:
@@ -1094,6 +1144,10 @@ def _uses(uses, accounts, scope):
                 ),
                 Cell("Not shown", missing=True)
                 if use.source == Source.INBOUND
+                or (
+                    use.source in (Source.CHANGES, Source.PEOPLE, Source.USES)
+                    and use.personnel_scope
+                )
                 or (scope.enabled and use.source not in (Source.SIGN_INS, Source.REVIEWS))
                 else Cell(f"{use.rows:,}"),
                 _request_cell(use.request_ref),

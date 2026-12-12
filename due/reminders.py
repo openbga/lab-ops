@@ -147,6 +147,15 @@ def _hold_work(source, ids):
         share_lock(RequestCategory, categories, nowait=True)
         if source.key == "ticket-task":
             share_lock(Team, work.values_list("team_id", flat=True), nowait=True)
+    elif source.key == "personnel-credential":
+        from training.personnel.models import PersonnelFile
+
+        # The person's status and current supervisor decide who may see the date.
+        people = share_lock(User, work.values_list("person_id", flat=True), nowait=True)
+        memberships = User.groups.through.objects.filter(user_id__in=people)
+        share_lock(User.groups.through, memberships.values_list("pk", flat=True), nowait=True)
+        assignments = PersonnelFile.objects.filter(person_id__in=people)
+        share_lock(PersonnelFile, assignments.values_list("pk", flat=True), nowait=True)
     elif source.key == "document-reading":
         from documents.models import Document
 

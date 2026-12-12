@@ -139,5 +139,6 @@ class Review(models.Model):
         ]
 
 
-# Register the competency models in this app alongside training sessions.
+# Register the competency and personnel models in this app alongside training sessions.
 from .competence import models as competence_models  # noqa: E402, F401
+from .personnel import models as personnel_models  # noqa: E402, F401

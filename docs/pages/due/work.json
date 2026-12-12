@@ -34,7 +34,7 @@
     "Each module controls what you can see and do. A record can appear in one view and be absent from another.",
     "A record can appear more than once when it has several items of work, such as two tasks on one ticket.",
     "Read the words beside the date. An audit start or a document request date carries a different meaning from a deadline.",
-    "Open external findings appear in the owner's My work and in supervisors' Oversight while Internal audits is on.",
+    "Personnel credentials appear in My work for you and the people you directly supervise. Use Work type to show only those dates.",
     "Open Due again to see the current list after an assignment, date, or status changes."
   ],
   "sections": [
@@ -124,6 +124,14 @@
       ]
     },
     {
+      "title": "Personnel credentials",
+      "paragraphs": [
+        "With Training records on, choose Personnel credential under Work type. Open the number to see the credential. Valid until is its last valid day. It becomes overdue the following day in the laboratory time zone.",
+        "My work shows your credentials and those of staff you directly supervise. Team views show members of the selected team whose personnel records you can open. Administrators see all dated credentials in Oversight.",
+        "Due includes all recorded end dates on open credentials for active staff. Former staff records, withdrawn credentials and credentials without an end date stay in personnel records."
+      ]
+    },
+    {
       "title": "Filters and table controls",
       "items": [
         {
@@ -175,6 +183,7 @@
     "due/sources.py",
     "due/common.py",
     "due/people.py",
+    "training/personnel/selectors.py",
     "due/quality.py",
     "management_reviews/selectors.py",
     "due/indicators.py",

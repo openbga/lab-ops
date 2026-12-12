@@ -133,6 +133,7 @@ NON_PAGE_ROUTES = {
     "nonconformance:capa-evidence-download",
     # Internal audits: an audit's file, a binary download
     "internal_audits:file-download",
+    "training:personnel:file",
     # Audit review: CSV exports of its lists
     "audit_review:changes-export",
     "audit_review:access-export",

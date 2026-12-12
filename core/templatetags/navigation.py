@@ -317,6 +317,12 @@ STAFF_NAV = (
             "training:competence:grant",
             "training:competence:regrant",
             "training:competence:withdraw",
+            "training:personnel:supervisor",
+            "training:personnel:position",
+            "training:personnel:create",
+            "training:personnel:edit",
+            "training:personnel:withdraw",
+            "training:personnel:detail",
         ),
     ),
     # Quality (optional module "internal_audits", core.modules)
@@ -1099,6 +1105,7 @@ SECTION_TABS = {
 # Any other value is ignored.
 SHARED_ROUTES = {
     "record_history:detail": {
+        "training",
         "documents",
         "internal-audits",
         "external-assessments",

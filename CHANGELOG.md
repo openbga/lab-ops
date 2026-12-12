@@ -63,6 +63,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Keep credentials and position descriptions with training records (2026-12-12, Training)
+
+  Staff can see their credentials, position description, training and competency on one page. An administrator can name a supervisor to manage the person's credentials and link a controlled position description. Credential expiry dates appear in Due for authorized staff.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migration before restarting web and scheduled workers. Credential files and earlier copies stay in PostgreSQL. Existing installations keep their Training records setting and start without named supervisors.
+
+  </details>
+
 - **Changed:** Open profiles for individual laboratories (2026-12-12, Regions and laboratories)
 
   Select a laboratory in Regions and laboratories to see its contact details, logo, director,

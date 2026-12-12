@@ -45,7 +45,7 @@
       "title": "Access and navigation",
       "paragraphs": [
         "The register is available with Training records on. Supervisors and the admin role can read records across the deployment and record changes. Other staff can only read their own records.",
-        "Open the register from Training, or from a person’s Training history to start with that person selected."
+        "Open the register from Training or a person’s Training history. Competency and task authorization on the person’s page selects that person. All assessments and All task authorizations also select the corresponding type."
       ],
       "items": [
         {
@@ -130,6 +130,7 @@
     "training/competence/models.py",
     "training/competence/services.py",
     "training/competence/selectors.py",
+    "training/templates/training/personnel/competence.html",
     "training/templates/training/competence/register.html",
     "core/due.py"
   ]

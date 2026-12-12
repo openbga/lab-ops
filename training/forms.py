@@ -2,15 +2,18 @@
 
 from django import forms
 from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied
 from django.forms import BaseFormSet, formset_factory
 
 from core.forms import REASON_HELP, GroupedForm, SearchFilter, StyledForm
+from core.ids import whole_number
 from core.lookups import Lookup, RemoteSelect, register, staff_label
 from core.modules import is_enabled
 from documents.models import Version
 
 from . import selectors
 from .models import MAX_ATTENDEES, TrainingType
+from .personnel import selectors as personnel
 
 
 def _version_label(version):
@@ -30,6 +33,43 @@ register(
     Lookup(
         "training-versions",
         lambda request: selectors.versions(request.user),
+        ("document__number", "document__title", "label"),
+        ("document__number", "-effective_from", "pk"),
+        label=_version_label,
+    )
+)
+
+
+def _managed_staff_member(request):
+    identifiers = request.GET.getlist("person")
+    person_id = whole_number(identifiers[0]) if len(identifiers) == 1 else None
+    if not person_id:
+        raise PermissionDenied
+    person = personnel.require_person(request.user, person_id, manage=True)
+    if not personnel.active_staff().filter(pk=person.pk).exists():
+        raise PermissionDenied
+    return person
+
+
+def _supervisor_choices(request):
+    if not personnel.can_admin(request.user):
+        raise PermissionDenied
+    return personnel.supervisors().exclude(pk=_managed_staff_member(request).pk)
+
+
+register(
+    Lookup(
+        "personnel-supervisors",
+        _supervisor_choices,
+        ("first_name", "last_name", "username"),
+        ("last_name", "first_name", "username", "pk"),
+        label=staff_label,
+    )
+)
+register(
+    Lookup(
+        "personnel-positions",
+        lambda request: personnel.versions(request.user, _managed_staff_member(request)),
         ("document__number", "document__title", "label"),
         ("document__number", "-effective_from", "pk"),
         label=_version_label,

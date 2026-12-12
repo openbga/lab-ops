@@ -32,6 +32,7 @@ _MODULES = {
     "management_reviews.history": ("management_review", "management_action"),
     "documents.record_history": ("document", "document-reading"),
     "labeval.record_history": ("eval", "eval-risk"),
+    "training.personnel.history": ("personnel_file", "personnel_credential"),
     "request_forms.record_history": ("ticket-form",),
     "core.settings_history": ("signing-policy", "change-reason"),
 }
@@ -90,7 +91,14 @@ def locked(queryset):
 def owner_module(family):
     """Optional module whose access gate applies before resolving the shared view."""
     app = _MODULE.get(family, "").partition(".")[0]
-    modules = {"nonconformance", "internal_audits", "labeval", "documents", "management_reviews"}
+    modules = {
+        "nonconformance",
+        "internal_audits",
+        "labeval",
+        "documents",
+        "management_reviews",
+        "training",
+    }
     return app if app in modules else None
 
 
