@@ -6,14 +6,19 @@ import re
 
 import pytest
 from conftest import Lab, View
+from django.urls import reverse
 from helpers import contrast_ratio, grid_search, sign_in
+from mail_dialogs import seed_mail_pages
 from playwright.sync_api import Page, expect
+
+from locations.models import INITIAL_LABORATORY_ID
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
 ANONYMOUS = ["/accounts/login/", "/accounts/password/reset/"]
 STAFF = [
+    "/lab/ticket-email/",
     "/privacy/settings/",
     "/",
     "/clients/",
@@ -25,19 +30,15 @@ STAFF = [
     "/setup/rules/",
     "/setup/rule-tables/",
     "/setup/locations/",
+    "/time/settings/",
     "/setup/region-access/",
     "/teams/access/",
-    "/lab/profile/",
     "/validation/",
     "/validation/reviews/",
     "/training/",
     "/training/people/",
     "/training/{training}/",
     "/training/people/{attendee}/",
-    "/lab/profile/edit/",
-    "/lab/profile/logo/",
-    "/lab/profile/certificates/new/",
-    "/lab/contacts/privacy/",
     "/lab/security/",
     "/lab/security/reasons/",
     "/lab/announcements/",
@@ -102,6 +103,17 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
         page.goto(url.format(clinic=clinic, training=training, attendee=attendee))
         check(page, url, problems)
 
+    for route, args in (
+        ("lab-profile", []),
+        ("lab-profile-edit", []),
+        ("lab-logo-edit", []),
+        ("lab-certificate-create", []),
+        ("lab-contact-edit", ["privacy"]),
+    ):
+        url = reverse(route, args=[INITIAL_LABORATORY_ID, *args])
+        assert page.goto(url).status == 200
+        check(page, url, problems)
+
     # Surfaces that open over a page: the navigation drawer, page help and a form dialog.
     page.goto("/clients/")
     page.get_by_role("navigation", name="Quick actions").get_by_role("button", name="Menu").click()
@@ -128,6 +140,12 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     check(page, "form dialog", problems)
 
     page.context.clear_cookies()
+    sign_in(page, "demo_supervisor", demo.password)
+    for url in ("/access-review/reviews/", "/access-review/reviews/schedule/staff/"):
+        page.goto(url)
+        check(page, url, problems)
+
+    page.context.clear_cookies()
     sign_in(page, "demo_client", demo.password)
     page.goto("/portal/")
     check(page, "/portal/", problems)
@@ -137,6 +155,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/lab/ticket-email/held/",
     "/privacy/requests/",
     "/privacy/disclosures/",
     "/privacy/incidents/",
@@ -145,6 +164,7 @@ LISTS = [
     "/clients/",
     "/teams/",
     "/setup/categories/",
+    "/setup/locations/certificates/",
     "/lab/announcements/",
     "/lab/security/reasons/",
     "/quality/nonconformances/",
@@ -163,17 +183,25 @@ LISTS = [
     "/training/people/{attendee}/",
     "/approvals/to-decide/",
     "/task-work/",
+    "/due/",
 ]
 # Lists opened by another account than demo_admin: the audit review needs its capability, which
 # the demonstration gives demo_supervisor. They have no search box, and only People sorts.
 LIST_ACCOUNTS = {url: "demo_supervisor" for url in LISTS if url.startswith("/audit-review/")}
 UNSORTED = (set(LIST_ACCOUNTS) - {"/audit-review/people/"}) | {"/teams/", "/setup/categories/"}
-NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/"}
+NO_SEARCH = set(LIST_ACCOUNTS) | {
+    "/setup/categories/",
+    "/due/",
+    "/setup/locations/certificates/",
+    "/lab/ticket-email/held/",
+}
+LIST_ACCOUNTS["/lab/ticket-email/held/"] = "demo_supervisor"
 # To read lists the signed-in person's own requests: client services is asked to read the privacy
 # policy. It has a search box and sorts like the others.
 LIST_ACCOUNTS["/documents/to-read/"] = "demo_client_services"
 LIST_ACCOUNTS.update({url: "demo_supervisor" for url in LISTS if url.startswith("/privacy/")})
 # The demonstration assigns the approval and task to this account.
+LIST_ACCOUNTS["/due/"] = "demo_technical"
 LIST_ACCOUNTS["/approvals/to-decide/"] = LIST_ACCOUNTS["/task-work/"] = "demo_technical"
 THUMBBAR = 64  # the phone bottom bar, --vr-thumbbar-height
 SHEET = "Filter and sort"
@@ -241,7 +269,9 @@ def post_announcement():
 
 
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
-def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo: Lab, phone):
+def test_list_rows_come_first_behind_one_filter_and_sort_button(
+    page: Page, demo: Lab, phone, settings, monkeypatch
+):
     """Owner requirement: on a phone the rows come first. The toolbar and the sort row collapse
     behind one "Filter and sort" button that opens a bottom sheet holding the whole toolbar and
     the sort links."""
@@ -250,6 +280,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
 
     post_announcement()
     record_inbound_read()
+    seed_mail_pages(settings, monkeypatch)
     # A fresh demo has no connected assistants. Exercise the populated list in isolation.
     reviewer = User.objects.get(username="demo_supervisor")
     Activity.objects.create(

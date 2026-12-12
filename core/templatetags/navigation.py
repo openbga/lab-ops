@@ -50,6 +50,7 @@ class TabSet:
 
 STAFF_NAV = (
     NavItem("dashboard", "Dashboard", "dashboard", "house", ("dashboard-settings",)),
+    NavItem("due", "Due", "due:work", "calendar3", ("due:reminders",)),
     # Desk
     NavItem(
         "requests",
@@ -65,6 +66,8 @@ STAFF_NAV = (
             "desk:request-assign",
             "desk:request-status",
             "desk:request-properties",
+            "work_time:add",
+            "work_time:correct",
             "desk:request-country",
             "desk:complaint-mark",
             "desk:complaint-decision",
@@ -384,6 +387,7 @@ STAFF_NAV = (
             "access_review:reviews",
             "access_review:review",
             "access_review:review-create",
+            "access_review:review-schedule",
             "access_review:emergency",
             "access_review:emergency-use",
         ),
@@ -398,6 +402,14 @@ STAFF_NAV = (
             "locations:region-edit",
             "locations:laboratory-create",
             "locations:laboratory-edit",
+            "locations:certificates",
+            "lab-profile",
+            "lab-profile-edit",
+            "lab-logo-edit",
+            "lab-certificate-create",
+            "lab-certificate-edit",
+            "lab-module",
+            "lab-contact-edit",
         ),
     ),
     NavItem(
@@ -434,6 +446,20 @@ STAFF_NAV = (
         "privacy:incident-list",
         "exclamation-triangle",
         ("privacy:incident-create", "privacy:incident-detail", "privacy:incident-update"),
+    ),
+    NavItem(
+        "ticket-email",
+        "Ticket email",
+        "ticket_mail:settings",
+        "envelope",
+        ("ticket_mail:edit",),
+    ),
+    NavItem(
+        "held-email",
+        "Held email",
+        "ticket_mail:held",
+        "inbox",
+        ("ticket_mail:review", "ticket_mail:release", "ticket_mail:dismiss"),
     ),
     NavItem(
         "privacy-settings",
@@ -505,6 +531,7 @@ STAFF_NAV = (
             "taxonomy:preset-load",
         ),
     ),
+    NavItem("work-time", "Time worked settings", "work_time:settings", "clock-history"),
     NavItem(
         "service-targets",
         "Service targets",
@@ -567,21 +594,6 @@ STAFF_NAV = (
             "request_forms:catalog-edit",
             "request_forms:item-create",
             "request_forms:item-edit",
-        ),
-    ),
-    # Setup: laboratory profile and the frame's own items
-    NavItem(
-        "lab-profile",
-        "Laboratory profile",
-        "lab-profile",
-        "sliders",
-        (
-            "lab-profile-edit",
-            "lab-logo-edit",
-            "lab-certificate-create",
-            "lab-certificate-edit",
-            "lab-module",
-            "lab-contact-edit",
         ),
     ),
     NavItem(
@@ -655,8 +667,8 @@ PORTAL_NAV = (
 # links to readable pages outside their menu. Admin's operational roles are expanded by
 # effective_roles. A section key is also its accent line (--vr-line-<key> in static/css/app.css).
 STAFF_SECTIONS = (
-    ("home", "", ("dashboard",)),
-    ("desk", "Service desk", ("requests", "to-decide", "my-tasks", "teams")),
+    ("home", "", ("dashboard", "due")),
+    ("desk", "Service desk", ("requests", "to-decide", "my-tasks", "held-email", "teams")),
     ("clients", "Clients", ("clients", "import")),
     (
         "quality",
@@ -672,14 +684,15 @@ STAFF_SECTIONS = (
             "request-categories",
             "ticket-rules",
             "service-targets",
+            "work-time",
             "business-calendars",
             "external-systems",
             "request-forms",
             "locations",
             "region-access",
             "privacy-settings",
+            "ticket-email",
             "team-access",
-            "lab-profile",
             "assistant-access",
             "security-settings",
             "record-retention",
@@ -691,6 +704,7 @@ STAFF_SECTIONS = (
 )
 STAFF_MENU_ROLES = {
     "dashboard": ROLES,
+    "due": ROLES,
     # Desk items: every staff role works tickets and reads teams
     "requests": ROLES,
     "to-decide": ROLES,
@@ -713,17 +727,19 @@ STAFF_MENU_ROLES = {
     "request-categories": ("admin",),
     "ticket-rules": ("supervisor",),  # supervisors may inspect runs, administrators publish
     "service-targets": ("admin",),
+    "work-time": ("admin",),
     "business-calendars": ("admin",),
     "external-systems": ("admin",),
     "request-forms": ("admin",),
-    "locations": ("admin",),
+    "locations": ROLES,
     "region-access": ("admin",),
     "privacy-requests": ROLES,
     "disclosures": ROLES,
     "incidents": ("supervisor",),
+    "ticket-email": ("admin",),
+    "held-email": ("supervisor",),
     "privacy-settings": ("admin",),
     "team-access": ("admin",),
-    "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "assistant-access": ("admin",),
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "record-retention": ("admin",),
@@ -748,6 +764,7 @@ MODULE_ITEMS = {
 # Items that also need an explicit capability (accounts.roles.CAPABILITIES): shown only to an
 # account that holds it, directly or through a group.
 CAPABILITY_ITEMS = {
+    "held-email": "view_patient_information",
     "privacy-requests": "view_patient_information",
     "disclosures": "view_patient_information",
     "incidents": "view_patient_information",
@@ -770,6 +787,24 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
     for key, module in MODULE_ITEMS.items():
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
+    unrestricted_items = {"ticket-email", "held-email", "work-time"}
+    if visible.intersection(unrestricted_items):
+        from accounts.directory import human_accounts
+        from accounts.models import User
+        from region_access.scope import unrestricted_regions
+        from ticket_mail import policy
+
+        all_regions = getattr(user, "menu_all_regions", None)
+        if all_regions is None:
+            all_regions = human_accounts(
+                User.objects.filter(
+                    unrestricted_regions(user), pk=user.pk, is_active=True, client=None
+                )
+            ).exists()
+        if not all_regions:
+            visible.difference_update(unrestricted_items)
+        elif "held-email" in visible and not policy.active():
+            visible.discard("held-email")
     if (
         user.is_authenticated
         and user.is_active

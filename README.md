@@ -54,7 +54,7 @@ following accounts. Running it again preserves their passwords and records.
 
 | Account | Where to start |
 | --- | --- |
-| `demo_admin` | Laboratory profile, teams, team access, categories and service targets |
+| `demo_admin` | Regions and laboratories, teams, team access, categories and service targets |
 | `demo_supervisor` | Complaints awaiting review, restricted ticket details, Audit review, with an example signed review, Access review, with an example unused account and an example signed access review, Controlled documents, taking a version from upload to the day it takes effect, and CAPAs, one with a plan approved and signed, an action it verified and a request for more time waiting for its decision |
 | `demo_client_services` | Desk queues, calls, replies and assignments, and emergency access on a ticket whose patient information is hidden from it or on a restricted ticket it cannot open |
 | `demo_account_manager` | Client organizations, sites, contacts and portal access |
@@ -110,8 +110,10 @@ With the controlled documents module on, **Can approve procedures**, **Can appro
 For [Lab eVal](docs/product.md#lab-eval), grant **Can approve software validation plans**
 and **Can sign software releases for quality** to the appropriate staff. Neither comes with a role.
 
-Under **Setup**, enter your organization's laboratory profile, configure teams and choose ticket
-categories. For a regional desk, add regions and performing laboratories, then configure placement
+Under **Setup > Regions and laboratories**, select a laboratory to open its profile. The
+original laboratory supplies the contact details and logo on the client portal. Configure teams
+and choose ticket categories. For a regional desk, add regions and performing laboratories, then
+configure placement
 rules and staff region grants. Open **Team access** to limit staff tickets to their teams. Both
 access settings start off. Add client organizations and contacts, then grant portal access to
 the appropriate organization or sites. [Desk setup](docs/workflows.md#12-set-up-the-desk)

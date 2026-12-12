@@ -4,8 +4,8 @@
     "desk:request-detail"
   ],
   "title": "Ticket",
-  "purpose": "Read one ticket with its conversation, answer the client or add an internal note, log a call, and assign it, change its status or category, or handle it as a complaint.",
-  "summary": "Read the client and intake details, check service targets and catch up on the conversation. Use Add entry to reply, write an internal note or log a call. Check approvals and staff tasks before resolving the ticket.",
+  "purpose": "Read a ticket and its conversation, answer the client, record time, and manage its assignment, status or complaint.",
+  "summary": "Read the ticket and conversation. Use Add entry to reply, write a note or log a call. Record time under Time worked. Check approvals, tasks and any time requirement before resolving.",
   "tasks": [
     {
       "title": "Answer the client",
@@ -17,18 +17,19 @@
       ]
     },
     {
-      "title": "Add an internal note",
+      "title": "Keep an internal note or contact log",
       "steps": [
-        "Choose [[Note]] in the composer. The line says Internal, not shown to the client.",
-        "Write the [[Message]] and select [[Send]], or [[Add note]] on a closed ticket."
+        "For a note, choose [[Note]] and write the [[Message]].",
+        "For a call or message outside the application, choose [[Log contact]] and fill in [[Direction]], [[By]], [[With whom]], [[Outcome]] and [[Message]].",
+        "Select [[Send]], or [[Add note]] when recording a note on a closed ticket.",
+        "If you verified the contact, select [[Record identity and authority check]] on its saved entry."
       ]
     },
     {
-      "title": "Log a call or message outside the application",
+      "title": "Record time worked",
       "steps": [
-        "Choose [[Log contact]] and fill in [[Direction]], [[By]], [[With whom]] and [[Outcome]].",
-        "Describe it in [[Message]] and select [[Send]]. It is internal; the client does not see it.",
-        "If verification was part of the contact, select [[Record identity and authority check]] on its saved entry."
+        "In [[Time worked]], select [[Record time]] and enter the date and whole minutes.",
+        "To log time with a reply, note or contact instead, open [[Time worked (optional, staff only)]] in the entry form."
       ]
     },
     {
@@ -41,7 +42,7 @@
     {
       "title": "Resolve or close the ticket",
       "steps": [
-        "Check [[Approval steps]] and [[Tasks]] when shown. End any outstanding approval request and finish or cancel open tasks.",
+        "Check [[Approval steps]], [[Tasks]] and [[Time worked]] for requirements you still need to meet.",
         "Select [[Status]], choose Resolved and write the resolution summary.",
         "When nothing more is owed, open [[Status]] again and choose Closed.",
         "If an administrator set a period under Scheduled jobs, a resolved ticket also closes on its own that many days after it was resolved."
@@ -49,11 +50,11 @@
     }
   ],
   "good_to_know": [
-    "Only a reply that has not been withdrawn is visible to the client. Notes, logged contacts and events never are. Entries cannot be edited or deleted.",
+    "Replies can be visible to the client. Time entries, their work notes and their correction history stay with staff.",
     "If a notice says Nobody in the portal sees this ticket, a reply is recorded but reaches nobody. Call the client and log the contact instead.",
     "Changes to a ticket, including updates from a linked system, can make this page or its link pages stale. Reload and try again. Edit form details checks only its own fields.",
     "A complaint closes only after a supervisor who did not record the decision, and was never assigned the ticket, has reviewed it.",
-    "A closed ticket cannot be reopened or reassigned. Use an internal note or log a new ticket for further desk work."
+    "You can still record time and add an internal note on a closed ticket. Open a follow-up ticket for further work with the client."
   ],
   "sections": [
     {
@@ -331,10 +332,51 @@
       ]
     },
     {
+      "title": "Time worked",
+      "paragraphs": [
+        "Only staff with ordinary access to the ticket can see and record time. This panel is hidden when you opened the ticket only through emergency access, an assigned approval or an assigned task.",
+        "Each new entry records your own time. A correction keeps the original worker, the link to any reply, note or logged contact, and every earlier version. The time entries and their notes and reasons stay in this panel even when time was recorded with a client-visible reply."
+      ],
+      "items": [
+        {
+          "label": "Time worked",
+          "description": "The heading total adds the minutes in the current version of each entry. It starts at 0 min. A cancelled entry counts as zero."
+        },
+        {
+          "label": "Record time",
+          "description": "Opens the form to record your own time on its own. Available at every ticket status, including Resolved and Closed."
+        },
+        {
+          "label": "Time required",
+          "description": "Appears before resolution when this category requires time and the current total is zero. Record at least one minute, then use Status to resolve the ticket."
+        },
+        {
+          "label": "By person",
+          "description": "Totals by the person who did the work, including zero when all of that person's entries have been cancelled. Shown once time has been recorded."
+        },
+        {
+          "label": "Elapsed to resolution",
+          "description": "Calendar time from opening the ticket to its current resolution, including time spent waiting. It also appears after closing. Shows Not resolved until a resolution is recorded or when a ticket has been reopened."
+        },
+        {
+          "label": "Time entries",
+          "description": "Opens the current entries when any have been recorded. Each shows the worker, date, minutes, optional work note, and who recorded or corrected it and when. A linked conversation entry shows its type. A correction shows its reason. Zero minutes is marked cancelled."
+        },
+        {
+          "label": "Correct time",
+          "description": "Opens the current entry for correction by the person who recorded the original time or by a supervisor. Change the date, minutes or note and give a reason. Recording 0 minutes cancels an entry. A correction leaves the ticket status as it was."
+        },
+        {
+          "label": "Earlier versions",
+          "description": "Opens the previous versions of a corrected entry, oldest first, with the recorded values, actor and timestamp and any correction reason."
+        }
+      ]
+    },
+    {
       "title": "Composer: Reply or add a note",
       "paragraphs": [
         "An open ticket starts with Reply when an active portal account can read it. Otherwise it starts with Note. A closed ticket opens Add an internal note and offers only Note.",
-        "When you have an unsent message, contact details, status choice or files, saving another ticket action asks whether to discard the entry. Cancel keeps the draft and its files. Sending the entry saves it."
+        "When you have an unsent message, contact details, time worked, status choice or files, saving another ticket action asks whether to discard the entry. Cancel keeps the draft and its files. Sending the entry saves it."
       ],
       "items": [
         {
@@ -374,6 +416,22 @@
           "description": "Log contact only, required: Spoke with, Message left, No answer or Message delivered. Spoke with and Message delivered are the outcomes that count as reaching the client for a first response when service targets are configured."
         },
         {
+          "label": "Time worked (optional, staff only)",
+          "description": "Open to record your time with this reply, note or logged contact. Saving records both the conversation entry and the time, or refuses both if either is invalid."
+        },
+        {
+          "label": "Duration",
+          "description": "Enter 1 to 1,440 whole minutes to record time. Required if you enter a date or a work note."
+        },
+        {
+          "label": "Worked on",
+          "description": "The date of the work, up to today at the performing laboratory. Leave it blank to use today."
+        },
+        {
+          "label": "Work note",
+          "description": "Optional. Describe the work for staff. The work note stays on the time entry, including when saved with a reply."
+        },
+        {
           "label": "Then set status",
           "description": "Optional: Keep the status, Open, Waiting on client or Waiting on third party. It applies together with the entry. Resolve or close from Status instead. Hidden on a closed ticket."
         },
@@ -387,7 +445,7 @@
         },
         {
           "label": "Kept across a sign-out",
-          "description": "If a session limit signs you out while you are typing here, what you typed (the kind of entry, the message, the contact fields and the status choice) is kept for 24 hours. Sign in again in the same browser and open the ticket: it is back in the form with a Put back notice saying when you were signed out. Check it before you send it; Discard opens the page again with the form as it starts. Chosen files are not kept. It is given back once, only to you and only in that browser. Pressing Send after the sign-out keeps it too. Sign out discards it. A choice the form no longer offers (Reply on a ticket closed meanwhile) is left as the form starts, and the notice says so. If a sign-out comes after a reply was refused, signing in again opens the ticket."
+          "description": "If a session limit signs you out while you are typing here, what you typed (the kind of entry, the message, the contact fields, time worked and the status choice) is kept for 24 hours. Sign in again in the same browser and open the ticket: it is back in the form with a Put back notice saying when you were signed out. Check it before you send it; Discard opens the page again with the form as it starts. Chosen files are not kept. It is given back once, only to you and only in that browser. Pressing Send after the sign-out keeps it too. Sign out discards it. A choice the form no longer offers (Reply on a ticket closed meanwhile) is left as the form starts, and the notice says so. If a sign-out comes after a reply was refused, signing in again opens the ticket."
         }
       ]
     },
@@ -667,6 +725,12 @@
     "privacy/incident_views.py",
     "privacy/permissions.py",
     "privacy/templates/privacy/request_detail.html",
-    "privacy/tests/test_pages_requests.py"
+    "privacy/tests/test_pages_requests.py",
+    "work_time/forms.py",
+    "work_time/services.py",
+    "work_time/summary.py",
+    "work_time/templates/work_time/_panel.html",
+    "work_time/templates/work_time/_entry.html",
+    "work_time/tests/test_pages.py"
   ]
 }

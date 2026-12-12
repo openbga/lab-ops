@@ -77,6 +77,7 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
           {% sort_header label="Performing laboratory" asc="laboratory" desc="-laboratory" col="laboratory" %}
           {% endif %}
           {% sort_header label="Assigned to" asc="assignee" desc="-assignee" col="assignee" priority="low" %}
+          {% sort_header label="Time worked (min)" asc="time_worked" desc="-time_worked" col="time_worked" class="text-end" hidden=True first="desc" %}
           {% sort_header label="Updated" asc="updated_at" desc="-updated_at" col="updated_at" first="desc" priority="low" %}
         </tr>
       </thead>
@@ -123,6 +124,7 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
             {% with name=req.assignee|person|default:"Nobody yet" %}<span class="vr-clip-main" title="{{ name }}">{{ name }}</span>{% endwith %}
             <span class="vr-sub" title="{{ req.team.name }}">{{ req.team.name }}</span>
           </div></td>
+          <td class="text-end">{{ req.worked_minutes }}</td>
           <td><time datetime="{% reader_time req.updated_at "c" %}">{% reader_time req.updated_at %}</time></td>
         </tr>
         {% endfor %}

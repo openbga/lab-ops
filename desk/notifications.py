@@ -30,7 +30,8 @@ cannot, because the notice is how it learns of an answer.
 What a notice says is an allow-list: `notice_context` returns the request number, a fixed phrase
 for the event, the laboratory's name and a sign-in link that leads to the request after signing
 in. Nothing else of the request, its entries, organization, site, contact, category, team or
-links reaches a template; tests render every template with sentinel values in all of them.
+links reaches a template. Separately, ticket_mail.outbound can address a recorded contact
+and include the reply itself under the laboratory's category policy.
 """
 
 import os
@@ -96,17 +97,24 @@ BODY_TEMPLATE = "desk/email/notice_body.txt"
 
 def entry_added(request, entry):
     """A reply, note, contact or event was added to `request`."""
-    from .models import EntryKind
+    from .models import AuthorCapacity, EntryKind
     from .visibility import is_client_visible
 
     if entry.kind != EntryKind.REPLY or not is_client_visible(entry):
         return  # notes, logged contacts and events reach nobody
-    if (
-        entry.recorded_capacity() != "client"
-    ):  # written by the laboratory (desk.models.AuthorCapacity)
-        for user in client_recipients(request):
-            if user.pk != entry.author_id:
-                _notify(request, user, "reply", entry=entry)
+    if entry.recorded_capacity() == AuthorCapacity.LABORATORY:
+        if not connection.in_atomic_block:
+            with transaction.atomic():
+                return entry_added(request, entry)
+
+        from ticket_mail import outbound
+
+        portal_ids = [
+            _notify(request, user, "reply", entry=entry)
+            for user in client_recipients(request)
+            if user.pk != entry.author_id
+        ]
+        outbound.record(request, entry, portal_ids)
     elif request.assignee_id is not None and request.assignee_id != entry.author_id:
         if staff_recipient(request.assignee, request):
             _notify(request, request.assignee, "client_reply", entry=entry)
@@ -347,15 +355,15 @@ class _Batch:
             if entry.pk not in ids:
                 ids.append(entry.pk)
         notice.save(update_fields=["events", "data"])
+        return notice.pk
 
 
 def _notify(request, user, event, entry=None):
     connection = transaction.get_connection()
     if not connection.in_atomic_block:  # services always run atomically; be safe regardless
         with transaction.atomic():
-            _batch(request).add(user, event, entry)
-        return
-    _batch(request).add(user, event, entry)
+            return _batch(request).add(user, event, entry)
+    return _batch(request).add(user, event, entry)
 
 
 def _batch(request):
@@ -465,6 +473,14 @@ def _client_events_still_true(request, events):
     return {e for e in events if e not in holds or request.status == holds[e]}
 
 
+def portal_event(request, user, events):
+    """The highest-priority current event, including a status coalesced with a reply."""
+    events = _client_events_still_true(request, events & CLIENT_EVENTS)
+    if not events or user.pk not in {u.pk for u in client_recipients(request)}:
+        return None
+    return next(e for e in CLIENT_PRECEDENCE if e in events)
+
+
 def prepare_request_notice(notice):
     """`notice` (topic desk.request) worded for sending, or None when it no longer applies."""
     portal = bool(notice.data.get("portal"))
@@ -475,10 +491,11 @@ def prepare_request_notice(notice):
     stale = set(entries) - _replies_still_visible(entries)
     events = set(notice.events) - stale  # e.g. a reply withdrawn before the notice went out
     if portal:
-        events = _client_events_still_true(request, events & CLIENT_EVENTS)
-        if not events or user.pk not in {u.pk for u in client_recipients(request)}:
+        from ticket_mail import outbound
+
+        event = portal_event(request, user, events)
+        if not event or outbound.covers(user.email, entries.get("reply")):
             return None
-        event = next(e for e in CLIENT_PRECEDENCE if e in events)
     else:
         events &= STAFF_EVENTS
         if not (

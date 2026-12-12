@@ -11,6 +11,19 @@ export_url, export_limit, exportable, create_url. Showing a page is recorded (Wo
 {% block page_actions %}{% if exportable %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export CSV</a>{% endif %}<a class="btn btn-primary" href="{{ create_url }}">Record an access review</a>{% endblock %}
 {% block content %}
 {% section_tabs "access-review" %}
+{% if schedules %}
+{% panel title="Next access reviews" class="mb-3" %}
+  <dl class="vr-facts">
+    {% for schedule in schedules %}
+      {% fact label=schedule.scope.label %}
+        {% if schedule.due %}<time datetime="{{ schedule.due|date:'Y-m-d' }}">{{ schedule.due|date:"j F Y" }}</time> {% due_pill due=schedule.due today=today %}{% else %}<span class="vr-muted">Not scheduled</span>{% endif %}
+        {% if schedule.edit_url %}<span class="d-block"><a href="{{ schedule.edit_url }}">{{ schedule.title }}</a></span>{% endif %}
+      {% endfact %}
+    {% endfor %}
+  </dl>
+  {% fill footer %}<p class="vr-muted small mb-0">Only a signed review of the full group sets its next date. Reviewing one organization leaves the portal date unchanged.</p>{% endfill %}
+{% endpanel %}
+{% endif %}
 {% panel title=page_title table=True hidden_title=True class="mb-3" %}
   {% list_results items=page_obj noun="access reviews" paginate=False empty_title="No access review recorded yet" empty_body="Record one when you have gone through who holds what: a decision for each grant, and your sign-off." action_url=create_url action_label="Record an access review" %}
   <div class="vr-table-wrap">

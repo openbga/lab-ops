@@ -5,8 +5,8 @@
     "lab-certificate-edit"
   ],
   "title": "Certificate",
-  "purpose": "Record a certificate your laboratory holds (Add certificate), or change one already listed (Edit). The certificate is listed as recorded; nothing is checked against it.",
-  "summary": "Record a certificate your laboratory holds, or change one already listed. It is listed as you record it.",
+  "purpose": "Record a certificate the selected laboratory holds (Add certificate), or change one already listed (Edit). The certificate is listed as recorded; nothing is checked against it.",
+  "summary": "Record a certificate the selected laboratory holds, or change one already listed. It is listed as you record it.",
   "tasks": [
     {
       "title": "Record a certificate",
@@ -26,8 +26,8 @@
   "good_to_know": [
     "Nothing is checked against a certificate. It is listed as recorded.",
     "A blank validity date sets no limit on that side.",
-    "Remove a certificate from the Laboratory profile, not from this form.",
-    "A laboratory can list at most 50 certificates."
+    "To remove a certificate, open its laboratory's profile.",
+    "Each laboratory can list up to 50 certificates."
   ],
   "sections": [
     {
@@ -63,11 +63,11 @@
       "items": [
         {
           "label": "Add certificate / Save changes",
-          "description": "Saves and returns to the Laboratory profile. Each addition and change is audited with the values before and after. An unchanged submission returns with No changes to save. A laboratory can list at most 50 certificates."
+          "description": "Saves and returns to the selected laboratory's profile. Each addition and change is audited with the values before and after. An unchanged submission returns with No changes to save. Each laboratory can list up to 50 certificates."
         },
         {
           "label": "Cancel",
-          "description": "Returns to the Laboratory profile without saving."
+          "description": "Returns to the selected laboratory's profile without saving."
         },
         {
           "label": "Changed by someone else",
@@ -75,7 +75,7 @@
         },
         {
           "label": "Removing",
-          "description": "Done from the Certificates table on the Laboratory profile, not from this form."
+          "description": "Use Remove in the Certificates table on the selected laboratory's profile."
         }
       ]
     }

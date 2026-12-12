@@ -166,11 +166,15 @@ def test_each_row_is_counted_with_one_aggregate_query(demonstration):
             scope += REVIEW_LOOKUPS
         if row.key == "unused-accounts":
             scope += ('SELECT "audit_review_unusedperiod"."id"',)
+        if row.key in {"approve-documents", "due"}:
+            # The document selectors check whether a reviewer must be independent.
+            scope += ('SELECT "core_signingpolicy"."id"',)
         lookups = [sql for sql in statements if sql.lstrip().startswith(scope)]
         counting = [sql for sql in statements if sql not in lookups]
-        if len(counting) != 1 or not counting[0].lstrip().upper().startswith(
-            "SELECT COUNT(DISTINCT"
-        ):
+        prefix = "SELECT COUNT(DISTINCT"
+        if row.key == "due":
+            prefix = 'SELECT COUNT(*), COUNT("IDENTITY") FILTER (WHERE "LATE"), MIN("DEADLINE")'
+        if len(counting) != 1 or not counting[0].lstrip().upper().startswith(prefix):
             shown = [statement[:90] for statement in counting]
             wrong.append(f"{where}: {len(counting)} statements besides the scope reads: {shown}")
         if len(lookups) > MOST_SCOPE_LOOKUPS:
@@ -181,10 +185,10 @@ def test_each_row_is_counted_with_one_aggregate_query(demonstration):
 # The page's queries, for My work with every module on and every row shown (admin holds the other
 # roles' rows), after a warm-up request. The page's own fixed work includes the session,
 # the account and its roles, whether the account is automated, the module switches, the settings,
-# the laboratory, the announcements and the menu. Each of the 14 rows adds a savepoint and its
+# the laboratory, the announcements and the menu. Each of the 9 rows adds a savepoint and its
 # release, its aggregate query and the scope reads that its list uses.
 # The same page with more data must run exactly as many queries as with little (below).
-PAGE_QUERY_BOUND = 88
+PAGE_QUERY_BOUND = 63
 
 
 def row_url(response, key):
@@ -237,7 +241,7 @@ def test_the_page_runs_a_fixed_number_of_queries_whatever_the_amount_of_data(
     client.get(url)  # warm content-type and permission caches
     with CaptureQueriesContext(connection) as little:
         small = client.get(url)
-    assert small.status_code == 200 and len(small.context["queues"]) == 14
+    assert small.status_code == 200 and len(small.context["queues"]) == 9
 
     # More than one page (25) of organizations and of tickets, and every row counting.
     Client.objects.bulk_create(

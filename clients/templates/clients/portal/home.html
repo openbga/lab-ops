@@ -126,12 +126,12 @@ come from the signed-in account's own organization and effective grant.
       </div>
       <div class="col-lg-5">
         <h3 class="h6">Your laboratory</h3>
-        {% if logo %}<img class="vr-lab-logo" src="{% url 'lab-logo-image' logo.sha256 %}" alt="{{ lab.name }} logo" width="{{ logo.width }}" height="{{ logo.height }}">{% endif %}
+        {% if logo %}<img class="vr-lab-logo" src="{% url 'lab-logo-image' logo.sha256 %}" alt="{{ laboratory.name }} logo" width="{{ logo.width }}" height="{{ logo.height }}">{% endif %}
         <dl class="vr-facts">
-          {% fact label="Laboratory" value=lab.name %}
-          {% fact label="Phone" class="vr-nowrap" %}{% if lab.phone %}<a href="tel:{{ lab.phone|cut:' ' }}">{{ lab.phone }}</a>{% endif %}{% endfact %}
-          {% fact label="Email" %}{% if lab.email %}<a href="mailto:{{ lab.email }}">{{ lab.email }}</a>{% endif %}{% endfact %}
-          {% fact label="Address" wide=True empty="Not recorded" %}{% for line in lab.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+          {% fact label="Laboratory" value=laboratory.name %}
+          {% fact label="Phone" class="vr-nowrap" %}{% if laboratory.phone %}<a href="tel:{{ laboratory.phone|cut:' ' }}">{{ laboratory.phone }}</a>{% endif %}{% endfact %}
+          {% fact label="Email" %}{% if laboratory.email %}<a href="mailto:{{ laboratory.email }}">{{ laboratory.email }}</a>{% endif %}{% endfact %}
+          {% fact label="Address" wide=True empty="Not recorded" %}{% for line in laboratory.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
         </dl>
       </div>
     </div>

@@ -75,7 +75,7 @@
         },
         {
           "label": "Laboratory director",
-          "description": "Shown when the laboratory profile records one: the director's name and title, for reference. It gives no right, and nothing is checked against it: who approves is decided by who holds the permission."
+          "description": "Shown when the original performing laboratory's profile records one: the director's name and title, for reference. It gives no right, and nothing is checked against it: who approves is decided by who holds the permission."
         },
         {
           "label": "Reason",

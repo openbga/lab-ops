@@ -11,6 +11,7 @@ from clients.models import Client, ClientContact
 from clients.portal import client_scope
 from core import lab_profile
 from core.models import Lab
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
 from .conftest import READERS
 
@@ -19,7 +20,10 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def lab():
-    return Lab.objects.create(name="Example Reference Laboratory", phone="555-0142")
+    lab = Lab.objects.create(name="Example Reference Laboratory")
+    return PerformingLaboratory.objects.update_or_create(
+        pk=INITIAL_LABORATORY_ID, defaults={"name": lab.name, "code": "MAIN", "phone": "555-0142"}
+    )[0]
 
 
 @pytest.fixture
@@ -124,7 +128,7 @@ def test_a_portal_account_has_no_access_to_the_staff_workspace(portal, clinic, c
         reverse("clients:client-detail", args=[clinic.pk]),
         reverse("whats-new"),
         reverse("record-retention"),
-        reverse("lab-profile"),
+        reverse("lab-profile", args=[INITIAL_LABORATORY_ID]),
     ):
         assert portal.get(url).status_code == 403, url
     assert portal.get(reverse("lookup", args=["clients"])).status_code == 403

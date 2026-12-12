@@ -22,6 +22,15 @@
       {{ composer.contact_with.as_field_group }}
       {{ composer.contact_outcome.as_field_group }}
     </fieldset>
+    <fieldset class="vr-form-section">
+      <legend class="visually-hidden">Time worked</legend>
+      <details class="vr-disclosure"{% if composer.minutes.value or composer.worked_on.value or composer.work_note.value or composer.minutes.errors or composer.worked_on.errors or composer.work_note.errors %} open{% endif %}>
+        <summary>Time worked (optional, staff only)</summary>
+        {{ composer.minutes.as_field_group }}
+        {{ composer.worked_on.as_field_group }}
+        {{ composer.work_note.as_field_group }}
+      </details>
+    </fieldset>
     {% if not is_closed and req.status != "resolved" %}<fieldset class="vr-form-section">{{ composer.new_status.as_field_group }}</fieldset>{% endif %}
   {% endform_page %}
 {% endpanel %}

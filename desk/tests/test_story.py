@@ -100,6 +100,15 @@ def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
     assert set(requests.values_list("status", flat=True)) == set(Status.values)
     assert set(requests.values_list("priority", flat=True)) == set(Priority.values)
     assert set(requests.values_list("channel", flat=True)) == set(Channel.values)
+    example = requests.get(subject="Result not received for order ORD-TEST-000042")
+    assert list(
+        example.time_entries.order_by("minutes").values_list(
+            "minutes", "entry__kind", "person__username"
+        )
+    ) == [
+        (10, EntryKind.REPLY, "demo_client_services"),
+        (15, EntryKind.NOTE, "demo_client_services"),
+    ]
     # Complaints: one awaiting its independent review, one reviewed and closed, and one
     # received and acknowledged with no decision recorded yet.
     complaints = requests.filter(is_complaint=True)
@@ -110,12 +119,19 @@ def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
     assert complaints.filter(
         status=Status.CLOSED, complaint_review__reviewed_at__isnull=False
     ).exists()
-    # A withdrawn reply, and one synthetic patient link that only the supervisor may see.
+    # A withdrawn reply and private patient links for the desk and disclosure examples.
     assert requests.filter(entries__withdrawn_at__isnull=False).exists()
     from links.models import LinkAttachment
 
-    patient = LinkAttachment.objects.get(link__record_type="patient")
-    assert patient.link.identifier.startswith("PT-TEST-") and not patient.link.url
+    patients = LinkAttachment.objects.filter(link__record_type="patient")
+    assert patients.count() == 2
+    for category, identifier in (
+        ("missing-result", "PT-TEST-00004821"),
+        ("privacy-accounting", "TEST-ACCOUNTING-4791"),
+    ):
+        patient = patients.select_related("link").get(request__category__key=category)
+        assert patient.link.identifier == identifier and not patient.link.url
+        assert patient.is_person and not patient.shown_to_client
     assert LinkAttachment.objects.filter(link__record_type="order").exists()
     assert LinkAttachment.objects.filter(link__record_type="sample").exists()
     assert LinkAttachment.objects.filter(link__record_type="report").count() >= 2

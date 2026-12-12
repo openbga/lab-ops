@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+  {% panel title="Held email" table=True hidden_title=True heading_id="held-email-heading" %}
+    {% grid_toolbar label="Filter held email" no_search=True q="" grid="ticket_mail.held" %}
+    {% list_results items=page_obj noun="messages" filtered=active_filters invalid=filter_form.errors clear_url=request.path error_body="Choose a reason from the filter to see matching messages." no_results_title="No held email matches this filter" empty_title="No held email" empty_body="Messages waiting for a decision appear here." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="ticket_mail.held" data-vr-grid-version="1" aria-labelledby="held-email-heading">
+          <thead>
+            <tr>
+              {% sort_header label="Email" col="email" asc="email" desc="-email" locked=True %}
+              {% sort_header label="Received" col="received" asc="received" desc="-received" first="desc" %}
+              {% sort_header label="Reason held" col="reason" asc="reason" desc="-reason" %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link" href="{% url 'ticket_mail:review' item.pk %}">Email {{ item.pk }}</a></th>
+                <td><time datetime="{% reader_time item.receipt.received_at 'c' %}">{% reader_time item.receipt.received_at %}</time></td>
+                <td class="vr-wrap">{{ item.hold_reason }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

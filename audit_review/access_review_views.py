@@ -23,21 +23,33 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_http_methods
 
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
 
+from . import access_review_schedule as schedules
 from . import access_reviews
-from .access_review_forms import AccessReviewForm, ScopeForm, shown
+from .access_review_forms import AccessReviewForm, ScheduleForm, ScopeForm, shown
 from .models import AccessScope, Decision, GrantKind, Source, UseKind, WorkspaceUse
 from .permissions import require_reviewer
-from .review_views import _errors, _form_reading, _refused, _render, _require_signer
+from .review_views import (
+    _carry_revision,
+    _errors,
+    _form_reading,
+    _refused,
+    _render,
+    _require_signer,
+)
 from .sources import EXPORT_LIMIT, PAGE_SIZE
 from .views import _cell
 
 LIST_TITLE = "Access review: reviews"
+SCHEDULE_TITLES = {
+    AccessScope.STAFF: "Staff review schedule",
+    AccessScope.PORTAL: "Portal review schedule",
+}
 CHOICE_REFUSED = (
     "The accounts this form was sent for were not accepted, so it now lists the staff accounts. "
     "Check the decisions below, then sign again."
@@ -123,6 +135,8 @@ def reviews_page(request):
                 "page_obj": page_obj,
                 "total": total,
                 "last": access_reviews.latest(account),
+                "schedules": _schedules(account),
+                "today": timezone.localdate(timezone=timezone.get_default_timezone()),
                 "export_url": f"{reverse('access_review:reviews-export')}?"
                 f"{urlencode({'upto': upto})}",
                 "export_limit": EXPORT_LIMIT,
@@ -132,6 +146,73 @@ def reviews_page(request):
         )
     access.keep(request, _use(request, UseKind.VIEWED, total, page=page_obj.number))
     return response
+
+
+def _schedules(account):
+    editable = access_reviews.all_organizations(account)
+    active = dict(schedules.scheduled_reviews(account).values_list("scope", "due_on"))
+    return [
+        {
+            "scope": scope,
+            "title": title,
+            "due": active.get(scope),
+            "edit_url": reverse("access_review:review-schedule", args=[scope])
+            if editable
+            else None,
+        }
+        for scope, title in SCHEDULE_TITLES.items()
+        if editable or scope in active
+    ]
+
+
+@login_required
+@_form_reading
+@require_http_methods(["GET", "POST"])
+def review_schedule(request, scope):
+    if scope not in SCHEDULE_TITLES:
+        raise Http404
+    title = SCHEDULE_TITLES[scope]
+    current, last_signed = schedules.current_schedule(request.user, scope)
+    form = ScheduleForm(
+        request.POST if request.method == "POST" else None,
+        last_signed=last_signed,
+        initial={
+            "first_due": current.first_due,
+            "interval_days": current.interval_days,
+            "expected_revision": current.revision,
+        },
+    )
+    if form.is_valid():
+        data = form.cleaned_data
+        try:
+            schedules.set_schedule(
+                actor=request.user,
+                scope=scope,
+                expected_revision=data["expected_revision"],
+                first_due=data.get("first_due"),
+                interval_days=data["interval_days"],
+                reason=data["reason"],
+            )
+        except ValidationError as exc:
+            _errors(form, exc)
+        else:
+            messages.success(request, "Access review schedule saved.")
+            return redirect(_list_url())
+    if form.is_bound:
+        current, last_signed = schedules.current_schedule(request.user, scope)
+        _carry_revision(form, current.revision, "the schedule")
+    return _render(
+        request,
+        "audit_review/access_review_schedule.html",
+        {
+            "page_title": title,
+            "form": form,
+            "current": current,
+            "last_signed": last_signed,
+            "cancel_url": _list_url(),
+            "crumbs": [("Access review", None), ("Reviews", _list_url()), (title, None)],
+        },
+    )
 
 
 LIST_HEADER = (

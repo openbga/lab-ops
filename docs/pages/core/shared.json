@@ -85,7 +85,7 @@
       "items": [
         {
           "label": "Every staff role",
-          "description": "Dashboard, Client organizations and Laboratory profile are available to every active staff role. Client organizations and the profile are read-only unless your role also changes them."
+          "description": "Dashboard, Client organizations and Regions and laboratories are available to every active staff role. Select a laboratory's name to read its profile."
         },
         {
           "label": "Account manager and client services",
@@ -93,11 +93,11 @@
         },
         {
           "label": "Supervisor and technical staff",
-          "description": "Read client organizations and the laboratory profile. They have no further destinations yet."
+          "description": "Read client organizations and laboratory profiles."
         },
         {
           "label": "Admin",
-          "description": "Admin includes the work of the other four staff roles, plus Record retention, Announcements and changing the Laboratory profile. The admin role does not grant any capability, such as viewing patient information."
+          "description": "Admin includes the work of the other staff roles and gives access to Record retention, Announcements, laboratory edits and module switches. Capabilities such as viewing patient information need a separate grant."
         },
         {
           "label": "Accounts & roles",

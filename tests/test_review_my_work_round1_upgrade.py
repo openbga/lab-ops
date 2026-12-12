@@ -198,6 +198,11 @@ def exercise_previous_worker(database_name, row_urls):
         assert expected
         assert ticket_ids(row_urls[row_key]) == expected
 
+    # An older worker cannot serve Due. Keep checking the original finding filter as well.
+    assert client.get(row_urls["due"]).status_code == 404
+    row_urls["findings-overdue"] = reverse(
+        "internal_audits:finding-list", query={"show": "mine-overdue"}
+    )
     # New values for previously known choice fields give the normal invalid-filter response.
     for row_key, field in (("complaints-undecided", "complaint"), ("findings-overdue", "show")):
         listing = client.get(row_urls[row_key])

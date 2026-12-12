@@ -187,6 +187,11 @@ TRIGGERS = {
     ("routing_rulerevision", "routing_table_purpose"): BEFORE | INSERT,
     ("routing_rulerun", "routing_run_attribution"): BEFORE | INSERT,
     ("routing_rulerun", "routing_run_immutable"): BEFORE_CHANGE,
+    ("ticket_mail_delivery", "ticket_mail_delivery_history"): BEFORE_CHANGE,
+    ("ticket_mail_heldfile", "ticket_mail_heldfile_history"): BEFORE_CHANGE,
+    ("ticket_mail_heldmessage", "ticket_mail_heldmessage_history"): BEFORE_CHANGE,
+    ("ticket_mail_receipt", "ticket_mail_receipt_history"): BEFORE_CHANGE,
+    ("ticket_mail_review", "ticket_mail_review_history"): BEFORE_CHANGE,
     ("ticket_tasks_plan", "ticket_task_plan_history"): BEFORE_CHANGE,
     ("ticket_tasks_task", "ticket_task_history"): BEFORE_WRITE,
     ("training_attendance", "training_attendance_history"): BEFORE_CHANGE,
@@ -197,6 +202,8 @@ TRIGGERS = {
     ("training_trainingrevision", "training_revision_history"): BEFORE_CHANGE,
     ("training_trainingrevision", "training_revision_order"): BEFORE | INSERT,
     ("training_trainingrevision", "training_roster"): AFTER | INSERT,
+    ("work_time_timeentry", "work_time_immutable"): BEFORE_CHANGE,
+    ("work_time_timeentry", "work_time_check_entry"): BEFORE | INSERT,
 }
 
 INBOUND_TRIGGERS = {

@@ -81,7 +81,7 @@
         },
         {
           "label": "Laboratory director",
-          "description": "Shown when the laboratory profile records one: the director's name and title, for reference. Nothing is checked against it."
+          "description": "Shown when the original performing laboratory's profile records one: the director's name and title, for reference. Nothing is checked against it."
         },
         {
           "label": "Reason",

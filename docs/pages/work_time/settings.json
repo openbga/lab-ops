@@ -1,0 +1,74 @@
+{
+  "id": "work-time-settings",
+  "routes": ["work_time:settings"],
+  "title": "Time worked settings",
+  "purpose": "Set which ticket categories require staff to record time before resolving a ticket.",
+  "summary": "Choose whether staff must record time before resolving tickets. Open this page from Time worked under Setup. Only administrators with unrestricted region access can change the setting.",
+  "tasks": [
+    {
+      "title": "Require time for specific categories",
+      "steps": [
+        "Choose [[Selected categories]] under [[Require time before resolution]].",
+        "Choose one or more entries in [[Categories]].",
+        "Enter the [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Apply the same rule to all tickets",
+      "steps": [
+        "Choose [[All categories]] to require time for every ticket, or [[Off]] to make time optional everywhere.",
+        "Enter the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The requirement starts [[Off]]. Staff can still record time when it is optional.",
+    "A ticket meets the requirement once it has at least one current minute from any staff member.",
+    "The rule applies when staff resolve a ticket. Changing it or correcting time leaves previous resolutions alone.",
+    "A retired selection still applies to existing tickets in that category until you remove it here."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "This setting applies across the deployment. The server rechecks your access when you save. If someone else changed the setting since you opened it, reload and review the new setting before saving."
+      ],
+      "items": [
+        {
+          "label": "Require time before resolution",
+          "description": "Required. Off makes time optional. All categories requires at least one current minute on every ticket at resolution. Selected categories applies the requirement to tickets in the chosen categories. A cancelled entry contributes zero minutes."
+        },
+        {
+          "label": "Categories",
+          "description": "Choose at least one with Selected categories. The list shows each category under its group. Only active categories in active groups can be added. Previously selected inactive categories remain available with an (inactive) label. Saving Off or All categories clears the selection."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why the requirement changed. The change and its reason are recorded in the audit history."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves a change to the requirement, confirms Time worked settings saved, and returns to Tickets."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Tickets without changing the setting."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "work_time/urls.py",
+    "work_time/views.py",
+    "work_time/forms.py",
+    "work_time/models.py",
+    "work_time/policy.py",
+    "work_time/services.py",
+    "work_time/templates/work_time/settings.html",
+    "work_time/tests/test_domain.py",
+    "work_time/tests/test_pages.py",
+    "core/templatetags/navigation.py",
+    "region_access/scope.py",
+    "desk/services.py"
+  ]
+}

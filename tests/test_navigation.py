@@ -100,6 +100,7 @@ NON_PAGE_ROUTES = {
     "assistants:protected",
     "assistants:authorization-server",
     "assistants:disconnect",
+    "ticket_mail:receive",  # Signed email delivery, never a staff page
     # Machine-only inbound API
     "inbound:capabilities",
     "inbound:nc-open",
@@ -292,12 +293,13 @@ def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
 # Every staff role reads these.
 COMMON_MENU = {
     "dashboard",
+    "due",
     "requests",
     "to-decide",
     "my-tasks",
     "teams",
     "clients",
-    "lab-profile",
+    "locations",
     "nonconformances",
     "documents",
     "training",
@@ -314,6 +316,7 @@ ROLE_MENUS = {
     "admin": STAFF_KEYS
     - {
         "accounts-roles",
+        "held-email",
         "audit-review",
         "access-review",
         "privacy-requests",
@@ -471,8 +474,32 @@ def test_staff_menu_respects_account_boundaries(staff, kind):
     assert links == ([reverse("admin:index")] if kind == "owner" else [])
 
 
+@pytest.fixture
+def active_mailbox(settings, admin_user):
+    from taxonomy.models import RequestCategory
+    from ticket_mail import policy
+    from ticket_mail.tests.test_provider import key_pair
+
+    settings.TICKET_MAIL_ADDRESS = "desk@lab.example"
+    _, settings.SENDGRID_PARSE_PUBLIC_KEY = key_pair()
+    category = RequestCategory.objects.create(
+        key="mail-client",
+        name="Email request",
+        client_may_raise=True,
+        parent=RequestCategory.objects.create(key="mail-group", name="Example mail"),
+    )
+    return policy.save(
+        actor=admin_user,
+        enabled=True,
+        category=category,
+        text_categories=[],
+        expected_revision=0,
+        reason="Exercise every menu item.",
+    )
+
+
 def test_pages_without_arguments_mark_their_declared_item(
-    client, admin_user, client_user, regional_network
+    client, admin_user, client_user, regional_network, active_mailbox
 ):
     rendered = 0
     for name, key in ROUTE_ITEMS.items():
@@ -489,7 +516,7 @@ def test_pages_without_arguments_mark_their_declared_item(
     assert rendered >= 8  # every list, overview and create form; fewer means routes went missing
 
 
-def test_item_labels_equal_their_page_titles(client, admin_user, client_user):
+def test_item_labels_equal_their_page_titles(client, admin_user, client_user, active_mailbox):
     problems = []
     for item in STAFF_NAV + PORTAL_NAV:
         if item.url_name.startswith("admin:"):

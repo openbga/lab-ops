@@ -24,7 +24,7 @@ from clients.services import hold_directory
 from core import demo, lab_profile
 from core.announcements import save_announcement
 from core.audit import record_event
-from core.models import Announcement, AuditEvent, Lab, LabCertificate
+from core.models import Announcement, Lab, LabCertificate
 from core.seeding import SeedContext, run_seed
 from jobs.locks import share_lock
 from region_access.models import hold_region_policy, region_access_enabled
@@ -267,12 +267,12 @@ class Command(BaseCommand):
                 after={"seal": demo.seal_for(lab, admin)},
                 reason="Demonstration laboratory created by seed_demo",
             )
-        self._seed_profile()
         if created:
             from locations.bootstrap import initialize_laboratory
 
             lab.refresh_from_db()
             initialize_laboratory(lab)
+        self._seed_profile()
         run_seed(
             SeedContext(
                 password=password,
@@ -298,19 +298,20 @@ class Command(BaseCommand):
         A profile that was ever changed, by an earlier seed or by an administrator, is left as
         it is.
         """
+        from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
+
         admin = User.objects.get(username="demo_admin")
-        # Every profile change locks the laboratory row first (core.lab_profile), so with the row
-        # locked here a change committed before is seen by the check below, and one that starts
-        # later waits for this seed's transaction.
-        # The name is read again under the lock: setup_lab may have renamed the laboratory since
-        # the seed checked it, and a laboratory that is no longer the demonstration's gets no
-        # invented profile.
+        # Recheck the deployment name under the setup lock. Hold the same performing
+        # laboratory row as profile writers before deciding whether it is untouched.
         lab = Lab.objects.select_for_update().filter(pk=1).first()
         if lab is None or lab.name != DEMO_LAB_NAME:
             return
-        if AuditEvent.objects.filter(
-            action__in=lab_profile.PROFILE_ACTIONS
-        ).exists() or not lab_profile.can_manage(admin):
+        original = (
+            PerformingLaboratory.objects.select_for_update(no_key=True)
+            .filter(pk=INITIAL_LABORATORY_ID)
+            .first()
+        )
+        if original is None or lab_profile.history().exists() or not lab_profile.can_manage(admin):
             return
         lab_profile.save_identity(actor=admin, values=DEMO_LAB_IDENTITY)
         lab_profile.set_logo(

@@ -93,9 +93,9 @@ uv run python manage.py changelog          # writes CHANGELOG.md from changelog.
 uv run python manage.py changelog --check  # fails when an entry is invalid or CHANGELOG.md is stale
 ```
 
-Commit the entry and the regenerated `CHANGELOG.md` together. CI runs the check in the
-`application` job, and the `changelog` workflow fails a pull request that changes application
-source without adding a file under `changelog.d/`, unless it carries the `no-changelog` label.
+Commit the entry and the regenerated `CHANGELOG.md` together. The `application` job checks the
+generated file on pull requests into `main`. It also requires a new entry for changes to application
+source unless Dependabot opened the pull request or it carries the `no-changelog` label.
 `tests/test_changelog.py` covers parsing, ordering and the page.
 
 ## A branch that edited CHANGELOG.md by hand

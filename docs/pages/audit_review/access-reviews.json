@@ -5,7 +5,7 @@
   ],
   "title": "Access review: reviews",
   "purpose": "Keep the laboratory's signed access reviews, in which a reviewer decided for each grant an account holds whether to keep it or remove it, open one, and export them. For holders of the review capability only.",
-  "summary": "The laboratory's signed access reviews, newest first: which accounts each covered, how many grants were reviewed and decided for removal, and who signed it.",
+  "summary": "Check when staff and portal access reviews are due. Open a signed review to see which grants the reviewer decided to keep or remove.",
   "tasks": [
     {
       "title": "Record an access review",
@@ -25,12 +25,19 @@
       "steps": [
         "Select [[Export CSV]]. The file holds every access review listed, one row each, with its checksum."
       ]
+    },
+    {
+      "title": "Schedule a review",
+      "steps": [
+        "With access to every region, select [[Staff review schedule]] or [[Portal review schedule]].",
+        "Choose the interval and enter a first date if requested. Give a reason and save."
+      ]
     }
   ],
   "good_to_know": [
     "Signing records decisions. An administrator removes a region grant on Region access. A superuser removes other grants in the admin console.",
     "A signed access review cannot be changed or removed, by you or anyone else.",
-    "There is no interval, due date or reminder for access reviews. The laboratory decides when to record one.",
+    "Staff and portal dates are independent. A review of just one organization leaves the date for all portal accounts unchanged.",
     "Each page you open here, each access review you open and each export is recorded, and other reviewers see it under Workspace use in [[Audit review]]."
   ],
   "sections": [
@@ -39,6 +46,27 @@
       "paragraphs": [
         "The third tab of Access review, after Accounts and Unused accounts and before Emergency access. An access review is the laboratory's signed record that a reviewer went through every grant the chosen accounts held and decided, for each one, to keep it or remove it, with findings, follow-up and the reviewer's sign-off. Which accounts to review, how often and what to do about a removal stay the laboratory's choice.",
         "Nothing on this tab changes an account. Notes cannot be added to an access review, and it has no second approver."
+      ]
+    },
+    {
+      "title": "Next access reviews",
+      "items": [
+        {
+          "label": "Staff accounts",
+          "description": "All reviewers see the next staff review date when scheduled. The date appears on Due, with the laboratory's reminder settings. It is overdue the following day."
+        },
+        {
+          "label": "Client portal accounts",
+          "description": "Only reviewers who can review every organization see the portal schedule. A signed review covering every organization sets the next date. A review of one organization does not count."
+        },
+        {
+          "label": "Staff review schedule and Portal review schedule",
+          "description": "Open the form to set, change or stop a schedule with a reason. When region access is on, both links require Every region. Each starts as Not scheduled. If you cannot change schedules and have no visible date, this panel is hidden."
+        },
+        {
+          "label": "Dates",
+          "description": "The first date applies until someone signs a full review of the group. Then the last signing day in the laboratory time zone plus the chosen interval sets the next date. Dates are current even when paging through an earlier list. A label highlights dates within 30 days, due today or overdue."
+        }
       ]
     },
     {
@@ -112,6 +140,10 @@
     "core/templatetags/navigation.py",
     "audit_review/tests/test_regions.py",
     "region_access/clients.py",
-    "desk/selectors.py"
+    "desk/selectors.py",
+    "audit_review/access_review_schedule.py",
+    "audit_review/tests/test_access_review_schedule.py",
+    "due/access.py",
+    "core/due.py"
   ]
 }
