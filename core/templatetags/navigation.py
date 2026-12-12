@@ -529,7 +529,7 @@ STAFF_NAV = (
             "taxonomy:preset-load",
         ),
     ),
-    NavItem("work-time", "Time worked", "work_time:settings", "clock-history"),
+    NavItem("work-time", "Time worked settings", "work_time:settings", "clock-history"),
     NavItem(
         "service-targets",
         "Service targets",
@@ -778,27 +778,28 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
     if roles is None or capabilities is None:
         roles, capabilities = roles_and_capabilities(user)
     visible = {key for key, allowed in STAFF_MENU_ROLES.items() if roles.intersection(allowed)}
-    if "work-time" in visible:
-        from work_time.policy import can_manage
-
-        if not can_manage(user):
-            visible.discard("work-time")
     for key, codename in CAPABILITY_ITEMS.items():
         if codename not in capabilities:
             visible.discard(key)
     for key, module in MODULE_ITEMS.items():
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
-    if "ticket-email" in visible or "held-email" in visible:
+    unrestricted_items = {"ticket-email", "held-email", "work-time"}
+    if visible.intersection(unrestricted_items):
+        from accounts.directory import human_accounts
         from accounts.models import User
         from region_access.scope import unrestricted_regions
         from ticket_mail import policy
 
         all_regions = getattr(user, "menu_all_regions", None)
         if all_regions is None:
-            all_regions = User.objects.filter(unrestricted_regions(user), pk=user.pk).exists()
+            all_regions = human_accounts(
+                User.objects.filter(
+                    unrestricted_regions(user), pk=user.pk, is_active=True, client=None
+                )
+            ).exists()
         if not all_regions:
-            visible.difference_update(("ticket-email", "held-email"))
+            visible.difference_update(unrestricted_items)
         elif "held-email" in visible and not policy.active():
             visible.discard("held-email")
     if (

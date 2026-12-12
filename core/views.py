@@ -30,6 +30,7 @@ def dashboard(request):
         user = reading_account(request, menu_all_regions=unrestricted_regions(request.user))
         require_staff(user)
         reading = dashboards.read(user, states_for(request))
+        user.menu_all_regions = user.menu_all_regions and not reading.is_system
         boards = dashboards.visible(reading)
         chosen = request.GET.get("dashboard")
         board = (

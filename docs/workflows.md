@@ -251,7 +251,7 @@ load standard forms for the categories in use. Configure catalogs, form fields a
 may use each form. Set business calendars and service targets where a clock is needed. Register
 external systems before using their identifiers in links or imports.
 
-An administrator with unrestricted region access can open **Time worked** under **Setup**.
+An administrator with unrestricted region access can open **Time worked settings** under **Setup**.
 Choose **Off**, **All categories** or **Selected categories**, and give a reason. The
 requirement starts off and applies at the next resolution of a matching ticket.
 
