@@ -8,6 +8,7 @@ import pytest
 from django.contrib.auth.models import Group
 from django.core import mail
 from django.db import connections, transaction
+from django.utils import timezone
 
 from accounts.acting import close_access
 from accounts.models import User
@@ -18,9 +19,11 @@ from desk.models import ServiceRequest, Status
 from jobs import outbox
 from jobs.actor import system_account
 from jobs.models import Notice, NoticeStatus, NotSentReason
+from locations.models import PerformingLaboratory, Region
 from pickups import escalation
 from pickups.escalation import escalate_missed
 from pickups.models import Escalation, Occurrence, Outcome, PickupStatus, Schedule, Stop
+from region_access.models import RegionGrant, RegionPolicy
 from taxonomy.models import RequestCategory
 from teams.models import Team, TeamMembership
 
@@ -160,6 +163,38 @@ def test_stopped_schedule_and_closed_ticket_do_not_cancel_a_pickup(pickup):
     assert outbox.attempt(Notice.objects.get().pk) == "sent"
     pickup.ticket.refresh_from_db()
     assert pickup.ticket.status == Status.CLOSED
+
+
+def test_pickup_notices_use_the_original_ticket_location_after_a_team_moves(pickup):
+    ticket = pickup.ticket
+    owner = ticket.assignee
+    lead = staff(ticket.team, "lead", lead=True)
+    local = staff(ticket.team, "local", lead=True)
+    second_team = Team.objects.create(slug="support", name="Support", laboratory=ticket.laboratory)
+    TeamMembership.objects.create(team=second_team, user=local)
+    north = Region.objects.create(name="North")
+    south = Region.objects.create(name="South")
+    RegionPolicy.objects.create(is_enabled=True)
+    for user in (owner, lead):
+        RegionGrant.objects.create(region=south, user=user, granted_by=lead)
+    grant = RegionGrant.objects.create(region=north, user=owner, granted_by=lead)
+
+    # A team may move after closure. The ticket retains its original laboratory and region.
+    ServiceRequest.objects.filter(pk=ticket.pk).update(
+        status=Status.CLOSED, resolved_at=BEFORE, closed_at=BEFORE, region=north
+    )
+    other = PerformingLaboratory.objects.create(name="Coastal", code="COAST")
+    Team.objects.filter(pk=ticket.team_id).update(laboratory=other)
+    assert escalate_missed(END) == {"missed": 1, "notices": 2}
+    assert {notice.recipient for notice in Notice.objects.all()} == {owner, local}
+
+    RegionGrant.objects.filter(pk=grant.pk).update(revoked_at=timezone.now(), revoked_by=lead)
+    notice = Notice.objects.get(recipient=owner)
+    assert outbox.attempt(notice.pk) == "not_sent"
+    notice.refresh_from_db()
+    assert notice.not_sent_reason == NotSentReason.NO_LONGER_APPLIES
+    assert outbox.attempt(Notice.objects.get(recipient=local).pk) == "sent"
+    assert [message.to for message in mail.outbox] == [[local.email]]
 
 
 def test_team_fallback_excludes_clients_and_opt_outs(pickup):
