@@ -1,9 +1,18 @@
 from allauth.account import forms as account_forms
 from allauth.core import context
+from allauth.mfa import app_settings as mfa_settings
 from allauth.mfa.base.forms import AuthenticateForm, ReauthenticateForm
+from allauth.mfa.models import Authenticator
+from allauth.mfa.webauthn.forms import (
+    AuthenticateWebAuthnForm,
+    LoginWebAuthnForm,
+    ReauthenticateWebAuthnForm,
+)
+from allauth.mfa.webauthn.internal import auth as webauthn
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.debug import sensitive_variables
+from fido2.webauthn import UserVerificationRequirement
 
 from .passwords import CHECKED_MINIMUM, guidance_html
 
@@ -14,7 +23,12 @@ TOO_MANY_ATTEMPTS = "too_many_login_attempts"
 class AuthenticatorCodeLabel:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["code"].label = _("Authenticator or recovery code")
+        self.has_totp = Authenticator.objects.filter(
+            user=self.user, type=Authenticator.Type.TOTP
+        ).exists()
+        self.fields["code"].label = (
+            _("Authenticator or recovery code") if self.has_totp else _("Recovery code")
+        )
 
 
 class RecordedLockout:
@@ -27,14 +41,15 @@ class RecordedLockout:
             return super().clean_code()
         except ValidationError as error:
             if any(item.code == TOO_MANY_ATTEMPTS for item in error.error_list):
-                from .models import SignInEvent, SignInFactor
-                from .signin_history import record
+                from .models import SignInFactor
+                from .signin_log import record_mfa_failure
 
-                record(
-                    self.user,
-                    SignInEvent.Kind.LOCKED_OUT,
+                record_mfa_failure(
                     context.request,
-                    factor=SignInFactor.SECOND_FACTOR,
+                    self.user,
+                    SignInFactor.SECOND_FACTOR,
+                    reauthenticated=isinstance(self, ReauthenticateForm),
+                    locked=True,
                 )
             raise
 
@@ -44,6 +59,65 @@ class MFAAuthenticateForm(RecordedLockout, AuthenticatorCodeLabel, AuthenticateF
 
 
 class MFAReauthenticateForm(RecordedLockout, AuthenticatorCodeLabel, ReauthenticateForm):
+    pass
+
+
+class RecordedWebAuthn:
+    """allauth validates the key and rate limits the identified MFA step. Its key
+    forms do not emit the failure signal that code forms emit."""
+
+    @sensitive_variables()
+    def clean_credential(self):
+        from .models import SignInFactor
+        from .signin_log import record_mfa_failure
+
+        try:
+            if "webauthn" not in mfa_settings.SUPPORTED_TYPES:
+                raise ValidationError(_("Key sign-in is unavailable."))
+            if not isinstance(self.cleaned_data["credential"], dict):
+                raise ValidationError(_("Invalid key response."))
+            if self.passwordless:
+                # allauth keeps a single current challenge in this browser. Only
+                # accept a challenge for which the library requires verification.
+                state = webauthn.get_state() or {}
+                if (
+                    not mfa_settings.PASSKEY_LOGIN_ENABLED
+                    or state.get("user_verification") != UserVerificationRequirement.REQUIRED
+                ):
+                    raise ValidationError(_("Start passkey sign-in again."))
+            key = super().clean_credential()
+            if self.passwordless and key.data.get("passwordless") is not True:
+                raise ValidationError(_("This key is for the second step only."))
+        except ValidationError as error:
+            locked = any(item.code == TOO_MANY_ATTEMPTS for item in error.error_list)
+            record_mfa_failure(
+                context.request,
+                self.user,
+                SignInFactor.WEBAUTHN,
+                reauthenticated=self.reauthenticated,
+                locked=locked,
+            )
+            if locked:
+                raise
+            raise ValidationError(
+                _("We could not verify this key. Try again or use another sign-in method."),
+                code="invalid_key",
+            ) from error
+        if not self.reauthenticated:
+            # Recheck this exact registered key under the account lock at session start.
+            context.request.vr_sign_in_key = key.pk
+        return key
+
+
+class MFAAuthenticateWebAuthnForm(RecordedWebAuthn, AuthenticateWebAuthnForm):
+    pass
+
+
+class MFAReauthenticateWebAuthnForm(RecordedWebAuthn, ReauthenticateWebAuthnForm):
+    pass
+
+
+class MFALoginWebAuthnForm(RecordedWebAuthn, LoginWebAuthnForm):
     pass
 
 

@@ -29,7 +29,7 @@
       {"label": "Region", "description": "Required. Choose one active region by name or explicitly choose Every region. Every region includes records without a region. A blank choice gives no access. Duplicate grants and mixing Every region with named grants are refused, even when a listed grant has ended."},
       {"label": "Last day", "description": "Optional. Leave empty for no end, or choose today through 100 years ahead. Use YYYY-MM-DD in the time zone shown. Access ends at the start of the following day. A later time zone change leaves the stored end in place."},
       {"label": "Reason", "description": "Required. Enter up to 2,000 characters. The reason goes into the history with the staff account, grant, administrator and time."},
-      {"label": "Confirm it is you", "description": "When asked, enter Your password and any required Authenticator or recovery code. Accounts without a password use the code alone. Recent confirmation in the same session counts."},
+      {"label": "Confirm it is you", "description": "When asked, enter Your password and any required Authenticator or recovery code. An account without a password confirms with a code or a key. If you have a key, Use a passkey or security key opens confirmation in a new tab. Return within five minutes and leave any code field blank. A recent confirmation in this session counts."},
       {"label": "Add region grant", "description": "Checks the account, region and existing grants again, records the grant and returns to Region access. The grant affects access while the limit is on. Correct any errors and try again."},
       {"label": "Cancel", "description": "Returns to Region access without granting access."}
     ]}

@@ -1,5 +1,5 @@
-"""The laboratory's rule on who must have a second sign-in factor (an authenticator app, with its
-recovery codes), and whether an account has one.
+"""The laboratory's rule on who must have a second sign-in factor (an authenticator app, passkey
+or security key), and whether an account has one.
 
 The rule names groups of accounts: every staff account, staff with chosen roles, staff who hold
 the patient-information capability, accounts that can open the admin console, and client portal
@@ -264,9 +264,9 @@ def _either(names):
 
 def second_factor_types():
     """The authenticator types that are a second factor: those this deployment offers
-    (MFA_SUPPORTED_TYPES), less recovery codes, which come with an authenticator app and stand in
-    for it when it is lost; on their own they are not counted. A stored credential of a type the
-    deployment no longer offers is not counted either."""
+    (MFA_SUPPORTED_TYPES), less recovery codes, which stand in for a lost app or key but do
+    not count on their own. A stored credential of a type the deployment no longer offers
+    is not counted either."""
     return [
         kind for kind in mfa_settings.SUPPORTED_TYPES if kind != Authenticator.Type.RECOVERY_CODES
     ]

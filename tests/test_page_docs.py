@@ -74,6 +74,7 @@ NON_PAGE_ROUTES = {
     "signed in",
     "staff_sso_callback": "OpenID Connect callback that redirects without rendering a page",
     "mfa_download_recovery_codes": "Private text download from recovery-code help",
+    "mfa_login_webauthn": "JSON passkey challenge and sign-in submission from the sign-in page",
     "admin:login": "Redirect to the application sign-in page",
     "admin:autocomplete": "JSON related-object lookup",
     "admin:jsi18n": "JavaScript translation asset",

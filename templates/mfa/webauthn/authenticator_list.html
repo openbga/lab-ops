@@ -1,0 +1,40 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load allauth ui %}
+{% block head_title %}Passkeys and security keys{% endblock %}
+{% block content %}
+  {% element h1 %}Passkeys and security keys{% endelement %}
+  <p>Every key can serve as your second factor. A passkey also lets you sign in without a password.</p>
+  {% panel title="Your keys" heading_id="keys-heading" count=authenticators|length table=True flush=True class="mb-3" %}
+    {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'mfa_add_webauthn' %}">Add a key</a>{% endfill %}
+    {% list_results items=authenticators empty_title="No keys yet" empty_body="Select Add a key to set up a passkey or security key." %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-labelledby="keys-heading">
+          <thead><tr>
+            <th scope="col">Name</th>
+            <th scope="col">Use</th>
+            <th scope="col">Added</th>
+            <th scope="col">Last used</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr></thead>
+          <tbody>
+            {% for key in authenticators %}
+              <tr>
+                <th scope="row" class="vr-wrap">{{ key }}</th>
+                <td>{% if key.data.passwordless %}Passkey and second factor{% else %}Second factor{% endif %}</td>
+                <td><time datetime="{% reader_time key.created_at 'c' %}">{% reader_time key.created_at %}</time></td>
+                <td>{% if key.last_used_at %}<time datetime="{% reader_time key.last_used_at 'c' %}">{% reader_time key.last_used_at %}</time>{% else %}Never{% endif %}</td>
+                <td class="text-end">
+                  <div class="d-flex flex-wrap gap-2 justify-content-end">
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'mfa_edit_webauthn' pk=key.pk %}">Edit key name<span class="visually-hidden"> for {{ key }}</span></a>
+                    <a class="btn btn-sm btn-outline-danger" href="{% url 'mfa_remove_webauthn' pk=key.pk %}">Remove key<span class="visually-hidden"> {{ key }}</span></a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+  <a href="{% url 'mfa_index' %}">Two-factor authentication</a>
+{% endblock %}

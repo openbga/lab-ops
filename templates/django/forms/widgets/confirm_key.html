@@ -1,0 +1,11 @@
+{% comment %}The second factor in Confirm it is you. A key opens in a separate tab so the original form keeps its input. Without an app or recovery codes only the link is shown.{% endcomment %}
+{% url 'mfa_index' as overview %}
+<div>
+  {% if not widget.attrs.disabled %}{% include "django/forms/widgets/text.html" %}{% endif %}
+  <div>
+    <a href="{% url 'mfa_reauthenticate_webauthn' %}?next={{ overview|add:'?confirmed=1'|urlencode:'' }}" target="_blank" rel="noopener"
+       {% if widget.attrs.disabled %}id="{{ widget.attrs.id }}"{% if widget.attrs.autofocus %} autofocus{% endif %}{% endif %}
+       {% for attr, value in widget.attrs.items %}{% if attr == "aria-describedby" %}aria-describedby="{{ value }}"{% endif %}{% endfor %}>Use a passkey or security key (opens a new tab)</a>.
+    Return here after confirming{% if not widget.attrs.disabled %} and leave the code blank{% endif %}.
+  </div>
+</div>

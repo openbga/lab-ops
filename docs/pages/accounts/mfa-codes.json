@@ -5,7 +5,7 @@
   ],
   "title": "Recovery codes",
   "purpose": "Read the unused backup codes for your enrolled two-factor authentication.",
-  "summary": "See the unused recovery codes for your two-factor authentication. Each code signs you in once if you lose your app.",
+  "summary": "See the unused recovery codes for your two-factor authentication. Each code can serve as your second factor once if you lose your app or key.",
   "tasks": [
     {
       "title": "Save your recovery codes",
@@ -30,7 +30,7 @@
   "good_to_know": [
     "Each recovery code works once. The count shows how many of the ten are left.",
     "You can view the codes again later; opening this page does not use one.",
-    "There is no automatic account recovery if you lose both the app and the codes."
+    "If you lose access to every sign-in method and have no recovery codes, contact the laboratory."
   ],
   "sections": [
     {
@@ -50,7 +50,7 @@
         },
         {
           "label": "Generate new codes",
-          "description": "Opens replacement confirmation, available under this deployment’s default reusable-view policy. Generating requires an existing non-recovery authenticator."
+          "description": "Opens replacement confirmation, available under this deployment’s default reusable-view policy. Generating requires an enrolled authenticator app, passkey or security key."
         },
         {
           "label": "Continue",

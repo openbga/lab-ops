@@ -28,7 +28,8 @@
     <p class="vr-entrance-or"><span>{% trans "or" %}</span></p>
     {% element button_group vertical=True %}
       {% if PASSKEY_LOGIN_ENABLED %}
-        {% element button type="submit" form="mfa_login" id="passkey_login" tags="prominent,login,outline,primary" %}{% trans "Sign in with a passkey" %}{% endelement %}
+        {% include "mfa/webauthn/snippets/key_notice.html" %}
+        <button type="button" class="btn btn-outline-secondary w-100" form="mfa_login" id="passkey_login" data-vr-key="login" disabled>{% trans "Use a passkey" %}</button>
       {% endif %}
       {% if staff_sso %}
         {% element button type="submit" form="staff-login" tags="prominent,login,outline,primary" %}{% trans "Staff single sign-on" %}{% endelement %}
@@ -46,5 +47,12 @@
 {% block entrance_aside %}{% announcements placement="aside" %}{% endblock %}
 {% block extra_body %}
   {{ block.super }}
-  {% if PASSKEY_LOGIN_ENABLED %}{% include "mfa/webauthn/snippets/login_script.html" with button_id="passkey_login" %}{% endif %}
+  {% if PASSKEY_LOGIN_ENABLED %}
+    {# form: button-target #}
+    <form id="mfa_login" action="{% url 'mfa_login_webauthn' %}" method="post">
+      {% csrf_token %}{{ redirect_field }}
+      <input type="hidden" name="credential" id="mfa_credential">
+    </form>
+    {% include "mfa/webauthn/snippets/key_scripts.html" %}
+  {% endif %}
 {% endblock %}

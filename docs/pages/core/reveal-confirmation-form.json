@@ -12,7 +12,7 @@
       "steps": [
         "Tick [[Confirm it is you before the first reveal in a session]].",
         "Explain why in [[Reason]].",
-        "If [[Confirm it is you]] is shown, type what it asks for: [[Your password]], a code in [[Authenticator or recovery code]], or both.",
+        "If [[Confirm it is you]] is shown, enter [[Your password]] when asked and use an available code or key for the second factor.",
         "Select [[Save changes]]. You return to Security settings."
       ]
     },
@@ -31,7 +31,7 @@
   ],
   "good_to_know": [
     "It applies from each session's next reveal. A session that has already confirmed is not asked again until it ends.",
-    "A staff account with neither a password nor an authenticator app cannot confirm, so it cannot reveal while this is on.",
+    "A staff account with neither a password nor a second factor cannot confirm, so it cannot reveal while this is on.",
     "Each reveal is recorded whether or not this is on. It adds a confirmation; it does not change who may reveal.",
     "If someone saved this after you opened the form, your change is refused and what you chose stays. Reload and compare.",
     "Saving asks you to confirm it is you (your password, a code, or both, as the page asks), unless you confirmed in this browser in the last 5 minutes."
@@ -48,7 +48,7 @@
       "items": [
         {
           "label": "Confirm it is you before the first reveal in a session",
-          "description": "Ticked: staff who reveal patient information, with Can view patient information or under emergency access, confirm it is them before their first Reveal of a patient-information value or Reveal key of a person-level link after each sign-in: their password and, where they have an authenticator app, a code from it or a recovery code (an account without a password gives the code alone). Later reveals in that sign-in are not asked; a new sign-in, even of the same account in the same browser, asks again. Clear: a reveal asks for nothing more than the permission or emergency access in force on the ticket. Not ticked until the setting is first saved."
+          "description": "Ticked: staff who reveal patient information, with Can view patient information or under emergency access, confirm it is them before their first Reveal of a patient-information value or Reveal key of a person-level link after each sign-in: their password if they have one, and a code or a recent key check when they have a second factor. An account without a password confirms with a code or a key. Later reveals in that sign-in are not asked; a new sign-in, even of the same account in the same browser, asks again. Clear: a reveal asks for nothing more than the permission or emergency access in force on the ticket. Not ticked until the setting is first saved."
         },
         {
           "label": "Reason",
@@ -61,6 +61,10 @@
         {
           "label": "Authenticator or recovery code",
           "description": "Under Confirm it is you, shown when your account has an authenticator app: a code from it, or one of your unused recovery codes, which is then used up. Left empty: Enter a code from your authenticator app, or a recovery code, to save this change. Not accepted: Incorrect code. The password is checked first; when it is not accepted, the code is not checked and can still be used."
+        },
+        {
+          "label": "Use a passkey or security key",
+          "description": "Appears when your account has a registered key. Opens the key check in a new tab. Once the key is accepted, return here within five minutes, leave any code field blank and give your password if asked."
         },
         {
           "label": "Save changes",
@@ -76,9 +80,9 @@
       "title": "Confirm it is you",
       "paragraphs": [
         "Saving asks you to confirm it is you, unless you already confirmed in this browser in the last 5 minutes. The Confirm it is you section then follows Reason for the change, in the dialog or on the full page, and nothing is saved until what you type there is accepted. Signing in does not count: only confirming again does. Signing in again, even with the same account in the same browser, drops earlier confirmations. Once you have confirmed, neither this form nor the other pages that ask (the session limits, the second-factor rule, and account administration for a superuser) ask again in this browser for 5 minutes. A form opened while you were confirmed and saved after the 5 minutes passed asks then.",
-        "Confirming on Confirm your password, or with a code before a change to your own two-factor settings, counts too, once every factor your account has was given there within the last 5 minutes. A new password, or a new or different authenticator app, on your account since you confirmed makes the next save ask again. An account with neither a password nor an authenticator app cannot confirm, so it cannot save this setting until it sets a password.",
+        "Confirmation on a separate page counts too if you confirmed your password and a second factor where required, within the last 5 minutes. A password change, adding a second factor, or removal of the method you used makes the next save ask again. An account with neither a password nor a second factor cannot confirm, so it cannot save this setting until it sets a password.",
         "When the confirmation is missing or not accepted, nothing is saved and no audit event is written; your tick and reason stay in the form. A confirmation accepted while another field is refused is kept: the form shows that field's error without the section, and saving again within the 5 minutes does not ask.",
-        "A password or code not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit; an attempt that limit refuses is listed as Too many failed attempts. What you type under Confirm it is you is never stored, logged or put in an audit event."
+        "A rejected password, code or key is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit; an attempt that limit refuses is listed as Too many failed attempts. What you type under Confirm it is you is never stored, logged or put in an audit event."
       ],
       "items": [
         {
@@ -91,11 +95,11 @@
         },
         {
           "label": "Your account has no password to confirm it is you, so this change cannot be saved. Set a password on Change password first.",
-          "description": "Your account has neither a password nor an authenticator app, so it has nothing to confirm with. Set a password from Change password in the account menu, then save again."
+          "description": "Your account has neither a password nor a second factor, so it has nothing to confirm with. Set a password from Change password in the account menu, then save again."
         },
         {
           "label": "Your sign-in factors changed, or your confirmation ran out, while this page was open. Confirm it is you again.",
-          "description": "An authenticator app was added to or removed from your account, or your confirmation ran out, while your save was being checked. Nothing is saved. The section now asks for what your account has: fill it in and save again."
+          "description": "A second factor was added to or removed from your account, or your confirmation ran out, while your save was being checked. Nothing is saved. The section now asks for what your account has: fill it in and save again."
         }
       ]
     },
@@ -122,6 +126,7 @@
     "templates/core/_reveal_confirmation_panel.html",
     "tests/test_reveal_confirmation_rule.py",
     "accounts/confirmation.py",
+    "templates/django/forms/widgets/confirm_key.html",
     "templates/includes/form_sections.html",
     "request_forms/tests/test_reveal_confirmation.py",
     "desk/emergency.py",

@@ -39,7 +39,7 @@
     ]},
     {"title":"Saving","items":[
       {"label":"Reason","description":"Required. Up to 2000 characters. Explain the change without credentials or patient information. The reason stays in History."},
-      {"label":"Confirm it is you","description":"Enter Your password and, when prompted, an Authenticator or recovery code. A recent confirmation in this browser counts."},
+      {"label":"Confirm it is you","description":"Give your password when shown and use an available code or enrolled key. If you have a key, Use a passkey or security key opens confirmation in a new tab. Return within five minutes and leave any code field blank. A recent confirmation in this browser counts."},
       {"label":"Save changes","description":"Checks your admin role and the registration again. Records changes and returns to Assistant access. Errors keep input except for sign-in factors. If another administrator changed this registration, reopen the form and compare before saving."},
       {"label":"Cancel","description":"Return to Assistant access without saving. If prompted, choose whether to keep editing or discard changes."}
     ]}

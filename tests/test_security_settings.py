@@ -422,6 +422,39 @@ def test_second_factor_counts_staff_and_portal_accounts_separately(
     assert "Active client portal accounts with one: 1 of 2." in note
 
 
+def test_an_account_with_several_keys_counts_once(make_staff, client_org, portal_user):
+    staff = make_staff("keys-and-app")
+    portal = portal_user(client_org, "keys-only")
+    totp(staff)
+    for person in [staff, portal, portal]:
+        Authenticator.objects.create(user=person, type=Authenticator.Type.WEBAUTHN, data={})
+    note = second_factor_note()
+    assert "Active staff accounts with one: 1 of 1." in note
+    assert "Active client portal accounts with one: 1 of 1." in note
+    assert "a passkey or a security key" in note
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("MFA_PASSKEY_LOGIN_ENABLED", False),
+        ("MFA_PASSKEY_SIGNUP_ENABLED", True),
+        ("MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN", True),
+        ("MFA_WEBAUTHN_USER_VERIFICATION", "required"),
+    ],
+)
+def test_settings_report_a_changed_key_policy(name, value):
+    with override_settings(**{name: value}):
+        assert_changed("second-factor", name)
+        if name == "MFA_PASSKEY_SIGNUP_ENABLED":
+            assert_changed("accounts", name)
+
+
+def test_disabling_the_key_type_only_names_the_changed_setting():
+    with override_settings(MFA_SUPPORTED_TYPES=["totp", "recovery_codes"]):
+        assert_changed("second-factor", "MFA_SUPPORTED_TYPES")
+
+
 def test_second_factor_with_no_accounts(db):
     note = second_factor_note()
     assert "staff accounts with one: 0 of 0." in note

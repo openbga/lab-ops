@@ -1,0 +1,67 @@
+{
+  "id": "accounts-mfa-code-reauthenticate",
+  "routes": [
+    "mfa_reauthenticate"
+  ],
+  "title": "Confirm Access",
+  "purpose": "Confirm your identity with an available authenticator or recovery code before continuing.",
+  "summary": "Use a code from your authenticator app or an unused recovery code to confirm your identity again.",
+  "tasks": [
+    {
+      "title": "Confirm with a code",
+      "steps": [
+        "Enter the current code from your authenticator app or an unused recovery code.",
+        "Select [[Confirm]] to continue."
+      ]
+    },
+    {
+      "title": "Confirm another way",
+      "steps": [
+        "Under [[Alternative options]], choose [[Use a passkey or security key]] or [[Use your password]] if available."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A recent confirmation counts for five minutes.",
+    "A recovery code works only once. If you run out and cannot confirm another way, contact your laboratory administrator.",
+    "If an app code was just accepted, wait for the next one.",
+    "Repeated failed attempts can pause confirmation."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Code",
+          "description": "Enter the current six-digit app code or an unused eight-digit recovery code. A recovery code is used up after it is accepted."
+        },
+        {
+          "label": "Confirm",
+          "description": "Checks the code. On success, the action you started can continue. Wrong or repeated codes can be refused."
+        },
+        {
+          "label": "Alternative options",
+          "description": "Use a passkey or security key opens key confirmation for an account with an enrolled key. Use your password opens password confirmation if the account has a usable password."
+        }
+      ]
+    },
+    {
+      "title": "Access and activity",
+      "paragraphs": [
+        "The page uses your signed-in account's code methods. The action you started may require both your password and a second factor, and will ask for anything still needed.",
+        "A rejected code is recorded as Re-authentication failed in Sign-in history. When the failed sign-in limit stops the check, the history can say Too many failed attempts. The code itself is not in the log or history."
+      ]
+    }
+  ],
+  "sources": [
+    "config/settings.py",
+    "uv.lock",
+    "templates/allauth/layouts/base.html",
+    "accounts/adapter.py",
+    "accounts/forms.py",
+    "accounts/signin_history.py",
+    "accounts/signin_log.py",
+    "templates/mfa/reauthenticate.html",
+    "accounts/confirmation.py"
+  ]
+}

@@ -1301,8 +1301,9 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
                     )
                 elif marked.second_factor:
                     then = (
-                        "Tell the person to sign in with their password and an authenticator "
-                        "code: they will be asked to choose a new password."
+                        "Tell the person to sign in with their password and a registered key, "
+                        "authenticator code or recovery code. They can also sign in with a "
+                        "passkey if set up. Then they must choose a new password."
                     )
                 elif mail_enabled() and user.email:
                     by_code = (
@@ -1641,6 +1642,14 @@ class AuthenticatorAdmin(AccountIdentityAdmin):
     list_select_related = ("user",)
     actions = None
 
+    def get_object(self, request, object_id, from_field=None):
+        obj = super().get_object(request, object_id, from_field)
+        if obj is not None and obj.type == Authenticator.Type.WEBAUTHN:
+            # allauth's __str__ includes the private name. Django displays it in
+            # headings, confirmation, history and the admin's deletion log.
+            obj.data = {"name": f"Passkey or security key {obj.pk}"}
+        return obj
+
     def lookup_allowed(self, lookup, value, request=None):
         # As UserAdmin does for password: a changelist filter on the stored secret, such as
         # ?data__secret__startswith=<prefix>, would reveal it one character per request.
@@ -1655,7 +1664,11 @@ class AuthenticatorAdmin(AccountIdentityAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
-        return self._allowed(request)
+        from jobs.actor import is_system_account
+
+        return self._allowed(request) and (
+            obj is None or not (obj.user.credentials_locked or is_system_account(obj.user))
+        )
 
     # Django's confirmation page, with Confirm it is you (accounts.confirmation) in its form.
     delete_confirmation_template = "admin/mfa/authenticator/delete_confirmation.html"
@@ -1682,8 +1695,17 @@ class AuthenticatorAdmin(AccountIdentityAdmin):
             raise PermissionDenied  # before the confirmation is checked, as Django refuses it
         form = AuthenticatorRemovalForm(request.POST if posted else None)
         if posted and not protected and form.is_valid():
-            if obj.user.client_id:
-                _hold_identity(request.user, obj.user)
+            _hold_identity(request.user, obj.user)
+            # Serialize with self-service changes, then recheck the exact factor
+            # before logging a deletion. An administrator removes one lost device
+            # at a time, leaving the person's recovery codes available.
+            User.objects.select_for_update(no_key=True).get(pk=obj.user_id)
+            current = self.get_object(request, unquote(object_id))
+            if current is None or current.user_id != obj.user_id:
+                return self._get_obj_does_not_exist_redirect(request, self.opts, object_id)
+            if not self.has_delete_permission(request, current):
+                raise PermissionDenied
+            obj = current
             obj_display = str(obj)
             obj_id = obj.pk
             self.log_deletions(request, [obj])

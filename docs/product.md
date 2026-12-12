@@ -2076,11 +2076,10 @@ preference. Unfollowing cancels pending follow notices, even if the staff member
 ticket again before delivery.
 
 The account holder also gets an email notice about a change to how their account signs in: when a
-superuser marks their password as compromised, or removes their authenticator app or recovery
-codes in the admin console, and when an authenticator app is added (one notice, which mentions
-new recovery codes when the app was added with new ones; an account that already had recovery
-codes keeps them), new recovery codes are issued (earlier ones stop working) or
-the app is removed with its recovery codes on the person's own two-factor pages. The notice names
+superuser marks their password as compromised or removes a sign-in factor in the admin console.
+The person's own two-factor pages also send a notice when they add or remove an app or key,
+rename a key, or replace their recovery codes. When adding or removing a factor also creates
+or removes recovery codes, the same notice says so. The notice names
 the laboratory, the account's username, what changed and when (in UTC), and says "an
 administrator" where a superuser made the change. It tells the person to contact the laboratory's
 security contact on the original performing laboratory's profile if they did not make or expect
@@ -2089,7 +2088,7 @@ says "your laboratory's administrator" when no security contact is recorded. Aft
 mark it also says what to do next: sign in with the second factor and choose a new password, or
 use Forgot your password? (or an emailed sign-in code, where offered)
 without one, or that a new password has been chosen since. It carries no code, secret, network
-address, browser or ticket content, and its only link is the site's address. These notices are
+address, browser, key name or ticket content, and its only link is the site's address. These notices are
 sent whatever the person chose under Email notices, and are not sent to an inactive account or one
 without an email address when the notice is sent. A password changed by the person or set by a
 superuser, and a change of email address, send no notice.
@@ -2178,6 +2177,22 @@ and staff declaration reminders go only to the assigned person. The email gives 
 to **Due**. Delivery checks current access and whether the reminder still applies. Ticket
 approvals keep their own reminder schedule.
 
+## Passkeys and security keys
+
+Staff and client portal accounts can add and manage their own passkeys and security keys in
+**Two-factor authentication**. Use a key as a second factor after a password, emailed code or
+staff single sign-on when the deployment requires the local check. A key enrolled with
+**Passwordless** can also sign you in on its own. The browser asks the device or key to verify
+you in that flow. Add, rename and remove actions can ask for recent reauthentication. Shared
+demonstration accounts cannot change their sign-in factors.
+
+The first app or key creates a set of recovery codes when the account has none. The person can
+save the codes and use each one once as a second factor. Adding another factor keeps existing
+codes. Removing the last app or key on the person's own settings page also removes the codes.
+Superusers can remove one lost factor in the admin console. The account's recovery-code record
+can be removed there as a separate action. Each change is recorded in account audit history.
+[Operator workflow](workflows.md#set-up-and-use-a-key)
+
 ## Staff single sign-on
 
 A laboratory can offer staff sign-in through one OpenID Connect provider. A superuser links an
@@ -2214,7 +2229,7 @@ details. Account permissions are set separately.
 The Security settings page, for administrators, lists what protects sign-in, sessions and patient
 information in the running deployment and who sets each item: this release's code, the
 application's configuration, a deployment setting, each person, the admin console or a setup page.
-It shows the password rule, the failed sign-in limit, sign-in with an emailed code, whether staff
+It shows the password rule, the failed sign-in limit, sign-in with a passkey or emailed code, whether staff
 single sign-on is configured and whether it satisfies the second factor, what changing
 access and security settings asks for, the session limits and what ends a session, how many active staff accounts with a role can view patient information, use emergency access or review access and audit records,
 whether staff confirm it is them before the first reveal of patient information in a session,
@@ -2237,13 +2252,13 @@ every staff account, staff with chosen roles (administrators do every role's wor
 covers them), staff who can view patient information, accounts that can open the admin console,
 and client portal accounts. Nothing is required until the rule is first saved, with a reason, and
 each change is kept in the page's history. Whether the rule covers an account is decided when it
-signs in. An account it covers that has no authenticator app is taken to Set up a second sign-in
-factor and opens nothing else until it adds one. Recovery codes alone do not count as setup. The
+signs in. An account it covers without an authenticator app, passkey or security key is taken
+to Set up a second sign-in factor and opens only the setup pages until it adds one. Recovery codes alone do not count as setup. The
 session then goes on to the page it was opening. A staff provider sign-in satisfies the rule for
 that session when the deployment trusts the provider's second factor. Sessions the rule did not
 cover when they signed in are not interrupted
 when it changes. A session it covered is sent to set up a factor whenever its account has none while
-the rule still covers it, for example after the app is removed. A
+the rule still covers it, for example after the last app or key is removed. A
 shared demonstration account cannot add one. The panel counts the active accounts the rule covers
 and how many have no second factor yet.
 
@@ -2296,8 +2311,8 @@ A superuser marks an account's password as compromised from its page in the admi
 reason, when someone else may know it: for example, the person typed it into a page posing as the
 laboratory's. Every session of the account ends at once, and the password no longer signs the
 account in on its own: a sign-in with it alone is signed out at once, with a notice saying what to
-do. Staff single sign-on, an emailed sign-in code, or a password with the account's authenticator
-code opens only Choose a new password after any required authenticator setup. The account must
+do. Staff single sign-on, an emailed sign-in code, a passwordless passkey, or a password with
+the account's second factor opens only Choose a new password after any required setup. The account must
 save a new password to go on. A person can also reset their password through Forgot your password?
 if the deployment sends email and the account has an email address. A superuser can set a new
 password from the account's password page. A deactivated account
@@ -2326,22 +2341,21 @@ the sessions ended, without their browsers or addresses.
 
 Every signed-in person, staff or client portal, also opens Sign-in history from the account menu,
 or from Where you are signed in. It lists their own entries of the last 90 days, at most the 100
-most recent, newest first: each sign-in with what it proved (the password or an emailed code, and
-the authenticator app or recovery code that followed), each sign-out with why the session ended,
-attempts that failed (a password, an authenticator or recovery code, or an emailed code not
-accepted), attempts refused by the failed sign-in limit before the password or code was checked,
-sign-ins refused because the account is deactivated (also when it was deactivated while the
-sign-in was under way) or the password alone was given while marked as compromised, and a password
-or code not accepted when a signed-in page asked for it again (the re-authentication pages, Confirm
-it is you, and the current password on Change password). The list also includes signing refusals.
+most recent, newest first. Sign-ins show the method used, including a passwordless passkey or
+a key used as the second factor. Sign-outs show why the session ended. The history also shows
+failed attempts when the account could be identified, attempts refused by the failed sign-in
+limit before a password, code or key was checked, and sign-ins refused when an account is
+deactivated, a key is removed before sign-in finishes, or a marked password is used on its own.
+The list also includes failed reauthentication and signing refusals.
 Each entry shows the browser and the address the request
 reported; a sign-out shows those its session reported at sign-in. A warning above the list counts
 the failures and refusals shown. A wrong password, or one the failed sign-in limit refused, is kept
 only when the username or email address given names exactly one account; one that names no
 account, or several, stays only in the sign-in log. A refused sign-in is kept for the account whose
-password or emailed code was accepted. Refusals by the limit are kept at most once a minute for the
-same step and address. No entry holds a password, a code, or the username or email address as
-typed. A shared demonstration account sees its entries, with
+password, emailed code or passkey was accepted, or whose staff sign-on identity was verified.
+An unsuccessful passwordless passkey attempt does not identify an account. Refusals by the
+limit are kept at most once a minute for the same step and address. No entry holds a password,
+a code, key details, or the username or email address as typed. A shared demonstration account sees its entries, with
 the browser and address only for the session it is using. Entries are kept with no retention
 period and are never changed or deleted. Apart from the person, only staff who hold the capability
 to review access and audit records read an account's history, every entry of it, in the Audit
@@ -2349,32 +2363,31 @@ review workspace (below); no other page shows it.
 The history starts at the upgrade that added it.
 
 Before a change to access or security settings, the application asks the person making it to
-confirm it is them: their password, and a code from their authenticator app or a recovery code
-where their account has one (an account without a password gives the code alone). In the admin console it asks a superuser who adds an account or saves
+confirm it is them. They give their password if they have one and, where enrolled, confirm a
+second factor with an available code or a fresh key check. An account without a password confirms
+with a code or a key. In the admin console it asks a superuser who adds an account or saves
 an account's page, its password page, Mark as compromised or Deactivate, removes an authenticator, or adds or
 saves a role; on Security settings it asks an administrator who saves the session limits, the
 second-factor rule or the confirmation before revealing patient information. Once they have confirmed, they are not asked again in that browser for 5
-minutes, unless their password or authenticator app changes meanwhile or they sign in again (a new
-sign-in, even of the same account in the same browser, drops the earlier confirmations); signing in
-does not count,
-and each factor given on a page of its own counts for 5 minutes from when it was given. Without the confirmation nothing is saved and no change is
-recorded, and what else they typed, new passwords aside, stays on the form. A password or code not accepted is kept in
-their Sign-in history and counts toward the failed sign-in limit; what they type is never stored or
+minutes. A password change, a new factor, removal of the factor used, or a new sign-in can make
+the application ask again. Signing in does not count. Each method given on a page of its own
+counts for five minutes from when it was given. Without the confirmation nothing is saved and no change is
+recorded, and what else they typed, new passwords aside, stays on the form. A password, code or
+key that is checked and rejected is kept in their Sign-in history and counts toward the failed sign-in limit; what they type is never stored or
 logged. An account with neither a password nor an authenticator cannot make these changes. Ending an
 account's sessions does not ask, so it stays quick when a device is lost, and neither do the
 changes to laboratory profiles, contacts, logos, certificates, optional modules, the retention
 statement or announcements.
 A person's own Change password asks for the current password instead, and their own two-factor
-pages ask with their own confirmation, which counts here when it covers every factor the account
-has.
+pages ask with their own confirmation. It counts here once the password and an available second
+factor have each been confirmed, where required.
 
 Administrators can also ask staff to confirm it is them before the first reveal of patient
 information in a session. It is off until an administrator turns it on, on Security settings, with
 a reason, and each change is kept in the page's history. When it is on, the first Reveal of a
 patient-marked answer or Reveal key of a person-level link in a browser session takes the person
-to Confirm it is you: their password and, where they have an authenticator app, a code from it or
-a recovery code (an account without a password gives the code alone). Nothing is read, revealed or
-recorded about the protected value before confirmation. Staff then return to the page and choose
+to Confirm it is you. The same password and second-factor confirmation applies. Nothing is read,
+revealed or recorded about the protected value before confirmation. Staff then return to the page and choose
 Reveal or Reveal key again. The same policy covers an export with **Include patient information**
 selected. After confirming, select the option and choose the export format again.
 Later reveals are not asked for the rest of that sign-in: Sign out, a new sign-in (even of the same

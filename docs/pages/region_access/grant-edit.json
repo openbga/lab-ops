@@ -25,7 +25,7 @@
       {"label": "Account and region", "description": "Read-only username, region or Every region and the recorded last day or No end. Remove the grant and add a different grant to change the region."},
       {"label": "Last day", "description": "Starts at the current value. Clear it for no end or enter a new date from today through 100 years ahead in YYYY-MM-DD. Access ends at the start of the following day in the time zone shown. A later time zone change may change the displayed date but keeps the stored moment."},
       {"label": "Reason", "description": "Required, up to 2,000 characters. The history records the reason, earlier and new end, administrator and time. The grant keeps who first gave it and when."},
-      {"label": "Confirm it is you", "description": "When asked, enter Your password and any required Authenticator or recovery code. Accounts without a password use the code alone. Recent confirmation in the same session counts."},
+      {"label": "Confirm it is you", "description": "When asked, enter Your password and any required Authenticator or recovery code. An account without a password confirms with a code or a key. If you have a key, Use a passkey or security key opens confirmation in a new tab. Return within five minutes and leave any code field blank. A recent confirmation in this session counts."},
       {"label": "Save changes", "description": "Requires a different last day or a change to No end. Returns to Region access. If the grant changed or was removed, return to the list and review it before trying again. Accounts without an active staff role cannot have the date changed."},
       {"label": "Cancel", "description": "Returns to Region access without changing the grant."}
     ]}

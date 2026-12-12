@@ -1,0 +1,62 @@
+{
+  "id": "accounts-mfa-key-edit",
+  "routes": [
+    "mfa_edit_webauthn"
+  ],
+  "title": "Edit key name",
+  "purpose": "Change the name shown for one of your registered keys.",
+  "summary": "Give this passkey or security key a name you can recognize in the list.",
+  "tasks": [
+    {
+      "title": "Rename this key",
+      "steps": [
+        "Replace the [[Name]] with a label you recognize.",
+        "Select [[Save]] to return to the key list."
+      ]
+    },
+    {
+      "title": "Keep its current name",
+      "steps": [
+        "Select [[Cancel]] to return to the key list."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The name is for your key list. It does not change the key on your device.",
+    "The key's sign-in methods stay the same when you rename it.",
+    "You may be asked to confirm who you are again before editing."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required. Shows the key's current name. Use a label that helps you identify it, such as Office key."
+        },
+        {
+          "label": "Save",
+          "description": "Saves the name and returns to the key list. The key and its sign-in capabilities remain available."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the list and leaves the key as it is."
+        }
+      ]
+    },
+    {
+      "title": "Access and outcome",
+      "paragraphs": [
+        "You can rename only a key on your own account. Shared demonstration accounts cannot rename keys.",
+        "If the key was removed while this form was open, saving takes you back to the list. A successful rename records a change in account audit history and sends a security notice where the laboratory sends email. The notice omits the key name."
+      ]
+    }
+  ],
+  "sources": [
+    "templates/mfa/webauthn/edit_form.html",
+    "config/settings.py",
+    "accounts/mfa_views.py",
+    "accounts/mfa_urls.py",
+    "accounts/security_notices.py"
+  ]
+}

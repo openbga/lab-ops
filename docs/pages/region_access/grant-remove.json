@@ -24,7 +24,7 @@
     {"title": "Removal", "items": [
       {"label": "Account and region", "description": "Read-only username, region or Every region and recorded last day or No end. An administrator can also remove a grant from a deactivated account or one that no longer has a staff role."},
       {"label": "Reason", "description": "Required. Enter up to 2,000 characters. The reason, administrator, time and grant details stay in the history."},
-      {"label": "Confirm it is you", "description": "When asked, enter Your password and any required Authenticator or recovery code. Accounts without a password use the code alone. Recent confirmation in the same session counts."},
+      {"label": "Confirm it is you", "description": "When asked, enter Your password and any required Authenticator or recovery code. An account without a password confirms with a code or a key. If you have a key, Use a passkey or security key opens confirmation in a new tab. Return within five minutes and leave any code field blank. A recent confirmation in this session counts."},
       {"label": "Remove region grant", "description": "Confirms immediate removal of the displayed grant and returns to Region access. Other grants and team memberships stay in place. If the grant has changed or was removed, return to the list to review the current record."},
       {"label": "Cancel", "description": "Returns to Region access without removing the grant."}
     ]}

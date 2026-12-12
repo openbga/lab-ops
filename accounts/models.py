@@ -269,18 +269,23 @@ class StaffIdentity(models.Model):
 
 class SignInFactor(models.TextChoices):
     """What a sign-in proved, or the step at which an attempt failed (accounts.signin_history).
-    A failure at the second step names neither kind of code: the form takes either."""
+    The code form takes either kind of code, so its failures do not distinguish them."""
 
+    PASSKEY = "passkey", "Passkey"
     PASSWORD = "password", "Password"
     PASSWORD_AUTHENTICATOR = "password_totp", "Password and authenticator app"
     PASSWORD_RECOVERY_CODE = "password_recovery", "Password and recovery code"
+    PASSWORD_WEBAUTHN = "password_webauthn", "Password and passkey or security key"
     CODE = "code", "Emailed code"
     CODE_AUTHENTICATOR = "code_totp", "Emailed code and authenticator app"
     CODE_RECOVERY_CODE = "code_recovery", "Emailed code and recovery code"
+    CODE_WEBAUTHN = "code_webauthn", "Emailed code and passkey or security key"
     OIDC = "oidc", "Staff single sign-on"
     OIDC_AUTHENTICATOR = "oidc_totp", "Staff single sign-on and authenticator app"
     OIDC_RECOVERY_CODE = "oidc_recovery", "Staff single sign-on and recovery code"
+    OIDC_WEBAUTHN = "oidc_webauthn", "Staff single sign-on and passkey or security key"
     OIDC_TRUSTED = "oidc_trusted", "Staff single sign-on with trusted second factor"
+    WEBAUTHN = "webauthn", "Passkey or security key"
     SECOND_FACTOR = "second_factor", "Authenticator or recovery code"
 
 
@@ -288,6 +293,7 @@ OIDC_FACTORS = (
     SignInFactor.OIDC,
     SignInFactor.OIDC_AUTHENTICATOR,
     SignInFactor.OIDC_RECOVERY_CODE,
+    SignInFactor.OIDC_WEBAUTHN,
     SignInFactor.OIDC_TRUSTED,
 )
 
@@ -310,6 +316,7 @@ class AccountSession(models.Model):
         SIGNED_OUT_ELSEWHERE = "signed_out_elsewhere", "Signed out from another session"
         ADMINISTRATOR = "administrator", "Ended by an administrator"
         IDENTITY = "identity_removed", "Staff single sign-on link removed"
+        KEY_REMOVED = "key_removed", "Passkey or security key removed during sign-in"
         IDENTITY_REFUSED = "identity_refused", "Staff single sign-on no longer allowed"
         # The account's password was marked as compromised (accounts.compromised): every session
         # open then, and a later sign-in that proved nothing but the password.
@@ -372,15 +379,15 @@ class SignInEvent(models.Model):
     Failed attempts, refusals after too many failed attempts and refused sign-ins that start no
     session are written by accounts.signin_history.record, called from accounts.adapter,
     accounts.signin_log and accounts.forms (and the admin console's own password form). Never a
-    password, a code or what was typed as the username or email address."""
+    password, code, key response or submitted username or email address."""
 
     class Kind(models.TextChoices):
         SIGNED_IN = "signed_in", "Signed in"
-        # The password was right but the sign-in was not let through: why is in `ending`.
+        # A proof was accepted but the sign-in was refused. The reason is in `ending`.
         REFUSED = "refused", "Sign-in refused"
         FAILED = "failed", "Sign-in failed"
         LOCKED_OUT = "locked_out", "Too many failed attempts"
-        # A signed-in page asked for the password or a code again, and it was not accepted.
+        # A signed-in page asked for confirmation again and the proof was not accepted.
         REAUTHENTICATION_FAILED = "reauth_failed", "Re-authentication failed"
         SIGNING_REFUSED = "signing_refused", "Signing refused"
         SIGNED_OUT = "signed_out", "Signed out"

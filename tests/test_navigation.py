@@ -53,6 +53,7 @@ ENTRANCE_ROUTES = {
     "account_reauthenticate",
     "mfa_authenticate",
     "mfa_reauthenticate",
+    "mfa_reauthenticate_webauthn",
 }
 
 # Not pages: POST-only actions that redirect, and downloads, PDFs, archives and probes.
@@ -72,6 +73,7 @@ NON_PAGE_ROUTES = {
     "account-sessions-sign-out-others",
     "ready",
     "mfa_download_recovery_codes",
+    "mfa_login_webauthn",
     # Desk
     "desk:request-bulk",
     "desk:approval-report-export",  # POST a single request and approval table

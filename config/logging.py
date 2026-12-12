@@ -22,6 +22,8 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "INFO"},
     # Replace Django's default handlers (including mail_admins) so records reach the root only.
     "loggers": {
+        # fido2 includes individual credential identifiers in its routine success messages.
+        "fido2": {"handlers": [], "level": "WARNING"},
         "django": {"handlers": [], "level": "INFO"},
         # runserver's own request line logs the raw path and query; the middleware replaces it.
         "django.server": {"handlers": ["discard"], "level": "INFO", "propagate": False},

@@ -30,7 +30,7 @@
       {"label": "Limit staff access by region and performing laboratory", "description": "Required. Shows the current setting, initially Off. On limits staff to the regions they hold or laboratories where they belong to a team. Off removes this limit. Team access and restricted category checks continue in either case. Client portal access is unchanged."},
       {"label": "Staff without a region or team", "description": "Turning the setting on is blocked if any active staff account lacks both a team and an unexpired grant. The check includes administrators and supervisors and runs again at save. If it fails, the warning lists the usernames to address."},
       {"label": "Reason", "description": "Required. Enter up to 2,000 characters. The reason is recorded with the setting change, your account and the time."},
-      {"label": "Confirm it is you", "description": "If asked, enter Your password and, if set up, an Authenticator or recovery code. Accounts without a password use the code alone. Recent confirmation in this session counts."},
+      {"label": "Confirm it is you", "description": "If asked, enter Your password and, if set up, an Authenticator or recovery code. An account without a password confirms with a code or a key. If you have a key, Use a passkey or security key opens confirmation in a new tab. Return within five minutes and leave any code field blank. A recent confirmation in this session counts."},
       {"label": "Save changes", "description": "Applies the new setting and returns to Region access. An unchanged setting cannot be saved. If another administrator saved first, compare the current setting with your input and reopen the form."},
       {"label": "Cancel", "description": "Returns to Region access without saving."}
     ]}

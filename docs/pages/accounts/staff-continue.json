@@ -31,7 +31,7 @@
         "After you select Staff single sign-on, the browser opens the provider's sign-in. This page names its website and offers a link in case automatic navigation does not happen. Continue in the same browser to complete sign-in with the provider. The attempt expires after five minutes. Open Sign in to start again or use the local password form."
       ],
       "items": [
-        {"label": "Continue", "description": "Opens the provider's sign-in on the website shown. Follow the provider's instructions. After you return, OpenBGA Lab Ops checks for a linked staff account and may ask you for a local authenticator or recovery code or to set up an authenticator. If the sign-in cannot finish, the application returns you to Sign in."}
+        {"label": "Continue", "description": "Opens the provider's sign-in on the website shown. Follow the provider's instructions. After you return, OpenBGA Lab Ops checks for a linked staff account and may ask you to use an enrolled app, key or recovery code, or to set up a second factor. If the sign-in cannot finish, the application returns you to Sign in."}
       ]
     }
   ],

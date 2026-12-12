@@ -1,6 +1,59 @@
-{% extends "mfa/index.html" %}
-{% load i18n %}
+{% extends "mfa/base_manage.html" %}
+{% load allauth ui %}
+{% block head_title %}Two-factor authentication{% endblock %}
 {% block content %}
-  {{ block.super }}
-  {% if second_factor_continue and authenticators.totp and not second_factor_pending %}<p><a class="btn btn-primary" href="{% url 'account-second-factor' %}">Continue</a></p>{% endif %}
-{% endblock content %}
+  {% element h1 %}Two-factor authentication{% endelement %}
+  {% if request.GET.confirmed == "1" %}
+    {% notice tone="info" %}If you came here to confirm a change, return to the other tab now.{% endnotice %}
+  {% endif %}
+  {% if "totp" in MFA_SUPPORTED_TYPES %}
+    {% panel title="Authenticator app" class="mb-3" %}
+      {% if authenticators.totp %}
+        <p>Authentication using an authenticator app is active.</p>
+        {% form_actions no_submit=True %}<a class="btn btn-outline-danger" href="{% url 'mfa_deactivate_totp' %}">Deactivate</a>{% endform_actions %}
+      {% else %}
+        <p>An authenticator app is not active.</p>
+        {% form_actions no_submit=True %}<a class="btn btn-outline-secondary" href="{% url 'mfa_activate_totp' %}">Activate</a>{% endform_actions %}
+      {% endif %}
+    {% endpanel %}
+  {% endif %}
+  {% if "webauthn" in MFA_SUPPORTED_TYPES %}
+    {% panel title="Passkeys and security keys" class="mb-3" count=authenticators.webauthn|length %}
+      <p>Use a key as your second factor. With a passkey you can also sign in without a password.</p>
+      {% form_actions no_submit=True %}
+        {% if authenticators.webauthn %}
+          <a class="btn btn-outline-secondary" href="{% url 'mfa_list_webauthn' %}">Manage keys</a>
+        {% else %}
+          <a class="btn btn-outline-secondary" href="{% url 'mfa_add_webauthn' %}">Add a key</a>
+        {% endif %}
+      {% endform_actions %}
+    {% endpanel %}
+  {% endif %}
+  {% if "recovery_codes" in MFA_SUPPORTED_TYPES %}
+    {% with codes=authenticators.recovery_codes unused=authenticators.recovery_codes.get_unused_codes|length %}
+      {% panel title="Recovery codes" class="mb-3" %}
+        {% if codes %}
+          <p>You have {{ unused }} of {{ codes.generate_codes|length }} recovery codes left. Each can replace your second factor once.</p>
+        {% else %}
+          <p>No recovery codes set up.</p>
+        {% endif %}
+        {% if is_mfa_enabled %}
+          {% form_actions no_submit=True %}
+            {% if unused and not MFA_RECOVERY_CODES_SHOW_ONCE %}
+              <a class="btn btn-outline-secondary" href="{% url 'mfa_view_recovery_codes' %}">Show codes</a>
+              <a class="btn btn-outline-secondary" href="{% url 'mfa_download_recovery_codes' %}">Download</a>
+            {% endif %}
+            {% if authenticators.totp or authenticators.webauthn and "webauthn" in MFA_SUPPORTED_TYPES %}
+              <a class="btn btn-outline-secondary" href="{% url 'mfa_generate_recovery_codes' %}">Generate</a>
+            {% endif %}
+          {% endform_actions %}
+        {% endif %}
+      {% endpanel %}
+    {% endwith %}
+  {% endif %}
+  {% if second_factor_continue and not second_factor_pending %}
+    {% if authenticators.totp or authenticators.webauthn and "webauthn" in MFA_SUPPORTED_TYPES %}
+      <p><a class="btn btn-primary" href="{% url 'account-second-factor' %}">Continue</a></p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

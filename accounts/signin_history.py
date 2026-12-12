@@ -7,27 +7,26 @@ What is recorded, for the account it concerns:
   allauth completes it, accounts.adapter.ClosedSignupAdapter.login), and a sign-out (the session
   ends), with why: written by the database itself when a session row starts or ends (accounts
   migration 0009), with the browser and address the session reported at sign-in;
-- a sign-in refused as it starts, after its password or emailed code was accepted: the password
-  was marked as compromised and nothing more was proved (accounts.compromised), or the account is
-  deactivated, also when it was deactivated while the sign-in was under way (the session then
-  starts ended, accounts.sessions.start_session; without a browser session, no session starts
-  and the refusal is written here); recorded for the account the password or code was accepted
-  for;
-- a failed attempt: a password, an authenticator or recovery code, or an emailed code that was
-  submitted and not accepted at sign-in; a password or code not accepted on a re-authentication
+- a sign-in refused as it starts because a marked password was the only proof
+  (accounts.compromised), the account was deactivated, or the verified key or staff link is no
+  longer available (accounts.sessions.start_session). The session starts ended. Without a
+  browser session, the refusal is written here for the account that proved its identity.
+- a failed attempt: a password, key, authenticator code, recovery code or emailed code that was
+  submitted and not accepted at sign-in; a password, key or code not accepted on a re-authentication
   page, and the current password not accepted on Change password (also the admin console's), for
   the signed-in account;
-- a refusal after too many failed attempts (the failed sign-in limit), before the password or the
-  code was checked: at most one entry a minute for each account, step and address
+- a refusal after too many failed attempts (the failed sign-in limit), before the password, code
+  or key was checked: at most one entry a minute for each account, step and address
   (LOCKOUT_EVERY; concurrent refusals for one account take turns), since the second step has no
   request limit of its own.
 
 A failed password or a refusal by the limit at the password step of a sign-in is recorded only
 when the attempt names exactly one account (by username or email address, in any letter case,
 as the sign-in log matches it, accounts.signin_log): one for a name or an address that matches no
-account, or more than one, names nobody and stays in the sign-in log. A code's failure belongs to
-the account already identified at that step. No entry holds a password, a code, or what was typed as
-the username or email address. The browser and the address are what the request reported
+account, or more than one, names nobody and stays in the sign-in log. A failed code or key
+belongs to the account already identified at that step. Failed standalone passkeys stay anonymous.
+No entry holds a password, code, key response or submitted username or email address.
+The browser and the address are what the request reported
 (accounts.sessions.reported_by), not proof of anything.
 
 Not recorded: an attempt the request limit stopped before the form was read, an emailed code form
@@ -63,16 +62,18 @@ SIGN_IN_LOCKOUTS = 19561
 
 # What a step of a sign-in proved, as allauth records it in the browser's session.
 _FIRST = {"password": "password", "code": "code"}
-_SECOND = {"totp": "totp", "recovery_codes": "recovery"}
+_SECOND = {"totp": "totp", "recovery_codes": "recovery", "webauthn": "webauthn"}
 
 # The details column, by kind: what an attempt failed at, or why a session ended.
 NOT_ACCEPTED = {
     SignInFactor.PASSWORD: "Password not accepted",
+    SignInFactor.WEBAUTHN: "Passkey or security key not accepted",
     SignInFactor.SECOND_FACTOR: "Authenticator or recovery code not accepted",
     SignInFactor.CODE: "Emailed code not accepted",
 }
 REFUSED_BEFORE = {
     SignInFactor.PASSWORD: "Refused before the password was checked",
+    SignInFactor.WEBAUTHN: "Refused before the key was checked",
     SignInFactor.SECOND_FACTOR: "Refused before the code was checked",
     SignInFactor.CODE: "Refused before the code was checked",
 }
@@ -82,8 +83,8 @@ NOT_RECORDED = "Not recorded"
 
 def sign_in_factor(request, user):
     """What a sign-in of `user` proved, from the steps allauth recorded in the browser's session,
-    leaving out re-authentications: the latest password, emailed code or staff sign-in and any
-    authenticator or recovery code entered after it. Blank when no step is recorded. Read when
+    leaving out re-authentications: the latest passkey, password, emailed code or staff sign-in and
+    any second factor proved after it. Blank when no step is recorded. Read when
     allauth completes the sign-in (ClosedSignupAdapter.login, before Django may empty the session
     for another account), and by accounts.compromised for what a session proved."""
     from allauth.account.internal.flows.login import get_authentication_records
@@ -102,12 +103,14 @@ def sign_in_factor(request, user):
             # first step in the browser cannot vouch for a later local sign-in.
             first = SignInFactor.OIDC_TRUSTED if proof.trusted else SignInFactor.OIDC
             second = None
+        elif method == "mfa" and item.get("passwordless") and item.get("type") == "webauthn":
+            first, second = SignInFactor.PASSKEY, None
         elif method == "mfa" and not item.get("passwordless"):
             if first is not None:
                 second = _SECOND.get(item.get("type"))
         else:
-            # Another way in (a password reset link that signs in, or a passkey on its own, where
-            # the deployment turns them on): what it proved is not one of these, so nothing
+            # Another way in (a password reset link that signs in, where the deployment
+            # turns that on): what it proved is not one of these, so nothing
             # earlier describes it, and a second factor after it is not counted either.
             first, second = None, None
     if first is None:

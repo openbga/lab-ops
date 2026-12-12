@@ -12,7 +12,7 @@
       "steps": [
         "Choose the reason under [[Why you need it]].",
         "Describe the emergency in [[What the emergency is]]: who needs the information and why it cannot wait. Leave out names, identifiers and dates of birth.",
-        "If the page asks under [[Confirm it is you]], enter your password, and a code if it asks for one.",
+        "If prompted under [[Confirm it is you]], enter your password when shown and use an available code or key.",
         "Select [[Open with emergency access]]. The ticket opens, with a banner saying until when you can read it."
       ]
     },
@@ -63,7 +63,7 @@
         },
         {
           "label": "Confirm it is you",
-          "description": "Shown unless you confirmed it is you in this browser in the last 5 minutes: Your password, where your account has one, and Authenticator or recovery code, where it has an authenticator app. It is checked only after the ticket and your access are: a request refused as Not found or not permitted checks no password. Nothing starts until what you type is accepted. A password or code not accepted is kept in your Sign-in history and counts toward the failed sign-in limit."
+          "description": "Shown unless you confirmed it is you in this browser in the last 5 minutes. Enter Your password if shown. If the account has a second factor, confirm with an available code or registered key. If you have a key, Use a passkey or security key opens confirmation in a new tab. Return within five minutes and leave any code field blank. It is checked only after the ticket and your access are: a request refused as Not found or not permitted checks no password. Nothing starts until what you type is accepted. A password, code or key not accepted is kept in your Sign-in history and counts toward the failed sign-in limit."
         },
         {
           "label": "Open with emergency access",

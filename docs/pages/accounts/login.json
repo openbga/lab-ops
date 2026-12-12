@@ -12,7 +12,14 @@
       "steps": [
         "Type your username or email in [[Login]] and your [[Password]].",
         "Check [[Remember me]] to stay signed in after closing the browser.",
-        "Select [[Sign in]]. If you have an authenticator app, you are asked for its code next; if the laboratory requires one you have not set up, you set it up next."
+        "Select [[Sign in]]. If your account has a second factor, use an enrolled method when prompted."
+      ]
+    },
+    {
+      "title": "Sign in with a passkey",
+      "steps": [
+        "Select [[Use a passkey]] if you added a key for passwordless sign-in.",
+        "Follow your browser's prompt to use and verify the key."
       ]
     },
     {
@@ -20,7 +27,7 @@
       "steps": [
         "If your staff account is linked to the laboratory's provider, select [[Staff single sign-on]] and follow the provider's instructions.",
         "If the provider does not open automatically, select [[Continue]] on the staff single sign-on page.",
-        "If prompted on your return, enter your authenticator or recovery code or set up an authenticator app."
+        "If prompted on your return, use your second factor or follow the setup shown."
       ]
     },
     {
@@ -41,7 +48,7 @@
     "Accounts are issued by the laboratory. There is no public sign-up.",
     "Notices beside the form come from the laboratory and are the same for everyone who opens this page.",
     "Failed attempts are rate limited. Signing in never adds roles or access to another client's records.",
-    "The administration site uses this sign-in page too. Signing in through a provider still leaves local confirmations in place.",
+    "A key set up for two-factor sign-in is used after your password or another sign-in method. It does not appear as an option for passwordless sign-in.",
     "After an automatic sign-out the page says why, and signing in again returns you to the page you were on."
   ],
   "sections": [
@@ -73,6 +80,10 @@
           "description": "Checks credentials and active account status, then asks for an enrolled second factor when applicable. A valid next destination takes precedence; otherwise sign-in goes to the dashboard, which routes client users to their portal."
         },
         {
+          "label": "Use a passkey",
+          "description": "Starts a passwordless sign-in for staff or client portal accounts with a key enrolled for that purpose. Select the key and verify yourself in the browser prompt. Login, Password and Remember me apply only to the password form. If you cancel or your browser cannot use the key, choose another sign-in method."
+        },
+        {
           "label": "Email me a sign-in code",
           "description": "Opens the email-code request page as an alternative to entering your password. Enter the email on your laboratory account there, then type the emailed code in the requesting browser within five minutes. This action appears when the deployment uses an email backend other than the disabled dummy backend. Its availability does not confirm successful email delivery. An enrolled second factor is still required when applicable."
         },
@@ -85,18 +96,18 @@
     {
       "title": "Enabled behavior",
       "paragraphs": [
-        "Public sign-up is closed; the laboratory issues accounts through administration. Username/email password login is enabled and does not require an email code. Passkey login is not offered. Password sign-in permits unverified email, but that does not establish email ownership or satisfy MFA enrollment prerequisites. A successful email-code sign-in verifies the account email. Failed attempts are rate limited. A successful login never adds laboratory roles or access to another client’s records. No invitations are sent by this screen.",
+        "Public sign-up is closed; the laboratory issues accounts through administration. Username/email password login is enabled and does not require an email code. Password sign-in permits unverified email, but that does not establish email ownership or satisfy MFA enrollment prerequisites. A successful email-code sign-in verifies the account email. Failed attempts are rate limited. A successful login never adds laboratory roles or access to another client’s records. No invitations are sent by this screen.",
         "Opening the administration site while signed out leads here, then returns to the requested administration page after sign-in. An account without Staff status that is already signed in is refused there.",
-        "An administrator can require a second sign-in factor of chosen accounts on Security settings. An account the rule covers that has no authenticator app is sent to Set up a second sign-in factor after signing in, except when this is a staff provider sign-in and the deployment trusts the provider's second factor. Continue after setup goes on to the page the sign-in was opening.",
+        "An administrator can require a second sign-in factor of chosen accounts on Security settings. An account the rule covers that has no enrolled authenticator app, passkey or security key is sent to Set up a second sign-in factor after signing in, except when this is a staff provider sign-in and the deployment trusts the provider's second factor. Continue after setup goes on to the page the sign-in was opening.",
         "A provider sign-in follows the local second-factor rule and any enrolled authenticator unless the laboratory trusts the provider to meet that requirement. Client portal and shared demonstration accounts use their existing sign-in methods. If staff single sign-on fails, for example if the provider is unavailable, you cancel, the attempt expires or your account is not linked, you return here. Try again or use your local sign-in.",
-        "A superuser can mark an account's password as compromised in the admin console. A sign-in with that password alone is signed out at once, and this page says what to do. Staff single sign-on, an emailed sign-in code, or a password with the account's authenticator code opens only Choose a new password until a new one is saved, after Set up a second sign-in factor if that step applies. Forgot your password? sets a new one and lifts the mark too."
+        "A superuser can mark an account's password as compromised in the admin console. A sign-in with that password alone is signed out at once, and this page says what to do. Staff single sign-on, a passwordless passkey, an emailed sign-in code, or the marked password with the account's second factor opens only Choose a new password until a new one is saved, after Set up a second sign-in factor if that step applies. Forgot your password? sets a new one and lifts the mark too."
       ]
     },
     {
       "title": "Sign-in activity",
       "paragraphs": [
-        "Completed sign-ins, rejected passwords (including rate-limited attempts), rejected sign-in codes and explicit sign-outs are recorded in the deployment’s application logs. A completed sign-in is recorded only after the account's enrolled second factor, if it has one, succeeds. For an account the laboratory requires a second factor of that has none yet, the entry records the password or code sign-in; the session then opens only the setup pages until an authenticator app is added, and the log does not record that step. A sign-in with a password marked as compromised alone is recorded as signed out for that reason, not as completed. The log names a stored account by username when it can identify one; unknown or ambiguous login text is recorded as unknown. Passwords and codes are never included. These operational logs follow the deployment’s log retention and survive database resets; they are separate from laboratory record audit history.",
-        "Each account's sign-ins, sign-outs and failed or refused attempts are also kept in the database, and each person reads their own on Sign-in history in the account menu. The right password for a deactivated account (kept for that account, whatever else the text in Login matches), or a password marked as compromised given on its own, is kept there as Sign-in refused. A wrong password, and an attempt the failed sign-in limit refused before the password was checked, are kept only when the text in Login names exactly one account by username or email address, in any letter case; an attempt that names none or several is kept only in the logs. Attempts the limit refused add at most one entry a minute for the same address. A completed sign-in is kept with what it proved, such as Password and authenticator app or Staff single sign-on with trusted second factor. History omits passwords, what was typed in Login and data returned by the provider. An attempt the per-address request limit stopped before the form was read is not kept there."
+        "Completed sign-ins, rejected passwords (including rate-limited attempts), rejected sign-in codes and explicit sign-outs are recorded in the deployment’s application logs. A completed sign-in is recorded only after the account's enrolled second factor, if it has one, succeeds. For an account the laboratory requires a second factor of that has none yet, the entry records the password or code sign-in; the session then opens only the setup pages until an authenticator app or key is added, and the log does not record that step. A sign-in with a password marked as compromised alone is recorded as signed out for that reason, not as completed. The log names a stored account by username when it can identify one; unknown or ambiguous login text is recorded as unknown. Passwords and codes are never included. These operational logs follow the deployment’s log retention and survive database resets; they are separate from laboratory record audit history.",
+        "Each account's sign-ins, sign-outs and failed or refused attempts are also kept in the database, and each person reads their own on Sign-in history in the account menu. The right password for a deactivated account (kept for that account, whatever else the text in Login matches), or a password marked as compromised given on its own, is kept there as Sign-in refused. A wrong password, and an attempt the failed sign-in limit refused before the password was checked, are kept only when the text in Login names exactly one account by username or email address, in any letter case; an attempt that names none or several is kept only in the logs. Attempts the limit refused add at most one entry a minute for the same address. A completed sign-in is kept with what it proved, such as Password and authenticator app or Staff single sign-on with trusted second factor. History omits passwords, what was typed in Login and data returned by the provider. An attempt the per-address request limit stopped before the form was read is not kept there. A failed passwordless passkey attempt does not identify an account in Sign-in history."
       ]
     }
   ],
@@ -135,6 +146,8 @@
     "accounts/oidc.py",
     "accounts/tests/test_staff_sso.py",
     "accounts/models.py",
-    "accounts/tests/test_sign_in_history.py"
+    "accounts/tests/test_sign_in_history.py",
+    "accounts/forms.py",
+    "accounts/mfa_views.py"
   ]
 }

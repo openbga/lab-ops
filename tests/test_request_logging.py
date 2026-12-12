@@ -149,6 +149,12 @@ def test_configured_console_writes_to_stdout():
     assert "console-probe" not in result.stderr
 
 
+def test_key_registration_and_sign_in_do_not_log_credential_identifiers():
+    server = logging.getLogger("fido2.server")
+    assert not server.isEnabledFor(logging.INFO)
+    assert server.isEnabledFor(logging.WARNING)
+
+
 def test_runserver_request_logger_is_discarded(capsys):
     stream, handler = capture()
     try:

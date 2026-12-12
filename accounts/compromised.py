@@ -214,13 +214,16 @@ def mark_compromised(*, actor, account_id, reason, drawn):
         return Marked(mark, ended, has_second_factor(account))
 
 
-# Proof independent of the password includes staff single sign-on, an emailed code or MFA after
-# the password (accounts.models.SignInFactor; not SECOND_FACTOR, which names a failed step).
+# Proof independent of the password includes a passkey, staff single sign-on, an emailed
+# code or MFA after the password. A failed step proves nothing.
 BEYOND_PASSWORD = frozenset(
     {
+        SignInFactor.PASSKEY,
+        SignInFactor.PASSWORD_WEBAUTHN,
         SignInFactor.PASSWORD_AUTHENTICATOR,
         SignInFactor.PASSWORD_RECOVERY_CODE,
         SignInFactor.CODE,
+        SignInFactor.CODE_WEBAUTHN,
         SignInFactor.CODE_AUTHENTICATOR,
         SignInFactor.CODE_RECOVERY_CODE,
         *OIDC_FACTORS,

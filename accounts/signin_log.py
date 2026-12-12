@@ -3,7 +3,7 @@
 Only stored usernames are logged, never submitted identifiers, passwords or codes.
 The console filter attaches the application and Render request IDs.
 
-The wrong codes received here are also written to the account's sign-in history
+The rejected codes and keys received here are also written to the account's sign-in history
 (accounts.signin_history); the history's password failures, refusals after too many failed
 attempts and refused sign-ins of a deactivated account are written by accounts.adapter, which
 can tell them apart.
@@ -80,18 +80,28 @@ def log_login_code_failure(sender, request, user, **kwargs):
 
 @receiver(authentication_failed, dispatch_uid="lab_ops_signin_mfa_failure")
 def log_mfa_failure(sender, request, user, reauthentication=False, **kwargs):
-    from .models import SignInEvent, SignInFactor
+    from .models import SignInFactor
+
+    record_mfa_failure(request, user, SignInFactor.SECOND_FACTOR, reauthenticated=reauthentication)
+
+
+def record_mfa_failure(request, user, factor, *, reauthenticated, locked=False):
+    """Only an earlier sign-in step or a signed-in session can name the account.
+    A failed standalone passkey attempt belongs to nobody, whatever it submitted."""
+    from .models import SignInEvent
     from .signin_history import record
 
-    if not reauthentication:
+    if not reauthenticated and not locked:
         _log("signin.failed", user, request)
-    if user is not None and user.pk is not None:
-        kind = (
-            SignInEvent.Kind.REAUTHENTICATION_FAILED
-            if reauthentication
-            else SignInEvent.Kind.FAILED
-        )
-        record(user, kind, request, factor=SignInFactor.SECOND_FACTOR)
+    if user is None or user.pk is None:
+        return
+    if locked:
+        kind = SignInEvent.Kind.LOCKED_OUT
+    elif reauthenticated:
+        kind = SignInEvent.Kind.REAUTHENTICATION_FAILED
+    else:
+        kind = SignInEvent.Kind.FAILED
+    record(user, kind, request, factor=factor)
 
 
 @receiver(user_logged_out, dispatch_uid="lab_ops_signout")

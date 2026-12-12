@@ -5,14 +5,14 @@
   ],
   "title": "Edit second sign-in factor rule",
   "purpose": "Choose which accounts must have a second sign-in factor, with a reason.",
-  "summary": "Choose which accounts must set up an authenticator app before they can work. Only the admin role can do this, with a reason.",
+  "summary": "Choose which accounts must set up a second factor before they can work. Only the admin role can do this, with a reason.",
   "tasks": [
     {
       "title": "Require a second factor",
       "steps": [
         "Tick [[Every staff account]], roles under [[Staff with these roles]], or the other groups of accounts.",
         "Explain why in [[Reason]].",
-        "If [[Confirm it is you]] is shown, type what it asks for: [[Your password]], a code in [[Authenticator or recovery code]], or both.",
+        "If [[Confirm it is you]] is shown, enter [[Your password]] when asked and use an available code or key for the second factor.",
         "Select [[Save changes]]. You return to Security settings."
       ]
     },
@@ -31,7 +31,7 @@
   ],
   "good_to_know": [
     "The rule applies at each account's next sign-in. Sessions it did not cover at sign-in are not interrupted; a superuser can end a person's sessions in the admin console.",
-    "An account the rule covers without an authenticator app is sent to set one up after signing in and opens nothing else first.",
+    "An account the rule covers without a second factor is sent to add an app or key after signing in and opens nothing else first.",
     "Shared demonstration accounts cannot add one, so a rule covering them stops them working.",
     "If someone saved the rule after you opened the form, your change is refused and what you chose stays. Reload and compare.",
     "Saving asks you to confirm it is you (your password, a code, or both, as the page asks), unless you confirmed in this browser in the last 5 minutes. Signing in does not count."
@@ -79,6 +79,10 @@
           "description": "Under Confirm it is you, shown when your account has an authenticator app: a code from it, or one of your unused recovery codes, which is then used up. Left empty: Enter a code from your authenticator app, or a recovery code, to save this change. Not accepted: Incorrect code. The password is checked first; when it is not accepted, the code is not checked and can still be used."
         },
         {
+          "label": "Use a passkey or security key",
+          "description": "Appears when your account has a registered key. Opens the key check in a new tab. Once the key is accepted, return here within five minutes, leave any code field blank and give your password if asked."
+        },
+        {
           "label": "Save changes",
           "description": "Once you have confirmed it is you (see Confirm it is you), saves the rule with an audit event naming you, the rule before and after, and your reason. Saving the same rule records nothing and shows No changes to save."
         },
@@ -92,9 +96,9 @@
       "title": "Confirm it is you",
       "paragraphs": [
         "Saving asks you to confirm it is you, unless you already confirmed in this browser in the last 5 minutes. The Confirm it is you section then follows Reason for the change, in the dialog or on the full page, and nothing is saved until what you type there is accepted. Signing in does not count: only confirming again does, and a new sign-in, even in the same browser, starts without one. Once you have confirmed, neither this form nor the other pages that ask (the session limits, and account administration for a superuser) ask again in this browser for 5 minutes. A form opened while you were confirmed and saved after the 5 minutes passed asks then.",
-        "Confirming on Confirm your password, or with a code before a change to your own two-factor settings, counts too, once every factor your account has was given there within the last 5 minutes: each counts for 5 minutes from when it was given, so the earlier one runs out first. A confirmation here counts for those pages as well. A new password, or a new or different authenticator app, on your account since you confirmed makes the next save ask again, for both. An account with neither a password nor an authenticator app cannot confirm, so it cannot save the rule until it sets a password.",
+        "Confirmation on a separate page counts too if you confirmed your password and a second factor where required, within the last 5 minutes: each counts for 5 minutes from when it was given, so the earlier one runs out first. A confirmation here counts for those pages as well. A password change, adding a second factor, or removal of the method you used makes the next save ask again, for both. An account with neither a password nor a second factor cannot confirm, so it cannot save the rule until it sets a password.",
         "When the confirmation is missing or not accepted, nothing is saved and no audit event is written; your ticks and reason stay in the form. A confirmation accepted while another field is refused is kept: the form shows that field's error without the section, and saving again within the 5 minutes does not ask.",
-        "A password or code not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit; an attempt that limit refuses is listed as Too many failed attempts. What you type under Confirm it is you is never stored, logged or put in an audit event."
+        "A rejected password, code or key is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit; an attempt that limit refuses is listed as Too many failed attempts. What you type under Confirm it is you is never stored, logged or put in an audit event."
       ],
       "items": [
         {
@@ -107,11 +111,11 @@
         },
         {
           "label": "Your account has no password to confirm it is you, so this change cannot be saved. Set a password on Change password first.",
-          "description": "Your account has neither a password nor an authenticator app, so it has nothing to confirm with. Set a password from Change password in the account menu, then save again."
+          "description": "Your account has neither a password nor a second factor, so it has nothing to confirm with. Set a password from Change password in the account menu, then save again."
         },
         {
           "label": "Your sign-in factors changed, or your confirmation ran out, while this page was open. Confirm it is you again.",
-          "description": "An authenticator app was added to or removed from your account, or your confirmation ran out, while your save was being checked. Nothing is saved. The section now asks for what your account has: fill it in and save again."
+          "description": "A second factor was added to or removed from your account, or your confirmation ran out, while your save was being checked. Nothing is saved. The section now asks for what your account has: fill it in and save again."
         }
       ]
     },
@@ -119,7 +123,7 @@
       "title": "Rules and states",
       "paragraphs": [
         "Only active accounts are counted. An account is covered when any ticked part covers it. Nothing is required until the rule is first saved.",
-        "Whether the rule covers an account is decided when it signs in, from the account and the rule as they stand then, read together. A session it covers reaches only the setup pages while the account has no authenticator app and the rule, as it stands, still covers the account; recovery codes alone do not count. A session it did not cover at sign-in is not held until the account signs in again.",
+        "Whether the rule covers an account is decided when it signs in, from the account and the rule as they stand then, read together. A session it covers reaches only the setup pages while the account has no enrolled authenticator app or key and the rule, as it stands, still covers the account; recovery codes alone do not count. A session it did not cover at sign-in is not held until the account signs in again.",
         "The form carries the revision of the rule it showed. A change saved by someone else in between refuses yours, keeps your choices and asks you to reload and compare. That is checked only once you have confirmed it is you.",
         "Which accounts must have a second factor is the laboratory's decision. The application sets none by default."
       ]
@@ -135,6 +139,7 @@
     "accounts/enrolment.py",
     "tests/test_second_factor_rule.py",
     "accounts/confirmation.py",
+    "templates/django/forms/widgets/confirm_key.html",
     "templates/includes/form_sections.html",
     "accounts/tests/test_confirm_identity.py"
   ]

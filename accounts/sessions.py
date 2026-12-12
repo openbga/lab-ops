@@ -109,15 +109,15 @@ ENDED_BY_MESSAGES = {
     Ending.IDENTITY: "Your staff single sign-on link was removed. Sign in with your local account.",
     Ending.ADMINISTRATOR: "An administrator ended your session. Sign in again to continue.",
     Ending.MARKED_COMPROMISED: "An administrator marked your password as compromised, so it no "
-    "longer signs you in on its own. If your account has an authenticator app, sign in with your "
-    "password and a code to choose a new password. Otherwise use Forgot your password? on the "
+    "longer signs you in on its own. Sign in with a passkey, or use your password and a "
+    "second factor to choose a new password. Otherwise use Forgot your password? on the "
     "sign-in page, or ask the administrator to set a new one.",
 }
 # The same where the deployment sends no email, so Forgot your password? cannot help.
 COMPROMISED_WITHOUT_MAIL = (
     "An administrator marked your password as compromised, so it no longer signs you in on its "
-    "own. If your account has an authenticator app, sign in with your password and a code to "
-    "choose a new password. Otherwise ask the administrator to set a new one."
+    "own. Sign in with a passkey, or use your password and a second factor to choose a new "
+    "password. Otherwise ask the administrator to set a new one."
 )
 # Endings the sign-in log records once the change that ended them commits (_log_after_commit).
 LOGGED_ENDINGS = frozenset(
@@ -670,6 +670,7 @@ def reported_by(request):
 
 @receiver(user_logged_in, dispatch_uid="lab_ops_account_session_start")
 def start_session(sender, request, user, **kwargs):
+    from allauth.mfa.models import Authenticator
     from django.contrib.auth.models import update_last_login
 
     from .acting import share_access
@@ -685,6 +686,7 @@ def start_session(sender, request, user, **kwargs):
     # Taken once: another login() on the same request did not prove it.
     proved = request.__dict__.pop("vr_sign_in_factor", None) if request is not None else None
     staff = request.__dict__.pop("vr_staff_login", None) if request is not None else None
+    key = request.__dict__.pop("vr_sign_in_key", None) if request is not None else None
     factor = proved or ""
     with transaction.atomic():
         # The account's session-ending lock first, as the person's own endings, a new password
@@ -723,6 +725,14 @@ def start_session(sender, request, user, **kwargs):
             return
         if not active:
             refused = Ending.DEACTIVATED
+        elif (
+            key is not None
+            and not Authenticator.objects.select_for_update()
+            .filter(pk=key, user_id=user.pk, type=Authenticator.Type.WEBAUTHN)
+            .exists()
+        ):
+            # Removal can finish between validation and starting this session.
+            refused = Ending.KEY_REMOVED
         elif staff and not staff.allowed(user, factor):
             refused = Ending.IDENTITY_REFUSED
         elif refused_at_sign_in(request, user, proved):

@@ -308,6 +308,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Sign in with a passkey or use a security key as a second factor (2026-12-12, Accounts)
+
+  Staff and clients can add, rename and remove keys under Two-factor authentication. Choose Passwordless when adding a passkey to sign in without typing a password. Keep recovery codes somewhere safe in case a key is lost. Sign-in history shows how each session started.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the migrations and update all web and worker processes together. Use a stable HTTPS address for enrollment and sign-in. Keep a second way to sign in before moving to another hostname. The laboratory’s electronic signature requirements stay the same.
+
+  </details>
+
 - **Added:** Tag tickets and follow updates (2026-12-12, Tickets)
 
   Staff can organize tickets with tags, follow a ticket for email updates and mention colleagues in internal notes.

@@ -1,0 +1,101 @@
+{
+  "id": "accounts-mfa-key-list",
+  "routes": [
+    "mfa_list_webauthn"
+  ],
+  "title": "Passkeys and security keys",
+  "purpose": "See and manage the passkeys and security keys registered to your account.",
+  "summary": "See the keys on your account and when each was added or last used. Add a key, give it a name you recognize, or remove it.",
+  "tasks": [
+    {
+      "title": "Add another key",
+      "steps": [
+        "Select [[Add a key]] and follow your browser's prompts."
+      ]
+    },
+    {
+      "title": "Rename a key",
+      "steps": [
+        "Find the key and select [[Edit key name]].",
+        "Enter a name you recognize and select [[Save]]."
+      ]
+    },
+    {
+      "title": "Remove a lost or unused key",
+      "steps": [
+        "Find the key and select [[Remove key]].",
+        "Check the key name and select [[Remove key]], or select [[Cancel]] to keep it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A changed or removed key can make a page in another tab go out of date.",
+    "Add a backup sign-in method before removing a key you rely on.",
+    "Removing the last key also removes your recovery codes if you have no authenticator app.",
+    "A passwordless key can sign you in by itself. A key set up for two-factor sign-in is used after your password or another sign-in method."
+  ],
+  "sections": [
+    {
+      "title": "Keys and usage",
+      "items": [
+        {
+          "label": "Name",
+          "description": "The name you gave the key, or the name assigned when you added it."
+        },
+        {
+          "label": "Use",
+          "description": "Second factor identifies a key for use after another sign-in method. Passkey and second factor identifies a key that can also sign you in by itself."
+        },
+        {
+          "label": "Added",
+          "description": "When you added the key to your account."
+        },
+        {
+          "label": "Last used",
+          "description": "The last time the application accepted the key for sign-in or reauthentication. Never appears for a key that has yet to be used."
+        },
+        {
+          "label": "Actions",
+          "description": "Open Edit key name or Remove key for that row."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Your keys",
+          "description": "Shows how many keys are enrolled for this account. No keys yet appears when the list is empty."
+        },
+        {
+          "label": "Two-factor authentication",
+          "description": "Returns to the overview of your app, keys and recovery codes."
+        },
+        {
+          "label": "Add a key",
+          "description": "Opens setup for another key. If no keys are listed, you can start here."
+        },
+        {
+          "label": "Edit key name",
+          "description": "Opens the name of this key for editing."
+        },
+        {
+          "label": "Remove key",
+          "description": "Opens confirmation for removal of this key."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Sign in to see your own keys. Changes may ask you to confirm who you are again. Shared demonstration accounts cannot change their keys."
+      ]
+    }
+  ],
+  "sources": [
+    "templates/mfa/webauthn/authenticator_list.html",
+    "config/settings.py",
+    "accounts/mfa_views.py",
+    "accounts/mfa_urls.py"
+  ]
+}

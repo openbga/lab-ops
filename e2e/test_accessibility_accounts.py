@@ -4,6 +4,7 @@ import pytest
 from accessibility import Audit, page_routes
 from django.urls import reverse
 from playwright.sync_api import expect
+from test_passkeys import WEB_AUTHN_ROUTES
 from test_staff_sso import REFUSAL, SSO, configure_provider, install_local_provider, open_help
 
 from core.models import RevealConfirmationRule
@@ -124,4 +125,5 @@ def test_account_pages_accessibility(page, view, demo, settings, monkeypatch, li
     page.get_by_role("link", name="Continue", exact=True).press("Enter")
     expect(page.get_by_text(REFUSAL, exact=True)).to_be_visible()
 
-    audit.finish(page_routes("accounts") - conditional)
+    # The passkey journey opens these pages with a local virtual authenticator.
+    audit.finish(page_routes("accounts") - conditional - WEB_AUTHN_ROUTES)

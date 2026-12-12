@@ -23,10 +23,10 @@
     }
   ],
   "good_to_know": [
-    "Secrets and recovery codes are never shown here.",
+    "The key name, authenticator secrets and recovery codes are kept private.",
     "Factors cannot be added or edited. Users enroll their own on their Two-factor authentication pages.",
     "Each removal is recorded in the account's audit history.",
-    "Removing someone's factor is the laboratory's recovery decision. A stored security key, which this deployment does not offer, blocks password sign-in when it is the only one.",
+    "Removing someone's factor is the laboratory's recovery decision. Removing a key leaves the account's separate recovery-code record.",
     "With region access on, portal accounts appear only for organizations you can currently read."
   ],
   "sections": [
@@ -45,7 +45,7 @@
         },
         {
           "label": "Type",
-          "description": "Recovery codes or TOTP Authenticator (an authenticator app). The underlying model also lists WebAuthn, which this deployment’s sign-in does not enable. Sortable."
+          "description": "Recovery codes, TOTP Authenticator (an authenticator app), or WebAuthn (a passkey or security key). Sortable."
         },
         {
           "label": "Created at",
