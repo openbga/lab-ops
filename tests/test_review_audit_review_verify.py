@@ -1028,7 +1028,7 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     from clients.models import Client as Organization
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
-    from request_forms.models import RequestTemplate
+    from request_forms.models import Audience, FieldKind, RequestTemplate, TemplateField
     from taxonomy.models import RequestCategory
     from teams.models import Team, TeamMembership
 
@@ -1067,6 +1067,28 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         category=approval_category, key="verify-approval", name="Verification approval"
     )
 
+    category = RequestCategory.objects.create(
+        parent=approval_group, key="verify-inbound", name="Verification inbound"
+    )
+    RequestCategory.objects.create(
+        parent=approval_group,
+        key="verify-inbound-restricted",
+        name="Restricted Verification inbound",
+        is_restricted=True,
+    )
+    inbound_form = RequestTemplate.objects.create(
+        category=category, key="verify-inbound", name="Verification inbound form"
+    )
+    field = TemplateField.objects.create(
+        template=inbound_form, key="service-code", label="Service code", kind=FieldKind.SHORT_TEXT
+    )
+    TemplateField.objects.create(
+        template=inbound_form,
+        key="internal-code",
+        label="Internal service code",
+        kind=FieldKind.SHORT_TEXT,
+        audience=Audience.STAFF,
+    )
     cases = {
         "clients": (staff, org, org.name, org.name),
         "active-clients": (staff, org, org.name, org.name),
@@ -1082,6 +1104,20 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
             assignee,
             assignee.first_name,
             f"{assignee.first_name} ({assignee.username})",
+        ),
+        "inbound-clients": (admin, org, org.account_number, f"{org.name} ({org.account_number})"),
+        "inbound-sites": (admin, site, site.name, f"{org.name} / {site.name}"),
+        "inbound-categories": (
+            admin,
+            category,
+            category.name,
+            f"{approval_group.name} / {category.name}",
+        ),
+        "inbound-order-fields": (
+            admin,
+            field,
+            field.label,
+            f"{inbound_form.name} / {field.label} ({field.key})",
         ),
     }
     if find_spec("audit_review"):
