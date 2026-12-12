@@ -1,0 +1,116 @@
+{
+  "id": "core-signing-policy-form",
+  "routes": [
+    "signing-policy-edit"
+  ],
+  "title": "Edit signing policy",
+  "purpose": "Set the laboratory's signing factors, failed-attempt limits and which signing steps require an independent signer.",
+  "summary": "Choose when signing asks for an authenticator code, how long signing pauses after failed attempts and which steps need an independent signer.",
+  "tasks": [
+    {
+      "title": "Change what a signer must provide",
+      "steps": [
+        "Tick [[Require an authenticator code at signing]] to ask for an app code at every signing."
+      ]
+    },
+    {
+      "title": "Set a pause after failed attempts",
+      "steps": [
+        "Set [[Failed attempts before a pause]] and [[Signing pause]]."
+      ]
+    },
+    {
+      "title": "Require an independent signer",
+      "steps": [
+        "Under [[Require an independent signer for]], tick the steps that need one."
+      ]
+    },
+    {
+      "title": "Save the policy or go back",
+      "steps": [
+        "Explain the change in [[Reason]].",
+        "If [[Confirm it is you]] appears, enter the password, code or both as it asks.",
+        "Select [[Save changes]], or select [[Cancel]] to go back without saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A signer enters their username and password at every signing. An app code at signing is required where the policy asks for one.",
+    "Audit reviews and access reviews are created when the reviewer signs. There is no separate author, so these reviews have no independent signer setting.",
+    "Failed signing attempts are counted for each account, separately from failed sign-ins.",
+    "If someone saves the policy after you opened the form, your submission is refused and your entries stay. Reload and compare the current policy before saving again.",
+    "To save the policy you confirm it is you, unless you confirmed in this browser in the last 5 minutes."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The admin laboratory role opens Edit signing policy from Electronic signatures on Security settings. It opens as a dialog or a full page. The application checks your role again when saving."
+      ]
+    },
+    {
+      "title": "Signing details and limits",
+      "items": [
+        {
+          "label": "Require an authenticator code at signing",
+          "description": "When ticked, the signer must give a current code from their authenticator app each time, along with their username and password. Signers without an app must set one up before they can sign. Initially clear."
+        },
+        {
+          "label": "Failed attempts before a pause",
+          "description": "From 1 to 100 consecutive attempts with incorrect signing details, counted per account. When the limit is reached, the application refuses signing for that account until its signing pause ends. A successful check or the end of the pause clears the count. Initially 5."
+        },
+        {
+          "label": "Signing pause",
+          "description": "How long signing is refused for the account once it reaches the limit, from 1 to 1,440 minutes. Initially 15 minutes. A pause already in force ends at the time it was set to end."
+        }
+      ]
+    },
+    {
+      "title": "Independence",
+      "items": [
+        {
+          "label": "Require an independent signer for",
+          "description": "Tick a step to require a signer who did not contribute to the work they sign. The application determines who contributed from the records used by that step. The rest of that step's eligibility rules also apply. The initial policy requires an independent signer for document approval or return, CAPA plan approval or return, CAPA closing, CAPA action verification or return, and the internal audit report."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why the policy is changing, including why you are clearing any independence requirement. The reason is saved in Security settings history."
+        },
+        {
+          "label": "Confirm it is you",
+          "description": "Unless you confirmed in this browser in the last 5 minutes, the form asks for the factors you have. An account with neither factor cannot save. A refused password or code is cleared from the form."
+        },
+        {
+          "label": "Your password",
+          "description": "Your current password. Shown when confirmation is needed and your account has a password."
+        },
+        {
+          "label": "Authenticator or recovery code",
+          "description": "A current code from your authenticator app or an unused recovery code. Shown when confirmation is needed and your account has an authenticator app."
+        },
+        {
+          "label": "Save changes",
+          "description": "Applies the policy to subsequent signing attempts. It records the previous and new values, your reason, your account and the time in Security settings History. If the policy is unchanged, the page says No changes to save."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Security settings without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/confirmation.py",
+    "core/signature_policy_forms.py",
+    "core/signature_policy_views.py",
+    "core/signing.py",
+    "core/signing_policy.py",
+    "templates/core/_signing_policy_form.html",
+    "tests/test_signing_policy_settings.py"
+  ]
+}

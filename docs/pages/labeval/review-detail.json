@@ -39,7 +39,7 @@
       "items": [
         {
           "label": "Sign-off",
-          "description": "Reviewed means the saved record agrees with the signature. Cannot verify hides the conclusion and signed facts. The reviewer’s name, username, roles, signing time, meaning and SHA-256 checksum identify the signature."
+          "description": "Reviewed means the saved record agrees with the signature. Cannot verify hides the conclusion and signed facts. The reviewer’s name, username, roles, signing time with its time zone, meaning and SHA-256 checksum identify the signature."
         },
         {
           "label": "Conclusion",

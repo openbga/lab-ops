@@ -1,11 +1,6 @@
 """The Security settings page (the admin role): the laboratory's security and privacy contacts,
-its session limits, who must have a second sign-in factor, what protects sign-in, sessions and
-patient information as read from the running deployment (core.security_settings), and the recent
-changes to the contacts, the limits and the second-factor rule.
-
-The contacts are edited through the laboratory profile's contact form, which returns here when
-opened from this page; the session limits and the second-factor rule through their own forms
-below, which return here too.
+its session limits, sign-in and reveal rules, and signing policy and integrity. The page shows
+protections read from the running deployment and the history of settings changes.
 """
 
 from django.contrib import messages
@@ -18,7 +13,14 @@ from django.urls import reverse
 
 from accounts.roles import ROLE_LABELS, require_role
 
-from . import lab_profile, reveal_confirmation, second_factor, security_settings, session_limits
+from . import (
+    lab_profile,
+    reveal_confirmation,
+    second_factor,
+    security_settings,
+    session_limits,
+    signing_policy,
+)
 from .concurrency import one_reading, reading_account
 from .lab_profile_forms import RevealConfirmationRuleForm, SecondFactorRuleForm, SessionLimitsForm
 from .lab_profile_views import (
@@ -29,6 +31,8 @@ from .lab_profile_views import (
     menu_reading,
 )
 from .models import AuditEvent, Lab, SessionLimit
+from .signature_integrity import signature_integrity_status
+from .signature_policy_views import policy_change_label, policy_rows
 
 
 @transaction.non_atomic_requests  # one_reading opens its own transaction (ATOMIC_REQUESTS)
@@ -56,6 +60,9 @@ def security_settings_page(request):
             "can_edit_second_factor": second_factor.can_manage(reader),
             "reveal_rule": reveal_confirmation.rule(),
             "can_edit_reveal_rule": reveal_confirmation.can_manage(reader),
+            "signing_policy_rows": policy_rows(signing_policy.values(signing_policy.policy())),
+            "can_edit_signing_policy": signing_policy.can_manage(reader),
+            "signature_integrity": signature_integrity_status(reader),
             # The contact form needs the laboratory row; without it there is nothing to edit.
             "can_edit_contacts": lab is not None and lab_profile.can_manage(reader),
             # The page header names the laboratory from this reading too.
@@ -66,6 +73,8 @@ def security_settings_page(request):
                 ("limits-heading", "Session limits"),
                 ("second-factor-heading", "Second sign-in factor"),
                 ("reveal-confirmation-heading", "Revealing patient information"),
+                ("signing-policy-heading", "Electronic signatures"),
+                ("signature-integrity-heading", "Signature integrity"),
                 *[(f"security-{group.key}-heading", group.title) for group in groups],
                 ("about-heading", "About this page"),
                 ("history-heading", "History"),
@@ -143,9 +152,9 @@ def reveal_rule_label(event):
 
 def history(limit=HISTORY_LIMIT):
     """The newest changes to the security and privacy contacts, the session limits, the
-    second-factor rule and the confirmation before revealing patient information, newest first,
-    each with `detail` naming what changed. Changes to the laboratory director, a contact listed
-    on the laboratory profile only, are left out."""
+    second-factor rule, confirmation before revealing patient information and signing policy,
+    newest first, each with `detail` naming what changed. The laboratory director's history is
+    listed on the laboratory profile."""
     events = list(
         AuditEvent.objects.filter(
             action__in=(
@@ -153,6 +162,7 @@ def history(limit=HISTORY_LIMIT):
                 session_limits.ACTION,
                 second_factor.ACTION,
                 reveal_confirmation.ACTION,
+                signing_policy.ACTION,
             )
         )
         .exclude(action=CONTACT_ACTION, after__kind="director")
@@ -166,6 +176,8 @@ def history(limit=HISTORY_LIMIT):
             event.detail = rule_label(event)
         elif event.action == reveal_confirmation.ACTION:
             event.detail = reveal_rule_label(event)
+        elif event.action == signing_policy.ACTION:
+            event.detail = policy_change_label(event)
         else:
             event.detail = limits_label(event)
     return events

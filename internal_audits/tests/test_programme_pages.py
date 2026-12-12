@@ -281,6 +281,8 @@ def drawn(client, pages):
     return {
         "expected_revision": form.initial["expected_revision"],
         "shown_digest": form.initial["shown_digest"],
+        "signing_policy_revision": form["signing_policy_revision"].value(),
+        "confirm_username": page.wsgi_request.user.username,
         "confirm_password": PASSWORD,
     }
 

@@ -204,6 +204,7 @@ FAILED_KINDS = (
     SignInEvent.Kind.FAILED,
     SignInEvent.Kind.LOCKED_OUT,
     SignInEvent.Kind.REAUTHENTICATION_FAILED,
+    SignInEvent.Kind.SIGNING_REFUSED,
 )
 GROUPS = {
     Source.SIGN_INS: {

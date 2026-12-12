@@ -19,7 +19,7 @@ export_url. Showing it is recorded (WorkspaceUse).
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export CSV</a>{% endblock %}
 {% block content %}
-{% if not intact %}{% notice tone="danger" label="Checksum does not match" %}This access review as stored differs from what was signed: it was changed after signing outside this application. Compare it with an earlier export or a backup.{% endnotice %}{% endif %}
+{% if not intact %}{% notice tone="danger" label="Checksum does not match" %}The stored access review or its sign-off differs from what was signed. Compare it with an earlier export or a backup.{% endnotice %}{% endif %}
 {% panel title="What was reviewed" heading_id="reviewed-heading" class="mb-3" %}
   <dl class="vr-facts">
     {% fact label="Accounts reviewed" %}<span class="vr-break-anywhere">{{ review.scope_label }}</span>{% endfact %}
@@ -65,7 +65,7 @@ export_url. Showing it is recorded (WorkspaceUse).
     {% fact label="Signed by" %}<span class="vr-break-anywhere">{{ review.signer_name }}</span><span class="d-block vr-muted small">{{ review.signer_username }}</span>{% endfact %}
     {% fact label="Roles held then" value=review.signer_roles %}
     {% fact label="Meaning" value=review.get_meaning_display %}
-    {% fact label="Signed" %}<time datetime="{% reader_time review.signed_at "c" %}">{% reader_time review.signed_at "j F Y, H:i:s" %}</time>{% endfact %}
+    {% fact label="Signed" %}<time datetime="{% reader_time review.signed_at "c" %}">{% reader_time review.signed_at "j F Y, H:i:s T" %}</time>{% endfact %}
     {% fact label="SHA-256 checksum" wide=True %}<code class="vr-request-id vr-break-anywhere">{{ review.checksum }}</code><span class="d-block small {% if intact %}vr-muted{% else %}text-danger{% endif %}">{% if intact %}Matches the access review as stored.{% else %}Does not match the access review as stored.{% endif %}</span>{% endfact %}
   </dl>
   {% fill footer %}<p class="vr-muted small mb-0">The grants were read just before the moment of signing. The checksum is taken of the review's number, the accounts it covered, every grant with its decision, the findings, the follow-up and this sign-off.</p>{% endfill %}

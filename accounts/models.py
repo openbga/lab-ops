@@ -315,6 +315,7 @@ class SignInEvent(models.Model):
         LOCKED_OUT = "locked_out", "Too many failed attempts"
         # A signed-in page asked for the password or a code again, and it was not accepted.
         REAUTHENTICATION_FAILED = "reauth_failed", "Re-authentication failed"
+        SIGNING_REFUSED = "signing_refused", "Signing refused"
         SIGNED_OUT = "signed_out", "Signed out"
 
     # The account, by id. Not a constraint in the database: an entry outlives its account (accounts

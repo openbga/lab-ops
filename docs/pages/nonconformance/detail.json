@@ -36,7 +36,7 @@
         "Read [[Progress]] to see where the record stands and what it still needs. Use [[Change status]] to move it to Verification when it is ready.",
         "In Verification, once every action is done or cancelled, select [[Record effectiveness]].",
         "Under CAPA select [[Record CAPA decision]], or [[Start a CAPA]] when the problem needs one.",
-        "A supervisor who is not the owner then selects [[Close nonconformance]], writes the [[Closing note]] and signs with their password."
+        "A supervisor who is not the owner then selects [[Close nonconformance]], writes the [[Closing note]] and signs with their signing details."
       ]
     },
     {
@@ -58,7 +58,7 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every nonconformance while the optional nonconformance module is on. While it is off, this page answers Not found and the record is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again.",
-        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open record: its details, investigation, impact, status, linked records, actions, linked tickets, related nonconformances, files, effectiveness check and CAPA decision, and starts a CAPA from it. Only a supervisor chooses or changes the owner. The person an action is assigned to may also mark that action done. A supervisor withdraws a file, on an open or a closed record. A supervisor who is not the owner closes the record, signing the closing with their password, and a supervisor reopens a closed one with a reason. Anyone else opening a work form is refused.",
+        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open record: its details, investigation, impact, status, linked records, actions, linked tickets, related nonconformances, files, effectiveness check and CAPA decision, and starts a CAPA from it. Only a supervisor chooses or changes the owner. The person an action is assigned to may also mark that action done. A supervisor withdraws a file, on an open or a closed record. A supervisor who is not the owner closes the record, signing the closing with their signing details, and a supervisor reopens a closed one with a reason. Anyone else opening a work form is refused.",
         "Every staff role downloads the record's files, except a withdrawn file, which only supervisors download. Each download is recorded, and supervisors see who downloaded which file. A portal account or an account without a staff role gets none of the module's pages or files."
       ]
     },
@@ -499,7 +499,7 @@
     {
       "title": "Closing",
       "paragraphs": [
-        "On a closed record: when it was closed and by whom, and the Closing note, then each signed closing. On an open record a supervisor sees either Not ready to close followed by the reason, with Close nonconformance disabled, or Ready to close: use Close nonconformance at the top of the page. Closing is signed with your password. Other readers see the conditions for closing, closed by a supervisor who is not its owner, with a signature. Signed closings of a record reopened since stay listed on an open record too."
+        "On a closed record: when it was closed and by whom, and the Closing note, then each signed closing. On an open record a supervisor sees either Not ready to close followed by the reason, with Close nonconformance disabled, or Ready to close: use Close nonconformance at the top of the page. Closing is signed with your username, password and any required app code. Other readers see the conditions for closing, closed by a supervisor who is not its owner, with a signature. Signed closings of a record reopened since stay listed on an open record too."
       ],
       "items": [
         {
@@ -567,6 +567,12 @@
           "label": "Downloads are recorded",
           "description": "Each download of one of the record's files is recorded with who, when, which file and the request ID, never what the file holds; supervisors read them on Who downloaded its files. They are kept apart from the record's history and are not access records, so the Audit review workspace does not list them. Opening the record itself is not recorded."
         }
+      ]
+    },
+    {
+      "title": "Signing",
+      "paragraphs": [
+        "The owner cannot sign. If your laboratory requires an independent signer, staff who raised or worked on this record or its actions cannot sign either."
       ]
     }
   ],

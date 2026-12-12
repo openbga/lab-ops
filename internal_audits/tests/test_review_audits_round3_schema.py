@@ -10,7 +10,7 @@ from django.db.migrations.executor import MigrationExecutor
 from core.models import SignOff
 from internal_audits import services
 from internal_audits.models import Audit, AuditStatus
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from nonconformance.tests.test_review_recurrence_round1_concurrency import submit
 from nonconformance.tests.test_review_recurrence_round2_transactions import (
     wait_until_finished_or_blocked,
@@ -32,7 +32,7 @@ def ready(make_audit, lead):
 
 
 def sign(audit, lead):
-    return go(services.sign_report, fresh(lead), audit, summary="Synthetic handover reviewed.")
+    return prepare_and_sign(fresh(lead), audit, summary="Synthetic handover reviewed.")
 
 
 @pytest.mark.parametrize("rollback", [False, True], ids=["commit", "rollback"])

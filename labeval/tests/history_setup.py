@@ -1,7 +1,10 @@
 """A synthetic release with a script, a corrected result and two evidence files."""
 
-from django.contrib.auth.models import Permission
+import secrets
 
+from django.contrib.auth.models import Group, Permission
+
+from accounts.models import User
 from accounts.roles import SOFTWARE_RELEASE_CAPABILITY
 from attachments.inspection import inspect_bytes
 from labeval import exceptions, release, testing
@@ -15,7 +18,11 @@ def args(system, **extra):
 
 
 def released(actor):
-    actor.user_permissions.add(Permission.objects.get(codename=SOFTWARE_RELEASE_CAPABILITY))
+    quality = User.objects.create_user(
+        "history_quality", "history_quality@example.invalid", password=secrets.token_urlsafe(24)
+    )
+    quality.groups.add(Group.objects.get_or_create(name="technical")[0])
+    quality.user_permissions.add(Permission.objects.get(codename=SOFTWARE_RELEASE_CAPABILITY))
     plan = approved(actor)
     system = plan.version.system
 
@@ -56,17 +63,17 @@ def released(actor):
         **keys(), exception_pk=issue.pk, outcome="accepted", reason="Printing only"
     )
     decision = None
-    for capacity in ("owner", "quality"):
+    for capacity, signer in (("owner", actor), ("quality", quality)):
         fields = (
             {"decision_pk": decision.pk}
             if decision
             else {"outcome": "approved", "reason": "All checks complete"}
         )
         decision = release.sign_release(
-            **keys(),
+            **(keys() | {"actor": signer}),
             capacity=capacity,
-            password_hash=actor.password,
-            shown=release.signing_key(actor, system.candidate, decision),
+            password_hash=signer.password,
+            shown=release.signing_key(signer, system.candidate, decision),
             **fields,
         )
     system.refresh_from_db()

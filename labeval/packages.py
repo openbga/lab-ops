@@ -29,18 +29,14 @@ def _signatures(version, record):
         signature = by_id[plan["sign_off"]]
         signatures.append((f"Plan revision {plan['number']}", signature))
     for decision in release.decisions(version):
+        if not release.decision_holds(decision):
+            raise ValidationError("A release signature could not be verified.")
         for role, signature in (
             ("System owner", decision.owner_sign_off),
             ("Quality", decision.quality_sign_off),
         ):
             if not signature:
                 continue
-            if (
-                signature.record_id != version.pk
-                or signature.record_type != release.RECORD_TYPE
-                or not signoffs.intact(signature)
-            ):
-                raise ValidationError("A release signature could not be verified.")
             label = f"Decision {decision.pk} · {role} · {decision.get_outcome_display()}"
             if not decision.complete:
                 label += " (incomplete)"

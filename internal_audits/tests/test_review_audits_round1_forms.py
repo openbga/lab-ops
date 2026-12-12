@@ -8,7 +8,7 @@ from core import modules
 from core.models import SignOff
 from internal_audits import services
 from internal_audits.models import Answer, AuditStatus, Finding
-from internal_audits.tests.conftest import PASSWORD, fresh, go, tomorrow
+from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign, tomorrow
 from internal_audits.tests.test_pages import hidden_fields, main, record, url
 from teams.models import Team
 
@@ -159,7 +159,7 @@ def test_report_open_before_a_change_requests_review_and_keeps_the_summary(
     (question,) = go(services.add_questions, sup, ongoing, questions="Check the example sheet?")
     go(services.answer_question, aud, ongoing, question=question, answer=Answer.CONFORMING)
     first, second = browser(sup), browser(aud)
-    address = url("report", ongoing.pk)
+    address = url("report-prepare", ongoing.pk)
     drawn = open_form(first, address)
     if changed == "answer":
         submit(
@@ -184,41 +184,46 @@ def test_report_open_before_a_change_requests_review_and_keeps_the_summary(
         team.name = "Updated receiving team"
         team.save(update_fields=["name"])
     summary = "Reviewed the receiving checklist."
-    refused = first.post(address, {**drawn, "note": summary, "confirm_password": PASSWORD})
+    refused = first.post(address, {**drawn, "summary": summary})
     assert refused.status_code == 200
-    assert refused.context["refused"]
-    assert refused.context["form"]["note"].value() == summary
+    assert refused.context["form"].errors
+    assert refused.context["form"]["summary"].value() == summary
     assert fresh(ongoing).status == AuditStatus.IN_PROGRESS
     assert not SignOff.objects.filter(
         record_type=services.SIGNED_RECORD, record_id=ongoing.pk
     ).exists()
-    signed = first.post(
-        address, {**hidden_fields(refused), "note": summary, "confirm_password": PASSWORD}
-    )
-    assert signed.status_code == 302
-    assert fresh(ongoing).status == AuditStatus.REPORTED
+    submit(first, address, summary=summary)
+    assert services.prepared(fresh(ongoing))
 
 
 def test_manager_replacement_between_reading_and_acknowledgement(ongoing, sup, manager, tech):
-    go(services.sign_report, sup, ongoing, summary="Review complete.")
+    prepare_and_sign(sup, ongoing, summary="Review complete.")
     first, second = browser(manager), browser(sup)
     address = url("acknowledge", ongoing.pk)
     drawn = open_form(first, address)
     submit(second, url("manager", ongoing.pk), manager=tech.pk, reason="Planned handover.")
-    refused = first.post(address, {**drawn, "confirm_password": PASSWORD})
+    refused = first.post(
+        address, {**drawn, "confirm_username": manager.username, "confirm_password": PASSWORD}
+    )
     assert refused.status_code == 200 and refused.context["refused"] == services.STALE
     assert fresh(ongoing).acknowledgement_sign_off_id is None
-    submit(browser(tech), address, confirm_password=PASSWORD)
+    submit(browser(tech), address, confirm_username=tech.username, confirm_password=PASSWORD)
     signed = SignOff.objects.get(pk=fresh(ongoing).acknowledgement_sign_off_id)
     assert signed.signed_by_id == tech.pk
 
 
-def test_report_signed_while_an_auditor_edits_a_finding(ongoing, sup, aud):
+def test_report_signed_while_an_auditor_edits_a_finding(ongoing, sup, sup2, aud):
     finding = record(ongoing, aud)
     first, second = browser(aud), browser(sup)
     address = url("finding-edit", ongoing.pk, finding.pk)
     drawn = open_form(first, address)
-    submit(second, url("report", ongoing.pk), note="Review complete.", confirm_password=PASSWORD)
+    submit(second, url("report-prepare", ongoing.pk), summary="Review complete.")
+    submit(
+        browser(sup2),
+        url("report", ongoing.pk),
+        confirm_username=sup2.username,
+        confirm_password=PASSWORD,
+    )
     response = first.post(
         address,
         {
@@ -236,7 +241,7 @@ def test_report_signed_while_an_auditor_edits_a_finding(ongoing, sup, aud):
 
 def test_finding_closed_while_manager_prepares_follow_up(ongoing, sup, manager):
     finding = record(ongoing, sup)
-    go(services.sign_report, sup, ongoing, summary="Review complete.")
+    prepare_and_sign(sup, ongoing, summary="Review complete.")
     first, second = browser(manager), browser(sup)
     address = url("finding-nc", ongoing.pk, finding.pk)
     drawn = open_form(first, address)
@@ -297,7 +302,7 @@ def test_withdraw_form_explains_that_withdrawn_findings_remain_in_signed_report(
     assert confirmation.status_code == 200
     message = confirmation.context["notes"]
     submit(client, address, reason="Duplicate of another example.")
-    report = client.get(url("report", ongoing.pk))
+    report = client.get(url("report-prepare", ongoing.pk))
     assert "Withdrawn before the report" in main(report)
     assert report.context["facts"]["withdrawn"][0]["statement"] == finding.statement
     assert not any("not part of the report." in note for note in message), message

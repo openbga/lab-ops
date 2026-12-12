@@ -10,8 +10,9 @@ from django.utils import timezone
 from accounts.models import CapabilityEnd
 from documents import reading, services
 from documents.models import ReadingAssignment, ReadingRequest
+from documents.tests.conftest import signed_submission
 
-from .conftest import PASSWORD, grant
+from .conftest import grant
 from .test_reading_pages import digest_of, url
 from .test_reading_requests import assign, release, remove
 from .test_reviews import fresh, new_document
@@ -116,14 +117,14 @@ def test_visits_and_saves_for_each_audience(
     if visitor:
         client.force_login(visitor)
     routes = addresses(document, version, assignment)
-    digest = None
+    signing_fields = {}
 
     for method in ("get", "head", "post"):
         for page, path in routes.items():
             data = {}
             if method == "post":
                 if page == "acknowledge":
-                    data = {"confirm_password": PASSWORD, "shown_digest": digest or ""}
+                    data = signing_fields
                 elif page == "reading-assign":
                     data = {"expected_revision": fresh(document).revision, "person": recipient.pk}
                 elif page == "reading-remove":
@@ -139,7 +140,8 @@ def test_visits_and_saves_for_each_audience(
             if level == "signed_out":
                 assert "login" in response["Location"]
             if method == "get" and page == "acknowledge" and response.status_code == 200:
-                digest = digest_of(response)
+                signing_fields = signed_submission(response)
+                assert signing_fields["shown_digest"] == digest_of(response)
                 assert response.context["own"].person_id == visitor.pk
             if page == "to-read" and method != "head" and response.status_code == 200:
                 assert [row.person_id for row in response.context["page_obj"]] == [visitor.pk]

@@ -4,11 +4,11 @@ from django import forms
 
 from attachments.forms import AttachmentsField
 from core.forms import REASON_HELP, StyledForm
-from documents.forms import ApproveForm
 
 from .models import Requirement, RiskLevel
 from .plans import EVIDENCE_METHODS
 from .register_forms import NoteField
+from .signing_forms import SoftwareSigningForm
 
 
 class DraftForm(StyledForm, forms.Form):
@@ -88,5 +88,5 @@ class RemoveForm(DraftForm):
     reason = NoteField(help_text="Explain why this requirement no longer belongs in the plan.")
 
 
-class PlanApprovalForm(ApproveForm):
-    shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
+class PlanApprovalForm(SoftwareSigningForm):
+    signing_kind = "eval_plan"

@@ -26,7 +26,7 @@ from taxonomy.models import RequestCategory
 
 from .models import MAX_LIFETIME, Connection, Scope, Token, Window
 
-SYSTEM_GATE = 19575
+SYSTEM_GATE = 19577
 SYSTEM_KINDS = (SystemKind.OPENBGA, SystemKind.OTHER)
 
 

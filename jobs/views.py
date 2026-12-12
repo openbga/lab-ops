@@ -64,6 +64,8 @@ COUNT_WORDS = {
     "failed": ("notice failed", "notices failed"),
     "not_sent": ("notice not sent", "notices not sent"),
     "snapshots_removed": ("snapshot removed", "snapshots removed"),
+    "signatures_checked": ("signed row checked", "signed rows checked"),
+    "signature_discrepancies": ("signature discrepancy found", "signature discrepancies found"),
     "kept_removed": ("kept copy of typing removed", "kept copies of typing removed"),
     "ticket_rules": ("ticket rule checked", "ticket rules checked"),
     "reminders": ("approval reminder", "approval reminders"),

@@ -12,7 +12,6 @@ from core.models import AuditEvent, SignOff
 from documents import services
 from documents.models import Version
 
-from .conftest import PASSWORD
 from .test_concurrency import in_thread
 from .test_review_reviews_round1_concurrent import backend_pid, wait_for_blocker
 from .test_review_reviews_round2_signing import form_payload, resulting_signature, set_name
@@ -78,7 +77,7 @@ def test_restored_displayed_name_accepts_the_original_decision(
         assert signoffs.signed(signature)["record"]["review"]["note"] == shown["note"]
 
 
-def test_legacy_approval_records_a_name_corrected_while_waiting_for_the_version(
+def test_approval_requires_fresh_review_of_name_corrected_while_waiting_for_the_version(
     module_on, lead, director, team, pdf, client, monkeypatch
 ):
     document = new_document(lead, team)
@@ -86,11 +85,13 @@ def test_legacy_approval_records_a_name_corrected_while_waiting_for_the_version(
     submit(lead, document, version)
     client.force_login(director)
     url = reverse("documents:version-approve", args=[document.pk, version.pk])
-    # These are the two fields older approval forms submitted.
-    payload = {"expected_revision": fresh(document).revision, "confirm_password": PASSWORD}
+    payload = form_payload(client.get(url), "approve")
     response = finish_name_correction_while_signing_waits(
         monkeypatch, version, director, "Mara", lambda: client.post(url, payload)
     )
+    assert response.status_code == 200 and not fresh(version).approval_id
+    assert services.SHOWN_CHANGED in response.context["form"].non_field_errors()
+    response = client.post(url, form_payload(response, "approve"))
     assert response.status_code == 302
     assert response.url == reverse("documents:detail", args=[document.pk])
     signature = resulting_signature("approve", version)

@@ -6,6 +6,7 @@ import pytest
 from conftest import View
 from helpers import field, make_user, pick, sign_in, sign_out
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -97,7 +98,7 @@ def test_exceptions_and_release(page: Page, view: View):
     dialog.get_by_label("Approved with limits").check()
     field(dialog, "Reason for the decision").fill("Ready for weekday use")
     field(dialog, "Limits on use").fill("Weekdays only")
-    field(dialog, "Your password").fill(password)
+    fill_signature(page, owner.username, password)
     fits(page)
     dialog.get_by_role("button", name="Sign decision").click()
     expect(page.get_by_text("Awaiting signature", exact=True)).to_be_visible()
@@ -108,7 +109,7 @@ def test_exceptions_and_release(page: Page, view: View):
     page.get_by_role("link", name="Confirm decision").first.click()
     expect(dialog.get_by_text("Ready for weekday use", exact=True)).to_be_visible()
     expect(dialog.get_by_text("Weekdays only", exact=True)).to_be_visible()
-    field(dialog, "Your password").fill(password)
+    fill_signature(page, quality.username, password)
     field(dialog, "Your password").press("Enter")
     expect(page.get_by_text("Decision signed by both roles. Approved with limits.")).to_be_visible()
     expect(page.get_by_role("link", name="Confirm decision")).to_have_count(0)

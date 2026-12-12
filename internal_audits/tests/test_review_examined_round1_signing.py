@@ -12,7 +12,7 @@ from core.models import AuditEvent, LabModule, SignOff
 from desk.tests.test_review_assignment_lock_order_verify3 import Session
 from internal_audits import services
 from internal_audits.models import ExaminedRecord
-from internal_audits.tests.conftest import PASSWORD, fresh, go
+from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign
 from internal_audits.tests.test_examined import add, record_args
 from internal_audits.tests.test_pages import hidden_fields, main, url
 from internal_audits.tests.test_review_audits_round1_forms import browser, open_form, submit
@@ -60,12 +60,14 @@ def test_remove_rechecks_the_examined_link_label_shown_to_the_auditor(running, a
 @pytest.mark.parametrize("first", ["rename", "signature"])
 @pytest.mark.django_db(transaction=True)
 def test_signing_and_renaming_an_examined_record_in_separate_transactions(
-    running, aud, sup, manager, admin, lis, stage, field, first
+    running, aud, sup, sup2, manager, admin, lis, stage, field, first
 ):
     examined = go(services.link_examined_record, aud, running, **record_args(lis))
     if stage == "acknowledge":
-        go(services.sign_report, sup, running, summary=SUMMARY)
-    signer = sup if stage == "report" else manager
+        prepare_and_sign(sup, running, summary=SUMMARY)
+    else:
+        go(services.prepare_report, sup, running, summary=SUMMARY)
+    signer = sup2 if stage == "report" else manager
     client = browser(signer)
     address = url(stage, running.pk)
     shown = open_form(client, address)
@@ -99,7 +101,7 @@ def test_signing_and_renaming_an_examined_record_in_separate_transactions(
             "password_hash": signer.password,
         }
         if stage == "report":
-            return services.sign_report(**values, summary=SUMMARY)
+            return services.sign_report(**values)
         return services.acknowledge(**values)
 
     if first == "signature":
@@ -119,9 +121,11 @@ def test_signing_and_renaming_an_examined_record_in_separate_transactions(
         assert SignOff.objects.count() == before
         page = client.get(address)
         assert new_name in main(page)
-        data = {**hidden_fields(page), "confirm_password": PASSWORD}
-        if stage == "report":
-            data["note"] = SUMMARY
+        data = {
+            **hidden_fields(page),
+            "confirm_username": signer.username,
+            "confirm_password": PASSWORD,
+        }
         assert client.post(address, data).status_code == 302
         expected = new_name
     assert waiting == "waiting"
@@ -155,7 +159,7 @@ def test_two_auditors_listing_different_records_from_the_same_revision(running, 
 
 
 def test_both_signatures_keep_examined_numbers_without_current_titles(
-    running, sup, manager, aud, make_document
+    running, sup, sup2, manager, aud, make_document
 ):
     capa = capa_services.raise_capa(
         actor=sup, title="Synthetic second check", problem="Handover needs a check.", origin="audit"
@@ -165,7 +169,8 @@ def test_both_signatures_keep_examined_numbers_without_current_titles(
     add(aud, running, "document", document.number)
     LabModule.objects.filter(key__in=["documents", "nonconformance"]).update(is_enabled=False)
 
-    for stage, signer in (("report", sup), ("acknowledge", manager)):
+    go(services.prepare_report, sup, running, summary=SUMMARY)
+    for stage, signer in (("report", sup2), ("acknowledge", manager)):
         client = browser(signer)
         address = url(stage, running.pk)
         page = client.get(address)
@@ -174,9 +179,11 @@ def test_both_signatures_keep_examined_numbers_without_current_titles(
             assert number in body
         for title in (capa.title, document.title):
             assert title not in body
-        fields = {**hidden_fields(page), "confirm_password": PASSWORD}
-        if stage == "report":
-            fields["note"] = SUMMARY
+        fields = {
+            **hidden_fields(page),
+            "confirm_username": signer.username,
+            "confirm_password": PASSWORD,
+        }
         assert client.post(address, fields).status_code == 302
         rows = signature(running, stage)["examined"]
         assert [(r["kind"], r["number"], r["version"]) for r in rows] == [
@@ -199,17 +206,26 @@ def test_file_withdrawn_after_the_manager_opened_the_page_keeps_each_signature(
         description=description,
     )
     lead, reader = browser(sup), browser(manager)
-    submit(lead, url("report", running.pk), note=SUMMARY, confirm_password=PASSWORD)
+    prepare_and_sign(sup, running, summary=SUMMARY)
     address = url("acknowledge", running.pk)
     drawn = open_form(reader, address)
     submit(lead, url("file-withdraw", running.pk, attachment.pk), reason="A clearer copy exists.")
-    refusal = reader.post(address, {**drawn, "confirm_password": PASSWORD})
+    refusal = reader.post(
+        address, {**drawn, "confirm_username": manager.username, "confirm_password": PASSWORD}
+    )
     assert refusal.status_code == 200
     assert services.STALE in main(refusal)
     assert "(withdrawn)" in main(refusal)
     assert fresh(running).acknowledgement_sign_off_id is None
     assert (
-        reader.post(address, {**hidden_fields(refusal), "confirm_password": PASSWORD}).status_code
+        reader.post(
+            address,
+            {
+                **hidden_fields(refusal),
+                "confirm_username": manager.username,
+                "confirm_password": PASSWORD,
+            },
+        ).status_code
         == 302
     )
 
@@ -228,7 +244,7 @@ def test_file_withdrawn_after_the_manager_opened_the_page_keeps_each_signature(
 
 @pytest.mark.parametrize("stage", ["report", "acknowledge"])
 def test_signer_joining_the_ticket_team_must_review_the_newly_visible_number(
-    make_audit, make_ticket, aud, sup, manager, quality_team, stage
+    make_audit, make_ticket, aud, sup, manager, quality_team, stage, allow_lead_signature
 ):
     from teams.services import add_member
 
@@ -239,7 +255,9 @@ def test_signer_joining_the_ticket_team_must_review_the_newly_visible_number(
     ticket = make_ticket(restricted=True)
     add(sup, audit, "ticket", ticket.number)
     if stage == "acknowledge":
-        go(services.sign_report, aud, audit, summary=SUMMARY)
+        prepare_and_sign(aud, audit, summary=SUMMARY)
+    else:
+        go(services.prepare_report, aud, audit, summary=SUMMARY)
     signer = aud if stage == "report" else manager
     client = browser(signer)
     address = url(stage, audit.pk)
@@ -249,16 +267,19 @@ def test_signer_joining_the_ticket_team_must_review_the_newly_visible_number(
 
     add_member(actor=sup, team=quality_team, user=signer)
     fields = hidden_fields(page)
-    if stage == "report":
-        fields["note"] = SUMMARY
-    refusal = client.post(address, {**fields, "confirm_password": PASSWORD})
+    refusal = client.post(
+        address, {**fields, "confirm_username": signer.username, "confirm_password": PASSWORD}
+    )
     assert refusal.status_code == 200
     assert refusal.context["refused"] == SIGNED_CHANGED
     assert ticket.number in main(refusal)
     assert SignOff.objects.count() == before
-    revised = {**hidden_fields(refusal), "confirm_password": PASSWORD}
+    revised = {
+        **hidden_fields(refusal),
+        "confirm_username": signer.username,
+        "confirm_password": PASSWORD,
+    }
     if stage == "report":
-        assert refusal.context["form"]["note"].value() == SUMMARY
-        revised["note"] = SUMMARY
+        assert refusal.context["facts"]["report"]["summary"] == SUMMARY
     assert client.post(address, revised).status_code == 302
     assert [item["number"] for item in signature(audit, stage)["examined"]] == [ticket.number]

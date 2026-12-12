@@ -19,7 +19,7 @@
     {
       "title": "Approve the plan (supervisors)",
       "steps": [
-        "Select [[Approve plan]], read what you sign, enter your password and select [[Sign approval]].",
+        "Select [[Approve plan]], read what you sign, enter your signing details and select [[Sign approval]].",
         "To send it back instead, open [[More]], select [[Return plan for changes]] and give the reason."
       ]
     },
@@ -38,7 +38,7 @@
         "When every action is verified or removed, use [[Change status]] to move it to Effectiveness check.",
         "From the day under [[Can be done from]], select [[Record effectiveness]], choose the result and say what was checked.",
         "Not effective returns it to Implementing: change the plan, select [[Change planned check]] to plan the next check on a later day, and send the plan again.",
-        "Once a check found it effective, a supervisor who is not the owner selects [[Close CAPA]], writes the [[Closing note]] and signs with their password."
+        "Once a check found it effective, a supervisor who is not the owner selects [[Close CAPA]], writes the [[Closing note]] and signs with their signing details."
       ]
     },
     {
@@ -53,7 +53,7 @@
   ],
   "good_to_know": [
     "Every staff role reads every CAPA. A supervisor chooses the owner; the owner or a supervisor works it, and only a supervisor approves the plan.",
-    "Actions wait for approval until a supervisor approves the plan with their password. Adding, changing or removing an action afterwards needs a new approval.",
+    "Actions wait for approval until a supervisor approves the plan with their signing details. Adding, changing or removing an action afterwards needs a new approval.",
     "Each approved revision and each signed closing is kept with what was signed, also after a reopening. A removed action stays in the plan, struck through, with the reason.",
     "A done action waits for someone other than its person and whoever marked it done to verify it. Effectiveness check and closing need every action verified or removed.",
     "If the CAPA changed after you opened a form, your save is refused and your input kept. Reload the CAPA and review it first."
@@ -63,7 +63,7 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every CAPA while the optional nonconformance module is on. While it is off, this page answers Not found and the CAPA is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again. A portal account or an account without a staff role gets none of the module's pages.",
-        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open CAPA: its details, investigation, linked nonconformances, plan, status, sending the plan for approval or returning it, and the effectiveness check. Only a supervisor chooses or changes the owner, approves the plan with a signature and reopens a closed CAPA; a supervisor who is not the owner closes it, signing the closing with their password. The person of an open action may also mark that action done and ask for more time for it. The action's person, the owner or a supervisor adds files and links records as its evidence while it is open or done and waiting for verification, and removes a linked record then; only a supervisor withdraws an evidence file, at any time. The owner or a supervisor verifies a done action, unless it is their own action or they marked it done. A supervisor who did not ask and is not the action's person grants or refuses more time. Anyone else opening a work form is refused."
+        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open CAPA: its details, investigation, linked nonconformances, plan, status, sending the plan for approval or returning it, and the effectiveness check. Only a supervisor chooses or changes the owner, approves the plan with a signature and reopens a closed CAPA; a supervisor who is not the owner closes it, signing the closing with their signing details. The person of an open action may also mark that action done and ask for more time for it. The action's person, the owner or a supervisor adds files and links records as its evidence while it is open or done and waiting for verification, and removes a linked record then; only a supervisor withdraws an evidence file, at any time. The owner or a supervisor verifies a done action, unless it is their own action or they marked it done. A supervisor who did not ask and is not the action's person grants or refuses more time. Anyone else opening a work form is refused."
       ]
     },
     {
@@ -461,7 +461,7 @@
     {
       "title": "Closing",
       "paragraphs": [
-        "On a closed CAPA: when it was closed and by whom, and the Closing note, then each signed closing. On an open CAPA a supervisor sees either Not ready to close followed by the reason, with Close CAPA disabled, or Ready to close: use Close CAPA at the top of the page. Closing is signed with your password. Other readers see the conditions for closing: a supervisor who is not its owner closes it, with a signature, once it is in Effectiveness check, with an approved plan whose actions are all verified or removed and a check that found it effective. Signed closings of a CAPA reopened since stay listed on an open CAPA too."
+        "On a closed CAPA: when it was closed and by whom, and the Closing note, then each signed closing. On an open CAPA a supervisor sees either Not ready to close followed by the reason, with Close CAPA disabled, or Ready to close: use Close CAPA at the top of the page. Closing is signed with your username, password and any required app code. Other readers see the conditions for closing: a supervisor who is not its owner closes it, with a signature, once it is in Effectiveness check, with an approved plan whose actions are all verified or removed and a check that found it effective. Signed closings of a CAPA reopened since stay listed on an open CAPA too."
       ],
       "items": [
         {
@@ -579,6 +579,23 @@
         {
           "label": "Patient data",
           "description": "The forms ask you to refer to an order, sample or ticket number and not to enter patient names or identifiers, or add files that show them, because every staff role reads every CAPA and downloads its evidence files. A patient, research participant or donor is never linked as evidence."
+        }
+      ]
+    },
+    {
+      "title": "Signed decisions",
+      "items": [
+        {
+          "label": "Reject plan",
+          "description": "A supervisor can sign a rejection under More while the plan waits for approval. Review the proposal and give the reason. The plan returns for changes. Return plan for changes withdraws a submission without a signed decision."
+        },
+        {
+          "label": "Signatures",
+          "description": "Each signed action verification or rejection and each rejected plan stays on the CAPA with the printed name, meaning, time with zone, note or reason and checksum. Expand What was signed to see the details. If a decision does not match its signature, tell the laboratory administrator."
+        },
+        {
+          "label": "Who can sign",
+          "description": "By default a supervisor who prepared the plan cannot approve or reject it. A person who supplied evidence cannot verify that work by default. The default also requires an independent supervisor to close the CAPA. Only a supervisor other than the owner may close it, whatever the signing policy."
         }
       ]
     }

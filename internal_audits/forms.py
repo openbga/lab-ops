@@ -3,11 +3,9 @@ make it, required values, dates, the audit's state) is checked again in internal
 whose refusals the views show on these forms."""
 
 from django import forms
-from django.views.decorators.debug import sensitive_variables
 
-from accounts import confirmation
-from audit_review.review_forms import NO_PASSWORD, signing_refusal
 from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
+from core.signing_forms import SigningForm
 from nonconformance.forms import (
     NO_PATIENT_DATA,
     FilesForm,
@@ -23,10 +21,6 @@ from .models import Answer, AuditStatus
 
 SHOW_ACTIVE, SHOW_MINE, SHOW_CLOSED, SHOW_ALL = "", "mine", "closed", "any"
 SHOW_OPEN, SHOW_OVERDUE, SHOW_MINE_OVERDUE = "", "overdue", "mine-overdue"
-NO_PASSWORD_TO_SIGN = (
-    "Your account has no password to sign with, so this cannot be signed. Set a password on "
-    "Change password first."
-)
 NO_PATIENT_TEXT = NO_PATIENT_DATA
 
 
@@ -438,59 +432,32 @@ class ClassesForm(StyledForm, forms.Form):
 # ------------------------------------------------------------------------------ signing
 
 
-class SignForm(RevisionForm):
-    """Sign the report (with its summary) or acknowledge it. The page shows what is signed and
-    carries a checksum of it (`shown_digest`, nonconformance.signing.facts_digest). The password
-    is asked for at each signing, and checked only once everything else on the form is accepted
-    (check_password). What a session limit keeps of it is the summary, never the password."""
-
+class PrepareReportForm(RevisionForm):
     shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
+    summary = _text(
+        "Summary and conclusions",
+        rows=5,
+        help_text="What the audit found overall and what you concluded about the work audited.",
+    )
 
-    def __init__(self, *args, request=None, with_summary=False, **kwargs):
+    def __init__(self, *args, replacing=False, **kwargs):
         super().__init__(*args, **kwargs)
-        self.request = request
-        if with_summary:
-            # Named "note", as the closing pages' text is (nonconformance.views._closing_response
-            # draws it again after a refusal).
-            self.fields["note"] = _text(
-                "Summary and conclusions",
-                rows=5,
-                help_text="What the audit found overall, and its conclusion about the work "
-                "audited.",
-            )
-        field = confirmation.password_field()
-        field.help_text = (
-            "Signing asks for your password each time. A signature cannot be changed or taken back."
-        )
-        field.error_messages["required"] = "Enter your password to sign."
-        self.fields[confirmation.PASSWORD_FIELD] = field
-        if self.request is not None:
-            confirmation.mark_sensitive(self.request)
+        if replacing:
+            self.fields["reason"] = _reason(help_text="Why you are preparing this report again.")
 
-    @property
-    def password(self):
-        return self[confirmation.PASSWORD_FIELD]
 
-    @sensitive_variables()
-    def full_clean(self):
-        return super().full_clean()
+class SignForm(SigningForm):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
+    signing_kind = "audit_programme"
 
-    @sensitive_variables()
-    def check_password(self):
-        """Once every other field is accepted: whether the password entered is accepted (the
-        refusal is added to its field). False without checking it when anything else is
-        refused."""
-        name = confirmation.PASSWORD_FIELD
-        if not self.is_valid():
-            return False
-        refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
-        if refusal == NO_PASSWORD:
-            refusal = NO_PASSWORD_TO_SIGN
-        if refusal:
-            self.add_error(name, refusal)
-            return False
-        self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
-        return True
+
+class ReportSignForm(SignForm):
+    signing_kind = "audit_report"
+
+
+class AcknowledgeForm(SignForm):
+    signing_kind = "audit_acknowledgement"
 
 
 # ------------------------------------------------------------------------------ what was examined

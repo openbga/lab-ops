@@ -305,6 +305,8 @@ def _signed(approval, sign_off, programme):
         programme.pk,
     ):
         return None
+    if sign_off.version >= 2 and sign_off.kind != "audit_programme":
+        return None
     if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
         return None
     record = signoffs.signed(sign_off).get("record")
@@ -345,7 +347,9 @@ def programme_detail(request, pk):
     live = [row for row in rows if row.item.removed_at is None]
     can_keep = programme_services.can_keep(user)
     can_approve = programme_services.can_approve(user)
-    approve_refusal = programme_services.approve_refusal(programme, live_count=len(live))
+    approve_refusal = programme_services.approve_refusal(
+        programme, live_count=len(live), user=user if can_approve else None
+    )
     toc = [
         ("details-heading", "Details"),
         ("coverage-heading", "Coverage"),
@@ -611,7 +615,7 @@ def _approval_reading(user, pk):
         record=programme,
         facts=programme_services.approval_facts(programme),
         signer=signer,
-        unavailable=programme_services.approve_refusal(programme),
+        unavailable=programme_services.approve_refusal(programme, user=user),
         allowed=programme_services.can_approve(user),
         url=_url(programme),
     )
@@ -622,12 +626,12 @@ def _approval_reading(user, pk):
 def programme_approve(request, pk):
     user = request.user
 
-    def sign(programme, data, password_hash, request_ref):
+    def sign(programme, data, proof, request_ref):
         programme_services.approve(
             actor=user,
             programme=programme,
             expected_revision=data["expected_revision"],
-            password_hash=password_hash,
+            proof=proof,
             shown_digest=data["shown_digest"],
             request_ref=request_ref,
         )

@@ -341,7 +341,12 @@ def test_expired_evidence_submission_restores_fields_on_the_original_revision(
             other_url = reverse(
                 "nonconformance:capa-action-verify", args=[world.capa.pk, world.action.pk]
             )
-            other_input = {"result": "verified", "note": "Evidence reviewed."}
+            other_input = {
+                "confirm_username": world.lead2.username,
+                "confirm_password": people.PASSWORD,
+                "result": "verified",
+                "note": "Evidence reviewed.",
+            }
         other_fields = PostedControls(second.get(other_url)).values
         assert second.post(other_url, {**other_fields, **other_input}).status_code == 302
 
@@ -524,6 +529,8 @@ def test_open_evidence_form_refuses_a_later_action_transition(ctx, lis, transiti
     other_url = reverse(f"nonconformance:capa-action-{name}", args=[ctx.capa.pk, ctx.action.pk])
     other = owner.get(other_url)
     assert other.status_code == 200
+    if name == "verify":
+        values.update(confirm_username=ctx.agent.username, confirm_password=people.PASSWORD)
     saved = owner.post(other_url, {**hidden(other), **values})
     assert saved.status_code == 302
     revision = plan.rev(ctx)

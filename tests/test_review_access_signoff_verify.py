@@ -36,6 +36,7 @@ from audit_review.tests.test_access_report import account_change, group_change, 
 from audit_review.tests.test_access_reviews import form_page, patient_permission, posted, sign
 from clients.models import Client, ClientSite, PortalAccess
 from clients.services import update_client
+from core import signoffs
 from core.changelog import entries
 from core.models import AuditEvent
 from nonconformance.seed import happened_at
@@ -50,7 +51,7 @@ from tests.test_review_access_signoff import (
 
 def test_signing_time_follows_the_completed_read_of_the_signers_roles(reviewer, monkeypatch):
     reviewer.groups.add(Group.objects.get_or_create(name="technical")[0])
-    read_roles = access_reviews.roles_label
+    read_roles = signoffs.roles_label
     observed = []
 
     def observe_roles(signer):
@@ -58,7 +59,7 @@ def test_signing_time_follows_the_completed_read_of_the_signers_roles(reviewer, 
         observed.append((timezone.now(), labels))
         return labels
 
-    monkeypatch.setattr(access_reviews, "roles_label", observe_roles)
+    monkeypatch.setattr(signoffs, "roles_label", observe_roles)
     review = sign(reviewer)
     review.refresh_from_db()
     assert len(observed) == 1
@@ -451,7 +452,7 @@ def test_mixed_grants_count_one_person_each_and_only_reviewable_permissions_coun
 
 def _commit_after_password_check(monkeypatch, operation):
     """Commit a normal data change on another connection between the view and signing service."""
-    original = AccessReviewForm.check_password
+    original = AccessReviewForm.check_signing
 
     def commit_change():
         try:
@@ -465,7 +466,7 @@ def _commit_after_password_check(monkeypatch, operation):
             pool.submit(commit_change).result(timeout=15)
         return True
 
-    monkeypatch.setattr(AccessReviewForm, "check_password", check_and_change)
+    monkeypatch.setattr(AccessReviewForm, "check_signing", check_and_change)
 
 
 @pytest.mark.parametrize("originally_scoped", [True, False], ids=["one-to-all", "all-to-one"])
@@ -826,7 +827,7 @@ def test_signoff_page_and_help_describe_when_directory_labels_were_read(
         )
         return timezone.now()
 
-    original_roles = access_reviews.roles_label
+    original_roles = signoffs.roles_label
     pid = Future()
     with ThreadPoolExecutor(max_workers=1) as pool:
 
@@ -837,7 +838,7 @@ def test_signoff_page_and_help_describe_when_directory_labels_were_read(
             return original_roles(signer)
 
         directory_save = None
-        monkeypatch.setattr(access_reviews, "roles_label", rename_after_reading)
+        monkeypatch.setattr(signoffs, "roles_label", rename_after_reading)
         result = client.post(create, posted(form))
         assert directory_save is not None
         renamed_at = directory_save.result(10)

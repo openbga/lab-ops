@@ -94,7 +94,7 @@
         },
         {
           "label": "History",
-          "description": "Changes in time order, with the person, date and any recorded reason. Interval changes show both values in months. Each evidence export shows the version, format and number of files checked."
+          "description": "Changes in time order, with the person, date and any recorded reason. Signatures show the name and username at signing, the meaning and the signing time with its time zone. Interval changes show both values in months. Each evidence export shows the version, format and number of files checked."
         }
       ]
     }
@@ -105,6 +105,7 @@
     "labeval/register_forms.py",
     "labeval/register.py",
     "labeval/common.py",
+    "labeval/templates/labeval/history_signature.html",
     "labeval/models/register.py",
     "labeval/templates/labeval/system_detail.html",
     "labeval/history.py",

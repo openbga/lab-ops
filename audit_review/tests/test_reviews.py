@@ -16,7 +16,9 @@ from django.utils import timezone
 from accounts.models import SignInEvent
 from audit_review import reviews
 from audit_review.models import Review, ReviewNote, ReviewSchedule, Source, UseKind, WorkspaceUse
-from core.models import AuditEvent
+from core import signing
+from core.models import AuditEvent, SigningAttempts, SignOff
+from tests.signing_helpers import signing_data
 
 from .conftest import PASSWORD, review_permission
 
@@ -36,7 +38,7 @@ def sign(actor, **extra):
         return reviews.sign_review(actor=actor, **values)
 
 
-def form_data(**extra):
+def form_data(reviewer, **extra):
     today = timezone.localdate()
     data = {
         "period_from": (today - timedelta(days=30)).isoformat(),
@@ -46,7 +48,7 @@ def form_data(**extra):
         "outcome": "follow_up",
         "findings": FINDINGS,
         "follow_up": "Checked against the rota; nothing further.",
-        "confirm_password": PASSWORD,
+        **signing_data(reviewer, PASSWORD),
     }
     data.update(extra)
     return data
@@ -268,12 +270,16 @@ def test_recording_a_review_signs_it_with_the_password(client, reviewer):
     page = client.get(reverse("audit_review:review-create"))
     assert page.status_code == 200
     assert b"Sign-off" in page.content
-    response = client.post(reverse("audit_review:review-create"), form_data())
+    response = client.post(reverse("audit_review:review-create"), form_data(reviewer))
     review = Review.objects.get()
     assert response.status_code == 302
     assert response["Location"] == reverse("audit_review:review", args=[review.pk])
     assert review.findings == FINDINGS
     assert review.examined == ["changes", "sign_ins"]
+    assert review.sign_off.origin == "web"
+    assert review.sign_off.factors == ["username", "password"]
+    assert review.sign_off.checksum == review.checksum
+    assert review.sign_off.signed_at == review.signed_at
     page = client.get(response["Location"])
     assert page.status_code == 200
     assert review.checksum.encode() in page.content
@@ -287,7 +293,8 @@ def test_recording_a_review_signs_it_with_the_password(client, reviewer):
 def test_a_wrong_password_signs_nothing_keeps_the_typing_and_is_recorded(client, reviewer):
     client.force_login(reviewer)
     response = client.post(
-        reverse("audit_review:review-create"), form_data(confirm_password="wrong-password")
+        reverse("audit_review:review-create"),
+        form_data(reviewer, confirm_password="wrong-password"),
     )
     assert response.status_code == 200
     assert not Review.objects.exists()
@@ -295,24 +302,45 @@ def test_a_wrong_password_signs_nothing_keeps_the_typing_and_is_recorded(client,
     assert b"wrong-password" not in response.content
     assert b"Incorrect password." in response.content
     assert SignInEvent.objects.filter(
-        user_id=reviewer.pk, kind=SignInEvent.Kind.REAUTHENTICATION_FAILED
+        user_id=reviewer.pk, kind=SignInEvent.Kind.SIGNING_REFUSED
     ).exists()
+    assert AuditEvent.objects.filter(action=signing.REFUSED, actor=reviewer).exists()
+    assert SigningAttempts.objects.get(user=reviewer).failures == 1
     assert not AuditEvent.objects.filter(action=reviews.SIGNED).exists()
 
 
 def test_an_empty_password_or_a_refused_field_checks_no_password(client, reviewer):
     client.force_login(reviewer)
-    client.post(reverse("audit_review:review-create"), form_data(confirm_password=""))
-    client.post(reverse("audit_review:review-create"), form_data(examined=[]))
+    client.post(reverse("audit_review:review-create"), form_data(reviewer, confirm_password=""))
+    client.post(reverse("audit_review:review-create"), form_data(reviewer, examined=[]))
     assert not Review.objects.exists()
-    assert not SignInEvent.objects.filter(
-        user_id=reviewer.pk, kind=SignInEvent.Kind.REAUTHENTICATION_FAILED
+    assert (
+        SignInEvent.objects.filter(
+            user_id=reviewer.pk, kind=SignInEvent.Kind.SIGNING_REFUSED
+        ).count()
+        == 2
+    )
+    assert not SigningAttempts.objects.filter(user=reviewer).exists()
+
+
+def test_an_old_form_cannot_sign_without_fresh_signing_details(client, reviewer):
+    client.force_login(reviewer)
+    old = form_data(reviewer)
+    del old["confirm_username"]
+    del old["signing_policy_revision"]
+    response = client.post(reverse("audit_review:review-create"), old)
+    assert response.status_code == 200
+    assert not Review.objects.exists()
+    assert not SignOff.objects.exists()
+    assert SignInEvent.objects.filter(
+        user_id=reviewer.pk, kind=SignInEvent.Kind.SIGNING_REFUSED
     ).exists()
+    assert not SigningAttempts.objects.filter(user=reviewer).exists()
 
 
 def test_the_password_never_reaches_the_audit_event_or_the_record(client, reviewer):
     client.force_login(reviewer)
-    client.post(reverse("audit_review:review-create"), form_data())
+    client.post(reverse("audit_review:review-create"), form_data(reviewer))
     event = AuditEvent.objects.get(action=reviews.SIGNED)
     assert PASSWORD not in str(event.after) and PASSWORD not in str(event.before)
     assert PASSWORD not in str(Review.objects.values().get())
@@ -436,23 +464,21 @@ def test_reversing_the_migration_is_refused_while_a_review_exists(reviewer):
 
 
 def test_a_password_changed_after_it_was_checked_refuses_the_signing(client, reviewer, monkeypatch):
-    from audit_review import review_forms
+    real = signing.check_factors
 
-    real = review_forms.signing_refusal
-
-    def then_change(request, password):
-        refusal = real(request, password)
+    def then_change(request, **details):
+        checked = real(request, **details)
         # Another tab changes the password once this one's check has passed.
         from accounts.models import User
 
         account = User.objects.get(pk=reviewer.pk)
         account.set_password("another-synthetic-passphrase-93")
         account.save()
-        return refusal
+        return checked
 
-    monkeypatch.setattr(review_forms, "signing_refusal", then_change)
+    monkeypatch.setattr(signing, "check_factors", then_change)
     client.force_login(reviewer)
-    response = client.post(reverse("audit_review:review-create"), form_data())
+    response = client.post(reverse("audit_review:review-create"), form_data(reviewer))
     assert response.status_code in (200, 302)
     assert not Review.objects.exists()
 

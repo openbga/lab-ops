@@ -41,7 +41,11 @@ def programme(modules_on, aud):
 
 
 def signing_fields(page):
-    return {**hidden_fields(page), "confirm_password": PASSWORD}
+    return {
+        **hidden_fields(page),
+        "confirm_username": page.wsgi_request.user.username,
+        "confirm_password": PASSWORD,
+    }
 
 
 @pytest.mark.parametrize("change", ["add", "edit", "remove", "period", "signer-name"])
@@ -75,7 +79,7 @@ def test_changed_approval_shows_current_facts_and_can_be_signed_on_retry(
         sup.save(update_fields=["first_name"])
 
     with patch.object(
-        SignForm, "check_password", side_effect=AssertionError("Premature password check")
+        SignForm, "check_signing", side_effect=AssertionError("Premature password check")
     ):
         refused = signer.post(address, original)
     assert refused.status_code == 200
@@ -97,7 +101,7 @@ def test_renamed_signer_can_sign_the_form_returned_after_a_mid_submit_refusal(pr
     signer = browser(sup)
     address = url("programme-approve", programme.pk)
     original = signing_fields(signer.get(address))
-    check_password = SignForm.check_password
+    check_signing = SignForm.check_signing
 
     def rename():
         try:
@@ -108,14 +112,14 @@ def test_renamed_signer_can_sign_the_form_returned_after_a_mid_submit_refusal(pr
             connections.close_all()
 
     def check_then_rename(form):
-        accepted = check_password(form)
+        accepted = check_signing(form)
         assert accepted
         # The account change commits after the POST read its signer and before approve locks it.
         with ThreadPoolExecutor(max_workers=1) as pool:
             pool.submit(rename).result(timeout=10)
         return accepted
 
-    with patch.object(SignForm, "check_password", check_then_rename):
+    with patch.object(SignForm, "check_signing", check_then_rename):
         refused = signer.post(address, original)
     assert refused.status_code == 200 and refused.context["refused"] == SIGNED_CHANGED
     assert not ProgrammeApproval.objects.exists()

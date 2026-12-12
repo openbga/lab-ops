@@ -81,7 +81,14 @@ def _signoff_for_revision(capa, number):
 
 def _submit_signature_form(http, url, drawn):
     data = {field.name: field.value() for field in drawn.context["form"].hidden_fields()}
-    return http.post(url, {**data, "confirm_password": PASSWORD})
+    return http.post(
+        url,
+        {
+            **data,
+            "confirm_username": drawn.wsgi_request.user.username,
+            "confirm_password": PASSWORD,
+        },
+    )
 
 
 def test_approval_cannot_silently_sign_an_action_persons_unseen_name(
@@ -216,7 +223,7 @@ def test_returned_plan_consumes_no_password_check_and_creates_no_approval(
     def unexpected_check(*args, **kwargs):
         pytest.fail("A stale submission reached the password check")
 
-    monkeypatch.setattr(capa_forms, "signing_refusal", unexpected_check)
+    monkeypatch.setattr(capa_forms.ApprovePlanForm, "check_signing", unexpected_check)
     refused = _submit_signature_form(client, url, drawn)
     assert refused.status_code == 200
     assert capa_services.STALE in refused.content.decode()
@@ -460,10 +467,10 @@ def _second_client(account):
 
 
 def _save_in_window(window, address, **fields):
-    original = nc_controls.PostedControls(window.get(address)).values
-    if address.endswith("/close/"):
-        # Adapted (coordinator): closing is a signature, signed with the password.
-        fields = {"confirm_password": PASSWORD, **fields}
+    page = window.get(address)
+    original = nc_controls.PostedControls(page).values
+    if "signing_policy_revision" in original:
+        fields.update(confirm_username=page.wsgi_request.user.username, confirm_password=PASSWORD)
     result = window.post(address, {**original, **fields})
     assert result.status_code == 302, (address, result.context["form"].errors)
     return result
@@ -486,11 +493,13 @@ def _check_old_forms(window, cases, save, record, message):
         assert message in response.text, (address, response.context["form"].errors)
         record.refresh_from_db()
         assert record.revision == revision
+        if "signing_policy_revision" in data:
+            event_count += 1
         assert AuditEvent.objects.count() == event_count
 
 
 def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
-    client, review_capa, lead, lead2, agent, tech
+    client, review_capa, lead, lead2, agent, tech, admin
 ):
     capa = review_capa
     client.force_login(lead)
@@ -500,7 +509,8 @@ def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
         return _form_address("capa-" + name, capa.pk, *keys)
 
     def in_other(name, **fields):
-        _save_in_window(other, address(name), **fields)
+        signer = _second_client(admin) if name in {"approve", "close"} else other
+        _save_in_window(signer, address(name), **fields)
 
     def stale(cases, save):
         capa.refresh_from_db()
@@ -544,6 +554,7 @@ def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
     waiting = [
         (address("return"), {"reason": "Clarify the inspection."}),
         (address("approve"), {"confirm_password": PASSWORD}),
+        (address("reject"), {"note": "Review the seals."}),
     ]
     stale(waiting, lambda: in_other("return", reason="Review the wording."))
     in_other("submit")
@@ -1086,12 +1097,12 @@ def test_link_change_histories_show_the_other_record_and_keep_both_event_payload
 
 
 def test_postgres_history_guards_reject_the_mutation_and_preserve_stored_rows(
-    module_on, lead, agent
+    module_on, lead, agent, admin
 ):
     from nonconformance.tests.test_capa_services import to_implementing
 
     capa = capa_services.raise_capa(
-        actor=lead, owner=agent, title="Route", problem="A recurring delay.", origin="trend"
+        actor=admin, owner=agent, title="Route", problem="A recurring delay.", origin="trend"
     )
     users = SimpleNamespace(capa=capa, lead=lead, agent=agent, tech=agent)
     nc = make_nc(users)
@@ -1139,9 +1150,13 @@ def test_postgres_history_guards_reject_the_mutation_and_preserve_stored_rows(
 
 
 @pytest.fixture
-def tx_ctx(module_on, agent, lead, lead2, tech):
+def tx_ctx(module_on, agent, lead, lead2, tech, make_user):
     capa = capa_services.raise_capa(
-        actor=lead, title="Labels", problem="Repeat a label check.", origin="trend", owner=agent
+        actor=make_user("creator", "supervisor"),
+        title="Labels",
+        problem="Repeat a label check.",
+        origin="trend",
+        owner=agent,
     )
     return SimpleNamespace(capa=capa, agent=agent, lead=lead, lead2=lead2, tech=tech)
 
@@ -1397,6 +1412,7 @@ def test_both_link_entry_points_and_removal_lock_the_existing_capa_before_the_nc
 @pytest.fixture
 def route_records(module_on, lead, agent, tech, make_user):
     nc_owner = make_user("intake", "account_manager")
+    creator = make_user("creator", "supervisor")
 
     def record(owner):
         n = services.raise_nonconformance(
@@ -1410,7 +1426,7 @@ def route_records(module_on, lead, agent, tech, make_user):
 
     def plan(title, stage):
         c = capa_services.raise_capa(
-            actor=lead, title=title, problem="Tray labels fade.", origin="trend", owner=agent
+            actor=creator, title=title, problem="Tray labels fade.", origin="trend", owner=agent
         )
         investigate(c, agent)
         a = add(c, agent, owner=tech)
@@ -1552,6 +1568,7 @@ def route_cases(records, agent, tech):
     # Adapted (coordinator): the approval form carries the checksum of what the page shows, the
     # signer included: added per signer in the test below (approval_payload).
     form("approve", supervisor, pending, confirm_password=PASSWORD)
+    form("reject", supervisor, pending, note="Please amend the proposed date.")
     form("effectiveness", writer, check, result="not_effective", note="One label failed.")
     # Adapted (coordinator): the closing form carries the checksum of what its page shows to the
     # signer and the password: added per signer in the test below (closing_payload).
@@ -1566,7 +1583,13 @@ def approval_payload(pending, signer, payload):
     facts = capa_services.signed_facts(
         pending, capa_services.plan_actions(pending), pending.approved_revision + 1
     )
-    return {**payload, "shown_digest": capa_services.facts_digest(facts, signer)}
+    from tests.signing_helpers import signing_data
+
+    return {
+        **payload,
+        **signing_data(signer, PASSWORD),
+        "shown_digest": capa_services.facts_digest(facts, signer),
+    }
 
 
 def closing_payload(check, signer, payload):
@@ -1574,7 +1597,14 @@ def closing_payload(check, signer, payload):
     the password entered to sign."""
     check.refresh_from_db()
     digest = signing.facts_digest(capa_services.closing_facts(check), signer)
-    return {**payload, "shown_digest": digest, "confirm_password": PASSWORD}
+    from tests.signing_helpers import signing_data
+
+    return {
+        **payload,
+        **signing_data(signer, PASSWORD),
+        "shown_digest": digest,
+        "confirm_password": PASSWORD,
+    }
 
 
 def route_snapshot():
@@ -1628,7 +1658,7 @@ def test_every_capa_address_checks_role_and_method(
     before = route_snapshot()
     problems = []
     for name, url, roles, payload in route_cases(route_records, agent, tech):
-        if name == "approve" and audience in people:
+        if name in ("approve", "reject") and audience in people:
             payload = approval_payload(route_records[3], people[audience], payload)
         if name == "close" and audience in people:
             payload = closing_payload(route_records[6], people[audience], payload)

@@ -234,22 +234,27 @@ def test_approval_waits_for_signer_name_and_rechecks_digest(modules_on, aud, sup
 
 @pytest.mark.parametrize("first_writer", ["signer", "planner"])
 def test_report_and_plan_edit_use_one_audit_revision(
-    running, aud, sup, aud2, plan_args, first_writer
+    running, aud, sup, sup2, aud2, plan_args, first_writer
 ):
     programme = write(aud)
     item = add(programme, aud)
     approve(programme, sup)
-    revision = fresh(running).revision
-    facts_shown = services.report_facts(running, sup)
+    running = services.prepare_report(
+        actor=sup,
+        audit=running,
+        expected_revision=fresh(running).revision,
+        summary="Checked the synthetic workflow.",
+    )
+    revision = running.revision
+    facts_shown = services.prepared_facts(running, sup2)
 
     def sign():
         return services.sign_report(
-            actor=sup,
+            actor=sup2,
             audit=running,
             expected_revision=revision,
-            shown_digest=facts_digest(facts_shown, sup),
-            password_hash=sup.password,
-            summary="Checked the synthetic workflow.",
+            shown_digest=facts_digest(facts_shown, sup2),
+            password_hash=sup2.password,
         )
 
     def plan():
@@ -272,5 +277,6 @@ def test_report_and_plan_edit_use_one_audit_revision(
         overlap(plan, refused(sign, services.STALE))
         assert not fresh(running).is_reported
         assert AuditCoverage.objects.get(audit=running).item_id == item.pk
-        assert services.report_facts(fresh(running), sup) == facts_shown
+        assert services.prepared_facts(fresh(running), sup2) == facts_shown
+        assert not services.prepared(fresh(running))
     assert fresh(running).revision == revision + 1

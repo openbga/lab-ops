@@ -8,11 +8,13 @@ from django.utils.crypto import constant_time_compare
 
 from accounts.roles import VALIDATION_PLAN_CAPABILITY, has_capability
 from core import signoffs
-from core.models import SignOffMeaning
+from core.models import AuditEvent, SignOffMeaning
+from core.signing import signing_attempt
 from documents.services import digest_shown
 
 from . import plan_evidence
 from .common import (
+    check_internal_password,
     event,
     lock_actor,
     lock_risk,
@@ -78,6 +80,7 @@ def approval_holds(plan):
         signature.record_type == SIGNED_RECORD
         and signature.record_id == plan.pk
         and signature.meaning == SignOffMeaning.APPROVED
+        and (signature.version == 1 or signature.kind == "eval_plan")
         and signoffs.intact(signature)
         and signoffs.signed(signature).get("record") == plan_facts(plan)
     )
@@ -306,19 +309,65 @@ def signing_key(actor, plan):
     )
 
 
+def contributors(version, plan_ids):
+    """A revision can copy earlier work. Keep its authors even after reassignment.
+
+    The system lock covers these rows and the events that attribute draft edits.
+    """
+    lineage = {
+        pk: (source, author)
+        for pk, source, author in ValidationPlan.objects.filter(
+            version__system_id=version.system_id
+        ).values_list("pk", "source_id", "created_by_id")
+    }
+    authors = {version.created_by_id}
+    included = set()
+    for pk in plan_ids:
+        while pk and pk not in included:
+            included.add(pk)
+            pk, author = lineage[pk]
+            authors.add(author)
+    authors.update(
+        AuditEvent.objects.filter(
+            object_type=version.system._meta.label_lower,
+            object_id=str(version.system_id),
+            after__plan_id__in=included,
+            action__in=[
+                "labeval.plan_edited",
+                "labeval.requirement_added",
+                "labeval.requirement_edited",
+                "labeval.requirement_removed",
+            ],
+        ).values_list("actor_id", flat=True)
+    )
+    authors.update(
+        Requirement.objects.filter(plan_id__in=plan_ids, evidence__isnull=False).values_list(
+            "evidence__uploaded_by_id", flat=True
+        )
+    )
+    return authors
+
+
+@signing_attempt
 @transaction.atomic
-def approve_plan(*, actor, pk, revision, version_pk, plan_pk, password_hash, shown, request_ref=""):
-    """The form checked the password. Recheck its hash after the last lock."""
+def approve_plan(
+    *,
+    actor,
+    pk,
+    revision,
+    version_pk,
+    plan_pk,
+    shown,
+    proof=None,
+    password_hash=None,
+    request_ref="",
+):
     actor, version = _lock_work(actor, pk, revision, version_pk, signing=True)
     plan = _draft(version, plan_pk)
     actor.refresh_from_db()
     require_approver(actor)
-    if (
-        not password_hash
-        or not actor.has_usable_password()
-        or not constant_time_compare(actor.password, password_hash)
-    ):
-        raise ValidationError({"confirm_password": "Your password changed. Enter it again."})
+    if proof is None:
+        check_internal_password(actor, password_hash)
     plan = plans_for(version).get(pk=plan.pk)
     if not plan.requirements.all():
         raise ValidationError(NEEDS_REQUIREMENT)
@@ -326,6 +375,10 @@ def approve_plan(*, actor, pk, revision, version_pk, plan_pk, password_hash, sho
         raise ValidationError(PLAN_CHANGED)
     signature = signoffs.sign(
         signer=actor,
+        proof=proof,
+        kind="eval_plan",
+        record_revision=version.system.revision,
+        contributors=contributors(version, {plan.pk}),
         meaning=SignOffMeaning.APPROVED,
         record_type=SIGNED_RECORD,
         record_id=plan.pk,

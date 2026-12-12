@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts import confirmation
-from accounts.models import KeptDraft, SignInEvent
+from accounts.models import KeptDraft
 from core import signoffs
 from core.models import AuditEvent, LabModule, SignOff
 from desk.tests.test_kept_typing import browser_for
@@ -124,7 +124,16 @@ UNAVAILABLE = {"closed", "supervisor owner"}
 def test_posted_revisions_and_current_access(kind, audience):
     viewer, fields = session_after_change(kind, audience, keep=False)
     current = kind.record().revision
-    attempts = SignInEvent.objects.filter(kind="reauth_failed")
+    from core.models import SigningAttempts
+
+    def failures():
+        return (
+            SigningAttempts.objects.filter(user=kind.closer)
+            .values_list("failures", flat=True)
+            .first()
+            or 0
+        )
+
     starting_closings = kind.closings()
     # All of these are representations a form parser can receive. Only a current
     # eligible form should reach the credential field on this deliberately refused POST.
@@ -138,12 +147,17 @@ def test_posted_revisions_and_current_access(kind, audience):
         "unknown",
         None,
     ):
-        post = {**fields, "note": NOTE, confirmation.PASSWORD_FIELD: "incorrect"}
+        post = {
+            **fields,
+            "note": NOTE,
+            "confirm_username": kind.closer.username,
+            confirmation.PASSWORD_FIELD: "incorrect",
+        }
         if version is None:
             del post["expected_revision"]
         else:
             post["expected_revision"] = version
-        before = attempts.count()
+        before = failures()
         reply = viewer.post(kind.url(), post)
         if audience in OUTSIDE:
             assert reply.status_code == OUTSIDE[audience]
@@ -161,7 +175,7 @@ def test_posted_revisions_and_current_access(kind, audience):
                 assert reply.context["unavailable"]
             else:
                 assert confirmation.PASSWORD_FIELD in reply.context["form"].errors
-        assert attempts.count() - before == int(audience in SIGNERS and version == str(current))
+        assert failures() - before == int(audience in SIGNERS and version == str(current))
     assert kind.closings() == starting_closings
 
 

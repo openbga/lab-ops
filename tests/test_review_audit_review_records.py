@@ -19,7 +19,6 @@ from urllib.parse import urljoin
 
 import pytest
 from django.contrib.auth.models import Group
-from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection, connections, transaction
 from django.test import Client, override_settings
@@ -44,7 +43,8 @@ from audit_review.tests.conftest import (
 from audit_review.tests.conftest import (
     reviewer as reviewer,
 )
-from core.models import AuditEvent
+from core import signing
+from core.models import AuditEvent, SigningAttempts, SigningPolicy
 from jobs.models import Notice
 
 # The base checkout runs the shared Workspace use controls from this same file.
@@ -59,9 +59,9 @@ def route(name, *args):
     return reverse("audit_review:" + name, args=args)
 
 
-def form_requests(record):
+def form_requests(record, reviewer):
     return [
-        (route("review-create"), form_data()),
+        (route("review-create"), form_data(reviewer)),
         (route("review-note", record.pk), {"text": "Fixture note", "expected_revision": 1}),
         (
             route("review-interval"),
@@ -96,7 +96,7 @@ def test_direct_addresses_require_an_active_lab_role_and_explicit_grant(
             account.is_active = False
             account.save(update_fields=["is_active"])
         client.force_login(account)
-    forms = form_requests(record)
+    forms = form_requests(record, reviewer)
     reads = [
         route("reviews"),
         route("reviews-export"),
@@ -133,7 +133,7 @@ def test_role_group_grant_works_on_each_address(client, make_user, reviewer):
     client.force_login(account)
     for path in (route("reviews"), route("reviews-export"), route("review", record.pk)):
         assert client.get(path).status_code == 200
-    for path, data in form_requests(record):
+    for path, data in form_requests(record, account):
         assert client.get(path).status_code == 200
         assert client.post(path, data).status_code == 302
     assert Review.objects.filter(signed_by=account, signer_roles="Technical staff").count() == 1
@@ -144,7 +144,7 @@ def test_role_group_grant_works_on_each_address(client, make_user, reviewer):
 @pytest.mark.parametrize("change", ["grant", "role", "password", "inactive"])
 def test_a_form_opened_before_account_changes_is_decided_at_submission(client, reviewer, change):
     record = sign(reviewer)
-    forms = form_requests(record)
+    forms = form_requests(record, reviewer)
     client.force_login(reviewer)
     assert all(client.get(path).status_code == 200 for path, _ in forms)
     if change == "grant":
@@ -173,53 +173,57 @@ def test_signing_neither_creates_nor_consumes_a_recent_confirmation(reviewer):
     for http in (first, second):
         http.force_login(reviewer)
     create = route("review-create")
-    assert first.post(create, form_data()).status_code == 302
+    assert first.post(create, form_data(reviewer)).status_code == 302
     assert not confirmation.current(first.get(create).wsgi_request)
     assert second.post(reverse("account_reauthenticate"), {"password": PASSWORD}).status_code == 302
     assert confirmation.current(second.get(create).wsgi_request)
     for http in (first, second):
         for password in ("", "unaccepted synthetic password"):
-            reply = http.post(create, form_data(confirm_password=password))
+            reply = http.post(create, form_data(reviewer, confirm_password=password))
             assert "confirm_password" in reply.context["form"].errors
             assert 'value="' not in reply.context["form"].password.as_widget()
             assert Review.objects.count() == 1
-    assert SignInEvent.objects.filter(user=reviewer, kind="reauth_failed").count() == 2
-    assert second.post(create, form_data()).status_code == 302
+    assert (
+        SignInEvent.objects.filter(user=reviewer, kind=SignInEvent.Kind.SIGNING_REFUSED).count()
+        == 4
+    )
+    assert SigningAttempts.objects.get(user=reviewer).failures == 2
+    assert not SignInEvent.objects.filter(user=reviewer, kind="reauth_failed").exists()
+    assert second.post(create, form_data(reviewer)).status_code == 302
     assert confirmation.current(second.get(create).wsgi_request)
 
 
-@pytest.mark.parametrize(
-    ("limit", "message", "locked"),
-    [
-        ({"reauthenticate": "10/m/user", "login_failed": "1/m/key"}, "Too many failed", 1),
-        ({"reauthenticate": "1/m/user", "login_failed": "10/m/key"}, "Too many attempts", 0),
-    ],
-)
-def test_only_checked_passwords_count_and_the_configured_limit_refuses_signing(
-    client, reviewer, settings, limit, message, locked
-):
-    settings.ACCOUNT_RATE_LIMITS = limit
-    cache.clear()
+def test_only_checked_factors_count_toward_the_signing_limit(client, reviewer):
+    SigningPolicy.objects.update_or_create(pk=1, defaults={"failure_limit": 1})
     client.force_login(reviewer)
     create = route("review-create")
-    for data in (form_data(examined=[], confirm_password="wrong"), form_data(confirm_password="")):
+    for data in (
+        form_data(reviewer, examined=[], confirm_password="wrong"),
+        form_data(reviewer, confirm_password=""),
+    ):
         assert client.post(create, data).context["form"].errors
-    assert not SignInEvent.objects.filter(user=reviewer, kind="reauth_failed").exists()
-    failed = client.post(create, form_data(confirm_password="wrong"))
-    assert "Incorrect password" in str(failed.context["form"].errors)
-    limited = client.post(create, form_data())
-    assert message in str(limited.context["form"].errors)
+    assert not SigningAttempts.objects.filter(user=reviewer).exists()
+    failed = client.post(create, form_data(reviewer, confirm_password="wrong"))
+    assert signing.BLOCKED in str(failed.context["form"].errors)
+    limited = client.post(create, form_data(reviewer))
+    assert signing.BLOCKED in str(limited.context["form"].errors)
     assert not Review.objects.exists()
-    assert SignInEvent.objects.filter(user=reviewer, kind="reauth_failed").count() == 1
-    assert SignInEvent.objects.filter(user=reviewer, kind="locked_out").count() == locked
+    assert SigningAttempts.objects.get(user=reviewer).failures == 1
+    assert (
+        SignInEvent.objects.filter(user=reviewer, kind=SignInEvent.Kind.SIGNING_REFUSED).count()
+        == 4
+    )
+    assert not SignInEvent.objects.filter(
+        user=reviewer, kind__in=["reauth_failed", "locked_out"]
+    ).exists()
 
 
 def test_unusable_password_does_not_spend_a_checked_attempt(client, reviewer):
     reviewer.set_unusable_password()
     reviewer.save(update_fields=["password"])
     client.force_login(reviewer)
-    result = client.post(route("review-create"), form_data())
-    assert "no password" in str(result.context["form"].errors)
+    result = client.post(route("review-create"), form_data(reviewer))
+    assert signing.NO_PASSWORD in str(result.context["form"].errors)
     assert not Review.objects.exists()
     assert not SignInEvent.objects.filter(user=reviewer, kind="reauth_failed").exists()
 
@@ -232,7 +236,7 @@ def test_patient_notices_no_store_and_no_email_on_the_three_writes(
     settings.DEBUG = False
     before = Notice.objects.count()
     with caplog.at_level("INFO"):
-        for path, data in form_requests(record):
+        for path, data in form_requests(record, reviewer):
             response = client.get(path)
             assert b"No patient data" in response.content
             assert "no-store" in response["Cache-Control"]
@@ -247,7 +251,7 @@ def test_patient_notices_no_store_and_no_email_on_the_three_writes(
     assert not mailoutbox and Notice.objects.count() == before
     assert all(
         text not in caplog.text
-        for text in (PASSWORD, "Fixture note", "Fixture interval", form_data()["findings"])
+        for text in (PASSWORD, "Fixture note", "Fixture interval", form_data(reviewer)["findings"])
     )
     for model in (Review, ReviewNote, AuditEvent, WorkspaceUse, SignInEvent):
         assert PASSWORD not in str(list(model.objects.values()))
@@ -281,7 +285,7 @@ def test_patient_notices_no_store_and_no_email_on_the_three_writes(
     ],
 )
 def test_field_limits_and_values_agree_between_form_and_service(reviewer, field, value, valid):
-    data = form_data(**{field: value})
+    data = form_data(reviewer, **{field: value})
     form = ReviewForm(data)
     kwargs = {"outcome": "follow_up", "findings": data["findings"], field: value}
     if valid:
@@ -316,7 +320,9 @@ def test_period_bounds_use_local_today_and_count_both_ends(reviewer, first, last
         timezone.override("America/New_York"),
         patch("django.utils.timezone.now", return_value=instant),
     ):
-        form = ReviewForm(form_data(period_from=first.isoformat(), period_to=last.isoformat()))
+        form = ReviewForm(
+            form_data(reviewer, period_from=first.isoformat(), period_to=last.isoformat())
+        )
         assert form.is_valid() == valid
         if valid:
             record = sign(reviewer, period_from=first, period_to=last)
@@ -351,7 +357,28 @@ def test_checksum_has_an_independent_oracle_for_all_signed_fields(reviewer):
         "signed_at": record.signed_at.astimezone(UTC).isoformat(timespec="microseconds"),
     }
     encoded = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
-    assert record.checksum == hashlib.sha256(encoded).hexdigest()
+    assert reviews.checksum(record) == hashlib.sha256(encoded).hexdigest()
+    signature = {
+        "record_type": "audit_review.review",
+        "record_id": record.pk,
+        "record": {
+            key: value
+            for key, value in body.items()
+            if key not in {"signer", "meaning", "signed_at"}
+        },
+        "meaning": body["meaning"],
+        "signer": body["signer"],
+        "signed_at": body["signed_at"],
+        "version": 2,
+        "kind": "audit_review",
+        "origin": "internal",
+        "factors": [],
+        "session_factor": "",
+        "record_revision": 1,
+        "policy_revision": 0,
+    }
+    signed = json.dumps(signature, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    assert record.checksum == hashlib.sha256(signed.encode()).hexdigest()
     with timezone.override("Pacific/Auckland"), override_settings(SECRET_KEY="rotated-fixture"):
         stored = Review.objects.get(pk=record.pk)
         # A database copy models a restored row whose append-only guard was absent. Change one
@@ -394,6 +421,8 @@ def test_detail_rechecks_checksum_against_the_stored_fields(client, reviewer):
     # Both append-only triggers stay active throughout.
     original = sign(reviewer)
     fixture = Review.objects.get(pk=original.pk)
+    fixture.sign_off = None
+    fixture.checksum = reviews.checksum(fixture)
     fixture.id = None
     fixture.number = "AR-fixture"
     fixture.save(force_insert=True)
@@ -570,17 +599,17 @@ def overlapping_signings(client, reviewer, make_user, monkeypatch):
     create_url = reverse("audit_review:review-create")
     list_url = reverse("audit_review:reviews")
 
-    def post(account_client, findings):
+    def post(account_client, signer, findings):
         try:
-            return account_client.post(create_url, form_data(findings=findings)).status_code
+            return account_client.post(create_url, form_data(signer, findings=findings)).status_code
         finally:
             connections.close_all()
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        waited_for = pool.submit(post, other, "Signed while another waited.")
+        waited_for = pool.submit(post, other, writer, "Signed while another waited.")
         try:
             assert allocated.wait(15)
-            waiting = pool.submit(post, client, "Signed after it.")
+            waiting = pool.submit(post, client, reviewer, "Signed after it.")
             _wait_for_a_waiter(reviews.SIGNING_LOCK)
             first = reader.get(list_url)
             before = list(Review.objects.order_by("-id").values_list("number", flat=True))
@@ -907,7 +936,7 @@ def test_signing_uses_the_name_username_and_remaining_role_at_save(client, revie
     reviewer.username = "updated-reviewer"
     reviewer.save(update_fields=["first_name", "username"])
     reviewer.groups.remove(technical)
-    signed = client.post(url, form_data())
+    signed = client.post(url, form_data(reviewer))
     assert signed.status_code == 302
     stored = Review.objects.get()
     assert (
@@ -962,7 +991,7 @@ def test_note_retains_author_and_application_time_after_the_author_is_renamed(re
     review = sign(reviewer)
     colleague = make_user("follow-up-reviewer", "technical", first_name="Ty", last_name="Lane")
     colleague.user_permissions.add(review_permission())
-    before = reviews.checksum(review)
+    before = review.checksum
     marked_time = datetime(2026, 7, 3, 1, 15, 7, 123456, tzinfo=UTC)
     with patch("django.utils.timezone.now", return_value=marked_time):
         saved = reviews.add_note(
@@ -990,7 +1019,7 @@ def test_account_name_allowed_by_both_profile_fields_fits_attribution(client, re
     client.force_login(reviewer)
     if operation == "sign":
         url = reverse("audit_review:review-create")
-        assert client.post(url, form_data()).status_code == 302
+        assert client.post(url, form_data(reviewer)).status_code == 302
         assert Review.objects.get().signer_name == reviewer.get_full_name()
     else:
         url = reverse("audit_review:review-note", args=[review.pk])
@@ -1330,9 +1359,9 @@ def test_password_frame_locals_obey_the_production_error_report_filter(
     if surface == "signing":
         expected = {
             ("audit_review.review_views", "review_create"),
-            ("audit_review.review_forms", "signing_refusal"),
+            ("core.signing", "check_factors"),
         }
-        path, data = route("review-create"), form_data()
+        path, data = route("review-create"), form_data(reviewer)
     else:
         expected = {("accounts.adapter", "reauthenticate")}
         path, data = reverse("account_reauthenticate"), {"password": PASSWORD}
@@ -1543,23 +1572,26 @@ def test_the_password_changed_in_the_same_browser_is_used_at_the_next_signing(cl
     assert changed.status_code == 302
     reviewer.refresh_from_db()
     assert reviewer.check_password(current)
-    refused = client.post(url, form_data())
+    refused = client.post(url, form_data(reviewer))
     assert "Incorrect password" in str(refused.context["form"].errors)
     assert not Review.objects.exists()
-    assert client.post(url, form_data(confirm_password=current)).status_code == 302
+    assert client.post(url, form_data(reviewer, confirm_password=current)).status_code == 302
     assert Review.objects.get().signed_by_id == reviewer.pk
 
 
 @pytest.mark.confirmation
-def test_signing_with_an_enrolled_authenticator_requires_only_the_password(client, reviewer):
+def test_enrolled_authenticator_does_not_require_a_code_with_default_signing_policy(
+    client, reviewer
+):
     from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
 
     TOTP.activate(reviewer, generate_totp_secret())
     client.force_login(reviewer)
     url = route("review-create")
     fields = client.get(url).context["form"].fields
+    assert confirmation.USERNAME_FIELD in fields
     assert confirmation.PASSWORD_FIELD in fields and confirmation.CODE_FIELD not in fields
-    assert client.post(url, form_data()).status_code == 302
+    assert client.post(url, form_data(reviewer)).status_code == 302
     assert not confirmation.current(client.get(url).wsgi_request)
     assert Review.objects.get().signed_by_id == reviewer.pk
 
@@ -1579,6 +1611,7 @@ def test_database_insert_constraints_identify_the_invalid_field_groups(reviewer)
     }.items():
         candidate = copy(original)
         candidate.pk = None
+        candidate.sign_off = None
         candidate.number = "AR-fixture"
         for name, value in changes.items():
             setattr(candidate, name, value)
@@ -1597,7 +1630,7 @@ def test_database_insert_constraints_identify_the_invalid_field_groups(reviewer)
 
 def test_architecture_describes_the_writes_made_by_the_review_workspace(client, reviewer, settings):
     client.force_login(reviewer)
-    assert client.post(route("review-create"), form_data()).status_code == 302
+    assert client.post(route("review-create"), form_data(reviewer)).status_code == 302
     assert Review.objects.count() == 1 and AuditEvent.objects.filter(action=reviews.SIGNED).exists()
     section = (Path(settings.BASE_DIR) / "docs/architecture.md").read_text()
     section = section.split("## Audit review workspace", 1)[1].split("\n## ", 1)[0]

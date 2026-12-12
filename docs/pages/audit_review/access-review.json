@@ -57,7 +57,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "A spreadsheet file of the access review's decisions, one row for each grant in the order listed: Access review, Person, Username, Client organization, Grant, Detail, Decision, Held now (Yes or No for a grant decided for removal, read as the file is made; empty for a grant kept) and Signed at (with its offset). A cell that a spreadsheet would read as a formula starts with an apostrophe."
+          "description": "A spreadsheet file of the access review's decisions, one row for each grant in the order listed: Access review, Person, Username, Client organization, Grant, Detail, Decision, Held now (Yes or No for a grant decided for removal, read as the file is made; empty for a grant kept), Signed by, Meaning, Signed at (with its offset) and SHA-256 checksum. A cell that a spreadsheet would read as a formula starts with an apostrophe."
         }
       ]
     },
@@ -149,11 +149,11 @@
         },
         {
           "label": "SHA-256 checksum",
-          "description": "Taken at signing of exactly what was signed: the number, the accounts covered, every grant with its decision, the counts, the findings, the follow-up, the signer (account, name, username and roles), the meaning and the time. Each time the page opens it is taken again of the access review as stored and compared: Matches the access review as stored, or Does not match the access review as stored with a Checksum does not match notice above. Still held and No longer held are not covered. The checksum shows that the stored access review changed after signing; it does not say who changed it. The application never changes an access review, and the database refuses to."
+          "description": "Taken at signing of exactly what was signed: the number, the accounts covered, every grant with its decision, the counts, the findings, the follow-up, the signer (account, name, username and roles), the meaning and the time. Each time the page opens it is taken again of the access review as stored and compared: Matches the access review as stored, or Does not match the access review as stored with a Checksum does not match notice above. Still held and No longer held are not covered. A discrepancy indicates that the stored review or sign-off differs from the signed record. The application never changes an access review, and the database refuses to."
         },
         {
           "label": "How it was signed",
-          "description": "Record an access review asks for the reviewer's password at each signing, and not the second factor. A demonstration's example access review is written by its seed without one."
+          "description": "New reviews link to the sign-off recorded at signing. The checksum also covers the signing factors and policy then in force. Historical reviews keep the original checksum."
         }
       ]
     },

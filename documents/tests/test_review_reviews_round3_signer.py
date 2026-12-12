@@ -128,7 +128,9 @@ def test_stable_display_name_signs_with_updated_account_details(signing, client,
     director.username = "mara.shift"
     director.email = "mara.shift@example.invalid"
     director.save(update_fields=["username", "email"])
-    saved = client.post(url, shown)
+    refused = client.post(url, shown)
+    assert "confirm_username" in refused.context["form"].errors
+    saved = client.post(url, {**shown, "confirm_username": director.username})
     assert saved.status_code == 302
     signature = resulting_signature(action, version)
     assert (signature.signed_by_id, signature.signer_name, signature.signer_username) == (

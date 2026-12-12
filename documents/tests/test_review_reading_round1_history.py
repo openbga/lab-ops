@@ -15,12 +15,12 @@ from core import signoffs
 from core.models import AuditEvent, SignOff
 from documents import reading, services
 from documents.models import ReadingAssignment, ReadingRequest
+from documents.tests.conftest import signed_submission
 from jobs.models import Notice
 from teams.models import TeamMembership
 from teams.services import add_member
 
 from .conftest import PASSWORD
-from .test_reading_pages import digest_of
 from .test_reading_requests import ack, assign, remove
 from .test_reviews import approve, fresh, in_effect, new_document, schedule, submit, upload
 
@@ -155,17 +155,12 @@ def test_reading_changes_leave_only_the_expected_records(
     request = ReadingRequest.objects.get(person=tech, version=effective)
     client.force_login(tech)
     acknowledge_page = reverse("documents:acknowledge", args=[doc.pk, effective.pk])
-    digest = digest_of(client.get(acknowledge_page))
-    refused = client.post(
-        acknowledge_page, {"shown_digest": digest, "confirm_password": password_miss}
-    )
+    opened = client.get(acknowledge_page)
+    refused = client.post(acknowledge_page, signed_submission(opened, password_miss))
     assert refused.status_code == 200 and b"Incorrect password" in refused.content
-    assert (
-        SignInEvent.objects.filter(user=tech, kind=SignInEvent.Kind.REAUTHENTICATION_FAILED).count()
-        == 1
-    )
+    assert SignInEvent.objects.filter(user=tech, kind=SignInEvent.Kind.SIGNING_REFUSED).count() == 1
     assert not AuditEvent.objects.filter(action="document.reading_acknowledged").exists()
-    signed = client.post(acknowledge_page, {"shown_digest": digest, "confirm_password": PASSWORD})
+    signed = client.post(acknowledge_page, signed_submission(refused))
     assert signed.status_code == 302
     tech.first_name = "FixtureAfter"
     tech.save(update_fields=["first_name"])

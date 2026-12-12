@@ -122,7 +122,7 @@ def test_full_document_number_fits_every_phone_surface(page, demo, document, the
     page.context.clear_cookies()
     sign_in(page, signer.username, demo.password)
     scope = form("version-approve", version)
-    check("sign-off statement", scope.get_by_text("By entering your password", exact=False))
+    check("sign-off statement", scope.get_by_text("You sign", exact=False))
     advance(document, signer, services.approve_version, version_id=version.pk)
     page.context.clear_cookies()
     sign_in(page, manager.username, demo.password)

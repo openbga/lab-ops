@@ -8,10 +8,12 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core import modules
+from core import signing as signing_service
 from core.management.commands import seed_demo
 from core.models import AuditEvent, SignOff
-from documents import forms, services, views
+from documents import services, views
 from documents.tests import test_flow as record_examples
+from documents.tests.conftest import signed_submission
 from teams import services as team_services
 from tests import test_review_controlled_documents as originals
 from tests import test_review_controlled_documents_verify as verification
@@ -53,10 +55,15 @@ def test_change_after_field_validation_gives_one_warning_and_keeps_the_new_revis
     session = review_session(director if action == "version-approve" else lead)
     editor = review_session(admin)
     address = document_url(action, document, version)
-    sent = form_revision(session.get(address))
+    opened = session.get(address)
+    sent = form_revision(opened)
     edit = document_url("edit", document)
     other_revision = form_revision(editor.get(edit))
-    data = verification.action_data(action, sent, team, pdf)
+    data = (
+        signed_submission(opened)
+        if action == "version-approve"
+        else verification.action_data(action, sent, team, pdf)
+    )
     del data[missing_field]
     real_reading = views.one_reading
 
@@ -122,14 +129,20 @@ def test_unavailable_version_step_explains_itself_once_and_leaves_cancel(
     session = review_session(director if action == "version-approve" else lead)
     manager = review_session(admin)
     address = document_url(action, document, version)
-    old = form_revision(session.get(address))
+    opened = session.get(address)
+    old = form_revision(opened)
     other = document_url(other_action, document, version)
     second = manager.post(
         other, verification.action_data(other_action, form_revision(manager.get(other)), team, pdf)
     )
     assert second.status_code == 302
     before = verification.doc_state(document)
-    refused = session.post(address, verification.action_data(action, old, team, pdf))
+    data = (
+        signed_submission(opened)
+        if action == "version-approve"
+        else verification.action_data(action, old, team, pdf)
+    )
+    refused = session.post(address, data)
     refused_form = form_body(refused)
     assert list(refused.context["form"].non_field_errors()).count(reason) == 1
     assert reason in refused_form and 'type="submit"' not in refused_form
@@ -149,7 +162,7 @@ def test_supervisor_can_still_withdraw_after_reading_the_new_approval(
     approval = document_url("version-approve", document, version)
     signed = signer.post(
         approval,
-        verification.action_data("version-approve", form_revision(signer.get(approval)), team, pdf),
+        signed_submission(signer.get(approval)),
     )
     assert signed.status_code == 302
     data = verification.action_data("version-withdraw", drawn, team, pdf)
@@ -171,10 +184,9 @@ def test_withdrawal_during_signing_shows_the_state_refusal_after_a_real_password
     signing, managing = review_session(director), review_session(lead)
     approve = document_url("version-approve", document, version)
     drawer = signing.get(approve)
-    revision = form_revision(drawer)
     withdraw = document_url("version-withdraw", document, version)
     other_revision = form_revision(managing.get(withdraw))
-    real_check = forms.signing_refusal
+    real_check = signing_service.check_factors
     calls = []
 
     def withdraw_version():
@@ -183,16 +195,14 @@ def test_withdrawal_during_signing_shows_the_state_refusal_after_a_real_password
         )
         assert response.status_code == 302
 
-    def check_while_withdrawing(request, password):
-        result = real_check(request, password)
+    def check_while_withdrawing(request, **details):
+        result = real_check(request, **details)
         verification.on_another_connection(withdraw_version)
-        calls.append(result)
+        calls.append(result[1])
         return result
 
-    monkeypatch.setattr(forms, "signing_refusal", check_while_withdrawing)
-    refused = signing.post(
-        approve, {"expected_revision": revision, "confirm_password": originals.PASSWORD}
-    )
+    monkeypatch.setattr(signing_service, "check_factors", check_while_withdrawing)
+    refused = signing.post(approve, signed_submission(drawer))
     assert len(calls) == 1 and not calls[0]
     body = form_body(refused)
     reason = "Only a version in review is approved."

@@ -24,6 +24,7 @@ from nonconformance.tests import test_kept_typing as typing
 from nonconformance.tests.conftest import PASSWORD
 from nonconformance.tests.test_review_kept_typing_nonconformance import PostedControls
 from nonconformance.tests.test_signed_closing import hidden, page_of
+from tests.signing_helpers import signing_data
 from tests.test_review_capa_evidence import _while_first_is_uncommitted
 
 pytestmark = pytest.mark.django_db
@@ -82,7 +83,13 @@ def test_return_after_an_evidence_correction_shows_the_reason_to_the_action_pers
     reason = "Please add the receiver initials."
     revision = plan.rev(world)
     refused = verifier.post(
-        address, {**PostedControls(drawn).values, "result": "not_verified", "note": reason}
+        address,
+        {
+            **PostedControls(drawn).values,
+            "result": "not_verified",
+            "note": reason,
+            **signing_data(world.agent, PASSWORD),
+        },
     )
     assert refused.status_code == 200
     assert capa_services.EVIDENCE_CHANGED in refused.context["form"].non_field_errors()
@@ -91,7 +98,16 @@ def test_return_after_an_evidence_correction_shows_the_reason_to_the_action_pers
     assert retry["result"] == "not_verified" and retry["note"] == reason
     assert plan.fresh(world.action).state == CapaActionState.DONE
     assert plan.rev(world) == revision
-    assert verifier.post(address, retry).status_code == 302
+    assert (
+        verifier.post(
+            address,
+            {
+                **retry,
+                **signing_data(world.agent, PASSWORD),
+            },
+        ).status_code
+        == 302
+    )
     returned = plan.fresh(world.action)
     assert returned.state == CapaActionState.OPEN and returned.returned_by == world.agent
     assert returned.return_reason == reason and returned.returned_finish_note == done.finish_note
@@ -109,7 +125,12 @@ def test_return_after_an_evidence_correction_shows_the_reason_to_the_action_pers
     assert (
         verifier.post(
             address,
-            {**PostedControls(final).values, "result": "verified", "note": "Initials checked."},
+            {
+                **PostedControls(final).values,
+                "result": "verified",
+                "note": "Initials checked.",
+                **signing_data(world.agent, PASSWORD),
+            },
         ).status_code
         == 302
     )
@@ -133,7 +154,13 @@ def test_withdrawal_between_review_and_return_requires_reopening_verify(world):
     assert saved.status_code == 302 and plan.fresh(stored).is_withdrawn
     reason = "Attach the signed receipt for this shift."
     attempted = verifier.post(
-        address, {**PostedControls(opened).values, "result": "not_verified", "note": reason}
+        address,
+        {
+            **PostedControls(opened).values,
+            "result": "not_verified",
+            "note": reason,
+            **signing_data(world.agent, PASSWORD),
+        },
     )
     assert attempted.status_code == 200
     assert capa_services.STALE in attempted.context["form"].non_field_errors()
@@ -148,7 +175,13 @@ def test_withdrawal_between_review_and_return_requires_reopening_verify(world):
         != (PostedControls(opened).values["shown_evidence"])
     )
     accepted = verifier.post(
-        address, {**PostedControls(refreshed).values, "result": "not_verified", "note": reason}
+        address,
+        {
+            **PostedControls(refreshed).values,
+            "result": "not_verified",
+            "note": reason,
+            **signing_data(world.agent, PASSWORD),
+        },
     )
     assert accepted.status_code == 302 and plan.fresh(world.action).return_reason == reason
 
@@ -167,7 +200,14 @@ def test_verification_uses_the_evidence_displayed_beside_a_result_field_error(wo
     correct_review_label(editor, row, approved)
     note = "Checked the dispatch checklist."
     # The shared form uses novalidate. Omitting the result draws a normal field error.
-    response = verifier.post(address, {**PostedControls(opened).values, "note": note})
+    response = verifier.post(
+        address,
+        {
+            **PostedControls(opened).values,
+            "note": note,
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     assert response.status_code == 200
     assert "Choose whether it is verified." in response.context["form"].errors["result"]
     assert approved in page_of(response) and original not in page_of(response)
@@ -176,7 +216,14 @@ def test_verification_uses_the_evidence_displayed_beside_a_result_field_error(wo
     revision = plan.rev(world)
     if later_edit:
         correct_review_label(editor, row, original)
-    saved = verifier.post(address, {**retry, "result": "verified"})
+    saved = verifier.post(
+        address,
+        {
+            **retry,
+            "result": "verified",
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     state = plan.fresh(world.action).state
     if saved.status_code == 200:
         assert capa_services.EVIDENCE_CHANGED in saved.context["form"].non_field_errors()
@@ -217,7 +264,7 @@ def test_retry_after_evidence_refusal_compares_the_label_on_the_returned_page(wo
         finally:
             connections.close_all()
 
-    render = views._render_form
+    render = views.render
     with ThreadPoolExecutor(max_workers=1) as pool:
         edited = None
 
@@ -238,8 +285,16 @@ def test_retry_after_evidence_refusal_compares_the_label_on_the_returned_page(wo
             return render(*args, **kwargs)
 
         with monkeypatch.context() as patch:
-            patch.setattr(views, "_render_form", render_during_edit)
-            refused = verifier.post(address, {**initial, "result": "verified", "note": "Reviewed."})
+            patch.setattr(views, "render", render_during_edit)
+            refused = verifier.post(
+                address,
+                {
+                    **initial,
+                    "result": "verified",
+                    "note": "Reviewed.",
+                    **signing_data(world.agent, PASSWORD),
+                },
+            )
         assert edited is not None
         edited.result(timeout=10)
     assert refused.status_code == 200
@@ -252,7 +307,13 @@ def test_retry_after_evidence_refusal_compares_the_label_on_the_returned_page(wo
 
     # A later supervisory review puts this entry back in the pending state.
     correct_review_label(editor, row, pending)
-    saved = verifier.post(address, PostedControls(refused).values)
+    saved = verifier.post(
+        address,
+        {
+            **PostedControls(refused).values,
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     if approved in main:
         assert (saved.status_code, plan.fresh(world.action).state) == (200, CapaActionState.DONE)
         assert capa_services.EVIDENCE_CHANGED in saved.context["form"].non_field_errors()
@@ -276,7 +337,14 @@ def test_an_edit_to_a_removed_record_does_not_invalidate_current_evidence(world)
     assert current.link.display_label in page_of(opened)
     assert exited.link.display_label not in page_of(opened)
     correct_review_label(editor, exited, "Evening manifest")
-    accepted = verifier.post(address, {**PostedControls(opened).values, "result": "verified"})
+    accepted = verifier.post(
+        address,
+        {
+            **PostedControls(opened).values,
+            "result": "verified",
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     assert (
         accepted.status_code == 302 and plan.fresh(world.action).state == CapaActionState.VERIFIED
     )
@@ -302,7 +370,12 @@ def test_verify_after_session_expiry_checks_the_evidence_displayed_on_return(wor
     end_open(world.agent)
     expired = verifier.post(
         address,
-        {**fields, "result": "verified", "note": note},
+        {
+            **fields,
+            "result": "verified",
+            "note": note,
+            **signing_data(world.agent, PASSWORD),
+        },
         HTTP_X_VR_FORM="true",
     )
     assert expired.status_code == 401 and expired.json()["kept"]
@@ -336,7 +409,13 @@ def test_verify_after_session_expiry_checks_the_evidence_displayed_on_return(wor
     if timing == "file-added-before-restore":
         assert "dispatch-worksheet.txt" in page_of(restored)
         assert typing.CHANGED in page_of(restored)
-        refused = verifier.post(address, restored_fields)
+        refused = verifier.post(
+            address,
+            {
+                **restored_fields,
+                **signing_data(world.agent, PASSWORD),
+            },
+        )
         assert capa_services.STALE in refused.context["form"].non_field_errors()
         assert plan.fresh(world.action).state == CapaActionState.DONE
         assert plan.rev(world) == revision + 1
@@ -350,7 +429,13 @@ def test_verify_after_session_expiry_checks_the_evidence_displayed_on_return(wor
     assert plan.rev(world) == revision
     if timing == "after-restore":
         correct_review_label(editor, row, correction)
-        refused = verifier.post(address, restored_fields)
+        refused = verifier.post(
+            address,
+            {
+                **restored_fields,
+                **signing_data(world.agent, PASSWORD),
+            },
+        )
         assert capa_services.EVIDENCE_CHANGED in refused.context["form"].non_field_errors()
         assert correction in page_of(refused) and original not in page_of(refused)
         assert plan.fresh(world.action).state == CapaActionState.DONE
@@ -359,7 +444,16 @@ def test_verify_after_session_expiry_checks_the_evidence_displayed_on_return(wor
         assert corrected_fields["shown_evidence"] != restored_fields["shown_evidence"]
         assert corrected_fields["note"] == note and corrected_fields["result"] == "verified"
         restored_fields = corrected_fields
-    assert verifier.post(address, restored_fields).status_code == 302
+    assert (
+        verifier.post(
+            address,
+            {
+                **restored_fields,
+                **signing_data(world.agent, PASSWORD),
+            },
+        ).status_code
+        == 302
+    )
     action = plan.fresh(world.action)
     assert action.state == CapaActionState.VERIFIED and action.verification_note == note
     assert plan.rev(world) == revision + 1

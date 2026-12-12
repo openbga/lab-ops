@@ -244,6 +244,7 @@ def test_csv_uses_signed_name_and_current_name_and_preserves_text_cells(
         "Acknowledged at": timezone.localtime(signed.acknowledged_at).isoformat(timespec="seconds"),
         "Signed as": "'+Initial Reader",
         "Lapsed on": "",
+        "Meaning": "Acknowledged",
     }
 
 

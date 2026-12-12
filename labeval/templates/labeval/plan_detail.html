@@ -34,6 +34,7 @@
         {% fact label="Started" wide=True %}<time datetime="{% reader_time plan.created_at 'c' %}">{% reader_time plan.created_at 'exact' %}</time> by {{ plan.created_by|person }}{% endfact %}
         {% if plan.is_approved %}
           {% fact label="Approved by" wide=True %}{{ plan.sign_off.signer_name }} ({{ plan.sign_off.signer_username }}) · {{ plan.sign_off.signer_roles }}{% endfact %}
+          {% fact label="Meaning" value=plan.sign_off.get_meaning_display %}
           {% fact label="Signed" %}<time datetime="{% reader_time plan.sign_off.signed_at 'c' %}">{% reader_time plan.sign_off.signed_at 'Y-m-d H:i:s T' %}</time>{% endfact %}
           {% fact label="Sign-off checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ plan.sign_off.checksum }}</span>{% endfact %}
         {% endif %}
@@ -49,7 +50,13 @@
     {% endif %}
   {% endpanel %}
   {% history_panel events=history %}
-    {% for entry in history %}{% history_item title=entry.title actor=entry.actor at=entry.occurred_at reason=entry.reason changes=entry.changes detail=entry.detail %}{% endfor %}
+    {% for entry in history %}
+      {% if entry.signature %}
+        {% history_item title=entry.title at=entry.signature.signed_at reason=entry.reason detail=entry.detail extra="labeval/history_signature.html" %}
+      {% else %}
+        {% history_item title=entry.title actor=entry.actor at=entry.occurred_at reason=entry.reason changes=entry.changes detail=entry.detail %}
+      {% endif %}
+    {% endfor %}
   {% endhistory_panel %}
 {% endrecord_layout %}
 {% endblock %}

@@ -11,6 +11,7 @@ from django.utils import timezone
 from core.models import LabContact, LabModule, SignOff
 from documents import services
 from documents.models import Version
+from documents.tests.conftest import signed_submission
 
 from .conftest import PASSWORD, grant
 
@@ -197,11 +198,10 @@ def test_an_approver_signs_with_the_password_entered_again(client, document, lea
     form = client.get(url)
     assert form.status_code == 200
     assert version.sha256.encode() in form.content and b"Dr. Example Director" in form.content
-    revision = fresh(document).revision
-    wrong = client.post(url, {"expected_revision": revision, "confirm_password": "not-it"})
+    wrong = client.post(url, signed_submission(client.get(url), "not-it"))
     assert wrong.status_code == 200 and b"Incorrect password" in wrong.content
     assert not SignOff.objects.exists()
-    right = client.post(url, {"expected_revision": revision, "confirm_password": PASSWORD})
+    right = client.post(url, signed_submission(wrong))
     assert right.status_code == 302
     version = fresh(version)
     assert version.state == "approved" and version.approval.signed_by_id == director.pk
@@ -286,21 +286,23 @@ def test_list_filters(client, document, lead, director, tech, team, pdf):
 
 
 @pytest.mark.django_db
-def test_an_approvers_withdrawal_posted_after_the_approval_keeps_the_reason(
+def test_an_approvers_return_posted_after_the_approval_keeps_the_reason(
     client, document, lead, director, make_user, pdf
 ):
-    """Two approvers open the version in review; one approves it; the other's withdrawal, drawn
+    """Two approvers open the version in review; one approves it; the other's return, drawn
     before, is refused as stale with its reason kept, and nothing is withdrawn."""
     other = grant(make_user("approver2", "technical"), "approve_procedures")
     version = submitted(lead, document, pdf)
+    client.force_login(other)
+    url = reverse("documents:version-return", args=[document.pk, version.pk])
+    opened = client.get(url)
     drawn = fresh(document).revision
     services.approve_version(
         actor=director, document=fresh(document), version_id=version.pk, expected_revision=drawn
     )
-    signed_in(client, other)
     answer = client.post(
-        reverse("documents:version-withdraw", args=[document.pk, version.pk]),
-        {"expected_revision": drawn, "reason": "Section 4 needs the new reagent."},
+        url,
+        {**signed_submission(opened), "reason": "Section 4 needs the new reagent."},
     )
     assert answer.status_code == 200
     assert b"changed after you opened" in answer.content
@@ -469,9 +471,7 @@ def test_an_account_without_a_password_is_told_it_cannot_sign_an_approval(
     director.save()
     signed_in(client, director)
     url = url_of_approval(document, version)
-    answer = client.post(
-        url, {"expected_revision": fresh(document).revision, "confirm_password": "anything-1"}
-    )
+    answer = client.post(url, signed_submission(client.get(url), "anything-1"))
     assert answer.status_code == 200
     assert b"this approval cannot be signed" in answer.content
     assert fresh(version).state == "in_review"

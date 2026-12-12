@@ -64,6 +64,8 @@ def form_read(http, ctx, route):
 
 def form_save(http, ctx, route, **changes):
     response = form_read(http, ctx, route)
+    if "confirm_password" in changes:
+        changes["confirm_username"] = response.wsgi_request.user.username
     saved = http.post(form_address(ctx, route), {**pages.hidden_fields(response), **changes})
     assert saved.status_code == 302, (route, saved.context["form"].errors if saved.context else "")
     assert saved.url == form_address(ctx, "detail")
@@ -131,11 +133,19 @@ def test_earlier_edit_to_the_check_keeps_typing_and_cannot_overwrite_later_work(
             if transition != "in_check":
                 result = "not_effective" if transition == "not_effective" else "effective"
                 form_save(
-                    other, ctx, "effectiveness", result=result, note="Counted dispatch slips."
+                    second_reader(ctx.agent),
+                    ctx,
+                    "effectiveness",
+                    result=result,
+                    note="Counted dispatch slips.",
                 )
             if transition in ("closed", "reopened"):
                 form_save(
-                    other, ctx, "close", note="Dispatch review complete.", confirm_password=PASSWORD
+                    second_reader(ctx.lead2),
+                    ctx,
+                    "close",
+                    note="Dispatch review complete.",
+                    confirm_password=PASSWORD,
                 )
             if transition == "reopened":
                 form_save(other, ctx, "reopen", reason="An additional dispatch needs review.")
@@ -176,7 +186,7 @@ def test_open_recording_form_keeps_its_note_and_refuses_changed_work(client, ctx
                 reason="Cover the evening run.",
             )
             form_save(other, ctx, "submit")
-            form_save(other, ctx, "approve", confirm_password=PASSWORD)
+            form_save(second_reader(ctx.lead2), ctx, "approve", confirm_password=PASSWORD)
             form_save(other, ctx, "status", status="effectiveness_check")
         else:
             new_action = workflow.add(ctx, description="Review the evening run.")
@@ -228,7 +238,12 @@ def test_old_approval_cannot_sign_a_different_planned_check(client, ctx, transit
 
     before = record_state(ctx)
     answer = client.post(
-        form_address(ctx, "approve"), {**pages.hidden_fields(drawn), "confirm_password": PASSWORD}
+        form_address(ctx, "approve"),
+        {
+            **pages.hidden_fields(drawn),
+            "confirm_username": ctx.lead.username,
+            "confirm_password": PASSWORD,
+        },
     )
     assert answer.status_code == 200 and answer.context["refused"] == capa_services.STALE
     assert record_state(ctx) == before
@@ -241,7 +256,11 @@ def test_old_approval_cannot_sign_a_different_planned_check(client, ctx, transit
         )
         signed = client.post(
             form_address(ctx, "approve"),
-            {**pages.hidden_fields(answer), "confirm_password": PASSWORD},
+            {
+                **pages.hidden_fields(answer),
+                "confirm_username": ctx.lead.username,
+                "confirm_password": PASSWORD,
+            },
         )
         assert signed.status_code == 302
         [approval] = capa_selectors.approvals(workflow.cur(ctx))
@@ -276,7 +295,12 @@ def test_an_open_closing_sees_a_new_check_or_status_before_it_can_be_signed(
     note = "Dispatch counts reconciled."
     answer = client.post(
         form_address(ctx, "close"),
-        {**pages.hidden_fields(drawn), "note": note, "confirm_password": PASSWORD},
+        {
+            **pages.hidden_fields(drawn),
+            "note": note,
+            "confirm_username": ctx.lead2.username,
+            "confirm_password": PASSWORD,
+        },
     )
     assert answer.status_code == 200 and answer.context["refused"] == capa_services.STALE
     assert record_state(ctx) == before
@@ -290,7 +314,12 @@ def test_an_open_closing_sees_a_new_check_or_status_before_it_can_be_signed(
     assert all(value in pages.main(answer) for value in (CHECK_WHAT, first, last))
     signed = client.post(
         form_address(ctx, "close"),
-        {**pages.hidden_fields(answer), "note": note, "confirm_password": PASSWORD},
+        {
+            **pages.hidden_fields(answer),
+            "note": note,
+            "confirm_username": ctx.lead2.username,
+            "confirm_password": PASSWORD,
+        },
     )
     assert signed.status_code == 302
     [closing] = capa_selectors.closings(workflow.cur(ctx))
@@ -416,6 +445,7 @@ def test_closing_rereads_a_checker_named_only_in_an_earlier_check(client, ctx, m
         {
             **pages.hidden_fields(drawn),
             "note": "Both counts reconciled.",
+            "confirm_username": ctx.lead2.username,
             "confirm_password": PASSWORD,
         },
     )
@@ -429,6 +459,7 @@ def test_closing_rereads_a_checker_named_only_in_an_earlier_check(client, ctx, m
         {
             **pages.hidden_fields(reply),
             "note": "Both counts reconciled.",
+            "confirm_username": ctx.lead2.username,
             "confirm_password": PASSWORD,
         },
     )
@@ -487,7 +518,7 @@ def review_sign_in(client, ctx, make_user, audience):
 def review_other_capa(ctx, title):
     other = copy(ctx)
     other.capa = capa_services.raise_capa(
-        actor=ctx.lead,
+        actor=ctx.capa.raised_by,
         title=title,
         problem="Separate synthetic review.",
         origin="trend",
@@ -571,6 +602,8 @@ def test_review_capa_get_head_and_post_in_actionable_states(
                 assert "Checked a month of samples." in response.content.decode()
             else:
                 payload.update(pages.hidden_fields(response))
+                if "confirm_password" in payload:
+                    payload["confirm_username"] = response.wsgi_request.user.username
         posted = client.post(address, payload)
         if expected == 200 and route != "capa-detail":
             assert posted.status_code == 302 and posted.url == detail, (audience, route)

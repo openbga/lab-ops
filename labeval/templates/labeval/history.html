@@ -91,7 +91,7 @@
           {% for review in reviews %}
             <tr>
               <th scope="row"><a class="vr-row-link" href="{% url 'labeval:review-detail' system.pk review.pk %}"><time datetime="{% reader_time review.sign_off.signed_at 'c' %}">{% reader_time review.sign_off.signed_at 'Y-m-d H:i:s T' %}</time></a></th>
-              <td class="vr-wrap">{{ review.sign_off.signer_name }}</td>
+              <td class="vr-wrap">{{ review.sign_off.signer_name }} · {{ review.sign_off.get_meaning_display }}</td>
               <td class="vr-wrap">{% if review.facts %}<span class="vr-break-anywhere">{{ review.facts.conclusion|linebreaksbr }}</span>{% else %}{% status label="Cannot verify" tone="danger" plain=True %}{% endif %}</td>
             </tr>
           {% endfor %}

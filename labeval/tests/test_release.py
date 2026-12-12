@@ -2,20 +2,22 @@
 
 import secrets
 from concurrent.futures import ThreadPoolExecutor
+from importlib import import_module
 from threading import Barrier
 
 import pytest
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import DatabaseError, connections, transaction
+from django.db import DatabaseError, connection, connections, transaction
 from django.http import Http404
 
 from accounts.models import User
 from accounts.roles import SOFTWARE_RELEASE_CAPABILITY
 from core import signoffs
-from core.models import AuditEvent, LabModule, SignOff
+from core.models import AuditEvent, LabModule, SigningPolicy, SignOff
 from labeval import exceptions, plans, register, release, testing
 from labeval.models import ReleaseDecision, SoftwareVersion
+from tests.signing_helpers import signing_data
 
 from .testing_setup import approve, approved
 
@@ -163,7 +165,8 @@ def test_rejection_retains_gaps_and_both_signatures(plan, quality):
     owner = plan.version.system.owner
     rejected = release.sign_release(**signature(plan, owner, "owner", first))
     assert rejected.complete
-    assert rejected.owner_sign_off.meaning == "reviewed"
+    assert rejected.owner_sign_off.meaning == rejected.quality_sign_off.meaning == "rejected"
+    assert release.decision_holds(rejected)
     assert not plan.version.system.approved
     run(check)
     with pytest.raises(ValidationError, match="open exception"):
@@ -478,7 +481,7 @@ def test_signed_forms_recheck_password_rendering_and_staleness(plan, client, qua
         **client.get(page).context["form"].initial,
         "outcome": "approved",
         "reason": "Fit for use",
-        "confirm_password": password,
+        **signing_data(owner, password),
     }
     wrong = client.post(page, data | {"confirm_password": "wrong"})
     assert "confirm_password" in wrong.context["form"].errors
@@ -497,7 +500,7 @@ def test_signed_forms_recheck_password_rendering_and_staleness(plan, client, qua
     assert b"Fit for use" in second.content
     assert "outcome" not in second.context["form"].fields
     assert "reason" not in second.context["form"].fields
-    request_data = {**second.context["form"].initial, "confirm_password": password}
+    request_data = second.context["form"].initial | signing_data(quality, password)
     changed = client.post(confirm, request_data | {"outcome": "rejected"})
     assert b"cannot change the proposed decision" in changed.content
     assert not plan.version.system.approved
@@ -512,7 +515,7 @@ def test_signed_forms_recheck_password_rendering_and_staleness(plan, client, qua
     client.force_login(quality)
     confirm = url(plan, "release-confirm", plan.version.decisions.first().pk)
     ready = client.get(confirm).context["form"].initial
-    assert client.post(confirm, {**ready, "confirm_password": password}).status_code == 302
+    assert client.post(confirm, ready | signing_data(quality, password)).status_code == 302
     detail = client.get(url(plan, "release-detail"))
     assert b"Approved from" in detail.content and b"SHA-256" in detail.content
     assert url(plan, "release-sign").encode() not in detail.content
@@ -575,3 +578,89 @@ def test_database_protects_linked_results_and_closed_readiness(plan, quality):
         plan.version.exceptions.create(happened="Later", effect="More", created_by=actor)
     with pytest.raises(DatabaseError, match="under validation"), transaction.atomic():
         plan.version.readiness.create(question="Signatures complete?", created_by=actor)
+
+
+@pytest.mark.parametrize("owner_first", [True, False])
+def test_pending_legacy_rejection_accepts_only_the_matching_new_signature(
+    plan, quality, monkeypatch, owner_first
+):
+    """A release started before the upgrade keeps the first sign-off byte for byte."""
+    owner = plan.version.system.owner
+    write = signoffs.sign
+    migration = import_module("labeval.migrations.0006_signing")
+    # A transaction-scoped copy of the old function, with the trigger still attached.
+    with connection.cursor() as cursor:
+        cursor.execute(migration.REVERSE)
+
+    def legacy(**kwargs):
+        for name in ("kind", "record_revision", "contributors", "proof"):
+            kwargs.pop(name)
+        kwargs["meaning"] = "reviewed"
+        return write(**kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(signoffs, "sign", legacy)
+        pending = (
+            start(plan, outcome="rejected")
+            if owner_first
+            else start(plan, quality, "quality", outcome="rejected")
+        )
+    with connection.cursor() as cursor:
+        cursor.execute(migration.FORWARD)
+    original = pending.owner_sign_off or pending.quality_sign_off
+    assert original.version == 1 and original.meaning == "reviewed"
+    assert release.decision_holds(pending)
+    record = signoffs.signed(original)["record"]
+    other = quality if owner_first else owner
+    second = signature(plan, other, pending.pending_capacity, pending)
+    link = "quality_sign_off" if owner_first else "owner_sign_off"
+    for meaning, revision in [
+        ("reviewed", pending.revision + 1),
+        ("rejected", pending.revision),
+    ]:
+        with pytest.raises(DatabaseError, match="Both signatures"), transaction.atomic():
+            unrelated = write(
+                signer=other,
+                record_type=release.RECORD_TYPE,
+                record_id=plan.version_id,
+                facts=record,
+                meaning=meaning,
+                kind="eval_release",
+                record_revision=revision,
+                contributors=set(),
+            )
+            plan.version.decisions.update(**{link: unrelated})
+    done = release.sign_release(**second)
+    signed = getattr(done, link)
+    assert done.complete and release.decision_holds(done)
+    assert signed.version == 2 and signed.meaning == "rejected"
+    assert signed.record_revision == pending.revision + 1
+    assert signoffs.signed(signed)["record"] == record
+    assert SignOff.objects.get(pk=original.pk).content == original.content
+    with pytest.raises(DatabaseError, match="cannot be reversed"), transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute(migration.REVERSE)
+    assert plan.version.system.approved is None
+
+
+def test_independent_release_excludes_contributors_and_the_other_signer(plan, quality):
+    run(script(plan))
+    SigningPolicy.objects.create(pk=1, independent_kinds=["eval_release"])
+    with pytest.raises(ValidationError, match="did not work"):
+        start(plan)
+    system = plan.version.system
+    system.refresh_from_db()
+    register.change_owner(
+        actor=system.owner,
+        pk=system.pk,
+        revision=system.revision,
+        owner=quality,
+        reason="A separate owner will review the release",
+    )
+    pending = start(plan, quality, "owner")
+    with pytest.raises(ValidationError, match="did not work"):
+        finish(plan, quality, pending)
+    assert not system.approved
+    another = person("other-quality", "technical")
+    grant(another)
+    assert finish(plan, another, pending).complete

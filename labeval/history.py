@@ -14,11 +14,14 @@ from django.utils.crypto import constant_time_compare
 
 from core import modules, signoffs
 from core.models import SignOffMeaning
+from core.signing import signing_attempt
 from documents.selectors import PlusMonths
 from documents.services import digest_shown
 from nonconformance.models import Nonconformance
 
 from .common import (
+    check_internal_password,
+    entry_contributors,
     event,
     lock_actor,
     lock_system,
@@ -282,7 +285,18 @@ def signed_review(review):
         and signature.meaning == SignOffMeaning.REVIEWED
     ):
         facts = signoffs.signed(signature).get("record")
-        if isinstance(facts, dict) and facts.get("system_id") == review.system_id:
+        if (
+            isinstance(facts, dict)
+            and facts.get("system_id") == review.system_id
+            and isinstance(facts.get("through"), dict)
+            and (
+                signature.version == 1
+                or (
+                    signature.kind == "eval_review"
+                    and signature.record_revision == facts.get("revision")
+                )
+            )
+        ):
             return facts
     raise ValidationError("This review’s signature could not be verified.")
 
@@ -375,8 +389,20 @@ def signing_key(actor, facts):
     )
 
 
+def _review_contributors(system, facts):
+    return {
+        *system.versions.values_list("created_by_id", flat=True),
+        *entry_contributors(facts["notices"], "decision"),
+        *entry_contributors(facts["exceptions"], "resolution"),
+        *entry_contributors(facts["links"], "removal"),
+    }
+
+
+@signing_attempt
 @transaction.atomic
-def sign_review(*, actor, pk, revision, conclusion, shown, password_hash, request_ref=""):
+def sign_review(
+    *, actor, pk, revision, conclusion, shown, proof=None, password_hash=None, request_ref=""
+):
     actor, system = _work(actor, pk, revision)
     if not system.approved:
         raise ValidationError("Review the system after its first approval for use.")
@@ -385,14 +411,14 @@ def sign_review(*, actor, pk, revision, conclusion, shown, password_hash, reques
     require_worker(actor, system)
     if not shown or not constant_time_compare(shown, signing_key(actor, facts)):
         raise ValidationError(CHANGED)
-    if (
-        not password_hash
-        or not actor.has_usable_password()
-        or not constant_time_compare(actor.password, password_hash)
-    ):
-        raise ValidationError({"confirm_password": "Your password changed. Enter it again."})
+    if proof is None:
+        check_internal_password(actor, password_hash)
     signature = signoffs.sign(
         signer=actor,
+        proof=proof,
+        kind="eval_review",
+        record_revision=system.revision,
+        contributors=_review_contributors(system, facts),
         record_type=REVIEW_RECORD,
         record_id=system.pk,
         meaning=SignOffMeaning.REVIEWED,

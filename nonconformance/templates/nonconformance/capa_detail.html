@@ -45,6 +45,7 @@ with the reason beside it. The server checks every change again.
 {% more_actions %}
   {% if is_supervisor and not is_closed %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-owner' capa.pk %}">{% if capa.owner_id %}Change owner{% else %}Choose owner{% endif %}</a></li>{% endif %}
   {% if status_moves and next_step != "status" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-status' capa.pk %}">Change status</a></li>{% endif %}
+  {% if is_supervisor and capa.status == "plan_approval" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-reject' capa.pk %}">Reject plan</a></li>{% endif %}
   {% if can_work and capa.status == "plan_approval" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-return' capa.pk %}">Return plan for changes</a></li>{% endif %}
   {% if can_check and next_step != "effectiveness" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a></li>{% endif %}
 {% endmore_actions %}
@@ -207,7 +208,7 @@ with the reason beside it. The server checks every change again.
             <td class="text-wrap vr-break-anywhere">{{ action.owner|person }}</td>
             <td><div><time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% if action.state == "open" and not is_closed %} <br>{% due_pill due=action.due_on today=today plain=True %}{% endif %}{% if action.extension_count %}<br><span class="vr-muted small">Extended {{ action.extension_count }} time{{ action.extension_count|pluralize }},</span> <br><span class="vr-muted small">first due <time datetime="{{ action.first_due_on|date:'Y-m-d' }}">{{ action.first_due_on|date:"Y-m-d" }}</time></span>{% endif %}{% if action.waiting %}<br>{% status label="More time asked" tone="warning" plain=True %} <br><span class="vr-muted small">to <time datetime="{{ action.waiting.new_due_on|date:'Y-m-d' }}">{{ action.waiting.new_due_on|date:"Y-m-d" }}</time></span>{% endif %}</div></td>
             <td>{% status label=action.get_state_display tone=action.state|capa_action_tone plain=True %}{% if action.approved_in %}<br><span class="vr-muted small">Revision {{ action.approved_in }}</span>{% endif %}</td>
-            <td class="vr-wrap"><div class="vr-break-anywhere">{% if action.finished_at %}Done <time datetime="{{ action.finished_at|date:'c' }}">{{ action.finished_at|date:"Y-m-d" }}</time> by {{ action.finished_by|person }}<br><span class="vr-muted small">{{ action.finish_note|linebreaksbr }}</span>{% if action.verified_at %}<br>Verified <time datetime="{{ action.verified_at|date:'c' }}">{{ action.verified_at|date:"Y-m-d" }}</time> by {{ action.verified_by|person }}{% if action.verification_note %}<br><span class="vr-muted small">{{ action.verification_note|linebreaksbr }}</span>{% endif %}{% endif %}{% elif action.removed_at %}Removed <time datetime="{{ action.removed_at|date:'c' }}">{{ action.removed_at|date:"Y-m-d" }}</time> by {{ action.removed_by|person }}<br><span class="vr-muted small">{{ action.removal_reason|linebreaksbr }}</span>{% elif action.returned_at %}Done before it was returned:<br><span class="vr-muted small">{{ action.returned_finish_note|linebreaksbr }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</div></td>
+            <td class="vr-wrap"><div class="vr-break-anywhere">{% if action.finished_at %}Done <time datetime="{{ action.finished_at|date:'c' }}">{{ action.finished_at|date:"Y-m-d" }}</time> by {{ action.finished_by|person }}<br><span class="vr-muted small">{{ action.finish_note|linebreaksbr }}</span>{% if action.verified_at %}<br>Verified <time datetime="{{ action.verified_at|date:'c' }}">{{ action.verified_at|date:"Y-m-d" }}</time> by {% if action.signature %}{{ action.signature.signer_name }}{% else %}{{ action.verified_by|person }}{% endif %}{% if action.verification_note %}<br><span class="vr-muted small">{{ action.verification_note|linebreaksbr }}</span>{% endif %}{% endif %}{% elif action.removed_at %}Removed <time datetime="{{ action.removed_at|date:'c' }}">{{ action.removed_at|date:"Y-m-d" }}</time> by {{ action.removed_by|person }}<br><span class="vr-muted small">{{ action.removal_reason|linebreaksbr }}</span>{% elif action.returned_at %}Done before it was returned:<br><span class="vr-muted small">{{ action.returned_finish_note|linebreaksbr }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</div></td>
             <td class="text-end vr-nowrap">
               {% if can_work and action.controls|length > 1 %}
               {% more_actions label="Actions" small=True %}
@@ -277,6 +278,48 @@ with the reason beside it. The server checks every change again.
     {% endlist_results %}
   {% endpanel %}
 
+  {% if decisions %}
+  {% panel title="Signed decisions" heading_id="decisions-heading" count=decisions|length class="mb-3" %}
+    {% for decision in decisions %}
+    {% with record=decision.signed signature=decision.sign_off %}
+    {% if decision.intact %}
+    <section class="vr-form-section">
+      <h3 class="h6">{% if decision.action_id %}Action verification{% else %}Proposed plan revision {{ record.plan_revision }}{% endif %}</h3>
+      <dl class="vr-facts">
+        {% if decision.action_id %}{% fact label="Action" wide=True value=record.action.description|linebreaksbr %}{% endif %}
+        {% fact label="Signed by" value=signature.signer_name %}
+        {% fact label="Signed" %}<time datetime="{% reader_time signature.signed_at "c" %}">{% reader_time signature.signed_at "exact" %}</time>, meaning {{ signature.get_meaning_display }}{% endfact %}
+        {% if decision.action_id %}
+          {% fact label="What was done" wide=True value=record.action.done.note|linebreaksbr %}
+          {% fact label="Decision note" wide=True value=record.note|linebreaksbr empty="None" %}
+        {% else %}{% fact label="Reason" wide=True value=record.reason|linebreaksbr %}{% endif %}
+        {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ signature.checksum }}</span>{% endfact %}
+      </dl>
+      <details class="vr-disclosure">
+        <summary>What was signed</summary>
+        {% if decision.action_id %}
+        <dl class="vr-facts">
+          {% fact label="CAPA" %}{{ record.capa.number }} {{ record.capa.title }}{% endfact %}
+          {% fact label="Kind" value=record.action.kind %}
+          {% fact label="Person" value=record.action.person.name %}
+          {% fact label="Due" value=record.action.due_on %}
+          {% fact label="What will show it is done" wide=True value=record.action.done_when|linebreaksbr %}
+          {% fact label="Marked done" %}{% reader_time record.action.done.at "signed" %} by {{ record.action.done.by.name }}{% endfact %}
+          {% fact label="Evidence" wide=True %}
+            {% for file in record.evidence.files %}<div class="vr-break-anywhere">{{ file.name }} ({{ file.size }} bytes{% if file.withdrawn %}, withdrawn{% endif %}) · {{ file.description }} · SHA-256 {{ file.sha256 }}</div>{% endfor %}
+            {% for item in record.evidence.records %}<div class="vr-break-anywhere">{{ item.label }} · {{ item.record_type }} in {{ item.system }} · {{ item.scheme }} {{ item.identifier }}</div>{% endfor %}
+            {% if not record.evidence.files and not record.evidence.records %}None{% endif %}
+          {% endfact %}
+        </dl>
+        {% else %}{% include "nonconformance/includes/signed_plan.html" with record=record only %}{% endif %}
+      </details>
+    </section>
+    {% else %}{% notice tone="danger" label="Does not match" %}This decision does not match its signature. Tell the laboratory's administrator.{% endnotice %}{% endif %}
+    {% endwith %}
+    {% endfor %}
+  {% endpanel %}
+  {% endif %}
+
   {% panel title="Approved revisions" heading_id="approvals-heading" count=approvals|length class="mb-3" %}
     {% if approvals %}
     {% for approval in approvals %}
@@ -285,29 +328,12 @@ with the reason beside it. The server checks every change again.
       {% if not approval.intact %}{% notice tone="danger" label="Does not match" %}The sign-off stored for this revision is not its approval as written: its checksum, its meaning, the CAPA or the revision it names differ. What it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
       {% if approval.sign_off %}<dl class="vr-facts">
         {% fact label=approval.intact|yesno:"Approved by,Signed by" %}<span class="vr-break-anywhere">{{ approval.sign_off.signer_name }}</span> ({{ approval.sign_off.signer_username }}{% if approval.sign_off.signer_roles %}, {{ approval.sign_off.signer_roles }}{% endif %}){% endfact %}
-        {% fact label="Signed" %}<time datetime="{% reader_time approval.sign_off.signed_at "c" %}">{% reader_time approval.sign_off.signed_at %}</time>, meaning {{ approval.sign_off.get_meaning_display }}{% endfact %}
+        {% fact label="Signed" %}<time datetime="{% reader_time approval.sign_off.signed_at "c" %}">{% reader_time approval.sign_off.signed_at "exact" %}</time>, meaning {{ approval.sign_off.get_meaning_display }}{% endfact %}
         {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ approval.sign_off.checksum }}</span>{% endfact %}
       </dl>{% endif %}
       {% if approval.intact %}<details class="vr-disclosure">
         <summary>What was signed: {{ approval.signed.record.actions|length }} action{{ approval.signed.record.actions|length|pluralize }}{% if approval.signed.record.removed_since_last_approval %}, {{ approval.signed.record.removed_since_last_approval|length }} removed{% endif %}</summary>
-        {% with signed=approval.signed.record.capa %}<dl class="vr-facts">
-          {% fact label="CAPA" %}<span class="vr-id">{{ signed.number }}</span> {{ signed.title }}{% endfact %}
-          {% fact label="Opened for" value=signed.origin|capa_origin_label %}
-          {% fact label="Problem statement" wide=True value=signed.problem|linebreaksbr %}
-          {% fact label="Extent" wide=True value=signed.extent|linebreaksbr empty="Not recorded" %}
-          {% fact label="Risk" value=signed.risk_level empty="Not recorded" %}
-          {% fact label="Reasoning for the risk" wide=True value=signed.risk_reasoning|linebreaksbr empty="Not recorded" %}
-          {% fact label="Root cause" wide=True value=signed.root_cause|linebreaksbr empty="Not recorded" %}
-          {% fact label="Method" value=signed.root_cause_method empty="Not recorded" %}
-        </dl>{% endwith %}
-        {% if approval.signed.record.effectiveness_check %}{% with check=approval.signed.record.effectiveness_check %}<dl class="vr-facts">
-          {% fact label="Effectiveness check: what will be checked" wide=True value=check.what|linebreaksbr empty="Not planned" %}
-          {% fact label="Check can be done from" value=check.from empty="Not planned" %}
-        </dl>{% endwith %}{% endif %}
-        <ul class="mt-2">
-          {% for item in approval.signed.record.actions %}<li class="vr-wrap">{{ item.description }} <span class="vr-muted small">({{ item.kind|capa_kind_label }}, {{ item.person.name }}, due {{ item.due_on }}, {{ item.state|capa_state_label|lower }} when signed)</span><br><span class="vr-muted small">Done when: {{ item.done_when }}</span></li>{% endfor %}
-          {% for item in approval.signed.record.removed_since_last_approval %}<li class="vr-wrap"><s>{{ item.description }}</s> <span class="vr-muted small">(removed from the plan)</span></li>{% endfor %}
-        </ul>
+        {% include "nonconformance/includes/signed_plan.html" with record=approval.signed.record only %}
       </details>{% endif %}
     </section>
     {% endfor %}
@@ -355,7 +381,7 @@ with the reason beside it. The server checks every change again.
       {% if not closing.intact %}{% notice tone="danger" label="Does not match" %}The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the CAPA or the closing it names differ, or what it holds is incomplete or contradicts itself. What it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
       {% if closing.sign_off %}<dl class="vr-facts">
         {% fact label=closing.intact|yesno:"Closed and signed by,Signed by" %}<span class="vr-break-anywhere">{{ closing.sign_off.signer_name }}</span> ({{ closing.sign_off.signer_username }}{% if closing.sign_off.signer_roles %}, {{ closing.sign_off.signer_roles }}{% endif %}){% endfact %}
-        {% fact label="Signed" %}<time datetime="{% reader_time closing.sign_off.signed_at "c" %}">{% reader_time closing.sign_off.signed_at %}</time>, meaning {{ closing.sign_off.get_meaning_display }}{% endfact %}
+        {% fact label="Signed" %}<time datetime="{% reader_time closing.sign_off.signed_at "c" %}">{% reader_time closing.sign_off.signed_at "exact" %}</time>, meaning {{ closing.sign_off.get_meaning_display }}{% endfact %}
         {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ closing.sign_off.checksum }}</span>{% endfact %}
       </dl>{% endif %}
       {% if closing.intact %}<details class="vr-disclosure">

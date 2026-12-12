@@ -43,7 +43,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "Downloads a CSV file (UTF-8) named after the document's number and the version's label with the date and time in the laboratory's time zone, such as SOP-CHEM-012-version-3-reading-20261208-143000.csv. One row per person asked, in the page's order, with Number, Title, Version, Effective from, Retired from, Person, Username, Status, Asked from, Acknowledged at, Signed as and Lapsed on. Statuses are worked out on the laboratory's date of the moment the file is named after. A cell a spreadsheet would read as a formula starts with an apostrophe."
+          "description": "Downloads a CSV file (UTF-8) named after the document's number and the version's label with the date and time in the laboratory's time zone, such as SOP-CHEM-012-version-3-reading-20261208-143000.csv. One row per person asked, in the page's order, with Number, Title, Version, Effective from, Retired from, Person, Username, Status, Asked from, Acknowledged at, Signed as, Lapsed on and Meaning. Signed as and Meaning identify the signer and their Acknowledged decision. Acknowledged at includes the laboratory’s UTC offset. Statuses are worked out on the laboratory's date of the moment the file is named after. A cell a spreadsheet would read as a formula starts with an apostrophe."
         }
       ]
     },

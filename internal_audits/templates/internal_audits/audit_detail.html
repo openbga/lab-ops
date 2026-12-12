@@ -15,10 +15,10 @@ may open it), live_examined, files (every file, withdrawn ones included), docs_o
 documents module is on), examined_empty (the Examined panel's empty text),
 live_findings, open_count, can_conduct (audit staff), is_supervisor, plan_open (the reader may
 change the plan and the questions now), recording (the reader may answer questions and record
-findings now), recording_refusal (why not, for an auditor named on it), can_sign and sign_refusal,
+findings now), recording_refusal (why not, for an auditor named on it), can_prepare, prepared, approval_refusal and sign_refusal,
 can_acknowledge, can_change_manager, can_follow_up, can_close, nc_on (the nonconformance module is
 on), can_open_capa, report_sign_off and acknowledgement (SignOff with is_intact, or None),
-next_step (start | state | sign | acknowledge | ""), today, history (coded values only), toc.
+next_step (start | state | prepare | sign | acknowledge | ""), today, history (coded values only), toc.
 Controls a reader can never use are not rendered; the server checks every change again.
 {% endcomment %}
 {% block title %}{{ audit.number }} · Internal audits · OpenBGA Lab Ops{% endblock %}
@@ -35,7 +35,9 @@ Controls a reader can never use are not rendered; the server checks every change
 {% if can_change_manager %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:manager' audit.pk %}">Name another manager</a>{% endif %}
 {% if next_step == "start" %}<a class="btn btn-primary" href="{% url 'internal_audits:start' audit.pk %}">Start audit</a>
 {% elif next_step == "state" %}<a class="btn btn-primary" href="{% url 'internal_audits:statement' audit.pk %}">Make statement</a>
-{% elif next_step == "sign" %}{% if sign_refusal %}<button class="btn btn-primary" type="button" disabled aria-describedby="sign-unavailable">Sign report</button>{% else %}<a class="btn btn-primary" href="{% url 'internal_audits:report' audit.pk %}">Sign report</a>{% endif %}
+{% elif next_step == "prepare" %}{% if sign_refusal %}<button class="btn btn-primary" type="button" disabled aria-describedby="sign-unavailable">Prepare report</button>{% else %}<a class="btn btn-primary" href="{% url 'internal_audits:report-prepare' audit.pk %}">Prepare report</a>{% endif %}
+{% elif next_step == "sign" %}<a class="btn btn-primary" href="{% url 'internal_audits:report' audit.pk %}">Sign report</a>
+{% elif next_step == "acknowledge" and acknowledgement_refusal %}<button class="btn btn-primary" type="button" disabled aria-describedby="ack-unavailable">Acknowledge report</button>
 {% elif next_step == "acknowledge" %}<a class="btn btn-primary" href="{% url 'internal_audits:acknowledge' audit.pk %}">Acknowledge report</a>{% endif %}
 {% endblock %}
 {% block content %}
@@ -198,16 +200,24 @@ Controls a reader can never use are not rendered; the server checks every change
     <dl class="vr-facts">
       {% fact label="Summary and conclusions" wide=True %}<span class="vr-break-anywhere">{{ audit.summary|linebreaksbr }}</span>{% endfact %}
       {% fact label="Signed by" %}<span class="vr-break-anywhere">{{ report_sign_off.signer_name }}</span> ({{ report_sign_off.signer_username }}{% if report_sign_off.signer_roles %}, {{ report_sign_off.signer_roles }}{% endif %}){% endfact %}
-      {% fact label="Signed" %}<time datetime="{% reader_time report_sign_off.signed_at "c" %}">{% reader_time report_sign_off.signed_at %}</time>, meaning {{ report_sign_off.get_meaning_display }}{% if not report_sign_off.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}{% endfact %}
+      {% fact label="Signed" %}<time datetime="{% reader_time report_sign_off.signed_at "c" %}">{% reader_time report_sign_off.signed_at "exact" %}</time>, meaning {{ report_sign_off.get_meaning_display }}{% if not report_sign_off.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}{% endfact %}
       {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ report_sign_off.checksum }}</span>{% endfact %}
       {% if acknowledgement %}{% fact label="Acknowledged by" %}<span class="vr-break-anywhere">{{ acknowledgement.signer_name }}</span> ({{ acknowledgement.signer_username }}{% if acknowledgement.signer_roles %}, {{ acknowledgement.signer_roles }}{% endif %}){% endfact %}
-      {% fact label="Acknowledged" %}<time datetime="{% reader_time acknowledgement.signed_at "c" %}">{% reader_time acknowledgement.signed_at %}</time>, meaning {{ acknowledgement.get_meaning_display }}{% if not acknowledgement.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}{% endfact %}
-      {% else %}{% fact label="Acknowledgement" %}Waiting for {{ audit.manager|person }}{% endfact %}{% endif %}
+      {% fact label="Acknowledged" %}<time datetime="{% reader_time acknowledgement.signed_at "c" %}">{% reader_time acknowledgement.signed_at "exact" %}</time>, meaning {{ acknowledgement.get_meaning_display }}{% if not acknowledgement.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}{% endfact %}
+      {% else %}{% fact label="Acknowledgement" %}Waiting for {{ audit.manager|person }}{% if acknowledgement_refusal %} <span id="ack-unavailable">{{ acknowledgement_refusal }} Ask audit staff to name another manager.</span>{% endif %}{% endfact %}{% endif %}
     </dl>
     {% elif audit.status == "in_progress" %}
-    <p class="vr-form-note mb-0">{% if sign_refusal %}<span id="sign-unavailable">Not ready to sign: {{ sign_refusal }}</span>{% else %}Ready: the lead auditor signs the report with a summary and conclusions.{% endif %}</p>
+    {% if audit.summary %}<dl class="vr-facts">
+      {% fact label="Summary and conclusions" wide=True %}<span class="vr-break-anywhere">{{ audit.summary|linebreaksbr }}</span>{% endfact %}
+    </dl>{% endif %}
+    {% if prepared %}
+      <p class="vr-form-note mb-0">Prepared, awaiting signature. {% if approval_refusal %}{{ approval_refusal }}{% endif %}</p>
+      {% if can_prepare %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:report-prepare' audit.pk %}">Prepare report</a>{% endif %}
+    {% elif sign_refusal %}<p class="vr-form-note mb-0" id="sign-unavailable">{{ sign_refusal }}</p>
+    {% elif audit.summary %}<p class="vr-form-note mb-0">The audit changed. The lead auditor must prepare the report again before it can be signed.</p>
+    {% else %}<p class="vr-form-note mb-0">The lead auditor can now prepare the report.</p>{% endif %}
     {% else %}
-    <p class="vr-form-note mb-0">The lead auditor signs the report once the audit is in progress, every auditor has made their statement and every question is answered.</p>
+    <p class="vr-form-note mb-0">The lead auditor prepares the report once the audit is in progress, every auditor has made their statement and every question is answered.</p>
     {% endif %}
   {% endpanel %}
 {% endrecord_layout %}

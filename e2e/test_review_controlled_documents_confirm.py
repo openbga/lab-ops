@@ -7,6 +7,7 @@ from django.test import Client
 from django.urls import reverse
 from helpers import field, sign_in
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from accounts.models import User
 from documents.models import Version
@@ -41,15 +42,18 @@ def waiting_form(page, demo, browser_context_args):
 
         other_url = reverse(f"documents:version-{second}", args=ids)
         if second == "approve":
-            manager.user_permissions.add(
+            approver = User.objects.get(username="demo_client_services")
+            colleague.force_login(approver)
+            approver.user_permissions.add(
                 Permission.objects.get(
                     content_type__app_label="accounts", codename="approve_procedures"
                 )
             )
         other_form = colleague.get(other_url)
         assert other_form.status_code == 200
-        data = {"expected_revision": other_form.context["form"]["expected_revision"].value()}
+        data = {f.name: f.value() for f in other_form.context["form"].hidden_fields()}
         if second == "approve":
+            data["confirm_username"] = approver.username
             data["confirm_password"] = demo.password
         else:
             data["reason"] = "Synthetic revision superseded."
@@ -60,16 +64,17 @@ def waiting_form(page, demo, browser_context_args):
     return open_steps
 
 
-def test_approver_withdrawal_redraw_only_offers_actions_still_available(waiting_form):
-    scope, version, _ = waiting_form("withdraw", "approve")
+def test_approver_return_redraw_only_offers_actions_still_available(waiting_form, demo):
+    scope, version, _ = waiting_form("return", "approve")
     assert version.state == "approved"
     signature = version.approval_id
     assert signature is not None
     reason = "Synthetic correction needed."
     field(scope, "Reason").fill(reason)
-    withdraw = scope.get_by_role("button", name="Withdraw version", exact=True)
+    fill_signature(scope, "demo_technical", demo.password)
+    withdraw = scope.get_by_role("button", name="Sign return", exact=True)
     withdraw.click()
-    expect(scope).to_contain_text("changed after you opened")
+    expect(scope).to_contain_text("Only a version in review is returned.")
     expect(scope.locator("dl.vr-facts")).to_contain_text("Approved")
     expect(scope.get_by_role("link", name="Cancel", exact=True)).to_be_visible()
     version.refresh_from_db()
@@ -81,7 +86,7 @@ def test_withdrawn_version_cannot_submit_the_redrawn_approval_with_enter(page, d
     scope, version, path = waiting_form("approve", "withdraw")
     assert version.state == "withdrawn"
     password = field(scope, "Your password")
-    password.fill(demo.password)
+    fill_signature(scope, "demo_technical", demo.password)
     submit = scope.get_by_role("button", name="Sign approval", exact=True)
     submit.click()
     expect(scope).to_contain_text("Only a version in review is approved.")
@@ -97,7 +102,7 @@ def test_withdrawn_version_cannot_submit_the_redrawn_approval_with_enter(page, d
         ),
     )
     if password.count() and password.is_visible() and password.is_enabled():
-        password.fill(demo.password)
+        fill_signature(scope, "demo_technical", demo.password)
         password.press("Enter")
         page.wait_for_load_state("networkidle")
     version.refresh_from_db()

@@ -139,6 +139,13 @@ def test_capa_form_permissions_and_readable_lists(
                 assert response.url == detail
             elif permission == "sign_in":
                 assert response.url.startswith(reverse("account_login"))
+        if route == "capa-action-verify" and permission == "allowed":
+            fields = {
+                **PostedControls(client.get(address)).values,
+                **fields,
+                "confirm_username": user.username,
+                "confirm_password": nc_fixtures.PASSWORD,
+            }
         response = client.post(address, {**fields, "expected_revision": revision})
         if permission == "allowed":
             assert response.status_code == 302 and response.url == detail
@@ -259,7 +266,12 @@ def _open_forms(http, plan):
 
 
 def _save_form(http, address, **fields):
-    drawn = PostedControls(http.get(address))
+    page = http.get(address)
+    drawn = PostedControls(page)
+    if "signing_policy_revision" in drawn.values:
+        fields.update(
+            confirm_username=page.wsgi_request.user.username, confirm_password=nc_fixtures.PASSWORD
+        )
     saved = http.post(address, {**drawn.values, **fields})
     assert saved.status_code == 302, (address, saved.context["form"].errors)
 
@@ -293,8 +305,10 @@ def _close_plan(http, plan):
         _save_form(independent, _address(plan, "action-verify", action), result="verified")
     _save_form(http, _address(plan, "status"), status="effectiveness_check")
     _save_form(http, _address(plan, "effectiveness"), result="effective", note="Sheet reviewed.")
+    closer = Client()
+    closer.force_login(plan.admin)
     _save_form(
-        http,
+        closer,
         _address(plan, "close"),
         note="Review complete.",
         confirm_password=nc_fixtures.PASSWORD,
@@ -338,7 +352,7 @@ def test_three_forms_keep_their_input_after_another_session_changes_the_capa(
         if change == "became_action_owner":
             _change_action(other, plan, plan.to_verify, plan.admin)
             _save_form(other, _address(plan, "submit"))
-            _save_form(other, _address(plan, "approve"), confirm_password=nc_fixtures.PASSWORD)
+            _save_form(client, _address(plan, "approve"), confirm_password=nc_fixtures.PASSWORD)
             _save_form(other, _address(plan, "action-done", plan.to_verify), note="Done again.")
     elif change in {"finished", "lapsed"}:
         target = plan.to_decide if change == "lapsed" else plan.to_extend
@@ -366,7 +380,9 @@ def test_three_forms_keep_their_input_after_another_session_changes_the_capa(
     before = service_cases.rev(plan), AuditEvent.objects.count()
     for address, original, fields in forms:
         _assert_stale(client, address, original, fields)
-    assert (service_cases.rev(plan), AuditEvent.objects.count()) == before
+    assert service_cases.rev(plan) == before[0]
+    assert AuditEvent.objects.count() == before[1] + 1
+    assert AuditEvent.objects.filter(action="signing.refused", actor=plan.admin).exists()
 
 
 @pytest.mark.parametrize("loss", ["role", "deactivated"])

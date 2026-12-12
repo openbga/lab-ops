@@ -3,11 +3,11 @@
 from django import forms
 
 from core.forms import StyledForm
-from documents.forms import SigningForm
 
 from . import exceptions, release
 from .models import ExceptionResolution, ReleaseDecision, TestRun
 from .register_forms import NoteField
+from .signing_forms import SoftwareSigningForm
 
 
 class EntryForm(StyledForm, forms.Form):
@@ -86,10 +86,10 @@ class AnswerForm(EntryForm):
             self.fields["reason"] = NoteField(label="Reason for correction")
 
 
-class DecisionForm(SigningForm):
+class DecisionForm(SoftwareSigningForm):
+    signing_kind = "eval_release"
     password_help = "Enter your password again. Each signature is permanent."
     password_required = "Enter your password to sign this decision."
-    shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
     capacity = forms.ChoiceField(label="Sign as", widget=forms.RadioSelect)
     outcome = forms.ChoiceField(
         label="Decision",

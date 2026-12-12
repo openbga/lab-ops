@@ -88,7 +88,7 @@
         },
         {
           "label": "Lead auditor",
-          "description": "Required. Offered: active staff accounts that are supervisors (the admin role included) or hold Can conduct internal audits, directly while the grant has not ended or through a group. The lead auditor starts the audit and signs its report."
+          "description": "Required. Offered: active staff accounts that are supervisors (the admin role included) or hold Can conduct internal audits, directly while the grant has not ended or through a group. The lead auditor starts the audit and prepares its report."
         },
         {
           "label": "Other auditors",

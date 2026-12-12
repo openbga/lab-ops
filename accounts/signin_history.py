@@ -191,10 +191,14 @@ class Reading:
     locked: bool
 
 
-ATTENTION = frozenset({Kind.FAILED, Kind.LOCKED_OUT, Kind.REAUTHENTICATION_FAILED, Kind.REFUSED})
+ATTENTION = frozenset(
+    {Kind.FAILED, Kind.LOCKED_OUT, Kind.REAUTHENTICATION_FAILED, Kind.REFUSED, Kind.SIGNING_REFUSED}
+)
 
 
 def _details(event):
+    if event.kind == Kind.SIGNING_REFUSED:
+        return "The record was not signed"
     if event.kind in (Kind.FAILED, Kind.REAUTHENTICATION_FAILED):
         return NOT_ACCEPTED.get(event.factor, NOT_RECORDED)
     if event.kind == Kind.LOCKED_OUT:

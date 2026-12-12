@@ -7,6 +7,7 @@ write records an event on it and advances the revision checked by every form.
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404
+from django.utils.crypto import constant_time_compare
 
 from accounts.acting import hold_actor
 from accounts.roles import ROLES, has_role, require_staff
@@ -118,3 +119,20 @@ def version_facts(version):
         "changes": version.changes,
         "previous_id": version.previous_id,
     }
+
+
+def check_internal_password(actor, password_hash):
+    """Keep the stale-password check for direct fixture callers. HTTP uses signing proof."""
+    if (
+        not password_hash
+        or not actor.has_usable_password()
+        or not constant_time_compare(actor.password, password_hash)
+    ):
+        raise ValidationError({"confirm_password": "Your password changed. Enter it again."})
+
+
+def entry_contributors(entries, followup):
+    for entry in entries:
+        yield entry["created_by"]
+        if entry[followup]:
+            yield entry[followup]["created_by"]

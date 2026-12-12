@@ -6,7 +6,7 @@ import pytest
 from helpers import field, native_select, sign_in
 from playwright.sync_api import expect
 from test_internal_audits import sign_in_fresh
-from test_review_audits_round1_browser import audit_url, change, show_help
+from test_review_audits_round1_browser import audit_url, change, review_report, show_help
 from test_review_audits_round2_browser import add_observation, finish_checklist
 from test_review_audits_round3_browser import set_classes
 
@@ -100,9 +100,7 @@ def test_signing_help_names_started_beside_the_other_displayed_plan_facts(page, 
     audit = Audit.objects.get(status=AuditStatus.IN_PROGRESS)
     lead = User.objects.get(username="demo_supervisor")
     finish_checklist(audit, lead)
-    if route == "acknowledge":
-        change(audit, services.sign_report, lead, summary="The scheduled checks were completed.")
-    signer = audit.manager if route == "acknowledge" else lead
+    signer = review_report(audit, lead, demo, route)
     sign_in(page, signer.username, demo.password)
     page.goto(audit_url(route, audit))
     preview = page.get_by_role("group", name="What you sign")

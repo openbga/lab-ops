@@ -46,6 +46,7 @@ def calls(monkeypatch):
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
     monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
+    monkeypatch.setattr("core.signature_integrity.scheduled_check", fake("check_signatures"))
     return seen
 
 
@@ -59,6 +60,7 @@ def test_jobs_are_registered_in_run_order():
         "send_notices",
         "remove_snapshots",
         "remove_kept_typing",
+        "check_signatures",
     ]
 
 

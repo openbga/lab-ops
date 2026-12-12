@@ -10,6 +10,7 @@ import pytest
 from conftest import DESKTOP, NARROW
 from helpers import LAB_TZ, field, pick, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -98,7 +99,7 @@ def test_an_approver_signs_a_review_on_a_phone_in_the_dark(page: Page, demo):
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
     dialog.get_by_label("No change needed", exact=True).check()
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_technical", demo.password)
     sign = dialog.get_by_role("button", name=re.compile("^Sign"))
     sign.scroll_into_view_if_needed()
     box = sign.bounding_box()
@@ -135,7 +136,7 @@ def test_a_review_that_finds_a_revision_needed_asks_what_to_change(page: Page, d
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
     dialog.get_by_label("Revision needed", exact=True).check()
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_technical", demo.password)
     dialog.get_by_role("button", name=re.compile("^Sign")).click()
     # The note's help also says "say what needs to change": match the error's own text.
     expect(dialog.get_by_text("Say what needs to change.", exact=True).first).to_be_visible()
@@ -143,7 +144,7 @@ def test_a_review_that_finds_a_revision_needed_asks_what_to_change(page: Page, d
 
     note = "Synthetic: the sample label section is out of date."
     field(dialog, "Note").fill(note)
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_technical", demo.password)
     dialog.get_by_role("button", name=re.compile("^Sign")).click()
     expect(dialog).to_be_hidden()
     expect(page.get_by_text("Review signed: revision needed.")).to_be_visible()

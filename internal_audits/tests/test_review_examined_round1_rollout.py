@@ -8,7 +8,7 @@ from django.db.migrations.executor import MigrationExecutor
 from core import signoffs
 from core.models import SignOff
 from internal_audits import services
-from internal_audits.tests.conftest import PASSWORD, fresh, go
+from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign
 from internal_audits.tests.test_examined import add
 from internal_audits.tests.test_examined_files import add as add_file
 from nonconformance.signing import facts_digest
@@ -51,7 +51,7 @@ def test_an_old_worker_cannot_commit_a_signature_that_omits_new_evidence(
     (file,) = add_file(aud, running)
     signer = sup
     if phase == "acknowledgement":
-        go(services.sign_report, sup, running, summary="Synthetic shift handover reviewed.")
+        prepare_and_sign(sup, running, summary="Synthetic shift handover reviewed.")
         go(services.withdraw_file, sup, running, audit_file=file, reason="Replaced ledger.")
         signer = manager
 

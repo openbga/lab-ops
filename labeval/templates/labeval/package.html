@@ -82,7 +82,7 @@
   <p>Decision {{ decision.pk }} released this version. An incomplete decision gives no authority to use it. Each SHA-256 checksum covers the exact signed JSON record in the archive.</p>
   {% for label, signature in signatures %}
     <p id="signature-{{ signature.pk }}"><strong>{{ label }}</strong><br>
-    {{ signature.get_meaning_display }} by {{ signature.signer_name }} ({{ signature.signer_username }}, account {{ signature.signed_by_id }}) · {{ signature.signer_roles }} · {{ signature.signed_at|date:"c" }}<br>
+    {{ signature.get_meaning_display }} by {{ signature.signer_name }} ({{ signature.signer_username }}, account {{ signature.signed_by_id }}) · {{ signature.signer_roles }} · <time datetime="{{ signature.signed_at|date:'c' }}">{{ signature.signed_at|date:"Y-m-d H:i:s T O" }}</time><br>
     signatures/{{ signature.pk }}.json<br><code>{{ signature.checksum|slice:":32" }}<wbr>{{ signature.checksum|slice:"32:" }}</code></p>
   {% endfor %}
   <h2 id="files">Evidence</h2>

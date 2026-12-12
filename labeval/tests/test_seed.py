@@ -66,6 +66,7 @@ def test_seed_records_approved_examples_and_an_open_plan_once(demo_staff, monkey
         decision = release.approved_decision(version)
         assert decision.owner_sign_off.signed_by == owner
         assert decision.quality_sign_off.signed_by == supervisor
+    assert SignOff.objects.filter(version=2, origin="internal", factors=[]).count() == 6
     assert not ValidationEvidence.objects.exists()
 
     assert history.review_due_on(rota) == date(2024, 4, 15)

@@ -9,7 +9,7 @@ from accounts.models import User
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import Answer, AuditStatus
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_pages import hidden_fields, main, url
 from internal_audits.tests.test_review_audits_round1_forms import (
     browser,
@@ -103,7 +103,7 @@ def test_fresh_navigation_to_removed_item_returns_to_the_audit_with_reason(
     assert reader.get(original.address).status_code == 200
     submit(colleague, original.removal_address, **original.removal_fields)
     if state != "in-progress":
-        go(services.sign_report, sup, ongoing, summary="Review complete.")
+        prepare_and_sign(sup, ongoing, summary="Review complete.")
     if state == "closed":
         for finding in services.live_findings(ongoing):
             go(services.close_finding, sup, ongoing, finding=finding, note="Rechecked the rota.")

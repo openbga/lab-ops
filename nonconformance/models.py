@@ -1217,6 +1217,26 @@ class NonconformanceCapaDecision(models.Model):
         return f"CAPA decision of nonconformance {self.nonconformance_id}"
 
 
+class CapaDecisionSignature(models.Model):
+    """An action verification or rejection, or a rejected plan (no action).
+
+    Revision is the CAPA revision before signing. A rejected plan consumes no approval
+    number. Every decision survives a return, rework and resubmission.
+    """
+
+    capa = models.ForeignKey(Capa, on_delete=models.PROTECT, related_name="signed_decisions")
+    action = models.ForeignKey(CapaAction, on_delete=models.PROTECT, null=True)
+    revision = models.PositiveBigIntegerField()
+    sign_off = models.OneToOneField("core.SignOff", on_delete=models.PROTECT)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["-revision"]
+        constraints = [
+            models.UniqueConstraint(fields=["capa", "revision"], name="capa_decision_signed_once"),
+        ]
+
+
 class PlanApproval(models.Model):
     """One approved revision of a CAPA's plan: its number (1, 2, ...) and the sign-off that
     approved it (core.models.SignOff, by id: what was signed, by whom, when and its checksum are

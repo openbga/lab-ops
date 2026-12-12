@@ -1,0 +1,4 @@
+{% load ui %}
+{% field field=form.confirm_username %}
+{% field field=form.confirm_password %}
+{% if form.confirm_code %}{% field field=form.confirm_code %}{% endif %}

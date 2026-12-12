@@ -102,3 +102,13 @@ def team(db):
 @pytest.fixture
 def pdf():
     return inspect_bytes("glucose-assay.pdf", PDF)
+
+
+def signed_submission(page, password=PASSWORD):
+    """Send the signature fields and the exact hidden inputs shown by this page."""
+    form = page.context["form"]
+    return {
+        **{field.name: field.value() for field in form.hidden_fields()},
+        "confirm_username": page.wsgi_request.user.username,
+        "confirm_password": password,
+    }

@@ -118,7 +118,7 @@ def _history(version, review):
             )
             if sig
         ]
-        decision.intact = all(signoffs.intact(sig) for _, sig in decision.signatures)
+        decision.intact = release.decision_holds(decision)
         decision.last = max(sig.signed_at for _, sig in decision.signatures)
         decision.title = f"Decision {decision.pk} · {decision.get_outcome_display()}"
         if not decision.complete:
@@ -320,52 +320,53 @@ def _signing(request, user, pk, version_pk, decision_pk):
 
 @login_required
 @require_http_methods(FORM_METHODS)
+@DecisionForm.signing_view
 def release_sign(request, pk, version_pk, decision_pk=None):
     error = None
     if request.method == "POST":
         context = _signing(request, request.user, pk, version_pk, decision_pk)
         form = context["form"]
-        if not context["blocked"] and form.is_valid():
+        if form.check_record(
+            blocked=context["blocked"],
+            revision=form.initial["expected_revision"],
+            digest=form.initial.get("shown_digest"),
+            changed=release.STALE,
+        ):
             data = form.cleaned_data
-            if data["expected_revision"] != form.initial["expected_revision"]:
-                error = ValidationError(STALE)
-            elif data["shown_digest"] != form.initial["shown_digest"]:
-                error = ValidationError(release.STALE)
-            elif form.check_password():
-                try:
-                    result = release.sign_release(
-                        actor=request.user,
-                        pk=pk,
-                        version_pk=version_pk,
-                        revision=data["expected_revision"],
-                        decision_pk=decision_pk,
-                        capacity=data["capacity"],
-                        outcome=data.get("outcome", ""),
-                        reason=data.get("reason", ""),
-                        limits=data.get("limits", ""),
-                        shown=data["shown_digest"],
-                        password_hash=form.checked_hash,
-                        request_ref=getattr(request, "request_id", ""),
-                    )
-                except ValidationError as exc:
-                    error = exc
-                else:
-                    message = (
-                        f"Decision signed by both roles. {result.get_outcome_display()}."
-                        if result.complete
-                        else "Decision signed. The other signature is still needed."
-                    )
-                    messages.success(request, message)
-                    return redirect(context["cancel_url"])
+            try:
+                result = release.sign_release(
+                    actor=request.user,
+                    pk=pk,
+                    version_pk=version_pk,
+                    revision=data["expected_revision"],
+                    decision_pk=decision_pk,
+                    capacity=data["capacity"],
+                    outcome=data.get("outcome", ""),
+                    reason=data.get("reason", ""),
+                    limits=data.get("limits", ""),
+                    shown=data["shown_digest"],
+                    proof=form.proof,
+                    request_ref=getattr(request, "request_id", ""),
+                )
+            except ValidationError as exc:
+                error = exc
             else:
-                error = ValidationError(form.errors.as_data())
+                message = (
+                    f"Decision signed by both roles. {result.get_outcome_display()}."
+                    if result.complete
+                    else "Decision signed. The other signature is still needed."
+                )
+                messages.success(request, message)
+                return redirect(context["cancel_url"])
+        elif form.errors:
+            error = ValidationError(form.errors.as_data())
 
     with one_reading():
         context = _signing(request, reading_account(request), pk, version_pk, decision_pk)
         form = context["form"]
         if form.is_bound:
             form.is_valid()
-            if error:
+            if error and not form.errors:
                 _errors(form, error)
             form.data = form.data.copy()
             for name in ("expected_revision", "shown_digest"):

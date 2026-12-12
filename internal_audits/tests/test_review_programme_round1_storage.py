@@ -12,7 +12,7 @@ from core.models import AuditEvent, SignOff
 from internal_audits import programme_services as ps
 from internal_audits import services
 from internal_audits.models import AuditCoverage, Programme, ProgrammeApproval, ProgrammeItem
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_programme_services import (
     START,
     add,
@@ -181,7 +181,7 @@ def test_report_and_acknowledgement_keep_plan_rows(draft, approved_item, sup, ma
     audit = make_audit(items=[approved_item])
     go(services.state_independence, sup, audit)
     go(services.start, sup, audit)
-    reported = go(services.sign_report, sup, audit, summary="Synthetic report.")
+    reported = prepare_and_sign(sup, audit, summary="Synthetic report.")
     row = reported.coverage.get()
     for status in ("reported", "closed"):
         if status == "closed":

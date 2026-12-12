@@ -18,9 +18,10 @@ from accounts.roles import VALIDATION_PLAN_CAPABILITY
 from attachments.inspection import inspect_bytes
 from clients.models import Client
 from core import signoffs
-from core.models import AuditEvent, LabModule, SignOff
+from core.models import AuditEvent, LabModule, SigningPolicy, SignOff
 from labeval import plans, register
 from labeval.models import Requirement, ValidationEvidence, ValidationEvidenceBlob, ValidationPlan
+from tests.signing_helpers import signing_data
 
 pytestmark = pytest.mark.django_db
 PASSWORD = secrets.token_urlsafe(24)
@@ -159,21 +160,24 @@ def test_approver_sees_and_signs_the_exact_record(client, draft, approver):
     ):
         assert fact.encode() in form.content
     fields = form.context["form"].initial
-    bad = client.post(page, {**fields, "confirm_password": secrets.token_urlsafe(18)})
+    bad = client.post(page, fields | signing_data(approver, secrets.token_urlsafe(18)))
     assert "confirm_password" in bad.context["form"].errors
     assert not SignOff.objects.exists()
     user = approver
     user.first_name = "Updated"
     user.save(update_fields=["first_name"])
-    stale = client.post(page, {**fields, "confirm_password": PASSWORD})
+    stale = client.post(page, fields | signing_data(approver, PASSWORD))
     assert plans.PLAN_CHANGED.encode() in stale.content
     assert PASSWORD.encode() not in stale.content
     assert not SignOff.objects.exists()
     fields = client.get(page).context["form"].initial
-    result = client.post(page, {**fields, "confirm_password": PASSWORD})
+    result = client.post(page, fields | signing_data(approver, PASSWORD))
     assert result.url == url("plan-detail", draft)
     signed = plans.require_approved_plan(draft.version)
     signature_row = signed.sign_off
+    assert signature_row.version == 2 and signature_row.kind == "eval_plan"
+    assert signature_row.origin == "web" and signature_row.factors == ["username", "password"]
+    assert signature_row.record_revision == fields["expected_revision"]
     assert signature_row.signer_name == "Updated"
     assert signature_row.signed_by == approver
     assert signoffs.intact(signature_row)
@@ -408,3 +412,21 @@ def test_stale_approach_and_withdrawn_version_do_not_accept_more_work(client, dr
     response = client.get(url("plan-approve", draft))
     assert b'name="confirm_password"' not in response.content
     assert b"Check the whole week" in response.content
+
+
+def test_independent_plan_approval_checks_requirement_editors(draft, approver):
+    system = draft.version.system
+    item = add(draft)
+    approver.groups.add(Group.objects.get_or_create(name="supervisor")[0])
+    plans.edit_requirement(
+        **args(draft.version, draft, approver),
+        requirement_pk=item.pk,
+        description="Include Tuesday",
+        risk_level=item.risk_level,
+        method=item.method,
+        reason="Check both days",
+    )
+    SigningPolicy.objects.create(pk=1, independent_kinds=["eval_plan"])
+    with pytest.raises(ValidationError, match="did not work"):
+        plans.approve_plan(**signature(draft, approver))
+    assert not system.versions.get().plans.get().is_approved

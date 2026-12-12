@@ -45,7 +45,7 @@
         },
         {
           "label": "Revisions",
-          "description": "Newest first. Select a revision number to see its requirements, evidence and history. Started gives the author and time. Approved by gives the signer. Requirements counts the requirements in that revision."
+          "description": "Newest first. Select a revision number to see its requirements, evidence and history. Started gives the author and time. Approved by gives the name at signing, meaning and signing time with its time zone. Requirements counts the requirements in that revision."
         },
         {
           "label": "Status",

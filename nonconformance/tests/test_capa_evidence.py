@@ -43,6 +43,7 @@ from nonconformance.models import (
     NonconformanceClosing,
 )
 from nonconformance.tests.conftest import PASSWORD
+from nonconformance.tests.pages import assert_counted_panel
 from nonconformance.tests.test_capa_services import (
     CLOSED,
     STALE,
@@ -1250,9 +1251,12 @@ def test_the_link_form_is_not_offered_while_no_system_takes_links(client, world,
 # ------------------------------------------------------------------------------ the CAPA page
 
 
-def detail(client, c, who):
+def detail(client, c, who, *, evidence_count=None):
     client.force_login(getattr(c, who))
-    return main(client.get(reverse("nonconformance:capa-detail", args=[c.capa.pk])))
+    response = client.get(reverse("nonconformance:capa-detail", args=[c.capa.pk]))
+    if evidence_count is not None:
+        assert_counted_panel(response, "evidence-heading", "Evidence", evidence_count)
+    return main(response)
 
 
 def evidence_urls(c, stored, row):
@@ -1284,12 +1288,7 @@ def test_the_evidence_panel_offers_each_reader_what_they_may_do(
     [stored] = add_files(world)
     row = link_record(world)
     urls = evidence_urls(world, stored, row)
-    if who == "helper":
-        client.force_login(world.helper)
-        html = main(client.get(reverse("nonconformance:capa-detail", args=[world.capa.pk])))
-    else:
-        html = detail(client, world, who)
-    assert 'id="evidence-heading"' in html and "Evidence (2)" in html
+    html = detail(client, world, who, evidence_count=2)
     assert NAME in html and DESCRIPTION in html and LABEL in html and IDENTIFIER in html
     assert f'href="{urls["download"]}"' in html
     assert (f'href="{urls["add"]}"' in html) == add_link
@@ -1315,8 +1314,7 @@ def test_the_evidence_panel_lists_files_and_records_per_action(client, ctx, lis,
     link_record(
         ctx, ctx.helper, action=ctx.second, identifier="SHP-SYN-000043", display_label="Pickup 43"
     )
-    html = detail(client, ctx, "lead")
-    assert "Evidence (4)" in html
+    html = detail(client, ctx, "lead", evidence_count=4)
     first = html[html.index(f'id="evidence-{ctx.action.pk}"') :]
     first = first[: first.index("</tr>")]
     second = html[html.index(f'id="evidence-{ctx.second.pk}"') :]
@@ -1376,14 +1374,14 @@ def test_a_withdrawn_file_is_named_but_linked_for_a_supervisor_only(client, worl
 def test_a_removed_record_is_no_longer_listed_but_stays_in_the_database(client, world):
     row = link_record(world)
     unlink(world, row)
-    html = detail(client, world, "lead")
-    assert LABEL not in html and "Evidence (0)" in html
+    html = detail(client, world, "lead", evidence_count=0)
+    assert LABEL not in html
     assert CapaEvidenceLink.objects.filter(pk=row.pk, removed_at__isnull=False).exists()
 
 
 def test_the_panel_says_none_yet_and_hides_who_downloaded_without_files(client, world):
-    html = detail(client, world, "lead")
-    assert "Evidence (0)" in html and "Who downloaded its evidence" not in html
+    html = detail(client, world, "lead", evidence_count=0)
+    assert "Who downloaded its evidence" not in html
 
 
 def test_the_actions_row_counts_its_evidence(client, world):
@@ -1524,7 +1522,13 @@ def test_the_closing_page_and_the_stored_closing_show_the_evidence(client, ctx, 
     assert "withdrawn" in html
     assert drawn.context["facts"] == capa_services.closing_facts(cur(ctx))
     response = client.post(
-        url, {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        url,
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     assert response.status_code == 302
     assert signed_record(ctx)["actions"] == drawn.context["facts"]["actions"]
@@ -1745,14 +1749,26 @@ def test_a_label_edited_between_the_closing_page_and_the_signing_refuses_a_capa_
     assert signing.SIGNED_CHANGED in refused.value.messages
     failures = failed_signings()
     response = client.post(
-        url, {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        url,
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     html = page_of(response)
     assert response.status_code == 200 and "Not signed" in html
     assert escape(signing.SIGNED_CHANGED) in html and "A label changed since" in html
     assert nothing_signed() == (0, 0, 0) and failed_signings() == failures
     again = client.post(
-        url, {**hidden(response), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        url,
+        {
+            **hidden(response),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     assert again.status_code == 302 and cur(ctx).status == CapaStatus.CLOSED
     assert "A label changed since" in str(signed_record(ctx)["actions"])
@@ -1777,7 +1793,13 @@ def test_a_label_edited_between_the_closing_page_and_the_signing_refuses_a_nonco
         kind.close(shown_digest=old_digest)
     assert signing.SIGNED_CHANGED in refused.value.messages
     response = client.post(
-        kind.url(), {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        kind.url(),
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     html = page_of(response)
     assert response.status_code == 200 and "Not signed" in html

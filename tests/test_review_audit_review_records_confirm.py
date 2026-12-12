@@ -213,7 +213,7 @@ def test_refused_review_still_masks_its_submitted_password_and_preserves_its_oth
     person.user_permissions.add(review_permission())
     client.force_login(person)
     entered = PASSWORD if case == "required-field" else "incorrect synthetic entry"
-    data = form_data(confirm_password=entered, findings="Synthetic retained observation")
+    data = form_data(person, confirm_password=entered, findings="Synthetic retained observation")
     if case == "required-field":
         data["period_from"] = ""
     response = client.post(reverse("audit_review:review-create"), data)
@@ -223,9 +223,13 @@ def test_refused_review_still_masks_its_submitted_password_and_preserves_its_oth
     assert form["findings"].value() == data["findings"]
     assert entered not in response.content.decode()
     assert not Review.objects.exists()
-    assert SignInEvent.objects.filter(user=person, kind="reauth_failed").count() == int(
-        case == "incorrect-password"
+    from core.models import SigningAttempts
+
+    assert (
+        SignInEvent.objects.filter(user=person, kind=SignInEvent.Kind.SIGNING_REFUSED).count() == 1
     )
+    attempts = SigningAttempts.objects.filter(user=person).first()
+    assert (attempts.failures if attempts else 0) == int(case == "incorrect-password")
     request = response.wsgi_request
     reporter = get_exception_reporter_filter(request)
     for filtered in (

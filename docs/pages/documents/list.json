@@ -82,7 +82,7 @@
         },
         {
           "label": "Show",
-          "description": "Current (the default): documents not retired by today, including one whose retirement day is still to come. In review: documents with a version in review; a supervisor sees every one, an approver those of the types they approve, and anyone else none. For me to approve includes only types you may approve, even if you supervise. Review due: for every staff role, documents whose version in effect needs reviewing: the latest review found a revision needed, or the next review has passed or falls due within the next 30 days; retired and retiring documents are never listed. Review overdue limits these to reviews due before today. Review due within 30 days covers today through 30 days from today. Neither includes a review that found a revision needed. Retired: documents whose retirement day has come. All: every document."
+          "description": "Current (the default): documents not retired by today, including one whose retirement day is still to come. In review: documents with a version in review; a supervisor sees every one, an approver those of the types they approve, and anyone else none. For me to approve includes only types you may approve, even if you supervise. When independent approval is required, it leaves out documents you created and versions you uploaded. Review due: for every staff role, documents whose version in effect needs reviewing: the latest review found a revision needed, or the next review has passed or falls due within the next 30 days; retired and retiring documents are never listed. Review overdue limits these to reviews due before today. Review due within 30 days covers today through 30 days from today. Neither includes a review that found a revision needed. Retired: documents whose retirement day has come. All: every document."
         },
         {
           "label": "Type",
@@ -153,7 +153,7 @@
     {
       "title": "Master list",
       "paragraphs": [
-        "The CSV file has one row per document, in UTF-8, with these columns: Number, Title, Type, Owner team, Status, Version in effect, Effective from, Approved by, Approved on, Review period (months), Last review, Last review outcome, Next review, Review status and Retired from. Dates are written as YYYY-MM-DD; an empty cell means none.",
+        "The CSV file has one row per document, in UTF-8, with these columns: Number, Title, Type, Owner team, Status, Version in effect, Effective from, Approved by, Approved on, Review period (months), Last review, Last review outcome, Next review, Review status, Retired from, Approval meaning, Approved at, Reviewed by, Review meaning and Reviewed at. Signing times include the laboratory’s UTC offset. Reviewed by names the signer of the latest review of the version in effect. Dates are written as YYYY-MM-DD; an empty cell means none.",
         "It holds only what every staff role already reads on the list and the document's page. Versions not in effect, versions in review, the history and the notes of reviews are never in it, and Status does not say that a version is in review. A cell that a spreadsheet would read as a formula (starting with =, +, - or @, a tab or a line break, also after spaces) is written with an apostrophe in front, so it shows as text."
       ],
       "items": [

@@ -519,7 +519,7 @@ def _courier_capa(users, now, nc):
         clock,
         capa_services.open_from_nonconformance,
         minutes=30,
-        actor=lead,
+        actor=users["demo_admin"],
         nc=nc,
         title="Courier pickup changes reach the laboratory",
         problem="Changes to courier pickup times are not passed on to the laboratory, so "
@@ -683,11 +683,11 @@ def _seal_capa(users, now, nc):
     """Opened by the supervisor for a trend of worn door seals, owned by technical staff and
     linked to the refrigerator record: investigated, its plan a draft of two actions and its
     effectiveness check."""
-    tech, lead = users[TECH], users[LEAD]
+    tech = users[TECH]
     clock = _Clock(_fresh(nc).updated_at, now)
     with transaction.atomic(), clock.at(minutes=60):
         capa = capa_services.raise_capa(
-            actor=lead,
+            actor=users["demo_admin"],
             title="Refrigerator door seals wear out before the yearly service",
             problem="Door seals on the specimen refrigerators wear out within the year between "
             "services, so a door can stay open overnight unnoticed.",
@@ -859,7 +859,7 @@ def seed_recurrence(users, now):
         clock,
         capa_services.open_from_nonconformance,
         minutes=60,
-        actor=lead,
+        actor=users["demo_admin"],
         nc=nc,
         title="Collection times on specimen labels",
         problem="Specimen labels can carry the time a specimen was received instead of the time "

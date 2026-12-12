@@ -7,7 +7,7 @@ from core.models import LabModule
 from core.modules import set_enabled
 from internal_audits import services
 from internal_audits.models import FindingLink
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_pages import hidden_fields, main, record, url
 
 pytestmark = pytest.mark.django_db
@@ -57,7 +57,7 @@ def test_manager_removes_one_of_two_links_from_a_reported_withdrawn_finding(
     client.force_login(manager)
     original = hidden_fields(client.get(remove[removed]))
     go(services.withdraw_finding, sup, audit, finding=finding, reason="Duplicate entry.")
-    go(services.sign_report, sup, audit, summary="Receiving reviewed.")
+    prepare_and_sign(sup, audit, summary="Receiving reviewed.")
 
     for enabled in (False, True):
         module = LabModule.objects.get(key="nonconformance")

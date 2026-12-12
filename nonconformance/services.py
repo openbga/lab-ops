@@ -34,6 +34,7 @@ from core import signoffs
 from core.audit import record_event, snapshot
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
+from core.signing import signing_attempt
 from desk import services as desk_services
 from desk.models import ComplaintReview, ServiceRequest
 from desk.permissions import is_supervisor
@@ -69,6 +70,7 @@ from .models import (
 from .signing import (
     PASSWORD_CHANGED,
     SIGNED_CHANGED,
+    contributors,
     day,
     facts_digest,
     held_signer,
@@ -742,6 +744,7 @@ RELATION_WORDS = {
 }
 
 
+@signing_attempt
 @acting_change
 def close(
     *,
@@ -749,6 +752,7 @@ def close(
     nc,
     expected_revision,
     note,
+    proof=None,
     password_hash=None,
     shown_digest=None,
     request_ref="",
@@ -799,6 +803,10 @@ def close(
     number = facts["closing"]["number"]
     sign_off = signoffs.sign(
         signer=signer,
+        kind="nc_closing",
+        contributors=contributors(nc, "nc_closing"),
+        record_revision=nc.revision,
+        proof=proof,
         meaning=SignOffMeaning.APPROVED,
         record_type=SIGNED_RECORD,
         record_id=nc.pk,

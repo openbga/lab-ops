@@ -7,9 +7,10 @@ from django.test import Client
 from django.urls import reverse
 
 from accounts.tests.test_confirm_identity import page_data
+from core import signing as signing_service
 from core import signoffs
 from core.models import AuditEvent, SignOff
-from documents import forms, services
+from documents import services
 
 from .conftest import PASSWORD
 from .test_concurrency import in_thread
@@ -31,7 +32,7 @@ def test_name_corrected_after_comparison_is_redrawn_before_a_successful_retry(
     account_url = reverse("admin:accounts_user_change", args=[director.pk])
     account_form = other.get(account_url).context["adminform"].form
     correction = page_data(account_form, first_name="Dana", confirm_password=PASSWORD)
-    check_password = forms.signing_refusal
+    check_password = signing_service.check_factors
     checked = []
     signoffs_before = SignOff.objects.count()
     event_type = "document.reviewed" if action == "review" else "document.version_approved"
@@ -42,19 +43,19 @@ def test_name_corrected_after_comparison_is_redrawn_before_a_successful_retry(
     # independent request just as this form starts checking the properly entered password.
     with ThreadPoolExecutor(max_workers=1) as pool, monkeypatch.context() as timing:
 
-        def check_after_name_save(request, password):
+        def check_after_name_save(request, **details):
             response = pool.submit(in_thread(lambda: other.post(account_url, correction))).result(
                 timeout=15
             )
             assert response.status_code == 302 and fresh(director).first_name == "Dana"
-            result = check_password(request, password)
-            checked.append(result)
+            result = check_password(request, **details)
+            checked.append(result[1])
             return result
 
-        timing.setattr(forms, "signing_refusal", check_after_name_save)
+        timing.setattr(signing_service, "check_factors", check_after_name_save)
         refused = client.post(url, original)
 
-    assert checked == [""]
+    assert checked == [None]
     assert refused.status_code == 200
     form = refused.context["form"]
     assert list(form.non_field_errors()) == [services.SHOWN_CHANGED]

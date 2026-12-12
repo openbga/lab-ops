@@ -168,6 +168,32 @@ def go(fn, actor, audit, **kwargs):
     )
 
 
+def prepare_and_sign(lead, audit, *, summary, signer=None, **kwargs):
+    """Take the two steps through the domain services for tests needing a reported audit."""
+    go(services.prepare_report, lead, audit, summary=summary)
+    if signer is None:
+        signer, created = User.objects.get_or_create(username="audit_approver")
+        if created:
+            signer.groups.add(Group.objects.get_or_create(name="supervisor")[0])
+    return go(services.sign_report, signer, audit, **kwargs)
+
+
+@pytest.fixture
+def allow_lead_signature(admin):
+    """Where the ticket visibility of a non-supervisor lead matters, allow self-approval."""
+    from core import signing_policy
+
+    current = signing_policy.policy()
+    new = signing_policy.values(current)
+    new["independent_kinds"].remove("audit_report")
+    signing_policy.save_policy(
+        actor=admin,
+        new=new,
+        expected_revision=current.revision,
+        reason="Synthetic test of the lead auditor's restricted ticket view.",
+    )
+
+
 # --- what was examined: running audit, tickets, documents, records in other systems -------------
 
 
@@ -308,7 +334,7 @@ def reported_audit(running, aud, sup, make_ticket):
         description="Balance log",
         files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
     )
-    return go(services.sign_report, sup, running, summary="Receiving is in order.")
+    return prepare_and_sign(sup, running, summary="Receiving is in order.")
 
 
 @pytest.fixture

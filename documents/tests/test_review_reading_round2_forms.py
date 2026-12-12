@@ -71,21 +71,28 @@ def test_document_form_redraw_leaves_out_new_draft_and_roster_details(
 
 @pytest.mark.parametrize(
     "route",
-    ["version-submit", "version-approve", "version-withdraw", "version-schedule", "version-review"],
+    [
+        "version-submit",
+        "version-approve",
+        "version-return",
+        "version-withdraw",
+        "version-schedule",
+        "version-review",
+    ],
 )
 def test_version_action_checks_read_access_before_redrawing_the_form(
     client, module_on, lead, admin, team, director, pdf, route, monkeypatch
 ):
     doc = new_document(lead, team)
     version = upload(lead, doc, pdf)
-    if route in {"version-approve", "version-schedule", "version-review"}:
+    if route in {"version-approve", "version-return", "version-schedule", "version-review"}:
         submit(lead, doc, version)
     if route in {"version-schedule", "version-review"}:
         approve(director, doc, version)
     if route == "version-review":
         schedule(lead, doc, version, services.laboratory_today())
 
-    viewer = director if route in {"version-approve", "version-review"} else lead
+    viewer = director if route in {"version-approve", "version-return", "version-review"} else lead
     address = reverse(f"documents:{route}", args=[doc.pk, version.pk])
     client.force_login(viewer)
     opened = client.get(address)

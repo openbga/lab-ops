@@ -13,8 +13,8 @@
     <fieldset class="vr-form-section">
       <legend>Sign-off</legend>
       {{ form.conclusion.as_field_group }}
-      <p class="vr-form-note">By entering your password you sign this review as {{ signer.get_full_name|default:signer.username }} ({{ signer.username }}), {{ roles }}. This keeps your conclusion, the record above and its checksum permanently. Any next review date runs from today.</p>
-      {{ form.password.as_field_group }}
+      <p class="vr-form-note">You sign this review as {{ signer.get_full_name|default:signer.username }} ({{ signer.username }}), {{ roles }}. This keeps your conclusion, the record above and its checksum permanently. Any next review date runs from today.</p>
+      {% include "includes/signing_fields.html" with form=form only %}
     </fieldset>
   {% endif %}
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}

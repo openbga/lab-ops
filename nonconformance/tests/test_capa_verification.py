@@ -22,6 +22,7 @@ from nonconformance.models import (
     CapaActionState,
     CapaStatus,
 )
+from nonconformance.tests.pages import assert_counted_panel
 from nonconformance.tests.test_capa_services import (
     CLOSED,
     STALE,
@@ -58,10 +59,10 @@ def helper(make_user):
 
 
 @pytest.fixture
-def ctx(module_on, lead, lead2, agent, tech, helper, admin):
-    """An open CAPA owned by `agent`, raised by `lead`; actions are `tech`'s unless said."""
+def ctx(module_on, lead, lead2, agent, tech, helper, admin, make_user):
+    """An independent supervisor opens the CAPA. The agent owns it."""
     capa = capa_services.raise_capa(
-        actor=lead,
+        actor=make_user("verification-intake", "supervisor"),
         title="Repeated label errors",
         problem="Tubes were labelled from a stale list three times this month.",
         origin="trend",
@@ -954,12 +955,13 @@ def test_the_verify_page_shows_the_action_and_saves_the_verification(client, ctx
     response = client.get(address)
     assert response.status_code == 200
     assert "Retrain the receiving bench." in main(response)
-    revision = rev(ctx)
-    blank = client.post(address, {"expected_revision": revision, "result": "not_verified"})
+    from nonconformance.tests.conftest import PASSWORD
+
+    fields = {field.name: field.value() for field in response.context["form"].hidden_fields()}
+    fields.update(confirm_username=ctx.agent.username, confirm_password=PASSWORD)
+    blank = client.post(address, {**fields, "result": "not_verified"})
     assert blank.status_code == 200 and fresh(ctx.action).state == "done"
-    response = client.post(
-        address, {"expected_revision": revision, "result": "verified", "note": "Seen."}
-    )
+    response = client.post(address, {**fields, "result": "verified", "note": "Seen."})
     assert response.status_code == 302 and response["Location"] == url("capa-detail", ctx)
     assert fresh(ctx.action).state == "verified"
 
@@ -1151,8 +1153,9 @@ def test_the_more_time_panel_lists_every_request(client, ctx):
     decide(ctx, ask(ctx, reason="First, the courier."), note="Granted for the courier.")
     ask(ctx, actor=ctx.agent, reason="Second, the ribbon.")
     client.force_login(ctx.lead)
-    page = main(client.get(url("capa-detail", ctx)))
-    assert "More time (2)" in page
+    response = client.get(url("capa-detail", ctx))
+    assert_counted_panel(response, "extensions-heading", "More time", 2)
+    page = main(response)
     for expected in ("First, the courier.", "Second, the ribbon.", "Granted for the courier."):
         assert expected in page
     assert "Waiting for a decision" in page and "Granted" in page
@@ -1161,8 +1164,9 @@ def test_the_more_time_panel_lists_every_request(client, ctx):
 def test_the_more_time_panel_is_empty_without_requests(client, ctx):
     to_implementing(ctx)
     client.force_login(ctx.lead)
-    page = main(client.get(url("capa-detail", ctx)))
-    assert "More time (0)" in page and "No requests for more time" in page
+    response = client.get(url("capa-detail", ctx))
+    assert_counted_panel(response, "extensions-heading", "More time", 0)
+    assert "No requests for more time" in main(response)
 
 
 def _three_actions(c):

@@ -23,7 +23,18 @@ def actor(role):
     return User.objects.get(username=f"demo_{role}")
 
 
-def change(operation, capa, *, role="supervisor", **values):
+def change(operation, capa, *, role=None, **values):
+    if role is None:
+        role = (
+            "supervisor"
+            if operation
+            in {
+                capa_services.verify_action,
+                capa_services.approve_plan,
+                capa_services.decide_extension,
+            }
+            else "admin"
+        )
     capa.refresh_from_db()
     return operation(actor=actor(role), capa=capa, expected_revision=capa.revision, **values)
 

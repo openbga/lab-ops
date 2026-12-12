@@ -15,6 +15,7 @@ from core import signoffs
 from core.models import AuditEvent, SignOff
 from documents import reading, services
 from documents.models import ReadingAssignment, ReadingRequest
+from documents.tests.conftest import signed_submission
 
 from .conftest import PASSWORD
 from .test_concurrency import in_thread
@@ -49,7 +50,7 @@ def account_admin(make_user):
 
 
 def signature(browser, url, opened, password=PASSWORD):
-    return browser.post(url, {"shown_digest": digest_of(opened), "confirm_password": password})
+    return browser.post(url, signed_submission(opened, password))
 
 
 def test_two_browsers_acknowledge_once_and_an_open_management_form_still_works(

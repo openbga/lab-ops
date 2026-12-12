@@ -52,6 +52,7 @@ def network(monkeypatch):
     monkeypatch.setattr(clients, "ssl", Mock(create_default_context=Mock(return_value=context)))
     net.stream = context.wrap_socket.return_value.__enter__.return_value
     net.wrap = context.wrap_socket
+    net.context = context
     net.tcp = net.socket.return_value.__enter__.return_value
     return net
 
@@ -177,6 +178,7 @@ def test_public_metadata_connection_and_offline_recheck(policy, network):
     network.getaddrinfo.assert_called_once_with(HOST + ".", 443, type=socket.SOCK_STREAM)
     network.tcp.connect.assert_called_once_with(("123.45.67.89", 443))
     network.wrap.assert_called_once_with(network.tcp, server_hostname=HOST)
+    assert network.context.minimum_version == clients.ssl.TLSVersion.TLSv1_2
     request = network.stream.sendall.call_args.args[0]
     assert request.startswith(b"GET /client.json HTTP/1.1\r\nHost: assistant.example\r\n")
     assert b"Accept: application/json\r\n" in request

@@ -118,6 +118,7 @@ name, cookie, url, data = json.load(sys.stdin)
 assert connection.settings_dict["NAME"] == name
 assert "needs_reading" not in {f.name for f in Version._meta.fields}
 settings.ALLOWED_HOSTS = ["testserver"]
+settings.STORAGES["staticfiles"]={"BACKEND":"django.contrib.staticfiles.storage.StaticFilesStorage"}
 client = Client()
 client.cookies[settings.SESSION_COOKIE_NAME] = cookie
 data["upload"] = SimpleUploadedFile("filing.pdf", text_pdf(["Example filing record"]))

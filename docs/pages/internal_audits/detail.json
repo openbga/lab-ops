@@ -21,7 +21,7 @@
         "Select [[Answer]] beside each question.",
         "List what you examined with [[Add what was examined]] or [[Add a record in another system]], and keep copies with [[Add files]].",
         "Select [[Record finding]] for each finding.",
-        "When every question is answered, the lead auditor selects [[Sign report]]."
+        "After every statement and answer, the lead auditor selects [[Prepare report]]. A supervisor who did no work on the audit selects [[Sign report]]."
       ]
     },
     {
@@ -34,7 +34,7 @@
     {
       "title": "Acknowledge the report (the manager named)",
       "steps": [
-        "Select [[Acknowledge report]], read the report and sign with your password."
+        "Select [[Acknowledge report]], read the report and sign with your username, password and an app code if required."
       ]
     }
   ],
@@ -76,12 +76,16 @@
           "description": "An auditor named on the audit who has not made their statement, while it is Planned or In progress. At the top, unless a button above applies to you, and beside your name under Auditors."
         },
         {
+          "label": "Prepare report",
+          "description": "The lead auditor saves the report after everyone has made a statement and every question has an answer. A change to the audit before signing requires a new preparation. Available to the lead auditor while In progress. Before the audit is ready, the Report panel explains what remains. Preparing again requires a reason."
+        },
+        {
           "label": "Sign report",
-          "description": "The lead auditor, while the audit is In progress. Disabled, with Not ready to sign and the reason in the Report panel, until every auditor has made their statement and every question is answered."
+          "description": "A supervisor who did no work on the audit signs the report. The named manager cannot sign. If an administrator turns off independence for audit reports with a reason, supervisors who worked on it and the lead auditor can sign. The lead must still be a supervisor or hold Can conduct internal audits."
         },
         {
           "label": "Acknowledge report",
-          "description": "The manager named on the audit, once the report is signed and until they acknowledge it."
+          "description": "The named manager, once the report is signed and until they acknowledge it. If the laboratory requires an independent acknowledgement and the manager worked on the report, this is disabled. Audit staff can choose another manager with a reason, excluding the report signer and auditors."
         },
         {
           "label": "Notices",
@@ -137,7 +141,7 @@
         },
         {
           "label": "Report",
-          "description": "Once signed: Summary and conclusions, Signed by with the username and roles, Signed with the time and meaning, and Checksum (SHA-256); then Acknowledged by and Acknowledged, or Waiting for the manager. Does not match what was signed marks a signature whose stored record no longer matches its checksum."
+          "description": "Before approval, this panel shows the saved summary and whether the report needs preparing again. Signature dates and times include the time zone. Once signed: Summary and conclusions, Signed by with the username and roles, Signed with the time and meaning, and Checksum (SHA-256); then Acknowledged by and Acknowledged, or Waiting for the manager. Does not match what was signed marks a signature whose stored record no longer matches its checksum."
         },
         {
           "label": "History",
@@ -158,7 +162,7 @@
         },
         {
           "label": "Reported",
-          "description": "The lead auditor signed the report (meaning Approved). The plan, auditors, checklist, what was examined, the files and the findings as reported no longer change, and nothing is added to what was examined or to the files; the database refuses it too. Findings are followed up and closed, a supervisor can withdraw a file, and the manager named acknowledges the report (meaning Acknowledged)."
+          "description": "The approver signed the report (meaning Approved). The plan, auditors, checklist, what was examined, the files and the findings as reported no longer change, and nothing is added to what was examined or to the files; the database refuses it too. Findings are followed up and closed, a supervisor can withdraw a file, and the manager named acknowledges the report (meaning Acknowledged)."
         },
         {
           "label": "Closed",
