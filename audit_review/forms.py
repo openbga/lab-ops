@@ -7,6 +7,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
+from assistants.models import Activity, Disclosure
 from clients.models import Client
 from core.forms import StyledForm
 from core.ids import whole_number
@@ -20,6 +21,7 @@ ACTION_LABELS = {
     Source.CHANGES: ("Action", "Any action"),
     Source.ACCESS: ("What", "Any kind of read"),
     Source.SIGN_INS: ("Event", "Any event"),
+    Source.ASSISTANTS: ("Event", "Any event"),
     Source.USES: ("What", "Any use"),
 }
 # The filters shown in the toolbar's row; the rest are behind More filters.
@@ -59,6 +61,12 @@ class ReviewFilter(StyledForm, forms.Form):
         empty_label="Any organization",
     )
     action = forms.ChoiceField(required=False)
+    outcome = forms.ChoiceField(
+        required=False, choices=[("", "Any outcome"), *Activity.Outcome.choices]
+    )
+    disclosure = forms.ChoiceField(
+        required=False, label="Information", choices=[("", "Any information"), *Disclosure.choices]
+    )
     ticket = forms.CharField(
         required=False,
         max_length=24,
@@ -89,6 +97,8 @@ class ReviewFilter(StyledForm, forms.Form):
         self.scope = scope
         if scope:
             self.fields["organization"].queryset = scope.clients
+            if source == Source.ASSISTANTS and scope.enabled:
+                self.fields["person"].queryset = scope.assistant_accounts()
         for name in list(self.fields):
             if name not in FILTERS[source]:
                 del self.fields[name]

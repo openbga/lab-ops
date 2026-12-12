@@ -1,0 +1,48 @@
+{
+  "id":"assistants-policy-client",
+  "routes":["assistants:client-add","assistants:client-edit"],
+  "title":"Add or edit an assistant",
+  "purpose":"Register an assistant with its exact identifier and return addresses or change its permission to receive patient information.",
+  "summary":"Only administrators register assistants and set their individual permissions. Check the exact client ID before recording a statement about a written agreement.",
+  "tasks":[
+    {"title":"Register an assistant","steps":[
+      "Enter the [[Assistant name]] and public [[Client ID]].",
+      "Enter the exact [[Return addresses]], one per line.",
+      "Check [[Active]] if this assistant may connect.",
+      "Enter a [[Reason]], confirm your identity if asked and select [[Save changes]]."]},
+    {"title":"Allow separately approved patient information","steps":[
+      "Verify that the written agreement covers the service behind this [[Client ID]].",
+      "Record that fact in [[Agreement statement]].",
+      "Check [[Active]] and [[Allow patient information]].",
+      "Enter a [[Reason]] and select [[Save changes]]."]},
+    {"title":"Stop access","steps":[
+      "To stop sharing patient information, clear [[Allow patient information]]. Clear [[Agreement statement]] too if it no longer applies.",
+      "To block the assistant entirely, also clear [[Active]].",
+      "Enter a [[Reason]] and select [[Save changes]]."]}
+  ],
+  "good_to_know":[
+    "This registration takes precedence over host metadata, even while inactive. It applies only to this exact client ID.",
+    "The laboratory decides whether the agreement covers this use. The application records who made the statement and when.",
+    "Staff still need current patient access, their own separate approval and permission to open the ticket. Portal accounts and emergency access never qualify.",
+    "Changing the statement ends connections approved for patient information. Clearing the permission alone also ends those connections."
+  ],
+  "sections":[
+    {"title":"Registration","items":[
+      {"label":"Assistant name","description":"Required. Up to 120 printable characters, shown on the approval page. Renaming ends the assistant's connections."},
+      {"label":"Client ID","description":"Required on Add assistant. Enter a unique public identifier of up to 512 printable ASCII characters without spaces. Never enter a secret. Registering the ID ends existing metadata connections for that ID. Read-only on Edit assistant. To replace an ID, deactivate the old one and create a new registration."},
+      {"label":"Return addresses","description":"Required. Enter one exact HTTPS address with a domain name per line. A local application may use HTTP with 127.0.0.1 or [::1] and an explicit port. Match the entire address, including port, path and query. Use up to 2048 characters per address. Removing an address ends connections using it."},
+      {"label":"Active","description":"Checked initially. Clearing it ends all connections for this client ID. Clear Allow patient information as well before saving. Reactivating requires new connections. The laboratory switch and any demonstration restrictions still apply."}
+    ]},
+    {"title":"Patient information","items":[
+      {"label":"Agreement statement","description":"Initially blank. Up to 2000 characters. Record that the laboratory has a written agreement covering patient information sent to this service. You may save a statement without enabling patient access. Changing it records your name and the time. Clearing it removes the current statement and keeps its history."},
+      {"label":"Allow patient information","description":"Off initially. Requires Active and an agreement statement. The Tickets group must also be on for patient look-ups. Permits a separately approved staff connection to ask for one named patient value on one accessible ticket at a time. Restricted tickets remain unavailable."}
+    ]},
+    {"title":"Saving","items":[
+      {"label":"Reason","description":"Required. Up to 2000 characters. Explain the change without credentials or patient information. The reason stays in History."},
+      {"label":"Confirm it is you","description":"Enter Your password and, when prompted, an Authenticator or recovery code. A recent confirmation in this browser counts."},
+      {"label":"Save changes","description":"Checks your admin role and the registration again. Records changes and returns to Assistant access. Errors keep input except for sign-in factors. If another administrator changed this registration, reopen the form and compare before saving."},
+      {"label":"Cancel","description":"Return to Assistant access without saving. If prompted, choose whether to keep editing or discard changes."}
+    ]}
+  ],
+  "sources":["assistants/urls.py","assistants/policy_views.py","assistants/policy_forms.py","assistants/policy.py","assistants/models.py","assistants/clients.py","assistants/base.py","accounts/confirmation.py","assistants/templates/assistants/policy_form.html","assistants/tests/test_policy.py"]
+}

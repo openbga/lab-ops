@@ -49,7 +49,7 @@
       "items": [
         {
           "label": "Lists examined",
-          "description": "The workspace lists you went through for the period: Changes, Access records, Sign-ins, People, Workspace use. Tick at least one, or fill in Other records examined."
+          "description": "The workspace lists you went through for the period: Changes, Access records, Sign-ins, Assistants, People, Workspace use. Tick at least one, or fill in Other records examined."
         },
         {
           "label": "Other records examined",

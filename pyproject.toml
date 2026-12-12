@@ -13,6 +13,7 @@ dependencies = [
   "whitenoise>=6.12,<7",
   "pillow>=13,<14",
   "dj-database-url>=3,<4",
+  "jsonschema>=4.23,<5",
 ]
 
 [project.urls]
@@ -54,6 +55,7 @@ testpaths = [
     "documents/tests",
     "internal_audits/tests",
     "labeval/tests",
+    "assistants/tests",
 ]
 markers = [
     "confirmation: runs Confirm it is you (accounts.confirmation) for real instead of as confirmed",

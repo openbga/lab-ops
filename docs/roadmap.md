@@ -80,6 +80,7 @@ last part ships, then move it to Built in that same change.
 | Quality records: CAPA actions, evidence and closing | An action is marked done with what was done and what shows it. The CAPA's owner, or a supervisor who is neither the action's person nor whoever marked it done, then verifies it or returns it with a reason. More time for an open action is asked for with a reason and a new date, without a new approval of the plan. A supervisor who did not ask and is not the action's person grants or refuses it. The first due date and every extension are kept and counted. Evidence on an action, open or waiting for verification, is added by its person, the CAPA's owner or a supervisor. It can be files, inspected and given a checksum, never changed or deleted, and withdrawn by a supervisor with a reason, with each download recorded and listed for supervisors. It can also be records in the laboratory's systems, linked as typed references and removed with a reason, never a patient, participant or donor. Evidence shows on the Mark done and Verify forms and is signed with the closing. Effectiveness check: the check is planned with the plan, with what will be checked and the first day it can be done, and approved and signed with it. A plan is sent and approved only with its check planned. The check is recorded as effective or not effective once every action is verified or removed, and not before that day. Not effective returns the CAPA to Implementing for a new revision of its plan, whose next check is planned on a later day. Every check is kept and never changed. A closing signs the planned check and the checks before the one it closes on. A supervisor who is not the owner signs the closing. Reopening takes a reason, and every signed closing is kept. Lists show open, mine and overdue CAPAs, and open, mine, overdue and to-verify actions and requests for more time. Not built: an action's verification signed with the meaning Verified, which comes with signatures at the level of OpenBGA QM LIMS |
 | Quality records: trends, recurrence and the quality summary | Trend rules on nonconformances are written by a supervisor. A rule names the sources counted, all together or by area, source or both, over a period of laboratory days that includes today, at or above a threshold. A scheduled job counts them, and a rule is counted again whenever it is saved. Each record is counted once per rule, and one trend per rule and group waits at a time. What a rule counts is fixed once written. Its name, period and threshold can change, and the rule is retired with a reason, never deleted. Each trend reached (`TRD-000123`) keeps the rule as it stood and the records it counted. Staff need enough eligible tickets in scope to see a ticket or complaint trend. Eligible supervisors receive notices with the trend number. A supervisor records its CAPA decision once: a CAPA opened for the trend, a CAPA that is not closed linked, or no CAPA with the reason. A recurrence watch follows each signed CAPA closing, for a period of 1 to 730 days that a supervisor sets (none by default), over the areas and sources of the nonconformances linked to the CAPA. It is signed with the closing and ended by a reopening. A nonconformance raised during the watch with one of those areas and sources, or corrected to one, is marked on both records as a possible recurrence and listed under Recurrences. Its CAPA's owner is told by an email notice with no content. The CAPA's owner or a supervisor records once, with a note, whether it is a recurrence. Watches and marks are never deleted. A quality summary of the last twelve months for management review is read by every staff role. It shows nonconformances raised by month and source and by area; CAPAs opened and signed closings by month, with the median and longest days from opening to each closing and the effectiveness checks recorded, effective or not, and by what they were opened for and by the area of their linked nonconformances; the actions of approved plans by the month they fall due, done on time, done late, overdue or not yet due, and how many were given more time; and requests for more time by the month asked, granted, refused, lapsed or waiting. Counts only, with no target. Supervisors can also count complaints or tickets in chosen categories, by client organization or category. Restricted tickets never count. Trends below threshold leave the decision queue. A recount withdraws a pending trend with too few eligible tickets |
 | Lab eVal | Staff can follow the software register, intended use, risk-rated requirements, signed plans, test results and corrections, evidence, exceptions and release decisions. The owner and quality signer sign the same release record. Each approved version has a printable record and an archive. Changes, periodic reviews with linked nonconformances, and retirement remain in the system history. The module starts off. |
+| [Assistant access](assistant-access.md) | A laboratory can allow selected assistants to read a limited set of records with the signed-in person’s permission. The connection can be ended by the person or an administrator. Patient information has separate controls. Reviewers can trace each call. |
 | Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It sends service target notices to the people currently responsible, evaluates timed ticket rules and closes resolved tickets after any configured period. An administrators' page shows the jobs' last runs and the notices that need attention. Ordinary jobs and timed ticket rules use separate non-sign-in accounts. The public demonstration has no scheduler and keeps email off |
 | Release checks | On every pull request and weekly: static analysis of the application code and its workflows, an audit of the locked and vendored dependencies for known vulnerabilities, a scan of the history for committed secrets and a scan of the container image. A software bill of materials of the image is made for each run and each published release. The security policy says what is checked and what is not. Penetration testing, a bug bounty and scanning of anyone's deployment are left out |
 
@@ -213,9 +214,8 @@ accept and whether software is fit for its intended use.
 
 Assistant access was proposed on 2026-12-09 ([open decision](#open-decisions) 30). It uses
 the Model Context Protocol to let an assistant act as the person who connects it. The
-laboratory decides whether to turn it on and which assistants may connect. Three items in
-Next follow Lab eVal and come before request approvals ([open decision](#open-decisions)
-31). Later adds a small set of desk actions.
+laboratory decides whether to turn it on and which assistants may connect. Connections and reads followed Lab eVal ([open decision](#open-decisions) 31).
+A small set of desk actions remains in Later.
 
 - Connections come first. They identify the signed-in person and return no ticket or
   quality records. Look-ups then apply the same permissions as the record's page, and
@@ -228,139 +228,6 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Assistant access (MCP), part 1: connections
-
-- **Delivers:** a Model Context Protocol server inside the application, off until an administrator
-  switches it on, through which a person connects an AI assistant that then acts as that person and
-  as nobody else. An Assistant access page for administrators holds the switch; the staff roles that
-  may connect and whether portal accounts may, none at the start; the assistants allowed, as hosts
-  whose client metadata documents are accepted and as clients registered by hand with their redirect
-  addresses, also none at the start, so nobody connects until the laboratory names a role and an
-  assistant; the longest life of a connection, 1 to 90 days and 30 at the start; the days without
-  use after which a connection ends, 1 to 30 and 7 at the start; and the calls a connection may make
-  in a minute, 60 at the start. Each change asks again who is making it, takes a reason and is
-  recorded. While the switch is off, the server's address and its discovery addresses answer as not
-  found, and switching it off ends every connection. To connect, a person signs in as they always
-  do, with the second factor their account needs, confirms it is them, and approves a page that
-  names the assistant, the host they will be sent back to, with a warning when that is their own
-  computer, and what the assistant will be able to read. The application is the authorization server
-  for this one address: authorization code with PKCE (S256) only, redirect addresses matched
-  exactly, the issuer returned with the code, tokens issued for this deployment's address and
-  refused when issued for another, kept only as digests, an access token good for at most 15 minutes
-  and a refresh token replaced at each use, where a replaced one presented again ends the
-  connection. A client's metadata document is fetched over HTTPS, from public addresses only,
-  without following redirects, within a size and a time limit. Each person sees their connections on
-  their account pages, with the assistant, the day approved, the last use and the end, and ends any
-  of them; administrators see every connection and end one with a reason. The server speaks the
-  current revision of the protocol over HTTPS with one JSON answer to each request, no session and
-  no stream, checks the request's headers against its body and its origin against the deployment's
-  hosts, and also answers clients of the earlier revisions that open with a handshake. Each call is
-  checked as the person stands at that moment: an account that is deactivated, no longer holds a
-  role allowed to connect, has a password marked as compromised, lacks a second factor its rule
-  requires, or whose portal access has ended gets no answer, and the application's session cookies
-  are never accepted at this address. Each call is limited to the access the person approved for
-  this connection. A newly enabled look-up or class needs that person's approval before an existing
-  connection can use it. In this part an assistant can ask one thing, whom it acts for:
-  the person's name and roles, the organization of a portal account, the laboratory's name and which
-  kinds of look-up the connection may use. Nothing from a ticket or any other record leaves. Each
-  approval, refusal, renewal, ended connection and call is recorded, append-only, with the account,
-  the connection and its assistant, what was asked for by name, the outcome and the request
-  identifier, never the content of a request or of an answer; the audit review workspace lists them
-  with its filters and its export. The Security settings page states whether assistant access is on
-  and who set it, and the safeguards reference says what the application does.
-- **Basis:** the Model Context Protocol specification, revision 2026-07-28: one address that accepts
-  POST and answers in JSON, no session, a discovery call every server answers, request headers that
-  match the body, and authorization as an OAuth 2.1 resource server with protected resource metadata
-  (RFC 9728), authorization server metadata (RFC 8414), resource indicators (RFC 8707), the issuer
-  in the authorization response (RFC 9207) and client ID metadata documents (an Internet-Draft, not
-  yet a standard); the same revision deprecates registration of clients by the clients themselves.
-  45 CFR §164.312(a)(2)(i) (unique user identification), §164.312(b) (audit controls), §164.312(d)
-  (person or entity authentication) and §164.312(e)(1) (transmission security).
-- **Depends on:** nothing unbuilt. The public demonstration allows no assistant unless its operator
-  names one in a deployment setting, so the tests stand in for a connection.
-- **Leaves out:** look-ups of records, which are part 2; registration of clients by the clients
-  themselves; tokens a person copies into a client by hand; the protocol's resources, prompts,
-  subscriptions and streams; a connection for a system instead of a person, which is the inbound
-  API; assistants approved through the laboratory's identity provider, which is being explored; and
-  a model the application calls itself, which is [not planned](#not-planned).
-
-### Assistant access (MCP), part 2: look-ups
-
-- **Delivers:** look-ups an assistant makes as the person, each with fixed wording, a described
-  input and a described answer. For staff: find tickets by number, status, category, team, assignee,
-  client organization, priority, service clock state and dates, and open one ticket; find client
-  organizations by name or account code and open one with its sites; and, where its module is on,
-  find and open nonconformances, CAPAs and their actions, the controlled documents in effect with
-  their versions and review dates, the person's own To read list, and internal audits with their
-  findings. For portal accounts, where the laboratory lets them connect: find and open the tickets
-  their portal lists, and read the service menu. The list of look-ups an assistant is given is the
-  list that person may use at that moment. Every look-up applies the rules of the page that shows
-  the same record: role, capability, team and category, organization and sites, and the module's
-  switch. A record the person may not open, another organization's included, answers as not found. A
-  ticket in a restricted category is never found or returned through an assistant, whoever asks.
-  Answers come in pages of at most 50 rows in a stated order, and each record carries the address of
-  its page in the application. Every field a look-up can return is declared in one class: record
-  facts (numbers, statuses, categories, priorities, teams, organizations by name and account code,
-  dates and service clock state); text people wrote (subjects, replies, internal notes for staff,
-  resolutions, complaint and quality record text, and form answers); links to records in the
-  laboratory's other systems; and contact details. Record facts are returned when a look-up is on.
-  The other three classes start off. The Assistant access page explains that text, dates and
-  external record links can contain patient information even when a field has no patient mark. The
-  laboratory enables a look-up or class in this part only where the fields it returns carry no
-  patient information. Field declarations cannot establish that a particular value is free of it.
-  A field with no class is never returned, and a test fails the build when a look-up would return
-  one. Patient-marked answers and person-level keys are in no class in this part: they are never
-  returned, masked or not, and no look-up searches them. The administrator also switches each group
-  of look-ups on or off (tickets, client organizations and each quality module), and the page lists,
-  for every look-up, the fields it returns under the settings as they stand, from the declarations
-  the server itself uses. The wording of a look-up and the server's instructions to an assistant are
-  fixed text in the code and never contain anything from a record. Each look-up is recorded as in
-  part 1, with the record opened or the number of rows returned and the classes included, never the
-  search text or what was returned; opening a ticket also writes that ticket's access record, marked
-  as read through an assistant, so Who opened it shows it.
-- **Basis:** 45 CFR §164.502(b) and §164.514(d)(2) and (3) (minimum necessary uses and
-  disclosures), and §164.312(b) (audit controls). The Model Context Protocol
-  specification, revision 2026-07-28, on tools (inputs validated, access controlled and calls
-  limited by the server; the list of tools may differ with the authorization presented; a described
-  answer is checked against its description); OWASP API Security Top 10 (2023), API1 and API3
-  (authorization for each object and each property).
-- **Depends on:** assistant access, part 1. Where staff access by team is built, look-ups follow it,
-  as every list does.
-- **Leaves out:** files and their content; the audit history of a record, Who opened it and the
-  audit review workspace; accounts, roles, grants and settings; counts and indicators, which belong
-  to the pages that define them, so assistant access adds no figure of its own; search across all
-  text; patient information, which is part 3; and changes, which are in Later.
-
-### Assistant access (MCP), part 3: patient information
-
-- **Delivers:** the choice to let an assistant receive patient-marked answers and person-level keys,
-  off at the start and separate from every other setting ([open decision](#open-decisions) 32). An
-  administrator turns it on for one allowed assistant at a time, after recording for that assistant,
-  with a reason, that the laboratory has a written agreement covering patient information sent to
-  the service behind it. The application records the statement, who made it and when, and judges
-  nothing. A connection then carries patient information only while all of these hold at the moment
-  of a call: the setting is on for that assistant; the person holds the patient-information
-  capability, within its end date; the person approved patient information for this connection, on a
-  consent page that says so, after confirming it is them; and the ticket is one they may open. A
-  patient-marked answer or a person-level key is returned only when asked for by name on one ticket,
-  one value to a call, never in a list or a search result, and each value returned writes the access
-  record and the audit event a reveal on the page writes, marked with the assistant it was sent to.
-  Search by an exact key is not offered. Emergency access never applies through an assistant.
-  Removing the capability, the statement or the setting stops it at the next call. The audit review
-  workspace counts, by person, patient information sent to assistants beside patient information
-  shown.
-- **Basis:** 45 CFR §160.103 defines business associates. For disclosures to a business associate
-  where §164.502(e) applies, the required assurances are documented as set out in §164.504(e).
-  See §164.502(b) for minimum necessary disclosures and §164.312(b) for audit controls. The
-  safe harbor in §164.514(b)(2)(i) lists dates, record numbers and other unique codes among its
-  identifiers. Text and links that name a specimen or an order can carry patient information
-  without a name. The laboratory determines whether it needs an agreement and whether the
-  agreement covers the disclosure.
-- **Depends on:** assistant access, part 2.
-- **Leaves out:** judging an agreement or a provider; removing identifiers from text; patient
-  information for portal accounts; tickets in restricted categories; and several values in one
-  answer.
 
 ### Approval steps on ticket forms
 
@@ -1349,9 +1216,9 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 28 | What routing to a region or to another laboratory means | A deployment serves one organization with one or more performing laboratories. The ticket records its country and region. Its team determines the laboratory at intake. A supervisor or current team lead can transfer work to another laboratory in the deployment with a reason. Transfer between deployments remains outside the scope. |
 | 29 | Who receives a rule's notice and what it contains | A notice provides the ticket number and a sign-in link to eligible accounts with current access. The email-channel work defines any future category-specific mail content. |
 | 30 | Whether an AI assistant may connect to the application | Decided 2026-12-09: yes, through a Model Context Protocol server that is off until the laboratory switches it on and acts as the signed-in person. The application still calls no model itself |
-| 31 | Where assistant access sits in the order | Three items in Next, after Lab eVal and ahead of the requests that wait for a decision, with desk actions in Later. The maintainers can move them |
-| 32 | Patient information through an assistant | Off. Turned on for one assistant at a time after the laboratory records that an agreement covers it, for holders of the capability only, one value to a call. The inbound API keeps its own rule ([open decision](#open-decisions) 5). The maintainers can drop part 3 |
-| 33 | Whether an assistant may change anything | Nothing in Next. In Later: internal notes, taking a ticket, logging a ticket, and a portal account's own tickets and replies, each off until switched on. Never a signature, a decision, a reply from staff to a client or a change of status |
+| 31 | Where assistant access sits in the order | Read-only access followed Lab eVal. Desk actions remain in Later. |
+| 32 | Patient information through an assistant | Off. Turned on for one assistant at a time after the laboratory records that an agreement covers it, for holders of the capability only, one value to a call. The inbound API keeps its own rule ([open decision](#open-decisions) 5). |
+| 33 | Whether an assistant may change anything | The current interface is read-only. Planned for Later are internal notes, taking a ticket, logging a ticket, and a portal account's own tickets and replies, each off until switched on. Never a signature, a decision, a reply from staff to a client or a change of status |
 | 34 | Whether a staff role reads every region | No. Supervisors and administrators follow the same location predicate as other staff. Every region is a separate, reviewable grant that also covers tickets without a region. |
 | 35 | Whether earlier readers retain access after a transfer or country correction | Access follows the ticket's current region and laboratory. Readers who lose their only basis for access no longer see the ticket. Its change and access history is preserved. |
 | 36 | Whether future quality records are limited by performing laboratory | The planned records are labelled, filtered and counted by laboratory within one quality system. They retain the existing quality access rules. A ticket linked from a quality record keeps its own scope. |

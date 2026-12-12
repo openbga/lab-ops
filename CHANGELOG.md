@@ -18,6 +18,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Allow selected assistants to read records (2026-12-11, Assistant access)
+
+  An administrator can choose which assistants, people and look-ups to allow. Each person approves their own connection and can end it. Current permissions apply on every call. Sharing one patient value requires separate approval. Audit review lists calls and their outcomes.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the assistants, core and audit_review migrations. Access starts off. Set PUBLIC_URL to the public HTTPS origin and check request logging before enabling the Model Context Protocol endpoint. Follow docs/assistant-access.md for registration and connection recovery.
+
+  </details>
+
 - **Added:** Check setup and records review from Dashboard (2026-12-11, Dashboard)
 
   Administrators can check routing, certificates and scheduled jobs. Reviewers can see when audit reviews are due and follow up on emergency access and unused accounts.

@@ -327,6 +327,7 @@ STAFF_NAV = (
         (
             "audit_review:access",
             "audit_review:sign-ins",
+            "audit_review:assistants",
             "audit_review:people",
             "audit_review:uses",
             "audit_review:reviews",
@@ -484,6 +485,19 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "assistant-access",
+        "Assistant access",
+        "assistants:settings",
+        "key",
+        (
+            "assistants:edit",
+            "assistants:client-add",
+            "assistants:client-edit",
+            "assistants:all-connections",
+            "assistants:end",
+        ),
+    ),
+    NavItem(
         "security-settings",
         "Security settings",
         "security-settings",
@@ -550,6 +564,7 @@ STAFF_SECTIONS = (
             "locations",
             "region-access",
             "lab-profile",
+            "assistant-access",
             "security-settings",
             "record-retention",
             "scheduled-jobs",
@@ -585,6 +600,7 @@ STAFF_MENU_ROLES = {
     "locations": ("admin",),
     "region-access": ("admin",),
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
+    "assistant-access": ("admin",),
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
@@ -656,6 +672,8 @@ ACCOUNT_ROUTES = frozenset(
         "account-sessions",
         "account-sign-ins",
         "account-time-zone",
+        "assistants:connections",
+        "assistants:authorize",
         "account-second-factor",
         "account-new-password",
         "account-confirm-reveal",
@@ -680,6 +698,7 @@ SECTION_TABS = {
             Tab("Changes", "audit_review:changes"),
             Tab("Access records", "audit_review:access"),
             Tab("Sign-ins", "audit_review:sign-ins"),
+            Tab("Assistants", "audit_review:assistants"),
             Tab("People", "audit_review:people"),
             Tab("Workspace use", "audit_review:uses"),
             Tab("Reviews", "audit_review:reviews"),

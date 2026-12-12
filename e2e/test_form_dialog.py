@@ -1075,6 +1075,39 @@ def internal_audit_surfaces():
     }
 
 
+def assistant_surfaces():
+    """A synthetic registration and live grant without an external client or any tokens."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from accounts.models import User
+    from assistants.models import Client, Connection
+
+    admin = User.objects.get(username="demo_admin")
+    client = Client.objects.create(
+        name="Example reader",
+        client_id="surface-reader",
+        redirect_uris=["https://reader.example/finish"],
+        changed_by=admin,
+    )
+    connection = Connection.objects.create(
+        user=admin,
+        client_name=client.name,
+        client_id=client.client_id,
+        registration=client,
+        redirect_uri=client.redirect_uris[0],
+        resource="https://lab.example/mcp",
+        expires_at=timezone.now() + timedelta(days=30),
+    )
+    return {
+        "assistants:edit": reverse("assistants:edit"),
+        "assistants:client-add": reverse("assistants:client-add"),
+        "assistants:client-edit": reverse("assistants:client-edit", args=[client.pk]),
+        "assistants:end": reverse("assistants:end", args=[connection.pk]),
+    }
+
+
 def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, sign_in_as, demo):
     from accounts.models import User
     from clients.models import Client, ClientContact
@@ -1150,6 +1183,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         **nonconformance_surfaces(),
         **capa_surfaces(),
         **audit_review_surfaces(),
+        **assistant_surfaces(),
         **documents_surfaces(),
         **internal_audit_surfaces(),
     }

@@ -7,6 +7,7 @@
 {% url 'account-sessions' as sessions_url %}
 {% url 'account-sign-ins' as sign_ins_url %}
 {% url 'account-time-zone' as time_zone_url %}
+{% url 'assistants:connections' as assistant_url %}
 <div class="dropdown">
   <button class="btn btn-sm vr-topbar-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
     {% icon name="person-circle" %}<span class="d-none d-md-inline">{{ user.get_full_name|default:user.get_username }}</span><span class="visually-hidden d-md-none">Account</span>{% icon name="chevron-down" class="vr-caret" %}
@@ -28,6 +29,7 @@
     {% if not session_held %}
     {% if time_zone_url and can_choose_zone %}<a class="dropdown-item" href="{{ time_zone_url }}">{% icon name="clock-history" %}Time zone</a>{% endif %}
     {% if sessions_url %}<a class="dropdown-item" href="{{ sessions_url }}">{% icon name="shield-lock" %}Where you are signed in</a>{% endif %}
+    {% if assistant_url %}<a class="dropdown-item" href="{{ assistant_url }}">{% icon name="key" %}Assistant connections</a>{% endif %}
     {% if sign_ins_url %}<a class="dropdown-item" href="{{ sign_ins_url }}">{% icon name="clock-history" %}Sign-in history</a>{% endif %}
     {% if notices_url and not user.client_id %}<a class="dropdown-item" href="{{ notices_url }}">{% icon name="envelope" %}Email notices</a>{% endif %}
     {% endif %}

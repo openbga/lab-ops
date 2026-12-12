@@ -1,9 +1,10 @@
-"""The four lists of the audit review workspace and what each row of them shows.
+"""The five lists of the audit review workspace and what each row of them shows.
 
 Changes are the change history (core.models.AuditEvent), Access records the record of sensitive
 reads (core.models.AccessRecord), Sign-ins each account's sign-in history (accounts.models.
-SignInEvent) and Workspace use this workspace's own record of its use (audit_review.models.
-WorkspaceUse). Each is filtered by the fields that apply to it (audit_review.forms), newest first,
+SignInEvent), Assistants the history of assistant connections and requests
+(assistants.models.Activity) and Workspace use this workspace's own record of its use
+(audit_review.models.WorkspaceUse). Each uses the filters in audit_review.forms, newest first,
 and every page and export of one reading is drawn as of the moment its first page was (`upto`).
 The People tab (audit_review.people) counts the same records by person, and each of its counts
 opens the list filtered to the rows it counted.
@@ -31,8 +32,10 @@ from accounts import signin_history
 from accounts.models import SignInEvent
 from accounts.roles import expand_roles
 from accounts.session_list import browser_label
+from assistants.models import Activity, Disclosure
 from attachments.models import Attachment
 from clients.models import ClientContact, ClientSite, PortalAccess
+from core.ids import whole_number
 from core.models import AccessKind, AccessRecord, AuditEvent
 from core.templatetags.ui import action_label
 from desk import opened
@@ -116,6 +119,14 @@ COLUMNS = {
         Column("Address"),
         Column("Client organization"),
     ),
+    Source.ASSISTANTS: (
+        Column("Assistant", note="Connection"),
+        Column("Event", note="Operation"),
+        Column("Outcome", note="Ended by"),
+        Column("Record or rows", note="Client organization"),
+        Column("Information"),
+        Column("Request ID", code=True),
+    ),
     Source.USES: (
         Column("What", note="List"),
         Column("Filters"),
@@ -145,6 +156,17 @@ FILTERS = {
         "date_to",
     ),
     Source.SIGN_INS: ("person", "organization", "action", "outside_hours", "date_from", "date_to"),
+    Source.ASSISTANTS: (
+        "person",
+        "organization",
+        "action",
+        "outcome",
+        "disclosure",
+        "ticket",
+        "outside_hours",
+        "date_from",
+        "date_to",
+    ),
     Source.USES: ("person", "action", "date_from", "date_to"),
 }
 
@@ -152,22 +174,33 @@ FILTERS = {
 # (audit_review.people) counts in one column. Their codes are not kinds.
 FAILED_ATTEMPTS = "failed_or_refused"
 PATIENT_INFORMATION = "patient_information"
+PATIENT_SENT = "patient_sent"
+PATIENT_KINDS = (AccessKind.PATIENT_ANSWER, AccessKind.PERSON_KEY)
+FAILED_KINDS = (
+    SignInEvent.Kind.REFUSED,
+    SignInEvent.Kind.FAILED,
+    SignInEvent.Kind.LOCKED_OUT,
+    SignInEvent.Kind.REAUTHENTICATION_FAILED,
+)
 GROUPS = {
     Source.SIGN_INS: {
         FAILED_ATTEMPTS: (
             "Any failed or refused attempt",
-            (
-                SignInEvent.Kind.REFUSED,
-                SignInEvent.Kind.FAILED,
-                SignInEvent.Kind.LOCKED_OUT,
-                SignInEvent.Kind.REAUTHENTICATION_FAILED,
-            ),
+            Q(kind__in=FAILED_KINDS),
         ),
     },
     Source.ACCESS: {
         PATIENT_INFORMATION: (
             "Any patient information shown",
-            (AccessKind.PATIENT_ANSWER, AccessKind.PERSON_KEY),
+            Q(kind__in=PATIENT_KINDS, assistant_connection_id__isnull=True),
+        ),
+        PATIENT_SENT: (
+            "Patient information sent to assistants",
+            Q(kind__in=PATIENT_KINDS, assistant_connection_id__isnull=False),
+        ),
+        "assistant": (
+            "Any read through an assistant",
+            Q(assistant_connection_id__isnull=False),
         ),
     },
 }
@@ -176,6 +209,7 @@ MODELS = {
     Source.CHANGES: AuditEvent,
     Source.ACCESS: AccessRecord,
     Source.SIGN_INS: SignInEvent,
+    Source.ASSISTANTS: Activity,
     Source.USES: WorkspaceUse,
 }
 
@@ -184,6 +218,7 @@ ACCOUNT = {
     Source.CHANGES: "actor_id",
     Source.ACCESS: "account_id",
     Source.SIGN_INS: "user_id",
+    Source.ASSISTANTS: "account_id",
     Source.USES: "account_id",
 }
 
@@ -191,11 +226,13 @@ ACCOUNT = {
 def action_choices(source, scope=None):
     """The Action filter's choices for `source`. For Changes, the actions recorded so far. For
     Access records and Sign-ins, each kind, then the choices that stand for several (GROUPS)."""
-    groups = [(code, label) for code, (label, _kinds) in GROUPS.get(source, {}).items()]
+    groups = [(code, label) for code, (label, _condition) in GROUPS.get(source, {}).items()]
     if source == Source.ACCESS:
         return [*AccessKind.choices, *groups]
     if source == Source.SIGN_INS:
         return [*SignInEvent.Kind.choices, *groups]
+    if source == Source.ASSISTANTS:
+        return list(Activity.Action.choices)
     if source == Source.USES:
         return list(UseKind.choices)
     codes = (
@@ -240,9 +277,13 @@ def rows_for(source, cleaned, upto, scope=None):
         records = records.filter(**{ACCOUNT[source]: person.pk})
     if action := cleaned.get("action"):
         if group := GROUPS.get(source, {}).get(action):
-            records = records.filter(**{f"{_ACTION_FIELD[source]}__in": group[1]})
+            records = records.filter(group[1])
         else:
             records = records.filter(**{_ACTION_FIELD[source]: action})
+            if source == Source.ACCESS and action in PATIENT_KINDS:
+                # These two individual choices say "Shown". A separate choice
+                # covers both kinds of disclosure to an assistant.
+                records = records.filter(assistant_connection_id__isnull=True)
     if start := cleaned.get("date_from"):
         records = records.filter(occurred_at__gte=_day_start(start))
     if (end := cleaned.get("date_to")) and end < date.max:  # date.max: no later day to stop at
@@ -263,6 +304,21 @@ def rows_for(source, cleaned, upto, scope=None):
                     scope.tickets.filter(client=organization),
                 )
             )
+    elif source == Source.ASSISTANTS:
+        if outcome := cleaned.get("outcome"):
+            records = records.filter(outcome=outcome)
+        if disclosure := cleaned.get("disclosure"):
+            records = records.filter(classes__contains=[disclosure])
+        if ticket is not None:
+            records = records.filter(object_type="desk.servicerequest", object_id=str(ticket.pk))
+        if organization is not None:
+            records = records.filter(
+                Q(object_type="clients.client", object_id=str(organization.pk))
+                | Q(
+                    object_type="desk.servicerequest",
+                    object_id__in=_text_ids(scope.tickets.filter(client=organization)),
+                )
+            )
     elif source == Source.ACCESS:
         if ticket is not None:
             records = records.filter(ticket_id=ticket.pk)
@@ -281,6 +337,7 @@ _ACTION_FIELD = {
     Source.CHANGES: "action",
     Source.ACCESS: "kind",
     Source.SIGN_INS: "kind",
+    Source.ASSISTANTS: "action",
     Source.USES: "kind",
 }
 
@@ -421,9 +478,25 @@ class ReviewScope:
             ~Q(action="capa.trend_linked") | Q(linked_trend__in=trends),
         )
 
+    def assistant_accounts(self):
+        """The same staff and portal accounts as in the reviewer’s directory."""
+        return get_user_model().objects.filter(Q(client__isnull=True) | Q(client__in=self.clients))
+
+    def assistants(self):
+        # A connection can outlive the reader's access to its owner's organization.
+        # A ticket of a visible organization can itself be out of scope.
+        return Activity.objects.filter(
+            Q(account__isnull=True) | Q(account__in=self.assistant_accounts()),
+            ~Q(object_type="desk.servicerequest") | Q(object_id__in=_text_ids(self.tickets)),
+            ~Q(object_type="clients.client") | Q(object_id__in=_text_ids(self.clients)),
+        )
+
     def uses(self):
         """An old filter or an individual review may point outside today's scope."""
-        records = WorkspaceUse.objects.all()
+        records = WorkspaceUse.objects.alias(assistant_person=KT("filters__person")).filter(
+            ~Q(source=Source.ASSISTANTS, filters__has_key="person")
+            | Q(assistant_person__in=_text_ids(self.assistant_accounts()))
+        )
         for key, rows in (
             ("ticket", self.tickets),
             ("organization", self.clients),
@@ -445,6 +518,8 @@ def records_for(source, scope):
             return scope.changes()
         if source == Source.ACCESS:
             return AccessRecord.objects.filter(ticket_id__in=scope.tickets)
+        if source == Source.ASSISTANTS:
+            return scope.assistants()
         if source == Source.USES:
             return scope.uses()
     return MODELS[source].objects.all()
@@ -456,11 +531,15 @@ def records_for(source, scope):
 def describe(source, records, scope):
     """`records` (one page, or an export) as Row objects."""
     records = list(records)
-    accounts = _accounts({getattr(record, ACCOUNT[source]) for record in records}, scope)
+    ids = {getattr(record, ACCOUNT[source]) for record in records}
+    if source == Source.ASSISTANTS:
+        ids.update(record.actor_id for record in records)
+    accounts = _accounts(ids, scope)
     describe_rows = {
         Source.CHANGES: _changes,
         Source.ACCESS: _access,
         Source.SIGN_INS: _sign_ins,
+        Source.ASSISTANTS: _assistants,
         Source.USES: _uses,
     }[source]
     rows = []
@@ -482,6 +561,8 @@ def _accounts(ids, scope):
 
 
 def _person(accounts, account_id):
+    if account_id is None:
+        return NOT_RECORDED, ""
     account = accounts.get(account_id)
     if account is None:
         return f"Account {account_id}", "no longer exists"
@@ -619,6 +700,68 @@ def _access(records, _accounts_read, scope):
     ]
 
 
+# Only public record numbers, including the parent number for an action. Never
+# render arbitrary object IDs, descriptions or a model's string representation here.
+_QUALITY_NUMBERS = {
+    "nonconformance.nonconformance": ("Nonconformance", "number"),
+    "nonconformance.correctiveaction": ("Action on", "nonconformance__number"),
+    "nonconformance.capa": ("CAPA", "number"),
+    "nonconformance.capaaction": ("Action on", "capa__number"),
+    "documents.document": ("Document", "number"),
+    "internal_audits.audit": ("Internal audit", "number"),
+}
+
+
+def _assistant_records(events, scope):
+    by_type = {}
+    for event in events:
+        if pk := whole_number(event.object_id):
+            by_type.setdefault(event.object_type, set()).add(pk)
+    found = {}
+    for kind, ids in by_type.items():
+        if kind == "desk.servicerequest":
+            for pk, ticket in _tickets(ids, scope).items():
+                found[kind, str(pk)] = _ticket_cell(ticket, pk)
+        elif kind == "clients.client":
+            for pk, name in scope.clients.filter(pk__in=ids).values_list("pk", "name"):
+                found[kind, str(pk)] = Cell("Client organization", name)
+        elif kind in _QUALITY_NUMBERS:
+            label, field_name = _QUALITY_NUMBERS[kind]
+            rows = apps.get_model(kind).objects.filter(pk__in=ids)
+            for pk, number in rows.values_list("pk", field_name):
+                found[kind, str(pk)] = Cell(f"{label} {number}")
+    return found
+
+
+def _assistants(events, accounts, scope):
+    records = _assistant_records(events, scope)
+    connections = opened.assistant_connections({event.connection_id for event in events})
+    cells = []
+    for event in events:
+        connection = connections.get((event.connection_id, event.account_id))
+        approval = connection[1] if connection else ""
+        ended_by = ""
+        if event.action == Activity.Action.ENDED:
+            ended_by = _person(accounts, event.actor_id)[1] if event.actor_id else "Automatic"
+        record = records.get((event.object_type, event.object_id))
+        if event.row_count is not None and record is None:
+            record = Cell(
+                f"{event.row_count} row" if event.row_count == 1 else f"{event.row_count} rows"
+            )
+        labels = [item.label for item in Disclosure if item in event.classes]
+        cells.append(
+            [
+                Cell(event.client_name or NOT_RECORDED, approval),
+                Cell(event.get_action_display(), event.operation),
+                Cell(event.get_outcome_display(), ended_by),
+                record or Cell(""),
+                Cell(", ".join(labels)),
+                _request_cell(event.request_ref),
+            ]
+        )
+    return cells
+
+
 def _sign_ins(events, accounts, scope=None):
     cells = []
     for event in events:
@@ -732,6 +875,10 @@ def describe_filters(use, people, tickets, clients, calendars=None, reviews=None
     if action := filters.get("action"):
         labels = dict(action_choices(use.source)) if use.source != Source.CHANGES else {}
         parts.append(f"Action: {labels.get(action) or action_label(action)}")
+    if outcome := filters.get("outcome"):
+        parts.append(f"Outcome: {Activity.Outcome(outcome).label}")
+    if disclosure := filters.get("disclosure"):
+        parts.append(f"Information: {Disclosure(disclosure).label}")
     if ticket := filters.get("ticket"):
         found = tickets.get(int(ticket)) if str(ticket).isdigit() else None
         parts.append(f"Ticket: {found if found else f'Ticket {ticket}'}")

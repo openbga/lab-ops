@@ -1,0 +1,7 @@
+{% extends "layouts/entrance.html" %}
+{% block entrance_scene %}{% endblock %}
+{% block entrance_heading %}<h1 class="h4">{{ page_title }}</h1>{% endblock %}
+{% block content %}
+<p>If you are still here, continue to <strong class="text-break">{{ host }}</strong> to send your decision.</p>
+<a class="btn btn-primary" rel="noreferrer" href="{{ destination }}">Continue</a>
+{% endblock %}

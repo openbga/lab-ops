@@ -4,24 +4,25 @@
     "audit_review:changes",
     "audit_review:access",
     "audit_review:sign-ins",
+    "audit_review:assistants",
     "audit_review:uses"
   ],
   "title": "Audit review",
-  "purpose": "Review changes, sensitive reads and sign-ins, filter them and export the matching rows.",
-  "summary": "See changes and sensitive reads in your scope, and every account’s sign-ins. Open People for counts by account and Reviews for signed review records.",
+  "purpose": "Review changes, sensitive reads, sign-ins and assistant activity, then export the matching rows.",
+  "summary": "Review changes, sensitive reads, sign-ins and assistant activity. Open People for counts by account and Reviews for signed review records.",
   "tasks": [
     {
       "title": "Review what one person did",
       "steps": [
         "Choose them in [[Person]] and select [[Apply]].",
-        "Move between [[Changes]], [[Access records]] and [[Sign-ins]] and choose them again on each tab."
+        "Choose the person again on [[Changes]], [[Access records]], [[Sign-ins]] or [[Assistants]] to compare activity."
       ]
     },
     {
       "title": "Review everything about one ticket",
       "steps": [
         "Under [[More filters]], type its number in [[Ticket number]], such as REQ-000123, and select [[Apply]].",
-        "Do the same on [[Changes]] and on [[Access records]]."
+        "Use this filter on [[Changes]], [[Access records]] and [[Assistants]]."
       ]
     },
     {
@@ -54,7 +55,7 @@
   ],
   "sections": [
     {
-      "title": "The four lists, People and Reviews",
+      "title": "Audit review tabs",
       "items": [
         {
           "label": "Changes",
@@ -62,19 +63,23 @@
         },
         {
           "label": "Access records",
-          "description": "Every sensitive read the application records: a staff or client portal account opening a ticket, its audit history, its Who opened it page, its form details or a complaint form; downloading a file; being shown a patient-marked answer or a person-level key; being shown a ticket's entries on an organization's timeline; and answers copied with Request again. Lists and searches are not recorded."
+          "description": "Every sensitive read the application records: a staff or client portal account opening a ticket, its audit history, its Who opened it page, its form details or a complaint form; downloading a file; being shown a patient-marked answer or a person-level key; being shown a ticket's entries on an organization's timeline; and answers copied with Request again. Lists and searches are not recorded. Opening a ticket or sending a patient value through an assistant also creates an access record."
         },
         {
           "label": "Sign-ins",
           "description": "Every account's sign-ins, sign-outs (with why the session ended), refused sign-ins, failed attempts at a password or code, refusals after too many failed attempts, and failed re-authentications. Attempts that named no single account are not here: they stay in the server's sign-in log."
         },
         {
+          "label": "Assistants",
+          "description": "Connection approvals and refusals, authorization exchanges, renewals, ended connections and requests, including failures. The history remains available when assistant access is off. No arguments, searches, answers or credentials appear here."
+        },
+        {
           "label": "People",
-          "description": "A tab with its own help: over a period, one row per account with counts of its sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown and changes made, and how many fell outside business hours. Each of the six counts opens Changes, Access records or Sign-ins filtered to exactly the rows it counted, drawn as of the same moment; the count outside business hours opens People again for that person, with only activity outside the hours."
+          "description": "People counts sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown, patient information sent to assistants and changes made. Open a count to see the records behind it. Outside business hours opens People for that person with only activity outside the selected hours."
         },
         {
           "label": "Workspace use",
-          "description": "Each page of the four lists, of People and of Reviews that someone opened, each review opened and each export, and the same for the Accounts, Unused accounts, Reviews and Emergency access tabs of [[Access review]], with who, when, which tab, the filters (for a review, its number), how many rows matched and the request ID. On the Reviews tab of Access review, each access review opened reads as Access review AC-000001, and each time its record form is drawn as Accounts: Staff accounts; Record an access review, with the grants listed as the rows. On the Emergency access tab, the status chosen reads as, for example, Status: In force, and each use opened as Emergency access EA-000001. Opening this tab is recorded too."
+          "description": "Each page of the five lists, of People and of Reviews that someone opened, each review opened and each export, and the same for the Accounts, Unused accounts, Reviews and Emergency access tabs of [[Access review]], with who, when, which tab, the filters (for a review, its number), how many rows matched and the request ID. On the Reviews tab of Access review, each access review opened reads as Access review AC-000001, and each time its record form is drawn as Accounts: Staff accounts; Record an access review, with the grants listed as the rows. On the Emergency access tab, the status chosen reads as, for example, Status: In force, and each use opened as Emergency access EA-000001. Opening this tab is recorded too."
         },
         {
           "label": "Reviews",
@@ -87,11 +92,11 @@
       "items": [
         {
           "label": "When",
-          "description": "The date and time to the second, in your display time zone. For an access record and a workspace use, by the database's clock when the record was written. For a sign-in event, when it happened by the database's clock: for a session that a limit ended, the moment the limit passed, which can be earlier than when the end was written down. For a change, by the application server's clock when it was saved."
+          "description": "The date and time to the second, in your display time zone. For an access record and a workspace use, by the database's clock when the record was written. For a sign-in event, when it happened by the database's clock: for a session that a limit ended, the moment the limit passed, which can be earlier than when the end was written down. For a change, by the application server's clock when it was saved. The application server also times assistant activity."
         },
         {
           "label": "Person",
-          "description": "The account that made the change, read, signed in or used this workspace: its name with its username below, as they stand now. A record keeps the account, not its name. An account that no longer exists shows its number."
+          "description": "The account that made the change, read, signed in or used this workspace: its name with its username below, as they stand now. A record keeps the account, not its name. An account that no longer exists shows its number. Assistants shows the account that approved or attempted the connection. Not recorded means the request could not be tied to an account."
         },
         {
           "label": "Action",
@@ -103,11 +108,27 @@
         },
         {
           "label": "What",
-          "description": "On Access records: what was read, with the file's download name (the ticket number and the file's number, never the name it was uploaded with), the answer's field label or the link's number below. On Workspace use: Viewed a page or Exported, with the tab below."
+          "description": "On Access records: what was read, with the file's download name (the ticket number and the file's number, never the name it was uploaded with), the answer's field label or the link's number below. On Workspace use: Viewed a page or Exported, with the tab below. An assistant disclosure is marked as sent and omits the field label and link number."
         },
         {
           "label": "Capacity",
-          "description": "On Access records: Laboratory staff or Client portal. A read of a restricted ticket that a staff member opened with emergency access adds the use, as Laboratory staff, emergency access EA-000012."
+          "description": "On Access records: Laboratory staff or Client portal. A read of a restricted ticket that a staff member opened with emergency access adds the use, as Laboratory staff, emergency access EA-000012. For a read through an assistant, this includes the assistant’s name and the connection approval time with its UTC offset when available."
+        },
+        {
+          "label": "Assistant",
+          "description": "The assistant’s name at the time of the event. The connection’s approval date and time with the UTC offset appear below when available. An unidentified assistant reads Not recorded."
+        },
+        {
+          "label": "Outcome",
+          "description": "On Assistants, Allowed, Refused, Invalid request, Not found or Rate limited. A connection ending shows who ended it below, or Automatic when the system ended it."
+        },
+        {
+          "label": "Record or rows",
+          "description": "On Assistants, the ticket number or client organization for a single read, a quality record number or the parent number for an action. A list shows the number of rows returned, including zero. Other events leave this blank."
+        },
+        {
+          "label": "Information",
+          "description": "On Assistants, the kinds of information approved for a connection or included in a response. An approval alone does not mean a value was sent. To check actual patient disclosures, open Access records and choose Patient information sent to assistants."
         },
         {
           "label": "Ticket",
@@ -115,7 +136,7 @@
         },
         {
           "label": "Event",
-          "description": "On Sign-ins: Signed in, Signed out, Sign-in refused, Sign-in failed, Too many failed attempts or Re-authentication failed, with what the sign-in proved, what failed or why the session ended below."
+          "description": "On Sign-ins: Signed in, Signed out, Sign-in refused, Sign-in failed, Too many failed attempts or Re-authentication failed, with what the sign-in proved, what failed or why the session ended below. On Assistants, the connection event or Assistant request. The operation below names the recognized request or look-up."
         },
         {
           "label": "Browser and Address",
@@ -144,15 +165,19 @@
         },
         {
           "label": "Client organization",
-          "description": "On Changes: the organization's own record, its contacts, sites, portal access, links and portal accounts, and its tickets and their parts. On Access records: reads of its tickets. On Sign-ins: its portal accounts. Not on Workspace use. Which accounts and tickets belong to the organization is read as they stand when each page, or the export, is drawn: a portal account moved to another organization since the first page no longer counts for this one."
+          "description": "On Changes: the organization's own record, its contacts, sites, portal access, links and portal accounts, and its tickets and their parts. On Access records: reads of its tickets. On Sign-ins: its portal accounts. Not on Workspace use. Which accounts and tickets belong to the organization is read as they stand when each page, or the export, is drawn: a portal account moved to another organization since the first page no longer counts for this one. On Assistants, only direct reads of that organization or its tickets match. A list has no individual records to match."
         },
         {
           "label": "Action, What and Event",
-          "description": "One kind of row. On Changes the choices are the actions recorded so far. On Sign-ins, Any failed or refused attempt takes Sign-in refused, Sign-in failed, Too many failed attempts and Re-authentication failed together. On Access records, Any patient information shown takes Shown a patient-marked answer and Shown a person-level key together. Changes offers only actions on records in your current scope."
+          "description": "One kind of row. On Changes the choices are the actions recorded so far. On Sign-ins, Any failed or refused attempt takes Sign-in refused, Sign-in failed, Too many failed attempts and Re-authentication failed together. On Access records, Any patient information shown takes Shown a patient-marked answer and Shown a person-level key together. Changes offers only actions on records in your current scope. Patient information sent to assistants counts those same kinds sent through connections, separately from values shown on screen. Any read through an assistant includes ticket openings too. On Assistants, choose one connection event or Assistant request."
+        },
+        {
+          "label": "Outcome and Information",
+          "description": "On Assistants, use More filters to select an outcome or a kind of information. Choices include record facts, text people wrote, links to external records, contact details and one patient value. To check what an assistant received, choose Assistant request under Event and Allowed under Outcome."
         },
         {
           "label": "Ticket number",
-          "description": "Under More filters, on Changes and Access records: the ticket's number as shown, such as REQ-000123, or its number alone. On Changes it takes the ticket and its parts: its entries, complaint record, files, links, form, service clock and uses of emergency access. A number that names no ticket is refused. A ticket outside your scope gives the same message as a missing ticket."
+          "description": "Under More filters, on Changes, Access records and Assistants: the ticket's number as shown, such as REQ-000123, or its number alone. On Changes it takes the ticket and its parts: its entries, complaint record, files, links, form, service clock and uses of emergency access. A number that names no ticket is refused. A ticket outside your scope gives the same message as a missing ticket."
         },
         {
           "label": "From and To",
@@ -160,7 +185,7 @@
         },
         {
           "label": "Outside the hours of",
-          "description": "Under More filters, on Changes, Access records and Sign-ins: only rows outside the opening hours of an active business calendar, its weekly hours in the calendar’s time zone with its holidays closed all day. A row at the moment the calendar opens is inside its hours, one at the moment it closes is outside. Needs both From and To, at most 366 days, both included. The calendar is read as it stands now. Any time lists every row."
+          "description": "Under More filters, on Changes, Access records, Sign-ins and Assistants: only rows outside the opening hours of an active business calendar, its weekly hours in the calendar’s time zone with its holidays closed all day. A row at the moment the calendar opens is inside its hours, one at the moment it closes is outside. Needs both From and To, at most 366 days, both included. The calendar is read as it stands now. Any time lists every row."
         },
         {
           "label": "A filter that is not accepted",
@@ -185,8 +210,8 @@
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, given to the person or to a role group in the admin console. No role has it otherwise, the admin role included, and superuser status is not enough. Client portal accounts never hold it. Everyone else is refused, and nothing is recorded for them.",
         "When region access is on, you see a nonconformance's ticket link or removal only if you can open the ticket. Ticket and complaint trends and their CAPA links appear in Changes only while enough unrestricted tickets in your scope reach the original threshold.",
-        "With region access on, Changes and Access records include tickets and organizations only while you can read them. This includes changes to their parts, even in an export opened from an earlier page. A restricted ticket still needs the usual team or supervisor access. Sign-ins still shows events for every account.",
-        "The four lists and People are read-only: they change nothing they show. Reviews is where reviews are recorded and signed. With region access off, the lists show a ticket's number and organization whatever its category; opening the ticket still needs access to it. Your account, its role and capability and the rows are read together, at one moment, when the page opens.",
+        "With region access on, Changes, Access records and Assistants include tickets and organizations only while you can read them. This includes changes to their parts, even in an export opened from an earlier page. A restricted ticket still needs the usual team or supervisor access. Sign-ins still shows events for every account. Assistants also excludes activity for portal accounts whose organization you cannot read. You cannot select these accounts in Person on Assistants. Workspace use hides earlier assistant filters naming them.",
+        "The five lists and People are read-only: they change nothing they show. Reviews is where reviews are recorded and signed. With region access off, the lists show a ticket's number and organization whatever its category; opening the ticket still needs access to it. Your account, its role and capability and the rows are read together, at one moment, when the page opens.",
         "Each page shown and each export is recorded with the page or file, before it is sent: if the record cannot be written, nothing is shown or exported. A refused request, a filter that sends you back, and a page that fails record nothing. These records, like the change history, access records and sign-in history, are never changed or deleted."
       ]
     }
@@ -215,6 +240,11 @@
     "audit_review/emergency_views.py",
     "audit_review/tests/test_regions.py",
     "region_access/clients.py",
-    "desk/selectors.py"
+    "desk/selectors.py",
+    "assistants/models.py",
+    "assistants/base.py",
+    "assistants/authorization.py",
+    "assistants/transport.py",
+    "audit_review/tests/test_assistants.py"
   ]
 }
