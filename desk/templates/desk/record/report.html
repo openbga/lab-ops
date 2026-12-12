@@ -53,11 +53,11 @@
   </dl>
   {% if pickup.history %}
     <h3>Pickup history</h3>
-    <ol class="vr-timeline">
+    {% history_panel events=pickup.history embedded=True %}
       {% for item in pickup.history %}
         {% history_item title=item.get_status_display at=item.created_at actor=item.actor reason=item.reason %}
       {% endfor %}
-    </ol>
+    {% endhistory_panel %}
   {% endif %}
   {% if ticket.resolution_summary %}
     <h3>Resolution</h3>

@@ -35,7 +35,7 @@ MODULE_WORK = {
     "nonconformance": {"corrective-action", "capa-action", "capa-check", "proficiency-sign"},
     "documents": {"document-reading"},
     "internal_audits": {"planned-audit", "finding-response", "external-finding"},
-    "training": {"training-renewal", "competency", "personnel-credential"},
+    "training": {"training-renewal", "competency", "personnel-credential", "staff-declaration"},
     "labeval": {"software-review"},
     "management_reviews": {"management-action"},
 }
