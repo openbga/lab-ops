@@ -59,7 +59,8 @@ statement and the deployment time zone apply to the organization.
 ### Quality records by performing laboratory
 
 Nonconformances, CAPAs, proficiency testing events, internal audits, audit programme items,
-external assessments and controlled documents record the performing laboratory concerned.
+external assessments, controlled documents and recurring checklist templates record the
+performing laboratory concerned.
 **Whole organization** applies across laboratories and is the default for earlier records. New
 records start there unless the
 form offers the active laboratory of the source. Inactive laboratories stay on existing records
@@ -500,8 +501,8 @@ switched on again. History elsewhere keeps what it recorded: a ticket's timeline
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
 nonconformance and corrective action (including CAPA, quality indicators and proficiency testing),
-controlled documents, training records, internal audits, management reviews, Privacy records and
-Lab eVal for software validation.
+controlled documents, training records, internal audits, management reviews, Privacy records,
+Lab eVal for software validation and Checklists.
 
 ### Privacy records
 
@@ -1560,6 +1561,38 @@ A supervisor can set the review interval for each system. The signed review gath
 changes, exceptions and linked nonconformances. Retirement records why use ended and
 where the records remain readable. It preserves the approval history.
 
+### Recurring checklists
+
+The Checklists module schedules recurring staff work such as opening the dispatch desk. The
+laboratory writes the checklist and sets the schedule. With Checklists on, active staff can find
+their assigned runs under **Quality**. Staff can work runs assigned to them or to an active team
+they currently belong to. Supervisors and administrators with access to every region can manage
+templates and work any run.
+
+A template fixes the title, item order, assignee and daily, weekly or monthly schedule. The
+first due date anchors the entire schedule. For a monthly schedule, a short month uses its last
+day and a later month uses the original day when it exists. An optional performing laboratory
+identifies the work's location. A linked controlled document is available to readers with
+current access while Controlled documents is on.
+
+A scheduled job creates one run per due date using the deployment's calendar day. It catches
+up missed dates in batches when the scheduler next runs with Checklists on. To change a schedule,
+retire the template with a reason and create a replacement. Retirement ends generation but leaves
+created runs available. A manager can cancel an open run with a reason.
+
+Record each item's result as **Done**, **Failed** or **Not applicable**. **Failed** and
+**Not applicable** require a comment. Corrections before signing require a reason and preserve
+earlier entries. After every item has a result, an eligible staff member signs the run as
+**Reviewed**. The signature binds the exact results and comments reviewed and locks further
+result changes. The laboratory can require an independent signer for **Checklist run** in
+the signing policy. With this setting on, any result entry counts as a contribution, including
+an earlier entry that was later corrected.
+
+A current failed result can start one internal ticket or nonconformance, even after signing.
+Staff open the form and supply the details. The new record follows its own access rules.
+The link appears only to eligible readers, and correcting a result preserves any link on the
+earlier entry. [Workflow](workflows.md#recurring-checklists)
+
 ## Dashboards
 
 Staff land on **My work** unless they have the supervisor role, including through the
@@ -1907,7 +1940,8 @@ never sent later.
 One command, `manage.py run_scheduled_jobs`, run by the deployment's scheduler every few minutes,
 retries notices, sends service target notices, evaluates timed ticket rules, closes resolved
 tickets after the configured period, and prepares approval and [Due
-reminders](#dated-work-and-reminders). It queues email for [client notices](#client-notices)
+reminders](#dated-work-and-reminders). It creates dated [checklist runs](#recurring-checklists)
+before checking Due reminders. It queues email for [client notices](#client-notices)
 that come into effect after posting. It counts the nonconformance module's trend rules and
 removes typing kept across a sign-out after 24 hours. It also checks stored signatures,
 including those in disabled modules and historical audit and access reviews. Without a
@@ -1950,6 +1984,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Training and Lab eVal | Training expiry or repeat dates, current competency assessment repeat dates for active staff, and periodic reviews of active software. |
 | Personnel credentials | Last valid day for open credentials with end dates for active staff. My work includes your credentials and those of staff you directly supervise. Team views follow authorized records of members of the selected team. Administrators see all dated open credentials for active staff in Oversight. |
 | Staff declarations | Next signing dates on active assignments for active staff, including the first deadline. My work includes your assignments and those of your direct reports. Team views follow authorized assignments for team members. Oversight shows direct reports to supervisors and all active assignments to administrators. Review work stays in Staff declarations. |
+| Checklist runs | Due dates for open runs. My work includes runs assigned to you or your active teams. Team views include authorized runs assigned to the team or its members. Supervisors and administrators with access to every region can use Oversight for all open runs. |
 | Audit and access reviews | Activity reviews with an interval and a prior signature, and scheduled reviews of staff or all portal accounts for eligible reviewers. |
 | Privacy requests | Deadlines on requests that still await notification and that the reader can access with the patient-information capability. |
 | Certificates, licences and accreditations | Expired or ending within 90 days. Owners see their entries. Team views follow the owner. Administrators and supervisor Oversight see all entries. |

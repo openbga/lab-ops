@@ -1,0 +1,87 @@
+{
+  "id": "checklists-ticket",
+  "routes": [
+    "checklists:ticket"
+  ],
+  "title": "Open ticket",
+  "purpose": "Open a linked internal ticket to follow up a failed checklist result.",
+  "summary": "Create an internal ticket for this failed item. Choose a category and describe the work that needs follow-up.",
+  "tasks": [
+    {
+      "title": "Describe the follow-up",
+      "steps": [
+        "Choose [[Category]].",
+        "Give the ticket a [[Subject]] and write an [[Internal note]].",
+        "Select [[Open ticket]]."
+      ]
+    },
+    {
+      "title": "Return to the run",
+      "steps": [
+        "Select [[Cancel]] to leave without opening a ticket."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Write the details you need in the ticket. The checklist comment stays on the run.",
+    "The ticket uses ordinary routing and access rules. A link appears on the run if you can open the ticket.",
+    "Each failed result can have one linked follow-up. You can still make one after the run is signed."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Current staff with access to the run can open this form for a failed result while the run is open or signed. The result must still be current and have no follow-up."
+      ]
+    },
+    {
+      "title": "Ticket details",
+      "items": [
+        {
+          "label": "Run and Failed item",
+          "description": "The run number and checklist item that prompted the follow-up."
+        },
+        {
+          "label": "Category",
+          "description": "Required. Pick an active category outside Privacy with no ticket form attached. The picker shows the parent category, category, Restricted or Complaint when applicable, default priority and default team if set."
+        },
+        {
+          "label": "Subject",
+          "description": "Required, up to 120 characters. Summarize the work that the ticket tracks."
+        },
+        {
+          "label": "Internal note",
+          "description": "Required, up to 4,000 characters. Describe the issue and context you want staff to see on the ticket."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "If the result changed or another follow-up was created while you were entering details, return to the run and check the current result. If the category changes, check the current choice before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Open ticket",
+          "description": "Creates an internal ticket without a client and links it to the failed result. Ordinary ticket routing and access apply. Returns to the run."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the run without saving."
+        },
+        {
+          "label": "No categories available",
+          "description": "Opening a ticket needs an eligible category. Ask an administrator for a category outside Privacy with no ticket form attached."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/followup_views.py",
+    "checklists/followup_forms.py",
+    "checklists/followups.py",
+    "checklists/templates/checklists/followups/form.html",
+    "desk/services.py"
+  ]
+}

@@ -61,6 +61,11 @@ MODULES = {
         "external inspections and accreditation visits separately, with findings, owners "
         "and plans of correction.",
     ),
+    "checklists": (
+        "Checklists",
+        "Schedule daily, weekly or monthly checklists for a staff member or team. Record "
+        "each result, sign the completed run and follow up on failed items.",
+    ),
     "management_reviews": (
         "Management reviews",
         "Supervisors with access to every region can record meeting minutes and decisions, "
@@ -94,6 +99,7 @@ MODULE_URLCONFS = {
     "training": "training.urls",
     "internal_audits": "internal_audits.urls",
     "management_reviews": "management_reviews.urls",
+    "checklists": "checklists.urls",
     "labeval": "labeval.urls",
     "privacy": "privacy.urls",
 }

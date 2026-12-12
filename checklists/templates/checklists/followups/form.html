@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=no_submit no_required_note=no_submit %}
+  <dl class="vr-facts">
+    {% fact label="Run" value=record.number %}
+    {% fact label="Failed item" value=item wide=True class="vr-break-anywhere" %}
+  </dl>
+  {% if blocked %}
+    {% notice tone="warning" label="Action unavailable" blocking=True %}{{ blocked }}{% endnotice %}
+  {% elif ticket %}
+    <p class="vr-form-note">The ticket starts with an internal note and has no client. Routing may send it to a team whose tickets you cannot see.</p>
+    {% if no_categories %}
+      {% notice tone="warning" label="No categories available" blocking=True %}Ask an administrator for a category outside Privacy with no ticket form attached.{% endnotice %}
+    {% endif %}
+  {% else %}
+    <p class="vr-form-note">All staff can read the nonconformance. Its source is Found internally.</p>
+  {% endif %}
+  <p class="vr-form-note">The checklist comment stays on the run. Enter only the details needed for follow-up. Leave out patient names and identifiers.</p>
+  <fieldset class="vr-form-section"{% if no_submit %} disabled{% endif %}>
+    {% if ticket %}{{ form.category_terms }}{% endif %}
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

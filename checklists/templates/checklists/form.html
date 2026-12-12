@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive keep=keep keep_id=record.pk no_submit=blocked no_required_note=blocked %}
+  {% if blocked %}{% notice tone="warning" label="Action unavailable" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  {% if form.groups %}
+    {% include "includes/grouped_fields.html" with form=form only %}
+  {% elif preview %}
+    {% with facts=preview.facts %}
+      <fieldset class="vr-form-section" data-vr-review-first>
+        <legend>What you sign</legend>
+        <dl class="vr-facts">
+          {% fact label="Run" wide=True %}{{ facts.number }} · <span class="vr-verbatim">{{ facts.title }}</span> · Revision {{ facts.revision }}{% endfact %}
+          {% fact label="Due date" %}<time datetime="{{ facts.due_on }}">{{ facts.due_on }}</time>{% endfact %}
+          {% fact label="Template" value=facts.template_number %}
+          {% include "checklists/assignment.html" with schedule=schedule assignment=assignment laboratory=laboratory only %}
+        </dl>
+        <ol>
+          {% for item in items %}
+          <li class="vr-break-anywhere">
+            <strong class="vr-verbatim">{{ item.label }}</strong>
+            {% include "checklists/status.html" with state=item.display plain=True only %}
+            {% if item.comment %}<div class="vr-verbatim">{{ item.comment }}</div>{% endif %}
+            <div class="vr-muted">{{ item.author }} · <time class="vr-nowrap" datetime="{{ item.recorded_at }}">{% reader_time item.when "Y-m-d H:i:s T" %}</time></div>
+          </li>
+          {% endfor %}
+        </ol>
+      </fieldset>
+      <fieldset class="vr-form-section">
+        <legend>Sign-off</legend>
+        <dl class="vr-facts">
+          {% fact label="Signing as" wide=True class="vr-break-anywhere" value=signer %}
+          {% fact label="Meaning" value=preview.meaning %}
+        </dl>
+        <p class="vr-form-note">{{ facts.intent }} Signing locks the results.</p>
+        {% include "includes/signing_fields.html" with form=form only %}
+      </fieldset>
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% endwith %}
+  {% elif not form.signing_kind %}
+    <p class="vr-form-note vr-break-anywhere"><span class="vr-id">{{ record.number }}</span> · {% firstof record.template.title record.title %}{% if record.due_on %} · Due <time datetime="{{ record.due_on|date:'Y-m-d' }}">{{ record.due_on|date:"Y-m-d" }}</time>{% endif %}</p>
+    <fieldset class="vr-form-section"{% if blocked %} disabled{% endif %}>
+      {% if item %}<legend class="vr-break-anywhere">{{ position }}. {{ item }}</legend>{% endif %}
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+  {% endif %}
+{% endform_page %}
+{% endblock %}

@@ -253,6 +253,13 @@ FORM_SURFACES = {
     "attachments:withdraw": "lg",
     # Optional modules
     "lab-module": "lg",
+    "checklists:create": "lg",
+    "checklists:retire": "lg",
+    "checklists:result": "lg",
+    "checklists:sign": "lg",
+    "checklists:cancel": "lg",
+    "checklists:ticket": "lg",
+    "checklists:nonconformance": "lg",
     "management_reviews:create": "lg",
     "management_reviews:edit": "lg",
     "management_reviews:action-add": "lg",

@@ -23,6 +23,7 @@ KIND_LABELS = {
     "document_review": "Document review",
     "document_reading": "Document reading acknowledgement",
     "staff_declaration": "Staff declaration",
+    "checklist_run": "Checklist run",
     "nc_closing": "Nonconformance closing",
     "proficiency_analyst": "Proficiency testing analyst attestation",
     "proficiency_director": "Proficiency testing director attestation",

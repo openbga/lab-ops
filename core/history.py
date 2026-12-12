@@ -24,6 +24,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from .models import RecordRevision
 
 _MODULES = {
+    "checklists.history": ("checklist_template", "checklist_run"),
     "nonconformance.indicator_history": ("indicator", "indicator_value", "indicator_review"),
     "nonconformance.proficiency_history": ("proficiency",),
     "nonconformance.record_history": ("nc", "capa", "capa-settings", "trend-rule", "trend"),
@@ -41,6 +42,7 @@ _MODULES = {
 _MODULE = {family: name for name, families in _MODULES.items() for family in families}
 
 _SIGNING = {
+    "checklist_run": "checklist_run",
     "nc_closing": "nc",
     "capa_plan": "capa",
     "capa_closing": "capa",
@@ -96,6 +98,7 @@ def owner_module(family):
     """Optional module whose access gate applies before resolving the shared view."""
     app = _MODULE.get(family, "").partition(".")[0]
     modules = {
+        "checklists",
         "nonconformance",
         "internal_audits",
         "labeval",

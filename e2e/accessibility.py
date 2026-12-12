@@ -21,6 +21,7 @@ GROUPS = {
         "labeval",
         "internal_audits",
         "management_reviews",
+        "checklists",
         "documents",
         "training",
         "privacy",

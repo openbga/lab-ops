@@ -1108,7 +1108,14 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         channel=Channel.PHONE,
         client=org,
     )
-    for key in ("training", "documents", "internal_audits", "nonconformance", "management_reviews"):
+    for key in (
+        "training",
+        "documents",
+        "internal_audits",
+        "nonconformance",
+        "management_reviews",
+        "checklists",
+    ):
         LabModule.objects.create(key=key, is_enabled=True)
     inactive_attendee = User.objects.create_user(
         "verification-inactive-attendee",
@@ -1137,6 +1144,14 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         attendees=[staff],
     )
     cases = {
+        "checklist-people": (admin, staff, staff.username, staff.username),
+        "checklist-teams": (admin, team, team.name, team.name),
+        "checklist-documents": (
+            admin,
+            document,
+            document.number,
+            f"{document.number} · {document.title}",
+        ),
         "change-approvers": (admin, admin, admin.username, admin.username),
         "change-documents": (
             admin,

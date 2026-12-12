@@ -27,6 +27,13 @@
         "In [[Email notices]], read the counts, then the table of notices that failed or wait to be retried.",
         "Select a ticket number to open the ticket."
       ]
+    },
+    {
+      "title": "Check whether checklist runs were created",
+      "steps": [
+        "In [[Jobs]], find [[Generate checklist runs]] and check [[Outcome]].",
+        "If you have access to every region, read [[Last run did]] for the number of runs created."
+      ]
     }
   ],
   "good_to_know": [
@@ -48,7 +55,7 @@
       "items": [
         {
           "label": "Never run",
-          "description": "Shown when no scheduled job has ever started on this deployment. An immediate send can still run when a change is saved. Future-dated client notice email, retries, service target notices, timed ticket rules, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
+          "description": "Shown when no scheduled job has ever started on this deployment. An immediate send can still run when a change is saved. Future-dated client notice email, retries, service target notices, timed ticket rules, checklist runs, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
         },
         {
           "label": "No run in the last 30 minutes",
@@ -89,6 +96,10 @@
         {
           "label": "Approval reminders",
           "description": "Checks open approval requests. Reminders go to people who can still decide. The interval runs in elapsed hours from each request. If the job misses several intervals it sends only the latest reminder. Once the target has passed, supervisors receive one overdue notice for that request."
+        },
+        {
+          "label": "Generate checklist runs",
+          "description": "Creates one dated run per due date for active checklist templates, as the Scheduled jobs account. It uses the deployment's calendar day and creates up to 100 runs per invocation. Generation pauses while Checklists is off, and missed dates are picked up after it is turned on. Last run did gives the number of checklist runs created and counts busy work left for the next run. The totals require access to every region."
         },
         {
           "label": "Due reminders",
@@ -229,6 +240,7 @@
     "jobs/selectors.py",
     "jobs/models.py",
     "jobs/registry.py",
+    "checklists/schedule.py",
     "due/reminders.py",
     "jobs/runner.py",
     "core/signature_integrity.py",

@@ -1,0 +1,91 @@
+{
+  "id": "checklists-nonconformance",
+  "routes": [
+    "checklists:nonconformance"
+  ],
+  "title": "Raise nonconformance",
+  "purpose": "Raise a linked nonconformance to follow up a failed checklist result.",
+  "summary": "Open a nonconformance for this failed item. Describe what happened and record its severity.",
+  "tasks": [
+    {
+      "title": "Describe the issue",
+      "steps": [
+        "Enter a [[Title]] and describe [[What happened]].",
+        "Choose [[Severity]] and check [[Performing laboratory]].",
+        "Select [[Raise nonconformance]]."
+      ]
+    },
+    {
+      "title": "Return to the run",
+      "steps": [
+        "Select [[Cancel]] to leave without raising a nonconformance."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The form is available while Nonconformance and corrective action is on.",
+    "Write the details the new record needs. The checklist comment stays on the run.",
+    "Each failed result can have one linked follow-up. The link opens for staff who can read the nonconformance."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Current staff with access to the run can open this form for a failed result while the run is open or signed. The result must still be current and have no follow-up. Nonconformance and corrective action must also be on."
+      ]
+    },
+    {
+      "title": "Nonconformance details",
+      "items": [
+        {
+          "label": "Run and Failed item",
+          "description": "The run number and checklist item that prompted the follow-up."
+        },
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Summarize the issue for the nonconformance register."
+        },
+        {
+          "label": "What happened",
+          "description": "Required, up to 4,000 characters. Describe the issue and context the nonconformance needs."
+        },
+        {
+          "label": "Severity",
+          "description": "Required. Choose Minor, Major or Critical using the laboratory's own criteria."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Optional. The run's performing laboratory is selected initially if it is still active. Choose another active laboratory or Whole organization if appropriate."
+        },
+        {
+          "label": "Source",
+          "description": "The created record uses Found internally."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "If the result changed or another follow-up was created while you were entering details, return to the run and check the current result."
+      ],
+      "items": [
+        {
+          "label": "Raise nonconformance",
+          "description": "Creates and links the quality record, then returns to the run. Staff can read it while Nonconformance and corrective action is on."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the run without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/followup_views.py",
+    "checklists/followup_forms.py",
+    "checklists/followups.py",
+    "checklists/templates/checklists/followups/form.html",
+    "nonconformance/services.py"
+  ]
+}

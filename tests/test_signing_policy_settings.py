@@ -89,6 +89,8 @@ def test_default_policy_and_edit_choices(client, administrator):
     assert set(form["independent_kinds"].value()) == set(signing_policy.DEFAULT_INDEPENDENT)
     choices = dict(form.fields["independent_kinds"].choices)
     assert choices == signing_policy.INDEPENDENCE_CHOICES
+    assert choices["checklist_run"] == "Checklist run"
+    assert "checklist_run" not in form["independent_kinds"].value()
     assert choices["change_approval"] == "Change approval"
     assert "change_approval" not in form["independent_kinds"].value()
     assert set(signing_policy.KIND_LABELS) - choices.keys() == {

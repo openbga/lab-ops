@@ -200,6 +200,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Schedule checklists and sign each dated run (2026-12-12, Checklists)
+
+  Supervisors and administrators with access to every region can assign daily, weekly or monthly checklists to a staff member or team. Open runs appear in Due. Staff can record results, correct them with a reason and open a ticket or nonconformance for a failed item. A signature covers the completed run.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the migration before restarting workers. Checklists starts off. Review the signing policy and first due dates before use. The scheduled job creates missed runs in batches, including dates missed while the module was off.
+
+  </details>
+
 - **Added:** Tag tickets and follow updates (2026-12-12, Tickets)
 
   Staff can organize tickets with tags, follow a ticket for email updates and mention colleagues in internal notes.

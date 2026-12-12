@@ -1,0 +1,120 @@
+{
+  "id": "checklists-sign",
+  "routes": [
+    "checklists:sign"
+  ],
+  "title": "Sign run",
+  "purpose": "Review the completed checklist results and sign them.",
+  "summary": "Check the results and comments for this run, then sign to record your review. Signing locks the results.",
+  "tasks": [
+    {
+      "title": "Check the record you will sign",
+      "steps": [
+        "Under [[What you sign]], read the assignment, due date and each item result and comment.",
+        "Read the available changes under [[Changes since the last signature]].",
+        "Select [[Cancel]] and return to the run if an item needs correcting."
+      ]
+    },
+    {
+      "title": "Sign the run",
+      "steps": [
+        "Enter [[Your username]] and [[Your password]].",
+        "If asked, enter a fresh code in [[Authenticator code]].",
+        "Select [[Sign run]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every item needs a result before anyone can sign.",
+    "When the laboratory requires independent signing, anyone who has entered a result needs another eligible signer.",
+    "If the record or the signing policy changes, review the current run and enter your signing details again.",
+    "Signing makes the results final. A failed item can still have a follow-up."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "An eligible assignee or member of the assigned active team can sign. Supervisors and administrators with access to every region can also sign. The run must be open with a result for every item.",
+        "When the laboratory requires an independent signer for Checklist run, the signer must have entered none of its results, including entries that were later corrected."
+      ]
+    },
+    {
+      "title": "What the signature covers",
+      "paragraphs": [
+        "Check the run identity, title, due date and assignment, plus the results and comments shown for every item. The signature records these facts with your identity, the time and the meaning Reviewed."
+      ],
+      "items": [
+        {
+          "label": "Run, Due date and Template",
+          "description": "The run number and title, the revision shown for review, its due date and its template number."
+        },
+        {
+          "label": "Staff member or Team",
+          "description": "The assignment on the template."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The assigned laboratory, or Whole organization."
+        },
+        {
+          "label": "Items",
+          "description": "Each item's label, result, comment if entered, who recorded it and when."
+        }
+      ]
+    },
+    {
+      "title": "Signing fields and actions",
+      "paragraphs": [
+        "If the run changed while the form was open, return to it and check the latest entries before trying again.",
+        "Incorrect signing details count toward the signing limit. If your account reaches it, wait for the signing pause to end."
+      ],
+      "items": [
+        {
+          "label": "Signing as and Meaning",
+          "description": "The account preparing to sign and the meaning Reviewed."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Shows the available history for this run. Any change to the reviewed history requires you to read it again before signing."
+        },
+        {
+          "label": "Your username",
+          "description": "Enter the username of the account you signed in with."
+        },
+        {
+          "label": "Your password",
+          "description": "Enter your current password again for signing."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Required only when the signing policy asks for an app code. Use a fresh code from your authenticator app. Recovery codes cannot sign."
+        },
+        {
+          "label": "Sign run",
+          "description": "Records your sign-off, locks the results and returns to the run."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The run has closed, is missing a result or you cannot sign under the current policy. Return to the run to check its status."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the run without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/views.py",
+    "checklists/forms.py",
+    "checklists/selectors.py",
+    "checklists/signing.py",
+    "core/signing_forms.py",
+    "core/signing_policy.py",
+    "templates/includes/signing_fields.html",
+    "templates/includes/signing_history.html",
+    "checklists/templates/checklists/form.html",
+    "checklists/templates/checklists/assignment.html"
+  ]
+}
