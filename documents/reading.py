@@ -773,20 +773,23 @@ def with_standing(requests):
     )
 
 
+def waiting_requests(requests, today):
+    """Of the requests annotated by with_standing, those that still await acknowledgement."""
+    return requests.filter(
+        Q(version__retired_on__isnull=True) | Q(version__retired_on__gt=today),
+        sign_off__isnull=True,
+        version__state=VersionState.APPROVED,
+        version__effective_from__lte=today,
+        asked_on__lte=today,
+        is_assigned=True,
+        can_read=True,
+    )
+
+
 def to_read(user, today):
     """`user`'s requests on their To read list on `today` (see the module docstring)."""
-    return (
-        with_standing(ReadingRequest.objects.filter(person=user, sign_off__isnull=True))
-        .filter(
-            Q(version__retired_on__isnull=True) | Q(version__retired_on__gt=today),
-            version__state=VersionState.APPROVED,
-            version__effective_from__lte=today,
-            asked_on__lte=today,
-            is_assigned=True,
-            can_read=True,
-        )
-        .select_related("version", "version__document")
-    )
+    requests = with_standing(ReadingRequest.objects.filter(person=user))
+    return waiting_requests(requests, today).select_related("version", "version__document")
 
 
 def own_request(user, version):

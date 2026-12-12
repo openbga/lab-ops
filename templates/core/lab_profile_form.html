@@ -1,15 +1,20 @@
 {% extends "base.html" %}
 {% load ui %}
 {% comment %}
-Laboratory profile forms (admin role): address and contact details, logo upload, one certificate.
+Laboratory profile forms (admin role): contact details, logo upload, one certificate.
 Context: page_title, submit_label, form (grouped(); None when no laboratory is set up), multipart
 (the logo upload), notes (sentences shown above the fields). Saving returns to the profile.
 {% endcomment %}
-{% block breadcrumbs %}{% url 'lab-profile' as profile_url %}{% breadcrumbs section="Laboratory profile" section_url=profile_url %}{% endblock %}
+{% block breadcrumbs %}
+{% url 'locations:overview' as overview_url %}
+{% url 'lab-profile' laboratory.pk as profile_url %}
+{% breadcrumbs section="Regions and laboratories" section_url=overview_url record=laboratory.name record_url=profile_url %}
+{% endblock %}
 {% block content %}
-{% url 'lab-profile' as cancel_url %}
+{% url 'lab-profile' laboratory.pk as cancel_url %}
 {% if form %}
 {% form_page form=form multipart=multipart cancel_url=cancel_url submit_label=submit_label note="Changes are audited with before and after values." %}
+  <p class="vr-form-note">For {{ laboratory.name }}</p>
   {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
   {% form_sections form=form %}
 {% endform_page %}

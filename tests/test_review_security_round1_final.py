@@ -32,11 +32,13 @@ from accounts.models import User
 from accounts.roles import ROLES
 from accounts.setup import setup_lab
 from accounts.signin_log import log_sign_in_failure
-from core import lab_profile_views, modules, security_settings
+from core import modules, security_settings
 from core.management.commands import seed_demo
 from core.models import Lab
 from core.security_headers import DEFAULT_CONTENT_SECURITY_POLICY, SecurityHeadersMiddleware
 from desk.models import ServiceRequest
+from locations import views as location_views
+from locations.models import INITIAL_LABORATORY_ID
 
 pytestmark = pytest.mark.django_db
 
@@ -150,18 +152,19 @@ def test_access_reads_account_status_and_lab_affiliation_in_the_snapshot(client,
                 observed.append(cursor.fetchone()[0])
         return execute(sql, params, many, context)
 
+    url = reverse(page, args=[INITIAL_LABORATORY_ID] if page == "lab-profile" else [])
     with connection.execute_wrapper(record):
-        assert client.get(reverse(page)).status_code == 200
+        assert client.get(url).status_code == 200
     assert "repeatable read" in observed or "serializable" in observed, observed
 
 
 @pytest.mark.django_db(transaction=True)
-def test_profile_module_panel_matches_its_navigation(client, staff, monkeypatch):
+def test_overview_module_panel_matches_its_navigation(client, staff, monkeypatch):
     Lab.objects.create(name="Synthetic snapshot laboratory")
     reader = staff("final-profile-reader", "admin")
     editor = staff("final-module-editor", "admin")
     client.force_login(reader)
-    original_render = lab_profile_views.render
+    original_render = location_views.render
 
     def enable_module():
         modules.set_enabled(
@@ -176,8 +179,8 @@ def test_profile_module_panel_matches_its_navigation(client, staff, monkeypatch)
         second_editor(enable_module)
         return original_render(request, template, context, *args, **kwargs)
 
-    monkeypatch.setattr(lab_profile_views, "render", render)
-    response = client.get(reverse("lab-profile"))
+    monkeypatch.setattr(location_views, "render", render)
+    response = client.get(reverse("locations:overview"))
     assert response.status_code == 200
     row = next(r for r in response.context["modules"] if r["key"] == "nonconformance")
     menu_link = f'href="{reverse("nonconformance:list")}"'.encode()

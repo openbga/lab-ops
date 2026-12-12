@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label="Save schedule" %}
+  <p class="vr-form-note">{{ current.get_scope_display }}{% if current.scope == "portal" %} of every organization{% endif %}. {% if current.interval_days %}Currently every {{ current.interval_days }} day{{ current.interval_days|pluralize }}{% if current.first_due and not last_signed %}, first due {{ current.first_due|date:"j F Y" }}{% endif %}.{% else %}Not scheduled.{% endif %}
+    {% if last_signed %}The interval runs from the last full review signed on {{ last_signed|date:"j F Y" }} in the laboratory time zone.{% endif %}
+  </p>
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {{ form.expected_revision }}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

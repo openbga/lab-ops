@@ -1,0 +1,80 @@
+{
+  "id": "due-reminders",
+  "routes": ["due:reminders"],
+  "title": "Reminders",
+  "purpose": "Set how often the laboratory reminds staff about dated work and lets a supervisor know when it becomes overdue.",
+  "summary": "Set the reminder intervals for dated work across the laboratory. You need the administrator role and access to every region.",
+  "tasks": [
+    {
+      "title": "Turn on reminders or change the intervals",
+      "steps": [
+        "Set [[Remind before due]] to the number of days before the date when the first reminder should be sent.",
+        "Set [[Repeat when overdue]] to the number of days between overdue reminders.",
+        "Enter a [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Turn off reminders",
+      "steps": [
+        "Clear both [[Remind before due]] and [[Repeat when overdue]].",
+        "Enter a [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Reminders start off. Leave both intervals blank to keep them off.",
+    "The scheduled job checks the current dates and who can still see each item when it prepares notices.",
+    "Ticket approval decisions appear in Due and use their own reminder schedule.",
+    "If someone saves a change first, compare your entries with the saved values, then reopen Reminders to make your change."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Saved settings",
+          "description": "The laboratory-wide intervals currently in effect. When the schedule is disabled, the form says Reminders are off."
+        },
+        {
+          "label": "Remind before due",
+          "description": "Enter 0 to 365 whole days. Zero schedules the first reminder on the date. A positive value allows the first reminder in the days leading up to the date."
+        },
+        {
+          "label": "Repeat when overdue",
+          "description": "Enter 1 to 365 whole days. The first overdue interval starts on the day the work is overdue. After a missed run, only the latest elapsed interval is considered."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Give the reason for changing or turning off the schedule. It is kept in the audit history."
+        },
+        {
+          "label": "Save changes",
+          "description": "Both intervals must be entered together or left blank together. Saves a changed schedule and records who made the change, when, the old and new values and the reason. If the schedule changed while you were editing, your values are kept and the save is refused until you reopen the form."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leave the form without saving."
+        }
+      ]
+    },
+    {
+      "title": "Who gets a notice",
+      "paragraphs": [
+        "Staff get reminders about eligible work they can open. The job checks that recipients have an email address and accept notifications.",
+        "The job sends one overdue notice to an eligible supervisor, provided someone with the needed access can receive it. Dates with no overdue state have no overdue notices.",
+        "Turning the schedule off stops the general reminder job from preparing more notices. The Due list continues to show current work."
+      ]
+    }
+  ],
+  "sources": [
+    "due/forms.py",
+    "due/views.py",
+    "due/urls.py",
+    "due/policy.py",
+    "due/models.py",
+    "due/reminders.py",
+    "due/templates/due/reminders.html",
+    "due/tests/test_policy.py",
+    "due/tests/test_pages.py"
+  ]
+}

@@ -17,7 +17,7 @@
     {
       "title": "Add privacy intake for any laboratory",
       "steps": [
-        "Turn on [[Privacy records]] in the laboratory profile.",
+        "Turn on [[Privacy records]] under Optional modules in [[Regions and laboratories]].",
         "Select [[Privacy requests]] and [[Load presets]]. Review routing to Quality and set your own request periods before registering requests."
       ]
     },

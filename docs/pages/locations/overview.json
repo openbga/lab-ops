@@ -2,49 +2,67 @@
   "id": "locations-overview",
   "routes": ["locations:overview"],
   "title": "Regions and laboratories",
-  "purpose": "Group countries into regions and record the laboratories where teams work.",
-  "summary": "See which countries make up each region, which regions each laboratory serves and where your teams work. Only administrators can open this page.",
+  "purpose": "Open a performing laboratory's profile and manage the organization's locations and optional modules.",
+  "summary": "Open a performing laboratory's profile. Administrators also manage regions, laboratory assignments and optional modules, and can check certificate expiry across laboratories.",
   "tasks": [
-    {"title": "Set up the first region", "steps": [
-      "Select [[Add region]], name it and choose its countries.",
+    {"title": "Find a laboratory's details", "steps": [
+      "Select the laboratory's name under Performing laboratories."
+    ]},
+    {"title": "Set up a region", "steps": [
+      "If you are an administrator, select [[Add region]], name it and choose its countries.",
       "Select [[Add region]] to save."
     ]},
-    {"title": "Add another laboratory", "steps": [
-      "Select [[Add laboratory]], enter its name and short code and complete the available address details.",
-      "Choose whether it serves all regions or a selection and save.",
+    {"title": "Add and set up a laboratory", "steps": [
+      "If you are an administrator, select [[Add laboratory]], enter its name and short code and choose the regions it serves.",
+      "Save to open its profile, where you can add contact details and certificates.",
       "Open [[Teams]] to assign teams to this laboratory."
     ]},
-    {"title": "Check what would prevent deactivation", "steps": [
-      "Read [[Active teams]] for the laboratory. Move or deactivate these teams first.",
-      "For a region, check which laboratories list it under [[Regions served]]. Remove it from those selections before deactivating it."
+    {"title": "Check certificate expiry", "steps": [
+      "If you are an administrator, open [[Laboratory certificates]] and choose a validity filter."
+    ]},
+    {"title": "Switch an optional module", "steps": [
+      "If you are an administrator, select [[Turn on]] or [[Turn off]] beside the module under Optional modules.",
+      "Enter a [[Reason]] and confirm the change."
     ]}
   ],
   "good_to_know": [
-    "Adding a region or another laboratory makes the location fields visible on teams and tickets.",
-    "Editing these lists never moves an existing ticket.",
-    "The original laboratory starts with the profile’s details. Later edits here leave the organization’s profile, certificates and retention statement alone.",
-    "Inactive records stay available for history. You can activate them again."
+    "Every staff role can open the directory and read laboratory profiles. Administrators also see region assignments, active teams, optional modules and setup history.",
+    "Adding a region or another laboratory makes location fields visible on teams and tickets. Editing the directory leaves existing ticket assignments in place.",
+    "Inactive laboratories keep their profiles. Before deactivating a laboratory, move or deactivate its active teams.",
+    "Before deactivating a region, remove it from any laboratory's selected regions.",
+    "Module switches apply to the whole deployment. When a module is off, its pages are hidden and its records are kept."
   ],
   "sections": [
-    {"title": "Regions", "items": [
+    {"title": "Regions", "paragraphs": [
+      "This section is available to administrators."
+    ], "items": [
       {"label": "Add region", "description": "Open the form to name a region and choose countries. No regions yet appears until you add the first."},
       {"label": "Region", "description": "Select a name to change it, its countries or its active status. A change needs a reason."},
       {"label": "Status", "description": "Active or Inactive. Inactive regions no longer take countries."},
       {"label": "Countries", "description": "The current countries in each region, in country code order. Expand a count above four to see them. A dash means none. Countries you have not placed belong to no region."}
     ]},
     {"title": "Performing laboratories", "items": [
-      {"label": "Add laboratory", "description": "Record another laboratory. The organization starts with one laboratory even before you add regions."},
-      {"label": "Laboratory", "description": "Select a name to edit the laboratory, with a reason."},
-      {"label": "Status", "description": "An active laboratory can take teams. An inactive one keeps its record and history."},
-      {"label": "Short code", "description": "The laboratory’s unique short identifier."},
+      {"label": "Add laboratory", "description": "Administrators can record another laboratory. The organization starts with one even before you add regions. No laboratories yet appears if the directory is empty."},
+      {"label": "Laboratory", "description": "Select a name to open the profile. From the profile, administrators can edit location and contact details and manage logos, contacts, directors and certificates."},
+      {"label": "Laboratory certificates", "description": "Administrators can open the list of certificates across laboratories and filter by validity. Select a laboratory in the list to open its profile."},
+      {"label": "Status", "description": "An active laboratory can take teams. An inactive one keeps its profile and history."},
+      {"label": "Short code", "description": "The laboratory's unique short identifier."},
       {"label": "Address", "description": "The address details recorded for this laboratory, including country where known. A dash means no address was entered."},
-      {"label": "Regions served", "description": "All regions includes future regions. Otherwise the column lists each region selected for this laboratory."},
-      {"label": "Active teams", "description": "Names of the active teams assigned to this laboratory, or a dash when there are none. Use Teams to change an assignment."}
+      {"label": "Regions served", "description": "Administrators see All regions, which includes future regions, or the regions selected for this laboratory."},
+      {"label": "Active teams", "description": "Administrators see the names of the active teams assigned to this laboratory, or a dash when there are none. Use Teams to change an assignment."}
+    ]},
+    {"title": "Optional modules", "paragraphs": [
+      "Administrators see this panel. Turning a module off hides its pages and links and retains its records. Switching a module leaves existing permissions in effect."
+    ], "items": [
+      {"label": "Module", "description": "The module's name."},
+      {"label": "What it adds", "description": "The work available when you turn on the module. For example, Lab eVal adds a software register, validation plans, evidence, release decisions and periodic reviews."},
+      {"label": "Status", "description": "On or Off for the whole deployment. A module starts Off until switched on."},
+      {"label": "Turn on / Turn off", "description": "Opens the form to switch the module, with a reason. For Privacy records, enter the laboratory's response periods and check methods in Privacy settings after turning it on."}
     ]},
     {"title": "Order and history", "paragraphs": [
-      "Each table includes all records, active ones first, then by name. The heading counts active and inactive records. Neither list has filters or paging.",
-      "Recent changes shows the last 20 recorded changes to regions and laboratories in time order, including who made each change, when, the name at the time and any reason. An empty history says no changes have been recorded."
+      "Each table includes active and inactive records, with active ones first, then by name. The heading counts all records in the table. The lists have no filters or paging.",
+      "Recent changes shows administrators the latest 20 region changes, laboratory setup changes and module switches together in time order. Each entry shows the name at the time, who made the change, when and the reason if recorded. When the list is empty, the page says no changes have been recorded."
     ]}
   ],
-  "sources": ["locations/urls.py", "locations/views.py", "locations/models.py", "locations/services.py", "locations/bootstrap.py", "locations/templates/locations/overview.html", "locations/tests/test_locations.py", "teams/services.py"]
+  "sources": ["locations/urls.py", "locations/views.py", "locations/models.py", "locations/services.py", "locations/bootstrap.py", "locations/templates/locations/overview.html", "locations/tests/test_locations.py", "teams/services.py", "core/modules.py", "templates/core/_modules_panel.html"]
 }

@@ -54,6 +54,12 @@ the tickets behind it. Use **Client accounts** to check the organizations you ow
 work** groups decisions and deadlines. **Laboratory setup** and **Records review** show setup
 and review work. Your role, assignments and grants determine the tabs you see.
 
+In **My work**, select **Due** under **Dated work**, or open **Due** from the staff menu. Select
+the overdue count to open just the overdue items. In **Due**, narrow the list with **Work type**
+or select **Overdue only** under **Timing**, then open a record identifier to do the work.
+Use **Views** to choose a team you lead or, if you supervise, **Oversight** or an active team.
+Work still follows the permissions of its original module.
+
 ### 1. Log a ticket from a phone call
 
 In **Tickets**, choose **New ticket**. To start with an organization filled in, use **New ticket
@@ -252,7 +258,9 @@ requirement starts off and applies at the next resolution of a matching ticket.
 #### Set up regions, laboratories and placement
 
 In **Regions and laboratories**, add named regions and assign their countries. Add performing
-laboratories, set their time zones and coverage, and put each team in one laboratory.
+laboratories, set their time zones and coverage, and put each team in one laboratory. Select a
+laboratory's name to open its profile, then use **Edit laboratory** to change location or
+routing settings.
 
 Open **Placement rules** to choose a destination team for new tickets. Set the country or
 region, the category or group, and a choice answer when those conditions apply. **Any**
@@ -316,9 +324,17 @@ away and it came back by a path that records nothing, so find out how the accoun
 On **Unused accounts**, the first time, select **Set the period** and enter the laboratory's
 number of days with a reason. Deactivate an account that is no longer needed with **Deactivate**
 on its page in the account administration, giving a reason: the page lists what the account holds
-first, and the account's page then keeps what it held when it was deactivated. Access review
-changes no account, role or grant, only its own period. Export either list with **Export CSV** to
-keep it with the review.
+first, and the account's page then keeps what it held when it was deactivated. Use account
+administration to change accounts, roles and grants. Export either list with **Export CSV**
+to keep it with the review.
+
+To schedule recurring access reviews, open **Reviews** in **Access review** and select
+**Staff review schedule** or **Portal review schedule**. You need access to every region.
+Enter **First review due** if shown and set **Review every** to the laboratory's interval.
+Give a **Reason** and select **Save schedule**. After a signed review of the full group, the
+next date is counted from that signing day. Reviewing one organization leaves the portal date
+as it stands. To stop scheduling the group, clear **Review every** and **First review due**
+if shown, give a reason and save.
 
 To record an access review, open **Reviews** in Access review and select **Record an access
 review**. Choose **Staff accounts**, or **Client portal accounts** and an **Organization**, and
@@ -394,8 +410,9 @@ Nothing is deleted, and the document's history keeps each step with who took it 
 To have a document reviewed periodically, a supervisor selects **Set review period** in the
 document's **Periodic review** panel, enters **Review period, in months**, from 1 to 60, gives a
 **Reason** and selects **Save review period**. The next review then falls due that many months after
-the version took effect, or after its last review that found no change needed. The application
-sends no reminder. An approver of the type sets **Show** to **Review due** on Controlled documents
+the version took effect, or after its last review that found no change needed. Eligible approvers
+see due and overdue reviews in **Due**. An approver of the type can also set **Show** to **Review
+due** on Controlled documents
 and selects **Apply** to list the documents whose review is overdue, falls due within 30 days or
 found a revision needed. They open one and select **Review version** with the version's label,
 download and read the file, choose **No change needed** or **Revision needed** under **What the
@@ -417,10 +434,9 @@ is asked to read the version in effect from that day, and each later version fro
 effect; someone who joins the team, or is given the role on their account, later is asked too.
 Only the role itself counts: an administrator is asked for a document assigned to **Supervisor**
 only if also given Supervisor. A version uploaded with **No new reading
-needed** asks only those who did not acknowledge the version before it. The application sends no
-notice, so tell the people assigned. Each of them opens **Controlled documents**, selects the **To
-read** tab and selects the document's number (the document's page also shows a **To read** notice
-with a link). They download and read the file, check **What you sign**, enter **Your password** and
+needed** asks only those who did not acknowledge the version before it. Tell the people assigned.
+They can open their requests from **Due** or from **To read** in **Controlled documents**. The
+document's page also shows a **To read** notice with a link. They download and read the file, check **What you sign**, enter **Your password** and
 select **Sign acknowledgement**. The acknowledgement cannot be changed or taken back. A version not
 acknowledged lapses when the next version takes effect or the document is retired, and stays listed
 under **Lapsed**. Reading is never a condition for other work.
@@ -476,8 +492,8 @@ in **Show** on **CAPA actions** lists the actions waiting.
 When an action needs longer, its person, the owner or a supervisor selects **Ask for more time**,
 gives the **New due date** and the **Reason**. A supervisor who did not ask and is not the action's
 person selects **Decide** under More time and grants it, which moves the due date without a new
-approval, or refuses it with a reason. **More time asked** in **Show** lists the requests waiting.
-The application sends no notice, so tell a supervisor.
+approval, or refuses it with a reason. Tell a supervisor about the request. Eligible supervisors
+can find it in **Due** or choose **More time asked** in **Show** on **CAPA actions**.
 
 When every action is verified or removed, the owner moves the CAPA to Effectiveness check with
 **Change status** and, from the day the check can be done, selects **Record effectiveness** and
@@ -608,7 +624,7 @@ the open findings past their response date, which **Overdue findings** lists on 
 
 ### Review a software change in Lab eVal
 
-1. An administrator turns on **Lab eVal** in the laboratory profile. A supervisor defines the
+1. An administrator turns on **Lab eVal** in **Regions and laboratories**. A supervisor defines the
    risk scale and registers the system. Set the owner and describe the use being evaluated.
 2. The owner or a supervisor enters the proposed version, configuration and plan. For each
    requirement, record its risk and how the laboratory will assess it. The plan approver
@@ -659,8 +675,8 @@ Ticket age, waits and automatic closing use the performing laboratory's calendar
 there are several laboratories. Service targets count opening hours and holidays in the
 business calendar's own time zone. A transfer applies the destination calendar to the time
 left when a target applies there. Organization dates, including access grant last days and
-quality reporting periods, use the deployment time zone. The laboratory profile records that
-zone. An administrator can synchronize the profile copy with `setup_lab --sync-timezone`.
+quality reporting periods, use the deployment time zone. An administrator can synchronize the
+deployment record with `setup_lab --sync-timezone`.
 
 When email is configured, a notice identifies the ticket and directs the recipient to sign in.
 Read the message and download files inside the application. Staff can change their own email
@@ -671,14 +687,20 @@ be a recurrence of its problem (journey 18). The demonstration sends no email.
 
 ## Laboratory information
 
-Staff can consult the laboratory profile, its recorded certificates, its security and privacy
-contacts, its laboratory director and its retention statement. An administrator keeps the contacts
-current from the profile or from Setup > Security settings, and the laboratory director from the
-profile, giving a reason for each change. Naming a director gives no one any right; controlled
-documents show the name beside approvals. Security settings also lists
-what protects sign-in, sessions and patient information and who sets each item, and there an
-administrator sets after how long without activity, and after how long at most, staff and client
-portal sessions are signed out. Pages warn before signing out and offer Stay signed in. Each
+In **Setup > Regions and laboratories**, select a performing laboratory's name to see its
+address, contact details, logo, certificates, security and privacy contacts, and director.
+Administrators keep these records current from that profile and give a reason when changing a
+contact or director. **Laboratory certificates** collects certificates from all laboratories
+for administrators. The deployment retention statement is in **Record retention**.
+
+The client portal home uses the original performing laboratory's name, address, phone, email and
+logo. Administrators can edit that laboratory's security and privacy contacts from either its
+profile or **Setup > Security settings**. Account security notices use its security contact.
+Controlled documents display its director for reference beside approvals.
+
+**Security settings** lists how the deployment protects sign-in, sessions and patient information,
+and who sets each item. Administrators set idle and maximum session limits for staff and client
+portal accounts there. Pages warn before signing out and offer Stay signed in. Each
 person sees where their account is signed in, from the account menu, and signs out the sessions
 they do not recognize; Sign-in history, also in the account menu, lists their own recent sign-ins,
 sign-outs and failed attempts. A superuser ends a person's sessions from the admin console, with a reason,

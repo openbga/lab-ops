@@ -6,11 +6,10 @@ its rows in order, in sections: work first, then what is at risk, then how the w
 where the person manages it. A supervisor lands on the first dashboard declared for one of
 their roles (`lands_for`), everyone else on My work.
 
-Each row names the list it opens: its route and the filters it opens it with. Its figures come
-from that list's own query (the list's `*_query` function, which its page passes to
-core.lists.list_response) run through core.lists.list_rows with those filters, so it reads
-through the same scope helpers (desk.selectors.staff_requests and each module's own) and the
-count on the dashboard and on the list agree at the moment of reading. A row's parts (the overdue
+Each row names the list it opens and uses that list's own query. Ordinary lists run through
+core.lists.list_rows with their filters. Due uses its union of the reader's dated work.
+Both read through the same scope helpers as the linked page so the count on the dashboard
+and on the list agree at the moment of reading. A row's parts (the overdue
 part, due soon) narrow the same rows by the condition the list applies for the matching filter;
 its count, its parts and its oldest come from one aggregate query.
 
@@ -49,6 +48,7 @@ logger = logging.getLogger(__name__)
 # Area of each row: its group's name and the sidebar family whose colour its stub takes.
 AREAS = {
     "desk": ("Service desk", "desk"),
+    "due": ("Dated work", "records"),
     "setup": ("Setup", "setup"),
     "records_review": ("Access and audit records", "records"),
     "clients": ("Clients", "clients"),
@@ -116,7 +116,7 @@ class Row:
     area: str
     route: str
     params: Callable  # (reading) -> the list's filters
-    query: Callable  # (reading) -> the list's query (core.lists.list_rows keyword arguments)
+    query: Callable  # (reading) -> list_rows arguments, or the projected queryset
     definition: Callable  # (reading) -> what the row counts, for the definitions sheet
     icon: str
     tone: str
@@ -131,6 +131,7 @@ class Row:
     parts: tuple = ()
     status: str = ""
     note: Callable | None = None  # (reading) -> a short line shown under the label
+    projected: bool = False  # query returns one row per item across multiple models
 
     def shown_to(self, reading):
         return (self.module is None or reading.modules.get(self.module, False)) and bool(
@@ -276,12 +277,14 @@ def count_row(row, reading):
             counted.url = list_url(row.route, params, row.fragment)
             counted.definition = row.definition(reading)
             counted.note = row.note(reading) if row.note else ""
-            totals = {"count": Count("pk", distinct=True)}
+            # A projected list already has one row per item. Its models can share PKs.
+            totals = {"count": Count("*") if row.projected else Count("pk", distinct=True)}
             for part in row.parts:
                 totals[f"part_{part.key}"] = Count(
-                    part.count_field, distinct=True, filter=part.condition(reading)
+                    part.count_field, distinct=not row.projected, filter=part.condition(reading)
                 )
-            rows = list_rows(params, **row.query(reading))
+            query = row.query(reading)
+            rows = query if row.projected else list_rows(params, **query)
             if row.oldest is not None:
                 event = row.oldest(reading)
                 totals["oldest"] = Min(event)
@@ -454,28 +457,20 @@ def _organizations(reading):
     return list_query(reading.user)
 
 
-def _corrective_actions(reading):
-    from nonconformance.views import action_list_query
+def _due(reading):
+    from due.common import Scope
+    from due.sources import items
 
-    return action_list_query(reading.user, reading.today)
-
-
-def _capa_actions(reading):
-    from nonconformance.capa_views import action_list_query
-
-    return action_list_query(reading.user, reading.today)
-
-
-def _to_read(reading):
-    from documents.reading_views import to_read_query
-
-    return to_read_query(reading.user, reading.today)
-
-
-def _findings(reading):
-    from internal_audits.views import finding_list_query
-
-    return finding_list_query(reading.user, reading.today)
+    return items(
+        Scope(
+            user=reading.user,
+            roles=reading.roles,
+            capabilities=reading.capabilities,
+            modules=reading.modules,
+            now=reading.now,
+            today=reading.today,
+        )
+    )
 
 
 def software_reviews(reading):
@@ -513,12 +508,6 @@ def _waiting_filter(reading):
     if reading.multiple_labs:
         return {"waiting_over": days}
     return {"waiting_before": (reading.today - timedelta(days=days)).isoformat()}
-
-
-def _open_capa_action():
-    from nonconformance.models import CapaActionState
-
-    return Q(state=CapaActionState.OPEN)
 
 
 def _days(count):
@@ -694,116 +683,31 @@ NO_CONTACT = Row(
     audience=_client_roles,
     status="Incomplete",
 )
-CORRECTIVE_ACTIONS = Row(
-    key="corrective-actions",
-    label="My corrective actions",
-    area="nonconformance",
-    route="nonconformance:action-list",
-    params=lambda reading: {"show": "mine"},
-    query=_corrective_actions,
+DUE = Row(
+    key="due",
+    label="Due",
+    area="due",
+    route="due:work",
+    params=lambda reading: {},
+    query=_due,
+    projected=True,
     definition=lambda reading: (
-        "Open actions on nonconformances that are assigned to you. Overdue: the due date has "
-        "passed."
+        "Dated work on your Due page, including ticket approvals and tasks with dates. "
+        "Each item follows its own deadline. The earliest date can also be a start date "
+        "or the day you were asked to read a document."
     ),
-    icon="tools",
+    icon="calendar3",
     tone="info",
-    unit=("action", "actions"),
-    module="nonconformance",
-    oldest=lambda reading: "due_on",
-    oldest_label="Earliest due",
-    parts=(Part("overdue", "overdue", lambda reading: Q(due_on__lt=reading.today)),),
-)
-CAPA_ACTIONS = Row(
-    key="capa-actions",
-    label="My CAPA actions",
-    area="nonconformance",
-    route="nonconformance:capa-action-list",
-    params=lambda reading: {"show": "mine"},
-    query=_capa_actions,
-    definition=lambda reading: (
-        "Planned or open actions of CAPA plans that are yours. Overdue: an open action whose "
-        "due date has passed."
-    ),
-    icon="check2",
-    tone="info",
-    unit=("action", "actions"),
-    module="nonconformance",
-    oldest=lambda reading: "due_on",
-    oldest_label="Earliest due",
+    unit=("item", "items"),
+    audience=human_staff,
+    oldest=lambda reading: "deadline",
+    oldest_label="Earliest date",
     parts=(
         Part(
-            "overdue", "overdue", lambda reading: _open_capa_action() & Q(due_on__lt=reading.today)
+            "overdue", "overdue", lambda r: Q(late=True), {"overdue": "1"}, count_field="identity"
         ),
     ),
-)
-TO_READ = Row(
-    key="to-read",
-    label="Documents to read",
-    area="documents",
-    route="documents:to-read",
-    params=lambda reading: {},
-    query=_to_read,
-    definition=lambda reading: (
-        "Versions of controlled documents in effect that you are asked to read and have not "
-        "acknowledged yet. The oldest is the earliest day you were asked."
-    ),
-    icon="file-earmark-text",
-    tone="info",
-    unit=("document", "documents"),
-    module="documents",
-    oldest=lambda reading: "asked_on",
-    oldest_label="Asked on",
-)
-FINDINGS_OVERDUE = Row(
-    key="findings-overdue",
-    label="Findings with an overdue response",
-    area="internal_audits",
-    route="internal_audits:finding-list",
-    params=lambda reading: {"show": "mine-overdue"},
-    query=_findings,
-    definition=lambda reading: (
-        "Open findings of audits you are named on, as an auditor or as the manager of what was "
-        "audited, whose response date has passed."
-    ),
-    icon="journal-text",
-    tone="danger",
-    unit=("finding", "findings"),
-    module="internal_audits",
-    oldest=lambda reading: "respond_by",
-    oldest_label="Earliest response date",
-)
-SOFTWARE_REVIEWS_OVERDUE = Row(
-    key="my-overdue-software-reviews",
-    label="My overdue software reviews",
-    area="labeval",
-    route="labeval:review-list",
-    params=lambda reading: {"mine": "1", "due": "overdue"},
-    query=software_reviews,
-    definition=lambda reading: "Periodic reviews of software you own whose due date has passed.",
-    icon="clock-history",
-    tone="danger",
-    unit=("review", "reviews"),
-    module="labeval",
-    oldest=lambda reading: "due_on",
-    oldest_label="Earliest due",
-    past_due=True,
-)
-SOFTWARE_REVIEWS_DUE = Row(
-    key="my-upcoming-software-reviews",
-    label="My software reviews due within 30 days",
-    area="labeval",
-    route="labeval:review-list",
-    params=lambda reading: {"mine": "1", "due": "soon"},
-    query=software_reviews,
-    definition=lambda reading: (
-        "Periodic reviews of software you own due from today through 30 days from today."
-    ),
-    icon="clock-history",
-    tone="warning",
-    unit=("review", "reviews"),
-    module="labeval",
-    oldest=lambda reading: "due_on",
-    oldest_label="Earliest due",
+    link_parts=True,
 )
 
 MY_WORK = Dashboard(
@@ -822,12 +726,7 @@ MY_WORK = Dashboard(
                 UNASSIGNED,
                 COMPLAINTS_UNDECIDED,
                 NO_CONTACT,
-                CORRECTIVE_ACTIONS,
-                CAPA_ACTIONS,
-                TO_READ,
-                FINDINGS_OVERDUE,
-                SOFTWARE_REVIEWS_OVERDUE,
-                SOFTWARE_REVIEWS_DUE,
+                DUE,
             ),
         ),
         Section("risk", "At risk", (WAITING_ON_CLIENT,)),

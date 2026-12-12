@@ -1,7 +1,7 @@
 """The laboratory profile: the identity staff and clients see, its logo, its certificates and the
 people it names as its security contact and its privacy contact.
 
-The admin role changes the profile. Every change locks the laboratory row first and is audited
+Only admins edit profiles. Every change holds the actor, locks the laboratory and is audited
 in the same transaction with the values before and after. A change to a contact also needs a
 reason, kept with its audit event.
 
@@ -17,13 +17,14 @@ import threading
 from contextlib import contextmanager
 from datetime import timedelta
 
-from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 from PIL import Image, ImageFile, ImageOps
 
+from accounts.acting import hold_actor
 from accounts.roles import has_role, require_role
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
 from .audit import record_event, snapshot
 from .concurrency import check_original_state
@@ -70,11 +71,19 @@ def can_manage(user):
     return has_role(user, *PROFILE_ROLES)
 
 
-def _lock_lab():
-    lab = Lab.objects.select_for_update().filter(pk=1).first()
-    if lab is None:
+def _lock_lab(actor, laboratory_id):
+    current = hold_actor(actor)
+    if current is None:
+        raise PermissionDenied
+    require_role(current, *PROFILE_ROLES)
+    if not Lab.objects.exists():
         raise ValidationError("The laboratory is not set up yet. Run setup_lab first.")
-    return lab
+    lab = (
+        PerformingLaboratory.objects.select_for_update(no_key=True).filter(pk=laboratory_id).first()
+    )
+    if lab is None:
+        raise ValidationError("This laboratory does not exist.")
+    return current, lab
 
 
 def _identity(lab):
@@ -82,10 +91,9 @@ def _identity(lab):
 
 
 @transaction.atomic
-def save_identity(*, actor, values, expected_state=None):
+def save_identity(*, actor, values, expected_state=None, laboratory_id=INITIAL_LABORATORY_ID):
     """Change the address and contact details. Returns (lab, changed)."""
-    require_role(actor, *PROFILE_ROLES)
-    lab = _lock_lab()
+    actor, lab = _lock_lab(actor, laboratory_id)
     check_original_state(lab, expected_state)
     before = _identity(lab)
     for name in IDENTITY_FIELDS:
@@ -95,7 +103,9 @@ def save_identity(*, actor, values, expected_state=None):
     if after == before:
         return lab, False
     lab.full_clean()
-    lab.save(update_fields=list(IDENTITY_FIELDS))
+    # The location editor can change the same address and checks this revision.
+    lab.revision += 1
+    lab.save(update_fields=[*IDENTITY_FIELDS, "revision"])
     record_event(actor=actor, action="lab.profile_changed", obj=lab, before=before, after=after)
     return lab, True
 
@@ -202,18 +212,18 @@ def logo_image(sha256):
 
 
 @transaction.atomic
-def set_logo(*, actor, uploaded, expected_state=None):
+def set_logo(*, actor, uploaded, expected_state=None, laboratory_id=INITIAL_LABORATORY_ID):
     """Make an uploaded image the laboratory's logo. Returns (lab, changed).
 
     An image uploaded before is reused, so restoring an earlier logo adds no second copy.
     """
-    require_role(actor, *PROFILE_ROLES)
+    actor, lab = _lock_lab(actor, laboratory_id)
     facts = inspect_logo(uploaded)
-    lab = _lock_lab()
     check_original_state(lab, expected_state)
-    logo = LabLogo.objects.filter(sha256=facts["sha256"]).first()
-    if logo is None:
-        logo = LabLogo.objects.create(uploaded_by=actor, **facts)
+    # Different laboratories may upload the same file concurrently.
+    logo, _ = LabLogo.objects.get_or_create(
+        sha256=facts["sha256"], defaults={"uploaded_by": actor, **facts}
+    )
     if lab.logo_id == logo.pk:
         return lab, False
     before = logo_facts(lab) or {}
@@ -226,10 +236,9 @@ def set_logo(*, actor, uploaded, expected_state=None):
 
 
 @transaction.atomic
-def remove_logo(*, actor, expected_state=None):
+def remove_logo(*, actor, expected_state=None, laboratory_id=INITIAL_LABORATORY_ID):
     """Stop showing a logo. The image stays stored, so the profile history can still show it."""
-    require_role(actor, *PROFILE_ROLES)
-    lab = _lock_lab()
+    actor, lab = _lock_lab(actor, laboratory_id)
     check_original_state(lab, expected_state)
     if lab.logo_id is None:
         return lab, False
@@ -240,24 +249,26 @@ def remove_logo(*, actor, expected_state=None):
     return lab, True
 
 
-def _lock_certificate(pk):
-    row = LabCertificate.objects.select_for_update().filter(pk=pk).first()
+def _lock_certificate(lab, pk):
+    row = lab.certificates.select_for_update().filter(pk=pk).first()
     if row is None:
         raise ValidationError("This certificate no longer exists.")
     return row
 
 
 @transaction.atomic
-def save_certificate(*, actor, instance, expected_state=None):
+def save_certificate(*, actor, instance, expected_state=None, laboratory_id=INITIAL_LABORATORY_ID):
     """Add a certificate or change one. Returns (certificate, changed)."""
-    require_role(actor, *PROFILE_ROLES)
-    _lock_lab()
+    actor, lab = _lock_lab(actor, laboratory_id)
     old = None
-    if instance.pk:
-        old = _lock_certificate(instance.pk)
+    if instance.pk is not None:
+        old = _lock_certificate(lab, instance.pk)
         check_original_state(old, expected_state)
-    elif LabCertificate.objects.count() >= MAX_CERTIFICATES:
-        raise ValidationError(f"A laboratory can list at most {MAX_CERTIFICATES} certificates.")
+    else:
+        check_original_state(lab, expected_state)
+        if lab.certificates.count() >= MAX_CERTIFICATES:
+            raise ValidationError(f"A laboratory can list at most {MAX_CERTIFICATES} certificates.")
+    instance.laboratory = lab
     for name in ("authority", "program", "number"):
         setattr(instance, name, (getattr(instance, name) or "").strip())
     before = snapshot(old) if old else {}
@@ -276,11 +287,10 @@ def save_certificate(*, actor, instance, expected_state=None):
 
 
 @transaction.atomic
-def remove_certificate(*, actor, pk, expected_state=None):
+def remove_certificate(*, actor, pk, expected_state=None, laboratory_id=INITIAL_LABORATORY_ID):
     """Remove a certificate from the list and return what it held, which the audit event keeps."""
-    require_role(actor, *PROFILE_ROLES)
-    _lock_lab()
-    row = _lock_certificate(pk)
+    actor, lab = _lock_lab(actor, laboratory_id)
+    row = _lock_certificate(lab, pk)
     check_original_state(row, expected_state)
     removed = snapshot(row)
     record_event(actor=actor, action="lab.certificate_removed", obj=row, before=removed, after={})
@@ -310,20 +320,29 @@ def certificate_end_condition(on, choice):
     return Q()
 
 
-def certificates_with_state(on, queryset=None):
+def certificates_with_state(on, queryset=None, *, laboratory_id=INITIAL_LABORATORY_ID):
     """The certificates in list order, each with `state` on that date."""
-    rows = list(LabCertificate.objects.all() if queryset is None else queryset)
+    if queryset is None:
+        queryset = LabCertificate.objects.all()
+    rows = list(queryset.filter(laboratory_id=laboratory_id))
     for row in rows:
         row.state = certificate_state(row, on)
     return rows
 
 
-def history(limit=20):
-    """The newest profile changes, newest first: identity, logo, certificates and contacts."""
+def history(limit=20, *, laboratory_id=INITIAL_LABORATORY_ID):
+    """Read ownership from the event itself, including when a certificate was removed."""
+    laboratory = Q(object_type=PerformingLaboratory._meta.label_lower, object_id=str(laboratory_id))
+    child = Q(before__laboratory=laboratory_id) | Q(after__laboratory=laboratory_id)
+    if laboratory_id == INITIAL_LABORATORY_ID:
+        # Events written before laboratory profiles always belonged to the starter.
+        laboratory |= Q(object_type=Lab._meta.label_lower, object_id="1")
+        child |= ~Q(before__has_key="laboratory") & ~Q(after__has_key="laboratory")
+    records = Q(object_type__in=[LabContact._meta.label_lower, LabCertificate._meta.label_lower])
     return (
-        AuditEvent.objects.filter(action__in=PROFILE_ACTIONS)
+        AuditEvent.objects.filter(laboratory | (records & child), action__in=PROFILE_ACTIONS)
         .select_related("actor")
-        .order_by("-occurred_at")[:limit]
+        .order_by("-occurred_at", "-id")[:limit]
     )
 
 
@@ -332,22 +351,27 @@ def history(limit=20):
 CONTACT_KINDS = (LabContact.Kind.SECURITY, LabContact.Kind.PRIVACY)
 
 
-def contacts():
+def contacts(*, laboratory_id=INITIAL_LABORATORY_ID):
     """The security contact and the privacy contact, in that order. One never recorded is an
     unsaved LabContact with revision 0, whose fields are blank."""
-    rows = {row.kind: row for row in LabContact.objects.filter(kind__in=CONTACT_KINDS)}
-    return [rows.get(kind) or LabContact(kind=kind) for kind in CONTACT_KINDS]
+    saved = LabContact.objects.filter(laboratory_id=laboratory_id, kind__in=CONTACT_KINDS)
+    rows = {row.kind: row for row in saved}
+    return [
+        rows.get(kind) or LabContact(laboratory_id=laboratory_id, kind=kind)
+        for kind in CONTACT_KINDS
+    ]
 
 
-def contact(kind):
+def contact(kind, *, laboratory_id=INITIAL_LABORATORY_ID):
     """One contact, or an unsaved one with revision 0 and blank fields when never recorded."""
-    return LabContact.objects.filter(kind=kind).first() or LabContact(kind=kind)
+    keys = {"laboratory_id": laboratory_id, "kind": kind}
+    return LabContact.objects.filter(**keys).first() or LabContact(**keys)
 
 
-def director():
+def director(*, laboratory_id=INITIAL_LABORATORY_ID):
     """The laboratory director the laboratory names (a contact like the others: the application
     checks nothing against it and it gives no account any right)."""
-    return contact(LabContact.Kind.DIRECTOR)
+    return contact(LabContact.Kind.DIRECTOR, laboratory_id=laboratory_id)
 
 
 def contact_values(contact):
@@ -355,34 +379,37 @@ def contact_values(contact):
 
 
 @transaction.atomic
-def save_contact(*, actor, kind, values, expected_revision, reason):
+def save_contact(
+    *,
+    actor,
+    kind,
+    values,
+    expected_revision,
+    reason,
+    laboratory_id=INITIAL_LABORATORY_ID,
+    expected_state=None,
+):
     """Record, change or clear one contact, with a reason. Returns (contact, changed).
 
     `expected_revision` is the contact's revision the form showed (0 for one never recorded): a
     change saved in between refuses this one. Blank fields clear the contact.
     """
-    require_role(actor, *PROFILE_ROLES)
+    actor, lab = _lock_lab(actor, laboratory_id)
     if kind not in LabContact.Kind.values:
         raise ValueError(f"Unknown contact {kind!r}.")
     reason = (reason or "").strip()
     if not reason:
         raise ValidationError({"reason": "A reason is required."})
-    _lock_lab()  # serializes every profile change, the first save of a contact included
-    contact = LabContact.objects.select_for_update().filter(kind=kind).first()
+    contact = lab.contacts.select_for_update().filter(kind=kind).first()
     if contact is None:
-        contact = LabContact(kind=kind)
-    # Who may change it is decided again from the account as it stands once the rows are locked:
-    # a role removed or an account deactivated while the request waited counts.
-    current = get_user_model().objects.filter(pk=actor.pk).first()
-    if current is None:
-        raise PermissionDenied("Your role does not permit this action.")
-    require_role(current, *PROFILE_ROLES)
+        contact = LabContact(laboratory=lab, kind=kind)
     if expected_revision is None or contact.revision != expected_revision:
         raise ValidationError(
             f"The {contact.get_kind_display().lower()} was changed after you opened this form. "
             "Your input has been kept; reload and compare the current details before saving "
             "again."
         )
+    check_original_state(contact, expected_state)
     before = contact_values(contact)
     for name in CONTACT_FIELDS:
         setattr(contact, name, " ".join((values.get(name) or "").split()))
@@ -395,11 +422,11 @@ def save_contact(*, actor, kind, values, expected_revision, reason):
     contact.revision += 1
     contact.save()
     record_event(
-        actor=current,
+        actor=actor,
         action="lab.contact_changed",
         obj=contact,
-        before={"kind": kind, **before},
-        after={"kind": kind, **after},
+        before={"laboratory": lab.pk, "kind": kind, **before},
+        after={"laboratory": lab.pk, "kind": kind, **after},
         reason=reason,
     )
     return contact, True

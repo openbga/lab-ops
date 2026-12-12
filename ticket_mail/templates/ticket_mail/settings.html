@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% if operating %}{% status label="On" tone="success" %}{% elif current.enabled %}{% status label="Unavailable" tone="warning" %}{% else %}{% status label="Off" tone="neutral" %}{% endif %}</li>
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'ticket_mail:edit' %}">Edit ticket email</a>{% endblock %}
+{% block content %}
+  {% panel title="Current settings" %}
+    {% if not available %}
+      {% notice tone="warning" label="Deployment unavailable" %}The deployment must have a ticket mailbox and provider verification configured before the channel can operate.{% endnotice %}
+    {% elif current.enabled and not operating %}
+      {% notice tone="warning" label="Channel unavailable" %}The automated ticket email account needs attention before the channel can operate.{% endnotice %}
+    {% endif %}
+    {% include "ticket_mail/_settings_facts.html" with current=current category_name=category_name text_category_names=text_category_names only %}
+  {% endpanel %}
+{% endblock %}

@@ -32,7 +32,7 @@
     "Teams and roles are followed as they change: someone who joins the team, or is given the role on their account, later is asked too.",
     "Only the role itself counts: an administrator is asked for a document assigned to Supervisor only if also given Supervisor.",
     "Someone who already acknowledged a version is not asked again, and a version needing no new reading skips those who acknowledged the one before it.",
-    "Reading is never a condition for other work, and the application sends no notice. Tell the people you assign."
+    "Tell the people you assign. They find current requests in [[To read]] and [[Due]]."
   ],
   "sections": [
     {
@@ -135,6 +135,8 @@
     }
   ],
   "sources": [
+    "due/people.py",
+    "due/reminders.py",
     "documents/urls.py",
     "documents/reading.py",
     "documents/reading_views.py",

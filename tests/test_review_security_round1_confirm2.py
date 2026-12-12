@@ -11,14 +11,13 @@ from threading import Barrier, local
 
 import pytest
 from django.db import connection
-from django.urls import reverse
 
 from accounts import signin_log
 from accounts.models import User
 from accounts.setup import setup_lab
 from core import lab_profile_views, security_settings, security_settings_views
 from core.models import Lab
-from tests.test_review_security_round1_signoff import probe, second_connection
+from tests.test_review_security_round1_signoff import page_url, probe, second_connection
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = "Changed in the application configuration"
@@ -349,8 +348,8 @@ def test_account_groups_and_lab_header_use_one_snapshot_and_refresh_next_request
 
     with monkeypatch.context() as patch:
         patch.setattr(view, "reading_account", during_account_read)
-        first = client.get(reverse(page))
-    later = client.get(reverse(page))
+        first = client.get(page_url(page))
+    later = client.get(page_url(page))
     assert committed and first.status_code == later.status_code == 200
     for response, lab, account, technical in (
         (first, first_lab, first_name, False),

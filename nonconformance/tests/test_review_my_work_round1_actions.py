@@ -1,4 +1,4 @@
-"""Independently check action ownership, dates, state and navigation for both My work rows."""
+"""Check ownership, dates, state and navigation for both kinds of action on Due."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -76,10 +76,18 @@ def action_list(request, module_on, lead):
     return key, make, "state", ["done", "verified", "removed"]
 
 
-def load_row(client, key):
+def action_url(key):
+    return reverse(
+        "nonconformance:action-list"
+        if key == "corrective-actions"
+        else "nonconformance:capa-action-list"
+    )
+
+
+def load_row(client):
     response = client.get(reverse("dashboard"))
     assert response.status_code == 200
-    return next(item for item in response.context["queues"] if item.row.key == key)
+    return next(item for item in response.context["queues"] if item.row.key == "due")
 
 
 def listed(client, url, **params):
@@ -105,12 +113,16 @@ def test_action_states_and_linked_mine_list(client, action_list, agent, tech):
         expected.insert(0, make(agent, "Plan", early - timedelta(days=1), "planned"))
 
     client.force_login(agent)
-    row = load_row(client, key)
+    row = load_row(client)
     assert (row.count, row.oldest_at) == (len(expected), expected[0].due_on)
     assert [(part["key"], part["count"]) for part in row.parts] == [("overdue", 1)]
-    assert list(listed(client, row.url)) == expected
+    assert {item["identity"] for item in listed(client, row.url)} == {
+        str(obj.pk) for obj in expected
+    }
+    assert [item["identity"] for item in listed(client, row.parts[0]["url"])] == [str(past.pk)]
 
-    url = row.url.split("?")[0]
+    url = action_url(key)
+    assert list(listed(client, url, show="mine")) == expected
     assert list(listed(client, url, show="overdue")) == [past, other]
     assert list(listed(client, url, show="any", q="FINISHED", **{state_field: "done"})) == [
         finished[0]
@@ -139,12 +151,14 @@ def test_overdue_actions_use_the_laboratory_day_on_both_pages(
         labels = []
         for minutes in (0, 2):
             moment += timedelta(minutes=minutes)
-            row = load_row(client, key)
-            linked = client.get(row.url)
+            row = load_row(client)
+            [work] = listed(client, row.url)
+            assert work["late"] == bool(minutes)
+            linked = client.get(action_url(key), {"show": "mine"})
             assert linked.status_code == 200
             assert len(linked.context["page_obj"]) == 1
             body = linked.content.decode().split("<tbody>")[1].split("</tbody>")[0]
             labels.extend(label for label in ("Due today", "Overdue 1 d") if label in body)
-            overdue = listed(client, row.url.split("?")[0], show="overdue")
+            overdue = listed(client, action_url(key), show="overdue")
             counts.append((row.parts[0]["count"], overdue.paginator.count))
     assert (counts, labels) == ([(0, 0), (1, 1)], ["Due today", "Overdue 1 d"])

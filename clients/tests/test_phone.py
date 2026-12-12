@@ -29,14 +29,20 @@ def test_staff_pages_have_the_thumb_bar_and_the_portal_does_not(client, make_use
 
 @pytest.mark.parametrize(
     "url_name, args",
-    [("clients:client-create", ()), ("clients:contact-create", ("pk",)), ("lab-profile-edit", ())],
+    [
+        ("clients:client-create", ()),
+        ("clients:contact-create", ("pk",)),
+        ("lab-profile-edit", (1,)),
+    ],
 )
 def test_phone_numbers_open_the_dial_pad(client, make_user, clinic, url_name, args):
     from core.models import Lab
 
     Lab.objects.get_or_create(pk=1, defaults={"name": "Example Laboratory"})
     client.force_login(make_user("owner", "admin"))
-    page = client.get(reverse(url_name, args=[clinic.pk for _ in args])).content.decode()
+    page = client.get(
+        reverse(url_name, args=[clinic.pk if value == "pk" else value for value in args])
+    ).content.decode()
     phone = re.search(r'<input[^>]*name="phone"[^>]*>', page).group(0)
     assert 'type="tel"' in phone and 'autocomplete="tel"' in phone
 

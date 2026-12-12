@@ -30,7 +30,7 @@
     }
   ],
   "good_to_know": [
-    "Without a scheduler, notices still go out after changes. Retries, service target notices, timed ticket rules, approval reminders and automatic closing all need the scheduler.",
+    "Without a scheduler, notices still go out after changes. Retries, service target notices, timed ticket rules, reminders and automatic closing need the scheduler.",
     "When email is off on this deployment, notices are recorded but never sent, even after email is turned on.",
     "A complaint stays resolved until its review is recorded, whatever the period.",
     "Ticket rules make changes as Automation rules. Automatic closing uses Scheduled jobs. Nobody can sign in as either account.",
@@ -48,7 +48,7 @@
       "items": [
         {
           "label": "Never run",
-          "description": "Shown when no scheduled job has ever started on this deployment. Notices are still sent right after each change, but retries, service target notices, timed ticket rules and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
+          "description": "Shown when no scheduled job has ever started on this deployment. Notices are still sent right after each change, but retries, service target notices, timed ticket rules, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
         },
         {
           "label": "No run in the last 30 minutes",
@@ -89,6 +89,10 @@
         {
           "label": "Approval reminders",
           "description": "Checks open approval requests. Reminders go to people who can still decide. The interval runs in elapsed hours from each request. If the job misses several intervals it sends only the latest reminder. Once the target has passed, supervisors receive one overdue notice for that request."
+        },
+        {
+          "label": "Due reminders",
+          "description": "Runs after an administrator sets both intervals in Reminders on Due. It records reminders for eligible staff and one notice per overdue item and deadline for an eligible supervisor. A missed run considers the latest interval. The outbox checks current access and whether the reminder applies again before delivery. Ticket approvals use Approval reminders. Last run did includes due reminders and overdue items escalated."
         },
         {
           "label": "Count trends",
@@ -183,7 +187,7 @@
         },
         {
           "label": "Ticket",
-          "description": "The ticket number, which opens the ticket. Not available to you when you may not open the ticket; the page then also hides who the notice was for. Account notice for a notice to a person about their own sign-in factors: the page shows a dash under For and does not say whose account it was. A notice about a use of emergency access names the ticket that use was for, under the same rule. A notice to supervisors that a trend was reached names the trend, which opens it, when the nonconformance module is on and the trend is visible. A ticket trend below threshold after restrictions or a trend in a disabled module shows Not available to you. A notice to a CAPA's owner of a possible recurrence names the CAPA, which opens it, on the same terms."
+          "description": "The ticket number, which opens the ticket. Not available to you when you may not open the ticket; the page then also hides who the notice was for. Account notice for a notice to a person about their own sign-in factors: the page shows a dash under For and does not say whose account it was. A notice about a use of emergency access names the ticket that use was for, under the same rule. A notice to supervisors that a trend was reached names the trend, which opens it, when the nonconformance module is on and the trend is visible. A ticket trend below threshold after restrictions or a trend in a disabled module shows Not available to you. A notice to a CAPA's owner of a possible recurrence names the CAPA, which opens it, on the same terms. A Due reminder or Overdue work notice shows Not available to you for the record and a dash for the recipient."
         },
         {
           "label": "For",
@@ -191,7 +195,7 @@
         },
         {
           "label": "Notice",
-          "description": "Ticket notices include Reply, Waiting on client, Resolved, Assigned, Client reply, Ticket rule matched, First-response target passed and Resolution target passed. Account notices can list several events, including Password marked as compromised, Authenticator removed, Authenticator added and New recovery codes. Supervisors and reviewers can see Emergency access used or Emergency access used to open a restricted ticket. A trend rule sends supervisors Trend reached. A possible recurrence sends the CAPA owner Possible recurrence of a closed CAPA."
+          "description": "Ticket notices include Reply, Waiting on client, Resolved, Assigned, Client reply, Ticket rule matched, First-response target passed and Resolution target passed. Account notices can list several events, including Password marked as compromised, Authenticator removed, Authenticator added and New recovery codes. Supervisors and reviewers can see Emergency access used or Emergency access used to open a restricted ticket. A trend rule sends supervisors Trend reached. A possible recurrence sends the CAPA owner Possible recurrence of a closed CAPA. Dated work appears as Due reminder or Overdue work."
         },
         {
           "label": "Status",
@@ -220,6 +224,7 @@
     "jobs/selectors.py",
     "jobs/models.py",
     "jobs/registry.py",
+    "due/reminders.py",
     "jobs/runner.py",
     "core/signature_integrity.py",
     "jobs/audit_seals.py",

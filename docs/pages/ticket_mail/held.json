@@ -1,0 +1,30 @@
+{
+  "id": "ticket-mail-held",
+  "routes": ["ticket_mail:held"],
+  "title": "Held email",
+  "purpose": "Find messages that need an authorized supervisor to decide what happens next.",
+  "summary": "Find messages the laboratory could not add to tickets. Open a row to review the message and decide what to do.",
+  "tasks": [
+    {"title": "Review a message", "steps": ["Select its [[Email]] identifier to open [[Review held email]]."]},
+    {"title": "Filter by why a message was held", "steps": ["At phone widths, open [[Filter and sort]].", "Choose a [[Reason held]] and select [[Apply]]."]}
+  ],
+  "good_to_know": [
+    "Only supervisors with access to all regions and the patient information grant can use this queue while ticket email is on.",
+    "The queue shows receipt details. Opening one message records who accessed it.",
+    "Once released or dismissed, a message leaves this queue."
+  ],
+  "sections": [
+    {"title": "Columns", "items": [
+      {"label": "Email", "description": "The held message identifier. Select it to open one message for review."},
+      {"label": "Received", "description": "When the application first recorded the held email, in your display time zone. Newest messages come first by default."},
+      {"label": "Reason held", "description": "The reason recorded when the application held the email. The queue does not include its sender, subject, body or files."}
+    ]},
+    {"title": "Filtering and sorting", "items": [
+      {"label": "Filter and sort", "description": "On a phone, opens a sheet with the filters and sort choices. Choose a column to sort across the entire filtered queue."},
+      {"label": "Reason held and Apply", "description": "Choose one reason, or All reasons, then apply it. If a filter is invalid, choose one of the listed reasons."},
+      {"label": "Clear all", "description": "Remove the active filter. If the queue is empty, no messages are currently waiting for a decision."},
+      {"label": "Columns and Rows per page", "description": "Adjust the table or page size. Presentation choices belong to your account and do not change what you can access."}
+    ]}
+  ],
+  "sources": ["ticket_mail/views.py", "ticket_mail/forms.py", "ticket_mail/review.py", "ticket_mail/intake.py", "ticket_mail/templates/ticket_mail/held.html"]
+}

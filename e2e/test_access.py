@@ -5,8 +5,11 @@ from pathlib import Path
 
 import pytest
 from conftest import DESKTOP, NARROW, Lab
+from django.urls import reverse
 from helpers import sign_in, sign_out
 from playwright.sync_api import Page, expect
+
+from locations.models import INITIAL_LABORATORY_ID
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -53,7 +56,7 @@ STAFF_ITEMS = [
     "Teams",
     "Client organizations",
     "Nonconformances",
-    "Laboratory profile",
+    "Regions and laboratories",
 ]
 ADMIN_ONLY = ["Record retention", "Scheduled jobs", "Announcements"]
 
@@ -67,7 +70,13 @@ def test_client_lands_in_portal_and_cannot_use_staff_routes(page: Page, sign_in_
     )
     # Staff navigation is absent, and staff URLs are refused by the server.
     expect(page.get_by_role("link", name="Client organizations")).to_have_count(0)
-    for path in ("/clients/", "/clients/new/", "/lab/profile/", "/lab/announcements/"):
+    for path in (
+        "/clients/",
+        "/clients/new/",
+        reverse("locations:overview"),
+        reverse("lab-profile", args=[INITIAL_LABORATORY_ID]),
+        "/lab/announcements/",
+    ):
         assert page.goto(path).status == 403, path
     assert page.goto("/").url.endswith("/portal/")
 

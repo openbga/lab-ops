@@ -1,0 +1,25 @@
+{
+  "id": "ticket-mail-dismiss",
+  "routes": ["ticket_mail:dismiss"],
+  "title": "Dismiss held email",
+  "purpose": "Record why one held message should leave the queue without adding it to a ticket.",
+  "summary": "Dismiss one held message and record the reason for your decision.",
+  "tasks": [
+    {"title": "Record a dismissal", "steps": ["Fill in [[Reason]].", "Select [[Dismiss held email]]."]},
+    {"title": "Return without dismissing", "steps": ["Select [[Cancel]] to leave the form."]}
+  ],
+  "good_to_know": [
+    "The message leaves the queue. Dismissing it adds no entry to a ticket.",
+    "Dismissal creates a permanent decision. It sends no reply to the sender.",
+    "A decision already recorded by another supervisor cannot be replaced."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Email", "description": "The identifier of the message you are deciding on."},
+      {"label": "Reason", "description": "Required, up to 2,000 characters. Explain why you dismissed the message, leaving out personal information."},
+      {"label": "Dismiss held email", "description": "Requires a supervisor with access to all regions and the patient information grant, while ticket email is active. Records your decision and returns to the queue."},
+      {"label": "Cancel", "description": "Leaves without making a decision. If another supervisor already decided, Cancel returns to the held queue."}
+    ]}
+  ],
+  "sources": ["ticket_mail/views.py", "ticket_mail/forms.py", "ticket_mail/review.py", "ticket_mail/templates/ticket_mail/decision_form.html"]
+}

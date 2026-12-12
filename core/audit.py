@@ -26,4 +26,8 @@ def record_event(*, actor, action, obj, before=None, after=None, reason=""):
 
 def snapshot(obj):
     """Serializable field snapshot; never call this on credentials/account models."""
-    return json.loads(json.dumps(model_to_dict(obj), cls=DjangoJSONEncoder))
+    values = model_to_dict(obj)
+    for field in obj._meta.many_to_many:
+        if field.name in values:
+            values[field.name] = sorted(row.pk for row in values[field.name])
+    return json.loads(json.dumps(values, cls=DjangoJSONEncoder))

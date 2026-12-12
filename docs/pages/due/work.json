@@ -1,0 +1,139 @@
+{
+  "id": "due-work",
+  "routes": ["due:work"],
+  "title": "Due",
+  "purpose": "Find dated staff work across the laboratory's enabled modules and open its original record.",
+  "summary": "See dated work you can act on or oversee, with overdue work first. Open a row to work in the original record or list.",
+  "tasks": [
+    {
+      "title": "Find work that is overdue",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Choose [[Overdue only]] under [[Timing]] and select [[Apply]].",
+        "Open the record identifier to see the work."
+      ]
+    },
+    {
+      "title": "Focus on one type of work",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Choose a [[Work type]] and select [[Apply]].",
+        "Use [[Clear all]] to see every type in the current view again."
+      ]
+    },
+    {
+      "title": "Check work you oversee",
+      "steps": [
+        "Open [[Views]] when it is available.",
+        "Choose a team to see its work, or choose [[Oversight]] to see work you can oversee across teams.",
+        "Choose [[My work]] to return to your own list."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each module controls what you can see and do. A record can appear in one view and be absent from another.",
+    "A record can appear more than once when it has several items of work, such as two tasks on one ticket.",
+    "Read the words beside the date. An audit start or a document request date carries a different meaning from a deadline.",
+    "Open Due again to see the current list after an assignment, date, or status changes."
+  ],
+  "sections": [
+    {
+      "title": "Views and access",
+      "items": [
+        {
+          "label": "My work",
+          "description": "The default view. Shows your dated assignments and shared work you are eligible to do, such as approval decisions or scheduled reviews for which you have permission."
+        },
+        {
+          "label": "Views",
+          "description": "Switch between My work, the active teams you lead and, for supervisors including administrators, Oversight and active teams. Each view uses the ordinary access rules for its work. Changing views clears the filters."
+        },
+        {
+          "label": "Oversight",
+          "description": "Shows open dated work that a supervisor can oversee within the normal access rules for each module. It can include work assigned to other staff or work with no named owner."
+        },
+        {
+          "label": "Reminders",
+          "description": "Opens the laboratory-wide reminder settings for administrators with access to every region."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Record",
+          "description": "A short identifier for the record. Follow the link to the relevant record, section, or list to read the details or take action."
+        },
+        {
+          "label": "Work type",
+          "description": "The action or scheduled event associated with the record. Only enabled modules and work you can access contribute rows."
+        },
+        {
+          "label": "Date",
+          "description": "Shows the date or time from the source module. Ticket approval decisions also show the time and time zone. Other date labels include Starts for planned audits, Asked on for document reading and Available from for CAPA effectiveness checks."
+        },
+        {
+          "label": "Overdue",
+          "description": "Appears when the module considers the item overdue. Approval decisions use their exact target time. Ticket tasks use their performing laboratory's day. Planned audits are overdue after the end of the planned window. Dates such as a reading request's Asked on are informational."
+        }
+      ]
+    },
+    {
+      "title": "Filters and table controls",
+      "items": [
+        {
+          "label": "Work type",
+          "description": "All work types is the default. Choose one available type to show only that work."
+        },
+        {
+          "label": "Timing",
+          "description": "All dates is the default. Overdue only shows work that carries the Overdue label."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the filters and the Date sort in a sheet."
+        },
+        {
+          "label": "Apply",
+          "description": "Shows the first page using the selected filters."
+        },
+        {
+          "label": "Clear all",
+          "description": "Clears the work type and timing filters in the current view. You can also remove one filter at a time using its chip."
+        },
+        {
+          "label": "Date",
+          "description": "Select the heading to reverse the date order. Overdue rows stay above all other rows. The initial order is earliest to latest within each group."
+        },
+        {
+          "label": "Columns",
+          "description": "Arrange the table columns and choose whether to show the Work type column. Your choices are saved for this list."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50, or 100 and select Show. Use the page controls to move through all matching rows."
+        }
+      ]
+    },
+    {
+      "title": "Empty and refused views",
+      "paragraphs": [
+        "No dated work means the current view has no work to show. No matching work means your filters returned no rows. An invalid filter keeps the list empty until you correct or clear it.",
+        "You need a current staff role to open Due. If your access to a team or to oversight ends, open Due again and choose an available view."
+      ]
+    }
+  ],
+  "sources": [
+    "due/forms.py",
+    "due/views.py",
+    "due/urls.py",
+    "due/sources.py",
+    "due/common.py",
+    "due/people.py",
+    "due/quality.py",
+    "due/tickets.py",
+    "due/templates/due/work.html",
+    "due/tests/test_pages.py"
+  ]
+}

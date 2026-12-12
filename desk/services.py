@@ -67,9 +67,14 @@ def _text(value, field, label, limit=None):
     return value
 
 
-def _event(request, actor, action, **data):
+def _event(request, actor, action, *, capacity="", **data):
     return RequestEntry.objects.create(
-        request=request, kind=EntryKind.EVENT, author=actor, event_action=action, event_data=data
+        request=request,
+        kind=EntryKind.EVENT,
+        author=actor,
+        author_capacity=capacity,
+        event_action=action,
+        event_data=data,
     )
 
 
@@ -496,7 +501,7 @@ def create_request(
     creator = _creator_after_locks(actor, portal=portal, site=site)
     if not portal and client and not staff_clients(creator).filter(pk=client.pk).exists():
         raise ValidationError({"client": "Choose an available organization."})
-    request = ServiceRequest.objects.create(
+    request = ServiceRequest(
         client=client,
         site=site,
         country=country,
@@ -505,15 +510,43 @@ def create_request(
         reported_by="" if portal else (reported_by or "").strip()[:160],
         channel=channel,
         category=category,
-        subject=_text(subject, "subject", "A subject", 120),
+        subject=subject,
         priority=priority or category.default_priority,
         team=team,
         assignee=assignee,
-        is_complaint=category.is_complaint,
         client_reference=(client_reference or "").strip()[:80],
         follow_up_of=follow_up_of,
         created_by=actor,
     )
+    return _open_ticket(
+        request,
+        creator=creator,
+        first_entry_kind=first_entry_kind,
+        first_entry_body=first_entry_body,
+        capacity=AuthorCapacity.CLIENT if portal else AuthorCapacity.LABORATORY,
+        explicit_team=explicit_team,
+        on_created=on_created,
+    )
+
+
+def _open_ticket(
+    request,
+    *,
+    creator,
+    first_entry_kind,
+    first_entry_body,
+    capacity,
+    explicit_team=False,
+    on_created=None,
+):
+    """Save authorized intake with its opening conversation, placement and clocks.
+    Both callers have checked the channel and hold the directory, category and team rows."""
+    actor = request.created_by
+    assignee = request.assignee
+    category = request.category
+    request.subject = _text(request.subject, "subject", "A subject", 120)
+    request.is_complaint = category.is_complaint
+    request.save(force_insert=True)
     request.number = f"{NUMBER_PREFIX}{request.pk:06d}"
     request.save(update_fields=["number"])
     _remember_created(request)
@@ -521,18 +554,19 @@ def create_request(
         request,
         actor,
         "created",
-        channel=channel,
-        team_id=team.pk,
+        capacity=capacity,
+        channel=request.channel,
+        team_id=request.team_id,
         country=request.country,
         region_id=request.region_id,
         laboratory_id=request.laboratory_id,
-        assignee_id=assignee.pk if assignee else None,
+        assignee_id=request.assignee_id,
     )
     first = RequestEntry.objects.create(
         request=request,
         kind=first_entry_kind,
         author=actor,
-        author_capacity=AuthorCapacity.CLIENT if portal else AuthorCapacity.LABORATORY,
+        author_capacity=capacity,
         body=_text(first_entry_body, "first_entry_body", "The ticket's text"),
     )
     record_event(
@@ -541,14 +575,14 @@ def create_request(
         obj=request,
         after={
             "number": request.number,
-            "channel": channel,
+            "channel": request.channel,
             "category": category.key,
             "priority": request.priority,
-            "team_id": team.pk,
+            "team_id": request.team_id,
             "country": request.country,
             "region_id": request.region_id,
             "laboratory_id": request.laboratory_id,
-            "assignee_id": assignee.pk if assignee else None,
+            "assignee_id": request.assignee_id,
             "client_id": request.client_id,
             "site_id": request.site_id,
             "contact_id": request.contact_id,
@@ -582,14 +616,14 @@ def _locked_request(actor, request_id, *, portal):
     return locked_in_scope(scope, request_id)
 
 
-def _set_status(request, actor, new):
+def _set_status(request, actor, new, capacity):
     old = request.status
     if new == old:
         return None
     request.status = new
     if old == Status.RESOLVED:
         request.resolved_at = None
-    _event(request, actor, "status_changed", old=old, new=new)
+    _event(request, actor, "status_changed", capacity=capacity, old=old, new=new)
     record_event(
         actor=actor,
         action="request.status_changed",
@@ -642,9 +676,7 @@ def add_entry(
     if portal:
         if kind != EntryKind.REPLY or new_status is not None or contact is not None:
             raise PermissionDenied("A client account can only reply.")
-        if request.status == Status.CLOSED:
-            raise ValidationError("This ticket is closed. Open a follow-up ticket instead.")
-        new_status = Status.OPEN if request.status in REOPENED_BY_CLIENT else None
+        return _client_reply(request, actor, body)
     else:
         if kind not in (EntryKind.REPLY, EntryKind.NOTE, EntryKind.CONTACT):
             raise ValidationError({"kind": "Choose a reply, a note or a logged contact."})
@@ -664,18 +696,38 @@ def add_entry(
             fields = _contact_fields(contact)
         elif contact is not None:
             raise ValidationError({"kind": "Contact details belong to a logged contact."})
+    return _append_entry(
+        request,
+        actor,
+        kind,
+        AuthorCapacity.LABORATORY,
+        body,
+        new_status,
+        work_time=work_time,
+        **fields,
+    )
+
+
+def _client_reply(request, actor, body):
+    """A portal or email reply to a locked ticket in this client's scope."""
+    if request.status == Status.CLOSED:
+        raise ValidationError("This ticket is closed. Open a follow-up ticket instead.")
+    new_status = Status.OPEN if request.status in REOPENED_BY_CLIENT else None
+    return _append_entry(request, actor, EntryKind.REPLY, AuthorCapacity.CLIENT, body, new_status)
+
+
+def _append_entry(request, actor, kind, capacity, body, new_status, *, work_time=None, **fields):
     body = _text(body, "body", "The text")
-    events = [Event.CLIENT_REPLY] if portal else []
+    events = [Event.CLIENT_REPLY] if capacity == AuthorCapacity.CLIENT else []
     if new_status is not None and new_status != request.status:
         events.append(Event.STATUS)
     pending = rule_actions.before_change(request, events) if events else None
-    capacity = AuthorCapacity.CLIENT if portal else AuthorCapacity.LABORATORY
     entry = _write_entry(request, actor, kind, capacity, body, **fields)
     if work_time is not None:
         from work_time.services import record_with_entry
 
         record_with_entry(actor=actor, ticket=request, entry=entry, **work_time)
-    old_status = _set_status(request, actor, new_status) if new_status else None
+    old_status = _set_status(request, actor, new_status, capacity) if new_status else None
     _save(request)
     clock_hooks.entry_added(request, entry)
     if old_status is not None:
@@ -683,7 +735,7 @@ def add_entry(
     if events:
         previous_priority = request.priority
         rule_actions.after_change(request=request, actor=actor, pending=pending, events=events)
-        if not portal and request.priority != previous_priority:
+        if capacity == AuthorCapacity.LABORATORY and request.priority != previous_priority:
             # A reply meets an existing first response before the priority changes.
             # If only the new priority has a target, meet that new clock as well.
             clock_hooks.entry_added(request, entry)

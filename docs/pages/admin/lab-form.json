@@ -26,14 +26,14 @@
     "The statement does not delete any records automatically.",
     "If someone else saved first, the save is refused. Reload and review their statement.",
     "The statement must actually change, and the reason is required.",
-    "The address, contact details, logo and certificates are changed in Setup → Laboratory profile."
+    "Open a performing laboratory from [[Regions and laboratories]] in the application to change its profile."
   ],
   "sections": [
     {
       "title": "Access and fields",
       "paragraphs": [
         "Requires an active staff superuser with the laboratory admin role.",
-        "This maintenance form changes only the retention statement. The address, contact details, logo and certificates are changed on the Laboratory profile page under Setup."
+        "This maintenance form changes only the retention statement. Open a performing laboratory from Regions and laboratories to change its address, contact details, logo or certificates."
       ],
       "items": [
         {

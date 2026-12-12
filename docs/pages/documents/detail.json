@@ -184,7 +184,7 @@
         },
         {
           "label": "Laboratory director",
-          "description": "The laboratory director as recorded on the laboratory profile, with their title, shown when one is recorded. It is for reference: the application checks nothing against it and it gives no account any right."
+          "description": "The director recorded on the original performing laboratory's profile, with their title, shown when one is recorded. It is for reference: the application checks nothing against it and it gives no account any right."
         },
         {
           "label": "Retired from",
@@ -235,7 +235,7 @@
     {
       "title": "Reading",
       "paragraphs": [
-        "Supervisors and approvers of this type only. Who the document is assigned to for reading and, for each version that has an effective date, how its reading stands today. Reading is never a condition for other work, and the application sends no notice or reminder about it."
+        "Supervisors and approvers of this type only. Who the document is assigned to for reading and, for each version that has an effective date, how its reading stands today. Other work can proceed independently of reading. Staff find their current requests in To read and Due."
       ],
       "items": [
         {
@@ -441,12 +441,14 @@
         },
         {
           "label": "Notices",
-          "description": "The application sends no email or other notice about documents. Tell the approvers when a version waits for them; they find it with Show In review on Controlled documents. Nor does it remind anyone of a review falling due: approvers find them with Show Review due. Nor does it tell anyone they are asked to read a version: each person finds it on To read."
+          "description": "Tell approvers when a version waits for approval. They find it with Show set to In review on Controlled documents. Approvers find scheduled reviews in Due or by setting Show to Review due. Staff find their reading requests in To read and Due. The laboratory can enable reminders for scheduled reviews and reading in Due."
         }
       ]
     }
   ],
   "sources": [
+    "due/people.py",
+    "due/reminders.py",
     "documents/urls.py",
     "documents/views.py",
     "documents/services.py",

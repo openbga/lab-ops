@@ -12,7 +12,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | --- | --- |
 | `config` | Runtime settings, URL configuration and logging |
 | `accounts` | User identities, roles, capabilities, authentication, sessions and their limits, and initial setup |
-| `core` | Laboratory profile and contacts (the laboratory director included), the security settings facts and session limits, optional module switches, audit events, sign-offs, navigation, preferences, page help, announcements, What's new, shared controls and demonstration commands |
+| `core` | Deployment identity and retention statement, laboratory profile services, security settings facts and session limits, optional module switches, audit events, sign-offs, navigation, preferences, page help, announcements, What's new, shared controls and demonstration commands |
 | `clients` | Organization directory, sites, contacts and portal access grants |
 | `locations` and `region_access` | Country-to-region mapping, performing laboratories, local time zones and optional regional staff grants and scope |
 | `teams` and `taxonomy` | Team membership, team access policy, ticket categories, priorities and laboratory presets |
@@ -24,12 +24,14 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
+| `due` | Staff views of dated work, the laboratory reminder intervals and reminder history |
+| `ticket_mail` | Optional ticket mailbox policy, signed inbound provider boundary, threading, held email review and contact delivery through the existing outbox |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
 | `training` | Optional staff training records, immutable session revisions with attendance and independent reviews, and personal history with acknowledgements from Controlled documents when it is enabled |
 | `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
-| `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
+| `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews and their schedules, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -46,12 +48,35 @@ What's new mark, only while the account has none) is saved after the snapshot
 (`core.concurrency.after_reading`).
 After its last lock a change reads the acting account and its scope again before it writes. The
 deployment's `TIME_ZONE` defines organization-wide dates and form input unless a form specifies
-another zone. The laboratory profile records this zone at setup. With more than one performing
-laboratory, `locations.timezones.reader_zone` resolves display once per request. Staff can choose
+another zone. Setup records this zone on the deployment's `core.Lab` row. With more than one
+performing laboratory, `locations.timezones.reader_zone` resolves display once per request. Staff can choose
 a named zone or follow the common effective zone of their active teams. Portal accounts and
 staff whose teams have no common zone use `TIME_ZONE`. Display formatting is independent of
 deadline and form calculations. `desk.local_days` computes per-ticket age and auto-close
 eligibility in the ticket's performing laboratory zone when a second laboratory exists.
+
+## Laboratory profiles
+
+`locations.PerformingLaboratory` holds each laboratory's identity, address, time zone, routing
+settings and public contact details and logo. Its security contact, privacy contact, director and
+certificates are related rows. Each contact kind is unique within a laboratory. The singleton
+`core.Lab` holds the installation name, retention statement and recorded deployment time zone.
+Older profile fields on that row are retained for upgrades.
+
+Staff open the selected profile from the **Regions and laboratories** directory. The directory's
+region setup, coverage, active teams, module switches and recent setup changes are limited to
+administrators. The profile services hold the acting administrator and the selected laboratory,
+check the submitted state and write the change and audit event together. Each profile's history
+uses the laboratory on the audit event, so the history still includes removed certificates.
+Earlier shared profile events are read under the original laboratory. Deployment-wide module
+events appear on the directory page and location edits appear in its setup history.
+
+The original performing laboratory (`locations.models.INITIAL_LABORATORY_ID`) supplies the
+portal home's contact details and logo, both contacts on **Security settings**, the security
+contact for account security notices, and the director for controlled documents. Staff bookmarks
+to `/lab/profile/` redirect to this laboratory's profile. The logo image route lets staff
+read stored images for history, and allows portal accounts to fetch the original laboratory's
+current logo. [Deployment upgrade](operations.md#upgrade-for-laboratory-profiles)
 
 ## Authorization
 
@@ -131,9 +156,9 @@ ticket notices apply ordinary scope when either access policy is on.
 ### Location scope
 
 `locations` owns an optional country-to-region mapping and the performing laboratory records.
-Migrations create the original laboratory from the deployment profile, assign existing teams
-and tickets to it and leave existing ticket countries and regions blank. A ticket stores the
-intake country, the region of that country at intake and the laboratory of the selected team.
+The first location migration creates the original laboratory from the deployment record, assigns
+existing teams and tickets to it and leaves existing ticket countries and regions blank. A ticket
+stores the intake country, the region of that country at intake and the laboratory of the selected team.
 The saved ticket location changes through a country correction or a laboratory transfer.
 A country correction resolves the current region in the same transaction. An authorized team
 transfer changes the laboratory and service clock together and records both laboratories and
@@ -263,6 +288,33 @@ external system has an account for attribution and a policy shared by its tokens
 the current token, policy and applicable module authorization through the domain transaction.
 Successful writes commit with an append-only receipt and activity. Activity review checks the
 reviewer's current access to every target. [Inbound API reference](inbound-api.md)
+
+## Ticket email
+
+The inbound endpoint is a stateless HTTPS route. It bounds the request and verifies the
+SendGrid Inbound Parse signature and local timestamp window over the original multipart
+bytes before parsing. The provider signature authenticates the webhook. Automatic acceptance
+also requires matching sender addresses and the provider's SPF and aligned DKIM pass
+results. A sender or reply address alone grants no authority. The parser accepts plain text
+and checks every file with the same inspection as a ticket upload.
+
+A reply resolves against recorded, sent deliveries using `In-Reply-To`, then the newest
+known `References` entry, then the signed envelope address. Recognized references must
+agree. An unresolved reply is held. Only fresh mail to the configured base address can
+start a ticket. The directory and ticket services recheck current contact, organization,
+site and category under lock. The inactive **Ticket email** account records the intake
+with client capacity. Its authority is limited to the enabled route. Ticket changes,
+files, clock and rule outcomes, receipt and audit events commit together. Concurrent
+retries use one append-only receipt per normalized sender and Message-ID, or a digest of
+the signed request body when those identifiers are unavailable.
+
+The held queue lists receipt metadata. Opening a message records a read.
+Release is limited to a sender-verification hold with its original destination still
+eligible. The decision locks the message and creates a separate append-only row. A
+release writes the ticket and its decision in one transaction. The receipt and audit
+events omit message content. Held material is stored separately in PostgreSQL, including
+inspected file bytes for a message eligible for release.
+[Ticket email sources](../ticket_mail/) and [operator setup](operations.md#ticket-email)
 
 ## Audit seals
 
@@ -639,11 +691,12 @@ cases (bytecode compiled in unchecked-hash mode, or a source replaced within the
 same size). The image writes no bytecode for its own source. When a deployment loads another settings module, the page names that module
 instead of the files. When a deployment changes one, the fact says so and names it instead of
 describing it. Whoever changes either file checks the
-facts and updates the pinned digest (a test fails until then). The page and the
-laboratory profile read in one snapshot (`core.concurrency.one_reading`) and are drawn after it. A laboratory setting
-on that page is a row with a revision, written the first time it is saved: its change holds the
-acting account (`accounts.acting`), takes its lock, checks the revision the form showed and the
-role as the account is held, requires a reason and records one audit event, as the session limits do in `core.session_limits`. The page also reads
+facts and updates the pinned digest (a test fails until then). Security settings and laboratory
+profiles each read in one snapshot (`core.concurrency.one_reading`) and are drawn after it. A
+deployment setting on Security settings is a row with a revision, written the first time it is
+saved. Its change holds the acting account (`accounts.acting`), takes the setting's lock, checks the
+submitted revision and the actor's role, requires a reason and records one audit event. The
+session limits in `core.session_limits` follow this pattern. The page also reads
 the signing policy and the persisted scheduled signature check results. It does not start a scan.
 Only an administrator with access to every region can see the laboratory-wide check results.
 [Security settings](../core/security_settings.py)
@@ -1442,11 +1495,9 @@ includes (`may_manage`); approving needs a laboratory role and the type's capabi
 three with a review period and two reviews that found a revision needed, assigns four of them
 for reading to teams and the analyser's operator's manual to the Technical staff role (nobody is
 asked for it yet, since no version of it is in effect) and has some people acknowledge versions in effect, leaving the retired
-procedure's request lapsed; it
-leaves the laboratory director unnamed (the profile's own seed records contacts only on a profile
-never changed). A form refused and drawn again rereads the document, the version and the account,
-on that day's date, and says the document changed when its revision is no longer the one the form
-was sent with. Under `ATOMIC_REQUESTS`, which this project does not use, the list and a redrawn form
+procedure's request lapsed. The demonstration leaves the original performing laboratory's director
+unnamed. A form refused and drawn again rereads the document, the version and the account on that
+day's date. It says the document changed when its revision has moved on from the submitted revision. Under `ATOMIC_REQUESTS`, which this project does not use, the list and a redrawn form
 read inside the request's transaction at READ COMMITTED, so their parts can come from different
 moments; every save is still decided under the document's lock against the revision it posts. [Controlled documents](../documents/services.py) and [sign-offs](../core/signoffs.py)
 
@@ -1787,6 +1838,16 @@ needs. A failed attempt is counted and retried later; delivery is
 at least once. [Service clocks](../service_levels/hooks.py), [notifications](../desk/notifications.py)
 and [the outbox](../jobs/outbox.py)
 
+An eligible staff reply can also create one contact delivery in the outbox. The delivery keeps
+a stable Message-ID, opaque thread reference, contact revision and keyed address digest.
+The outbox references the reply and decides the recipient and text from current records before
+each send. Text must be eligible both when queued and when sent. The staff reply must still be
+client-visible. A portal notice for the same reply and address waits for that contact outcome,
+and the contact delivery can carry the same highest-priority event. The portal still
+checks other recipients' access independently. SMTP acceptance is the record of sending. Another
+attempt can deliver a duplicate if acceptance occurred before the attempt could be recorded.
+[Contact delivery](../ticket_mail/outbound.py)
+
 Notices about a person's sign-in factors use the same outbox under the topic `accounts.security`:
 the compromised mark, the admin console's authenticator removal and the person's own two-factor
 pages record one notice per change, with event codes, the actor kind, factor types and the time,
@@ -1795,7 +1856,8 @@ and the reference "Account". allauth's Activate, Generate and Deactivate views a
 allauth's URLs), running allauth's flow in one transaction that locks the account's row first and
 records the audit event and the notice with it. At each attempt the handler holds the account's
 row shared and sends only while it exists, is active and has an email address, worded from a fixed
-allow-list with the security contact read then; the person's notice preferences do not apply.
+allow-list with the original performing laboratory's security contact read then. Account security
+notices are sent independently of the person's notice preferences.
 [Security notices](../accounts/security_notices.py) and [two-factor views](../accounts/mfa_views.py)
 
 ## Ticket events and decisions
@@ -1877,6 +1939,26 @@ the ticket lock and a shared transaction lock on the policy. A policy save takes
 lock, checks its revision and commits the selected categories with the audit event. The lock
 also covers resolution before the first policy is saved. Resolution checks for a current
 positive entry. A later time correction leaves the status history intact.
+
+## Dated work
+
+[Due](../due/sources.py) combines authorized sources in one database reading. Each module
+defines the rows, date, overdue rule and destination for its work. The view projects those
+queries into a common row shape and sorts and pages them in PostgreSQL. The My work dashboard
+uses the same projection for its Due count, overdue part and earliest date. Changes to
+the source records therefore flow through both views without a separate copy of the work.
+
+The [access review schedules](../audit_review/access_review_schedule.py) are separate from
+signed reviews. The first date applies until a full review is signed. After that, the full
+scope's latest signing day and the configured interval determine the date. An access review
+for one organization cannot move the all-portal date. Schedule writes recheck authorization,
+check the revision and commit the change and reason with the audit event.
+
+The [Due reminders job](../due/reminders.py) selects from those same sources. It uses an
+item's type, identity and date to record one supervisor escalation and to track personal
+notices by recipient and interval. A reminder record, outbox notice and change event commit
+together. Delivery checks the current policy, work, access and notice preferences again.
+Ticket approvals keep their separate reminder job.
 
 ## Scheduled jobs
 

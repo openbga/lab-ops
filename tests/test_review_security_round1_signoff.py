@@ -31,6 +31,7 @@ from core import lab_profile, lab_profile_views, modules, security_settings, sec
 from core.management.commands.seed_demo import DEMO_LAB_NAME
 from core.models import Lab, LabContact
 from desk.models import ServiceRequest
+from locations.models import INITIAL_LABORATORY_ID
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS_MODULE = "config.settings"
@@ -44,6 +45,10 @@ def deployment_copy(tmp_path):
         ROOT / "config", tmp_path / "config", ignore=shutil.ignore_patterns("__pycache__")
     )
     return tmp_path
+
+
+def page_url(page):
+    return reverse(page, args=[INITIAL_LABORATORY_ID] if page == "lab-profile" else [])
 
 
 def probe(directory, body, *, module=SETTINGS_MODULE):
@@ -241,7 +246,7 @@ def test_menu_and_contact_panel_describe_one_committed_state(page, client, staff
         return original_render(request, template, context)
 
     monkeypatch.setattr(view, "render", draw)
-    response = client.get(reverse(page))
+    response = client.get(page_url(page))
     assert response.status_code == 200
     assert LabContact.objects.get(kind="privacy").name == desk
     menu_has_module = f'href="{reverse("nonconformance:list")}"'.encode() in response.content
@@ -260,14 +265,18 @@ def test_profile_navigation_and_actions_share_the_reader_role(client, staff, mon
         second_connection(lambda: setup_lab(username=reader.username, roles=["admin"]))
         return render(request, template, context)
 
-    monkeypatch.setattr(lab_profile_views, "render", draw)
-    response = client.get(reverse("lab-profile"))
+    url = page_url("lab-profile")
+    with monkeypatch.context() as patch:
+        patch.setattr(lab_profile_views, "render", draw)
+        response = client.get(url)
     assert response.status_code == 200
-    # Both roles may open the profile. This reads the returned page and follows no links.
-    security_menu = f'href="{reverse("security-settings")}"'.encode() in response.content
-    edit_action = f'href="{reverse("lab-profile-edit")}"'.encode() in response.content
+    # The new role controls both links only on the next request.
+    security_menu = f'href="{reverse("security-settings")}"'.encode()
+    edit_action = f'href="{reverse("lab-profile-edit", args=[INITIAL_LABORATORY_ID])}"'.encode()
     assert reader.groups.filter(name="admin").exists()
-    assert security_menu == edit_action, (security_menu, edit_action)
+    assert security_menu not in response.content and edit_action not in response.content
+    refreshed = client.get(url)
+    assert security_menu in refreshed.content and edit_action in refreshed.content
 
 
 @pytest.mark.django_db(transaction=True)

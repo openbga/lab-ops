@@ -31,10 +31,11 @@ from core.form_surfaces import FORM_SURFACES
 from core.management.commands import seed_demo
 from core.models import AuditEvent, Lab, LabContact, UserPreference
 from core.security_headers import SecurityHeadersMiddleware
+from locations.models import INITIAL_LABORATORY_ID
 from request_forms.selectors import may_see_patient_information
 
 pytestmark = pytest.mark.django_db
-PAGES = ("lab-profile", "security-settings")
+PAGES = {"lab-profile": [INITIAL_LABORATORY_ID], "security-settings": []}
 PASSWORD = "test-password-729!"
 
 
@@ -114,7 +115,7 @@ def test_access_decision_shares_the_panel_reading(client, admin, page, monkeypat
         checks.append(isolation())
 
     monkeypatch.setattr(module, gate, authorized)
-    assert client.get(reverse(page)).status_code == 200
+    assert client.get(reverse(page, args=PAGES[page])).status_code == 200
     assert "repeatable read" in checks, checks
 
 
@@ -134,7 +135,7 @@ def test_first_shell_does_not_write_preferences_inside_panel_snapshot(client, ad
         return execute(sql, params, many, context)
 
     with connection.execute_wrapper(observe):
-        assert client.get(reverse(page)).status_code == 200
+        assert client.get(reverse(page, args=PAGES[page])).status_code == 200
     assert "repeatable read" not in writes, writes
 
 
@@ -158,15 +159,16 @@ def test_request_transaction_keeps_contact_panel_and_history_together(
             actor=editor, kind="privacy", values={"name": name}, reason=reason, expected_revision=0
         )
 
-    def read_contacts():
-        rows = original()
+    def read_contacts(**kwargs):
+        rows = original(**kwargs)
         if not edits:
             edits.append(concurrent_edit(appoint))
         return rows
 
     monkeypatch.setattr(lab_profile, "contacts", read_contacts)
-    response = client.get(reverse(page))
+    response = client.get(reverse(page, args=PAGES[page]))
     assert response.status_code == 200
+    assert edits == [True]
     panel = next(row for row in response.context["contacts"] if row.kind == "privacy")
     timeline = response.context["history"]
     assert (panel.name == name) == any(event.reason == reason for event in timeline)
@@ -177,7 +179,7 @@ def test_contact_csrf_refusal_is_never_stored(admin, dialog):
     browser = Client(enforce_csrf_checks=True)
     browser.force_login(admin)
     response = browser.post(
-        reverse("lab-contact-edit", args=["privacy"]),
+        reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "privacy"]),
         {"reason": "Synthetic draft V42"},
         headers={"X-VR-Form": "1"} if dialog else {},
     )
@@ -192,7 +194,7 @@ def test_contact_transport_redirect_is_out_of_scope_and_carries_no_content(clien
     # before any view runs, for every address alike. It carries no content and no input, so it
     # is not made no-store; only the view's own answers and the CSRF refusal are.
     with override_settings(SECURE_SSL_REDIRECT=True):
-        response = client.get(reverse("lab-contact-edit", args=["security"]))
+        response = client.get(reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "security"]))
     assert response.status_code == 301
     assert response.content == b""
 
@@ -466,10 +468,13 @@ def test_whitespace_csp_answer_can_be_delivered(rf):
 def test_contact_detail_edit_keeps_before_and_after_even_if_label_stays_the_same(client, admin):
     Lab.objects.create(name="Synthetic history laboratory")
     client.force_login(admin)
+    url = reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "privacy"])
     for revision, title in enumerate(("Coordinator", "Director")):
+        form = client.get(url).context["form"]
         response = client.post(
-            reverse("lab-contact-edit", args=["privacy"]),
+            url,
             {
+                "original_state": form["original_state"].value(),
                 "expected_revision": revision,
                 "name": "Example Office",
                 "title": title,
@@ -482,7 +487,7 @@ def test_contact_detail_edit_keeps_before_and_after_even_if_label_stays_the_same
     )
     assert (event.before["title"], event.after["title"]) == ("Coordinator", "Director")
     for page in PAGES:
-        shown = client.get(reverse(page))
+        shown = client.get(reverse(page, args=PAGES[page]))
         entry = next(e for e in shown.context["history"] if e.pk == event.pk)
         assert entry.detail == "Privacy contact: Example Office"
         assert shown.content.count(b"Synthetic title appointment 1") == 1
@@ -587,6 +592,6 @@ def test_two_first_staff_pages_can_mark_whats_new_seen(admin, monkeypatch, page)
         return original(request, key, value)
 
     monkeypatch.setattr(preferences, "save", save)
-    response = first.get(reverse(page))
+    response = first.get(reverse(page, args=PAGES[page]))
     assert response.status_code == 200
     assert UserPreference.objects.filter(user=admin, key=preferences.WHATS_NEW_KEY).count() == 1

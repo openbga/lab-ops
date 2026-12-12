@@ -1,11 +1,12 @@
 """Nonconformances in the browser, on the demonstration laboratory (module on, seeded records):
 raising a record and working an action in the form dialog, the record and its pages on a phone,
-and the administrator switching the module off and on again from the laboratory profile."""
+and the administrator switching the module off and on again from Regions and laboratories."""
 
 import re
 
 import pytest
 from conftest import NARROW, Lab, View
+from django.urls import reverse
 from helpers import field, pick, sign_in
 from playwright.sync_api import Page, expect
 from test_phone_layout import check
@@ -84,23 +85,31 @@ def test_switching_the_module_off_hides_it_and_keeps_its_records(page: Page, dem
     count = Nonconformance.objects.count()
     sign_in(page, "demo_admin", demo.password)
     expect(page.get_by_role("link", name="Nonconformances", exact=True)).to_be_visible()
-    page.goto("/lab/profile/")
+    overview = reverse("locations:overview")
+    page.get_by_role("link", name="Regions and laboratories", exact=True).click()
     modules = page.get_by_role("region", name=re.compile("^Optional modules"))
     # The demonstration has two modules on (controlled documents too): this one is turned off.
     modules.get_by_role("link", name=re.compile("^Turn off Nonconformance")).click()
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
-    field(dialog, "Reason").fill("Synthetic check: the laboratory pauses the module.")
+    paused = "The example laboratory pauses the module."
+    field(dialog, "Reason").fill(paused)
     dialog.get_by_role("button", name=re.compile("^Turn off")).click()
-    expect(page.get_by_role("main")).to_contain_text("Off")
+    expect(page).to_have_url(re.compile(rf"{re.escape(overview)}$"))
+    expect(modules).to_contain_text("Off")
+    history = page.get_by_role("region", name="Recent changes")
+    expect(history).to_contain_text(paused)
     expect(page.get_by_role("link", name="Nonconformances", exact=True)).to_have_count(0)
     response = page.goto("/quality/nonconformances/")
     assert response.status == 404
     assert Nonconformance.objects.count() == count
 
-    page.goto("/lab/profile/")
-    modules.get_by_role("link", name=re.compile("^Turn on")).click()
-    field(dialog, "Reason").fill("Synthetic check: back in use.")
+    page.goto(overview)
+    modules.get_by_role("link", name=re.compile("^Turn on Nonconformance")).click()
+    resumed = "The example laboratory resumes use of the module."
+    field(dialog, "Reason").fill(resumed)
     dialog.get_by_role("button", name=re.compile("^Turn on")).click()
+    expect(page).to_have_url(re.compile(rf"{re.escape(overview)}$"))
     expect(page.get_by_role("link", name="Nonconformances", exact=True)).to_be_visible()
+    expect(history).to_contain_text(resumed)
     assert page.goto("/quality/nonconformances/").status == 200

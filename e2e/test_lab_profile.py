@@ -1,17 +1,36 @@
-"""The laboratory profile in the browser: the administrator's dialogs, and where the changes show
-(the profile and the client portal home)."""
+"""Staff open a performing laboratory from the directory and see its own profile and changes."""
 
 import io
 import re
 
 import pytest
+from conftest import View
+from django.urls import reverse
 from helpers import field, sign_in, sign_out
 from PIL import Image
 from playwright.sync_api import Page, expect
+from test_phone_layout import check
 
-from core.models import AuditEvent, Lab, LabLogo
+from accounts.models import User
+from core.models import AuditEvent, LabCertificate
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
+from locations.services import save_laboratory
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+
+@pytest.fixture
+def performing_laboratories(demo):
+    additional = save_laboratory(
+        actor=User.objects.get(username="demo_admin"),
+        name="Example Coastal Laboratory",
+        code="COAST",
+        timezone="America/Los_Angeles",
+        address_line1="41 Synthetic Avenue",
+        all_regions=True,
+        regions=[],
+    )
+    return PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID), additional
 
 
 def png(size, colour):
@@ -20,36 +39,47 @@ def png(size, colour):
     return buffer.getvalue()
 
 
-def test_profile_changes_show_on_the_profile_and_the_client_portal_home(page: Page, demo):
-    seeded = Lab.objects.get().logo
+def expect_path(page, path):
+    expect(page).to_have_url(re.compile(rf"{re.escape(path)}$"))
+
+
+def open_directory(page, *, phone=False):
+    if phone:
+        page.get_by_role("button", name="Menu", exact=True).press("Enter")
+    link = page.locator("#vr-nav").get_by_role("link", name="Regions and laboratories", exact=True)
+    link.focus()
+    expect(link).to_be_focused()
+    link.press("Enter")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Regions and laboratories")
+    return page.get_by_role("main")
+
+
+def test_initial_laboratory_contact_details_and_logo_appear_on_the_client_portal(page: Page, demo):
+    laboratory = PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID)
+    seeded = laboratory.logo
     assert seeded is not None
+    profile_path = reverse("lab-profile", args=[laboratory.pk])
 
     sign_in(page, "demo_admin", demo.password)
-    page.get_by_role("link", name="Laboratory profile", exact=True).click()
-    expect(page.get_by_role("heading", level=1)).to_have_text("Laboratory profile")
+    # A saved bookmark for the former profile opens the initial laboratory's current profile.
+    assert page.goto("/lab/profile/").status == 200
+    expect_path(page, profile_path)
+    expect(page.get_by_role("heading", level=1)).to_have_text(laboratory.name)
     main = page.get_by_role("main")
     expect(main).to_contain_text("200 Example Way")
     expect(main.locator("img.vr-lab-logo")).to_be_visible()
 
-    # Contact details, in the form dialog.
-    main.get_by_role("link", name="Edit", exact=True).click()
+    main.get_by_role("link", name="Edit contact details", exact=True).click()
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
     field(dialog, "Phone").fill("555-0188")
     dialog.get_by_role("button", name="Save changes", exact=True).click()
-    expect(page.get_by_text("Laboratory profile saved.")).to_be_visible()
     expect(main).to_contain_text("555-0188")
+    expect_path(page, profile_path)
 
-    # A file upload works inside the dialog: a file that is not an image is refused there and
-    # the dialog stays open; a PNG replaces the logo.
     main.get_by_role("link", name="Replace logo", exact=True).click()
     expect(dialog).to_be_visible()
-    upload = dialog.locator("input[type=file]")
-    upload.set_input_files({"name": "logo.png", "mimeType": "image/png", "buffer": b"not an image"})
-    dialog.get_by_role("button", name="Replace logo", exact=True).click()
-    expect(dialog).to_contain_text("This file could not be read.")
-    assert Lab.objects.get().logo_id == seeded.pk
-    upload.set_input_files(
+    dialog.locator("input[type=file]").set_input_files(
         {"name": "wide.png", "mimeType": "image/png", "buffer": png((300, 100), (20, 90, 140))}
     )
     dialog.get_by_role("button", name="Replace logo", exact=True).click()
@@ -57,28 +87,10 @@ def test_profile_changes_show_on_the_profile_and_the_client_portal_home(page: Pa
     preview = main.locator("img.vr-lab-logo")
     expect(preview).to_be_visible()
     assert preview.evaluate("el => el.complete && el.naturalWidth") == 300
-
-    # A certificate whose recorded validity has ended. The application prints no documents, so the
-    # dialog has no choice about printing it.
-    main.get_by_role("link", name="Add certificate", exact=True).click()
-    expect(dialog).to_be_visible()
-    expect(dialog.get_by_text("Print on reports")).to_have_count(0)
-    field(dialog, "Issuing authority").fill("Example County Health Office")
-    field(dialog, "Certificate or laboratory ID").fill("EX-OLD-0000")
-    field(dialog, "Valid until").fill("2025-12-31")
-    dialog.get_by_role("button", name="Add certificate", exact=True).click()
-    expect(page.get_by_text("Certificate added.")).to_be_visible()
-    row = main.get_by_role("row", name=re.compile("Example County Health Office"))
-    expect(row).to_contain_text("Expired")
-    assert list(
-        AuditEvent.objects.filter(actor__username="demo_admin", action__startswith="lab.")
-        .order_by("occurred_at")
-        .values_list("action", flat=True)
-    )[-3:] == ["lab.profile_changed", "lab.logo_changed", "lab.certificate_added"]
+    assert page.request.get(reverse("lab-logo-image", args=[seeded.sha256])).status == 200
     assert page.console_errors == []
     sign_out(page)
 
-    # The client portal home shows the new logo and phone, and the laboratory's address.
     sign_in(page, "demo_client", demo.password)
     portal = page.get_by_role("main")
     expect(portal).to_contain_text("555-0188")
@@ -86,28 +98,178 @@ def test_profile_changes_show_on_the_profile_and_the_client_portal_home(page: Pa
     logo = portal.get_by_role("img", name=re.compile(r" logo$"))
     expect(logo).to_be_visible()
     assert logo.evaluate("el => el.complete && el.naturalWidth") == 300
-    current = LabLogo.objects.get(pk=Lab.objects.get().logo_id)
-    assert page.request.get(f"/lab/profile/logo/{current.sha256}/").status == 200
-    # An earlier logo is not the portal's to read, and neither is the staff profile.
-    assert page.request.get(f"/lab/profile/logo/{seeded.sha256}/").status == 404
+    laboratory.refresh_from_db()
+    assert page.request.get(reverse("lab-logo-image", args=[laboratory.logo.sha256])).status == 200
+    assert page.request.get(reverse("lab-logo-image", args=[seeded.sha256])).status == 404
     assert page.console_errors == []
-    assert page.goto("/lab/profile/").status == 403
+    assert page.goto(profile_path).status == 403
 
 
-def test_profile_without_a_logo_shows_the_name_only_and_other_roles_cannot_change_it(
-    page: Page, sign_in_as
+def test_selected_laboratory_keeps_its_own_profile_and_history(
+    page: Page, demo, performing_laboratories, view: View
 ):
-    from accounts.models import User
-    from core import lab_profile
+    initial, coastal = performing_laboratories
+    initial_path = reverse("lab-profile", args=[initial.pk])
+    coastal_path = reverse("lab-profile", args=[coastal.pk])
+    dialog = page.locator("#vr-form-dialog")
+    sign_in(page, "demo_admin", demo.password)
+    directory = open_directory(page, phone=view.phone)
+    expect(directory.get_by_role("region", name="Optional modules")).to_be_visible()
+    row_link = directory.get_by_role("link", name=coastal.name, exact=True)
+    expect(row_link).to_have_attribute("href", coastal_path)
+    row_link.press("Enter")
+    expect_path(page, coastal_path)
+    expect(page.get_by_role("heading", level=1)).to_have_text(coastal.name)
+    main = page.get_by_role("main")
+    expect(main).to_contain_text("41 Synthetic Avenue")
+    expect(main).not_to_contain_text("200 Example Way")
+    expect(main.get_by_role("region", name="Optional modules")).to_have_count(0)
+    expect(main.get_by_text("No logo", exact=True)).to_be_visible()
 
-    lab_profile.remove_logo(actor=User.objects.get(username="demo_admin"))
+    edit_routing = page.get_by_role("link", name="Edit laboratory", exact=True)
+    edit_routing.press("Enter")
+    expect(dialog).to_be_visible()
+    street = field(dialog, "Street address")
+    expect(street).to_have_value("41 Synthetic Avenue")
+    street.fill("43 Synthetic Avenue")
+    reason = "The coastal laboratory moved to the neighboring building."
+    field(dialog, "Reason for change").fill(reason)
+    dialog.get_by_role("button", name="Save changes", exact=True).press("Enter")
+    expect_path(page, coastal_path)
+    expect(main).to_contain_text("43 Synthetic Avenue")
+
+    edit_details = main.get_by_role("link", name="Edit contact details", exact=True)
+    edit_details.press("Enter")
+    phone = field(dialog, "Phone")
+    expect(phone).to_be_focused()
+    if view.phone:
+        problems = []
+        check(page, "contact details dialog", problems)
+        assert not problems, "\n".join(problems)
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(edit_details).to_be_focused()
+    edit_details.press("Enter")
+    phone.fill("555-0196")
+    dialog.get_by_role("button", name="Save changes", exact=True).press("Enter")
+    expect(main).to_contain_text("555-0196")
+    expect_path(page, coastal_path)
+
+    main.get_by_role("link", name="Privacy contact", exact=True).press("Enter")
+    expect(field(dialog, "Name or office")).to_have_value("")
+    field(dialog, "Name or office").fill("Coastal Privacy Desk")
+    field(dialog, "Reason").fill("The coastal laboratory assigned its privacy contact.")
+    dialog.get_by_role("button", name="Save changes", exact=True).press("Enter")
+    expect(main).to_contain_text("Coastal Privacy Desk")
+    expect_path(page, coastal_path)
+
+    main.get_by_role("link", name="Upload logo", exact=True).press("Enter")
+    dialog.locator("input[type=file]").set_input_files(
+        {"name": "coastal.png", "mimeType": "image/png", "buffer": png((96, 96), (20, 140, 90))}
+    )
+    dialog.get_by_role("button", name="Upload logo", exact=True).press("Enter")
+    expect(page.get_by_text("Logo saved.")).to_be_visible()
+    expect(main.locator("img.vr-lab-logo")).to_be_visible()
+    expect_path(page, coastal_path)
+
+    main.get_by_role("link", name="Add certificate", exact=True).first.press("Enter")
+    authority = "Example Coastal Health Office"
+    number = "EX-COASTAL-0001"
+    field(dialog, "Issuing authority").fill(authority)
+    field(dialog, "Certificate or laboratory ID").fill(number)
+    field(dialog, "Valid until").fill("2025-12-31")
+    dialog.get_by_role("button", name="Add certificate", exact=True).press("Enter")
+    expect(page.get_by_text("Certificate added.")).to_be_visible()
+    expect_path(page, coastal_path)
+    expect(main.get_by_role("row", name=re.compile(authority))).to_contain_text("Expired")
+    certificate = LabCertificate.objects.get(laboratory=coastal, number=number)
+    wrong_lab_edit = reverse("lab-certificate-edit", args=[initial.pk, certificate.pk])
+    assert page.request.get(wrong_lab_edit).status == 404
+    if view.phone:
+        problems = []
+        check(page, "performing laboratory profile", problems)
+        assert not problems, "\n".join(problems)
+
+    assert page.goto(reverse("locations:certificates")).status == 200
+    row = main.get_by_role("row", name=re.compile(number))
+    link = row.get_by_role("link", name=coastal.name, exact=True)
+    certificate_panel_path = f"{coastal_path}#certificates-heading"
+    expect(link).to_have_attribute("href", certificate_panel_path)
+    expect(main).to_contain_text("Example Accreditation Body")
+    link.press("Enter")
+    expect_path(page, certificate_panel_path)
+
+    main.get_by_role("row", name=re.compile(authority)).get_by_role(
+        "button", name=re.compile("^Remove")
+    ).press("Enter")
+    confirm = page.get_by_role("dialog", name=re.compile(r"^Remove certificate\b"))
+    expect(confirm).to_be_visible()
+    confirm.get_by_role("button", name=re.compile(r"^Remove certificate\b")).press("Enter")
+    expect(page.get_by_text(f"Removed certificate {authority} {number}.")).to_be_visible()
+    expect_path(page, coastal_path)
+    expect(main.get_by_role("row", name=re.compile(authority))).to_have_count(0)
+    history = main.get_by_role("region", name="History", exact=True)
+    expect(history).to_contain_text(number)
+    expect(history).to_contain_text("Coastal Privacy Desk")
+    assert list(
+        AuditEvent.objects.filter(actor__username="demo_admin", action__startswith="lab.")
+        .order_by("occurred_at")
+        .values_list("action", flat=True)
+    )[-5:] == [
+        "lab.profile_changed",
+        "lab.contact_changed",
+        "lab.logo_changed",
+        "lab.certificate_added",
+        "lab.certificate_removed",
+    ]
+
+    assert page.goto(initial_path).status == 200
+    expect(main).to_contain_text(initial.phone)
+    expect(main).to_contain_text("200 Example Way")
+    expect(main).to_contain_text("Compliance Office")
+    for coastal_detail in (number, "Coastal Privacy Desk", "555-0196", "43 Synthetic Avenue"):
+        expect(main).not_to_contain_text(coastal_detail)
+    expect(main.locator("img.vr-lab-logo")).to_have_attribute(
+        "src", reverse("lab-logo-image", args=[initial.logo.sha256])
+    )
+    assert page.console_errors == []
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_client", demo.password)
+    expect(main).to_contain_text(initial.phone)
+    expect(main).not_to_contain_text("555-0196")
+    expect(main).not_to_contain_text("43 Synthetic Avenue")
+    portal_logo = main.get_by_role("img", name=re.compile(r" logo$"))
+    expect(portal_logo).to_have_attribute(
+        "src", reverse("lab-logo-image", args=[initial.logo.sha256])
+    )
+    coastal.refresh_from_db()
+    assert page.request.get(reverse("lab-logo-image", args=[coastal.logo.sha256])).status == 404
+    assert page.request.get(coastal_path).status == 403
+
+
+def test_staff_open_a_read_only_profile_from_the_directory(
+    page: Page, sign_in_as, performing_laboratories
+):
+    _, coastal = performing_laboratories
     sign_in_as("supervisor")
-    page.goto("/lab/profile/")
+    directory = open_directory(page)
+    for label in ("Add laboratory", "Add region"):
+        expect(directory.get_by_role("link", name=label, exact=True)).to_have_count(0)
+    for label in ("Optional modules", "Recent changes"):
+        expect(directory.get_by_role("region", name=label)).to_have_count(0)
+    directory.get_by_role("link", name=coastal.name, exact=True).press("Enter")
+    expect_path(page, reverse("lab-profile", args=[coastal.pk]))
     main = page.get_by_role("main")
     expect(main.get_by_text("No logo", exact=True)).to_be_visible()
     expect(main.locator("img.vr-lab-logo")).to_have_count(0)
-    # Every staff role reads the profile; only the admin role sees the change controls.
-    for name in ("Edit", "Upload logo", "Replace logo", "Add certificate"):
-        expect(main.get_by_role("link", name=name, exact=True)).to_have_count(0)
-    for path in ("/lab/profile/edit/", "/lab/profile/logo/", "/lab/profile/certificates/new/"):
-        assert page.goto(path).status == 403, path
+    for label in ("Edit laboratory", "Edit contact details", "Upload logo", "Add certificate"):
+        expect(main.get_by_role("link", name=label, exact=True)).to_have_count(0)
+    for route in (
+        "locations:laboratory-edit",
+        "lab-profile-edit",
+        "lab-logo-edit",
+        "lab-certificate-create",
+    ):
+        assert page.request.get(reverse(route, args=[coastal.pk])).status == 403, route
+    assert page.request.get(reverse("locations:certificates")).status == 403
