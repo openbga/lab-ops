@@ -88,8 +88,15 @@ STORY = (
                 120,
                 AGENT,
                 "We are re-sending the result for ORD-TEST-000042 and checking the interface.",
+                {"minutes": 10, "work_note": "Confirmed the delivery address with the office."},
             ),
-            ("note", 600, AGENT, "Interfaces team confirms a queue backlog on the clinic's feed."),
+            (
+                "note",
+                600,
+                AGENT,
+                "Interfaces team confirms a queue backlog on the clinic's feed.",
+                {"minutes": 15, "work_note": "Checked delivery status with the interfaces team."},
+            ),
             (  # the client spoke last: waiting for our answer
                 "contact",
                 700,
@@ -1048,6 +1055,7 @@ def _step(request, step, users):
     request = _fresh(request)
     revision = request.revision
     if action in ("reply", "note"):
+        work_time = args.pop() if isinstance(args[-1], dict) else None
         body, *status = args
         services.add_entry(
             actor=actor,
@@ -1056,6 +1064,7 @@ def _step(request, step, users):
             body=body,
             expected_revision=revision,
             new_status=status[0] if status else None,
+            work_time=work_time,
         )
     elif action == "client_reply":
         services.add_entry(

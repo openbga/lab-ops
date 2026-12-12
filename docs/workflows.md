@@ -72,11 +72,12 @@ caller the ticket number. It will look like `REQ-000123`.
 ### 2. Find a ticket
 
 Open **Tickets** and select a queue such as **My open**, **Unassigned in my teams** or **Waiting on
-client**. Apply filters for status, assignee, organization, dates or service clock. On a phone
-**Filter and sort** opens the list controls. Where locations are configured, filter or group by
-region or performing laboratory. Use **Find** to search by ticket number, organization,
-contact, subject or a linked record identifier. For an exact patient, participant or donor key,
-use the separate patient-information search. The application audits that search.
+client**. Apply filters for status, assignee, organization, dates or service clock. Use
+**Time worked** to find tickets with time or without it. Add the **Time worked (min)** column
+to see or sort by the total. On a phone **Filter and sort** opens the list controls. Where
+locations are configured, filter or group by region or performing laboratory. Use **Find** to
+search by ticket number, organization, contact, subject or a linked record identifier. For an
+exact patient, participant or donor key, use the separate patient-information search. The application audits that search.
 
 On a wide screen the queues and counts appear beside the list. On a smaller screen choose
 **Views**. Sort by **Service clock** to work through the overdue tickets first. Select a
@@ -111,6 +112,20 @@ each recorded with the person and the time, never what they saw; so is a client 
 opening its own ticket. A supervisor reads these records, newest first, under **More**, **Who
 opened it**, and the changes under **Audit history**.
 
+#### Record or correct time worked
+
+On the ticket, select **Record time** in **Time worked**. Enter your minutes in **Duration**
+and choose when the work was done in **Worked on**. Add a **Work note** if useful. You can
+also open **Time worked (optional, staff only)** while writing a reply, note or logged contact,
+then save both together. The time, including the work note, stays with staff. With either
+method, use the performing laboratory's date.
+
+To fix an entry, open **Time entries** and choose **Correct time**. Staff can correct their
+own entries, and supervisors can correct anyone's on a ticket they can access. Change the
+date, duration or note and give a reason. Enter 0 minutes to cancel an entry. Open
+**Earlier versions** to see the original and any previous corrections. Each version stays with
+the original worker. The latest version is the one that counts in the total.
+
 ### 4. Assign, take or move a ticket
 
 Choose **Take it** to assign a ticket to yourself if you belong to its team. **Assign** lists
@@ -126,7 +141,9 @@ several selected tickets.
 
 Use **Status** when responsibility for the next action changes. Waiting on client pauses the
 resolution clock. Waiting on third party pauses it if the target is configured that way.
-Resolve with an internal summary. Closing is final and is available only after resolution.
+Resolve with an internal summary. If **Time required** appears on the ticket, record at least
+one minute before resolving. Closing is final and is available only after resolution. You can
+still record or correct time on a resolved or closed ticket.
 Reopen a resolved ticket with a reason. A client reply also reopens one that was resolved or
 waiting on the client. A closed ticket can have a new linked follow-up. If an administrator has
 set a period on the Scheduled jobs page, resolved tickets close by themselves that many days
@@ -227,6 +244,10 @@ points for different kinds of laboratories. Adjust routing, client labels and re
 load standard forms for the categories in use. Configure catalogs, form fields and which clients
 may use each form. Set business calendars and service targets where a clock is needed. Register
 external systems before using their identifiers in links or imports.
+
+An administrator with unrestricted region access can open **Time worked** under **Setup**.
+Choose **Off**, **All categories** or **Selected categories**, and give a reason. The
+requirement starts off and applies at the next resolution of a matching ticket.
 
 #### Set up regions, laboratories and placement
 

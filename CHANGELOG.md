@@ -22,6 +22,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Record time worked on tickets (2026-12-12, Tickets)
+
+  Staff can record and correct time worked, filter tickets by recorded time, and require time before resolution for selected categories or all tickets.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the work_time migration. The requirement starts off. Reversing the migration is refused once time entries exist or the requirement is on.
+
+  </details>
+
 - **Added:** Verify audit history with seals (2026-12-12, Security settings)
 
   Administrators can see whether the scheduled check verified sealed change history, sensitive access records, sign-in events and sign-offs.

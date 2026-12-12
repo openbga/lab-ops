@@ -100,6 +100,15 @@ def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
     assert set(requests.values_list("status", flat=True)) == set(Status.values)
     assert set(requests.values_list("priority", flat=True)) == set(Priority.values)
     assert set(requests.values_list("channel", flat=True)) == set(Channel.values)
+    example = requests.get(subject="Result not received for order ORD-TEST-000042")
+    assert list(
+        example.time_entries.order_by("minutes").values_list(
+            "minutes", "entry__kind", "person__username"
+        )
+    ) == [
+        (10, EntryKind.REPLY, "demo_client_services"),
+        (15, EntryKind.NOTE, "demo_client_services"),
+    ]
     # Complaints: one awaiting its independent review, one reviewed and closed, and one
     # received and acknowledged with no decision recorded yet.
     complaints = requests.filter(is_complaint=True)

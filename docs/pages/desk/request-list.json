@@ -231,6 +231,10 @@
           "description": "More filters: Overdue, Due soon, Paused, On track, Met, Missed or No clock. Clocks are worked out from service targets, so this filter is meaningful once targets are configured."
         },
         {
+          "label": "Time worked",
+          "description": "In More filters, choose With time for tickets with positive staff minutes or No time for tickets with zero minutes. A ticket whose time entries were all canceled by corrections matches No time. Any keeps both. Save view keeps this filter."
+        },
+        {
           "label": "Our answer",
           "description": "More filters: Any, or Waiting for our answer. Waiting for our answer keeps the tickets that are Open, Waiting on client or Waiting on third party and where the client spoke last: the latest portal reply or logged contact from the client has no reply from the laboratory, and no logged contact to the client that reached them (Spoke with or Message delivered), after it. A ticket raised in the portal counts until the laboratory first answers. A withdrawn reply counts for neither side, a logged contact with the outcome No answer or Message left is not an answer, and internal notes change nothing. The Dashboard's Waiting for our answer opens it on My open."
         },
@@ -341,6 +345,10 @@
           "description": "The person assigned, or Nobody yet, with the team that owns the ticket below. Sortable by person."
         },
         {
+          "label": "Time worked (min)",
+          "description": "Show this optional column from Columns. It gives the total minutes staff recorded on each ticket, counting the latest version of each entry. Zero means no minutes remain recorded. Sortable by the total."
+        },
+        {
           "label": "Updated",
           "description": "When the ticket last changed, as date and time. Sortable."
         },
@@ -444,6 +452,8 @@
     "approvals/selectors.py",
     "approvals/runtime_models.py",
     "approvals/templates/approvals/_state.html",
-    "approvals/tests/test_ticket_filters.py"
+    "approvals/tests/test_ticket_filters.py",
+    "work_time/models.py",
+    "desk/tests/test_time_worked_list.py"
   ]
 }

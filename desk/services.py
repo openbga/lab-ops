@@ -615,13 +615,16 @@ def _write_entry(request, actor, kind, capacity, body, **fields):
 
 
 @acting_change
-def add_entry(*, actor, request, kind, body, expected_revision, contact=None, new_status=None):
+def add_entry(
+    *, actor, request, kind, body, expected_revision, contact=None, new_status=None, work_time=None
+):
     """Add a reply, note or logged contact to `request` and return the entry.
 
     `contact` (kind "contact") holds direction, channel, with_whom and outcome. Staff may set
     `new_status` to Open or one of the waiting statuses in the same change. A client portal
     account always adds a reply; it reopens a request that waits on the client or is resolved,
     and cannot write on a closed one. Staff cannot reply or log a contact on a closed request.
+    Optional staff time shares this entry's transaction and ticket revision.
     """
     portal = is_portal_account(actor)
     if not portal:
@@ -629,8 +632,10 @@ def add_entry(*, actor, request, kind, body, expected_revision, contact=None, ne
     request = _locked_request(actor, request.pk, portal=portal)
     if portal:
         settle_portal(actor, request)
+        if work_time is not None:
+            raise PermissionDenied("A client account can only reply.")
     else:
-        settle(actor, request)
+        actor = settle(actor, request, hold_category=work_time is not None)
     if request.revision != expected_revision:
         raise ValidationError(STALE)
     fields = {}
@@ -666,6 +671,10 @@ def add_entry(*, actor, request, kind, body, expected_revision, contact=None, ne
     pending = rule_actions.before_change(request, events) if events else None
     capacity = AuthorCapacity.CLIENT if portal else AuthorCapacity.LABORATORY
     entry = _write_entry(request, actor, kind, capacity, body, **fields)
+    if work_time is not None:
+        from work_time.services import record_with_entry
+
+        record_with_entry(actor=actor, ticket=request, entry=entry, **work_time)
     old_status = _set_status(request, actor, new_status) if new_status else None
     _save(request)
     clock_hooks.entry_added(request, entry)
@@ -702,10 +711,14 @@ def current_staff(actor):
     return current
 
 
-def settle(actor, request):
+def settle(actor, request, *, hold_category=False):
     """After a staff change's last lock: the actor read again (current_staff) and `request` still
     one that reading may open (a team membership or a role can end without the ticket's lock).
     Returns the fresh reading; role checks made afterwards use it."""
+    if hold_category:
+        # Time records require ordinary access through commit, including a category
+        # that an administrator may restrict independently of the ticket lock.
+        share_lock(RequestCategory, [request.category_id])
     current = current_staff(actor)
     if not staff_requests(current).filter(pk=request.pk).exists():
         raise ServiceRequest.DoesNotExist("No such ticket.")
@@ -735,13 +748,13 @@ def _staff_request(actor, request, expected_revision):
     return locked
 
 
-def locked_staff_request(actor, request_id):
+def locked_staff_request(actor, request_id, *, hold_category=False):
     """For another app's change to a ticket: the ticket locked (selectors.locked_in_scope) and
     the acting account read again after the lock (settle), as the ticket services do. Returns
     (request, current); every check of what the actor may do after the lock uses `current`."""
     require_staff(actor)
     request = locked_in_scope(staff_requests(actor), request_id)
-    return request, settle(actor, request)
+    return request, settle(actor, request, hold_category=hold_category)
 
 
 def _save(request):
@@ -1025,10 +1038,12 @@ def _change_status(request, actor, new, *, summary="", reason="", event_data=Non
     if new == Status.RESOLVED:
         from approvals import workflow
         from ticket_tasks import services as tasks
+        from work_time import services as time_worked
 
         summary = _text(summary, "summary", "A resolution summary")
         workflow.ensure_resolvable(request)
         tasks.ensure_resolvable(request)
+        time_worked.ensure_resolvable(request)
     events = [Event.STATUS]
     pending = rule_actions.before_change(request, events, revisions=revisions)
     if new == Status.RESOLVED:

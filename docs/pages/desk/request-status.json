@@ -5,7 +5,7 @@
   ],
   "title": "Change status",
   "purpose": "Move a ticket to another status: waiting, resolved with a summary, reopened with a reason, or closed.",
-  "summary": "Set the ticket's status. Resolving needs a resolution summary, reopening a resolved ticket needs a reason, and closing only follows resolving.",
+  "summary": "Set the ticket's status. Resolving needs a summary and may require recorded time. Reopening a resolved ticket needs a reason. Closing follows resolution.",
   "tasks": [
     {
       "title": "Wait on the client or a third party",
@@ -17,6 +17,7 @@
       "title": "Resolve a ticket",
       "steps": [
         "On the ticket, check [[Approval steps]] and [[Tasks]] when shown. A pending decision or unfinished task blocks resolution.",
+        "If [[Time worked]] shows [[Time required]], select [[Record time]] on the ticket before resolving.",
         "Choose [[Resolved]] under [[New status]].",
         "Write what was done in [[Resolution summary]], then select [[Change status]]. The summary is internal."
       ]
@@ -38,7 +39,7 @@
   "good_to_know": [
     "Closed is final. A closed ticket cannot change status again, and this page is refused for it.",
     "A complaint closes only after its independent review. The page refuses the close until a supervisor has reviewed it.",
-    "Closed follows Resolved only. Resolve first; the form offers Closed only on a resolved ticket.",
+    "When the laboratory requires it, resolving needs at least one current minute of recorded time. A later correction does not reopen the ticket.",
     "The client does not see the resolution summary.",
     "A ticket can wait for approval and for the client at the same time. Changing its status leaves that approval in place."
   ],
@@ -80,11 +81,11 @@
         },
         {
           "label": "Before resolving",
-          "description": "A waiting decision blocks resolution until an eligible approver decides or the assignee or a supervisor withdraws the request. Final approval can start new tasks. Every open task must be marked Done or Cancelled with an explanation. Review the ticket again after a refusal. Completing the work does not resolve the ticket automatically."
+          "description": "A waiting decision blocks resolution until an eligible approver decides or the assignee or a supervisor withdraws the request. Final approval can start new tasks. Every open task must be marked Done or Cancelled with an explanation. If the laboratory's rule applies to this category, the ticket must have at least one current minute of recorded work. Return to the ticket to complete the missing work before trying again."
         },
         {
           "label": "Closed",
-          "description": "Only a resolved ticket can be closed. A complaint must have its independent review first (\"This complaint closes only after a supervisor has reviewed it.\"). A closed ticket cannot be reopened or changed; raise a new ticket and mention the earlier number."
+          "description": "Only a resolved ticket can be closed. A complaint must have its independent review first. Closing ends status changes. Staff with ordinary access can still record time or add an internal note. Raise a follow-up ticket for further work with the client."
         },
         {
           "label": "Waiting statuses",
@@ -118,6 +119,10 @@
     "ticket_tasks/selectors.py",
     "service_levels/rules.py",
     "desk/selectors.py",
-    "desk/templates/desk/request_detail.html"
+    "desk/templates/desk/request_detail.html",
+    "work_time/policy.py",
+    "work_time/services.py",
+    "work_time/templates/work_time/_panel.html",
+    "work_time/tests/test_domain.py"
   ]
 }

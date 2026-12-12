@@ -47,6 +47,8 @@ from service_levels.templatetags.clocks import clock_parts
 from taxonomy import terms
 from taxonomy.models import RequestCategory
 from taxonomy.services import allows_privacy_intake
+from work_time.services import work_zone
+from work_time.summary import time_summary
 
 from . import emergency, opened, saved_views, services
 from .forms import (
@@ -896,6 +898,8 @@ def _detail_context(request, request_obj, composer=None):
     emergency_state = emergency.ticket_state(user, request_obj)
     work_only = getattr(request_obj, "work_only", False)
     read_only = emergency_state["opened"] is not None or work_only
+    if not read_only:
+        composer.fields["worked_on"].widget.zone = work_zone(request_obj)
     ordinary = staff_requests(user)
     locations = locations_enabled()
     approval_steps = (
@@ -918,6 +922,7 @@ def _detail_context(request, request_obj, composer=None):
         else "",
         "work_only": work_only,
         "read_only": read_only,
+        "time_worked": None if read_only else time_summary(request_obj, user, supervisor),
         "page_title": f"{request_obj.number} {request_obj.subject}",
         "req": request_obj,
         "entries": entries,
@@ -1027,6 +1032,7 @@ def request_entry(request, pk):
                 body=data["body"],
                 expected_revision=data["expected_revision"],
                 contact=form.contact(),
+                work_time=form.work_time(),
                 new_status=data["new_status"] or None,
             )
         except ServiceRequest.DoesNotExist:

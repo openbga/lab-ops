@@ -10,7 +10,7 @@
   function hasDraft() {
     var form = composer();
     return form && Array.from(form.elements).some(function (field) {
-      return /^(body|files|files-previous|contact_direction|contact_channel|contact_with|contact_outcome|new_status)$/.test(field.name) && Boolean(field.value);
+      return /^(body|files|files-previous|contact_direction|contact_channel|contact_with|contact_outcome|new_status|minutes|worked_on|work_note)$/.test(field.name) && Boolean(field.value);
     });
   }
 

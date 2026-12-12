@@ -1856,6 +1856,28 @@ The reminder job records a unique occurrence for the request and elapsed interva
 A delayed run sends only the latest missed reminder. The overdue notice has its own
 occurrence. Delivery checks the current step and recipient again.
 
+## Ticket time records
+
+`work_time` uses ordinary staff ticket scope for the panel, list and write paths. A
+`TimeEntry` records the worker separately from the actor. Corrections append a row to the
+current version and preserve the worker, ticket and optional staff conversation entry.
+PostgreSQL enforces one successor per row, checks those links and refuses updates and
+deletes. The panel and list totals sum the last row in each chain. A cancelled entry
+contributes zero. Elapsed time is derived separately from the ticket's creation and current
+resolution timestamps.
+
+Standalone recording and corrections lock the ticket, recheck scope and revision, and commit
+the new row, audit event and revision together. They leave the ticket's last-updated timestamp
+alone. Time entered in the composer shares the conversation entry's transaction and revision.
+Ticket audit events identify the rows. Work notes and correction reasons stay on the time
+records, outside the conversation and client-facing reads.
+
+Resolution checks the applicable time policy after approval and task checks, while holding
+the ticket lock and a shared transaction lock on the policy. A policy save takes the exclusive
+lock, checks its revision and commits the selected categories with the audit event. The lock
+also covers resolution before the first policy is saved. Resolution checks for a current
+positive entry. A later time correction leaves the status history intact.
+
 ## Scheduled jobs
 
 `manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in

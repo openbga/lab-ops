@@ -1224,6 +1224,17 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     )
     certificate = LabCertificate.objects.first()
     desk_request, complaint, review_target, reply, saved_view, team = _desk_records()
+    from work_time import services as work_time
+
+    desk_request.refresh_from_db()
+    time_row = work_time.record(
+        actor=User.objects.get(username="demo_admin"),
+        ticket=desk_request,
+        expected_revision=desk_request.revision,
+        worked_on=work_time.today(desk_request),
+        minutes=5,
+    )
+    desk_request.refresh_from_db()
     site = client.sites.first()
     portal_account = User.objects.get(username="demo_client")
     # Emergency access needs the capability, which the demonstration gives client services, on a
@@ -1266,6 +1277,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "desk:request-create": reverse("desk:request-create"),
         "desk:request-assign": reverse("desk:request-assign", args=[desk_request.pk]),
         "desk:request-status": reverse("desk:request-status", args=[desk_request.pk]),
+        "work_time:add": reverse("work_time:add", args=[desk_request.pk]),
+        "work_time:correct": reverse("work_time:correct", args=[desk_request.pk, time_row.pk]),
+        "work_time:settings": reverse("work_time:settings"),
         "desk:request-emergency": reverse("desk:request-emergency", args=[emergency_ticket]),
         "desk:request-emergency-open": reverse(
             "desk:request-emergency-open", args=[restricted_ticket]

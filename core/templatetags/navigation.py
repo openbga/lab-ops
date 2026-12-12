@@ -63,6 +63,8 @@ STAFF_NAV = (
             "desk:request-assign",
             "desk:request-status",
             "desk:request-properties",
+            "work_time:add",
+            "work_time:correct",
             "desk:request-country",
             "desk:complaint-mark",
             "desk:complaint-decision",
@@ -503,6 +505,7 @@ STAFF_NAV = (
             "taxonomy:preset-load",
         ),
     ),
+    NavItem("work-time", "Time worked", "work_time:settings", "clock-history"),
     NavItem(
         "service-targets",
         "Service targets",
@@ -669,6 +672,7 @@ STAFF_SECTIONS = (
             "request-categories",
             "ticket-rules",
             "service-targets",
+            "work-time",
             "business-calendars",
             "external-systems",
             "request-forms",
@@ -710,6 +714,7 @@ STAFF_MENU_ROLES = {
     "request-categories": ("admin",),
     "ticket-rules": ("supervisor",),  # supervisors may inspect runs, administrators publish
     "service-targets": ("admin",),
+    "work-time": ("admin",),
     "business-calendars": ("admin",),
     "external-systems": ("admin",),
     "request-forms": ("admin",),
@@ -761,6 +766,11 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
     if roles is None or capabilities is None:
         roles, capabilities = roles_and_capabilities(user)
     visible = {key for key, allowed in STAFF_MENU_ROLES.items() if roles.intersection(allowed)}
+    if "work-time" in visible:
+        from work_time.policy import can_manage
+
+        if not can_manage(user):
+            visible.discard("work-time")
     for key, codename in CAPABILITY_ITEMS.items():
         if codename not in capabilities:
             visible.discard(key)

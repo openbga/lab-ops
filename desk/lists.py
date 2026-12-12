@@ -20,6 +20,7 @@ from django.db.models import (
     OuterRef,
     Q,
     Subquery,
+    Sum,
     Value,
     When,
 )
@@ -41,6 +42,7 @@ from service_levels.selectors import CLOCK_STATES, annotate_clock_state, filter_
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
+from work_time.models import TimeEntry
 
 from .date_filters import between_dates, laboratory_day_start
 from .local_days import after_days, age_days
@@ -90,6 +92,7 @@ COLUMNS = {
     "created_at": "created_at",
     "updated_at": "updated_at",
     "clock": (CLOCK_GROUP, "clock_due_at"),
+    "time_worked": "worked_minutes",
 }
 SEARCH_FIELDS = (
     "number",
@@ -419,6 +422,11 @@ class RequestFilter(AccountOwnerFilter, PerformanceFilter, SearchFilter):
         label="Service clock",
     )
     answer = forms.ChoiceField(required=False, choices=ANSWER_FILTERS, label="Our answer")
+    time_worked = forms.ChoiceField(
+        required=False,
+        label="Time worked",
+        choices=[("", "Any"), ("with", "With time"), ("none", "No time")],
+    )
     waiting_before = forms.DateField(
         required=False,
         label="Waiting on client since before",
@@ -475,6 +483,7 @@ MORE = (
     "unrestricted",
     "complaint",
     "clock",
+    "time_worked",
     "answer",
     "waiting_before",
     "created_from",
@@ -506,6 +515,20 @@ def base_queryset(user):
             )
         )
     )
+
+
+def _time_worked(queryset, choice, *, include_total):
+    current = TimeEntry.objects.filter(ticket=OuterRef("pk"), correction__isnull=True)
+    if choice:
+        has_time = Exists(current.filter(minutes__gt=0))
+        queryset = queryset.filter(has_time if choice == "with" else ~has_time)
+    if include_total:
+        # Keep the sum independent of the other relations in the ticket list query.
+        totals = current.order_by().values("ticket").annotate(total=Sum("minutes")).values("total")
+        queryset = queryset.annotate(
+            worked_minutes=Coalesce(Subquery(totals), 0, output_field=BigIntegerField())
+        )
+    return queryset
 
 
 def refine(user, now=None, *, counts_only=False):
@@ -589,6 +612,10 @@ def refine(user, now=None, *, counts_only=False):
                 between_dates("created_at", cleaned.get("created_from"), cleaned.get("created_to"))
             )
         queryset = filter_performance(queryset, cleaned, moment)
+        if not counts_only or cleaned.get("time_worked"):
+            queryset = _time_worked(
+                queryset, cleaned.get("time_worked"), include_total=not counts_only
+            )
         if counts_only:
             return queryset
         if group := cleaned.get("group_by"):

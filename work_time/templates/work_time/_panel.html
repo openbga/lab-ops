@@ -1,0 +1,33 @@
+{% load ui desk %}
+{% comment %}The staff ticket's time summary. The latest member of each chain counts once.{% endcomment %}
+{% panel id="time-worked" title="Time worked" heading_id="time-worked-heading" %}
+  {% fill count %}{{ time_worked.total }} min{% endfill %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'work_time:add' ticket.pk %}?list={{ list_query|urlencode }}">Record time</a>{% endfill %}
+  {% if time_worked.needed %}{% notice tone="warning" label="Time required" %}Record at least one minute before resolving this ticket.{% endnotice %}{% endif %}
+  <dl class="vr-facts">
+    {% fact label="By person" empty="No time recorded" %}{% for person, minutes in time_worked.people %}<div>{{ person|person }} · {{ minutes }} min</div>{% endfor %}{% endfact %}
+    {% fact label="Elapsed to resolution" value=time_worked.elapsed empty="Not resolved" %}
+  </dl>
+  {% if time_worked.entries %}
+  <details class="vr-disclosure text-break">
+    <summary>Time entries ({{ time_worked.entries|length }})</summary>
+    <ol class="vr-plain-list d-flex flex-column gap-3">
+    {% for item in time_worked.entries %}{% with record=item.current %}
+      <li>
+        <div><strong>{{ record.person|person }}</strong>{% if record.entry %} · {{ record.entry.get_kind_display }}{% endif %}</div>
+        {% include "work_time/_entry.html" with record=record reader_zone=reader_zone only %}
+        {% if item.can_correct %}<a href="{% url 'work_time:correct' ticket.pk record.pk %}?list={{ list_query|urlencode }}">Correct time<span class="visually-hidden"> for {{ record.person|person }} on {{ record.worked_on|date:"Y-m-d" }}, {{ record.minutes }} min</span></a>{% endif %}
+        {% if item.earlier %}
+        <details class="vr-disclosure">
+          <summary>Earlier versions ({{ item.earlier|length }})</summary>
+          <ol class="vr-plain-list d-flex flex-column gap-3">
+            {% for old in item.earlier reversed %}<li>{% include "work_time/_entry.html" with record=old reader_zone=reader_zone only %}</li>{% endfor %}
+          </ol>
+        </details>
+        {% endif %}
+      </li>
+    {% endwith %}{% endfor %}
+    </ol>
+  </details>
+  {% endif %}
+{% endpanel %}

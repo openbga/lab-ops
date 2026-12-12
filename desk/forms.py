@@ -22,6 +22,7 @@ from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from taxonomy.services import allows_privacy_intake, offered_categories
 from teams.models import Team, TeamMembership
+from work_time.forms import TimeFields
 
 from .models import (
     Channel,
@@ -314,8 +315,8 @@ class RevisionForm(StyledForm, forms.Form):
     expected_revision = forms.IntegerField(widget=forms.HiddenInput)
 
 
-class EntryForm(RevisionForm):
-    """The composer: a reply, an internal note or a logged contact, and an optional status."""
+class EntryForm(RevisionForm, TimeFields):
+    """A reply, an internal note or a logged contact, with optional time and status."""
 
     kind = forms.ChoiceField(
         choices=[
@@ -350,6 +351,9 @@ class EntryForm(RevisionForm):
 
     def __init__(self, *args, closed=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["minutes"].required = False
+        self.fields["worked_on"].required = False
+        self.fields["worked_on"].help_text = "Leave blank for today at the performing laboratory."
         if closed:
             self.offer_note_only()
 
@@ -359,12 +363,23 @@ class EntryForm(RevisionForm):
 
     def clean(self):
         data = super().clean()
+        if (
+            "minutes" in data
+            and data["minutes"] is None
+            and (data.get("worked_on") or data.get("work_note"))
+        ):
+            self.add_error("minutes", "Enter the time worked in whole minutes.")
         if data.get("files") and data.get("kind") == EntryKind.CONTACT:
             self.add_error(
                 "files",
                 "Files go with a reply or a note, not a logged contact. Choose the files again.",
             )
         return data
+
+    def work_time(self):
+        if self.cleaned_data["minutes"] is None:
+            return None
+        return {name: self.cleaned_data[name] for name in ("minutes", "worked_on", "work_note")}
 
     def contact(self):
         data = self.cleaned_data

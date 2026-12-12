@@ -1,0 +1,79 @@
+{
+  "id": "work-time-correct",
+  "routes": ["work_time:correct"],
+  "title": "Correct time",
+  "purpose": "Correct or cancel a ticket time entry and preserve its earlier versions.",
+  "summary": "Correct the date, duration or work note for an entry. You can correct your own time, and supervisors can correct anyone's time on a ticket they can ordinarily access.",
+  "tasks": [
+    {
+      "title": "Correct a mistake",
+      "steps": [
+        "Change [[Duration]], [[Worked on]] or [[Work note]].",
+        "Explain the change in [[Reason]].",
+        "Select [[Correct time]]."
+      ]
+    },
+    {
+      "title": "Cancel a mistaken entry",
+      "steps": [
+        "Enter 0 in [[Duration]].",
+        "Explain why the entry should be cancelled in [[Reason]].",
+        "Select [[Correct time]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The correction stays with the person who did the work. The history shows who made each change and when.",
+    "The latest version is the one that counts toward the ticket and person totals.",
+    "If someone else corrected the entry, reload the ticket and open the latest version.",
+    "A correction to the time on a resolved or closed ticket leaves its status alone."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "Opens from a current entry under Time worked on the ticket, as a dialog or full page. Ordinary staff ticket access is required. The form shows who did the work and starts with the current duration, date and note.",
+        "A save needs a change to at least one of those three values. If the ticket changed since the form opened or the entry was already corrected, reopen Correct time on the refreshed ticket."
+      ],
+      "items": [
+        {
+          "label": "Duration",
+          "description": "Required. Enter up to 1,440 whole minutes, or 0 to cancel the entry. Cancelled time stays in the history and contributes zero minutes."
+        },
+        {
+          "label": "Worked on",
+          "description": "Required. The date the work took place, up to today at the performing laboratory. For deployments with one laboratory, the deployment time zone applies."
+        },
+        {
+          "label": "Work note",
+          "description": "Optional staff-only text about this work. You can add, revise or clear it. The previous value remains in Earlier versions."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain the correction or cancellation. Staff who can read the time entry can also read the reason."
+        },
+        {
+          "label": "Correct time",
+          "description": "Adds a new version to the time entry and confirms Time corrected. The ticket shows the updated totals and keeps every previous version with its date, duration, note and who recorded it. A link to a reply, note or logged contact stays in place."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the ticket without saving the correction."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "work_time/urls.py",
+    "work_time/views.py",
+    "work_time/forms.py",
+    "work_time/services.py",
+    "work_time/models.py",
+    "work_time/templates/work_time/action.html",
+    "work_time/templates/work_time/_panel.html",
+    "work_time/templates/work_time/_entry.html",
+    "work_time/tests/test_pages.py",
+    "desk/templates/desk/request_action.html",
+    "desk/views.py"
+  ]
+}

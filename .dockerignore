@@ -22,6 +22,7 @@
 !desk/**/*.py
 !approvals/**/*.py
 !ticket_tasks/**/*.py
+!work_time/**/*.py
 !routing/**/*.py
 !decision_tables/**/*.py
 !jobs/**/*.py

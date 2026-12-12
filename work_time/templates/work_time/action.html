@@ -1,0 +1,5 @@
+{% extends "desk/request_action.html" %}
+{% load desk %}
+{% block action_intro %}
+  <p class="vr-form-note">Time worked by <strong>{{ worker|person }}</strong>. Use the performing laboratory’s date. Only staff can see this entry.</p>
+{% endblock %}

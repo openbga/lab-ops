@@ -65,7 +65,7 @@ access (below). Privacy tickets always require ordinary access and Can view pati
 | Waiting on client | The laboratory needs information or action from the client. A client reply reopens it. |
 | Waiting on third party | The laboratory awaits someone outside the conversation. |
 | Resolved | Staff have recorded an internal resolution summary. A client reply reopens it. Staff can reopen it with a reason. |
-| Closed | Work is final. The client can open a linked follow-up ticket. |
+| Closed | The status is final. Staff can record time or add an internal note. The client can open a linked follow-up ticket. |
 
 An administrator can have resolved tickets close automatically a set number of days after they
 were resolved (from 1 to 365; none by default). The scheduled jobs close them under the same
@@ -87,6 +87,9 @@ JavaScript on a screen at least 1,200 pixels wide, Split view opens a ticket alo
 queue. A smaller screen opens the full page. Both use the same access checks, record the
 opening and reject saves to a ticket changed in the meantime. Moving a highlight with the
 keyboard records no opening. A shortcut can start an entry. The writer still sends it.
+
+In Tickets, Time worked filters for tickets with or without recorded minutes. Staff can show
+the Time worked (min) column and sort by the total.
 
 ### Ticket rules and decision tables
 
@@ -149,6 +152,23 @@ outside contacts stay with staff. The application records which capacity the aut
 Entries keep their original text. A supervisor can withdraw a reply or a file from client view
 with a reason. A file inherits the visibility of its entry and the ticket. A client can
 download a file only while the file and its parent reply are both visible.
+
+### Time worked on a ticket
+
+Staff with ordinary ticket access can record their own time separately or with a reply,
+internal note or logged contact. Each entry records whole minutes, the date of the work and an
+optional work note. The date uses the performing laboratory's time zone after a second
+laboratory is added, and the deployment time zone before then. Staff can record or correct
+time on resolved and closed tickets. The worker or a supervisor with access can correct the
+date, minutes or note with a reason. Entering zero cancels the entry. The ticket keeps every
+version with its author and timestamp. Only current versions count toward staff and ticket
+totals. Recorded time and notes stay on the staff desk. Elapsed time to resolution is the
+time between ticket opening and its current resolution, including waits.
+
+An administrator with unrestricted region access can make recording time a condition of
+resolution for all or selected categories. The requirement starts off. When it applies,
+the ticket needs at least one current minute when it moves to Resolved. A later correction
+leaves that status in place.
 
 ### Complaints and feedback
 
