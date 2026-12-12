@@ -100,6 +100,7 @@ def check(page: Page, where: str, problems: list):
 def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone):
     from accounts.models import User
     from checklists.models import ChecklistRun
+    from checklists.onboarding.models import OnboardingRun
     from clients.models import Client
     from documents.changes.models import ChangeRecord, ChangeState
     from training.declarations.models import DeclarationResponse
@@ -125,6 +126,8 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
         ("checklists:templates", []),
         ("checklists:template", [ChecklistRun.objects.get().template_id]),
         ("checklists:detail", [ChecklistRun.objects.get().pk]),
+        ("checklists:onboarding-list", [OnboardingRun.objects.get().client_id]),
+        ("checklists:onboarding-detail", [OnboardingRun.objects.get().pk]),
         ("documents:changes:detail", [ChangeRecord.objects.get(state=ChangeState.DRAFT).pk]),
         ("training:declarations:detail", [DeclarationResponse.objects.get().assignment_id]),
         ("training:person", [credential.person_id]),

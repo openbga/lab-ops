@@ -425,6 +425,18 @@ Credential files and earlier copies stay in PostgreSQL. Include them in capacity
 and limit access to backups. Check assignments before recording credentials or enabling
 Due emails. Once personnel records exist the migration refuses reversal.
 
+## Upgrade for client onboarding
+
+Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.
+Run `python manage.py migrate` and `python manage.py check_history` before restarting
+the workers. The **Checklists** switch keeps its setting. When it is on, staff who
+manage client organizations can start onboarding checklists. The upgrade creates no
+assignments. The migration refuses reversal once a checklist for a client exists.
+
+A change to a person's client access can leave a step without an eligible assignee.
+A client manager can reassign a pending step with a reason. Onboarding reminders go
+only to the current assignee while they have access to the organization.
+
 ## Upgrade for recurring checklists
 
 Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.
@@ -844,7 +856,9 @@ the supervisor can review a draft callback schedule and an approved planned devi
 temporary cover. Under **Staff declarations**, the technical staff member has a dispatch
 statement to sign and the supervisor can review a disclosed outside commitment.
 A fresh demo also turns on **Checklists**. The technical staff member has a dispatch
-desk run with one failed item to follow up. Rerunning `seed_demo` on an existing demo
+desk run with one failed item to follow up. The account manager has started an
+onboarding checklist for Example Family Clinic with two steps for the supervisor.
+Rerunning `seed_demo` on an existing demo
 preserves the laboratory's Training records and Checklists settings.
 
 `render.demo.yaml` defines an optional paid cron job for an existing demonstration web

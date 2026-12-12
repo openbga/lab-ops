@@ -100,6 +100,7 @@ last part ships, then move it to Built in that same change.
 | Quality records: controlled documents | An optional controlled documents module, also switched on by an administrator. Procedures, policies, forms and external documents sit under the laboratory's own numbers. Each version is uploaded as a file with a change summary, sent for approval and approved with a signed sign-off by holders of the grant for its type. The approved version is given an effective date, which retires the version before it. Withdrawal and retirement take a reason, and nothing is deleted. Every staff role reads the current list and downloads the version in effect, and the director named on the original performing laboratory's profile is shown beside approvals. Review periods: a supervisor sets an optional review period for each document, with a reason. An approver of the document's type signs a review of the version in effect (meaning Reviewed) as no change needed or revision needed, with a note. The next review is worked out from the version's effective date and its last review that found no change needed. A Review due view is on the document list. Every staff role can export a master list as CSV, of the documents the list's view shows, with each one's version in effect, effective date, approver and day of approval as signed, review period, last and next review, owner team and retirement day. Reading: for each new version, the supervisor who uploads it records once whether people need to read it (yes unless they say otherwise). The approver sees the answer and signs it with the version. A supervisor assigns documents for reading to teams, roles and people, and removes assignments with a reason. Each version is asked of everyone assigned from the day it takes effect. A version that needs no new reading is asked only of those who did not acknowledge the version before. Someone assigned later, joining an assigned team or given an assigned role later is asked too. Each person has a To read list. A version is acknowledged with a signed sign-off (meaning Acknowledged) over its file's checksum. A request not acknowledged lapses, and is kept on record, when its version is no longer in effect. For each version, who has acknowledged, who has not and since when can be exported as CSV. Reading is never a condition for other work. Not built: a default review period for documents, an editor inside the application, line-by-line comparison of versions, parallel review routing and control of printed copies |
 | Quality records: [Training records](product.md#training-records) | An optional module for supervisors to record completed sessions by topic or controlled document version, with attendees, trainer, method and optional expiry or repeat interval. Record types cover general training, bloodborne pathogens, hazardous materials shipping, privacy and security awareness. A supervisor outside the attendee list can review each revision. Corrections keep the original records and reviews. Staff see their own training alongside their document acknowledgements when Controlled documents is on. |
 | [Change control](product.md#change-control) | Supervisors and administrators can propose a change or planned deviation, including from a CAPA action. The named approver signs the proposal. Closing it records the effective document versions and completed training for the work planned. |
+| [Client onboarding checklists](product.md#client-onboarding-checklists) | Client managers start a checklist from an organization. Each step has a staff assignee and a due date. Due lists open steps and the organization shows progress. Assignment changes, corrections, completion and cancellation stay in history. |
 | [Recurring checklists](product.md#recurring-checklists) | A daily, weekly or monthly schedule creates dated runs for a person or team. Staff record results and corrections, follow up failures with tickets or nonconformances and sign completed runs. Open runs appear in Due. |
 | [Staff declarations](product.md#staff-declarations) | Supervisors and administrators assign the laboratory’s statement and repeat interval. Staff sign and disclose interests. A different manager reviews each disclosure, which stays on record even when the assignment stops. Due reminds only the signer. |
 | [Personnel records](product.md#personnel-records) | Training brings together credentials, position descriptions, training, competency and task authorizations. Administrators name one supervisor per person. Only the staff member, that supervisor and administrators see the credentials and their files. End dates appear in Due. Position descriptions link to controlled documents the reader can open. |
@@ -262,16 +263,6 @@ A small set of desk actions remains in Later.
 
 ## Next
 
-### Client onboarding checklists
-
-- **Delivers:** a checklist run against a client organization when an account is set up or changes,
-  with the steps the laboratory lists (requisitions, supplies, courier schedule, portal accounts,
-  agreement review). Each step has an assignee and a date, and the run shows on the client's record.
-- **Depends on:** recurring checklists.
-- **Leaves out:** steps performed in other systems.
-
-## Later
-
 ### Equipment register
 
 - **Delivers:** an asset register with calibration and maintenance events and a next-due date the
@@ -307,6 +298,8 @@ A small set of desk actions remains in Later.
 - **Depends on:** client notices with acknowledgement.
 - **Leaves out:** monitoring of systems, and the continuity plan itself, which is a controlled
   document.
+
+## Later
 
 ### Ticket forms offered by organization type
 

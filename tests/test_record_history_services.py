@@ -15,6 +15,7 @@ import pytest
 # Every acting_change / atomic service in these modules changes quality records.
 # Export, seed and display code have separate policies and are not on this list.
 SERVICES = (
+    "checklists.onboarding.services",
     "checklists.records",
     "checklists.schedule",
     "checklists.services",
@@ -116,6 +117,7 @@ def test_new_quality_mutations_are_reviewed_for_history():
     unregistered = set()
     for app in (
         "checklists",
+        "checklists.onboarding",
         "documents",
         "documents.changes",
         "internal_audits",

@@ -5,6 +5,7 @@ from accessibility import Audit, page_routes
 from django.urls import reverse
 
 from checklists.models import ChecklistRun
+from checklists.onboarding.models import OnboardingRun
 from core.concurrency import one_reading
 from documents.changes.models import ChangeRecord, ChangeState
 from documents.models import Version
@@ -71,6 +72,8 @@ def _record_pages():
         **_software_pages(),
         "checklists:template": (ChecklistRun.objects.get().template_id,),
         "checklists:detail": (ChecklistRun.objects.get().pk,),
+        "checklists:onboarding-list": (OnboardingRun.objects.get().client_id,),
+        "checklists:onboarding-detail": (OnboardingRun.objects.get().pk,),
         "management_reviews:detail": (action.review_id,),
         "management_reviews:action-detail": (action.pk,),
         "internal_audits:assessment-detail": (ExternalAssessment.objects.get().pk,),

@@ -8,6 +8,8 @@ from django.db.models.functions import Cast, Concat
 from django.urls import reverse
 
 from checklists import selectors as checklists
+from checklists.onboarding import selectors as onboarding
+from clients.permissions import MANAGE_ROLES
 from internal_audits import selectors as audits
 from internal_audits.models import Audit, AuditStatus, ExternalFinding, Finding
 from labeval.history import scheduled_reviews
@@ -40,6 +42,8 @@ def sources(scope):
     if scope.modules.get("checklists"):
         if not scope.supervising or checklists.can_manage(scope.user):
             yield _checklists(scope)
+        if not scope.supervising or scope.roles.intersection(MANAGE_ROLES):
+            yield _onboarding(scope)
     if scope.modules.get("management_reviews"):
         if (not scope.team and not scope.supervising) or meetings.can_manage(scope.user):
             actions = meetings.scoped_actions(scope.user).filter(
@@ -231,4 +235,24 @@ def _checklists(scope):
         day="due_on",
         reference=register_number("RUN-", "pk"),
         url=lambda obj, target: reverse("checklists:detail", args=[target]),
+    )
+
+
+def _onboarding(scope):
+    steps = onboarding.steps(scope.user).filter(outcome="", run__closed_at=None)
+    if not scope.supervising:
+        steps = steps.filter(assignee_id__in=scope.owners)
+    return Source(
+        key="onboarding-step",
+        label="Onboarding step",
+        rows=steps,
+        day="due_on",
+        target="run_id",
+        reference=Concat(
+            register_number("ONB-", "run_id"),
+            Value("-S"),
+            Cast("position", CharField()),
+        ),
+        url=lambda obj, target: reverse("checklists:onboarding-detail", args=[target]),
+        reminder_owner="assignee_id",
     )

@@ -1,0 +1,67 @@
+{
+  "id": "checklists-onboarding-finish",
+  "routes": [
+    "checklists:onboarding-finish"
+  ],
+  "title": "Finish checklist",
+  "purpose": "Close a completed client onboarding checklist.",
+  "summary": "Finish the checklist once every step has a result. The results and their history stay available for review.",
+  "tasks": [
+    {
+      "title": "Finish the work",
+      "steps": [
+        "Check each step under [[Review results]].",
+        "Select [[Finish checklist]] to close it."
+      ]
+    },
+    {
+      "title": "Return to the steps",
+      "steps": [
+        "Select [[Cancel]] to leave the form and keep the checklist open.",
+        "Open a step's result if you need to check or correct it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every step needs a result before you can finish. Both Done and Not applicable count.",
+    "Finishing records who closed the checklist and when.",
+    "Finish after checking the entries. A finished checklist no longer takes changes."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Account managers, client services staff and administrators with current access to the client organization can use this action while Checklists is on.",
+        "The checklist must be open with a result on every step. A manager can finish existing work for an inactive organization."
+      ]
+    },
+    {
+      "title": "Confirmation",
+      "paragraphs": [
+        "If another person saves a change while the form is open, return to the record and check the latest details before trying again.",
+        "Review results shows the outcomes and any comments for each step before you confirm.",
+        "Action unavailable appears if a step still needs a result or the checklist is already closed."
+      ],
+      "items": [
+        {
+          "label": "Finish checklist",
+          "description": "Closes the checklist as Finished and returns to it. Records the manager and time of closure without a signature."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the checklist without closing it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/onboarding/views.py",
+    "checklists/templates/checklists/onboarding/form.html",
+    "checklists/onboarding/selectors.py",
+    "checklists/onboarding/forms.py",
+    "checklists/onboarding/services.py",
+    "templates/includes/form_page.html",
+    "templates/includes/form_actions.html"
+  ]
+}

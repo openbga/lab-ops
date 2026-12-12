@@ -155,6 +155,14 @@ def _hold_work(source, ids):
         share_lock(RequestCategory, categories, nowait=True)
         if source.key == "ticket-task":
             share_lock(Team, work.values_list("team_id", flat=True), nowait=True)
+    elif source.key == "onboarding-step":
+        from checklists.onboarding.models import OnboardingRun
+        from clients.models import Client
+
+        # Cancellation closes the parent without editing the steps. Changes to the
+        # client and site addresses also hold the parent organization.
+        share_lock(OnboardingRun, work.values_list("run_id", flat=True), nowait=True)
+        share_lock(Client, work.values_list("run__client_id", flat=True), nowait=True)
     elif source.key == "checklist-run":
         # Assignments are immutable. The run lock covers signing and cancellation,
         # and the recipient access gate covers membership changes.

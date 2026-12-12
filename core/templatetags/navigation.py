@@ -141,6 +141,13 @@ STAFF_NAV = (
             "clients:site-create",
             "clients:site-edit",
             "clients:client-timeline",
+            "checklists:onboarding-list",
+            "checklists:onboarding-detail",
+            "checklists:onboarding-start",
+            "checklists:onboarding-assign",
+            "checklists:onboarding-record",
+            "checklists:onboarding-finish",
+            "checklists:onboarding-cancel",
         ),
     ),
     NavItem(
@@ -1160,6 +1167,7 @@ SECTION_TABS = {
 # Any other value is ignored.
 SHARED_ROUTES = {
     "record_history:detail": {
+        "clients",
         "change-control",
         "training",
         "staff-declarations",

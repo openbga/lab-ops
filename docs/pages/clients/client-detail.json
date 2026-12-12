@@ -4,8 +4,8 @@
     "clients:client-detail"
   ],
   "title": "Client organization",
-  "purpose": "Review an organization's tickets, monthly problem reasons, sites, contacts, portal accounts and history.",
-  "summary": "See how to reach this organization and review its sites, contacts, portal accounts and history. Start a ticket or check open tickets and monthly problem reasons.",
+  "purpose": "Review an organization's tickets, monthly problem reasons, onboarding, sites, contacts, portal accounts and history.",
+  "summary": "Find the organization's contacts, sites and portal accounts. Review its tickets, monthly problem reasons, onboarding work and history.",
   "tasks": [
     {
       "title": "Start a ticket for this organization",
@@ -22,14 +22,17 @@
       ]
     },
     {
-      "title": "Change the organization's details",
+      "title": "Check onboarding work",
       "steps": [
-        "Select [[Edit organization]], change the details, give a reason and save."
+        "Under [[Onboarding]], select a checklist number to open it.",
+        "If there are more than five checklists, select [[All checklists]] for the full list.",
+        "If available, select [[Start checklist]] to record work for account setup or a change."
       ]
     },
     {
-      "title": "Add or change a site or a contact",
+      "title": "Update the organization, a site or a contact",
       "steps": [
+        "To change the organization's details, select [[Edit organization]], give a reason and save.",
         "In Sites select [[Add site]], or in Contacts select [[Add contact]], and fill in the form.",
         "To change one, select its name, change it, give a reason and save."
       ]
@@ -47,7 +50,7 @@
     "Open tickets and their counts leave out tickets you are not allowed to read, so your numbers can differ from a colleague's.",
     "[[Problem reasons]] counts tickets opened in the selected month, including closed tickets, and always leaves out restricted categories.",
     "A contact is a record the laboratory keeps. It is not a sign-in account. Portal accounts are opened by a superuser in administration.",
-    "[[New ticket for this organization]] is not offered for an inactive organization. An inactive organization stays readable with its history."
+    "An inactive organization keeps its records and onboarding history. Staff can continue existing checklists. New tickets and checklists require an active organization."
   ],
   "sections": [
     {
@@ -83,7 +86,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links jump to Organization, Open tickets, Problem reasons, Sites, Contacts, Portal accounts and History. The Open tickets count covers open and waiting tickets. On smaller screens, select On this page to see the links."
+          "description": "Links jump to Organization, Open tickets, Problem reasons, Onboarding when shown, Sites, Contacts, Portal accounts and History. The Open tickets count covers open and waiting tickets. On smaller screens, select On this page to see the links."
         },
         {
           "label": "Client organizations",
@@ -189,6 +192,50 @@
         {
           "label": "First page, Previous page, Next page and Last page",
           "description": "Move through more than 50 groups while keeping the month. Groups with the most tickets appear first, then groups with the same count sort by site, category and reason."
+        }
+      ]
+    },
+    {
+      "title": "Onboarding",
+      "paragraphs": [
+        "This panel appears while Checklists is on if you can open a checklist or start one. Account managers, client services staff and administrators with current organization access can see all of its checklists. Other staff need current access to the organization and at least one assignment on each checklist they open."
+      ],
+      "items": [
+        {
+          "label": "Onboarding count",
+          "description": "The number of checklists you can open for this client. The panel shows up to five, newest first."
+        },
+        {
+          "label": "Checklist",
+          "description": "The checklist number opens its steps, current assignments and results."
+        },
+        {
+          "label": "Title and Purpose",
+          "description": "The title entered when the checklist started and the selected purpose, Account setup or Account change."
+        },
+        {
+          "label": "Steps recorded",
+          "description": "The number of steps with results out of the total number of steps."
+        },
+        {
+          "label": "Next due",
+          "description": "The earliest date among pending steps on an open checklist. A dash appears if there is no pending date."
+        },
+        {
+          "label": "Status",
+          "description": "Open checklists can still be worked. Finished checklists have all results recorded. A manager stops a checklist by cancelling it with a reason."
+        },
+        {
+          "label": "Start checklist",
+          "description": "Opens the form to start an account setup or change checklist for this client. Offered to account managers, client services staff and administrators when the client is active."
+        },
+        {
+          "label": "All checklists",
+          "description": "Opens the full list for this client when more than five checklists are visible to you."
+        },
+        {
+          "label": "No onboarding checklists",
+          "description": "Appears on an active client when you can start a checklist and none exist yet."
         }
       ]
     },
@@ -308,6 +355,9 @@
     "core/addresses.py",
     "core/countries.py",
     "region_access/clients.py",
-    "clients/tests/test_client_regions.py"
+    "clients/tests/test_client_regions.py",
+    "checklists/onboarding/selectors.py",
+    "checklists/onboarding/services.py",
+    "clients/templates/clients/onboarding_panel.html"
   ]
 }
