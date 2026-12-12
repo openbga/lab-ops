@@ -171,6 +171,49 @@ def test_help_narrow_anonymous_portal_and_per_user_preferences(page: Page, demo)
     )
 
 
+@pytest.mark.parametrize("entering", [True, False], ids=["opening", "waiting-for-response"])
+def test_help_keeps_keyboard_focus_when_the_form_becomes_ready(page: Page, sign_in_as, entering):
+    sign_in_as("account_manager")
+    page.goto(reverse("clients:client-list"))
+    held = []
+    page.route("**" + reverse("clients:client-create"), lambda route: held.append(route))
+    dialog = page.locator("#vr-form-dialog")
+    # Control the two independent events that normally race on a fast connection.
+    dialog.evaluate(
+        """(el, entering) => {
+            el.addEventListener("shown.bs.modal", () => el.dataset.shown = "yes", {once: true});
+            if (entering) el.querySelector(".modal-dialog").style.transitionDuration = "15s";
+        }""",
+        entering,
+    )
+    page.get_by_role("link", name="New organization", exact=True).first.click()
+    expect(dialog).to_be_visible()
+    if not entering:
+        expect(dialog).to_have_attribute("data-shown", "yes")
+
+    trigger = dialog.get_by_role("button", name="Help", exact=True)
+    trigger.press("Enter")
+    panel = page.locator("#vr-documentation")
+    heading = panel.get_by_role("heading", level=2)
+    expect(heading).to_be_focused()
+    original_help = help_id(page)
+    if entering:
+        assert dialog.get_attribute("data-shown") is None
+        dialog.locator(".modal-dialog").dispatch_event("transitionend")
+        expect(dialog).to_have_attribute("data-shown", "yes")
+        expect(heading).to_be_focused()
+
+    held.pop().continue_()
+    expect(field(dialog, "Organization name")).to_be_enabled()
+    expect(help_article(page)).not_to_have_attribute("data-vr-documentation-id", original_help)
+    expect(heading).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(panel).to_be_hidden()
+    expect(trigger).to_be_focused()
+    expect(dialog).to_be_visible()
+    assert page.console_errors == []
+
+
 def test_failed_form_load_keeps_current_help_and_allows_retry(page: Page, sign_in_as):
     sign_in_as("account_manager")
     page.goto(reverse("clients:client-list"))

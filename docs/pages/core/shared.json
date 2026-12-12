@@ -11,7 +11,7 @@
       "items": [
         {
           "label": "Documentation icon",
-          "description": "Opens this page’s guide on the right. Following a menu link or opening a form changes the guide to that page or form; closing a form restores the page guide."
+          "description": "Opens the guide for the current page or form. If you open Help while a form is loading, keyboard focus stays in Help when the guide changes. Closing the form restores the page guide."
         },
         {
           "label": "Resize documentation",

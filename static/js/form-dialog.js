@@ -99,12 +99,19 @@
       return requests.size > 0 || settling || active && !shown;
     }
 
+    function readingHelp(target) {
+      return target && target.closest && target.closest("#vr-documentation[open]");
+    }
+
     function focusForm() {
       if (!active || isBusy() || confirming) {
         return;
       }
       var field = content.querySelector("[aria-invalid=true], .is-invalid");
       var focused = document.activeElement;
+      if (readingHelp(focused)) {
+        return; // Help may have opened while the form was still loading.
+      }
       if (!field && content.contains(focused) && focused.matches("input, select, textarea, [contenteditable=true]") && !focused.matches(":disabled")) {
         return; // A ready form must not take focus away from an edit already in progress.
       }
@@ -623,6 +630,13 @@
         var menu = !opener.getClientRects().length && opener.closest(".dropdown");
         var toggle = menu && menu.querySelector('[data-bs-toggle="dropdown"]');
         (toggle || opener).focus();
+      }
+    });
+    // Bootstrap focuses the dialog itself at the end of its opening transition.
+    // Keep the reader's place if they already reached Help from the header.
+    element.addEventListener("focusin", function (event) {
+      if (!shown && event.target === element && readingHelp(event.relatedTarget)) {
+        event.relatedTarget.focus({ preventScroll: true });
       }
     });
     element.addEventListener("shown.bs.modal", function () {
