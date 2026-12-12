@@ -35,6 +35,16 @@ PATIENT_CAPABILITY = "view_patient_information"
 WIDE_KINDS = frozenset({FieldKind.LONG_TEXT, FieldKind.ITEMS, FieldKind.MULTIPLE_CHOICE})
 
 
+def reporting_fields(template_id):
+    """Numbers the administrator can choose for this form's approval totals."""
+    return TemplateField.objects.filter(
+        template_id=template_id,
+        kind=FieldKind.NUMBER,
+        is_active=True,
+        holds_patient_information=False,
+    )
+
+
 def selectable_instructions():
     """Choices for authorized ticket form setup. A retirement already scheduled bars a new link."""
     if not is_enabled(DOCUMENTS_MODULE):

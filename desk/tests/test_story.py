@@ -114,6 +114,10 @@ def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
         (10, EntryKind.REPLY, "demo_client_services"),
         (15, EntryKind.NOTE, "demo_client_services"),
     ]
+    # Both the waiting and completed examples use the same reporting choice at intake.
+    reviewed = requests.get(subject="Training access for three example accounts")
+    assert reviewed.filled_form.reporting_field.key == "accounts"
+    assert reviewed.approval_attempts.get().end.outcome == "approved"
     # Complaints: one awaiting its independent review, one reviewed and closed, and one
     # received and acknowledged with no decision recorded yet.
     complaints = requests.filter(is_complaint=True)

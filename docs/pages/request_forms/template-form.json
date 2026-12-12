@@ -5,7 +5,7 @@
     "request_forms:template-edit"
   ],
   "title": "Ticket form settings",
-  "purpose": "Create a ticket form or change its name, category, instructions, portal settings and whether it is active. Editing needs a reason.",
+  "purpose": "Create a ticket form or change its category, instructions, portal settings, approval totals and status. Editing needs a reason.",
   "summary": "Set what a ticket form is called, which category its tickets are filed under, and whether and how clients are offered it. Only the admin role can use this page.",
   "tasks": [
     {
@@ -25,7 +25,8 @@
     {
       "title": "Change a form",
       "steps": [
-        "Change the settings, then write the [[Reason for change]].",
+        "Change the settings. To include an amount in approval reports for future tickets, choose its field in [[Number field for approval totals]].",
+        "Write the [[Reason for change]].",
         "Select [[Save changes]]. The change and its reason go into the form's history."
       ]
     },
@@ -69,6 +70,10 @@
         {
           "label": "Instructions",
           "description": "Optional text shown at the top of the form to clients and to staff who fill it. Line breaks are kept."
+        },
+        {
+          "label": "Number field for approval totals",
+          "description": "Optional. Shown when editing a ticket form outside the privacy categories. Choose one active Number field on this form that does not hold patient information. Each choice shows the field's label and key. If there are no eligible fields, add one to enable the setting. For new tickets with approval steps, Request and approval counts adds that field's answers by decision outcome. Select No totals to omit a field on future tickets. Tickets already raised keep the selection they started with."
         }
       ]
     },
@@ -130,6 +135,7 @@
     "request_forms/selectors.py",
     "request_forms/services.py",
     "request_forms/tests/test_pages.py",
+    "request_forms/tests/test_reporting_field.py",
     "request_forms/tests/test_setup.py",
     "request_forms/urls.py",
     "request_forms/views.py",

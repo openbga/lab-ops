@@ -8,6 +8,12 @@ urlpatterns = [
     path("", views.request_list, name="request-list"),
     path("export/", exports.ticket_export, name="ticket-export"),
     path("reports/", report_views.reports, name="reports"),
+    path("reports/approvals/", report_views.approval_reports, name="approval-reports"),
+    path(
+        "reports/approvals/<slug:report>/export/",
+        report_views.approval_report_export,
+        name="approval-report-export",
+    ),
     path("reports/<slug:report>/export/", report_views.report_export, name="report-export"),
     path("new/", views.request_create, name="request-create"),
     path("new/guidance/", views.category_guidance, name="category-guidance"),

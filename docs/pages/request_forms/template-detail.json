@@ -49,7 +49,7 @@
     "Once tickets hold values of a field, its type cannot change. Add a new field and switch the old one off.",
     "Patient information fields are marked in the Rules column. Their values are revealed one at a time, with an audit entry, to staff who hold Can view patient information.",
     "The history here lists changes to the form itself. Changes to a field are in that field's own history in the audit log.",
-    "Existing tickets keep their approval steps, table versions and form tasks. A task set to wait for final approval never starts if no decision is requested."
+    "Existing tickets keep their approval steps, table versions, selected number field for approval totals and form tasks. A task set to wait for final approval never starts if no decision is requested."
   ],
   "sections": [
     {
@@ -69,7 +69,7 @@
         },
         {
           "label": "Copy form",
-          "description": "Opens Copy, which creates a new form with every field of this one (inactive ones too, keys kept) under a new name and key. The copy is not on the service menu and has its own tickets and history. Use it for a variant, such as an urgent pickup beside the routine one. Set up approval steps and form tasks separately on the copy."
+          "description": "Opens Copy, which creates a new form with every field of this one (inactive ones too, keys kept) under a new name and key. The copy is not on the service menu and has its own tickets and history. Use it for a variant, such as an urgent pickup beside the routine one. Set up approval steps, approval totals and form tasks separately on the copy."
         },
         {
           "label": "Preview",
@@ -115,6 +115,10 @@
         {
           "label": "Offered to",
           "description": "Every client organization, or the names of the selected organizations you can open. A notice tells you if others are outside your access. To edit the list or copy this form you must be able to open all selected organizations."
+        },
+        {
+          "label": "Number field for approval totals",
+          "description": "Shows the label and key of the number field selected for approval totals, or No totals. Select Edit form to change the choice for future tickets. Privacy forms omit this setting."
         },
         {
           "label": "Key",

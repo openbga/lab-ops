@@ -32,6 +32,7 @@ from .selectors import (
     instruction_choice_label,
     is_portal_account,
     kept_item_values,
+    reporting_fields,
     selectable_instructions,
 )
 from .services import FORM_CHANGED, HIDDEN_REQUIRED
@@ -450,6 +451,7 @@ class TemplateForm(_InstructionChoiceMixin, _KeyMixin, GroupedForm, StyledForm, 
                 ("key", "col-md-6"),
                 ("category", "col-12"),
                 ("instructions", "col-12"),
+                ("reporting_field", "col-12"),
             ),
         ),
         (
@@ -547,7 +549,20 @@ class TemplateForm(_InstructionChoiceMixin, _KeyMixin, GroupedForm, StyledForm, 
         return self.cleaned_data["clients"]
 
 
+class ReportingFieldChoice(forms.ModelChoiceField):
+    def label_from_instance(self, field):
+        return f"{field.label} ({field.key})"
+
+
 class TemplateEditForm(_EditMixin, TemplateForm):
+    reporting_field = ReportingFieldChoice(
+        queryset=TemplateField.objects.none(),
+        label="Number field for approval totals",
+        required=False,
+        empty_label="No totals",
+        help_text="For new tickets with approval steps, the report totals this field by outcome. "
+        "Choose an active number field without patient information.",
+    )
     is_active = forms.BooleanField(
         label="Active",
         required=False,
@@ -557,6 +572,22 @@ class TemplateEditForm(_EditMixin, TemplateForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["is_active"].initial = self.instance.is_active
+        if self.instance.category.preset == "privacy":
+            self.fields.pop("reporting_field")
+        else:
+            field = self.fields["reporting_field"]
+            field.queryset = reporting_fields(self.instance.pk)
+            field.initial = self.instance.reporting_field_id
+            if not field.initial and not field.queryset.exists():
+                field.disabled = True
+                field.help_text = "First add an active number field without patient information."
+
+    def clean(self):
+        data = super().clean()
+        if self.add_prefix("reporting_field") not in self.data:
+            # Only an explicit empty choice clears a saved selection.
+            data.pop("reporting_field", None)
+        return data
 
 
 class ChoicesField(forms.CharField):

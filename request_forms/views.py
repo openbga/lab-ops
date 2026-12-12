@@ -146,7 +146,8 @@ def template_create(request):
 def template_detail(request, pk):
     require_setup(request.user)
     template = get_object_or_404(
-        RequestTemplate.objects.select_related("category", "category__parent"), pk=pk
+        RequestTemplate.objects.select_related("category", "category__parent", "reporting_field"),
+        pk=pk,
     )
     show = _show(request)
     clients = staff_clients(request.user)

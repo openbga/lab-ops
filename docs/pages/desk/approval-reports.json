@@ -1,0 +1,192 @@
+{
+  "id": "desk-approval-reports",
+  "routes": ["desk:approval-reports"],
+  "title": "Request and approval counts",
+  "purpose": "Review monthly ticket requests, approval outcomes, elapsed times, staff tasks and totals by outcome.",
+  "summary": "Review monthly activity on tickets raised with an approval plan and download each table. Supervisors, administrators and current team leads can use these reports.",
+  "tasks": [
+    {
+      "title": "Review a month's approval activity",
+      "steps": [
+        "Choose a [[Month]] and select [[Apply]].",
+        "Use [[Tickets raised by form]] for new tickets and [[Approval steps]] for decisions, passed deadlines and elapsed times.",
+        "Use [[Decisions by client organization]] or [[Tasks by team]] for the breakdown by form and organization or team."
+      ]
+    },
+    {
+      "title": "Review amounts by decision outcome",
+      "steps": [
+        "Choose a [[Month]] and select [[Apply]].",
+        "In [[Totals by outcome]], find the ticket form, step and number field. The totals use recorded amounts from when each decision was made."
+      ]
+    },
+    {
+      "title": "Download a report",
+      "steps": [
+        "Choose a [[Month]] and select [[Apply]].",
+        "Select [[Download CSV]] on the table you want. The file includes every row for that table and month."
+      ]
+    },
+    {
+      "title": "Review other desk activity",
+      "steps": [
+        "In [[Reporting month]], select [[Desk reports]] to see general ticket and service reports for the displayed month."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A ticket can be raised, decided and have tasks finished in different months. The same ticket can contribute to more than one month's figures.",
+    "The selected month uses the deployment time zone. This month is still in progress, so open tasks are counted when you read the page.",
+    "Every table and CSV excludes restricted ticket categories, including for administrators. Current access determines which other tickets can count.",
+    "Totals use the number field selected when the ticket was raised. Later corrections do not change the recorded amount at an earlier decision.",
+    "Each download is recorded. It checks your access and reads the selected month again."
+  ],
+  "sections": [
+    {
+      "title": "Reporting month",
+      "items": [
+        {
+          "label": "Month",
+          "description": "Enter one month as YYYY-MM, such as 2026-10. The page starts with the current month, marked to date. Choose the current month or an earlier one. The date range and deployment time zone appear with the month. Month boundaries use the deployment time zone for every reader and performing laboratory."
+        },
+        {
+          "label": "Read",
+          "description": "Shows when all tables were calculated, in the deployment time zone. Reload to refresh the figures."
+        },
+        {
+          "label": "Apply",
+          "description": "Shows every table for the selected month. If the month is invalid or in the future, the entry and its error stay visible. Enter a valid month to see the reports."
+        },
+        {
+          "label": "Previous month and Next month",
+          "description": "Open the calendar month immediately before or after the selected month. The latest available month is the current one."
+        },
+        {
+          "label": "Desk reports",
+          "description": "Opens general ticket counts, service measures, complaints and time worked for the selected month, or for the current month if you have not applied a valid month."
+        },
+        {
+          "label": "On this page",
+          "description": "Jump to the month controls or any report table. On a narrow screen, open On this page to see the links."
+        },
+        {
+          "label": "Download CSV",
+          "description": "Downloads the table beside the button, across all its pages, for the applied month. A fresh reading checks current access and calculates the table again. Each export records the exporting account, report, month, row count and checksum. A download requires that record to succeed."
+        },
+        {
+          "label": "First page, Previous page, Next page and Last page",
+          "description": "Move through a table with more than 50 groups. The month stays selected and the footer gives the range of groups shown."
+        }
+      ]
+    },
+    {
+      "title": "Tickets raised by form",
+      "items": [
+        {
+          "label": "Ticket form and Tickets",
+          "description": "Counts tickets raised in the selected month, grouped by the ticket form they started with. A ticket counts once if it started with an approval plan, even if no decision was needed. Adding approval steps to the form later does not count earlier tickets that started without them. The largest groups appear first. The count beside the table title covers every group."
+        }
+      ]
+    },
+    {
+      "title": "Approval steps",
+      "items": [
+        {
+          "label": "Ticket form and Step",
+          "description": "Groups activity by ticket form and the step recorded in its approval plan. Step includes the step key so steps with the same name can be distinguished."
+        },
+        {
+          "label": "Approved, Approved with changes and Declined",
+          "description": "Counts decisions recorded in the month with each outcome. If a step is requested and decided again, each decision counts in the month it was made. Replacing an unanswered request adds no decision."
+        },
+        {
+          "label": "Withdrawn and Not needed",
+          "description": "Counts withdrawals and recorded evaluations that found a step unnecessary in the selected month. These events are separate from decisions."
+        },
+        {
+          "label": "Past due",
+          "description": "Counts each request for a decision once in the month of its recorded deadline if it was still waiting after that time. A later decision, withdrawal or replacement leaves that count in its original month. A request with no deadline adds no count."
+        },
+        {
+          "label": "Median (h:mm:ss) and Longest (h:mm:ss)",
+          "description": "Show the median and longest elapsed time from an approval request to a decision made in the selected month. Only Approved, Approved with changes and Declined contribute. Elapsed time includes waiting and closed hours. A dash means there is no measurement."
+        }
+      ]
+    },
+    {
+      "title": "Decisions by client organization",
+      "items": [
+        {
+          "label": "Ticket form and Client organization",
+          "description": "Groups decisions by ticket form and the organization currently on the ticket. No client organization covers tickets without an organization. If organizations under the same form have the same name, the table adds their account codes or organization record numbers."
+        },
+        {
+          "label": "Approved, Approved with changes and Declined",
+          "description": "Counts decisions with each outcome by the month of the decision, including staff and client decisions."
+        }
+      ]
+    },
+    {
+      "title": "Tasks by team",
+      "items": [
+        {
+          "label": "Ticket form and Team",
+          "description": "Groups staff tasks by the ticket's form and the team assigned to the task. Access follows the ticket. A task can be assigned to a different team from the ticket itself."
+        },
+        {
+          "label": "Open",
+          "description": "Counts tasks created by the end of the selected month that were still open when it ended. For the current month, counts tasks still open at the reading time. A task finished or canceled after that cutoff still counts as open at the cutoff."
+        },
+        {
+          "label": "Done late",
+          "description": "Counts tasks finished in the selected reporting month after their due date. The comparison uses the same calendar day as the task queue, in the ticket's performing laboratory time zone when there is more than one laboratory. A canceled task or a task without a due date adds no count."
+        }
+      ]
+    },
+    {
+      "title": "Totals by outcome",
+      "items": [
+        {
+          "label": "Ticket form, Step and Number field",
+          "description": "Groups recorded amounts by form, step and the number field selected at ticket intake. Step and Number field show their keys. A form can choose one active number field that holds no patient information. Selecting, replacing or clearing that field applies to future tickets."
+        },
+        {
+          "label": "Outcome and Decisions",
+          "description": "Counts Approved, Approved with changes or Declined decisions from the selected month that included an eligible answer to the selected field. A decision without an answer to that field adds no count. Each eligible decision counts separately."
+        },
+        {
+          "label": "Total",
+          "description": "Adds the exact numeric answers recorded at those decisions. Corrections entered later leave those earlier recorded amounts in place. A value marked as patient information at decision, or protected as patient information now, is excluded."
+        }
+      ]
+    },
+    {
+      "title": "Access and records",
+      "paragraphs": [
+        "These reports use the same readers and ordinary ticket scope as Desk reports. They are available to active staff supervisors, administrators and current team leads. Team leads who are neither supervisors nor administrators see only the teams they currently lead within their ordinary access. Location limits apply to every role. Emergency access and temporary access granted for a decision or task are excluded. Client portal accounts cannot open reports.",
+        "The reports cover approval steps set up on the ticket's form when it was raised. One-off client approvals are outside these figures. Groups use current form, step, field, organization and team names.",
+        "All report tables and downloads exclude tickets in restricted and privacy categories. The figures omit ticket subjects and numbers, identities of individual approvers or client contacts, patient information and notes. Current access and ticket placement can affect past months.",
+        "A table with no matching activity shows No activity this month. A CSV for an empty table has only the column headings."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/urls.py",
+    "desk/report_views.py",
+    "desk/report_forms.py",
+    "desk/templates/desk/reports/index.html",
+    "desk/templates/desk/reports/table.html",
+    "templates/includes/pagination.html",
+    "desk/approval_reporting.py",
+    "desk/reporting.py",
+    "desk/exports.py",
+    "desk/local_days.py",
+    "approvals/runtime_models.py",
+    "request_forms/models.py",
+    "request_forms/services.py",
+    "ticket_tasks/models.py",
+    "core/desk_oversight.py",
+    "desk/tests/test_approval_reporting.py",
+    "desk/tests/test_approval_report_pages.py"
+  ]
+}
