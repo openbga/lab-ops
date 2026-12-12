@@ -37,6 +37,11 @@ STALE = "This nonconformance changed after you opened it. Reload it and review t
 
 @pytest.fixture
 def changed_investigation(page, demo):
+    address, updated, _ = restore_investigation(page, demo)
+    return address, updated
+
+
+def restore_investigation(page, demo):
     record = Nonconformance.objects.get(title=RECORD)
     address = reverse("nonconformance:investigation", args=[record.pk])
     signed_in_at(page, demo, OWNER, reverse("nonconformance:detail", args=[record.pk]))
@@ -54,11 +59,18 @@ def changed_investigation(page, demo):
         root_cause=record.root_cause,
         similar_cases=SAVED,
     )
-    sign_in(page, OWNER, demo.password, visit=False)
+    with page.expect_response(
+        lambda response: (
+            response.request.is_navigation_request()
+            and urlsplit(response.url).path == address
+            and response.status == 200
+        )
+    ) as restored:
+        sign_in(page, OWNER, demo.password, visit=False)
     expect(page).to_have_url(re.compile(re.escape(address) + "$"))
     expect(field(page, "Similar cases")).to_have_value(DRAFT)
     expect(page.locator('input[name="expected_revision"]')).to_have_value(str(record.revision))
-    return address, updated
+    return address, updated, restored.value
 
 
 def test_discard_on_the_changed_record_warning_opens_the_current_form(

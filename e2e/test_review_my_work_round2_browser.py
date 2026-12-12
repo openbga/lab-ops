@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 import pytest
-from helpers import field, sign_in
+from helpers import field, native_select, sign_in
 from playwright.sync_api import expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -69,7 +69,7 @@ def test_definitions_and_the_two_dashboard_actions_keep_their_own_keyboard_focus
     assert not DashboardSettings.objects.exists()
 
 
-def test_partial_module_selections_keep_work_groups_and_definitions_in_agreement(page, demo):
+def test_partial_module_selections_keep_due_and_definitions_in_agreement(page, demo):
     from accounts.models import User
     from core.models import LabModule
     from core.modules import set_enabled
@@ -78,14 +78,26 @@ def test_partial_module_selections_keep_work_groups_and_definitions_in_agreement
     sign_in(page, "demo_client_services", demo.password)
     work = page.get_by_role("region", name="Your work")
     risk = page.get_by_role("region", name="At risk")
+    due = work.get_by_role("link", name=re.compile(r"^Due\b"))
 
-    # Switch one module at a time. A fresh visit must drop its heading as well as its links.
-    for module, remaining in (
-        ("documents", ["Quality", "Internal audits", "Lab eVal"]),
-        ("nonconformance", ["Internal audits", "Lab eVal"]),
-        ("internal_audits", ["Lab eVal"]),
-        ("labeval", []),
-    ):
+    def open_due_work_types():
+        due.click()
+        expect(page.get_by_role("heading", level=1, name="Due")).to_be_visible()
+        filters = page.get_by_role("search", name="Filter due work")
+        return set(native_select(field(filters, "Work type")).locator("option").all_text_contents())
+
+    work_types = {
+        "documents": "Document reading",
+        "nonconformance": "Nonconformance action",
+        "internal_audits": "Finding response",
+        "labeval": "Software review",
+    }
+    module_types = set(work_types.values())
+    remaining_types = module_types.copy()
+    assert remaining_types <= open_due_work_types()
+
+    # Each switch removes its work type from Due and keeps the dashboard group in place.
+    for module, work_type in work_types.items():
         set_enabled(
             actor=admin,
             key=module,
@@ -93,9 +105,10 @@ def test_partial_module_selections_keep_work_groups_and_definitions_in_agreement
             expected_revision=LabModule.objects.get(key=module).revision,
             reason="Review of the demonstration's active work areas.",
         )
-        page.reload()
-        headings = work.get_by_role("heading", level=3)
-        expect(headings).to_have_text(["Service desk", "Clients", *remaining])
+        page.goto("/")
+        expect(work.get_by_role("heading", level=3)).to_have_text(
+            ["Service desk", "Clients", "Dated work"]
+        )
         expect(risk.get_by_role("heading", level=3)).to_have_text(["Service desk"])
         labels = page.locator(".vr-dashboard [data-row] strong").all_text_contents()
         urls = page.locator(".vr-dashboard [data-row]").evaluate_all(
@@ -107,7 +120,10 @@ def test_partial_module_selections_keep_work_groups_and_definitions_in_agreement
         expect(sheet.locator("dt")).to_have_text(labels)
         sheet.get_by_role("button", name="Close Definitions").click()
         expect(sheet).to_be_hidden()
+        remaining_types.remove(work_type)
+        assert open_due_work_types() & module_types == remaining_types
 
+    page.goto("/")
     new_client = page.get_by_role("link", name="New organization", exact=True)
     count = page.locator('[data-row="no-contact"] .vr-queue-count')
     before = int(count.inner_text().split()[0])

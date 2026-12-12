@@ -79,10 +79,12 @@ def test_current_and_archived_reviews_wrap_long_signed_names_and_notes(page, dem
             expect(current_row).to_be_visible()
             assert_fits(page.locator("html"), width=width, role=role)
             assert_fits(table.locator(".."), width=width, role=role)
-            for signed_name in [signer.username] + ([old_name] if role == "supervisor" else []):
-                name = table.get_by_text(signed_name, exact=True)
-                expect(name).to_be_visible()
-                cell = name.locator("xpath=ancestor::td")
+            signed_rows = [(current_row, signer.username)]
+            if role == "supervisor":
+                signed_rows.append((old_row, old_name))
+            for row, signed_name in signed_rows:
+                cell = row.get_by_role("cell").filter(has_text=f"by {signed_name}")
+                expect(cell).to_be_visible()
                 assert_fits(cell, width=width, role=role)
     assert not page.console_errors
 

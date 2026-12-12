@@ -37,6 +37,7 @@ def test_three_open_forms_can_retry_a_new_long_identifier_once_one_gives_it_a_la
         field(tab, "Identifier").fill(identifier)
         if tab == page:
             tab.get_by_label("Reviewed, affected", exact=True).check()
+            field(tab, "Reason").fill("The investigation covered this order.")
         tab.get_by_role("button", name=submit, exact=True).click()
         expect(field(tab, "Label")).to_have_attribute("aria-invalid", "true")
         expect(field(tab, "Identifier")).to_have_value(identifier)
