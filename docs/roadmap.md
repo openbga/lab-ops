@@ -100,6 +100,8 @@ last part ships, then move it to Built in that same change.
 | Quality records: controlled documents | An optional controlled documents module, also switched on by an administrator. Procedures, policies, forms and external documents sit under the laboratory's own numbers. Each version is uploaded as a file with a change summary, sent for approval and approved with a signed sign-off by holders of the grant for its type. The approved version is given an effective date, which retires the version before it. Withdrawal and retirement take a reason, and nothing is deleted. Every staff role reads the current list and downloads the version in effect, and the director named on the original performing laboratory's profile is shown beside approvals. Review periods: a supervisor sets an optional review period for each document, with a reason. An approver of the document's type signs a review of the version in effect (meaning Reviewed) as no change needed or revision needed, with a note. The next review is worked out from the version's effective date and its last review that found no change needed. A Review due view is on the document list. Every staff role can export a master list as CSV, of the documents the list's view shows, with each one's version in effect, effective date, approver and day of approval as signed, review period, last and next review, owner team and retirement day. Reading: for each new version, the supervisor who uploads it records once whether people need to read it (yes unless they say otherwise). The approver sees the answer and signs it with the version. A supervisor assigns documents for reading to teams, roles and people, and removes assignments with a reason. Each version is asked of everyone assigned from the day it takes effect. A version that needs no new reading is asked only of those who did not acknowledge the version before. Someone assigned later, joining an assigned team or given an assigned role later is asked too. Each person has a To read list. A version is acknowledged with a signed sign-off (meaning Acknowledged) over its file's checksum. A request not acknowledged lapses, and is kept on record, when its version is no longer in effect. For each version, who has acknowledged, who has not and since when can be exported as CSV. Reading is never a condition for other work. Not built: a default review period for documents, an editor inside the application, line-by-line comparison of versions, parallel review routing and control of printed copies |
 | Quality records: [Training records](product.md#training-records) | An optional module for supervisors to record completed sessions by topic or controlled document version, with attendees, trainer, method and optional expiry or repeat interval. Record types cover general training, bloodborne pathogens, hazardous materials shipping, privacy and security awareness. A supervisor outside the attendee list can review each revision. Corrections keep the original records and reviews. Staff see their own training alongside their document acknowledgements when Controlled documents is on. |
 | [Change control](product.md#change-control) | Supervisors and administrators can propose a change or planned deviation, including from a CAPA action. The named approver signs the proposal. Closing it records the effective document versions and completed training for the work planned. |
+| [Suppliers and referral laboratories](product.md#suppliers-and-referral-laboratories) | Record the service, approval, evaluation and certificate number. Each agreement has dates and a file. Earlier evaluations and files remain available to authorized staff. The laboratory checks certificates and decides which agreements it needs. |
+| [Client agreements and their review](product.md#client-agreements-and-their-review) | Client managers assign a reviewer and a date on the organization. Due follows the current reviewer. Each review preserves the file it covered, its outcome and any next date. |
 | [Equipment register](product.md#equipment-register) | Each item has a custodian, an optional performing laboratory and separate dates for calibration and maintenance. Event corrections keep their history. Due shows the dates the laboratory entered. Staff can link an open nonconformance to equipment, including a retired item. |
 | [Client onboarding checklists](product.md#client-onboarding-checklists) | Client managers start a checklist from an organization. Each step has a staff assignee and a due date. Due lists open steps and the organization shows progress. Assignment changes, corrections, completion and cancellation stay in history. |
 | [Recurring checklists](product.md#recurring-checklists) | A daily, weekly or monthly schedule creates dated runs for a person or team. Staff record results and corrections, follow up failures with tickets or nonconformances and sign completed runs. Open runs appear in Due. |
@@ -263,24 +265,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Supplier and referral laboratory register
-
-- **Delivers:** suppliers, service providers and referral laboratories with their approval status,
-  evaluation date, a certificate number the laboratory types, and their agreements (such as a
-  service or business associate agreement) with dates and a file.
-- **Basis:** ISO/IEC 17025:2017 §6.6; ISO 15189:2022 §6.8; 42 CFR §493.1242(c); 45 CFR §164.308(b)
-  and §164.504(e) (written agreements with business associates).
-- **Depends on:** controlled documents.
-- **Leaves out:** checking a certificate, and judging whether an agreement is needed or adequate.
-
-### Client agreements and their review
-
-- **Delivers:** on a client organization, its agreements with a title, term, review date, reviewer,
-  outcome and a file, and a history of reviews. Agreement review dates will join Due.
-- **Basis:** ISO 15189:2022 §6.7.1; ISO/IEC 17025:2017 §7.1.
-- **Depends on:** controlled documents.
-- **Leaves out:** quotes, prices and contract templates.
 
 ### Service disruption log
 
@@ -517,6 +501,8 @@ rules, accreditation and contracts that apply to it.
 
 | Source | Read | Note |
 | --- | --- | --- |
+| PJLA assessment material for [ISO 15189:2022](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) §§6.7.1 and 6.8 and [ISO/IEC 17025:2017](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf) §§6.6 and 7.1 | 2026-12-12 | Background for supplier evaluations, agreed terms and review records. The laboratory decides the scope and timing of reviews. |
+| US [42 CFR §493.1242(c)](https://www.law.cornell.edu/cfr/text/42/493.1242) and [45 CFR §164.308(b)](https://www.law.cornell.edu/cfr/text/45/164.308) and [§164.504(e)](https://www.law.cornell.edu/cfr/text/45/164.504) | 2026-12-12 | Background for referral laboratory records and written business associate arrangements. Recording a number or a file does not establish eligibility or legal adequacy. |
 | Equipment records under US 42 CFR [§493.1254](https://www.law.cornell.edu/cfr/text/42/493.1254) and [§493.1255](https://www.law.cornell.edu/cfr/text/42/493.1255), and PJLA assessment material for [ISO/IEC 17025:2017](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf) §6.4.13 and [ISO 15189:2022](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) §6.4.7 | 2026-12-12 | Background for the register and its event history. The laboratory sets dates and decides what other records to keep. |
 | Scheduled checks under US 42 CFR [§493.1254(a)](https://www.law.cornell.edu/cfr/text/42/493.1254) and [§493.1252(b)](https://www.law.cornell.edu/cfr/text/42/493.1252) | 2026-12-12 | Background for documenting recurring checks. The laboratory chooses the duties, frequency and acceptance criteria. |
 | Impartiality and confidentiality in PJLA assessment material for [ISO 15189:2022](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) §§4.1 and 4.2.3 and [ISO/IEC 17025:2017](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf) §§4.1 and 4.2 | 2026-12-12 | Background for staff declarations. The laboratory chooses the wording, repeat interval and how to handle a disclosed interest. |

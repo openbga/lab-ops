@@ -18,6 +18,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Assign and record client agreement reviews (2026-12-12, Client organizations)
+
+  With Suppliers and agreements on, client managers can add an agreement file on an organization, name a reviewer and set the first review date. Due follows the current assignment. Reviewers can record an outcome, notes and the next date. Each review keeps its file version. Managers can end an agreement with a reason.
+
 - **Added:** Assign recurring staff declarations and review disclosed interests (2026-12-12, Training)
 
   Administrators and named supervisors can assign a statement to one or more staff members and choose when it needs signing again. Staff can disclose an interest or sign an early update with a reason. A different manager reviews each disclosure. Earlier responses remain available to the person, their current named supervisor and administrators. Due sends reminders only to the signer.
@@ -151,6 +155,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   Apply the database migration with `python manage.py migrate`. The register uses the existing
   Nonconformance and corrective action switch. PostgreSQL refuses to reverse the migration once the
   register contains an event.
+
+  </details>
+
+- **Added:** Record suppliers, referral laboratories and their agreements (2026-12-12, Suppliers)
+
+  Supervisors and administrators with access to every region can register a supplier, service provider or referral laboratory. Record evaluations, approval and a certificate number. Attach agreements with dates and keep earlier files and decisions. Retiring a supplier prevents new agreements and keeps existing records available.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the agreements migration and check history before restarting workers. Suppliers and agreements starts off. File versions are stored in PostgreSQL. Once records exist, rollback requires a restore from backup.
 
   </details>
 

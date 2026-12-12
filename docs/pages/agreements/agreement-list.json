@@ -1,0 +1,133 @@
+{
+  "id": "agreements-agreement-list",
+  "routes": [
+    "agreements:client-list"
+  ],
+  "title": "Agreements",
+  "purpose": "Find agreements for this client organization.",
+  "summary": "Find an agreement for this organization. Open it to see the term, review outcomes and available file versions.",
+  "tasks": [
+    {
+      "title": "Find an agreement",
+      "steps": [
+        "Enter its number or title in [[Search]] and select [[Apply]].",
+        "Select an agreement number to open it."
+      ]
+    },
+    {
+      "title": "Find an ended agreement",
+      "steps": [
+        "Choose Ended under [[Status]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Add an agreement",
+      "steps": [
+        "If available, select [[Add agreement]] to enter the term, file and first review date."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The list includes only the agreements you can currently open.",
+    "A manager can add an agreement only while the client organization is active.",
+    "An ended agreement remains readable while you have access to it."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the agreement number or title, ignoring capitalization. Enter up to 200 characters."
+        },
+        {
+          "label": "Status",
+          "description": "Filter by Open or Ended. All statuses is the default."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines the search and filters. Clear all restores the default list. Remove a chip to clear its filter."
+        },
+        {
+          "label": "Add agreement",
+          "description": "A client manager can open the form for an active organization. For an inactive client the button is disabled and the Inactive client notice explains why. Other staff do not see it."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open this panel to use filters, columns and sorting."
+        },
+        {
+          "label": "Organization link",
+          "description": "Return to the client organization's staff record."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "The list starts with the newest agreement number first. Select a sortable heading or use the sort choices on a phone to reorder the results."
+      ],
+      "items": [
+        {
+          "label": "Number",
+          "description": "A permanent number such as AGR-000001. Select it to open the agreement."
+        },
+        {
+          "label": "Title",
+          "description": "The title saved on the agreement."
+        },
+        {
+          "label": "Status",
+          "description": "Open or Ended. Ends on records the term. Use End agreement to close the record."
+        },
+        {
+          "label": "Starts on and Ends on",
+          "description": "The first and last days of the recorded term. No end date means no last day was entered."
+        },
+        {
+          "label": "Reviewer",
+          "description": "The staff member currently assigned to review the agreement."
+        },
+        {
+          "label": "Review due on",
+          "description": "The current review date and its timing for an open agreement. A dash appears when no review is scheduled or the agreement has ended."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Choose which optional columns to show."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 matching records per page. The default is 25. Use the page controls to see the rest."
+        },
+        {
+          "label": "Empty results",
+          "description": "No agreements to show appears when none are available. If no results match, check the spelling or clear the filters. Correct any highlighted filter before applying it again."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "While Suppliers and agreements is on, account managers, client services staff and administrators with current organization access can see all of its agreements. Other staff need current access to the organization and must be the current named reviewer on each agreement they open."
+      ]
+    }
+  ],
+  "sources": [
+    "agreements/urls.py",
+    "agreements/selectors.py",
+    "agreements/models.py",
+    "agreements/agreement_views.py",
+    "agreements/templates/agreements/contract_list.html",
+    "agreements/templates/agreements/contract_status.html",
+    "agreements/tests/test_agreement_pages.py",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html"
+  ]
+}

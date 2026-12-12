@@ -141,6 +141,12 @@ STAFF_NAV = (
             "clients:site-create",
             "clients:site-edit",
             "clients:client-timeline",
+            "agreements:client-list",
+            "agreements:client-create",
+            "agreements:detail",
+            "agreements:change",
+            "agreements:review",
+            "agreements:end",
             "checklists:onboarding-list",
             "checklists:onboarding-detail",
             "checklists:onboarding-start",
@@ -426,6 +432,19 @@ STAFF_NAV = (
             "internal_audits:external-finding-nc",
             "internal_audits:external-finding-capa",
             "internal_audits:external-link-remove",
+        ),
+    ),
+    NavItem(
+        "suppliers",
+        "Suppliers",
+        "agreements:list",
+        "building",
+        (
+            "agreements:supplier",
+            "agreements:create",
+            "agreements:edit",
+            "agreements:retire",
+            "agreements:supplier-create",
         ),
     ),
     NavItem(
@@ -897,6 +916,7 @@ STAFF_SECTIONS = (
             "internal-audits",
             "external-assessments",
             "equipment",
+            "suppliers",
             "checklists",
             "management-reviews",
             "lab-eval",
@@ -957,6 +977,7 @@ STAFF_MENU_ROLES = {
     "internal-audits": ROLES,
     "external-assessments": ROLES,
     "equipment": ROLES,
+    "suppliers": ("supervisor",),
     "checklists": ROLES,
     "management-reviews": ROLES,
     "lab-eval": ROLES,
@@ -1004,6 +1025,7 @@ MODULE_ITEMS = {
     "internal-audits": "internal_audits",
     "external-assessments": "internal_audits",
     "equipment": "equipment",
+    "suppliers": "agreements",
     "checklists": "checklists",
     "management-reviews": "management_reviews",
     "lab-eval": "labeval",
@@ -1046,6 +1068,7 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None, *, re
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
     unrestricted_items = {
+        "suppliers",
         "indicators",
         "client-notices",
         "ticket-email",
@@ -1185,6 +1208,9 @@ SECTION_TABS = {
 # "nav_item" in the template context (a contact page that belongs to another item, say).
 # Any other value is ignored.
 SHARED_ROUTES = {
+    "agreements:detail": {"suppliers"},
+    "agreements:change": {"suppliers"},
+    "agreements:end": {"suppliers"},
     "record_history:detail": {
         "clients",
         "change-control",
@@ -1196,13 +1222,14 @@ SHARED_ROUTES = {
         "proficiency",
         "indicators",
         "equipment",
+        "suppliers",
         "checklists",
         "management-reviews",
         "lab-eval",
         "requests",
         "request-forms",
         "security-settings",
-    }
+    },
 }
 
 ITEMS = {item.key: item for item in STAFF_NAV + PORTAL_NAV}

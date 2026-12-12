@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive multipart=form.is_multipart no_submit=blocked no_required_note=blocked keep=keep keep_id=agreement.pk %}
+  {% if blocked %}{% notice tone="warning" label="Action unavailable" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  <p class="vr-form-note vr-break-anywhere">
+    {% if client %}{{ client.name }}{% else %}{{ supplier.name }}{% endif %}
+    {% if agreement %} · <span class="vr-id">{{ agreement.number }}</span> · {{ agreement.title }}{% endif %}
+  </p>
+  {% if current_file %}
+    <p class="vr-form-note">
+      Current file · <a href="{% url 'agreements:download' agreement.pk current_file.pk %}">Download file {{ current_file.pk }}</a> · {{ current_file.extension|upper }} · {{ current_file.size|filesizeformat }}
+    </p>
+  {% endif %}
+  {% if form.groups and not blocked %}
+    {% include "includes/grouped_fields.html" with form=form only %}
+  {% else %}
+    <fieldset class="vr-form-section"{% if blocked %} disabled{% endif %}>
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+  {% endif %}
+{% endform_page %}
+{% endblock %}

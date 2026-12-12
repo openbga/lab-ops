@@ -114,7 +114,7 @@ def detail(request, family, pk):
     reading = transaction.atomic if family == "ticket-form" else one_reading
     with reading():
         reader = reading_account(request)
-        record_history = history.read_history(reader, family, pk)
+        subject, record_history = history.read_subject_history(reader, family, pk)
         menu = menu_reading(request, reader)
     nav_key = None
     try:
@@ -124,6 +124,8 @@ def detail(request, family, pk):
     else:
         # Use the same sidebar item as the authorized record this page belongs to.
         nav_key = ROUTE_ITEMS.get(match.view_name)
+        if family == "agreement" and subject.record.supplier_id:
+            nav_key = "suppliers"
 
     page_title = "Record history"
     revisions = record_history.revisions

@@ -1,0 +1,29 @@
+{% load ui desk %}
+{% panel title="Agreements" heading_id="agreements-heading" count=agreements.count table=True class="mb-3" %}
+  {% fill actions %}
+    {% if agreements.can_start %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'agreements:client-create' client.pk %}">{% icon name="plus-lg" %}Add agreement</a>
+    {% endif %}
+    {% if agreements.count > agreements.recent|length %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'agreements:client-list' client.pk %}">All agreements</a>
+    {% endif %}
+  {% endfill %}
+  {% list_results items=agreements.recent empty_title="No agreements" empty_body="Add an agreement file, name its reviewer and set the first review date." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table">
+        <thead><tr><th scope="col">Agreement</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Reviewer</th><th scope="col">Review due on</th></tr></thead>
+        <tbody>
+          {% for agreement in agreements.recent %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-id" href="{% url 'agreements:detail' agreement.pk %}">{{ agreement.number }}</a></th>
+              <td class="vr-wrap vr-break-anywhere">{{ agreement.title }}</td>
+              <td>{% include "agreements/contract_status.html" with agreement=agreement plain=True only %}</td>
+              <td class="vr-wrap vr-break-anywhere">{{ agreement.reviewer|person }}</td>
+              <td>{% if agreement.review_due_on and not agreement.ended_at %}<time class="vr-nowrap" datetime="{{ agreement.review_due_on|date:'Y-m-d' }}">{{ agreement.review_due_on|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}

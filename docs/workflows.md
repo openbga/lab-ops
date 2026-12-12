@@ -1002,6 +1002,46 @@ With **Nonconformance and corrective action** also on, open the nonconformance a
 **Nonconformances**. Remove an incorrect link from the open nonconformance with a reason. The
 nonconformance history keeps the link change.
 
+### Suppliers and referral laboratories
+
+1. An administrator turns on **Suppliers and agreements** in **Regions and laboratories**.
+   A supervisor or administrator with access to every region opens **Suppliers** under
+   **Quality** and selects **Register supplier**.
+2. Enter a **Name** such as `Example Dispatch Partners`, choose its **Kind** and describe
+   the **Service**. Enter the certificate number if recorded. Choose the laboratory's
+   **Approval** and record the evaluation date and any notes before saving.
+3. On the supplier's record, select **Add agreement**. Enter a **Title** such as
+   `Courier service terms`, record its term dates, attach the file and save. Open the
+   agreement to download the file or use **Edit agreement** with a reason to correct
+   details or attach a replacement. Earlier file versions remain in **Files**.
+4. Use **Edit supplier** with a reason to record a new evaluation or correct supplier
+   details. **Record history** keeps the earlier values, who changed them and when.
+5. Use **Retire supplier** with a reason to prevent adding any further agreements.
+   Open the supplier's existing agreement and use **End agreement** with a reason
+   when that agreement ends. The supplier and its previous agreements stay readable
+   to eligible staff.
+
+### Client agreements and their review
+
+1. With **Suppliers and agreements** on, an account manager, client services staff member
+   or administrator opens an active client they can read. Under **Agreements**, select
+   **Add agreement**.
+2. Enter a **Title** such as `Client contact agreement`, enter the term dates and attach a
+   file. Choose an active **Reviewer** who can open the organization and enter the first
+   **Review due on** date. Select **Add agreement**.
+3. As the named reviewer, open the agreement from the organization or find **Agreement
+   review** under **My work** in **Due**. Check the current file, select **Record review**
+   and enter the review date, outcome and note. Enter **Next review due on** to schedule
+   another review. Leave it blank to clear the date.
+4. A client manager can use **Edit agreement** to change details, reassign the reviewer or
+   replace the file with a reason. A manager uses **End agreement** with a reason to close
+   the agreement. A review with **End recommended** keeps the agreement open until that
+   action is taken.
+
+Open **Reviews** to see earlier outcomes and the file associated with each review. **Record
+history** keeps earlier values, who changed them and when. If the organization becomes inactive,
+eligible staff can still work its existing agreements.
+
 ### Record a proficiency testing event
 
 1. As a supervisor or administrator, open **Proficiency testing** under **Quality** and select

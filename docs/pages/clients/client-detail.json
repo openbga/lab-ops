@@ -4,8 +4,8 @@
     "clients:client-detail"
   ],
   "title": "Client organization",
-  "purpose": "Review an organization's tickets, monthly problem reasons, onboarding, sites, contacts, portal accounts and history.",
-  "summary": "Find the organization's contacts, sites and portal accounts. Review its tickets, monthly problem reasons, onboarding work and history.",
+  "purpose": "Review an organization's tickets, monthly problem reasons, onboarding, agreements, sites, contacts, portal accounts and history.",
+  "summary": "Find the organization's contacts, sites and portal accounts. Review its tickets, monthly problem reasons, onboarding work, agreements and history.",
   "tasks": [
     {
       "title": "Start a ticket for this organization",
@@ -22,11 +22,12 @@
       ]
     },
     {
-      "title": "Check onboarding work",
+      "title": "Find onboarding work or an agreement",
       "steps": [
         "Under [[Onboarding]], select a checklist number to open it.",
         "If there are more than five checklists, select [[All checklists]] for the full list.",
-        "If available, select [[Start checklist]] to record work for account setup or a change."
+        "If available, select [[Start checklist]] to record work for account setup or a change.",
+        "Under [[Agreements]], select an agreement number, use [[All agreements]] for more records, or choose [[Add agreement]] if available."
       ]
     },
     {
@@ -50,7 +51,7 @@
     "Open tickets and their counts leave out tickets you are not allowed to read, so your numbers can differ from a colleague's.",
     "[[Problem reasons]] counts tickets opened in the selected month, including closed tickets, and always leaves out restricted categories.",
     "A contact is a record the laboratory keeps. It is not a sign-in account. Portal accounts are opened by a superuser in administration.",
-    "An inactive organization keeps its records and onboarding history. Staff can continue existing checklists. New tickets and checklists require an active organization."
+    "An inactive organization keeps its records. Staff can continue existing checklists and agreements. New tickets, checklists and agreements require an active organization."
   ],
   "sections": [
     {
@@ -86,7 +87,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links jump to Organization, Open tickets, Problem reasons, Onboarding when shown, Sites, Contacts, Portal accounts and History. The Open tickets count covers open and waiting tickets. On smaller screens, select On this page to see the links."
+          "description": "Links jump to Organization, Open tickets, Problem reasons, Onboarding and Agreements when shown, Sites, Contacts, Portal accounts and History. The Open tickets count covers open and waiting tickets. On smaller screens, select On this page to see the links."
         },
         {
           "label": "Client organizations",
@@ -240,6 +241,46 @@
       ]
     },
     {
+      "title": "Agreements",
+      "paragraphs": [
+        "This panel appears while Suppliers and agreements is on if you can open an agreement or add one. Account managers, client services staff and administrators who can open this organization can read all its agreements. Other staff who can open the organization can see the agreements for which they are the current reviewer."
+      ],
+      "items": [
+        {
+          "label": "Agreements count",
+          "description": "Counts the agreements you can open. The panel shows up to five, newest first."
+        },
+        {
+          "label": "Agreement and Title",
+          "description": "The permanent agreement number and recorded title. Select the number to open the agreement."
+        },
+        {
+          "label": "Reviewer",
+          "description": "The staff member currently assigned to record reviews for the agreement."
+        },
+        {
+          "label": "Review due on",
+          "description": "The currently scheduled review date for an open agreement. A dash appears when no review is scheduled or the agreement has ended."
+        },
+        {
+          "label": "Status",
+          "description": "Open or Ended. Ending is a separate action from recording the term or review outcome."
+        },
+        {
+          "label": "Add agreement",
+          "description": "Available to account managers, client services staff and administrators when the client is active. Opens the form to record the term, reviewer, review date and file."
+        },
+        {
+          "label": "All agreements",
+          "description": "Opens the full list when more than five agreements are visible to you."
+        },
+        {
+          "label": "No agreements",
+          "description": "Appears when the panel is available and there are no agreements you can open."
+        }
+      ]
+    },
+    {
       "title": "Sites",
       "paragraphs": [
         "The offices, departments, collection sites, plants or sampling locations of the organization, active sites first, then by name."
@@ -358,6 +399,9 @@
     "clients/tests/test_client_regions.py",
     "checklists/onboarding/selectors.py",
     "checklists/onboarding/services.py",
-    "clients/templates/clients/onboarding_panel.html"
+    "clients/templates/clients/onboarding_panel.html",
+    "agreements/selectors.py",
+    "agreements/agreement_views.py",
+    "clients/templates/clients/agreements_panel.html"
   ]
 }

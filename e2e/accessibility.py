@@ -23,6 +23,7 @@ GROUPS = {
         "management_reviews",
         "checklists",
         "equipment",
+        "agreements",
         "documents",
         "training",
         "privacy",

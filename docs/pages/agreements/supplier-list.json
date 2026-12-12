@@ -1,0 +1,137 @@
+{
+  "id": "agreements-supplier-list",
+  "routes": [
+    "agreements:list"
+  ],
+  "title": "Suppliers",
+  "purpose": "Find suppliers, service providers and referral laboratories and check their approval and status.",
+  "summary": "Find a supplier, service provider or referral laboratory. Open a record to read its latest evaluation or find an agreement.",
+  "tasks": [
+    {
+      "title": "Find a supplier",
+      "steps": [
+        "Enter a supplier name, number, service or certificate number in [[Search]] and select [[Apply]].",
+        "Select the supplier to open its record."
+      ]
+    },
+    {
+      "title": "Find a retired supplier",
+      "steps": [
+        "Choose Retired under [[Show]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Add a supplier",
+      "steps": [
+        "Select [[Register supplier]] and enter the supplier and service details."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only supervisors and administrators with access to every region can use the register.",
+    "The register opens on current suppliers. Change [[Show]] to include retired suppliers.",
+    "An approval status records the laboratory's evaluation decision. Retirement determines whether you can add an agreement."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of a supplier number, name, service description or certificate number, ignoring capitalization. Enter up to 200 characters."
+        },
+        {
+          "label": "Show",
+          "description": "Current is the default. Retired shows suppliers taken out of current use. All includes current and retired suppliers."
+        },
+        {
+          "label": "Kind",
+          "description": "Narrow the list by Supplier, Service provider or Referral laboratory. Any kind is the default."
+        },
+        {
+          "label": "Approval",
+          "description": "Narrow the list by Pending, Approved, Declined or Suspended. Any approval is the default."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines your filters and search. Clear all restores the default list. Remove a chip to clear one filter."
+        },
+        {
+          "label": "Register supplier",
+          "description": "Opens the form to add a supplier."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open the filter panel to use search, filters, columns and sorting."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "The initial list is in name order. Use a sortable heading or the sort choices on a phone to reorder the results."
+      ],
+      "items": [
+        {
+          "label": "Number",
+          "description": "A permanent number such as SUP-000001. Select it to open the supplier."
+        },
+        {
+          "label": "Name",
+          "description": "The supplier name recorded by the laboratory."
+        },
+        {
+          "label": "Kind",
+          "description": "Supplier, service provider or referral laboratory."
+        },
+        {
+          "label": "Approval",
+          "description": "The laboratory's latest recorded choice of Pending, Approved, Declined or Suspended. Approval and retirement are tracked separately."
+        },
+        {
+          "label": "Evaluated on",
+          "description": "The date of the latest evaluation entered on the supplier record. Blank means no date was entered."
+        },
+        {
+          "label": "Status",
+          "description": "Current or Retired. A retired supplier keeps its details and agreements."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Choose which optional columns to show."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 matching records per page. The default is 25. Use the page controls to see the rest."
+        },
+        {
+          "label": "Empty results",
+          "description": "When the initial list is empty it shows No current suppliers. Choose Retired to look up earlier suppliers. If no results match, check the spelling or clear the filters. Correct any highlighted filter before applying it again."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only active staff supervisors and administrators with access to every region can use the supplier register while Suppliers and agreements is on."
+      ]
+    }
+  ],
+  "sources": [
+    "agreements/urls.py",
+    "agreements/selectors.py",
+    "agreements/models.py",
+    "agreements/views.py",
+    "agreements/templates/agreements/supplier_list.html",
+    "agreements/templates/agreements/supplier_approval.html",
+    "agreements/tests/test_supplier_pages.py",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "agreements-agreement-end",
+  "routes": [
+    "agreements:end"
+  ],
+  "title": "End agreement",
+  "purpose": "Close an agreement with a reason and preserve its record.",
+  "summary": "End the agreement with a reason. The record keeps its term, files, reviews and history for eligible staff.",
+  "tasks": [
+    {
+      "title": "End an agreement",
+      "steps": [
+        "Check the agreement number and the organization or supplier.",
+        "Enter [[Reason for ending]] and select [[End agreement]]."
+      ]
+    },
+    {
+      "title": "Read the ended agreement",
+      "steps": [
+        "Return to the agreement to read its earlier files and reviews.",
+        "Select [[Record history]] to see who ended it, when and why."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The term's end date and the End recommended review outcome are separate from ending the record.",
+    "Ending a client agreement removes its review work from [[Due]].",
+    "You can still open an ended agreement or download its earlier files while you have the necessary access."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "A supervisor or administrator with access to every region can end a supplier agreement. An account manager, client services staff member or administrator with current organization access can end a client agreement."
+      ],
+      "items": [
+        {
+          "label": "Reason for ending",
+          "description": "Required, up to 2,000 characters. Type a reason or insert a saved reason if offered. The record keeps the reason with your name and the time."
+        },
+        {
+          "label": "Current file",
+          "description": "The current file number, type and size. Select Download file to read it before ending the agreement."
+        },
+        {
+          "label": "End agreement",
+          "description": "Marks the agreement Ended and returns to its record. Staff can still read it according to current access. Editing and recording reviews are unavailable on ended agreements."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the agreement without ending it."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The form is read-only when the agreement has ended. If the agreement changed since you opened the form, check the latest record before opening it again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "agreements/urls.py",
+    "agreements/selectors.py",
+    "agreements/models.py",
+    "agreements/agreement_views.py",
+    "agreements/templates/agreements/contract_form.html",
+    "agreements/agreement_forms.py",
+    "agreements/services.py",
+    "agreements/tests/test_agreement_pages.py",
+    "core/change_reasons.py"
+  ]
+}

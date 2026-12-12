@@ -1,0 +1,75 @@
+{
+  "id": "agreements-supplier-retire",
+  "routes": [
+    "agreements:retire"
+  ],
+  "title": "Retire supplier",
+  "purpose": "Retire a supplier with a reason and keep its existing records.",
+  "summary": "Take a supplier out of current use. Retirement preserves its record, earlier evaluations and agreements.",
+  "tasks": [
+    {
+      "title": "Retire the supplier",
+      "steps": [
+        "Check the supplier's name and number.",
+        "Enter the [[Reason]] and select [[Retire supplier]]."
+      ]
+    },
+    {
+      "title": "Find the supplier later",
+      "steps": [
+        "On [[Suppliers]], choose Retired under [[Show]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only supervisors and administrators with access to every region can retire a supplier.",
+    "Once a supplier is retired, staff can still read the record and its history.",
+    "Retirement blocks new agreements for the supplier. End an existing agreement separately."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "Only active staff supervisors and administrators with access to every region can use the supplier register while Suppliers and agreements is on."
+      ],
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Type a reason or insert a saved reason if offered. The reason is saved with your name and the time."
+        },
+        {
+          "label": "Retire supplier",
+          "description": "Retires the current supplier and returns to its record. Existing agreements keep their own status."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without retiring the supplier."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "If the supplier is already retired, the form is read-only. Its record and previous agreements remain readable."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "Typing comes back in the same browser when you sign in again within 24 hours and can still open the form. A form opened in a dialog returns on its own page."
+        },
+        {
+          "label": "Changes made while the form was open",
+          "description": "If saving is refused because the record changed, check the latest record before opening the form again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "agreements/urls.py",
+    "agreements/selectors.py",
+    "agreements/models.py",
+    "agreements/views.py",
+    "agreements/templates/agreements/supplier_form.html",
+    "agreements/forms.py",
+    "agreements/suppliers.py",
+    "agreements/tests/test_supplier_pages.py",
+    "core/change_reasons.py",
+    "accounts/kept.py"
+  ]
+}

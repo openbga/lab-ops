@@ -1,0 +1,181 @@
+{
+  "id": "agreements-agreement-detail",
+  "routes": [
+    "agreements:detail"
+  ],
+  "title": "Agreement",
+  "purpose": "Read an agreement's term, available file versions, review outcomes and history.",
+  "summary": "Read the agreement term and download the current file or an earlier version. For a client agreement, find the reviewer, next review date and outcomes.",
+  "tasks": [
+    {
+      "title": "Open an agreement file",
+      "steps": [
+        "Under [[Files]], select the download link for the version you need."
+      ]
+    },
+    {
+      "title": "Check or record a review",
+      "steps": [
+        "On a client agreement, read the current file and look in [[Reviews]] for earlier outcomes.",
+        "If you're the named reviewer, select [[Record review]] for an open agreement."
+      ]
+    },
+    {
+      "title": "Change agreement details",
+      "steps": [
+        "If available, select [[Edit agreement]], make the change and give a reason.",
+        "To check previous values, select [[Record history]]."
+      ]
+    },
+    {
+      "title": "Close an agreement",
+      "steps": [
+        "If available, select [[End agreement]] and enter a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The current reviewer and eligible client managers can read client agreements. Supplier agreements follow access to the supplier register.",
+    "Each review keeps the file version that was current when the review was recorded.",
+    "An End recommended outcome records a recommendation. Use [[End agreement]] to close the record.",
+    "Term dates describe the agreement's term. The record stays open until it is explicitly ended.",
+    "After ending, authorized staff can still read the record, files and earlier reviews."
+  ],
+  "sections": [
+    {
+      "title": "Agreement details",
+      "items": [
+        {
+          "label": "Agreement number and Title",
+          "description": "The permanent agreement number and the title saved by staff."
+        },
+        {
+          "label": "Supplier or client organization",
+          "description": "The record this agreement belongs to. Follow the link to return to it."
+        },
+        {
+          "label": "Status",
+          "description": "Open or Ended. An ended agreement also keeps the reason, date and staff member who ended it."
+        },
+        {
+          "label": "Starts on and Ends on",
+          "description": "The first and last days of the recorded term. No end date means no last day was entered. An open agreement shows Term passed when the last day has passed."
+        },
+        {
+          "label": "Reviewer",
+          "description": "For a client agreement, the currently assigned staff member. This assignment may differ from the staff who recorded earlier reviews."
+        },
+        {
+          "label": "Review due",
+          "description": "For an open client agreement, the current due date and its timing. No review scheduled means no date is set."
+        },
+        {
+          "label": "Latest outcome",
+          "description": "The outcome from the most recently recorded review. No review recorded means nobody has entered a review yet."
+        },
+        {
+          "label": "Added by and Added at",
+          "description": "The staff member and time recorded when the agreement was added."
+        },
+        {
+          "label": "Ended by, Ended at and Reason for ending",
+          "description": "On an ended agreement, the staff member, time and reason recorded when it ended."
+        }
+      ]
+    },
+    {
+      "title": "Files",
+      "items": [
+        {
+          "label": "Status",
+          "description": "The newest file is marked Current. Older versions are marked Earlier. The count includes all file versions."
+        },
+        {
+          "label": "File, Uploaded by, Uploaded at and Size",
+          "description": "Identify each version by its file number and type, the person and time of upload, and the file size."
+        },
+        {
+          "label": "Download file",
+          "description": "Downloads the chosen version under a generated filename. Current agreement access and an intact stored file are required. Successful downloads are recorded."
+        }
+      ]
+    },
+    {
+      "title": "Reviews",
+      "paragraphs": [
+        "The panel for client agreements counts all saved reviews and shows the most recently recorded review first."
+      ],
+      "items": [
+        {
+          "label": "Reviewed on",
+          "description": "The date the reviewer entered for the review."
+        },
+        {
+          "label": "Reviewed by",
+          "description": "The staff member who recorded that review."
+        },
+        {
+          "label": "Outcome and Note",
+          "description": "The earlier review's saved decision and explanation."
+        },
+        {
+          "label": "Next review due on",
+          "description": "The next date entered at the time of this review, or Not scheduled. The current date is in the agreement header."
+        },
+        {
+          "label": "File reviewed",
+          "description": "The version available at the time the review was recorded. Select its download link to read that copy."
+        },
+        {
+          "label": "No reviews recorded",
+          "description": "No review has been recorded for this client agreement yet."
+        }
+      ]
+    },
+    {
+      "title": "Actions and access",
+      "paragraphs": [
+        "Supplier agreements follow access to the supplier register. Client agreements require current client access and either the client manager role or a current assignment as reviewer. These rules apply to history and file downloads, including previous versions. The client portal has no access.",
+        "Inactive client and Retired supplier explain the parent record's status. If the agreement itself is open, eligible staff can continue to work it."
+      ],
+      "items": [
+        {
+          "label": "Edit agreement",
+          "description": "A manager of an open agreement can change its details and replace its file with a reason."
+        },
+        {
+          "label": "Record review",
+          "description": "The current named reviewer can record an outcome while the client agreement is open."
+        },
+        {
+          "label": "End agreement",
+          "description": "A manager of an open agreement can explicitly end it with a reason."
+        },
+        {
+          "label": "Reviewer unavailable",
+          "description": "A client manager sees this when the named reviewer can no longer record the review. Use Edit agreement to choose an eligible reviewer."
+        },
+        {
+          "label": "History",
+          "description": "See the agreement's saved activity, including who made a change, when and the reason when recorded."
+        },
+        {
+          "label": "Record history",
+          "description": "See saved changes, reasons and the staff member who made each change."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "agreements/urls.py",
+    "agreements/selectors.py",
+    "agreements/models.py",
+    "agreements/agreement_views.py",
+    "agreements/templates/agreements/contract_detail.html",
+    "agreements/templates/agreements/contract_status.html",
+    "agreements/history.py",
+    "agreements/evidence.py",
+    "agreements/services.py",
+    "agreements/tests/test_agreement_pages.py"
+  ]
+}

@@ -61,6 +61,12 @@ MODULES = {
         "external inspections and accreditation visits separately, with findings, owners "
         "and plans of correction.",
     ),
+    "agreements": (
+        "Suppliers and agreements",
+        "Register suppliers, service providers and referral laboratories. Record evaluations "
+        "and keep dated agreements with their files. Assign reviews of client agreements "
+        "from the organization page.",
+    ),
     "equipment": (
         "Equipment",
         "Keep an equipment register with a custodian, location and performing laboratory. "
@@ -107,6 +113,7 @@ MODULE_URLCONFS = {
     "internal_audits": "internal_audits.urls",
     "management_reviews": "management_reviews.urls",
     "checklists": "checklists.urls",
+    "agreements": "agreements.urls",
     "equipment": "equipment.urls",
     "labeval": "labeval.urls",
     "privacy": "privacy.urls",

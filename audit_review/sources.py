@@ -34,9 +34,14 @@ from accounts import signin_history
 from accounts.models import SignInEvent
 from accounts.roles import expand_roles
 from accounts.session_list import browser_label
+from agreements import selectors as agreement_selectors
+from agreements.models import Agreement, AgreementFile
+from agreements.models import Review as AgreementReview
 from approvals.models import Reminder
 from assistants.models import Activity, Disclosure
 from attachments.models import Attachment
+from checklists.onboarding import selectors as onboarding
+from checklists.onboarding.models import OnboardingRun, OnboardingStep
 from clients.models import ClientContact, ClientSite, PortalAccess
 from core.ids import whole_number
 from core.models import AccessKind, AccessRecord, AuditEvent, LabModule
@@ -344,6 +349,7 @@ def rows_for(source, cleaned, upto, scope=None):
                 organization_objects(
                     scope.clients.filter(pk=organization.pk),
                     scope.tickets.filter(client=organization),
+                    include_private=True,
                 )
             )
     elif source == Source.ASSISTANTS:
@@ -468,19 +474,43 @@ def ticket_objects(tickets):
     return condition
 
 
-CLIENT_PARTS = (ClientContact, ClientSite, PortalAccess, LinkAttachment, get_user_model())
+CLIENT_PARTS = dict.fromkeys(
+    (ClientContact, ClientSite, PortalAccess, LinkAttachment, get_user_model()), "client"
+)
+PRIVATE_CLIENT_PARTS = {
+    Agreement: "client",
+    AgreementFile: "agreement__client",
+    AgreementReview: "agreement__client",
+    OnboardingRun: "client",
+    OnboardingStep: "run__client",
+}
 
 
-def organization_objects(clients, tickets):
-    """Events of the clients' directory records and of their readable tickets."""
+def organization_objects(clients, tickets, *, include_private=False):
+    """Only the organization filter also matches separately authorized private records."""
     condition = ticket_objects(tickets)
     condition |= Q(object_type="clients.client", object_id__in=_text_ids(clients))
-    for model in CLIENT_PARTS:
+    parts = CLIENT_PARTS | PRIVATE_CLIENT_PARTS if include_private else CLIENT_PARTS
+    for model, path in parts.items():
         condition |= Q(
             object_type=model._meta.label_lower,
-            object_id__in=_text_ids(model.objects.filter(client__in=clients)),
+            object_id__in=_text_ids(model.objects.filter(**{f"{path}__in": clients})),
         )
     return condition
+
+
+AGREEMENT_EVENTS = Q(object_type__startswith="agreements.") | Q(action__startswith="agreements.")
+ONBOARDING_EVENTS = Q(object_type__startswith="checklists.onboarding") | Q(
+    action__startswith="checklists.onboarding_"
+)
+AGREEMENT_FILTERS = Q(
+    source=Source.CHANGES, filters__has_key="action", filters__action__startswith="agreements."
+)
+ONBOARDING_FILTERS = Q(
+    source=Source.CHANGES,
+    filters__has_key="action",
+    filters__action__startswith="checklists.onboarding_",
+)
 
 
 PERSONNEL_PARTS = {
@@ -583,6 +613,26 @@ class ReviewScope:
         return allowed
 
     @cached_property
+    def agreement_and_onboarding_events(self):
+        # History exports share an action. Use the record and its current
+        # assignment, including for previous file versions and reviews.
+        agreements = agreement_selectors.agreements(self.reader)
+        runs = onboarding.runs(self.reader)
+        allowed = ~(AGREEMENT_EVENTS | ONBOARDING_EVENTS)
+        for records in (
+            agreement_selectors.suppliers(self.reader),
+            agreements,
+            AgreementFile.objects.filter(agreement__in=agreements),
+            AgreementReview.objects.filter(agreement__in=agreements),
+            runs,
+            OnboardingStep.objects.filter(run__in=runs),
+        ):
+            allowed |= Q(
+                object_type=records.model._meta.label_lower, object_id__in=_text_ids(records)
+            )
+        return allowed
+
+    @cached_property
     def mail_events(self):
         # Configuration history stays available to administrators even after
         # disabling mail. ReviewScope already holds the current staff roles.
@@ -614,7 +664,9 @@ class ReviewScope:
         records = (
             inbound.visible_changes(
                 AuditEvent.objects.filter(
-                    self.private_events, _personnel_events(self.reader)
+                    self.private_events,
+                    _personnel_events(self.reader),
+                    self.agreement_and_onboarding_events,
                 ).exclude(MAIL_EVENTS),
                 self.inbound_activity,
             )
@@ -714,14 +766,26 @@ class ReviewScope:
 
     def uses(self):
         """An old filter or an individual review may point outside today's scope."""
-        # A saved action and actor filter can cover several personnel files.
-        # The original use does not identify those subjects to recheck them.
+        # Saved filters lack record IDs. Only show them to readers with access
+        # to every possible subject. Agreement actions can span both parties.
+        supplier_manager = Exists(agreement_selectors.supplier_managers(self.reader))
+        all_agreements = supplier_manager & (
+            Q(filters__action__startswith="agreements.supplier_")
+            | Exists(agreement_selectors.client_managers(self.reader))
+        )
+        all_onboarding = Exists(
+            onboarding.client_managers(self.reader).filter(unrestricted_regions(self.reader))
+        )
         records = (
             WorkspaceUse.objects.annotate(
-                personnel_scope=Exists(LabModule.objects.filter(key="training"))
+                private_scope=Exists(
+                    LabModule.objects.filter(key__in=("training", "agreements", "checklists"))
+                )
             )
             .alias(inbound_ticket=KT("filters__ticket"), mail_action=KT("filters__action"))
             .filter(
+                ~AGREEMENT_FILTERS | all_agreements,
+                ~ONBOARDING_FILTERS | all_onboarding,
                 ~PERSONNEL_FILTERS
                 | (
                     Exists(personnel.admin_scope(self.reader))
@@ -763,6 +827,8 @@ def records_for(source, scope):
         return AuditEvent.objects.filter(
             ~MAIL_EVENTS,
             ~PERSONNEL_EVENTS,
+            ~AGREEMENT_EVENTS,
+            ~ONBOARDING_EVENTS,
             ticket_limits_off(),
             ~Exists(LabModule.objects.filter(key="privacy")),
             actor__is_machine=False,
@@ -772,7 +838,11 @@ def records_for(source, scope):
             ticket_limits_off(), ~Exists(LabModule.objects.filter(key="privacy"))
         )
         return (
-            records.exclude(MAIL_FILTERS | PERSONNEL_FILTERS) if source == Source.USES else records
+            records.exclude(
+                MAIL_FILTERS | PERSONNEL_FILTERS | AGREEMENT_FILTERS | ONBOARDING_FILTERS
+            )
+            if source == Source.USES
+            else records
         )
     if source == Source.USES and scope:
         return scope.uses()
@@ -923,20 +993,13 @@ def _organizations(by_type, scope):
     clients = [int(pk) for pk in by_type.get("clients.client", ()) if pk.isdigit()]
     for client in scope.clients.filter(pk__in=clients):
         found[("clients.client", str(client.pk))] = client.name
-    user_type = get_user_model()._meta.label_lower
-    for object_type, model in (
-        ("clients.clientcontact", ClientContact),
-        ("clients.clientsite", ClientSite),
-        ("clients.portalaccess", PortalAccess),
-        ("links.linkattachment", LinkAttachment),
-        (user_type, get_user_model()),
-    ):
+    for model, path in (CLIENT_PARTS | PRIVATE_CLIENT_PARTS).items():
+        object_type = model._meta.label_lower
         ids = [int(pk) for pk in by_type.get(object_type, ()) if pk.isdigit()]
         if not ids:
             continue
-        for pk, name in model.objects.filter(pk__in=ids, client__isnull=False).values_list(
-            "pk", "client__name"
-        ):
+        rows = model.objects.filter(pk__in=ids, **{f"{path}__isnull": False})
+        for pk, name in rows.values_list("pk", f"{path}__name"):
             found[(object_type, str(pk))] = name
     return found
 
@@ -1154,8 +1217,7 @@ def _uses(uses, accounts, scope):
                 Cell("Not shown", missing=True)
                 if use.source == Source.INBOUND
                 or (
-                    use.source in (Source.CHANGES, Source.PEOPLE, Source.USES)
-                    and use.personnel_scope
+                    use.source in (Source.CHANGES, Source.PEOPLE, Source.USES) and use.private_scope
                 )
                 or (scope.enabled and use.source not in (Source.SIGN_INS, Source.REVIEWS))
                 else Cell(f"{use.rows:,}"),
