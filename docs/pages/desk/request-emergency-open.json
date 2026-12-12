@@ -34,13 +34,13 @@
     "Its patient information stays hidden unless you can view patient information. Where it holds patient information hidden from you, Use emergency access on the ticket starts a separate use for that.",
     "Each time you open the ticket or download one of its files, the record names this use. Reviewers read your explanation, so keep patient information out of it.",
     "Where email is on, supervisors and reviewers with access receive a notice. Someone else reviews your use after it ends.",
-    "Emergency access follows your team and location scope. If a ticket moves out of your scope, access stops immediately."
+    "Emergency access follows your team and location scope and cannot open privacy tickets. If a ticket moves out of your scope, access stops immediately."
   ],
   "sections": [
     {
       "title": "What it gives",
       "paragraphs": [
-        "A ticket in a restricted category is read by the members of its team and by supervisors. Emergency access lets staff who hold Can use emergency access and cannot otherwise open such a ticket open it when nobody who can is available. A use starts when you select Open with emergency access and lasts 60 minutes from then, by the database's clock. The 60 minutes are fixed in this release; no setting changes them.",
+        "A ticket in a restricted category is read by the members of its team and by supervisors. Emergency access lets staff who hold Can use emergency access and cannot otherwise open such a ticket open it when nobody who can is available. This option never applies to tickets in the Privacy requests preset. A use starts when you select Open with emergency access and lasts 60 minutes from then, by the database's clock. The 60 minutes are fixed in this release; no setting changes them.",
         "While the use is in force you read the ticket as its team's members do: its details, conversation, form details and links, and you can download its files. The ticket's page shows a banner saying until when, and offers nothing that changes the ticket: no Take it, Assign, Status, More menu, Add entry or entry form, no Edit form details, no link actions or links to link pages, and no complaint actions. Every request that would change the ticket answers Not found. Its audit history and Who opened it stay with supervisors.",
         "The ticket does not appear in your lists, search results, counts, a client organization's timeline or your notices. While the use is in force, its number typed in Find, or in the top bar search, opens it.",
         "Its patient information stays hidden unless you hold Can view patient information. Otherwise, when the ticket holds patient information hidden from you, it shows Patient information hidden with Use emergency access, which starts emergency access to its patient information: a separate use, with its own reason, notices and review; a ticket with nothing hidden offers none.",

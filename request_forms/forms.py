@@ -461,7 +461,13 @@ class TemplateForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
         current = self.instance.category_id if self.instance.pk else None
         active = categories.filter(is_active=True, parent__is_active=True)
         if current:
-            active = active | categories.filter(pk=current)
+            if self.instance.category.preset == "privacy":
+                active = categories.filter(pk=current)
+                for name in ("category", "offered_in_portal", "featured"):
+                    self.fields[name].disabled = True
+                self.fields["category"].help_text = "Privacy forms stay in their original category."
+            else:
+                active = active.exclude(preset="privacy") | categories.filter(pk=current)
         self.fields["category"].queryset = active.select_related("parent").order_by(
             "parent__position", "parent__name", "position", "name"
         )

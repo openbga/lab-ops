@@ -977,6 +977,28 @@ that answer 404 while it is off, and menu and page links check the same switch. 
 a shared lock on the switch, so turning a module off waits for writes already under way. A
 module's records stay in place while it is off. [Optional modules](../core/modules.py)
 
+### Privacy records
+
+Privacy records builds on ordinary staff ticket access, which checks team and location scope.
+The privacy intake preset adds a separate patient-information check to the desk ticket itself.
+That check applies to existing tickets even while the privacy pages are off. Neither emergency
+access nor approval or task assignment can expand privacy scope. Configuration is limited to
+administrators, and incidents also require supervisor access. Standalone incidents require
+unrestricted regional access.
+
+Request and check corrections, disclosure corrections and incident revisions append attributed
+records. Privacy services recheck the switch, actor and relevant ticket or record revision,
+and commit with metadata-only audit events. Identity and authority checks can reference one
+logged contact on their ticket. A disclosure accounting is scoped to an exact current
+person-record link and current entries on authorized tickets. Incident references to corrective
+work follow that module's switch and the linked record's access.
+
+Audit review applies current privacy scope to changes, access rows, filter choices, exports and
+People counts. Private record events need the current module and access to the underlying
+record, including checks and disclosures on ordinary tickets. Existing private desk tickets
+remain subject to their grant and ordinary scope. See [privacy permissions](../privacy/permissions.py)
+and [audit review sources](../audit_review/sources.py).
+
 ### Software validation
 
 The software system revision serializes changes to the version, plan, results and

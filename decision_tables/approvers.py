@@ -14,6 +14,7 @@ from accounts.acting import try_hold_access
 from accounts.models import User
 from core.ids import ascii_digits
 from core.lookups import role_holders
+from desk.selectors import patient_grant
 from jobs.locks import is_lock_unavailable, share_lock
 from region_access.models import RegionGrant, region_access_enabled
 from region_access.scope import policy_off
@@ -95,6 +96,8 @@ def _staff(template, default):
         if default is not None:
             allowed |= Q(team_memberships__team_id=default)
         staff = staff.filter(allowed)
+        if template.category.preset == "privacy":
+            staff = staff.filter(patient_grant(OuterRef("pk")))
     return staff
 
 

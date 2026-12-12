@@ -44,7 +44,7 @@
         },
         {
           "label": "Effect note",
-          "description": "Turning on: Every staff role then sees its pages and menu entry. Records kept from an earlier time it was on reappear unchanged. Turning off: Its pages, menu entry, links and buttons disappear for everyone, and its addresses answer Not found. Its records are kept unchanged and reappear when it is turned on again."
+          "description": "Turning on makes the module available to staff with the necessary access. Records kept from an earlier time reappear. Turning off hides its pages, menu entry, links and buttons and keeps those records."
         },
         {
           "label": "Reason",
@@ -86,6 +86,10 @@
         {
           "label": "Training records",
           "description": "While it is on, every staff role sees Training under Quality. Supervisors and the admin role manage training records. Other staff open their own history, including their document acknowledgements while Controlled documents is on."
+        },
+        {
+          "label": "Privacy records",
+          "description": "When on, administrators set response periods and check methods in Privacy settings. Staff need Can view patient information and ordinary ticket access for privacy work. Incidents also require supervisor access. Turning off stops new privacy intake and hides private records and links. Existing privacy tickets stay restricted in Tickets."
         }
       ]
     }
@@ -104,6 +108,10 @@
     "documents/urls.py",
     "training/views.py",
     "training/selectors.py",
-    "accounts/roles.py"
+    "accounts/roles.py",
+    "privacy/permissions.py",
+    "privacy/incident_selectors.py",
+    "desk/selectors.py",
+    "taxonomy/services.py"
   ]
 }

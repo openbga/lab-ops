@@ -399,6 +399,53 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "privacy-requests",
+        "Privacy requests",
+        "privacy:request-list",
+        "lock",
+        (
+            "privacy:request-detail",
+            "privacy:request-register",
+            "privacy:request-extend",
+            "privacy:request-decide",
+            "privacy:request-notify",
+            "privacy:request-correct",
+            "privacy:check-record",
+            "privacy:check-correct",
+        ),
+    ),
+    NavItem(
+        "disclosures",
+        "Disclosure log",
+        "privacy:disclosures",
+        "journal-text",
+        (
+            "privacy:disclosure-ticket",
+            "privacy:disclosure-add",
+            "privacy:disclosure-correct",
+            "privacy:disclosure-accounting",
+        ),
+    ),
+    NavItem(
+        "incidents",
+        "Incidents",
+        "privacy:incident-list",
+        "exclamation-triangle",
+        ("privacy:incident-create", "privacy:incident-detail", "privacy:incident-update"),
+    ),
+    NavItem(
+        "privacy-settings",
+        "Privacy settings",
+        "privacy:settings",
+        "sliders",
+        (
+            "privacy:period-edit",
+            "privacy:method-add",
+            "privacy:method-retire",
+            "privacy:method-restore",
+        ),
+    ),
+    NavItem(
         "team-access",
         "Team access",
         "teams:access-overview",
@@ -613,6 +660,7 @@ STAFF_SECTIONS = (
         "Quality",
         ("nonconformances", "documents", "training", "internal-audits", "lab-eval"),
     ),
+    ("privacy", "Privacy", ("privacy-requests", "disclosures", "incidents")),
     ("oversight", "Oversight", ("audit-review", "access-review")),
     (
         "setup",
@@ -626,6 +674,7 @@ STAFF_SECTIONS = (
             "request-forms",
             "locations",
             "region-access",
+            "privacy-settings",
             "team-access",
             "lab-profile",
             "assistant-access",
@@ -666,6 +715,10 @@ STAFF_MENU_ROLES = {
     "request-forms": ("admin",),
     "locations": ("admin",),
     "region-access": ("admin",),
+    "privacy-requests": ROLES,
+    "disclosures": ROLES,
+    "incidents": ("supervisor",),
+    "privacy-settings": ("admin",),
     "team-access": ("admin",),
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "assistant-access": ("admin",),
@@ -684,10 +737,17 @@ MODULE_ITEMS = {
     "training": "training",
     "internal-audits": "internal_audits",
     "lab-eval": "labeval",
+    "privacy-requests": "privacy",
+    "disclosures": "privacy",
+    "incidents": "privacy",
+    "privacy-settings": "privacy",
 }
 # Items that also need an explicit capability (accounts.roles.CAPABILITIES): shown only to an
 # account that holds it, directly or through a group.
 CAPABILITY_ITEMS = {
+    "privacy-requests": "view_patient_information",
+    "disclosures": "view_patient_information",
+    "incidents": "view_patient_information",
     "audit-review": "review_audit_records",
     "access-review": "review_audit_records",
 }

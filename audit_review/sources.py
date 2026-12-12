@@ -39,7 +39,7 @@ from assistants.models import Activity, Disclosure
 from attachments.models import Attachment
 from clients.models import ClientContact, ClientSite, PortalAccess
 from core.ids import whole_number
-from core.models import AccessKind, AccessRecord, AuditEvent
+from core.models import AccessKind, AccessRecord, AuditEvent, LabModule
 from core.templatetags.ui import action_label
 from desk import opened
 from desk.models import (
@@ -54,6 +54,10 @@ from inbound.models import Scope as InboundScope
 from internal_audits.models import ExaminedKind
 from links.models import ExternalRecordLink, ExternalSystem, LinkAttachment
 from nonconformance.models import Nonconformance
+from privacy import incident_selectors
+from privacy.models import Disclosure as PrivacyDisclosure
+from privacy.models import PrivacyRequest, Verification
+from privacy.permissions import can_work
 from region_access.clients import staff_clients
 from request_forms.models import FilledForm
 from service_levels.models import BusinessCalendar, RequestClock
@@ -420,7 +424,12 @@ def _text_ids(queryset):
 
 # Change events about a ticket: on the ticket itself or one of its parts (its entries, complaint
 # record, files, links, form and service clock), by the part's model.
+PRIVATE_PARTS = {
+    model._meta.label_lower: (model, "ticket__in")
+    for model in (PrivacyDisclosure, PrivacyRequest, Verification)
+}
 TICKET_PARTS = {
+    **PRIVATE_PARTS,
     "desk.requestentry": (RequestEntry, "request__in"),
     "desk.complaintreview": (ComplaintReview, "request__in"),
     "attachments.attachment": (Attachment, "request__in"),
@@ -432,6 +441,7 @@ TICKET_PARTS = {
 }
 # The column naming each part's ticket, where it is not `request_id`.
 TICKET_COLUMNS = {
+    **dict.fromkeys(PRIVATE_PARTS, "ticket_id"),
     "desk.emergencyaccess": "ticket_id",
     "approvals.reminder": "attempt__ticket_id",
 }
@@ -471,41 +481,86 @@ class ReviewScope:
         from .access_reviews import visible_reviews
 
         roles = expand_roles(group.name for group in reader.groups.all())
-        self.enabled = ticket_limits_enabled() if enabled is None else enabled
+        self.ticket_limits = ticket_limits_enabled() if enabled is None else enabled
+        # Existing privacy tickets stay protected after the module is turned off.
+        # Reviewers retain their usual access to other tickets when both team
+        # and location limits are off.
+        self.reader = reader
+        self.roles = roles
+        if hasattr(reader, "privacy_state"):
+            self.privacy_state = reader.privacy_state
+        else:
+            self.privacy_state = (
+                LabModule.objects.filter(key="privacy").values_list("is_enabled", flat=True).first()
+            )
+        self.enabled = self.ticket_limits or self.privacy_state is not None
         self.tickets = review_requests(reader, roles=roles)
         self.clients = staff_clients(reader, roles=roles)
-        # Legacy audit lists include every category when both policies are off.
-        # New system activity always follows ordinary ticket access as well.
-        self.inbound_tickets = staff_requests(reader, roles=roles).filter(
+        # Private record events and API activity need ordinary ticket access.
+        self.ordinary_tickets = staff_requests(reader, roles=roles)
+        self.inbound_tickets = self.ordinary_tickets.filter(
             Q(client__isnull=True) | Q(client__in=self.clients)
         )
         self.reviews = visible_reviews(reader, roles=roles)
 
+    @cached_property
+    def private_events(self):
+        # Checks and disclosures can also belong to ordinary tickets. A reviewer
+        # allowed to audit that ticket may still lack access to the private record.
+        allowed = ~Q(action__startswith="privacy.") & ~Q(object_type__startswith="privacy.")
+        if not self.privacy_state:
+            return allowed
+        if "admin" in self.roles:
+            allowed |= Q(object_type__in=["privacy.checkmethod", "privacy.requestperiod"])
+        if can_work(self.reader):
+            for label, (model, _) in PRIVATE_PARTS.items():
+                allowed |= Q(
+                    object_type=label,
+                    object_id__in=_text_ids(model.objects.filter(ticket__in=self.ordinary_tickets)),
+                )
+            allowed |= Q(
+                action="privacy.accounting_exported",
+                object_type="links.linkattachment",
+                object_id__in=_text_ids(
+                    LinkAttachment.objects.filter(request__in=self.ordinary_tickets)
+                ),
+            )
+            if "supervisor" in self.roles:
+                allowed |= Q(
+                    object_type="privacy.incident",
+                    object_id__in=_text_ids(incident_selectors.incidents(self.reader)),
+                )
+        return allowed
+
     def changes(self):
         from nonconformance.trends import visible_trends
 
-        records = inbound.visible_changes(AuditEvent.objects.all(), self.inbound_activity)
+        records = inbound.visible_changes(
+            AuditEvent.objects.filter(self.private_events), self.inbound_activity
+        )
         if not self.enabled:
             return records
         # A client can be visible while some of its tickets are not. Apply each
         # relationship to its own object, never widen a ticket through its client.
-        managed = {
-            "desk.servicerequest",
-            "clients.client",
-            *TICKET_PARTS,
-            *(model._meta.label_lower for model in CLIENT_PARTS),
-            ExternalRecordLink._meta.label_lower,
-            AccessReview._meta.label_lower,
-        }
-        allowed = ~Q(object_type__in=managed)
-        allowed |= organization_objects(self.clients, self.tickets)
-        allowed |= Q(
-            object_type=get_user_model()._meta.label_lower,
-            object_id__in=_text_ids(get_user_model().objects.filter(client__isnull=True)),
-        )
-        allowed |= Q(
-            object_type=AccessReview._meta.label_lower, object_id__in=_text_ids(self.reviews)
-        )
+        managed = {"desk.servicerequest", *TICKET_PARTS, ExternalRecordLink._meta.label_lower}
+        if self.ticket_limits:
+            managed.update(model._meta.label_lower for model in CLIENT_PARTS)
+            managed.update({"clients.client", AccessReview._meta.label_lower})
+            allowed = ~Q(object_type__in=managed) | organization_objects(self.clients, self.tickets)
+            allowed |= Q(
+                object_type=get_user_model()._meta.label_lower,
+                object_id__in=_text_ids(get_user_model().objects.filter(client__isnull=True)),
+            )
+            allowed |= Q(
+                object_type=AccessReview._meta.label_lower, object_id__in=_text_ids(self.reviews)
+            )
+        else:
+            # Keep historical events on accounts, clients and reviews unchanged.
+            allowed = ~Q(object_type__in=managed) | ticket_objects(self.tickets)
+            allowed |= Q(
+                object_type="links.linkattachment",
+                object_id__in=_text_ids(LinkAttachment.objects.filter(request__isnull=True)),
+            )
         links = ExternalRecordLink.objects.filter(
             Q(attachments__request__in=self.tickets)
             | Q(attachments__client__in=self.clients)
@@ -519,23 +574,26 @@ class ReviewScope:
         # Quality records are shared. Their ticket and trend links still follow the
         # reader's scope, including a removal recorded in the old values.
         tickets = _text_ids(self.tickets)
-        trends = _text_ids(visible_trends(self.tickets))
         added_ticket = Q(action="nonconformance.ticket_linked") | Q(
             action="internal_audit.examined_added", after__kind=ExaminedKind.TICKET
         )
         removed_ticket = Q(action="nonconformance.ticket_unlinked") | Q(
             action="internal_audit.examined_removed", before__kind=ExaminedKind.TICKET
         )
-        return records.alias(
+        records = records.alias(
             revealed_ticket=KT("after__request"),
             linked_ticket=KT("after__request_id"),
             unlinked_ticket=KT("before__request_id"),
-            linked_trend=KT("after__trend_id"),
         ).filter(
             allowed,
             ~Q(action="external_link.person_revealed") | Q(revealed_ticket__in=tickets),
             ~added_ticket | Q(linked_ticket__in=tickets),
             ~removed_ticket | Q(unlinked_ticket__in=tickets),
+        )
+        if not self.ticket_limits:
+            return records
+        trends = _text_ids(visible_trends(self.tickets))
+        return records.alias(linked_trend=KT("after__trend_id")).filter(
             ~Q(object_type="nonconformance.trend") | Q(object_id__in=trends),
             ~Q(action="capa.trend_linked") | Q(linked_trend__in=trends),
         )
@@ -603,11 +661,15 @@ def records_for(source, scope):
     if source == Source.CHANGES:
         if scope:
             return scope.changes()
-        return AuditEvent.objects.filter(ticket_limits_off(), actor__is_machine=False).exclude(
-            object_type=InboundActivity._meta.label_lower
-        )
+        return AuditEvent.objects.filter(
+            ticket_limits_off(),
+            ~Exists(LabModule.objects.filter(key="privacy")),
+            actor__is_machine=False,
+        ).exclude(object_type=InboundActivity._meta.label_lower)
     if scope is None and source != Source.SIGN_INS:
-        return MODELS[source].objects.filter(ticket_limits_off())
+        return MODELS[source].objects.filter(
+            ticket_limits_off(), ~Exists(LabModule.objects.filter(key="privacy"))
+        )
     if source == Source.USES and scope:
         return scope.uses()
     if scope and scope.enabled:

@@ -3,7 +3,7 @@ forms collect and shape input. The team and the person are one choice ("Assign t
 team), so a person is only ever offered with a team they belong to."""
 
 from django import forms
-from django.db.models import Q
+from django.db.models import OuterRef, Q
 from django.urls import reverse_lazy
 
 from accounts.confirmation import ConfirmIdentity
@@ -20,7 +20,7 @@ from region_access.clients import staff_clients
 from region_access.scope import ticket_recipients
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
-from taxonomy.services import offered_categories
+from taxonomy.services import allows_privacy_intake, offered_categories
 from teams.models import Team, TeamMembership
 
 from .models import (
@@ -86,6 +86,10 @@ def assign_choices(
         eligible = ~Q(team_id=ticket.team_id) | Q(
             user__in=User.objects.filter(ticket_recipients(ticket))
         )
+    if ticket and ticket.category.preset == "privacy":
+        from .selectors import patient_grant
+
+        eligible &= patient_grant(OuterRef("user_id"))
     if eligible_users is not None:
         eligible &= Q(user__in=eligible_users)
     members = {}
@@ -125,11 +129,11 @@ def parse_assignment(value):
     return team, assignee
 
 
-def category_choices():
+def category_choices(user=None):
     """Categories a staff request may take (taxonomy.services.offered_categories), under their
     groups."""
     groups = {}
-    for category in offered_categories():
+    for category in offered_categories(user=user):
         groups.setdefault(category.parent.name, []).append((category.pk, category.name))
     return [("", "Choose a category"), *groups.items()]
 
@@ -251,6 +255,8 @@ class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
+        self.fields["category"].choices = lambda: category_choices(user)
         clients = staff_clients(user) if user is not None else Client.objects.none()
         self.fields["client"].queryset = clients.filter(is_active=True)
         for name in ("site", "contact"):
@@ -274,6 +280,12 @@ class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
                 "hx-include": "[name='client']",
             }
         )
+
+    def clean_category(self):
+        category = self.cleaned_data["category"]
+        if category.preset == "privacy" and not allows_privacy_intake(self.user):
+            raise forms.ValidationError("Choose an available category.")
+        return category
 
     def clean(self):
         data = super().clean()
@@ -446,6 +458,14 @@ class PropertiesForm(RevisionForm):
         help_text=REASON_HELP,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
+
+    def __init__(self, *args, category, **kwargs):
+        super().__init__(*args, **kwargs)
+        if category.preset == "privacy":
+            field = self.fields["category"]
+            field.choices = [(category.pk, category.name)]
+            field.disabled = True
+            field.help_text = "Privacy tickets stay in their original category."
 
 
 class CountryCorrectionForm(RevisionForm):

@@ -1,6 +1,6 @@
 """Only current membership grants work. A task never widens restricted access."""
 
-from django.db.models import BooleanField, Case, Q, Value, When
+from django.db.models import BooleanField, Case, OuterRef, Q, Value, When
 from django.utils import timezone
 
 from accounts.directory import human_accounts
@@ -8,7 +8,7 @@ from accounts.models import User
 from accounts.roles import ROLES
 from desk.local_days import local_day
 from desk.permissions import is_supervisor
-from desk.selectors import staff_requests
+from desk.selectors import patient_grant, staff_requests
 from jobs.actor import is_system_account
 from region_access.scope import ticket_recipients
 from teams import access as team_access
@@ -20,6 +20,8 @@ from .models import Task
 def task_recipients(ticket):
     """All potential holders of work on the ticket, before membership of the task team."""
     people = User.objects.all()
+    if ticket.category.preset == "privacy":
+        people = people.filter(patient_grant(OuterRef("pk")))
     if ticket.category.is_restricted:
         return people.filter(ticket_recipients(ticket)).filter(
             Q(groups__name__in=["admin", "supervisor"])

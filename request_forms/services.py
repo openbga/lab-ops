@@ -150,8 +150,14 @@ def _move(actor, model, obj, siblings, direction, action):
 # Templates -----------------------------------------------------------------------------------
 
 
-def _check_template(obj):
-    category = obj.category
+def _check_template(obj, *, previous=None):
+    from taxonomy.models import RequestCategory
+
+    category = RequestCategory.objects.get(pk=obj.category_id)
+    if previous and previous.pk != category.pk and "privacy" in (previous.preset, category.preset):
+        raise ValidationError({"category": "A form cannot move into or out of a privacy category."})
+    if category.preset == "privacy" and obj.offered_in_portal:
+        raise ValidationError({"offered_in_portal": "Privacy forms are for staff only."})
     if category.parent_id is None:
         raise ValidationError({"category": "Choose a category, not a group."})
     if obj.is_active and not category.is_active:
@@ -223,11 +229,12 @@ def update_template(*, actor, template_id, expected_revision, reason, clients=No
     reason = _reason(reason)
     obj = _locked(RequestTemplate, template_id, expected_revision)
     before = template_state(obj)
+    previous = obj.category
     for name in TEMPLATE_FIELDS:
         if name in data:
             setattr(obj, name, data[name])
     _strip(obj, ("name", "client_label", "description", "instructions"))
-    _check_template(obj)
+    _check_template(obj, previous=previous)
     client_ids = (
         before["clients"] if clients is None else _client_ids(actor, clients, before["clients"])
     )
@@ -680,6 +687,7 @@ def offered_in_portal(defn, user):
     return bool(
         user.is_active
         and template.is_active
+        and category.preset != "privacy"
         and template.offered_in_portal
         and category.is_active
         and category.client_may_raise
@@ -729,6 +737,10 @@ def _usable_definition(actor, template, details_not_known, expected_definition, 
         defn = locked
     else:
         raise RuntimeError("Values are stored from the form's definition read for writing.")
+    if defn.category.preset == "privacy":
+        from privacy.permissions import lock_worker
+
+        lock_worker(actor)
     if not defn.template.is_active:
         raise ValidationError(FORM_RETIRED, code="form_retired")
     if not defn.matches(expected_definition):

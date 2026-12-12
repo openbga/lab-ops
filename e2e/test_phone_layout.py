@@ -14,6 +14,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
 ANONYMOUS = ["/accounts/login/", "/accounts/password/reset/"]
 STAFF = [
+    "/privacy/settings/",
     "/",
     "/clients/",
     "/clients/?active=yes&contacts=none",
@@ -136,6 +137,9 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/privacy/requests/",
+    "/privacy/disclosures/",
+    "/privacy/incidents/",
     "/validation/",
     "/validation/reviews/",
     "/clients/",
@@ -168,6 +172,7 @@ NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/"}
 # To read lists the signed-in person's own requests: client services is asked to read the privacy
 # policy. It has a search box and sorts like the others.
 LIST_ACCOUNTS["/documents/to-read/"] = "demo_client_services"
+LIST_ACCOUNTS.update({url: "demo_supervisor" for url in LISTS if url.startswith("/privacy/")})
 # The demonstration assigns the approval and task to this account.
 LIST_ACCOUNTS["/approvals/to-decide/"] = LIST_ACCOUNTS["/task-work/"] = "demo_technical"
 THUMBBAR = 64  # the phone bottom bar, --vr-thumbbar-height

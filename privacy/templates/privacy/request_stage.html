@@ -1,0 +1,5 @@
+{% load ui %}
+{% if stage == "unregistered" %}{% status tone="neutral" label="Needs registration" plain=plain %}
+{% elif stage == "open" %}{% status tone="progress" label="Awaiting decision" plain=plain %}
+{% elif stage == "decided" %}{% status tone="warning" label="Awaiting notification" plain=plain %}
+{% else %}{% status tone="success" label="Notified" plain=plain %}{% endif %}

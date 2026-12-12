@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% url 'privacy:incident-list' as list_url %}{% breadcrumbs section="Incidents" section_url=list_url current=row.incident.number %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if row.conclusion %}{% status label="Assessment recorded" tone="neutral" %}{% else %}{% status label="No conclusion recorded" tone="neutral" %}{% endif %}</li>
+  <li>Discovered <time datetime="{{ row.discovered_on|date:'Y-m-d' }}">{{ row.discovered_on|date:"Y-m-d" }}</time></li>
+  <li>{% if row.incident.ticket_id %}<a class="vr-id" href="{% url 'desk:request-detail' row.incident.ticket_id %}">{{ row.incident.ticket.number }}</a>{% else %}No linked ticket{% endif %}</li>
+  <li>Revision {{ row.revision }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if current %}<a class="btn btn-primary" href="{% url 'privacy:incident-update' row.incident_id %}">Correct incident</a>
+  {% else %}<a class="btn btn-primary" href="{% url 'privacy:incident-detail' row.incident_id %}">Current incident</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if not current %}{% notice tone="warning" label="Earlier revision" %}These details have changed. Open the current incident to record a change.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Discovery" heading_id="discovery-heading" %}
+    <dl class="vr-facts">
+      {% fact label="What happened" wide=True value=row.description|linebreaksbr %}
+      {% fact label="How it was discovered" wide=True value=row.discovery|linebreaksbr %}
+      {% fact label="Systems and records" wide=True %}
+        {% for item in records %}
+          <div>
+          {% if item.system_id %}{{ item.system.name }}{% if not item.system.is_active %} (inactive){% endif %}
+          {% else %}
+            {% with link=item.attachment.link %}
+            {{ link.system.name }} · {{ link.get_record_type_display }} <a href="{% url 'link_records:link-detail' link.pk %}">{{ link.identifier }}</a>{% if item.attachment.removed_at %} (removed from ticket){% endif %}
+            {% endwith %}
+          {% endif %}
+          </div>
+        {% empty %}None linked{% endfor %}
+      {% endfact %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+  {% panel title="Response" heading_id="response-heading" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Containment" wide=True %}{% if row.contained_on %}<time datetime="{{ row.contained_on|date:'Y-m-d' }}">{{ row.contained_on|date:"Y-m-d" }}</time> · {{ row.containment|linebreaksbr }}{% else %}Not recorded{% endif %}{% endfact %}
+      {% fact label="Mitigation" wide=True %}{% if row.mitigated_on %}<time datetime="{{ row.mitigated_on|date:'Y-m-d' }}">{{ row.mitigated_on|date:"Y-m-d" }}</time> · {{ row.mitigation|linebreaksbr }}{% else %}Not recorded{% endif %}{% endfact %}
+      {% fact label="Outcome" wide=True value=row.outcome|linebreaksbr empty="Not recorded" %}
+      {% if quality %}
+        {% fact label="Corrective work" %}{% if row.capa_id %}<a class="vr-id" href="{% url 'nonconformance:capa-detail' quality.pk %}">{{ quality.number }}</a>{% else %}<a class="vr-id" href="{% url 'nonconformance:detail' quality.pk %}">{{ quality.number }}</a>{% endif %}{% endfact %}
+      {% endif %}
+    </dl>
+  {% endpanel %}
+  {% panel title="Breach assessment" heading_id="assessment-heading" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Nature and extent of the information" wide=True value=row.information|linebreaksbr empty="Not recorded" %}
+      {% fact label="Unauthorized user or recipient" wide=True value=row.recipient|linebreaksbr empty="Not recorded" %}
+      {% fact label="Acquired or viewed" wide=True value=row.acquisition|linebreaksbr empty="Not recorded" %}
+      {% fact label="Risk reduction" wide=True value=row.risk_reduction|linebreaksbr empty="Not recorded" %}
+      {% fact label="Conclusion" wide=True value=row.conclusion|linebreaksbr empty="Not recorded" %}
+      {% if row.assessed_at %}{% fact label="Assessed by" %}{{ row.assessed_by|person }} · <time class="vr-nowrap" datetime="{% reader_time row.assessed_at "c" %}">{% reader_time row.assessed_at %}</time>{% endfact %}{% endif %}
+    </dl>
+  {% endpanel %}
+  {% panel title="Notices" heading_id="notice-heading" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Individuals" value=row.individuals_on|date:"Y-m-d" empty="Not recorded" %}
+      {% fact label="HHS Secretary" value=row.secretary_on|date:"Y-m-d" empty="Not recorded" %}
+      {% fact label="Media" value=row.media_on|date:"Y-m-d" empty="Not recorded" %}
+    </dl>
+  {% endpanel %}
+  {% history_panel events=history heading_id="history-heading" %}
+    {% for event in history %}
+      {% history_item title=forloop.first|yesno:"Incident recorded,Incident changed" at=event.created_at actor=event.actor reason=event.reason extra="privacy/incidents/revision.html" %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

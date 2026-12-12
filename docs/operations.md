@@ -106,6 +106,36 @@ Bytecode compiled in unchecked-hash mode is not compared with its source, so do 
 configuration that way. The [safeguards reference](safeguards.md) separates what the application does from what
 stays with the laboratory and its host.
 
+## Set up Privacy records
+
+1. On **Laboratory profile**, turn on **Privacy records** and give a reason. A superuser
+   grants **Can view patient information** in the admin console. Check the recipients' team
+   and location access. Supervisors with the capability can record incidents.
+2. For request intake, use **Ticket categories** to **Load presets** and select **Privacy
+   requests**. Review the categories, staff forms and initial routing to Quality.
+3. In **Privacy settings**, enter the actual response period for each request type the
+   laboratory handles and add its approved identity and authority check methods. A request
+   needs a configured period before it can be registered, and a check needs an active
+   method for each of its two parts.
+4. On **Laboratory profile**, record the **Privacy contact** and **Security contact** so staff
+   can route reports to the right person or office under the laboratory's procedure.
+
+When someone reports a privacy issue, staff can send it to the privacy or security contact
+using the laboratory's approved channel. Use a ticket or order reference and keep patient
+names, identifiers and evidence out of ticket text and attachments. Staff handling a request
+or complaint log it in its restricted category, then record the date received using
+**Privacy request** on the ticket. They can keep a verification record against the ticket
+or a logged contact. Supervisors can choose **Record incident** on a ticket, or start from
+**Incidents**. When regional access is on, starting an incident without a ticket requires
+**Every region**. Use the list's discovery-year filter to review a year as part of the
+laboratory's reporting process. Lab Ops records notices after they are given and sends no
+external reports.
+
+Switching **Privacy records** off hides its working pages, stops new privacy intake and keeps
+the records. Existing tickets in privacy categories retain their protection. Switching off
+**Nonconformance and corrective action** independently hides incident links to corrective
+work and preserves them for when it is on again.
+
 ## Upgrade for electronic signatures
 
 1. Arrange a maintenance window and take the [database backup](#take-a-backup). Plan for eligible
@@ -466,4 +496,6 @@ Change the schedule and the public reset notice together. A regular deployment u
 
 Deploy each release to the web service and reset job together. If using automatic deploys,
 point both services at the same branch and enable deployment after CI passes. A web deploy
-applies migrations. Seed changes take effect on the next demonstration reset.
+applies migrations. Seed changes take effect on the next demonstration reset. A fresh
+demonstration includes Privacy records with example periods, methods and records. On a
+laboratory deployment, enter your own periods and methods in Privacy settings.

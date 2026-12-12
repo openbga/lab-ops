@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+  {% panel title="Disclosure log" table=True hidden_title=True heading_id="disclosures-heading" %}
+    {% grid_toolbar label="Filter disclosure log" grid="privacy.disclosures" %}
+    {% list_results items=page_obj noun="tickets" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see matching tickets." no_results_title="No tickets match these filters" empty_title="No tickets available" empty_body="You need access to a ticket to record a disclosure." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="privacy.disclosures" data-vr-grid-version="1" aria-labelledby="disclosures-heading">
+          <thead>
+            <tr>
+              {% sort_header label="Ticket" col="ticket" asc="ticket" desc="-ticket" locked=True %}
+              {% sort_header label="Team" col="team" asc="team" desc="-team" priority="low" %}
+              {% sort_header label="Person link" col="person" asc="person" desc="-person" %}
+              {% sort_header label="Disclosures" col="count" asc="count" desc="-count" %}
+              {% sort_header label="Latest disclosure" col="latest" asc="latest" desc="-latest" %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link" href="{% url 'privacy:disclosure-ticket' item.pk %}">{{ item.number }}</a></th>
+                <td class="vr-wrap">{{ item.team }}</td>
+                <td>{% if item.has_person %}{% status label="Current link" tone="info" plain=True %}{% else %}<span class="vr-muted">No current link</span>{% endif %}</td>
+                <td class="text-end">{{ item.disclosure_count }}</td>
+                <td>{% include "privacy/date.html" with value=item.latest_disclosure only %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

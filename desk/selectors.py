@@ -6,7 +6,7 @@ restricted tickets opened with emergency access (desk.emergency)."""
 from django.core.exceptions import PermissionDenied
 from django.db.models import Exists, OuterRef, Q
 
-from accounts.roles import ROLES, effective_roles
+from accounts.roles import ROLES, direct_grants, effective_roles
 from region_access.models import RegionPolicy
 from region_access.scope import policy_off, ticket_scope, ticket_scope_for_id
 from teams import access as team_access
@@ -72,13 +72,35 @@ def emergency_requests(user):
 
     if not is_eligible(user):
         return ServiceRequest.objects.none()
-    return _staff_scope(user, None, emergency=True)
+    return _staff_scope(user, None, emergency=True).exclude(category__preset="privacy")
 
 
 def review_requests(user, roles=None):
     """For the audit workspace and its notices after checking reviewer access. With both access
-    policies off, reviewers retain their existing view of all tickets."""
+    policies off, only privacy tickets still require ordinary access."""
     return _staff_scope(user, roles, review=True)
+
+
+def patient_grant(user_id):
+    """Apply the additional grant in the ticket query, including when checking another
+    account's reach through a ticket. A switch-off keeps existing desk tickets protected."""
+    from django.contrib.auth.models import Group
+
+    direct = direct_grants(
+        user_id=user_id,
+        permission__codename="view_patient_information",
+        permission__content_type__app_label="accounts",
+    )
+    through_role = Group.objects.filter(
+        user=user_id,
+        permissions__codename="view_patient_information",
+        permissions__content_type__app_label="accounts",
+    )
+    return Exists(direct) | Exists(through_role)
+
+
+def _privacy_scope(user_id):
+    return ~Q(category__preset="privacy") | patient_grant(user_id)
 
 
 def reads_client_ticket(client_id):
@@ -95,6 +117,7 @@ def reads_client_ticket(client_id):
     tickets = ServiceRequest.objects.filter(
         Exists(roles),
         ticket_scope_for_id(account_id),
+        _privacy_scope(OuterRef(account_id)),
         supervisor
         | member
         | (Q(category__is_restricted=False) & team_access.across_teams(account_id)),
@@ -115,9 +138,9 @@ def _staff_scope(user, roles, *, opened=None, review=False, assignments=False, e
         if not emergency:
             readable = Q(category__is_restricted=False)
             if opened is not None:
-                readable |= Q(pk__in=opened)
+                readable |= ~Q(category__preset="privacy") & Q(pk__in=opened)
             if review:
-                readable |= ticket_limits_off()
+                readable |= ~Q(category__preset="privacy") & ticket_limits_off()
             other_teams &= readable
         scope &= Exists(member) | other_teams
     if assignments:
@@ -132,7 +155,7 @@ def _staff_scope(user, roles, *, opened=None, review=False, assignments=False, e
             & own_work
             & (team_access.policy_off() | ticket_scope(user))
         )
-    return ServiceRequest.objects.filter(scope)
+    return ServiceRequest.objects.filter(scope, _privacy_scope(user.pk))
 
 
 def locked_in_scope(scope, request_id):

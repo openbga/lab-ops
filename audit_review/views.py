@@ -18,6 +18,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Subquery
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -30,6 +31,7 @@ from core.concurrency import reading_account as current_account
 from core.grids import active_filters, chosen_query, shown
 from core.ids import whole_number
 from core.lists import toolbar_context
+from core.models import LabModule
 from dataimport.importing import FORMULA_STARTS
 from desk.selectors import ticket_limits_off
 
@@ -108,7 +110,11 @@ NOT_FILTERS = ("page", "upto")
 
 def reading_account(request):
     """The same snapshot supplies both reviewer access and the workspace policy."""
-    return current_account(request, ticket_limits_off=ticket_limits_off())
+    return current_account(
+        request,
+        ticket_limits_off=ticket_limits_off(),
+        privacy_state=Subquery(LabModule.objects.filter(key="privacy").values("is_enabled")),
+    )
 
 
 def _before_reading(source):

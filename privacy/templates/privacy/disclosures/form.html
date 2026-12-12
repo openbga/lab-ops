@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'privacy:disclosures' as log_url %}
+  {% breadcrumbs section="Disclosure log" section_url=log_url record=ticket.number record_url=cancel_url %}
+{% endblock %}
+{% block content %}
+  {% if previous.replacement %}
+    {% notice tone="warning" label="Already corrected" blocking=True %}Return to the ticket and check the latest disclosure.{% endnotice %}
+  {% elif previous.person.removed_at %}
+    {% notice tone="warning" label="Link removed" %}Check who the disclosure concerned before choosing a new person link.{% endnotice %}
+  {% endif %}
+  {% form_page form=form cancel_url=cancel_url submit_label=page_title no_submit=previous.replacement %}
+    {% fill note %}
+      <span class="vr-id">{{ ticket.number }}</span>{% if previous %} · Entry {{ previous.pk }}{% endif %}.
+      Refer to an order or ticket. Keep patient names, keys and results out of the text.
+    {% endfill %}
+  {% endform_page %}
+{% endblock %}
