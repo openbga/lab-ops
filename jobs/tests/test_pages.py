@@ -272,6 +272,19 @@ def test_no_notice_while_running_and_outcomes_in_words(signed_in):
         last_outcome=JobOutcome.SUCCEEDED,
         last_counts={"due_reminders": 2, "due_escalations": 1},
     )
+    state(
+        "poll_ticket_mail",
+        now,
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={
+            "processed": 3,
+            "held": 2,
+            "ignored": 1,
+            "oversized": 1,
+            "failed": 1,
+            "ambiguous": 2,
+        },
+    )
     state("send_notices", now, last_outcome=JobOutcome.RUNNING)
     state(
         AUDIT_SEAL_JOB_NAME,
@@ -289,6 +302,10 @@ def test_no_notice_while_running_and_outcomes_in_words(signed_in):
     assert "3 tickets closed, 1 ticket kept open until its complaint review" in text
     assert "2 ticket rules checked, 1 left for the next run" in text
     assert "2 due reminders, 1 overdue item escalated" in text
+    assert (
+        "3 messages recorded, 2 messages held, 1 message ignored, 1 message over the size limit, "
+        "1 message to retry, 2 ambiguous mailbox identifiers" in text
+    )
     assert "2 pickup tickets opened, 1 pickup window missed, 1 pickup schedule unavailable" in text
     assert (
         "2 audit seals in the chain, 3 records covered by a seal, 1 audit record newly sealed"

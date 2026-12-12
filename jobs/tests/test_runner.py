@@ -49,6 +49,7 @@ def calls(monkeypatch):
         "client_notices.delivery.queue_client_notices", fake("queue_client_notices")
     )
     monkeypatch.setattr("pickups.jobs.run_pickups", fake("standing_pickups"))
+    monkeypatch.setattr("ticket_mail.polling.run", fake("poll_ticket_mail"))
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
     monkeypatch.setattr("webhooks.dispatch.deliver_due", fake("send_webhooks"))
     monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
@@ -70,6 +71,7 @@ def test_jobs_are_registered_in_run_order():
         "count_trends",
         "queue_client_notices",
         "standing_pickups",
+        "poll_ticket_mail",
         "send_notices",
         "send_webhooks",
         "remove_snapshots",

@@ -34,9 +34,12 @@ class MailboxForm(forms.Form):
     )
     reason = reason_field(help_text="Explain the change. Leave out personal information.")
     expected_revision = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+    expected_route = forms.ChoiceField(widget=forms.HiddenInput)
 
-    def __init__(self, *args, available, **kwargs):
+    def __init__(self, *args, available, route_stamp, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["expected_route"].choices = [(route_stamp, route_stamp)]
+        self.initial["expected_route"] = route_stamp
         for name in ("category", "text_categories"):
             choices = policy.eligible_categories(intake=name == "category")
             if self.is_bound and not self["enabled"].value():

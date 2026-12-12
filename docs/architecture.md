@@ -26,7 +26,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `webhooks` | Outbound subscriptions, queued record events and their delivery attempts |
 | `due` | Staff views of dated work, the laboratory reminder intervals and reminder history |
-| `ticket_mail` | Optional ticket mailbox policy, signed inbound provider boundary, threading, held email review and contact delivery through the existing outbox |
+| `ticket_mail` | Optional ticket mailbox policy, signed webhook or scheduled mailbox intake, threading, held email review and contact delivery through the existing outbox |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | Optional controlled documents with version files, signed approvals, effective and retirement dates, downloads, reading assignments and signed acknowledgements. Includes the Change control register for proposals, planned deviations, signed approval and closure evidence. |
 | `training` | Optional staff training, competency assessments, task authorizations and private personnel credentials and position descriptions |
@@ -370,22 +370,33 @@ job summaries keep generic outcomes. [Outbound webhook reference](webhooks.md)
 
 ## Ticket email
 
-The inbound endpoint is a stateless HTTPS route. It bounds the request and verifies the
-SendGrid Inbound Parse signature and local timestamp window over the original multipart
-bytes before parsing. The provider signature authenticates the webhook. Automatic acceptance
-also requires matching sender addresses and the provider's SPF and aligned DKIM pass
-results. A sender or reply address alone grants no authority. The parser accepts plain text
-and checks every file with the same inspection as a ticket upload.
+Deployment chooses one inbound route and local mailbox policy gates its operation. An
+administrator approves the POP3 mailbox identity. A change to the mailbox identity or a
+switch between POP3 and webhook intake requires a new approval. The stateless HTTPS
+endpoint bounds the request and verifies the SendGrid Inbound Parse signature and timestamp
+window over the original multipart bytes before parsing. Automatic acceptance also requires
+matching sender addresses and the signed provider's SPF and aligned DKIM results.
 
-A reply resolves against recorded, sent deliveries using `In-Reply-To`, then the newest
-known `References` entry, then the signed envelope address. Recognized references must
-agree. An unresolved reply is held. Only fresh mail to the configured base address can
-start a ticket. The directory and ticket services recheck current contact, organization,
-site and category under lock. The inactive **Ticket email** account records the intake
-with client capacity. Its authority is limited to the enabled route. Ticket changes,
-files, clock and rule outcomes, receipt and audit events commit together. Concurrent
-retries use one append-only receipt per normalized sender and Message-ID, or a digest of
-the signed request body when those identifiers are unavailable.
+The scheduled poller uses a dedicated POP3 mailbox over verified implicit TLS. It uses
+`UIDL` and `LIST` to identify unseen messages and check their advertised sizes before
+retrieving bounded messages. It stores a digest of the mailbox identity and UIDL for each
+recorded item and links it to the intake receipt in the same transaction. Server retention
+controls which messages are available to read. All eligible polled messages require supervisor
+release. Mailbox access authenticates the server and the mailbox login. A message's own
+headers, including `Authentication-Results`, supply no trusted sender verdict for POP3 intake.
+[RFC 8601, trust boundaries](https://www.rfc-editor.org/rfc/rfc8601.html#section-1.2).
+
+Both route parsers accept plain text and inspect each file as a ticket upload. A reply resolves
+against recorded, sent deliveries using `In-Reply-To`, then the newest known `References` entry,
+then the signed reply address. SendGrid supplies the recipient in its signed envelope. The
+poller uses the original visible `To` header. Recognized references must agree. An unresolved
+reply is held. Only fresh mail to the configured base address can start a ticket. The directory
+and ticket services recheck current contact, organization, site and category under lock. The
+inactive **Ticket email** account records the intake with client capacity. Its authority is limited
+to the enabled route. Ticket changes, files, clock and rule outcomes, receipt and audit
+events commit together. Concurrent retries use one append-only receipt per normalized sender
+and Message-ID. Without both identifiers, deduplication uses a digest of the received bytes
+or the mailbox item digest for mail held without retrieval.
 
 The held queue lists receipt metadata. Opening a message records a read.
 Release is limited to a sender-verification hold with its original destination still

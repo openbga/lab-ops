@@ -103,6 +103,15 @@ COUNT_WORDS = {
     ),
 }
 
+POLL_COUNT_WORDS = {
+    "processed": ("message recorded", "messages recorded"),
+    "held": ("message held", "messages held"),
+    "ignored": ("message ignored", "messages ignored"),
+    "oversized": ("message over the size limit", "messages over the size limit"),
+    "failed": ("message to retry", "messages to retry"),
+    "ambiguous": ("ambiguous mailbox identifier", "ambiguous mailbox identifiers"),
+}
+
 OUTCOMES = {
     JobOutcome.SUCCEEDED: ("Succeeded", "success"),
     JobOutcome.FAILED: ("Failed", "danger"),
@@ -114,10 +123,10 @@ def require_admin(user):
     require_role(user, "admin")
 
 
-def counts_text(counts):
+def counts_text(counts, words=COUNT_WORDS):
     """'3 tickets closed, 1 left for the next run', or 'Nothing to do'."""
     parts = []
-    for key, (one, many) in COUNT_WORDS.items():
+    for key, (one, many) in words.items():
         value = int((counts or {}).get(key) or 0)
         if value:
             parts.append(f"{value} {one if value == 1 else many}")
@@ -131,7 +140,8 @@ def _job(row, all_regions):
     if state and state.last_outcome == JobOutcome.SUCCEEDED:
         # Last-run totals contain no ticket ids from which to count a reader's share.
         if all_regions or row.job.name == "remove_kept_typing":
-            did = counts_text(state.last_counts)
+            words = POLL_COUNT_WORDS if row.job.name == "poll_ticket_mail" else COUNT_WORDS
+            did = counts_text(state.last_counts, words)
         else:
             did = "Requires access to every region"
     return {

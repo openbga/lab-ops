@@ -8,11 +8,16 @@
 {% block page_actions %}<a class="btn btn-primary" href="{% url 'ticket_mail:edit' %}">Edit ticket email</a>{% endblock %}
 {% block content %}
   {% panel title="Current settings" %}
-    {% if not available %}
-      {% notice tone="warning" label="Deployment unavailable" %}The deployment must have a ticket mailbox and provider verification configured before the channel can operate.{% endnotice %}
-    {% elif current.enabled and not operating %}
+    {% include "ticket_mail/_route_notice.html" with available=available route_changed=route_changed only %}
+    {% if available and not route_changed and current.enabled and not operating %}
       {% notice tone="warning" label="Channel unavailable" %}The automated ticket email account needs attention before the channel can operate.{% endnotice %}
     {% endif %}
-    {% include "ticket_mail/_settings_facts.html" with current=current category_name=category_name text_category_names=text_category_names only %}
+    {% include "ticket_mail/_settings_facts.html" with current=current route_label=route_label category_name=category_name text_category_names=text_category_names only %}
+    {% if route == "pop3" %}
+      <p>When ticket email is on, the scheduler connects to a dedicated POP3 mailbox over TLS and records up to 10 unseen messages per run. Messages stay in the mailbox. Every eligible message goes to Held email for independent verification before release. Check the last poll in <a href="{% url 'jobs:overview' %}">Scheduled jobs</a>.</p>
+    {% elif route == "webhook" %}
+      <p>The signed webhook can accept email automatically after provider sender checks. A supervisor reviews email that goes to Held email.</p>
+    {% endif %}
+    <p>Sending replies uses the deployment’s separate outgoing email settings.</p>
   {% endpanel %}
 {% endblock %}

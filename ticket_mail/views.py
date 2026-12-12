@@ -25,6 +25,11 @@ from .models import HeldMessage
 SETTINGS_TITLE = "Ticket email"
 HELD_TITLE = "Held email"
 REVIEW_TITLE = "Review held email"
+ROUTE_LABELS = {
+    "webhook": "Signed SendGrid webhook",
+    "pop3": "POP3 mailbox polling",
+    "unavailable": "Unavailable",
+}
 
 
 def private_page(view):
@@ -48,9 +53,10 @@ def _settings_reading(request):
     return current, categories
 
 
-def _settings_facts(current, categories):
+def _settings_facts(current, categories, route):
     return {
         "current": current,
+        "route_label": ROUTE_LABELS[route],
         "category_name": category_label(current.category) if current.category_id else None,
         "text_category_names": [category_label(category) for category in categories],
     }
@@ -62,13 +68,17 @@ def _settings_facts(current, categories):
 def settings(request):
     with one_reading():
         current, categories = _settings_reading(request)
+        route = policy.inbound_route() or "unavailable"
+        available = policy.available()
         return render(
             request,
             "ticket_mail/settings.html",
             {
                 "page_title": SETTINGS_TITLE,
-                **_settings_facts(current, categories),
-                "available": policy.available(),
+                **_settings_facts(current, categories, route),
+                "route": route,
+                "available": available,
+                "route_changed": available and policy.route_changed(current),
                 "operating": current.enabled and policy.active() is not None,
             },
         )
@@ -86,14 +96,18 @@ def _form_errors(form, exc):
 @login_required
 @require_http_methods(["GET", "POST"])
 def edit(request):
+    if request.method == "POST" and not policy.can_manage(request.user):
+        raise PermissionDenied
     available = policy.available()
+    route = policy.inbound_route() or "unavailable"
+    route_stamp = policy.route_stamp()
     if request.method == "POST":
-        if not policy.can_manage(request.user):
-            raise PermissionDenied
-        form = MailboxForm(request.POST, available=available)
+        form = MailboxForm(request.POST, available=available, route_stamp=route_stamp)
         if form.is_valid():
+            values = form.cleaned_data.copy()
+            values.pop("expected_route")
             try:
-                policy.save(actor=request.user, **form.cleaned_data)
+                policy.save(actor=request.user, **values)
             except ValidationError as exc:
                 if getattr(exc, "code", None) == "stale":
                     form.add_error(
@@ -112,6 +126,7 @@ def edit(request):
         if request.method == "GET":
             form = MailboxForm(
                 available=available,
+                route_stamp=route_stamp,
                 initial={
                     "enabled": current.enabled,
                     "category": current.category_id,
@@ -120,9 +135,12 @@ def edit(request):
                 },
             )
         else:
-            # Compare the kept draft with the settings from the same reading as the new revision.
+            # Keep the draft alongside the current settings and their concurrency checks.
             form.data = form.data.copy()
             form.data["expected_revision"] = str(current.revision)
+            form.data["expected_route"] = route_stamp
+            if form.errors.pop("expected_route", None):
+                form.add_error(None, "Review the current incoming mail route before saving again.")
             if form.errors.pop("expected_revision", None):
                 form.add_error(
                     None, "The revision was refreshed. Compare your changes before saving."
@@ -132,8 +150,9 @@ def edit(request):
             "ticket_mail/settings_form.html",
             {
                 "page_title": "Edit ticket email",
-                **_settings_facts(current, categories),
+                **_settings_facts(current, categories, route),
                 "available": available,
+                "route_changed": available and policy.route_changed(current),
                 "form": form,
                 "cancel_url": reverse("ticket_mail:settings"),
             },
@@ -185,7 +204,8 @@ def message(request, pk):
     except HeldMessage.DoesNotExist as exc:
         raise Http404 from exc
     reading_account(request)
-    scans = _file_scans(item)
+    oversized = item.receipt.reason == "oversized"
+    scans = [] if oversized else _file_scans(item)
     return render(
         request,
         "ticket_mail/review.html",
@@ -195,6 +215,7 @@ def message(request, pk):
             "scans": scans,
             "files_held": any(not scan.available for scan in scans),
             "hold_reason": HOLD_REASONS.get(item.receipt.reason, "Other reason"),
+            "oversized": oversized,
         },
     )
 

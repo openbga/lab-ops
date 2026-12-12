@@ -215,6 +215,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Patient-marked answers and person-level keys require the capability and a separate choice. Review all text and files before sharing them. Each export is recorded, along with the files and protected details it included.
 
+- **Added:** Receive ticket email from a dedicated mailbox (2026-12-12, Ticket email)
+
+  Administrators can enable scheduled polling of a dedicated POP3 mailbox over TLS. A supervisor with access to every region and permission to view patient information can release a held email to a new or existing ticket after verifying the sender independently. Polling leaves messages on the mail server.
+
+  Changing the incoming route or mailbox pauses ticket email until an administrator reviews and saves the settings with a reason.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the ticket mail migration before serving requests or running scheduled jobs. Configure one incoming route and check the mailbox for existing messages before enabling polling. Include `poll_ticket_mail` if you run selected jobs. The migration prevents rollback while a mailbox is bound or after a mailbox receipt is recorded. See `docs/operations.md` for setup and verification.
+
+  </details>
+
 - **Added:** Record and review ticket problem reasons (2026-12-12, Desk reports)
 
   Staff can record a reason on sample problem and requisition information tickets and review monthly counts in Desk reports and client organization details.
