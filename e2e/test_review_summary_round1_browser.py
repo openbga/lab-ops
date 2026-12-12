@@ -54,6 +54,14 @@ def headers_for(programme):
             "Due",
             "Not yet due",
         ],
+        "Audits by performing laboratory": [
+            "Performing laboratory",
+            "Programme audits due",
+            "Started",
+            "Reports signed",
+            "Findings in reports",
+            "Responses past their date",
+        ],
         "Audits by month": [
             "Month",
             "Started",
@@ -210,7 +218,8 @@ def test_named_programme_area_is_distinguishable_from_unplanned_findings(page, d
         change_reason="Use the local area name.",
     )
     # Run the same synthetic reporting workflow without an item, through the audited services.
-    _reported_audit({LEAD: actor}, timezone.now(), reported.team, reported.manager)
+    users = {LEAD: actor, "demo_admin": User.objects.get(username="demo_admin")}
+    _reported_audit(users, timezone.now(), reported.team, reported.manager)
     sign_in(page, "demo_technical", demo.password)
     page.goto(url("summary"))
     table = page.get_by_role("table", name="Findings by area", exact=True)
