@@ -17,6 +17,7 @@ from links import services as link_services
 from links.models import ExternalRecordLink, ExternalSystem
 from nonconformance import selectors, services
 from nonconformance.models import ExternalLink, Nonconformance, Relation, Status
+from nonconformance.tests.conftest import starter_lis
 
 pytestmark = pytest.mark.django_db
 
@@ -36,7 +37,7 @@ def nc_url(name, *ids):
 
 @pytest.fixture
 def lis(db):
-    system = ExternalSystem.objects.get(key="lis")
+    system = starter_lis()
     system.base_url = "https://lis.example.invalid/"
     system.save()
     return system
@@ -72,7 +73,7 @@ def link(actor, nc, *, identifier="ORD-SYN-0042", record_type="order", role="rev
         actor=actor,
         nc=nc,
         expected_revision=nc.revision,
-        system=extra.pop("system", None) or ExternalSystem.objects.get(key="lis"),
+        system=extra.pop("system", None) or starter_lis(),
         record_type=record_type,
         identifier=identifier,
         role=role,

@@ -144,19 +144,17 @@ def test_the_reversal_waits_for_a_reopening_in_flight_and_both_finish(ctx, leave
     errors = {}
     try:
         at_0010()
+        # Lock only the key. Later CAPA columns do not exist on 0010.
         with ThreadPoolExecutor(1) as pool:
-            try:
-                with transaction.atomic():
-                    Capa.objects.select_for_update().get(pk=ctx.capa.pk)
-                    pid, worker = submit(pool, lambda: reverse_schema(errors))
-                    assert wait_until_finished_or_blocked(pid, worker) == "blocked"
-                    raw_reopen(ctx.capa)  # fires the trigger
-            except DatabaseError as exc:
-                errors["reopening"] = exc.__cause__.sqlstate
+            with transaction.atomic():
+                Capa.objects.select_for_update().only("pk").get(pk=ctx.capa.pk)
+                pid, worker = submit(pool, lambda: reverse_schema(errors))
+                assert wait_until_finished_or_blocked(pid, worker) == "blocked"
+                raw_reopen(ctx.capa)  # fires the trigger
             worker.result(timeout=20)
         assert not errors, errors
         assert RecurrenceWatch._meta.db_table not in connection.introspection.table_names()
-        assert not fresh(ctx.capa).is_closed
+        assert Capa.objects.filter(pk=ctx.capa.pk, status="implementing").exists()
     finally:
         MigrationExecutor(connection).migrate(leaves)
 
@@ -166,18 +164,16 @@ def test_the_reversal_beside_a_status_change_between_open_statuses_both_finish(c
     errors = {}
     try:
         at_0010()
+        # Lock only the key. Later CAPA columns do not exist on 0010.
         with ThreadPoolExecutor(1) as pool:
-            try:
-                with transaction.atomic():
-                    Capa.objects.select_for_update().get(pk=ctx.capa.pk)
-                    pid, worker = submit(pool, lambda: reverse_schema(errors))
-                    assert wait_until_finished_or_blocked(pid, worker) == "blocked"
-                    Capa.objects.filter(pk=ctx.capa.pk).update(status="investigating")
-            except DatabaseError as exc:
-                errors["status"] = exc.__cause__.sqlstate
+            with transaction.atomic():
+                Capa.objects.select_for_update().only("pk").get(pk=ctx.capa.pk)
+                pid, worker = submit(pool, lambda: reverse_schema(errors))
+                assert wait_until_finished_or_blocked(pid, worker) == "blocked"
+                Capa.objects.filter(pk=ctx.capa.pk).update(status="investigating")
             worker.result(timeout=20)
         assert not errors, errors
-        assert fresh(ctx.capa).status == "investigating"
+        assert Capa.objects.filter(pk=ctx.capa.pk, status="investigating").exists()
     finally:
         MigrationExecutor(connection).migrate(leaves)
 

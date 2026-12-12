@@ -23,7 +23,7 @@ from accounts import confirmation
 from accounts.models import SignInEvent, User
 from core import signoffs
 from core.models import AuditEvent, LabModule, SignOff, SignOffMeaning
-from links.models import ExternalRecordLink, ExternalSystem
+from links.models import ExternalRecordLink
 from nonconformance import capa_services, services, signing
 from nonconformance.models import (
     Capa,
@@ -34,7 +34,7 @@ from nonconformance.models import (
     PlanApproval,
     Status,
 )
-from nonconformance.tests.conftest import PASSWORD
+from nonconformance.tests.conftest import PASSWORD, starter_lis
 from nonconformance.tests.test_capa_services import add as add_capa_action
 from nonconformance.tests.test_capa_services import approve as approve_plan
 from nonconformance.tests.test_capa_services import (
@@ -297,7 +297,7 @@ class NcKind(Kind):
             request=ticket,
         )
         nc = fresh(nc)
-        system = ExternalSystem.objects.get(key="lis")
+        system = starter_lis()
         self.external = services.link_record(
             reason="Include the record reviewed.",
             actor=world.lead,

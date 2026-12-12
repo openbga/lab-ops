@@ -2598,14 +2598,14 @@ the module is off. A watch's start and end are `capa.recurrence_watch_started` a
 0010) names nobody and writes no event, the reopening's own `capa.reopened` event being its
 record.
 
-Limits of this design, each pinned by a strict xfail in the adopted review tests: the release before
-0010, still serving while an upgrade replaces it, takes no watches' lock, so a reopening or a change
-of owner it makes at the same moment as a raise or correction on this release is not ordered
-against it (a record raised as that reopening commits can be marked; a mark recorded as that owner
-change commits can be addressed to the former owner, whose notice is then dropped at sending); and
-the times come from the server processes' clocks, assumed not to move backwards. The window is the
-moment both releases serve: an upgrade with a single instance, or one that stops the old release
-before the new one serves, has none. Reversing 0010 is a maintenance step, run with the application stopped:
+An older release serving during an upgrade may still change the owner or reopen a CAPA
+without the watches' lock. When a legacy writer holds the CAPA row, the new writer refuses
+the save and asks for a retry. Once a correction holds the row, a concurrent owner change
+waits. An earlier writer that commits between the watch read and the row lock can still leave
+a stale reading. Stop old workers before starting new ones to avoid that overlap. Event
+times assume the server clocks do not move backwards.
+
+Reversing 0010 is a maintenance step, run with the application stopped:
 beside live traffic (a decision, a notice being sent, any CAPA change) PostgreSQL can choose it as
 a deadlock victim, and it then rolls back whole, changing nothing, and can be run again.
 

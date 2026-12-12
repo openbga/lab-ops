@@ -123,7 +123,10 @@ def test_the_story_as_each_account_sees_it(page: Page, demo, view: View):
     from desk.models import ServiceRequest
 
     privacy = ServiceRequest.objects.get(category__key="privacy-request")
-    patient_request = ServiceRequest.objects.get(link_attachments__link__record_type="patient")
+    patient_request = ServiceRequest.objects.get(
+        subject="Result not received for order ORD-TEST-000042",
+        link_attachments__link__record_type="patient",
+    )
     south = ServiceRequest.objects.get(subject="Bottle kits for the south plant")
     awaiting = ServiceRequest.objects.get(subject="Results late three times this month")
 

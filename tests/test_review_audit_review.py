@@ -1459,7 +1459,14 @@ def test_changes_render_identifiers_for_each_release_model_with_a_retained_event
     private_types = {
         label for label in event_refs if label.startswith(("privacy.", "ticket_mail."))
     }
-    private_types |= {"training.credential", "training.credentialfile", "training.personnelfile"}
+    private_types |= {
+        "training.credential",
+        "training.credentialfile",
+        "training.personnelfile",
+        "training.declarationassignment",
+        "training.declarationresponse",
+        "training.declarationreview",
+    }
     assert private_types <= event_refs.keys()
     assert {
         "privacy.checkmethod",

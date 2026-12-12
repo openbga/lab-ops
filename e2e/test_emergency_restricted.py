@@ -32,7 +32,7 @@ def no_sideways_scroll(page: Page):
 
 
 def restricted_ticket(username: str = AGENT):
-    """A restricted ticket that `username` cannot read."""
+    """A restricted ticket outside privacy that the account cannot ordinarily open."""
     from accounts.models import User
     from desk.models import ServiceRequest
     from desk.selectors import staff_requests
@@ -40,6 +40,7 @@ def restricted_ticket(username: str = AGENT):
     readable = staff_requests(User.objects.get(username=username))
     ticket = (
         ServiceRequest.objects.filter(category__is_restricted=True)
+        .exclude(category__preset="privacy")
         .exclude(pk__in=readable.values("pk"))
         .select_related("team")
         .first()

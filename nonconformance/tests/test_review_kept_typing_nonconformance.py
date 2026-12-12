@@ -663,7 +663,7 @@ def test_late_post_error_observes_the_deployments_request_transaction(
 
     monkeypatch.setattr(views.messages, "success", interrupt)
     with pytest.raises(RuntimeError, match="Synthetic response failure"):
-        browser.post(address, {**fields, "root_cause": DRAFT})
+        browser.post(address, {**fields, "root_cause": DRAFT, "reason": "Correct the finding."})
     owned.refresh_from_db()
     changed = AuditEvent.objects.filter(
         action="nonconformance.investigation_recorded", object_id=str(owned.pk)

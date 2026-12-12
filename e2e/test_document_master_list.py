@@ -190,6 +190,7 @@ def test_a_supervisor_uploads_a_version_needing_no_new_reading_on_a_phone_in_the
 
     action(page, "Send for approval").click()
     expect(dialog).to_be_visible()
+    field(dialog, "Reason").fill("Send the spelling correction for review.")
     dialog.get_by_role("button", name="Send for approval", exact=True).click()
     expect(page.get_by_text("Version sent for approval.")).to_be_visible()
     document_url = page.url
@@ -207,7 +208,8 @@ def test_a_supervisor_uploads_a_version_needing_no_new_reading_on_a_phone_in_the
         re.compile(r"No new reading needed")
     )
     no_sideways_scroll(page, "phone approve version")
-    page.keyboard.press("Escape")
+    expect(dialog.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
+    dialog.press("Escape")
     expect(dialog).to_be_hidden()
 
     # The history line says it.
@@ -229,7 +231,8 @@ def test_yes_is_chosen_by_default_and_every_staff_role_can_export(page: Page, de
     expect(dialog.get_by_label("Yes, people need to read it", exact=True)).to_be_checked()
     expect(dialog.get_by_label("No new reading needed", exact=True)).not_to_be_checked()
     expect(dialog).to_contain_text("Do people need to read this version?")
-    page.keyboard.press("Escape")
+    expect(dialog.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
+    dialog.press("Escape")
     expect(dialog).to_be_hidden()
 
     page.context.clear_cookies()
