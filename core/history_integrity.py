@@ -63,6 +63,7 @@ TRIGGERS = {
     ("desk_emergencyaccess", "emergency_access_immutable"): BEFORE_CHANGE,
     ("desk_emergencyreview", "emergency_review_allowed"): BEFORE | INSERT,
     ("desk_emergencyreview", "emergency_review_immutable"): BEFORE_CHANGE,
+    ("desk_replytemplate", "desk_reply_template_history"): BEFORE_CHANGE,
     ("desk_requestentry", "desk_entry_capacity"): BEFORE | INSERT,
     ("desk_requestentry", "desk_entry_immutable"): BEFORE_CHANGE,
     ("documents_document", "document_guard"): BEFORE_CHANGE,

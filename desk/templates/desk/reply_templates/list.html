@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+  <a class="btn btn-primary" href="{% url 'reply_templates:create' %}">{% icon name="plus-lg" %}New reply template</a>
+{% endblock %}
+{% block content %}
+{% url 'reply_templates:create' as create_url %}
+{% panel title="Reply templates" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter reply templates" grid="desk.reply-templates" %}
+  {% list_results items=page_obj noun="reply templates" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No reply templates yet" empty_body="Create a template for a message your staff write often." action_url=create_url action_label="New reply template" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="desk.reply-templates" data-vr-grid-version="1" aria-label="Reply templates">
+        <thead><tr>
+          {% sort_header label="Template" asc="name" desc="-name" sort=sort col="name" locked=True %}
+          {% sort_header label="Status" asc="status" desc="-status" sort=sort col="status" %}
+          {% sort_header label="Use for" asc="kind" desc="-kind" sort=sort col="kind" %}
+          {% sort_header label="Team" asc="team" desc="-team" sort=sort col="team" %}
+        </tr></thead>
+        <tbody>
+          {% for entry in page_obj %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'reply_templates:detail' entry.pk %}">{{ entry.name }}</a></th>
+              <td>{% include "desk/reply_templates/_status.html" with retired_at=entry.retired_at only %}</td>
+              <td>{{ entry.get_kind_display }}</td>
+              <td class="vr-break-anywhere">{% if entry.team %}{{ entry.team.name }}{% if not entry.team.is_active %} (inactive){% endif %}{% else %}All staff{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% load ui %}
+{% if event.action == 'desk.reply_template_retired' %}
+  <div>Revision {{ event.after.revision }}</div>
+{% else %}
+  <details class="vr-disclosure">
+    <summary>Revision {{ event.after.revision }}</summary>
+    <dl class="vr-facts">
+      {% fact label="Name" value=event.after.name class="vr-break-anywhere" wide=True %}
+      {% fact label="Use for" value=event.kind_label %}
+      {% fact label="Team" value=event.after.team_name|default:"All staff" class="vr-break-anywhere" %}
+      {% fact label="Template text" value=event.after.text class="vr-verbatim" wide=True %}
+    </dl>
+  </details>
+{% endif %}

@@ -531,6 +531,18 @@ STAFF_NAV = (
             "taxonomy:preset-load",
         ),
     ),
+    NavItem(
+        "reply-templates",
+        "Reply templates",
+        "reply_templates:list",
+        "reply",
+        (
+            "reply_templates:create",
+            "reply_templates:detail",
+            "reply_templates:edit",
+            "reply_templates:retire",
+        ),
+    ),
     NavItem("work-time", "Time worked settings", "work_time:settings", "clock-history"),
     NavItem(
         "service-targets",
@@ -685,6 +697,7 @@ STAFF_SECTIONS = (
             "ticket-rules",
             "service-targets",
             "work-time",
+            "reply-templates",
             "business-calendars",
             "external-systems",
             "request-forms",
@@ -728,6 +741,7 @@ STAFF_MENU_ROLES = {
     "ticket-rules": ("supervisor",),  # supervisors may inspect runs, administrators publish
     "service-targets": ("admin",),
     "work-time": ("admin",),
+    "reply-templates": ("admin",),
     "business-calendars": ("admin",),
     "external-systems": ("admin",),
     "request-forms": ("admin",),
@@ -787,7 +801,7 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
     for key, module in MODULE_ITEMS.items():
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
-    unrestricted_items = {"ticket-email", "held-email", "work-time"}
+    unrestricted_items = {"ticket-email", "held-email", "work-time", "reply-templates"}
     if visible.intersection(unrestricted_items):
         from accounts.directory import human_accounts
         from accounts.models import User

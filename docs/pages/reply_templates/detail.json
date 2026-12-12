@@ -1,0 +1,58 @@
+{
+  "id": "reply-templates-detail",
+  "routes": ["reply_templates:detail"],
+  "title": "Reply template",
+  "purpose": "Review the text staff can insert on a ticket and the changes made to the template.",
+  "summary": "Check the wording, audience and history of one reply or note template. Administrators with unrestricted region access can edit or retire an active template here.",
+  "tasks": [
+    {
+      "title": "Check the wording and history",
+      "steps": [
+        "Read [[Template text]] to see the current wording and placeholders.",
+        "Read [[History]] to find who made each change and when."
+      ]
+    },
+    {
+      "title": "Change or retire the template",
+      "steps": [
+        "Select [[Edit reply template]] to change its wording or audience, or [[Retire reply template]] to take it out of the picker."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A template assigned to an inactive team is unavailable in the ticket picker.",
+    "A revision of the template applies when staff next choose it. Text already added to a draft is part of that draft.",
+    "A retired template and its earlier wording stay available here."
+  ],
+  "sections": [
+    {
+      "title": "Template details and actions",
+      "items": [
+        {"label": "Name and Status", "description": "The title is the template name. Active means the template can appear in the ticket picker when its kind and audience match. Retired means it is kept for reference."},
+        {"label": "Use for", "description": "The kind of draft the template serves, Reply or Internal note."},
+        {"label": "Team", "description": "All staff or one named team. An inactive team is flagged. Staff must be current members of the active named team to choose its template."},
+        {"label": "Revision", "description": "Revision 1 is the original template. Each saved edit or retirement advances the number."},
+        {"label": "Template text", "description": "Current plain text, with its placeholders as written. In the ticket picker, each placeholder is replaced with the value from that ticket."},
+        {"label": "Edit reply template", "description": "Opens the edit form for an active template. Disabled after retirement."},
+        {"label": "Retire reply template", "description": "Opens the retirement form for an active template. Give a reason before confirming. Disabled after retirement."},
+        {"label": "Inactive team", "description": "Staff can use this template again if the team is reactivated or you change its audience."},
+        {"label": "Reply templates", "description": "Returns to the list."}
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "History starts with creation, then shows edits and retirement in order. Each event shows the revision, who recorded it and when, and the reason for an edit or retirement. Expand a creation or edit revision to see its name, message type, team and wording at that point."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/reply_templates/urls.py",
+    "desk/reply_templates/views.py",
+    "desk/reply_templates/selectors.py",
+    "desk/reply_templates/services.py",
+    "desk/templates/desk/reply_templates/detail.html",
+    "desk/templates/desk/reply_templates/_revision.html",
+    "desk/templates/desk/reply_templates/_status.html"
+  ]
+}

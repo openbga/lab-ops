@@ -14,6 +14,7 @@ urlpatterns = [
     path("views/<int:pk>/delete/", views.view_delete, name="view-delete"),
     path("views/<int:pk>/move/", views.view_move, name="view-move"),
     path("<int:pk>/", views.request_detail, name="request-detail"),
+    path("<int:pk>/templates/", views.request_templates, name="request-templates"),
     path("<int:pk>/entries/", views.request_entry, name="request-entry"),
     path("<int:pk>/take/", views.request_take, name="request-take"),
     path("<int:pk>/assign/", views.request_assign, name="request-assign"),

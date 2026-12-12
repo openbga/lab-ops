@@ -212,6 +212,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Insert templates into replies and notes (2026-12-11, Tickets)
+
+  Staff can add reusable, ticket-specific text to reply and note drafts before sending. Administrators manage templates for everyone or one team.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the desk migration `0011_reply_templates` to add template storage.
+
+  </details>
+
 - **Added:** Keep a software register in Lab eVal (2026-12-11, Lab eVal)
 
   Staff can check which software version the laboratory approved, its intended use, configuration, connections and risk.

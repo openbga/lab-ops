@@ -179,6 +179,23 @@ Entries keep their original text. A supervisor can withdraw a reply or a file fr
 with a reason. A file inherits the visibility of its entry and the ticket. A client can
 download a file only while the file and its parent reply are both visible.
 
+### Reply templates
+
+Staff with ordinary access to a ticket can insert a template into a reply or internal note.
+The picker shows templates for the selected kind of entry, available to all staff or to
+members of an active team they belong to. The same membership rule applies to supervisors
+and administrators. On a closed ticket, only note templates are available.
+
+A template can use `{ticket_number}`, `{client_name}` and `{laboratory_name}` for the ticket
+number, client organization name and performing laboratory name. A template is available
+when the ticket can supply every value it uses. Inserting it adds plain text to the draft.
+Staff can edit the result before saving the entry. Switching an internal draft with a message
+or files to a reply asks for confirmation before keeping that content in the client-facing draft.
+
+An active staff administrator with unrestricted region access manages templates under **Setup**.
+Templates have attributed revision history. Changes and retirement require a reason.
+Retirement is permanent and removes the template from selection while keeping its history.
+
 ### Time worked on a ticket
 
 Staff with ordinary ticket access can record their own time separately or with a reply,

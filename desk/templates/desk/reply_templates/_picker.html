@@ -1,0 +1,6 @@
+{% comment %}Inside the staff entry form only. reply-templates.js reads choices on opening.{% endcomment %}
+<details class="vr-disclosure vr-field" data-vr-templates="{% url 'desk:request-templates' req.pk %}" hidden>
+  <summary>Insert template</summary>
+  <div class="vr-form-note" role="status"></div>
+  <div class="d-grid gap-2" data-vr-choices></div>
+</details>

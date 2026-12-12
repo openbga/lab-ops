@@ -73,6 +73,7 @@ NON_PAGE_ROUTES = {
     # Desk
     "desk:request-bulk",
     "desk:request-entry",
+    "desk:request-templates",  # Staff composer JSON
     "desk:request-take",
     "desk:category-guidance",
     "desk:view-delete",

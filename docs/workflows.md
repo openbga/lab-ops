@@ -118,6 +118,13 @@ each recorded with the person and the time, never what they saw; so is a client 
 opening its own ticket. A supervisor reads these records, newest first, under **More**, **Who
 opened it**, and the changes under **Audit history**.
 
+#### Start a reply or note from a template
+
+Choose **Reply** or **Note**, open **Insert template** above **Message**, and select a template
+by name. The text is added after anything you have already written. Review and edit the
+message and select **Send**, or **Add note** for a closed ticket. If you switch an internal
+draft with text or files to **Reply**, cancel the prompt to keep the draft internal.
+
 #### Sign a staff approval decision
 
 Open the ticket from **To decide**. Under **Approval steps**, select **Sign approval decision**,
@@ -289,6 +296,21 @@ external systems before using their identifiers in links or imports.
 An administrator with unrestricted region access can open **Time worked settings** under **Setup**.
 Choose **Off**, **All categories** or **Selected categories**, and give a reason. The
 requirement starts off and applies at the next resolution of a matching ticket.
+
+#### Set up reply templates
+
+An administrator with unrestricted region access opens **Reply templates** under **Setup**.
+Select **New reply template**, enter a **Name**, set **Use for** to **Reply** or **Internal note**,
+and choose **All staff** or an active **Team**. In **Template text**, enter the wording staff
+can start from, such as “We received your request {ticket_number} and will follow up here.”
+Use **Preview template** to see the wording with example values before creating it.
+
+Use `{client_name}` for the client organization's name and `{laboratory_name}` for the performing
+laboratory's name. A template with a placeholder appears only when that value is available
+on the ticket. A team template appears only for current members of that active team.
+
+Open a template to review its wording and **History**. To change or retire it, give a
+**Reason**. A retired template stays in the list and its history remains available.
 
 #### Set up regions, laboratories and placement
 
