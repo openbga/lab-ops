@@ -227,6 +227,7 @@ urlpatterns = [
     path("management-reviews/", include("management_reviews.urls")),
     path("checklists/", include("checklists.urls")),
     path("equipment/", include("equipment.urls")),
+    path("agreements/", include("agreements.urls")),
     path("validation/", include("labeval.urls")),
     path("privacy/", include("privacy.urls")),
     path("audit-review/", include("audit_review.urls")),

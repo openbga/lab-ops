@@ -258,6 +258,7 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     for key in (
         "checklists",
         "equipment",
+        "agreements",
         "documents",
         "internal_audits",
         "management_reviews",
@@ -331,6 +332,7 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
         "change-documents": (admin, documents),
         "change-sessions": (admin, sessions[::-1]),
         "onboarding-assignees": (admin, matching_staff),
+        "agreement-reviewers": (admin, matching_staff),
         "equipment-custodians": (admin, matching_staff),
         "checklist-people": (admin, matching_staff),
         "checklist-teams": (admin, teams),
@@ -342,6 +344,7 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
         "change-documents": {"q": document_prefix},
         "checklist-documents": {"q": document_prefix},
         "onboarding-assignees": {"client": organizations[0].pk},
+        "agreement-reviewers": {"client": organizations[0].pk},
         "personnel-supervisors": {"person": reader.pk},
         "personnel-positions": {"person": reader.pk},
         "ticket-mention-colleagues": {"viewer": admin.pk, "ticket": ticket.pk},

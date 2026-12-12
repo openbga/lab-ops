@@ -1,0 +1,146 @@
+{
+  "id": "agreements-supplier-detail",
+  "routes": [
+    "agreements:supplier"
+  ],
+  "title": "Supplier",
+  "purpose": "Read a supplier's approval, latest evaluation, agreements and history.",
+  "summary": "Read the latest evaluation and recorded approval. Open a supplier agreement or record a change to the supplier.",
+  "tasks": [
+    {
+      "title": "Check the evaluation",
+      "steps": [
+        "Read the approval, evaluation date and evaluation notes on the supplier record.",
+        "Select [[Record history]] to see earlier values."
+      ]
+    },
+    {
+      "title": "Work with the supplier's agreements",
+      "steps": [
+        "Under [[Agreements]], select an agreement number to open it.",
+        "If you need to add one for a current supplier, select [[Add agreement]]."
+      ]
+    },
+    {
+      "title": "Record a supplier change",
+      "steps": [
+        "Select [[Edit supplier]], enter the new details and give a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The certificate number comes from the laboratory's own records.",
+    "A new evaluation updates the supplier record. Earlier evaluations remain in [[Record history]].",
+    "Retirement prevents adding more agreements. You can still work with the supplier's existing agreements."
+  ],
+  "sections": [
+    {
+      "title": "Supplier details",
+      "items": [
+        {
+          "label": "Name, Number and Kind",
+          "description": "The name, permanent register number and recorded kind identify the supplier."
+        },
+        {
+          "label": "Status",
+          "description": "Current or Retired. A retired supplier keeps its details and agreements."
+        },
+        {
+          "label": "Approval",
+          "description": "The laboratory's latest recorded choice of Pending, Approved, Declined or Suspended. Approval and retirement are tracked separately."
+        },
+        {
+          "label": "Service",
+          "description": "The laboratory's description of what the supplier provides."
+        },
+        {
+          "label": "Certificate number",
+          "description": "The certificate number entered by the laboratory, when available."
+        },
+        {
+          "label": "Evaluated on",
+          "description": "The date of the latest evaluation entered on the supplier record. Blank means no date was entered."
+        },
+        {
+          "label": "Evaluation notes",
+          "description": "The latest notes entered for the evaluation, when available."
+        },
+        {
+          "label": "Retired by, Retired at and Retirement reason",
+          "description": "The recorded reason, date and person who retired the supplier."
+        }
+      ]
+    },
+    {
+      "title": "Agreements",
+      "items": [
+        {
+          "label": "Number",
+          "description": "A permanent number such as AGR-000001. Select it to open the agreement."
+        },
+        {
+          "label": "Title",
+          "description": "The title saved on the agreement."
+        },
+        {
+          "label": "Status",
+          "description": "Open or Ended. Ends on records the term. Use End agreement to close the record."
+        },
+        {
+          "label": "Starts on and Ends on",
+          "description": "The first and last days of the recorded term. A dash appears if no end date was entered."
+        },
+        {
+          "label": "Add agreement",
+          "description": "Opens the form with this current supplier already chosen. The action is unavailable after retirement."
+        },
+        {
+          "label": "Pages",
+          "description": "Up to ten agreements appear at a time, newest number first. Use the page links to see earlier agreements."
+        },
+        {
+          "label": "No agreements yet",
+          "description": "There are no agreements recorded for this supplier."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Only active staff supervisors and administrators with access to every region can use the supplier register while Suppliers and agreements is on."
+      ],
+      "items": [
+        {
+          "label": "Suppliers",
+          "description": "Return to the supplier register."
+        },
+        {
+          "label": "Edit supplier",
+          "description": "On a current supplier, record an evaluation or change the supplier details. Enter a reason."
+        },
+        {
+          "label": "Retire supplier",
+          "description": "On a current supplier, open the form to retire it with a reason."
+        },
+        {
+          "label": "History",
+          "description": "See the activity saved for the supplier, including who made a change and when."
+        },
+        {
+          "label": "Record history",
+          "description": "Open the supplier's dated changes, including who made each change and its reason."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "agreements/urls.py",
+    "agreements/selectors.py",
+    "agreements/models.py",
+    "agreements/views.py",
+    "agreements/templates/agreements/supplier_detail.html",
+    "agreements/suppliers.py",
+    "agreements/tests/test_supplier_pages.py",
+    "agreements/supplier_history.py"
+  ]
+}

@@ -38,6 +38,7 @@
 !management_reviews/**/*.py
 !checklists/**/*.py
 !equipment/**/*.py
+!agreements/**/*.py
 !labeval/**/*.py
 !assistants/**/*.py
 !inbound/**/*.py

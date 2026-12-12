@@ -15,6 +15,7 @@ from django.utils import timezone
 from accounts.directory import human_accounts
 from accounts.models import User
 from accounts.roles import ROLES
+from clients.models import Client
 from core.audit import record_event
 from core.models import LabModule, UserPreference
 from desk import notifications
@@ -155,9 +156,11 @@ def _hold_work(source, ids):
         share_lock(RequestCategory, categories, nowait=True)
         if source.key == "ticket-task":
             share_lock(Team, work.values_list("team_id", flat=True), nowait=True)
+    elif source.key == "agreement-review":
+        # The agreement lock holds its assignment. The client lock holds its region and sites.
+        share_lock(Client, work.values_list("client_id", flat=True), nowait=True)
     elif source.key == "onboarding-step":
         from checklists.onboarding.models import OnboardingRun
-        from clients.models import Client
 
         # Cancellation closes the parent without editing the steps. Changes to the
         # client and site addresses also hold the parent organization.

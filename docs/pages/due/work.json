@@ -132,6 +132,13 @@
       ]
     },
     {
+      "title": "Client agreement reviews",
+      "paragraphs": [
+        "Choose Agreement review and open the agreement number to read the file and record a review. Only open client agreements with a review date appear here. Recording a review replaces the date with the next date you enter. Leave the next date blank to remove the item from Due.",
+        "My work shows your reviews. Team views show the selected team's assignments on agreements you can open. Supervisors who can manage clients can use Oversight for reviews on organizations they can see."
+      ]
+    },
+    {
       "title": "Client onboarding",
       "paragraphs": [
         "Choose Onboarding step to see steps that still need a result. The number identifies the checklist and the step. Open it to review the assignment. Recording a result or cancelling the checklist removes the step from Due.",
@@ -217,6 +224,8 @@
     "training/personnel/selectors.py",
     "due/quality.py",
     "management_reviews/selectors.py",
+    "agreements/selectors.py",
+    "agreements/tests/test_integration.py",
     "equipment/selectors.py",
     "checklists/selectors.py",
     "checklists/onboarding/selectors.py",

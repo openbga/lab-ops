@@ -1,0 +1,10 @@
+{% load ui %}
+{% if supplier.approval == 'approved' %}
+  {% status label=supplier.get_approval_display tone="success" plain=plain %}
+{% elif supplier.approval == 'declined' %}
+  {% status label=supplier.get_approval_display tone="danger" plain=plain %}
+{% elif supplier.approval == 'suspended' %}
+  {% status label=supplier.get_approval_display tone="hold" plain=plain %}
+{% else %}
+  {% status label=supplier.get_approval_display tone="warning" plain=plain %}
+{% endif %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+  <a class="btn btn-primary" href="{% url 'agreements:create' %}">{% icon name="plus-lg" %}Register supplier</a>
+{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter suppliers" grid="agreements.suppliers" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="suppliers" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No current suppliers" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="agreements.suppliers" data-vr-grid-version="1" aria-label="Suppliers">
+        <thead>
+          <tr>
+            {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+            {% sort_header label="Name" asc="name" desc="-name" col="name" %}
+            {% sort_header label="Kind" asc="kind" desc="-kind" col="kind" %}
+            {% sort_header label="Approval" asc="approval" desc="-approval" col="approval" %}
+            {% sort_header label="Evaluated on" asc="evaluation" desc="-evaluation" col="evaluation" priority="low" %}
+            {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for supplier in page_obj %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'agreements:supplier' supplier.pk %}">{{ supplier.number }}</a></th>
+            <td class="vr-wrap"><span class="vr-break-anywhere">{{ supplier.name }}</span></td>
+            <td>{{ supplier.get_kind_display }}</td>
+            <td>{% include "agreements/supplier_approval.html" with supplier=supplier plain=True only %}</td>
+            <td>{% if supplier.evaluated_on %}<time datetime="{{ supplier.evaluated_on|date:'Y-m-d' }}">{{ supplier.evaluated_on|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
+            <td>{% if supplier.retired_at %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{% status label="Current" tone="info" plain=True %}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -15,6 +15,8 @@ import pytest
 # Every acting_change / atomic service in these modules changes quality records.
 # Export, seed and display code have separate policies and are not on this list.
 SERVICES = (
+    "agreements.services",
+    "agreements.suppliers",
     "checklists.onboarding.services",
     "checklists.records",
     "checklists.schedule",
@@ -117,6 +119,7 @@ def test_new_quality_mutations_are_reviewed_for_history():
     exports_and_seeds = {"labeval.packages", "labeval.seed"}
     unregistered = set()
     for app in (
+        "agreements",
         "checklists",
         "checklists.onboarding",
         "equipment",
@@ -142,8 +145,11 @@ def test_new_quality_mutations_are_reviewed_for_history():
                     "open_nonconformance",
                 ):
                     continue
-                # The download logs access without changing a credential.
-                if name == "training.personnel.evidence" and function.name == "download":
+                # Downloads log access without changing the record.
+                if (
+                    name in ("training.personnel.evidence", "agreements.evidence")
+                    and function.name == "download"
+                ):
                     continue
                 decorators = {ast.unparse(d) for d in function.decorator_list}
                 if decorators & {"transaction.atomic", "acting_change"}:

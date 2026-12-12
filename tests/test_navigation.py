@@ -134,6 +134,7 @@ NON_PAGE_ROUTES = {
     # Internal audits: an audit's file, a binary download
     "internal_audits:file-download",
     "training:personnel:file",
+    "agreements:download",
     # Audit review: CSV exports of its lists
     "audit_review:changes-export",
     "audit_review:access-export",
@@ -320,7 +321,14 @@ COMMON_MENU = {
 }
 ROLE_MENUS = {
     "supervisor": COMMON_MENU
-    | {"ticket-rules", "desk-reports", "client-notices", "indicators", "change-control"},
+    | {
+        "ticket-rules",
+        "desk-reports",
+        "client-notices",
+        "indicators",
+        "change-control",
+        "suppliers",
+    },
     "client_services": COMMON_MENU | {"import"},  # spreadsheet import (M2-A)
     "account_manager": COMMON_MENU | {"import"},
     "technical": COMMON_MENU,

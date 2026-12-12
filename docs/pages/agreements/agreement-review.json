@@ -1,0 +1,88 @@
+{
+  "id": "agreements-agreement-review",
+  "routes": [
+    "agreements:review"
+  ],
+  "title": "Record review",
+  "purpose": "Record a client agreement review, its outcome and the next review date.",
+  "summary": "Save your review of the current client agreement file. Choose an outcome, explain it and enter the next due date if the laboratory wants another review.",
+  "tasks": [
+    {
+      "title": "Record your outcome",
+      "steps": [
+        "Enter [[Reviewed on]], choose [[Outcome]] and explain the review in [[Note]].",
+        "Enter [[Next review due on]] if another review is planned.",
+        "Select [[Record review]]."
+      ]
+    },
+    {
+      "title": "Correct an earlier outcome",
+      "steps": [
+        "With the agreement still open, select [[Record review]] on the agreement and save another review explaining the correction."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only the current named reviewer can record a review, while they have access to the client and the agreement remains open.",
+    "The review keeps the file version current when you save.",
+    "Leaving [[Next review due on]] blank clears the date in [[Due]].",
+    "End recommended records a recommendation. A client manager ends the agreement separately."
+  ],
+  "sections": [
+    {
+      "title": "Review fields",
+      "items": [
+        {
+          "label": "Current file",
+          "description": "The current file number, type and size. Select Download file to read the copy you are reviewing."
+        },
+        {
+          "label": "Reviewed on",
+          "description": "Required. Enter the laboratory calendar date of the review. It can be today or earlier."
+        },
+        {
+          "label": "Outcome",
+          "description": "Required. Choose Accepted, Changes requested or End recommended."
+        },
+        {
+          "label": "Note",
+          "description": "Required, up to 2,000 characters. Describe the outcome and why you reached it."
+        },
+        {
+          "label": "Next review due on",
+          "description": "Optional. Enter a date after Reviewed on to schedule the next review, or leave it blank to clear the current due date."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Only the currently assigned reviewer can use this form while the agreement is open, the module is on and they can still open the client organization. Supplier agreements have no scheduled review."
+      ],
+      "items": [
+        {
+          "label": "Record review",
+          "description": "Saves a new review with your name, the outcome, note and current file version. It sets or clears the current due date and preserves all earlier reviews."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the agreement without saving."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "An ended agreement is read-only. If saving is refused because the agreement changed, check the latest record before opening the form again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "agreements/urls.py",
+    "agreements/selectors.py",
+    "agreements/models.py",
+    "agreements/agreement_views.py",
+    "agreements/templates/agreements/contract_form.html",
+    "agreements/agreement_forms.py",
+    "agreements/services.py",
+    "agreements/tests/test_agreement_pages.py"
+  ]
+}

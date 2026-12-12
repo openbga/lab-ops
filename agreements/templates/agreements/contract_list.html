@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block page_intro %}
+  <p class="vr-page-intro vr-break-anywhere">{% if can_manage %}Agreements{% else %}Agreements assigned to you for review{% endif %} for <a href="{% url 'clients:client-detail' client.pk %}">{{ client.name }}</a>.</p>
+{% endblock %}
+{% block page_actions %}
+  {% if can_manage %}
+    {% if client.is_active %}
+      <a class="btn btn-primary" href="{% url 'agreements:client-create' client.pk %}">{% icon name="plus-lg" %}Add agreement</a>
+    {% else %}
+      <button class="btn btn-primary" type="button" disabled aria-describedby="inactive-client">Add agreement</button>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if not client.is_active %}
+  {% notice tone="warning" label="Inactive client" %}<span id="inactive-client">Existing agreements stay available. Only active clients can have new agreements.</span>{% endnotice %}
+{% endif %}
+{% if can_manage and client.is_active %}{% url 'agreements:client-create' client.pk as create_url %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter agreements" grid="agreements.client" %}
+  {% list_results items=page_obj noun="agreements" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No agreements to show" action_url=create_url action_label="Add agreement" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="agreements.client" data-vr-grid-version="1" aria-label="Agreements">
+        <thead><tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Title" asc="title" desc="-title" col="title" %}
+          {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+          {% sort_header label="Starts on" asc="start" desc="-start" col="start" priority="low" %}
+          {% sort_header label="Ends on" asc="end" desc="-end" col="end" priority="low" %}
+          {% sort_header label="Reviewer" asc="reviewer" desc="-reviewer" col="reviewer" %}
+          {% sort_header label="Review due on" asc="due" desc="-due" col="due" %}
+        </tr></thead>
+        <tbody>
+          {% for agreement in page_obj %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'agreements:detail' agreement.pk %}">{{ agreement.number }}</a></th>
+            <td class="vr-wrap vr-break-anywhere">{{ agreement.title }}</td>
+            <td>{% include "agreements/contract_status.html" with agreement=agreement plain=True only %}</td>
+            <td><time class="vr-nowrap" datetime="{{ agreement.starts_on|date:'Y-m-d' }}">{{ agreement.starts_on|date:"Y-m-d" }}</time></td>
+            <td>{% if agreement.ends_on %}<time class="vr-nowrap" datetime="{{ agreement.ends_on|date:'Y-m-d' }}">{{ agreement.ends_on|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">No end date</span>{% endif %}</td>
+            <td class="vr-wrap vr-break-anywhere">{{ agreement.reviewer|person }}</td>
+            <td>{% if agreement.due %}<span><time class="vr-nowrap" datetime="{{ agreement.due|date:'Y-m-d' }}">{{ agreement.due|date:"Y-m-d" }}</time> {% due_pill due=agreement.due today=today plain=True %}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

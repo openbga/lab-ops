@@ -82,6 +82,10 @@
           "description": "Equipment history keeps changes to details and schedules, recorded events and their corrections, and retirement. Staff can open and export it while Equipment is on, including after retirement. Changes to equipment links appear in the nonconformance's history while both modules are on."
         },
         {
+          "label": "Suppliers and agreements",
+          "description": "Supplier history keeps register details, evaluations and retirement. Agreement history keeps changes to its details, file references, reviews and ending. Open the agreement to download a file. History, comparisons and exports follow your current access to the supplier or agreement while Suppliers and agreements is on."
+        },
+        {
           "label": "Personnel records",
           "description": "Open Record history on the person's page for supervisor and position changes, or on a credential for its changes. The person, their named active supervisor and administrators can open and export these histories while Training records is on."
         },
@@ -168,6 +172,8 @@
     "checklists/history.py",
     "checklists/onboarding/history.py",
     "equipment/history.py",
+    "agreements/supplier_history.py",
+    "agreements/history.py",
     "training/personnel/history.py",
     "training/declarations/history.py"
   ]

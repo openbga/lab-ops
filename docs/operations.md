@@ -425,6 +425,23 @@ Credential files and earlier copies stay in PostgreSQL. Include them in capacity
 and limit access to backups. Check assignments before recording credentials or enabling
 Due emails. Once personnel records exist the migration refuses reversal.
 
+## Upgrade for suppliers and agreements
+
+Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.
+Apply `python manage.py migrate` and run `python manage.py check_history` before restarting
+them. The migration refuses reversal once a supplier or agreement exists. Plan rollback
+from backup.
+
+**Suppliers and agreements** starts off. Supervisors and administrators with every region
+can manage suppliers. Client agreements use the current organization access of client
+managers and the assigned reviewer. Review assignments before enabling Due emails and when
+client access changes. Disabling the module keeps its records and removes scheduled reviews
+from Due while it is off.
+
+Include all agreement file versions in PostgreSQL backup and capacity planning. The same
+access check covers old and current files. Store downloaded copies and exported histories
+according to the laboratory's policy.
+
 ## Upgrade for the equipment register
 
 Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.

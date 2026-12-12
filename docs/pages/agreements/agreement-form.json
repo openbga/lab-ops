@@ -1,0 +1,118 @@
+{
+  "id": "agreements-agreement-form",
+  "routes": [
+    "agreements:client-create",
+    "agreements:supplier-create",
+    "agreements:change"
+  ],
+  "title": "Add or edit agreement",
+  "purpose": "Enter an agreement term and file and assign a reviewer for a client agreement.",
+  "summary": "Add an agreement for the named supplier or client organization, or edit an existing open agreement with a reason.",
+  "tasks": [
+    {
+      "title": "Add an agreement",
+      "steps": [
+        "Enter the [[Title]] and term dates. Attach one [[Agreement file]].",
+        "For a client agreement, choose a [[Reviewer]] and enter [[Review due on]].",
+        "Select [[Add agreement]]."
+      ]
+    },
+    {
+      "title": "Update an agreement",
+      "steps": [
+        "Update the details you need to change. To replace the file, choose a new [[Agreement file]].",
+        "Enter [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "New agreements require a current supplier or an active client organization.",
+    "A reviewer needs current access to the client. Only the assigned reviewer records the outcome.",
+    "Earlier files stay available. Leave the file blank on edit to keep the current one."
+  ],
+  "sections": [
+    {
+      "title": "Agreement details",
+      "items": [
+        {
+          "label": "Supplier or client organization",
+          "description": "The agreement stays with the named supplier or client organization."
+        },
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Use a title that helps staff distinguish this agreement."
+        },
+        {
+          "label": "Starts on",
+          "description": "Required. The first day of the agreement term."
+        },
+        {
+          "label": "Ends on",
+          "description": "Optional. The last day of the term, on or after Starts on."
+        },
+        {
+          "label": "Reviewer",
+          "description": "Required for a client agreement. Search by name or username and choose an active staff member with current access to the organization. Supplier agreements have no reviewer."
+        },
+        {
+          "label": "Review due on",
+          "description": "Required for a client agreement until a review has been recorded. A date schedules the reviewer’s work in Due. Supplier agreements have no review date."
+        },
+        {
+          "label": "Agreement file",
+          "description": "One file, required when adding an agreement. On edit, leave blank to keep the current version. Uploading the current file again leaves it in place. Earlier versions are kept."
+        },
+        {
+          "label": "File checks",
+          "description": "Allowed types are PDF, PNG, JPEG, GIF, WebP, TIFF, plain text, CSV, Word (.docx) and Excel (.xlsx). The default size limit is 10 MB. The upload must pass size and type checks. If a file is refused, choose a valid file and submit again."
+        },
+        {
+          "label": "Current file",
+          "description": "On edit, the current file number, type and size. Select Download file to read that version before saving."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Only active staff supervisors and administrators with access to every region can use the supplier register while Suppliers and agreements is on.",
+        "Account managers, client services staff and administrators with current access to the client organization can add or edit its agreements. Existing open agreements remain editable if the client becomes inactive or the supplier retires."
+      ],
+      "items": [
+        {
+          "label": "Reason for change",
+          "description": "Required on edit, up to 2,000 characters. Type a reason or insert a saved reason if offered. The history keeps the reason with the earlier values and your name."
+        },
+        {
+          "label": "Add agreement",
+          "description": "Creates an agreement for the named supplier or client organization and begins its history."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the open agreement's changed details and any new file. Change at least one detail or attach a different file."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without saving."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The form cannot save when the supplier is retired or the organization is inactive on add, the agreement has ended on edit, or a record changed while the form was open. Check the latest record before trying the action again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "agreements/urls.py",
+    "agreements/selectors.py",
+    "agreements/models.py",
+    "agreements/agreement_views.py",
+    "agreements/templates/agreements/contract_form.html",
+    "agreements/agreement_forms.py",
+    "agreements/services.py",
+    "agreements/tests/test_agreement_pages.py",
+    "attachments/inspection.py",
+    "attachments/limits.py",
+    "core/change_reasons.py"
+  ]
+}

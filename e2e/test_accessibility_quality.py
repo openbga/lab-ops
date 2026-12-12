@@ -4,6 +4,7 @@ import pytest
 from accessibility import Audit, page_routes
 from django.urls import reverse
 
+from agreements.models import Agreement, Supplier
 from checklists.models import ChecklistRun
 from checklists.onboarding.models import OnboardingRun
 from core.concurrency import one_reading
@@ -69,8 +70,12 @@ def _record_pages():
     access = PrivacyRequest.objects.filter(kind=RequestKind.ACCESS).latest("revision")
     assessment = AssessmentRecord.objects.get(area="Dispatch desk")
     credential = Credential.objects.get()
+    agreement = Agreement.objects.get(client__isnull=False)
     return {
         **_software_pages(),
+        "agreements:supplier": (Supplier.objects.get().pk,),
+        "agreements:detail": (agreement.pk,),
+        "agreements:client-list": (agreement.client_id,),
         "checklists:template": (ChecklistRun.objects.get().template_id,),
         "equipment:detail": (Asset.objects.get(tag="DISP-01").pk,),
         "checklists:detail": (ChecklistRun.objects.get().pk,),

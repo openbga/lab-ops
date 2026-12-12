@@ -18,6 +18,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
 ANONYMOUS = ["/accounts/login/", "/accounts/password/reset/"]
 STAFF = [
+    "/agreements/",
     "/lab/ticket-email/",
     "/privacy/settings/",
     "/",
@@ -100,6 +101,7 @@ def check(page: Page, where: str, problems: list):
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
 def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone):
     from accounts.models import User
+    from agreements.models import Agreement, Supplier
     from checklists.models import ChecklistRun
     from checklists.onboarding.models import OnboardingRun
     from clients.models import Client
@@ -124,8 +126,12 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
         check(page, url, problems)
 
     credential = Credential.objects.get()
+    agreement = Agreement.objects.get(client__isnull=False)
     for route, args in (
         ("checklists:templates", []),
+        ("agreements:supplier", [Supplier.objects.get().pk]),
+        ("agreements:client-list", [clinic]),
+        ("agreements:detail", [agreement.pk]),
         ("checklists:template", [ChecklistRun.objects.get().template_id]),
         ("equipment:detail", [Asset.objects.get(tag="DISP-01").pk]),
         ("checklists:detail", [ChecklistRun.objects.get().pk]),
@@ -194,6 +200,8 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/agreements/",
+    "/agreements/clients/{clinic}/",
     "/portal/instructions/",
     "/lab/ticket-email/held/",
     "/privacy/requests/",
@@ -332,7 +340,9 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(
     the sort links."""
     from accounts.models import User
     from assistants.models import Activity
+    from clients.models import Client
 
+    clinic = Client.objects.get(account_number="EXCLIN").pk
     post_announcement()
     record_inbound_read()
     seed_mail_pages(settings, monkeypatch)
@@ -359,7 +369,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(
                 from desk.models import ServiceRequest
 
                 page.goto(f"/requests/{ServiceRequest.objects.order_by('pk').first().pk}/")
-        page.goto(url.format(attendee=attendee))
+        page.goto(url.format(attendee=attendee, clinic=clinic))
         row = page.locator("table.vr-table tbody tr").first
         expect(row).to_be_visible()
         # The first row starts in the first screen, above the thumb bar, with its title showing.

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% if supplier.retired_at %}{% status label="Retired" tone="neutral" %}{% else %}{% status label="Current" tone="info" %}{% endif %}</li>
+    <li>{% include "agreements/supplier_approval.html" with supplier=supplier only %}</li>
+    <li class="vr-id">{{ supplier.number }}</li>
+    <li>{{ supplier.get_kind_display }}</li>
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if not supplier.retired_at %}<a class="btn btn-outline-danger" href="{% url 'agreements:retire' supplier.pk %}">Retire supplier</a>{% endif %}
+  {% include "includes/record_history_link.html" with history_family="supplier" history_pk=supplier.pk only %}
+  {% if not supplier.retired_at %}<a class="btn btn-primary" href="{% url 'agreements:edit' supplier.pk %}">Edit supplier</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Supplier details" %}
+        {% if supplier.retired_at %}{% notice label="Retired supplier" tone="neutral" %}Existing agreements remain available. This supplier cannot have new agreements.{% endnotice %}{% endif %}
+        <dl class="vr-facts">
+          {% fact label="Service" wide=True class="vr-break-anywhere" value=supplier.service|linebreaksbr %}
+          {% fact label="Certificate number" class="vr-break-anywhere" value=supplier.certificate_number empty="Not recorded" %}
+          {% fact label="Evaluated on" empty="Not recorded" %}{% if supplier.evaluated_on %}<time datetime="{{ supplier.evaluated_on|date:'Y-m-d' }}">{{ supplier.evaluated_on|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
+          {% fact label="Evaluation notes" wide=True class="vr-break-anywhere" value=supplier.evaluation_note|linebreaksbr %}
+          {% if supplier.retired_at %}
+            {% fact label="Retired by" class="vr-break-anywhere" value=supplier.retired_by|person %}
+            {% fact label="Retired at" %}<time datetime="{% reader_time supplier.retired_at 'c' %}">{% reader_time supplier.retired_at %}</time>{% endfact %}
+            {% fact label="Retirement reason" wide=True class="vr-break-anywhere" value=supplier.retirement_reason|linebreaksbr %}
+          {% endif %}
+        </dl>
+      {% endpanel %}
+    {% endfill %}
+    {% panel title="Agreements" count=agreements.paginator.count table=True class="mb-3" %}
+      {% fill actions %}
+        {% if not supplier.retired_at %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'agreements:supplier-create' supplier.pk %}">{% icon name="plus-lg" %}Add agreement</a>{% endif %}
+      {% endfill %}
+      {% list_results items=agreements paginate=False empty_title="No agreements yet" %}
+        <div class="vr-table-wrap">
+          <table class="table table-hover vr-table" aria-label="Agreements">
+            <thead>
+              <tr>
+                <th scope="col">Number</th>
+                <th scope="col">Title</th>
+                <th scope="col">Status</th>
+                <th scope="col">Starts on</th>
+                <th scope="col">Ends on</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for agreement in agreements %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'agreements:detail' agreement.pk %}">{{ agreement.number }}</a></th>
+                <td class="vr-wrap"><span class="vr-break-anywhere">{{ agreement.title }}</span></td>
+                <td>{% include "agreements/contract_status.html" with agreement=agreement plain=True only %}</td>
+                <td><time datetime="{{ agreement.starts_on|date:'Y-m-d' }}">{{ agreement.starts_on|date:"Y-m-d" }}</time></td>
+                <td>{% if agreement.ends_on %}<time datetime="{{ agreement.ends_on|date:'Y-m-d' }}">{{ agreement.ends_on|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if agreements.has_other_pages %}{% pagination page_obj=agreements noun="agreements" page_parameter="agreements" fixed_size=True anchor="agreements-heading" %}{% endif %}
+      {% endlist_results %}
+    {% endpanel %}
+  {% endrecord_layout %}
+  {% history_panel events=history %}
+    {% for entry in history %}{% history_item title=entry.action at=entry.at actor_name=entry.actor reason=entry.reason %}{% endfor %}
+  {% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=supplier.number %}{% endblock %}
