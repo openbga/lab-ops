@@ -72,6 +72,7 @@ def test_help_tracks_dialog_errors_close_and_save_without_losing_input(page: Pag
     expect(dialog).to_be_visible()
     expect(help_article(page)).not_to_have_attribute("data-vr-documentation-id", original_help)
     form_help = help_id(page)
+    expect(panel.get_by_role("status")).to_be_empty()
     assert not panel.evaluate("el => Boolean(el.closest('[inert]'))")
     # Closing help from its own focus boundary does not close or dirty the form.
     panel.get_by_role("button", name="Close documentation", exact=True).click()
@@ -196,6 +197,8 @@ def test_help_keeps_keyboard_focus_when_the_form_becomes_ready(page: Page, sign_
     panel = page.locator("#vr-documentation")
     heading = panel.get_by_role("heading", level=2)
     expect(heading).to_be_focused()
+    status = panel.locator("[data-vr-documentation-update]")
+    expect(panel.get_by_role("status")).to_be_empty()
     original_help = help_id(page)
     if entering:
         assert dialog.get_attribute("data-shown") is None
@@ -207,8 +210,10 @@ def test_help_keeps_keyboard_focus_when_the_form_becomes_ready(page: Page, sign_
     expect(field(dialog, "Organization name")).to_be_enabled()
     expect(help_article(page)).not_to_have_attribute("data-vr-documentation-id", original_help)
     expect(heading).to_be_focused()
+    expect(status).to_have_text(f"Help for {heading.inner_text()}")
     page.keyboard.press("Escape")
     expect(panel).to_be_hidden()
+    expect(status).to_be_empty()
     expect(trigger).to_be_focused()
     expect(dialog).to_be_visible()
     assert page.console_errors == []

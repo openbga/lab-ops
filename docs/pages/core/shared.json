@@ -11,7 +11,7 @@
       "items": [
         {
           "label": "Documentation icon",
-          "description": "Opens the guide for the current page or form. If you open Help while a form is loading, keyboard focus stays in Help when the guide changes. Closing the form restores the page guide."
+          "description": "Opens the guide for the current page or form. If a form finishes loading while you are reading Help, focus moves to the new guide’s heading and screen readers receive the guide’s name. Closing the form restores the page guide."
         },
         {
           "label": "Resize documentation",
