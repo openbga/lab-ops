@@ -51,8 +51,8 @@
           <td><span class="vr-verbatim">{{ client.client_id }}</span></td>
           <td><span class="vr-verbatim">{{ client.redirect_uris|join:", " }}</span></td>
           <td class="vr-wrap">
-            {% if client.allow_patient %}{% status label="Allowed" tone="warning" plain=True %}{% else %}Not allowed{% endif %}
-            {% if client.agreement %}<br>Statement by {{ client.agreed_by.get_full_name|default:client.agreed_by.get_username }} on <time datetime="{% reader_time client.agreed_at "c" %}">{% reader_time client.agreed_at %}</time>{% endif %}
+            <div>{% if client.allow_patient %}{% status label="Allowed" tone="warning" plain=True %}{% else %}Not allowed{% endif %}
+            {% if client.agreement %}<br>Statement by {{ client.agreed_by.get_full_name|default:client.agreed_by.get_username }} on <time datetime="{% reader_time client.agreed_at "c" %}">{% reader_time client.agreed_at %}</time>{% endif %}</div>
           </td>
         </tr>
       {% endfor %}

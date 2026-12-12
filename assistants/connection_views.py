@@ -40,8 +40,8 @@ def _list(request, *, admin):
         search.append("user__username")
     try:
         grid = GridRequest.parse(request.GET, columns, "-approved")
-    except ValueError as error:
-        return HttpResponseBadRequest(str(error))
+    except ValueError:
+        return HttpResponseBadRequest("Choose a valid sort order and page size.")
     form = SearchFilter(request.GET)
     with one_reading():
         rows = _allowed(reading_account(request), admin)
