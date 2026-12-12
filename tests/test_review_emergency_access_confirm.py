@@ -464,14 +464,16 @@ def seed_accounts(make_user, roles):
     return {role: make_user(f"demo_{role}", role) for role in roles}
 
 
-def assert_seed_grants(accounts, day):
-    expected = set()
-    if "supervisor" in accounts:
-        expected.update(
-            (accounts["supervisor"].pk, cap) for cap in (story.CAPABILITY, story.REVIEW_CAPABILITY)
-        )
-    if "client_services" in accounts:
-        expected.add((accounts["client_services"].pk, story.EMERGENCY_CAPABILITY))
+def assert_seed_grants(accounts, day, *, expected=None):
+    if expected is None:
+        expected = set()
+        if "supervisor" in accounts:
+            expected.update(
+                (accounts["supervisor"].pk, cap)
+                for cap in (story.CAPABILITY, story.REVIEW_CAPABILITY)
+            )
+        if "client_services" in accounts:
+            expected.add((accounts["client_services"].pk, story.EMERGENCY_CAPABILITY))
     grants = User.objects.filter(
         pk__in=[u.pk for u in accounts.values()], user_permissions__isnull=False
     )
