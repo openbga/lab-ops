@@ -13,7 +13,7 @@
         {% fact label="Decision" value=decision.get_outcome_display %}
         {% fact label="Reason" value=decision.reason|linebreaksbr wide=True %}
         {% if decision.limits %}{% fact label="Limits on use" value=decision.limits|linebreaksbr wide=True %}{% endif %}
-        {% fact label="First signature" wide=True %}{{ first.signer_name }} ({{ first.signer_username }}) · {% if decision.owner_sign_off_id %}System owner{% else %}Quality{% endif %} · <time datetime="{{ first.signed_at|date:'c' }}">{{ first.signed_at|exact_time }}</time>{% endfact %}
+        {% fact label="First signature" wide=True %}{{ first.signer_name }} ({{ first.signer_username }}) · {% if decision.owner_sign_off_id %}System owner{% else %}Quality{% endif %} · <time datetime="{% reader_time first.signed_at 'c' %}">{% reader_time first.signed_at 'Y-m-d H:i:s T' %}</time>{% endfact %}
       {% endif %}
     </dl>
     {% include "labeval/release_gaps.html" with gaps=gaps limits_required=limits_required only %}
