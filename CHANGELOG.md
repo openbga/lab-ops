@@ -1087,6 +1087,11 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   The file picker for a new document version now accepts a single file. Its instructions match the one-file limit that already applied on save.
 
+- **Fixed:** Clarify how to replace a marked password (2026-12-12, Accounts)
+
+  Account Help explains when to use a reset link or an emailed sign-in code. Security settings
+  now explain when someone needs to set up a second factor before choosing a new password.
+
 - **Fixed:** Keep keyboard focus in Help as a form loads (2026-12-12, Page help)
 
   When you open Help while a form is loading, you can keep reading the guide without the first field taking keyboard focus.

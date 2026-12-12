@@ -522,7 +522,7 @@ def test_combined_form_compares_the_identity_of_the_verified_app(make_user, monk
     _, app = factor_app(user)
     state = confirmation.read(user)
     # Two valid inventories have the same field names but different enrollment IDs.
-    next_state = replace(state, authenticators=frozenset({app.pk + 1}))
+    next_state = replace(state, apps=frozenset({app.pk + 1}))
     inventories = iter((state, next_state))
     monkeypatch.setattr(confirmation, "read", lambda _: next(inventories, next_state))
     stub = Mock()
