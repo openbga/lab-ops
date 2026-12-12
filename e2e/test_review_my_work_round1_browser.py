@@ -1,13 +1,14 @@
-"""Independent browser checks for My work, its settings and the published demo picture
-(review round 1). Adapted to the round's resolutions: the Definitions sheet no longer links to the
-settings form (a dialog over a sheet lost the sheet's focus trap), so the keyboard journey closes
-the sheet and opens the form from the page's own button; and the quality work is a group for each
-module with one row for each of its lists, not one row, which docs/product.md now says."""
+"""Independent browser checks for My work, its settings and the published demo picture.
+
+The Definitions sheet holds focus until it closes. Dated work across modules is available
+through Due.
+"""
 
 import re
 from pathlib import Path
 
 import pytest
+from django.urls import reverse
 from helpers import field, sign_in
 from playwright.sync_api import expect
 
@@ -101,22 +102,20 @@ def test_direct_settings_without_javascript_can_cancel_without_saving(
 def test_my_work_shows_one_row_for_each_list_in_a_group_for_each_area(page, demo):
     """Each area groups its queues, with one row per list."""
     sign_in(page, "demo_client_services", demo.password)
-    expect(page.get_by_role("region", name="Your work")).to_be_visible()
-    groups = {}
-    for heading in page.locator(".vr-dashboard h3.vr-dashboard-area").all():
-        rows = heading.locator("xpath=following-sibling::ul[1]").locator("a[data-row]")
-        groups.setdefault(heading.inner_text().strip().title(), []).extend(
-            rows.evaluate_all("links => links.map(link => link.getAttribute('href'))")
-        )
-    assert {name: len(links) for name, links in groups.items()} == {
-        "Service Desk": 7,
-        "Clients": 1,
-        "Quality": 2,
-        "Controlled Documents": 1,
-        "Internal Audits": 1,
-        "Lab Eval": 2,
-    }
-    links = [link for rows in groups.values() for link in rows]
+    links = []
+    for section_name, groups in (
+        ("Your work", {"Service desk": 6, "Clients": 1, "Dated work": 1}),
+        ("At risk", {"Service desk": 1}),
+    ):
+        section = page.get_by_role("region", name=section_name, exact=True)
+        expect(section.get_by_role("heading", level=3)).to_have_text(list(groups))
+        for name, count in groups.items():
+            group = section.get_by_role("list", name=f"{name}: {section_name}", exact=True)
+            rows = group.locator("a[data-row]")
+            expect(rows).to_have_count(count)
+            links.extend(rows.evaluate_all("rows => rows.map(row => row.getAttribute('href'))"))
+            if name == "Dated work":
+                expect(rows).to_have_attribute("href", reverse("due:work"))
     assert len(links) == len(set(links))
 
 

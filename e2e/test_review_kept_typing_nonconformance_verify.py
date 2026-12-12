@@ -49,12 +49,24 @@ def reassign(record):
     )
 
 
-def open_on_surface(page, address, detail, surface):
+def open_on_surface(page, demo, surface):
+    address, record, restored = prior.restore_investigation(page, demo)
+    detail = reverse("nonconformance:detail", args=[record.pk])
     if surface == "dedicated":
-        return
-    # A partial GET never takes a copy. Replay the actual restored fragment once so the
-    # same Discard can be exercised inside the dialog opened by a link on the record.
-    fragment = page.locator("#vr-form-content [data-vr-form-page]").evaluate("el => el.outerHTML")
+        return address, record, detail
+    # A partial GET never takes a copy. Replay the original server-rendered
+    # fragment, before enhanced controls added runtime styles and wrappers.
+    fragment = page.evaluate(
+        """markup => {
+            const main = new DOMParser().parseFromString(markup, 'text/html')
+                .querySelector('main[data-vr-form-page]');
+            const section = main.ownerDocument.createElement('section');
+            Object.assign(section.dataset, main.dataset);
+            section.append(...main.childNodes);
+            return section.outerHTML;
+        }""",
+        restored.text(),
+    )
     page.goto(detail)
     page.route(
         "**" + address,
@@ -63,6 +75,7 @@ def open_on_surface(page, address, detail, surface):
     )
     page.get_by_role("link", name="Record investigation").first.click()
     expect(field(page, "Similar cases")).to_have_value(prior.DRAFT)
+    return address, record, detail
 
 
 def switch_off():
@@ -119,12 +132,8 @@ def close_investigation(record):
 
 @pytest.mark.parametrize("surface", ["dedicated", "record"])
 @pytest.mark.parametrize("answer", ["form", "forbidden", "missing", "redirect"])
-def test_discard_opens_the_current_answer_on_each_surface(
-    page, changed_investigation, surface, answer
-):
-    address, record = changed_investigation
-    detail = reverse("nonconformance:detail", args=[record.pk])
-    open_on_surface(page, address, detail, surface)
+def test_discard_opens_the_current_answer_on_each_surface(page, demo, surface, answer):
+    address, record, detail = open_on_surface(page, demo, surface)
     if answer == "forbidden":
         reassign(record)
     elif answer == "missing":
@@ -157,10 +166,8 @@ def test_discard_opens_the_current_answer_on_each_surface(
 
 @pytest.mark.parametrize("surface", ["dedicated", "record"])
 @pytest.mark.parametrize("answer", ["form", "forbidden"])
-def test_try_again_finishes_the_failed_discard(page, changed_investigation, surface, answer):
-    address, record = changed_investigation
-    detail = reverse("nonconformance:detail", args=[record.pk])
-    open_on_surface(page, address, detail, surface)
+def test_try_again_finishes_the_failed_discard(page, demo, surface, answer):
+    address, record, _ = open_on_surface(page, demo, surface)
     retry = abort_reload(page, address)
     if answer == "forbidden":
         reassign(record)
@@ -212,12 +219,8 @@ def test_retry_asks_before_replacing_text_edited_since_the_failure(page, changed
 
 
 @pytest.mark.parametrize("surface", ["dedicated", "record"])
-def test_edited_discard_can_be_declined_then_confirmed_after_expiry(
-    page, demo, changed_investigation, surface
-):
-    address, record = changed_investigation
-    detail = reverse("nonconformance:detail", args=[record.pk])
-    open_on_surface(page, address, detail, surface)
+def test_edited_discard_can_be_declined_then_confirmed_after_expiry(page, demo, surface):
+    address, _, detail = open_on_surface(page, demo, surface)
     field(page, "Similar cases").fill(EDIT)
     discard(page).click()
     question = page.locator("#vr-form-discard")

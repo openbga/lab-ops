@@ -65,7 +65,7 @@ def test_edit_signing_policy_and_read_change_history(page: Page):
     expect(panel.get_by_role("row", name=re.compile("^Signing pause"))).to_contain_text(
         "40 minutes"
     )
-    expect(page.get_by_role("region", name="History")).to_contain_text(
+    expect(page.get_by_role("region", name="History", exact=True)).to_contain_text(
         "Apply the revised laboratory signing procedure."
     )
 
@@ -76,7 +76,7 @@ def test_edit_signing_policy_and_read_change_history(page: Page):
             page.goto("/lab/security/")
             assert page.evaluate(OVERFLOW) <= 0, (width, theme)
             edit.press("Enter")
-            expect(dialog).to_be_visible()
+            expect(check).to_be_focused()
             assert dialog.evaluate("(node) => node.scrollWidth <= node.clientWidth"), (width, theme)
             page.keyboard.press("Escape")
             expect(dialog).to_be_hidden()

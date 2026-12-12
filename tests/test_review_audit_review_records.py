@@ -522,6 +522,7 @@ def test_all_examined_links_open_the_covered_period_as_it_stands(client, reviewe
     assert record.number.encode() in client.get(links["Changes"]).content
 
 
+@pytest.mark.django_db
 def test_date_field_help_counts_the_same_days_as_its_validation():
     form = ReviewForm()
     first = date(2024, 1, 1)
