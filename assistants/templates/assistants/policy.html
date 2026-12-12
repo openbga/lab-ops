@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if settings.is_enabled %}{% status label="On" tone="success" %}{% else %}{% status label="Off" %}{% endif %}</li>
+  {% if changed_by %}<li>Last set by {{ changed_by.get_full_name|default:changed_by.get_username }} on <time datetime="{% reader_time settings.changed_at "c" %}">{% reader_time settings.changed_at %}</time></li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'assistants:all-connections' %}">All assistant connections</a>
+  <a class="btn btn-primary" href="{% url 'assistants:edit' %}">Edit assistant access</a>
+{% endblock %}
+{% block content %}
+{% if demo %}
+  {% notice label="Demonstration" %}Only assistants the deployment operator explicitly allows can connect here.{% endnotice %}
+{% endif %}
+{% if settings.is_enabled and not resource %}
+  {% notice tone="warning" label="No server address" %}The deployment operator must set the laboratory's public HTTPS address before anyone can connect.{% endnotice %}
+{% endif %}
+{% panel title="Connection settings" heading_id="access-heading" class="mb-3" %}
+  {% if not settings.is_enabled %}
+    <p>Assistant access is off. No one can connect. Turning it off ends every connection.</p>
+  {% elif not assistant_allowed or not settings.roles and not settings.allow_portal %}
+    {% notice tone="warning" label="No one can connect" %}Allow at least one staff role or portal access, and add an active assistant or a metadata host.{% endnotice %}
+  {% endif %}
+  <dl class="vr-facts">
+    {% fact label="Server address" value=resource empty="Not configured" class="vr-break-anywhere" wide=True %}
+    {% fact label="Staff roles" value=role_names|join:", " empty="None" %}
+    {% fact label="Portal accounts" %}{{ settings.allow_portal|yesno:"Allowed,Not allowed" }}{% endfact %}
+    {% fact label="Metadata hosts" value=settings.metadata_hosts|join:", " empty="None" class="vr-break-anywhere" wide=True %}
+    {% fact label="Maximum lifetime" %}{{ settings.lifetime_days }} day{{ settings.lifetime_days|pluralize }}{% endfact %}
+    {% fact label="End after inactivity" %}{{ settings.idle_days }} day{{ settings.idle_days|pluralize }}{% endfact %}
+    {% fact label="Calls per minute" %}{{ settings.calls_per_minute }} per connection{% endfact %}
+    {% fact label="Look-up groups" value=group_names|join:", " empty="None" %}
+    {% fact label="Additional fields" value=classes|join:", " empty="None" class="vr-break-anywhere" wide=True %}
+  </dl>
+  {% notice tone="warning" label="Check for patient information" %}Text, dates and external record links can identify patients even without a patient mark. Enable ordinary look-ups and fields only where the laboratory knows they carry no patient information.{% endnotice %}
+{% endpanel %}
+{% panel title="Registered assistants" heading_id="assistants-heading" table=True flush=True count=registered|length class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'assistants:client-add' %}">{% icon name="plus-lg" %} Add assistant</a>{% endfill %}
+  {% if registered %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="assistants-heading">
+      <thead><tr>
+        <th scope="col">Assistant</th><th scope="col">Status</th><th scope="col">Client ID</th>
+        <th scope="col">Return addresses</th><th scope="col">Patient information</th>
+      </tr></thead>
+      <tbody>
+      {% for client in registered %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'assistants:client-edit' client.pk %}">{{ client.name }}</a></th>
+          <td>{% if client.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" plain=True %}{% endif %}</td>
+          <td><span class="vr-verbatim">{{ client.client_id }}</span></td>
+          <td><span class="vr-verbatim">{{ client.redirect_uris|join:", " }}</span></td>
+          <td class="vr-wrap">
+            {% if client.allow_patient %}{% status label="Allowed" tone="warning" plain=True %}{% else %}Not allowed{% endif %}
+            {% if client.agreement %}<br>Statement by {{ client.agreed_by.get_full_name|default:client.agreed_by.get_username }} on <time datetime="{% reader_time client.agreed_at "c" %}">{% reader_time client.agreed_at %}</time>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {% empty_state kind="empty" title="No registered assistants" body="Add an assistant with its exact client ID and return addresses. A metadata host alone never permits patient information." %}
+  {% endif %}
+{% endpanel %}
+{% panel title="Look-ups and fields" heading_id="lookups-heading" table=True flush=True count=catalog|length class="mb-3" %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="lookups-heading">
+      <thead><tr>
+        <th scope="col">Look-up</th><th scope="col">Audience</th><th scope="col">Status</th><th scope="col">Fields</th>
+      </tr></thead>
+      <tbody>
+      {% for lookup in catalog %}
+        <tr>
+          <th scope="row" class="vr-wrap">{{ lookup.title }}<br><code>{{ lookup.name }}</code></th>
+          <td><span class="vr-verbatim">{{ lookup.audience }}</span></td>
+          <td>{% if lookup.enabled %}{% status label="On" tone="success" plain=True %}{% else %}{% status label="Off" plain=True %}{% endif %}</td>
+          <td class="vr-wrap">{% if lookup.patient %}Separate approval required. {% endif %}{{ lookup.fields|join:", "|default:"None" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% fill footer %}<p class="vr-muted small mb-0">The person's permissions and approval for this connection still apply. New look-ups and additional fields require a new approval. Restricted tickets stay private.</p>{% endfill %}
+{% endpanel %}
+{% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to assistant access and registrations appear here with their reasons." %}
+  {% for event in history %}
+    {% history_item title=event.title at=event.occurred_at actor=event.actor reason=event.reason detail=event.detail %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}

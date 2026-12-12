@@ -13,17 +13,19 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import SignInEvent
+from assistants.models import Activity
 from audit_review import sources
 from audit_review.models import Source, UseKind, WorkspaceUse
 from core.models import AccessKind, AccessRecord, AuditEvent
 
 from .conftest import enable_limits, review_permission
 
-LISTS = ("changes", "access", "sign-ins", "uses")
+LISTS = ("changes", "access", "sign-ins", "assistants", "uses")
 SOURCES = {
     "changes": Source.CHANGES,
     "access": Source.ACCESS,
     "sign-ins": Source.SIGN_INS,
+    "assistants": Source.ASSISTANTS,
     "uses": Source.USES,
 }
 SNAPSHOT_TEXT = "Synthetic snapshot words that must stay on the record"
@@ -524,6 +526,14 @@ def test_a_page_of_more_rows_than_fit_keeps_a_query_budget(
         ticket = tickets[n % 4]
         read(agent if n % 2 else supervisor, ticket)
         event(agent, ticket)
+        if name == "assistants":
+            Activity.objects.create(
+                account=agent,
+                action="call",
+                outcome="allowed",
+                object_type="desk.servicerequest",
+                object_id=str(ticket.pk),
+            )
         SignInEvent.objects.create(user=agent, kind="failed", factor="password")
         WorkspaceUse.objects.create(
             account_id=reviewer.pk,

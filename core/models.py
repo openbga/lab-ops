@@ -390,6 +390,8 @@ class AccessRecord(models.Model):
     # The use of emergency access (desk.models.EmergencyAccess, by id) by which a staff account
     # opened the ticket, when it opened a restricted ticket that way; null for every other read.
     emergency_use_id = models.BigIntegerField(null=True, blank=True)
+    # The approved connection that received the answer. Browser reads leave this blank.
+    assistant_connection_id = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
         # Written only by core.access: no model permission to grant, and no admin.
@@ -432,6 +434,20 @@ class AccessRecord(models.Model):
                 condition=models.Q(emergency_use_id__isnull=True)
                 | models.Q(capacity=AccessCapacity.LABORATORY),
                 name="access_record_emergency_staff",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(assistant_connection_id__isnull=True)
+                | (
+                    models.Q(emergency_use_id__isnull=True)
+                    & (
+                        models.Q(kind=AccessKind.TICKET)
+                        | models.Q(
+                            capacity=AccessCapacity.LABORATORY,
+                            kind__in=[AccessKind.PATIENT_ANSWER, AccessKind.PERSON_KEY],
+                        )
+                    )
+                ),
+                name="access_record_assistant_scope",
             ),
         ]
 

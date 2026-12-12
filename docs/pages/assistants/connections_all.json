@@ -1,0 +1,52 @@
+{
+  "id": "assistants-connections-all",
+  "routes": ["assistants:all-connections"],
+  "title": "All assistant connections",
+  "purpose": "Review connections for all accounts and end individual connections as an administrator.",
+  "summary": "This list shows current and past connections across your laboratory. Find a connection by assistant or account and end its access if needed.",
+  "tasks": [
+    {
+      "title": "Check an account's connections",
+      "steps": [
+        "Search by username and check the [[Account]] column.",
+        "Compare [[Approved]], [[Last used]] and [[End]] to distinguish approvals."
+      ]
+    },
+    {
+      "title": "End a connection for an account",
+      "steps": [
+        "Check the assistant, username and approval time.",
+        "Choose [[End connection]]. Enter a reason on the form and confirm your identity if asked."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only administrators can open this list.",
+    "An approval for patient information still depends on current permissions and laboratory settings.",
+    "Ending a connection leaves other connections unchanged. Use [[Assistant access]] to manage assistants and laboratory settings."
+  ],
+  "sections": [
+    {
+      "title": "Accounts and access",
+      "items": [
+        {"label": "Assistant", "description": "The assistant's name at approval. Patient information approved marks the account holder's separate consent."},
+        {"label": "Account", "description": "The username of the person who approved the connection."},
+        {"label": "Approved", "description": "When the account holder granted access. The newest approval appears first by default."},
+        {"label": "Last used", "description": "The latest use recorded for the connection. Never means no use has been recorded."},
+        {"label": "End", "description": "Due shows the earliest current time limit, including inactivity counted from last use or approval. Expired means a limit passed. Ended shows when the connection was closed."},
+        {"label": "End connection", "description": "On an open row, opens a form for a reason and identity confirmation. Access stops when you submit that form. If it already ended, a message explains this and the record stays unchanged."},
+        {"label": "Assistant access", "description": "Opens the laboratory settings for assistants, permitted reads and connection limits."}
+      ]
+    },
+    {
+      "title": "Find a connection",
+      "paragraphs": [
+        "Search matches part of an assistant name or username. Choose Apply or clear the search to see all accounts. Sort by Assistant, Account, Approved or Last used. Columns changes the column layout. Choose 25, 50 or 100 rows per page.",
+        "The list is empty until someone approves a connection. If a search has no matches, check the spelling or clear the filters. Correct any highlighted filter error to see results."
+      ]
+    }
+  ],
+  "sources": [
+    "assistants/urls.py", "assistants/connection_views.py", "assistants/templates/assistants/connections.html", "assistants/base.py", "core/forms.py", "core/grids.py", "core/lists.py", "assistants/tests/test_connection_views.py"
+  ]
+}

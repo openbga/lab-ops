@@ -127,6 +127,10 @@ FORM_SURFACES = {
     "teams:team-create": "lg",
     "teams:team-edit": "lg",
     # Setup and links
+    "assistants:edit": "lg",
+    "assistants:client-add": "lg",
+    "assistants:client-edit": "lg",
+    "assistants:end": "lg",
     "routing:rule-create": "xl",
     "routing:rule-change": "xl",
     "routing:rule-move": "lg",

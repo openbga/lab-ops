@@ -1,0 +1,51 @@
+{
+  "id": "assistants-policy-edit",
+  "routes": ["assistants:edit"],
+  "title": "Edit assistant access",
+  "purpose": "Choose who can connect, set limits and select the look-ups and extra fields an assistant may read.",
+  "summary": "Administrators set the laboratory's rules for read-only assistants. You can prepare the settings while access is off.",
+  "tasks": [
+    {"title":"Allow connections","steps":[
+      "Choose [[Staff roles]] or check [[Allow portal accounts]].",
+      "Enter trusted [[Metadata hosts]] or register an assistant on [[Assistant access]].",
+      "Check [[Enable assistant access]] and review the connection limits.",
+      "Enter a [[Reason]], confirm your identity if asked and select [[Save changes]]."]},
+    {"title":"Choose which records assistants may read","steps":[
+      "Select [[Look-up groups]]. Review any [[Additional fields]] you plan to allow.",
+      "Check that these fields carry no patient information in your laboratory.",
+      "Give a [[Reason]] and select [[Save changes]]. Review [[Look-ups and fields]] on [[Assistant access]]."]},
+    {"title":"End every connection","steps":[
+      "Clear [[Enable assistant access]].",
+      "Enter a [[Reason]] and select [[Save changes]]."]}
+  ],
+  "good_to_know":[
+    "Administrators also need a directly assigned role selected here to connect.",
+    "A trusted host can name assistants and return addresses. Enter only a host you trust to do both.",
+    "No field label can tell you that the value is safe to share. Dates, external links and text can identify a patient.",
+    "Turning access back on does not restore ended connections."
+  ],
+  "sections":[
+    {"title":"Who can connect","items":[
+      {"label":"Enable assistant access","description":"Off by default. Turning it off ends every connection. Turning it on still requires a configured HTTPS server, eligible accounts and at least one allowed assistant. Demonstrations have an additional deployment limit."},
+      {"label":"Staff roles","description":"Optional. Choose any combination of Administrator, Supervisor, Client services, Account manager and Technical staff. No role starts selected. Removing the last applicable role ends affected connections."},
+      {"label":"Allow portal accounts","description":"Off by default. Accounts need current portal access. Clearing this ends portal connections. Portal users cannot approve patient information."},
+      {"label":"Metadata hosts","description":"Optional. One exact public DNS name per line, without a scheme, wildcard, port or path. Case and duplicate names are ignored. Removing a host ends its metadata connections. Manual registrations take precedence."}
+    ]},
+    {"title":"Connection limits","items":[
+      {"label":"Maximum lifetime","description":"Required, 1 to 90 days from approval. Starts at 30. A longer limit cannot extend the original expiry."},
+      {"label":"End after inactivity","description":"Required, 1 to 30 days after last use or approval. Starts at 7. Changing either time limit ends connections that have already reached the old or new limit."},
+      {"label":"Calls per minute","description":"Required, a positive whole number up to 2147483647. Starts at 60 per connection."}
+    ]},
+    {"title":"What assistants can read","items":[
+      {"label":"Look-up groups","description":"Optional. Choose Tickets, Client organizations, Nonconformances and CAPAs, Controlled documents or Internal audits. None starts selected. Each group includes record facts. Module availability and the person's access still apply."},
+      {"label":"Additional fields","description":"Optional. Text people wrote, Links to external records and Contact details each start off. New groups and additional fields require the person's approval. Patient information requires an individual assistant registration and separate permission."}
+    ]},
+    {"title":"Saving","items":[
+      {"label":"Reason","description":"Required, up to 2000 characters. Kept in History with the change. Leave out credentials and patient information."},
+      {"label":"Confirm it is you","description":"When prompted, enter Your password and, if requested, an Authenticator or recovery code. A recent confirmation in the same browser counts. A sign-in alone does not."},
+      {"label":"Save changes","description":"Checks your admin role and records the change with its previous settings. A concurrent settings or registration change blocks the save. Compare the current values by reopening the form. Errors keep your input except for sign-in factors."},
+      {"label":"Cancel","description":"Return to Assistant access without saving. If prompted, choose whether to keep editing or discard your changes."}
+    ]}
+  ],
+  "sources":["assistants/urls.py","assistants/policy_views.py","assistants/policy_forms.py","assistants/policy.py","assistants/base.py","assistants/models.py","assistants/clients.py","accounts/roles.py","accounts/confirmation.py","assistants/templates/assistants/policy_form.html","assistants/tests/test_policy.py"]
+}

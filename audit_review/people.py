@@ -3,7 +3,8 @@ looks at first, counted from the records the workspace's lists hold (audit_revie
 
 For each account with any of it: its sign-ins, its failed or refused sign-in attempts, the tickets
 it opened, the files it downloaded, the patient information it was shown (patient-marked answers
-and person-level keys), the changes it made, and how many of those happened outside the opening
+and person-level keys), patient values sent to assistants, the changes it made,
+and how many of those happened outside the opening
 hours of one of the laboratory's business calendars (audit_review.hours). With "Only outside
 business hours" every count holds only what happened outside them.
 
@@ -30,8 +31,11 @@ from .forms import READING_PARAMS
 from .models import Source
 from .sources import (
     FAILED_ATTEMPTS,
+    FAILED_KINDS,
     GROUPS,
     PATIENT_INFORMATION,
+    PATIENT_KINDS,
+    PATIENT_SENT,
     _accounts,
     _day_start,
     _person,
@@ -59,6 +63,7 @@ MEASURES = (
     Measure("tickets", "Tickets opened", Source.ACCESS, AccessKind.TICKET),
     Measure("downloads", "Files downloaded", Source.ACCESS, AccessKind.FILE),
     Measure("shown", "Patient information shown", Source.ACCESS, PATIENT_INFORMATION),
+    Measure("sent", "Patient information sent to assistants", Source.ACCESS, PATIENT_SENT),
     Measure("changes", "Changes made", Source.CHANGES),
 )
 OUTSIDE_LABEL = "Outside business hours"
@@ -198,20 +203,18 @@ def summarize(effective, marks, scope):
             }
         return records.values(account_column).annotate(**totals).order_by()
 
-    failed = GROUPS[Source.SIGN_INS][FAILED_ATTEMPTS][1]
-    shown = GROUPS[Source.ACCESS][PATIENT_INFORMATION][1]
     rows = []
     rows += [
         (row.pop("user_id"), row)
         for row in counted(
             scoped(
                 SignInEvent.objects.filter(
-                    pk__lte=marks[Source.SIGN_INS], kind__in=[SIGNED_IN, *failed]
+                    pk__lte=marks[Source.SIGN_INS], kind__in=[SIGNED_IN, *FAILED_KINDS]
                 ),
                 "user_id",
             ),
             "user_id",
-            {"sign_ins": Q(kind=SIGNED_IN), "failed": Q(kind__in=failed)},
+            {"sign_ins": Q(kind=SIGNED_IN), "failed": GROUPS[Source.SIGN_INS][FAILED_ATTEMPTS][1]},
         )
     ]
     rows += [
@@ -220,7 +223,7 @@ def summarize(effective, marks, scope):
             scoped(
                 records_for(Source.ACCESS, scope).filter(
                     pk__lte=marks[Source.ACCESS],
-                    kind__in=[AccessKind.TICKET, AccessKind.FILE, *shown],
+                    kind__in=[AccessKind.TICKET, AccessKind.FILE, *PATIENT_KINDS],
                 ),
                 "account_id",
             ),
@@ -228,7 +231,8 @@ def summarize(effective, marks, scope):
             {
                 "tickets": Q(kind=AccessKind.TICKET),
                 "downloads": Q(kind=AccessKind.FILE),
-                "shown": Q(kind__in=shown),
+                "shown": GROUPS[Source.ACCESS][PATIENT_INFORMATION][1],
+                "sent": GROUPS[Source.ACCESS][PATIENT_SENT][1],
             },
         )
     ]

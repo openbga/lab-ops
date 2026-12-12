@@ -1,0 +1,50 @@
+{
+  "id": "assistants-connections",
+  "routes": ["assistants:connections"],
+  "title": "Assistant connections",
+  "purpose": "Review your own assistant connections and end any you no longer use.",
+  "summary": "See which assistants you approved, when they last used your account and when access ends. You can end a connection even if your laboratory no longer allows new ones.",
+  "tasks": [
+    {
+      "title": "End a connection",
+      "steps": [
+        "Find the assistant. Check [[Approved]] to distinguish repeated approvals.",
+        "Choose [[End connection]] on the row and confirm. Choose [[Cancel]] to keep the connection."
+      ]
+    },
+    {
+      "title": "Check when access ends",
+      "steps": [
+        "Search by assistant name.",
+        "Compare [[Last used]] with [[End]]. A due time can change when the assistant uses the connection."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only your account's connections appear here. The list includes connections that have ended.",
+    "Each approval creates a separate connection. Ending one leaves the others unchanged.",
+    "To restore access, start another connection in the assistant and approve it."
+  ],
+  "sections": [
+    {
+      "title": "Your connections",
+      "items": [
+        {"label": "Assistant", "description": "The name at approval. Patient information approved marks a separate permission you gave. Each request still checks your current access."},
+        {"label": "Approved", "description": "When you agreed to this connection. The newest approval appears first by default."},
+        {"label": "Last used", "description": "The latest use recorded for the connection. Never means no use has been recorded."},
+        {"label": "End", "description": "Due shows the earliest current time limit, including inactivity counted from the last use or approval. Expired means a limit passed. Ended shows when the connection was closed."},
+        {"label": "End connection", "description": "Available on an open row. Confirm to stop further access immediately and record the change. Cancel leaves it alone. If another change already ended it, a message explains this. Past entries remain in the list."}
+      ]
+    },
+    {
+      "title": "Find a connection",
+      "paragraphs": [
+        "Search matches part of the assistant name. Select Apply or clear the search to see all rows again. Sort by Assistant, Approved or Last used. Columns changes the column layout. Choose 25, 50 or 100 rows per page.",
+        "No connections yet means you have no recorded approvals. If a search has no matches, check the spelling or clear the filters. Correct any highlighted filter error before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "assistants/urls.py", "assistants/connection_views.py", "assistants/templates/assistants/connections.html", "assistants/base.py", "core/forms.py", "core/grids.py", "core/lists.py", "assistants/tests/test_connection_views.py"
+  ]
+}

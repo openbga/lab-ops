@@ -21,6 +21,12 @@
       ]
     },
     {
+      "title": "Identify an assistant read",
+      "steps": [
+        "Check [[Capacity]] for the assistant name and connection approval time. [[What]] distinguishes opening a ticket from receiving a patient value."
+      ]
+    },
+    {
       "title": "Check what was read under emergency access",
       "steps": [
         "Look for rows whose [[Capacity]] shows Emergency access and a use's number, such as EA-000012. The use's page under Access review lists the same reads."
@@ -45,6 +51,7 @@
       "title": "What is recorded",
       "paragraphs": [
         "The application writes an access record each time a staff or client portal account opens this ticket's page, its audit history, this page, its Form details page or one of its complaint forms (Investigation decision, Findings and outcome, Review complaint: they show the complaint's rationale and findings); downloads one of its files; or is shown one of its patient-marked answers. Staff are shown such an answer only when they select Reveal, which also records a change event (kept with the form's answers, so the ticket's audit history does not list it); a client portal account is shown its own client-visible answers on its ticket page, and each such answer shown is recorded on every visit. A staff member who reveals the ticket's person-level key with Reveal key is recorded the same way (the key is never shown here).",
+        "A successful ticket look-up through an assistant names the account that approved the connection. Each patient-marked answer or person-level key sent through the connection has its own access record. This page omits the value itself. Assistant searches do not create a row for each matching ticket.",
         "A staff member outside the ticket's team who opened this restricted ticket with emergency access is recorded the same way while that use is in force, and each of their records also names the use: opening the ticket, downloading a file, and being shown a patient-marked answer or the person-level key. A member of the team, a supervisor, or that person once they join the team, reads it the usual way, and the record names no use.",
         "Two other pages show part of a ticket and are recorded for it: a client organization's timeline, once for each ticket whose entries a page of it shows (it shows the start of each entry's text), and a client's new ticket started with Request again from this ticket, when it copies some of the client's own answers or the site (never patient information) into the new form.",
         "A ticket page drawn again after a refused reply, note or contact is recorded as opened again. A page that is refused (Not found, or not permitted), a reveal sent to Confirm it is you first, a page that failed with a server error, a page answered in place of the one drawn (for example when the session was signed out in another tab while it was drawn) and a HEAD request, which answers without the page, record nothing. If the record cannot be written, the page is not shown: the request fails with a server error instead.",
@@ -60,15 +67,15 @@
         },
         {
           "label": "Person",
-          "description": "The account that opened, downloaded or was shown it: the account signed in when the page was asked for. Its name, with its username below, as they stand now. A record keeps the account, not its name. An account that no longer exists shows its number."
+          "description": "The account that opened, downloaded or was shown it: the account signed in when the page was asked for. Its name, with its username below, as they stand now. A record keeps the account, not its name. An account that no longer exists shows its number. For an assistant request, this is the account that approved the connection."
         },
         {
           "label": "Capacity",
-          "description": "Laboratory staff for a staff account, Client portal for a client portal account. An account's kind never changes. When a staff member read this restricted ticket after opening it with emergency access, Emergency access and the use's number, such as EA-000012, show below Laboratory staff: the same number as on the use's page under Access review."
+          "description": "Laboratory staff for a staff account, Client portal for a client portal account. An account's kind never changes. When a staff member read this restricted ticket after opening it with emergency access, Emergency access and the use's number, such as EA-000012, show below Laboratory staff: the same number as on the use's page under Access review. Through an assistant marks a connection read and includes the assistant name and approval time with the UTC offset when available."
         },
         {
           "label": "What",
-          "description": "Opened the ticket, Opened the audit history, Opened who opened it, Opened the form details, Opened a complaint form, Downloaded a file, Shown a patient-marked answer, Shown a person-level key, Shown on the organization's timeline, or Answers copied with Request again. For a file, the line below gives its download name (the ticket number and the file's number, never the name it was uploaded with); for an answer, the label of its form field; for a person-level key, the link's number, never the key or its masked form."
+          "description": "Opened the ticket, Opened the audit history, Opened who opened it, Opened the form details, Opened a complaint form, Downloaded a file, Shown a patient-marked answer, Shown a person-level key, Shown on the organization's timeline, or Answers copied with Request again. For a file, the line below gives its download name (the ticket number and the file's number, never the name it was uploaded with); for an answer, the label of its form field; for a person-level key, the link's number, never the key or its masked form. Sent a patient-marked answer to an assistant and Sent a person-level key to an assistant identify patient disclosures through a connection. These rows omit the field label and link number."
         },
         {
           "label": "Request ID",
@@ -114,6 +121,8 @@
     "request_forms/selectors.py",
     "desk/emergency.py",
     "desk/tests/test_emergency_restricted.py",
-    "attachments/views.py"
+    "attachments/views.py",
+    "assistants/models.py",
+    "audit_review/tests/test_assistants.py"
   ]
 }
