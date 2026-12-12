@@ -3,6 +3,7 @@ every few minutes; docs/operations.md "Scheduled jobs"."""
 
 from django.core.management.base import BaseCommand, CommandError
 
+from core.encryption_maintenance import require_current_key
 from jobs import runner
 from jobs.models import JobOutcome
 from jobs.registry import JOBS
@@ -25,6 +26,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        require_current_key()
         try:
             results = runner.run(only=options["jobs"])
         except runner.Busy:

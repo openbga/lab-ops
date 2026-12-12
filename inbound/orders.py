@@ -11,6 +11,7 @@ from django.urls import path
 from clients.models import Client
 from request_forms.kinds import MAX_ITEM_QUANTITY, TEXT_LIMITS
 from request_forms.models import CLIENT_SEES, Audience, CatalogItem, FieldKind, FieldValue
+from request_forms.protection import read as read_answer
 
 from . import services
 from .models import Scope
@@ -166,7 +167,8 @@ def _project(call, account, tickets):
         .order_by("filled_form_id", "position", "pk")
         .values_list("filled_form__request_id", "key", "kind", "value")
     )
-    for ticket_id, key, kind, value in captured:
+    for ticket_id, key, kind, stored in captured:
+        value = read_answer(stored)
         if kind == FieldKind.ITEMS:
             items[ticket_id].extend(_item_lines(value))
             continue

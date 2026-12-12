@@ -23,7 +23,8 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 
 SEAL_ACTION = "demo.seeded"
 _SALT = "openbga.lab_ops.demonstration_seal"
-SCHEMA_TABLES = {ContentType._meta.db_table, Permission._meta.db_table}
+# The activation check belongs to the deployment and must survive a demo reset.
+SCHEMA_TABLES = {ContentType._meta.db_table, Permission._meta.db_table, "core_dataencryptionstate"}
 
 
 def migration_starters():

@@ -3,6 +3,9 @@ group of facts and both contacts, the form saves through core.lab_profile.save_c
 what was typed when it refuses, and the laboratory profile shows the contacts to every staff
 role."""
 
+import base64
+import secrets
+
 import pytest
 from django.contrib.auth.models import Group
 from django.urls import reverse
@@ -162,6 +165,49 @@ def test_admin_sees_every_group_both_contacts_and_edit_links(client, lab, admin)
     form = reverse("lab-contact-edit", args=["security"])
     assert f'href="{form}?from=security"' in text
     assert f'href="{reverse("lab-contact-edit", args=["privacy"])}?from=security"' in text
+
+
+@pytest.mark.parametrize(
+    ("configured", "status"),
+    [(False, "No key configured"), (True, "Key configured")],
+)
+def test_page_reports_field_encryption_without_displaying_the_key(
+    client, lab, admin, settings, configured, status
+):
+    key_id = "synthetic-key-id"
+    material = secrets.token_bytes(32)
+    settings.DATA_ENCRYPTION_KEYS = {key_id: material} if configured else {}
+    client.force_login(admin)
+
+    response = client.get(reverse("security-settings"))
+
+    assert response.status_code == 200
+    group = next(
+        group for group in response.context["groups"] if group.key == "patient-information"
+    )
+    fact = next(fact for fact in group.facts if fact.key == "field-encryption")
+    assert fact.value == status and fact.source == "deployment" and not fact.setting
+    text = response.content.decode()
+    assert fact.label in text and status in text
+    assert "DATA_ENCRYPTION_KEYS" not in text
+    assert key_id not in text
+    assert base64.urlsafe_b64encode(material).decode() not in text
+
+
+def test_page_defers_to_a_changed_mfa_adapter(client, lab, admin, settings):
+    settings.MFA_ADAPTER = "allauth.mfa.adapter.DefaultMFAAdapter"
+    client.force_login(admin)
+
+    response = client.get(reverse("security-settings"))
+
+    assert response.status_code == 200
+    group = next(
+        group for group in response.context["groups"] if group.key == "patient-information"
+    )
+    fact = next(fact for fact in group.facts if fact.key == "field-encryption")
+    assert fact.value == security_settings.CHANGED
+    assert "MFA_ADAPTER" in fact.note
+    assert "DATA_ENCRYPTION_KEYS" not in response.content.decode()
 
 
 def test_page_reads_the_contacts_once(client, lab, admin):

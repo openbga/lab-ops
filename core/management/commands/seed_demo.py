@@ -182,7 +182,10 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         # The settings first, each read once, outside the transaction: whatever their check reads
         # is not held while the seed waits for its lock. reset_demo has checked them already.
+        from core.encryption_maintenance import require_current_key
+
         password, admin_password = options.get("checked_passwords") or published_passwords()
+        require_current_key()
         with transaction.atomic():
             # Then one seed at a time; then the demonstration accounts it acts as, in their
             # gates' order (as an access change takes them), held for the whole seed

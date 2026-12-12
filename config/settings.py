@@ -4,6 +4,7 @@ from pathlib import Path
 
 import dj_database_url
 
+from core.protection import parse_keys
 from core.security_headers import DEFAULT_CONTENT_SECURITY_POLICY
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -12,6 +13,7 @@ DEBUG = os.environ.get("DEBUG", "false").lower() == "true"
 # changes DEBUG and EMAIL_BACKEND afterwards; what is derived from them below stays as it was.
 # core.security_settings compares the derived settings with these.
 STARTUP_DEBUG = DEBUG
+DATA_ENCRYPTION_KEYS = parse_keys(os.environ.get("DATA_ENCRYPTION_KEYS", ""))
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
 if not SECRET_KEY:
     if not DEBUG:
@@ -173,6 +175,7 @@ ACCOUNT_EMAIL_VERIFICATION = "optional"
 # Sign-up is closed here (the laboratory creates every account), and where the laboratory requires
 # a second factor (core.second_factor) the check would leave a person whose address cannot be
 # verified (outgoing email off) unable to sign in at all.
+MFA_ADAPTER = "accounts.protection.EncryptedMFAAdapter"
 MFA_ALLOW_UNVERIFIED_EMAIL = True
 MFA_FORMS = {
     "authenticate": "accounts.forms.MFAAuthenticateForm",

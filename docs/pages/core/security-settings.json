@@ -47,7 +47,7 @@
     "Saving session limits, the second-factor rule, the reveal confirmation or the signing policy asks you to confirm it is you unless you recently confirmed in this browser.",
     "A shorter limit applies from each session's next request: a session already idle longer is signed out then.",
     "A second-factor rule applies at each account's next sign-in; sessions it did not cover at sign-in are not interrupted.",
-    "The page reads the current settings when it opens. Signature integrity shows when the last full checksum check finished.",
+    "Under Patient information, [[Field encryption at rest]] shows whether the deployment has an encryption key. Contact your deployment operator to enable it.",
     "Staff see the contacts on the laboratory profile. Client portal accounts do not see them."
   ],
   "sections": [
@@ -210,11 +210,15 @@
         },
         {
           "label": "Set by",
-          "description": "Where the value is changed. Session limits, above, Second sign-in factor, above, and Revealing patient information, above: you change it on this page. This release: behaviour written into the application, changed only by a new release. Application configuration: a value in the application's configuration: config/settings.py and config/logging.py in this release, or another settings module a deployment loads instead. Deployment setting: whoever runs the deployment changes it; the environment variable is named under it. Each person: every person decides for their own account. Accounts & roles: a superuser grants it in the administration. Ticket forms: the admin role marks fields on the ticket form setup pages. Not available yet: the application has no such setting."
+          "description": "Where the value is changed. Session limits, above, Second sign-in factor, above, and Revealing patient information, above: you change it on this page. This release: behaviour written into the application, changed only by a new release. Application configuration: a value in the application's configuration: config/settings.py and config/logging.py in this release, or another settings module a deployment loads instead. Deployment setting: whoever runs the deployment changes it. Each person: every person decides for their own account. Accounts & roles: a superuser grants it in the administration. Ticket forms: the admin role marks fields on the ticket form setup pages. Not available yet: the application has no such setting."
         },
         {
           "label": "Details",
           "description": "What the value means in practice, or a dash. Debug mode notes appear when the deployment runs in debug mode, which in this release's configuration turns off the HTTPS redirect and HTTPS-only session cookies. Changed in the application configuration means that what the value depends on differs from this release's, or could not be read: a setting, config/settings.py, config/logging.py or the settings module; the details name it, and the page describes the value no further."
+        },
+        {
+          "label": "Field encryption at rest",
+          "description": "A read-only deployment status under Patient information. Key configured means the running application has an encryption key. The protection covers stored person-level link keys, authenticator secrets, pending authenticator setup secrets, recovery-code data, and all filled ticket form answers and their correction notes, regardless of how the form field is marked. No key configured means this application-level encryption is off. The deployment operator manages the key outside this page."
         }
       ]
     },
@@ -233,6 +237,10 @@
     "config/urls.py",
     "core/security_settings_views.py",
     "core/security_settings.py",
+    "core/protection.py",
+    "accounts/protection.py",
+    "links/protection.py",
+    "request_forms/protection.py",
     "accounts/session_list.py",
     "core/lab_profile.py",
     "core/lab_profile_views.py",

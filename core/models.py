@@ -673,3 +673,16 @@ class SignOff(models.Model):
 
     def __str__(self):
         return f"{self.get_meaning_display()} by account {self.signed_by_id}"
+
+
+class DataEncryptionState(models.Model):
+    """A deployment check value. No key material is stored in the database."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    check_value = models.TextField(editable=False)
+    activated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(pk=1), name="data_encryption_singleton")
+        ]
