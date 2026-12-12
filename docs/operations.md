@@ -6,13 +6,15 @@ cover recovery, access controls and the optional public demonstration.
 ## What is protected
 
 PostgreSQL holds the application state, including accounts and MFA credentials, client
-records, tickets and conversations, form answers, attachment bytes, lab logos and audit
-events. Back up the entire database. The container filesystem is disposable.
+records, tickets and conversations, form answers, attachment bytes, held ticket email, lab logos
+and audit events. Back up the entire database. The container filesystem is disposable.
 
-Keep the database backup encrypted and restrict access. It contains the authentication
-secrets and recovery codes stored by django-allauth. Back up the deployment configuration
-and secret keys separately in a secret manager. Reusing the deployment's secret key on
-recovery preserves signed sessions, tokens and the seal used by a demonstration database.
+Encrypt the entire database backup and restrict access. PostgreSQL can hold sensitive
+information beyond the fields covered by application encryption, and copies taken before
+activation can contain those fields in plaintext. Back up the deployment configuration and
+secrets separately in a secret manager. Restore the deployment's `SECRET_KEY` to preserve
+signed sessions, tokens and the seal used by a demonstration database. For an encrypted database,
+also retain the data keys and their order for the backup's recovery point.
 
 The database enforces restrictions on updating and deleting history. A database owner or
 superuser can change the schema or disable triggers. Restrict database administration and
@@ -37,9 +39,10 @@ pg_dump --dbname=service=lab_ops_source --format=directory --jobs=4 --no-owner -
 ```
 
 Encrypt and copy the backup to its destination. Record the time, application revision and
-database version. To compare source and restored counts, suspend writes while taking the
-dump and recording the source counts. Queries issued separately from the dump can otherwise
-see a different snapshot.
+database version. Record a reference to the matching secret-manager version for encrypted
+backups and point-in-time recovery. Store key material separately from the backup. To compare
+source and restored counts, suspend writes while taking the dump and recording the source
+counts. Queries issued separately from the dump can otherwise see a different snapshot.
 
 ## Restore into an isolated database
 
@@ -54,8 +57,11 @@ supply an isolated restored database.
 
 ## Verify the restore
 
-1. Start the same application revision with its database connection pointed at the restore.
-   Keep outbound mail disabled. Run `python manage.py migrate --check`.
+1. Use the application revision and secret configuration that match the recovery point. For
+   a backup taken after field encryption was activated, set `DATA_ENCRYPTION_KEYS` with the key
+   active at that recovery point first. For a backup taken before activation, leave it unset
+   for this drill. Keep outbound mail and scheduled jobs disabled. Point the application
+   at the isolated restore and run `python manage.py migrate --check`.
 2. Compare these counts with the source summary taken while writes were suspended. An
    installation that captures additional business records can include their tables too.
 
@@ -79,15 +85,24 @@ supply an isolated restored database.
    ```
 4. For a revision with shared signing, run `python manage.py check_signatures` on the restore
    and record the result. Investigate any discrepancy or incomplete scan before relying on it.
-5. For a revision with record history, run `python manage.py check_history` on the restore
+5. For a revision with audit seals, run `python manage.py check_audit_seals` on the restore
+   before resuming scheduled jobs. If you retained a signed checkpoint for this backup or an
+   earlier one from this database, pass its path with `--checkpoint`. Investigate a failed check
+   before relying on the restored history.
+6. For a revision with record history, run `python manage.py check_history` on the restore
    and record the result. Compare non-internal triggers against the original database.
-6. Verify the restore serves `/ready/`. Sign in, open a known ticket and download an
-   attachment using an account entitled to read it. Record the result of the drill.
+7. Start the restored application and verify it serves `/ready/`. Sign in, open a known
+   ticket and download an attachment using an account entitled to read it. For an encrypted
+   restore, check authenticator sign-in, exact **Find by patient key**, and authorized
+   reveals of a person-level key and a stored form answer. Use a designated test account
+   and synthetic records for these checks. Record the result of the drill without the
+   values or credentials.
 
 ## Recover production
 
 For a bad application release, check whether the previous revision works with the current
-schema before redeploying it. Restoring an older database discards newer writes.
+schema before redeploying it. Once field encryption is active, use a release that supports
+it. Restoring an older database discards newer writes.
 
 For data loss, stop writes and retain the damaged database. Restore to a separate database,
 verify it and reconcile records created since the backup with the laboratory. Switch the
@@ -106,9 +121,69 @@ Bytecode compiled in unchecked-hash mode is not compared with its source, so do 
 configuration that way. The [safeguards reference](safeguards.md) separates what the application does from what
 stays with the laboratory and its host.
 
+## Activate field encryption at rest
+
+Field encryption is optional until activated. The **Field encryption at rest** item in
+**Setup > Security settings** reports whether a key is configured. See the
+[product scope](product.md#field-encryption-at-rest) for the fields covered.
+
+Provision `DATA_ENCRYPTION_KEYS` as a deployment secret. Its value is a comma-separated
+list of `id:base64` pairs, with the active key first. For first activation, supply one pair.
+Use a fresh, randomly generated 32-byte key encoded in Base64. Key IDs must be unique, use
+1 to 32 letters, digits, underscores or hyphens, and identify the keys in the secret
+manager. Keep the setting out of Git, command arguments and logs. Keep `SECRET_KEY`
+unchanged during the conversion so existing sessions can be read.
+
+For an existing installation, arrange a maintenance window. Stop traffic, drain and stop all
+web processes, and pause scheduled jobs, imports and any other writers. Disable automatic
+restarts during the window and take a [database backup](#take-a-backup). For a fresh
+installation, set the secret before the first migration and finish this procedure before
+starting services.
+
+Use the new release for maintenance and run these commands from a process with the secret
+in its environment. Use the database role that owns the application tables.
+
+| Database state | Command to activate |
+| --- | --- |
+| Fresh database or upgrade where `core.0020_data_encryption` has yet to run | `python manage.py migrate --noinput` |
+| Migration already applied without a key | `python manage.py migrate --noinput`, then `python manage.py rotate_data_key` |
+
+Conversion acquires exclusive table locks and commits covered rows together. If a lock is
+busy or conversion fails, keep services stopped, resolve the reported problem and rerun the
+failed command. Allow time for the scan on a large database. Conversion preserves existing
+authenticator enrolments, used recovery-code status and form history. Migration
+`core.0020_data_encryption` refuses reversal after activation.
+
+Give the web and scheduled-job processes the same active key and start only the new release.
+Web startup and the scheduled-job runner check that the configured active key matches the
+database. Before reopening normal traffic, check `/ready/` and look for **Key configured** in
+**Security settings**. With an entitled test account and synthetic records, check authenticator
+sign-in, exact-key lookup and the authorized reveals described in
+[Verify the restore](#verify-the-restore). Take a fresh encrypted backup. Pre-activation
+dumps, storage snapshots and archived database logs may still contain older plaintext.
+Keep them protected for their applicable retention periods.
+
+## Rotate the data key
+
+1. Stop traffic, drain and stop all writers as for first activation, and take a
+   [database backup](#take-a-backup). Record its secret-manager version before changing keys.
+2. In the maintenance environment, add the new `id:base64` pair first in
+   `DATA_ENCRYPTION_KEYS`. Keep the previous key and any older keys needed to read the
+   current database in the list. Run `python manage.py rotate_data_key` as the database
+   role that owns the application tables. The command rewrites covered values and updates
+   exact-key lookup digests together. It reports counts, with no protected values.
+3. After **Field encryption is current**, run the same command with only the new key
+   configured. Expect zero updated rows in all three counts. If the command fails, keep
+   writers stopped and check the previous keys and stored data. A failed rotation commits
+   no changes, so use the key configuration from the last successful conversion when
+   restarting.
+4. Configure the restarted processes with the new key. Repeat the activation checks and
+   take a fresh encrypted backup. Keep old keys in the secret manager until the last
+   backup, snapshot or point-in-time recovery point that needs them has expired.
+
 ## Set up Privacy records
 
-1. On **Laboratory profile**, turn on **Privacy records** and give a reason. A superuser
+1. In **Regions and laboratories**, turn on **Privacy records** and give a reason. A superuser
    grants **Can view patient information** in the admin console. Check the recipients' team
    and location access. Supervisors with the capability can record incidents.
 2. For request intake, use **Ticket categories** to **Load presets** and select **Privacy
@@ -117,8 +192,10 @@ stays with the laboratory and its host.
    laboratory handles and add its approved identity and authority check methods. A request
    needs a configured period before it can be registered, and a check needs an active
    method for each of its two parts.
-4. On **Laboratory profile**, record the **Privacy contact** and **Security contact** so staff
-   can route reports to the right person or office under the laboratory's procedure.
+4. Open the original performing laboratory's profile from **Regions and laboratories** or use
+   **Security settings** to record the deployment's **Privacy contact** and **Security contact**.
+   Use each laboratory's own profile to record its local contacts. Staff use the contacts to
+   route reports under the laboratory's procedure.
 
 When someone reports a privacy issue, staff can send it to the privacy or security contact
 using the laboratory's approved channel. Use a ticket or order reference and keep patient
@@ -256,6 +333,29 @@ calendar migration refuses reversal if records use an explicit calendar time zon
 scoped to a laboratory or region, or clock transfer history or a saved zone different from the
 organization's. [Workflow setup](workflows.md#12-set-up-the-desk)
 
+## Upgrade for laboratory profiles
+
+1. Schedule a maintenance window and take a [database backup](#take-a-backup) with writes
+   suspended. Stop traffic to the old web application, drain in-flight requests and stop any
+   other old writers, including the scheduled job runner, before migrating. An older process
+   can still write to the old shared profile fields on the expanded schema, where the new
+   application no longer reads them.
+2. Run `python manage.py migrate` once with the new image. The migrations attach existing
+   certificates and security, privacy and director contacts to the original performing
+   laboratory and copy the old phone, email, website and logo there. They copy the old address
+   only when every address field on that laboratory is blank. An address with any recorded
+   field stays as entered. Earlier profile change events remain in the original laboratory's
+   history. The deployment keeps its name, time zone and retention statement.
+3. Start the new web revision and check `/ready/`. In **Regions and laboratories**, open the
+   original laboratory and verify its address, contacts, logo, certificates and history.
+   Review the deployment contacts in **Security settings** and, if applicable, check the
+   client portal home and the director displayed in **Controlled documents**. Start the
+   scheduled job runner on the new revision.
+
+Reversal is guarded when it would discard newly recorded laboratory contact details or logos,
+or leave contacts or certificates on another laboratory. Use a forward fix to preserve newer
+profile data during recovery.
+
 ## Upgrade for staff team access
 
 Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.
@@ -357,7 +457,7 @@ Production mail is disabled until configured. Set the SMTP values in [.env.examp
 and verify delivery with a test account. Store credentials in the host's secret settings.
 Set `PUBLIC_URL` to the external HTTPS origin so sign-in links reach the correct deployment.
 
-Ticket notices include the number, a fixed event description, the laboratory name and a
+Standard ticket notices include the number, a fixed event description, the laboratory name and a
 sign-in link. Each is recorded with the change and sent after the change commits. An SMTP
 failure leaves the ticket change in place: the notice waits and the scheduled jobs retry it. The
 `lab_ops.notifications` logger records each failed attempt with the notice id, the ticket number,
@@ -371,6 +471,72 @@ action over many tickets included) by about one timeout, and the rest wait for t
 jobs. A run of `send_notices` stops after three failed sends in a row and leaves the
 rest for the next run.
 
+### Ticket email
+
+Ticket email starts off. This release provisions no mail domain, mailbox, DNS records or
+live SendGrid service. Its public demonstration keeps the channel unavailable. The laboratory
+chooses which messages can use email and which belong in the portal. Review transport,
+provider and recipient mailbox handling, and database and backup protection before enabling
+the channel. For US deployments subject to HIPAA, transmission security and its addressable
+integrity and encryption specifications are in 45 CFR §164.312(e), checked in the eCFR on
+2026-12-12 UTC. The laboratory determines what applies to its deployment and which safeguards
+to use. [US eCFR, 45 CFR §164.312(e)](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C/section-164.312#p-164.312(e))
+
+1. Use a dedicated, authenticated receiving hostname such as `tickets.example.org`. Publish
+   an MX record for that hostname with priority 10 and target `mx.sendgrid.net`. Reserve the
+   hostname for Inbound Parse, which receives mail for every address on it. Use a separate
+   sending domain and an authorized `DEFAULT_FROM_EMAIL`. Lab Ops uses its configured Django
+   SMTP backend for outgoing replies. If using SendGrid as the SMTP relay, use its SMTP
+   integration. [Twilio Inbound Parse setup](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/setting-up-the-inbound-parse-webhook), [Twilio SMTP integration](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/integrating-with-the-smtp-api).
+2. In SendGrid Inbound Parse, use the dedicated hostname and the exact HTTPS endpoint
+   `https://lab-ops.example.org/api/v1/mail/receive/`, including the trailing slash. Use the
+   default parsed multipart format and leave **Send Raw** off. Create a webhook security
+   policy with signature verification enabled and attach it to the Parse setting. The
+   reverse proxy must preserve the body and signature headers and report HTTPS correctly
+   to Django. [Twilio signed Inbound Parse guide](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/securing-your-parse-webhooks).
+3. Set `TICKET_MAIL_ADDRESS=desk@tickets.example.org` and set `SENDGRID_PARSE_PUBLIC_KEY`
+   to the signing policy's base64-encoded DER public key. Apply migrations and deploy the
+   same settings and secret key to the web and scheduled jobs services. Keep their clocks
+   synchronized. Lab Ops accepts a webhook timestamp within 300 seconds of server time
+   and verifies the signature before reading the multipart fields. The request size
+   limit above applies to the entire payload.
+4. Sign in as an administrator with access to every region. In **Setup → Ticket email**,
+   choose **Edit ticket email**, select **Enable ticket email** and choose **New ticket
+   category**. Use an active client category in an active group, with no ticket form.
+   Restricted and privacy categories and groups are ineligible. Save with a reason.
+   Leave **Categories that can email reply text** empty for sign-in notices only. Add
+   categories only under the laboratory's email policy. Automatic patient-information checks
+   cover patient-marked fields and person-level links only. The laboratory and the sender
+   are responsible for what the sender writes in a reply.
+5. Verify the route with synthetic data and a test contact. Send a new plain-text message
+   to the base address, check the resulting ticket's organization and site, add a staff
+   reply and reply to its email from the same contact. Check **Service desk → Held email**
+   with a supervisor who has **Can view patient information** and access to every region.
+   Check a sender-verification hold and the dismissal of a message with no usable text.
+   Check **Scheduled jobs** for waiting or failed deliveries. Verify this before publishing
+   the address for clients.
+
+#### Review and recovery
+
+| Symptom | What to check or do |
+| --- | --- |
+| No ticket or reply appears | Confirm the provider's webhook status and check **Held email**. A `204` means the POST was handled and can represent a ticket write, a hold, an ignored automatic message or a duplicate. A `404` can mean the channel is disabled or unavailable. A `401` means the signature check failed. Verify the Parse policy, public key, unmodified request bytes and server time. A `413` means the payload exceeded the request limit. A `503` means the attempt could not finish and can be retried. Use the exact URL. SendGrid retries 5xx responses and discards undeliverable messages after three days. [Twilio Inbound Parse delivery behavior](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/inbound-email). |
+| The message is held for sender verification | Confirm the sender through an independent, approved method using existing contact information. Only a message with one matching active contact, readable plain text, acceptable files and its original destination still available can be released. Opening a message is recorded. Choose **Release held email** or **Dismiss held email** and give a reason. The release checks the contact, site, ticket or category and files again. Neither decision emails the sender. |
+| The message is unreadable or the reply cannot be matched | Unusable plain text, unsafe or oversized files and unknown or conflicting reply references can prevent delivery. There is no HTML fallback. Held files cannot be opened or downloaded from the review page. Unreleasable messages can only be dismissed. Ask the contact through an approved channel to use valid plain text with a new Message-ID, reply to a current notice or use the portal. Never treat a failed reply as a fresh request unless the client is starting separate work. |
+| The staff reply was not delivered | Verify the SMTP configuration and check the notice status in **Scheduled jobs**. The matching portal notice waits while the contact send is pending. If the contact send fails or no longer applies, an eligible portal account can still receive its ordinary notice. A sent status means SMTP accepted the message. Its final delivery depends on the mail systems. SMTP can accept a message before Lab Ops records the outcome, so a retry can deliver a second copy. |
+| The route needs to be stopped | Clear **Enable ticket email** in **Ticket email** and save with a reason. The application stops intake, held review and contact dispatch while disabled. Held data and earlier decisions remain in the database. Reconcile expected messages through the laboratory's approved channel. Check the provider and pending outbox before enabling the route again. |
+| The database or secret key changed | Compare the restored database's receipt and outbox history with confirmed messages before allowing traffic. Restoring an older database can lose the receipts used to recognize retries. Rotating Django's `SECRET_KEY` invalidates earlier signed reply addresses and keyed matches for earlier deliveries. Use the portal or send a new eligible staff reply to start a usable email thread. |
+
+Lab Ops stores accepted mail text in the ticket conversation and inspected files as ticket
+attachments. Held messages can retain sender, subject, plain text and, for messages eligible
+for release, inspected files in PostgreSQL. A review decision leaves the stored material in
+place. Treat the database and backups accordingly. The outbound message exists in the receiving
+mail systems and can be forwarded or retained there. The SMTP console backend prints the whole
+message, including the address, reply address and any enabled reply text. Use synthetic data
+with that backend. Keep webhook bodies, mail addresses, headers with reply addresses or
+credentials, and message content out of provider diagnostics, error reports and operational
+logs.
+
 ## Scheduled jobs
 
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
@@ -378,7 +544,8 @@ same image, settings and database as the web service. One run retries waiting no
 service target notices, checks timed ticket rules (`ticket_rule_timers`) and approval deadlines
 (`approval_reminders`), prepares dated work notices (`due_reminders`), closes resolved tickets
 after the period an administrator sets, counts active trend rules when the nonconformance
-module is on, removes typing kept across a sign-out after 24 hours, and checks stored signatures.
+module is on, removes typing kept across a sign-out after 24 hours, checks stored signatures,
+and verifies and extends the chain of audit seals.
 `due_reminders` and `count_trends` run before `send_notices` so their notices can go out in the
 same run. Without the scheduler, notices triggered by changes are attempted once after each
 change, and a trend rule is counted only when a supervisor saves it.
@@ -445,6 +612,41 @@ catalogue.
 Use the reported table and trigger names to investigate the schema against the deployed release.
 The check reports the current protections. Verifying the contents of earlier records requires
 evidence such as a separately protected backup.
+
+## Verify audit seals
+
+Apply the audit seals migration (`core.0021`) before starting the updated job runner. Once a
+seal exists, the migration refuses reversal to preserve evidence.
+
+On each run, **Seal audit records** verifies the entire stored chain. After a successful
+check it adds seals for pending change events, sensitive access records, sign-in events and
+sign-offs. The first successful run includes existing history. New records remain pending
+until the job seals them. A failed verification makes the scheduler command exit with an
+error.
+
+| Command | Result |
+| --- | --- |
+| `python manage.py run_scheduled_jobs --job seal_audit_records` | Runs the job immediately with the application's database and settings. |
+| `python manage.py check_audit_seals` | Checks the stored chain without writing to the database. Reports checked seals, covered records and records awaiting a seal. |
+| `python manage.py check_audit_seals --checkpoint PATH` | Also checks that an independently retained signed seal is present and matches. That checkpoint can come from an earlier point in the same chain. |
+| `python manage.py check_audit_seals --write-checkpoint PATH` | After verification, writes a signed checkpoint for the latest seal. Use a new path. A checkpoint requires at least one seal. Both options can be used together. |
+
+If the job fails, run the read-only command with the newest checkpoint expected to be present.
+Preserve the database and checkpoint and compare them with a protected backup before taking
+recovery action. A pending count shows records still waiting for a seal. The command exits
+nonzero on a failed check or when it cannot read or write the requested file.
+
+Keep dated checkpoints in protected storage outside the database and restrict who can replace
+them. A checkpoint contains the seal's number, time, record count and hashes and is signed
+with the deployment's `SECRET_KEY`. Keep the signing key separately protected and available
+for verification. The chain shows changes to sealed records and missing links. An independent
+checkpoint anchors the chain through its seal and helps detect replacement or removal
+through that point, including a restore from before the checkpoint.
+
+For a backup with a matching checkpoint, pause writes and the regular schedule. Run just the
+sealing job and confirm it finished with no pending records, then save the checkpoint and
+take the dump. Record which checkpoint belongs to each backup so the restore drill uses a
+checkpoint the restored chain should contain.
 
 ## Logs
 

@@ -15,6 +15,7 @@ from documents.tests.test_reviews import at, in_effect, new_document, review, se
 from due import people
 from due.common import project
 from due.sources import scope_for
+from locations.models import PerformingLaboratory
 from teams.models import TeamMembership
 from training import services as training
 from training.models import TrainingType
@@ -220,3 +221,18 @@ def test_certificate_end_window_and_inclusive_last_day(admin, lead):
         ("EX-END", False),
     ]
     assert [row["number"] for row in due(admin, key, overdue=True)] == ["EX-OLD"]
+
+
+def test_certificate_links_retain_both_laboratories_when_the_number_is_the_same(admin):
+    Lab.objects.get_or_create(pk=1, defaults={"name": "Example laboratory"})
+    other = PerformingLaboratory.objects.create(code="WEST", name="Western laboratory")
+    records = [
+        LabCertificate.objects.create(
+            laboratory_id=owner, authority="Sample board", number="EX-123", valid_until=TODAY
+        )
+        for owner in (1, other.pk)
+    ]
+    assert {row["url"] for row in due(admin, "certificate-end")} == {
+        reverse("lab-certificate-edit", args=[record.laboratory_id, record.pk])
+        for record in records
+    }

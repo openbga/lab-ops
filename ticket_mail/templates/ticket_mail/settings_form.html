@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Ticket email" section_url=cancel_url %}{% endblock %}
+{% block content %}
+  {% form_page form=form cancel_url=cancel_url submit_label="Save changes" %}
+    {% if not available %}
+      {% notice tone="warning" label="Deployment unavailable" %}The deployment must have a ticket mailbox and provider verification configured before the channel can operate.{% endnotice %}
+    {% endif %}
+    {% if form.errors %}
+      {% panel title="Current settings" %}
+        {% include "ticket_mail/_settings_facts.html" with current=current category_name=category_name text_category_names=text_category_names only %}
+      {% endpanel %}
+    {% endif %}
+    <fieldset class="vr-form-section">
+      {{ form.enabled.as_field_group }}
+      {{ form.category.as_field_group }}
+      {{ form.text_categories.as_field_group }}
+      {{ form.reason.as_field_group }}
+      {{ form.expected_revision }}
+    </fieldset>
+  {% endform_page %}
+{% endblock %}

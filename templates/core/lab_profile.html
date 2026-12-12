@@ -1,42 +1,51 @@
 {% extends "base.html" %}
 {% load ui %}
 {% comment %}
-The laboratory profile: the laboratory's identity as staff and clients see it. Every staff role
-reads it; change controls are rendered for the admin role only (core.lab_profile.can_manage).
-Context: lab (or None), logo (sha256, content_type, width, height, or None), certificates (list
-order, each with state, state_label, state_tone, label and token (stale-edit token for removing
-it)), can_manage, lab_token (stale-edit token for removing the logo), contacts (the security
-and privacy contacts, for core/_contacts_panel.html; their names link to the contact form for can_manage),
-directors (the laboratory director contact, alone in a list, for the same panel),
-history (AuditEvent newest first; certificate, contact and module events carry detail), modules
-(core.modules.states(): key, name, description, is_enabled) and can_manage_modules (the admin
-role, core.modules.can_manage: renders Turn on / Turn off, which open core/lab_module_form.html).
+The selected performing laboratory's profile. The shell uses lab for the organization.
+Every staff role can read the profile. Only administrators see the actions.
 {% endcomment %}
-{% block page_intro %}<p class="vr-page-intro">The address, contact details, logo, certificates, security and privacy contacts and optional modules of the laboratory.</p>{% endblock %}
-{% block page_actions %}{% if can_manage %}<a class="btn btn-outline-secondary" href="{% url 'lab-profile-edit' %}">Edit</a>{% endif %}{% endblock %}
+{% block breadcrumbs %}
+{% url 'locations:overview' as overview_url %}
+{% breadcrumbs section="Regions and laboratories" section_url=overview_url %}
+{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% if laboratory.is_active %}{% status label="Active" tone="success" %}{% else %}{% status label="Inactive" tone="neutral" %}{% endif %}</li>
+  <li class="vr-id">{{ laboratory.code }}</li>
+  <li>{{ laboratory.effective_timezone }}</li>
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+{% if can_manage %}<a class="btn btn-primary" href="{% url 'locations:laboratory-edit' laboratory.pk %}">Edit laboratory</a>{% endif %}
+{% endblock %}
 {% block content %}
 {% if not lab %}
-{% panel title="Laboratory" heading_id="profile-heading" class="vr-narrow mb-3" %}
-    {% empty_state title="No laboratory configured" body="The laboratory is not configured yet, so it has no profile." %}
-{% endpanel %}
-{% include "core/_modules_panel.html" %}
+{% empty_state title="No laboratory configured" body="The laboratory is not configured yet, so it has no profile." %}
 {% else %}
-<div class="row g-3 mb-3">
-  <div class="col-lg-7">
-    {% panel title="Laboratory" heading_id="profile-heading" class="h-100" %}
-        {% fill footer %}<p class="vr-muted small mb-0">The laboratory name is set when the application is installed and is not changed here.</p>{% endfill %}
-        <dl class="vr-facts">
-          {% fact label="Laboratory name" value=lab.name %}
-          {% fact label="Address" wide=True empty="Not recorded" %}{% for line in lab.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
-          {% fact label="Phone" value=lab.phone empty="Not recorded" class="vr-nowrap" %}
-          {% fact label="Email" value=lab.email empty="Not recorded" %}
-          {% fact label="Website" value=lab.website empty="Not recorded" %}
-        </dl>
+{% record_layout aside_label="Logo" %}
+  {% fill lead %}
+    {% panel title="Location" heading_id="profile-heading" class="mb-3" %}
+      <dl class="vr-facts">
+        {% fact label="Address" wide=True empty="Not recorded" %}{% for line in laboratory.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+        {% if can_manage %}
+        {% fact label="Regions served" %}{% if laboratory.all_regions %}All regions{% else %}{{ regions|join:", " }}{% endif %}{% endfact %}
+        {% fact label="Active teams" empty="None" %}{{ active_teams|join:", " }}{% endfact %}
+        {% endif %}
+      </dl>
     {% endpanel %}
-  </div>
-  <div class="col-lg-5">
-    {% panel title="Logo" heading_id="logo-heading" class="h-100" %}
-        {% fill actions %}{% if can_manage %}{% if logo %}<button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#remove-logo">Remove<span class="visually-hidden"> logo</span></button>{% endif %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-logo-edit' %}">{% if logo %}Replace logo{% else %}Upload logo{% endif %}</a>{% endif %}{% endfill %}
+    {% panel title="Contact details" heading_id="details-heading" %}
+      {% fill actions %}{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-profile-edit' laboratory.pk %}">Edit contact details</a>{% endif %}{% endfill %}
+      <dl class="vr-facts">
+        {% fact label="Phone" value=laboratory.phone empty="Not recorded" %}
+        {% fact label="Email" empty="Not recorded" %}{% if laboratory.email %}<a href="mailto:{{ laboratory.email }}">{{ laboratory.email }}</a>{% endif %}{% endfact %}
+        {% fact label="Website" value=laboratory.website empty="Not recorded" wide=True %}
+      </dl>
+      {% fill footer %}{% if initial_laboratory %}<p class="vr-muted small mb-0">Clients see this laboratory’s address, phone, email and logo on their portal home.</p>{% endif %}{% endfill %}
+    {% endpanel %}
+  {% endfill %}
+  {% fill aside %}
+    {% panel title="Logo" heading_id="logo-heading" %}
+        {% fill actions %}{% if can_manage %}{% if logo %}<button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#remove-logo">Remove<span class="visually-hidden"> logo</span></button>{% endif %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-logo-edit' laboratory.pk %}">{% if logo %}Replace logo{% else %}Upload logo{% endif %}</a>{% endif %}{% endfill %}
         {% if logo %}
         <img class="vr-lab-logo" src="{% url 'lab-logo-image' logo.sha256 %}" alt="Laboratory logo" width="{{ logo.width }}" height="{{ logo.height }}">
         <dl class="vr-facts">
@@ -44,22 +53,21 @@ role, core.modules.can_manage: renders Turn on / Turn off, which open core/lab_m
           {% fact label="Type" %}{% if logo.content_type == "image/png" %}PNG{% elif logo.content_type == "image/jpeg" %}JPEG{% else %}{{ logo.content_type }}{% endif %}{% endfact %}
         </dl>
         {% else %}
-        {% empty_state title="No logo" body="The client portal shows the laboratory name without a logo." %}
+        {% empty_state title="No logo" body="This laboratory has no logo on file." %}
         {% endif %}
     {% endpanel %}
-  </div>
-</div>
+  {% endfill %}
 
 {% include "core/_contacts_panel.html" with can_edit_contacts=can_manage contact_from="" %}
-{% include "core/_contacts_panel.html" with contacts=directors can_edit_contacts=can_manage contact_from="" contacts_title="Laboratory director" contacts_heading="director-heading" contacts_note="The laboratory director as the laboratory names them. Controlled documents show this name beside approvals; the application checks nothing against it and it gives no account any right. Only the admin role changes it, with a reason." %}
+{% include "core/_contacts_panel.html" with contacts=directors can_edit_contacts=can_manage contact_from="" contacts_title="Laboratory director" contacts_heading="director-heading" contacts_note="Recording a director does not grant account permissions." %}
 
-{% if can_manage %}{% url 'lab-certificate-create' as create_url %}{% endif %}
+{% if can_manage %}{% url 'lab-certificate-create' laboratory.pk as create_url %}{% endif %}
 {% panel title="Certificates" heading_id="certificates-heading" count=certificates|length table=True flush=True class="mb-3" %}
   {% fill actions %}{% if create_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ create_url }}">Add certificate</a>{% endif %}{% endfill %}
   {% grid_toolbar label="Filter certificates" no_search=True clear_url=request.path|add:"#certificates-heading" %}
   {% list_results items=certificates noun="certificates" filtered=active_filters invalid=filter_form.errors clear_url=request.path|add:"#certificates-heading" no_results_body="Change the validity filter to see other certificates." empty_title="No certificates recorded" empty_body="Record the certifications and accreditations the laboratory holds, with their identifiers." action_url=create_url action_label="Add certificate" %}
   <div class="vr-table-wrap">
-    <table class="table vr-table" aria-labelledby="certificates-heading">
+    <table class="table vr-table vr-table-compact" aria-labelledby="certificates-heading">
       <thead><tr>
         <th scope="col">Issuing authority</th>
         <th scope="col">Program or scope</th>
@@ -72,7 +80,7 @@ role, core.modules.can_manage: renders Turn on / Turn off, which open core/lab_m
       <tbody>
         {% for c in certificates %}
         <tr>
-          <th scope="row">{% if can_manage %}<a class="vr-row-link" href="{% url 'lab-certificate-edit' c.pk %}">{{ c.authority }}</a>{% else %}{{ c.authority }}{% endif %}</th>
+          <th scope="row" class="vr-wrap">{% if can_manage %}<a class="vr-row-link" href="{% url 'lab-certificate-edit' laboratory.pk c.pk %}">{{ c.authority }}</a>{% else %}{{ c.authority }}{% endif %}</th>
           <td class="vr-wrap">{% if c.program %}{{ c.program }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td><span class="vr-id">{{ c.number }}</span></td>
           <td class="vr-nowrap">{% if c.valid_from %}<time datetime="{{ c.valid_from|date:'Y-m-d' }}">{{ c.valid_from|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
@@ -85,24 +93,16 @@ role, core.modules.can_manage: renders Turn on / Turn off, which open core/lab_m
     </table>
   </div>
   {% endlist_results %}
+  {% fill footer %}<p class="vr-muted small mb-0">Status uses the recorded dates, including both end points. A blank date sets no limit. The application does not verify certificates.</p>{% endfill %}
 {% endpanel %}
 
-{% panel title="How these details are used" heading_id="rules-heading" class="mb-3" %}
-    <ul>
-      <li>Staff read the whole profile. Client portal accounts see the address, contact details and logo on their portal home, not the security and privacy contacts or the certificates.</li>
-      <li>A certificate's status is worked out from its recorded dates on today's date. Both dates are included, and a blank date sets no limit.</li>
-      <li>The application keeps no register of what a certificate covers and checks nothing against any certificate.</li>
-    </ul>
-{% endpanel %}
-
-{% include "core/_modules_panel.html" %}
-
-{% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to the address, contact details, logo, certificates, security and privacy contacts and optional modules are listed here." %}{% endhistory_panel %}
+{% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to contact details, the logo, contacts, director and certificates appear here." %}{% endhistory_panel %}
+{% endrecord_layout %}
 
 {% if can_manage %}
-{% if logo %}{% url 'lab-logo-remove' as remove_logo_url %}{% confirm_dialog id="remove-logo" label="Remove logo" action=remove_logo_url body="The client portal shows the laboratory name without a logo. The image stays stored for the profile history." hidden_name="original_state" hidden_value=lab_token %}{% endif %}
+{% if logo %}{% url 'lab-logo-remove' laboratory.pk as remove_logo_url %}{% confirm_dialog id="remove-logo" label="Remove logo" action=remove_logo_url body="The logo will disappear from the profile. The image stays on file." hidden_name="original_state" hidden_value=lab_token %}{% endif %}
 {% for c in certificates %}
-{% url 'lab-certificate-remove' c.pk as remove_url %}
+{% url 'lab-certificate-remove' laboratory.pk c.pk as remove_url %}
 {% with pk_text=c.pk|stringformat:"s" %}{% with dialog_id="remove-certificate-"|add:pk_text %}{% confirm_dialog id=dialog_id label="Remove certificate" object=c.label action=remove_url body="It is no longer listed. Its details stay in the profile history." hidden_name="original_state" hidden_value=c.token %}{% endwith %}{% endwith %}
 {% endfor %}
 {% endif %}

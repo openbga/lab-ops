@@ -8,6 +8,37 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Exchange ticket replies by email (2026-12-12, Ticket email)
+
+  When the laboratory enables Ticket email, recorded contacts can send a new ticket or reply
+  to an existing one by email. Staff replies send a sign-in notice by default. The laboratory
+  can allow plain-text replies in eligible categories. Authorized supervisors can review held
+  messages and release them after independent sender verification when the original contact
+  and destination are still eligible.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the ticket email migration. The channel starts off and requires a dedicated receiving
+  domain, signed SendGrid Inbound Parse, the `TICKET_MAIL_ADDRESS` and `SENDGRID_PARSE_PUBLIC_KEY`
+  settings, and SMTP for outbound notices. Follow the ticket email setup in the operations guide
+  before enabling the channel.
+
+  </details>
+
+- **Added:** Field encryption for sign-in and ticket data (2026-12-12, Security settings)
+
+  Deployments can encrypt authenticator secrets, recovery-code data, person-level link keys, and
+  saved ticket form answers and correction notes.
+
+  <details><summary>Technical notes</summary>
+
+  Set `DATA_ENCRYPTION_KEYS` to activate protection. Migration `core.0020_data_encryption` converts
+  existing values if a key is configured. Use `rotate_data_key` to activate after migration or to
+  rotate keys. Follow the offline activation, rotation and recovery procedures in the operations
+  guide.
+
+  </details>
+
 - **Added:** Find dated work in Due (2026-12-12, Due)
 
   Open Due to see deadlines across the modules you use. The laboratory can schedule recurring access reviews and email reminders.
@@ -15,6 +46,30 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Apply the new migrations with `python manage.py migrate`. Reminders and access review schedules start off. The existing `run_scheduled_jobs` command runs Due reminders once the laboratory sets both intervals.
+
+  </details>
+
+- **Changed:** Open profiles for individual laboratories (2026-12-12, Regions and laboratories)
+
+  Select a laboratory in Regions and laboratories to see its contact details, logo, director,
+  certificates and history.
+
+  <details><summary>Technical notes</summary>
+
+  Stop old web and scheduled-job writers before migrating with the new release. Existing
+  certificates, contacts, logo and profile history carry forward to the original performing
+  laboratory. The upgrade keeps any address already recorded there and copies the old shared
+  address only if the laboratory address is wholly blank. Restart writers on the new release.
+
+  </details>
+
+- **Added:** Verify audit history with seals (2026-12-12, Security settings)
+
+  Administrators can see whether the scheduled check verified sealed change history, sensitive access records, sign-in events and sign-offs.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migration and deploy the updated scheduler. The first successful run seals existing history. Use `check_audit_seals` to verify the chain and retain a signed checkpoint outside the database for backup and recovery checks.
 
   </details>
 
@@ -95,6 +150,17 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 - **Added:** Follow decisions on Quality work (2026-12-11, Dashboard)
 
   Supervisors, document approvers and internal auditors can open pending decisions, overdue work and period summaries from the Dashboard.
+
+- **Fixed:** Include training and privacy in container builds (2026-12-11)
+
+  Container deployments can now load the training and privacy modules and apply their database migrations.
+
+  <details><summary>Technical notes</summary>
+
+  If a migration stopped because the image lacked the training or privacy module, rebuild the
+  image from this revision and rerun the migration before starting the application.
+
+  </details>
 
 - **Added:** Keep a software register in Lab eVal (2026-12-11, Lab eVal)
 

@@ -115,10 +115,11 @@ def _when(notice):
 def security_contact():
     """Whom to contact about a change the person did not make: the laboratory's security contact,
     with its email address and phone number when recorded, or FALLBACK_CONTACT."""
+    from core.lab_profile import contact as profile_contact
     from core.models import LabContact
 
-    contact = LabContact.objects.filter(kind=LabContact.Kind.SECURITY).first()
-    if contact is None or not contact.is_recorded:
+    contact = profile_contact(LabContact.Kind.SECURITY)
+    if not contact.is_recorded:
         return FALLBACK_CONTACT
     reach = ", ".join(value for value in (contact.email, contact.phone) if value)
     return f"the laboratory's security contact, {contact.name}" + (f" ({reach})" if reach else "")

@@ -250,7 +250,9 @@ def test_seed_gives_the_demo_laboratory_an_identity_once(monkeypatch):
     monkeypatch.setenv("DEMO_PASSWORD", SHARED)
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
     call_command("seed_demo", verbosity=0)
-    lab = Lab.objects.get()
+    from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
+
+    lab = PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID)
     assert lab.address_line1 == "200 Example Way" and lab.email.endswith("@example.invalid")
     assert lab_profile.logo_facts(lab)["width"] == 240
     assert [c.number for c in LabCertificate.objects.all()] == ["EX-0000000000", "EX-ACC-0000"]

@@ -1,17 +1,25 @@
 """The Security settings page (the admin role): the laboratory's security and privacy contacts,
-its session limits, sign-in and reveal rules, and signing policy and integrity. The page shows
-protections read from the running deployment and the history of settings changes.
+its session limits, sign-in and reveal rules, signing policy and integrity, and audit seal status.
+The page shows protections read from the running deployment and the history of settings changes.
 """
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 
+from accounts.models import User
 from accounts.roles import ROLE_LABELS, require_role
+from jobs.models import JobOutcome, JobState
+from jobs.registry import AUDIT_SEAL_JOB_NAME
+from jobs.selectors import STALE_AFTER
+from locations.models import INITIAL_LABORATORY_ID
+from region_access.scope import unrestricted_regions
 
 from . import (
     lab_profile,
@@ -66,6 +74,7 @@ def security_settings_page(request):
             "signing_policy_revision": policy.revision,
             "can_edit_signing_policy": signing_policy.can_manage(reader),
             "signature_integrity": signature_integrity_status(reader),
+            "audit_seal_status": _audit_seal_status(reader),
             "history_integrity": history_integrity_status(reader),
             # The contact form needs the laboratory row; without it there is nothing to edit.
             "can_edit_contacts": lab is not None and lab_profile.can_manage(reader),
@@ -79,6 +88,7 @@ def security_settings_page(request):
                 ("reveal-confirmation-heading", "Revealing patient information"),
                 ("signing-policy-heading", "Electronic signatures"),
                 ("signature-integrity-heading", "Signature integrity"),
+                ("audit-seals-heading", "Audit seals"),
                 ("history-integrity-heading", "History protection"),
                 *[(f"security-{group.key}-heading", group.title) for group in groups],
                 ("about-heading", "About this page"),
@@ -88,6 +98,42 @@ def security_settings_page(request):
             **roles,
         }
     return render(request, "core/security_settings.html", context)
+
+
+def _audit_seal_status(reader):
+    """Read the latest scheduled result in the page's snapshot without running a check."""
+    require_role(reader, *security_settings.SECURITY_ROLES)
+    if not User.objects.filter(unrestricted_regions(reader), pk=reader.pk).exists():
+        return {"restricted": True}
+    state = JobState.objects.filter(name=AUDIT_SEAL_JOB_NAME).first()
+    if state is None or not state.last_started_at:
+        return {}
+    if state.last_outcome == JobOutcome.FAILED:
+        return {"outcome": state.last_outcome, "at": state.last_finished_at}
+    if state.last_outcome == JobOutcome.RUNNING:
+        return {
+            "outcome": state.last_outcome,
+            "at": state.last_started_at,
+            "stale": timezone.now() - state.last_started_at > STALE_AFTER,
+        }
+    if state.last_outcome == JobOutcome.SUCCEEDED and state.last_succeeded_at:
+        counts = state.last_counts
+        return {
+            "outcome": state.last_outcome,
+            "at": state.last_succeeded_at,
+            "stale": timezone.now() - state.last_succeeded_at > STALE_AFTER,
+            "counts": {
+                key: counts[key]
+                for key in (
+                    "audit_seals_checked",
+                    "audit_records_checked",
+                    "audit_records_sealed",
+                    "audit_records_pending",
+                )
+                if isinstance(counts, dict) and type(counts.get(key)) is int
+            },
+        }
+    return {}
 
 
 def limits_label(event):
@@ -171,6 +217,12 @@ def history(limit=HISTORY_LIMIT):
             )
         )
         .exclude(action=CONTACT_ACTION, after__kind="director")
+        # Before profiles were attached to laboratories, all contacts served the deployment.
+        .filter(
+            ~Q(action=CONTACT_ACTION)
+            | Q(after__laboratory=INITIAL_LABORATORY_ID)
+            | (~Q(after__has_key="laboratory") & ~Q(before__has_key="laboratory"))
+        )
         .select_related("actor")
         .order_by("-occurred_at")[:limit]
     )

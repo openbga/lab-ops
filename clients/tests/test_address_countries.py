@@ -9,8 +9,8 @@ from clients.forms import ClientForm, SiteForm
 from clients.models import Client, ClientSite
 from core import lab_profile
 from core.countries import COUNTRIES, country_code
-from core.lab_profile_forms import LabIdentityForm
 from core.models import AuditEvent, Lab
+from locations.forms import LaboratoryForm
 
 pytestmark = pytest.mark.django_db
 
@@ -30,7 +30,7 @@ def test_list_contains_assigned_codes_and_round_trips_all_offered_names():
     [
         (ClientForm, {"name": "North"}),
         (SiteForm, {"name": "North", "kind": "office"}),
-        (LabIdentityForm, {}),
+        (LaboratoryForm, {"name": "West", "code": "WST", "all_regions": "on"}),
     ],
 )
 def test_address_forms_apply_rules_for_the_submitted_country(form_class, base):
@@ -89,7 +89,7 @@ def test_profile_and_directory_save_independent_addresses_and_show_them_in_scope
     client.force_login(admin)
     detail = client.get(reverse("clients:client-detail", args=[clinic.pk])).content.decode()
     assert "Canada" in detail and "São Paulo, Brazil" in detail
-    assert "United Kingdom" in client.get(reverse("lab-profile")).content.decode()
+    assert "United Kingdom" in client.get(reverse("lab-profile", args=[1])).content.decode()
     client.force_login(make_user("viewer", client=clinic))
     portal = client.get(reverse("portal:home")).content.decode()
     assert "Canada" in portal and "United Kingdom" in portal

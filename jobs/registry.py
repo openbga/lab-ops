@@ -8,6 +8,8 @@ from dataclasses import dataclass
 
 from django.utils.module_loading import import_string
 
+AUDIT_SEAL_JOB_NAME = "seal_audit_records"
+
 
 @dataclass(frozen=True)
 class Job:
@@ -87,11 +89,18 @@ JOBS = (
         "Checks stored signatures and historical review checksums, including in disabled modules.",
         "core.signature_integrity.scheduled_check",
     ),
+    Job(
+        AUDIT_SEAL_JOB_NAME,
+        "Seal audit records",
+        "Verifies existing seals and seals newly recorded history.",
+        "jobs.audit_seals.seal_records",
+    ),
 )
 JOBS_BY_NAME = {job.name: job for job in JOBS}
 
 # topic -> dotted path of `prepare(notice) -> outbox.Prepared | None` (None: no longer applies).
 NOTICE_TOPICS = {
+    "ticket_mail.reply": "ticket_mail.outbound.prepare",
     "desk.request": "desk.notifications.prepare_request_notice",
     "desk.breach": "desk.notifications.prepare_breach_notice",
     "routing.rule": "routing.notices.prepare",

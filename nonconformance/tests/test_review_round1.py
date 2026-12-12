@@ -36,6 +36,7 @@ from core import demo, modules
 from core.models import AuditEvent, Lab, LabModule
 from desk import services as desk_services
 from desk.models import ComplaintReview
+from locations.models import INITIAL_LABORATORY_ID
 from nonconformance import capa_services, selectors, services, summary
 from nonconformance.models import CorrectiveAction, Nonconformance, TicketLink
 from nonconformance.urls import urlpatterns
@@ -299,7 +300,8 @@ def test_desk_and_switch_access(client, request, who, owned, decided):
     denied = 302 if who == "anonymous" else 403
     switch = reverse("lab-module", args=["nonconformance"])
     for name, url, allowed in (
-        ("profile", reverse("lab-profile"), staff),
+        ("directory", reverse("locations:overview"), staff),
+        ("profile", reverse("lab-profile", args=[INITIAL_LABORATORY_ID]), staff),
         ("switch", switch, who == "admin"),
         ("ticket", reverse("desk:request-detail", args=[decided.pk]), staff),
         ("record", reverse("desk:complaint-record", args=[decided.pk]), who in WORKERS),
@@ -307,8 +309,10 @@ def test_desk_and_switch_access(client, request, who, owned, decided):
     ):
         page = client.get(url)
         assert page.status_code == (200 if allowed else denied), name
-        if name == "profile" and allowed:
+        if name == "directory" and allowed:
             assert (f'href="{switch}"'.encode() in page.content) == (who == "admin")
+        if name == "profile" and allowed:
+            assert f'href="{switch}"'.encode() not in page.content
         if name == "ticket" and allowed:
             assert (nc_url("from-ticket", decided.pk).encode() in page.content) == (who in WORKERS)
         if name == "record" and allowed:  # no record opened from it: the reference stays

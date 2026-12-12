@@ -38,8 +38,17 @@ or current team lead can move work to another performing laboratory by assigning
 team there and recording a reason. The ticket keeps its number and history through the move.
 
 Adding a region or another performing laboratory enables location fields and filters in the
-desk. Staff can filter and group tickets by region or performing laboratory. The organization
-profile remains the shared record for certificates, contacts and retention.
+desk. Staff can filter and group tickets by region or performing laboratory.
+
+Every staff role can open a laboratory's profile by selecting its name in **Regions and
+laboratories**. Each laboratory has its own location, contact details, logo, security and privacy
+contacts, director, certificates and profile history. Administrators can edit these records and
+see the regions served and active teams. The **Laboratory setup** dashboard counts expiring and
+expired certificates across all laboratories, and its count opens the matching certificates.
+
+The original performing laboratory supplies the name, address, phone, email and current logo on
+the client portal home. The deployment name used in the application header, the retention
+statement and the deployment time zone apply to the organization.
 
 ## Ticket taxonomy and presets
 
@@ -133,7 +142,8 @@ The ticket keeps the rule revision behind a change. Administrators and superviso
 runs for tickets they can open. A run records the outcome, including the table version
 and row when one was used, without message text or form answers.
 
-Assignment, status, priority, category, a portal reply or a form correction can also start
+Assignment, status, priority, category, a client reply (through the portal or ticket email)
+or a form correction can also start
 a pass. A scheduled job checks elapsed time in a status or without an assignee, and passed
 service targets. For these events, rules
 can also add an internal note or send a notice. An automated team change stays within the
@@ -325,9 +335,10 @@ while a decision is pending. This setting starts off.
 
 ## Optional modules
 
-An administrator switches optional modules on or off on the laboratory profile, with a reason.
-The change is recorded in the profile's history. A module that is off shows no page, menu entry,
-link or action, and its addresses do not exist. Its records are kept and reappear when it is
+An administrator switches optional modules on or off for the deployment in **Regions and
+laboratories**, with a reason. The change is recorded in that page's recent changes. A module
+that is off shows no page, menu entry, link or action, and its addresses do not exist. Its
+records are kept and reappear when it is
 switched on again. History elsewhere keeps what it recorded: a ticket's timeline and a complaint's
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
@@ -337,7 +348,7 @@ internal audits, Privacy records and Lab eVal for software validation.
 ### Privacy records
 
 Privacy records is an administrative module for privacy requests, identity and authority checks,
-disclosures and security incidents. An administrator turns it on in **Laboratory profile**.
+disclosures and security incidents. An administrator turns it on in **Regions and laboratories**.
 For request intake, load the **Privacy requests** preset from **Ticket categories**. It adds staff
 forms and restricted categories for access to records, amendment, restriction, confidential
 communication, accounting of disclosures and privacy complaints. The preset routes new tickets
@@ -863,8 +874,9 @@ only what every staff role already reads: versions not in effect, versions in re
 history are not in it. A cell a spreadsheet would read as a formula starts with an apostrophe. The
 file is named documents-master-list-YYYYMMDD-HHMMSS.csv in the laboratory's time.
 
-A document's page and the approval form show the laboratory director named on the laboratory
-profile, for reference (Security settings and contacts, below).
+A document's page and the approval form show
+the director named on the original performing laboratory's profile for reference (Security
+settings and contacts, below).
 
 #### Reading
 
@@ -1338,14 +1350,44 @@ and a reminder in the last 30 days of the account's grant use the same scope. A 
 ticket eligible for automatic closing shows the day it can close, when the laboratory has
 set a period. A client reply before closing reopens it.
 
+## Ticket email
+
+An administrator with access to every region can enable **Ticket email** after the deployment
+configures the mail route. The channel starts off. An administrator chooses the category for
+new tickets. It must be an active, unrestricted client category with no ticket form. Privacy
+categories are excluded, including descendants of a privacy or restricted group.
+
+A new plain-text email to the ticket mailbox can open a ticket. The sender must match exactly
+one active contact at an active client organization and pass sender verification. A contact
+with one eligible site opens work for that site. A contact with no sites opens work for the
+organization. When several sites are recorded, the desk holds the message for review.
+Replies are matched to a previously sent staff reply. They follow the same ticket and site
+access checks, reopen eligible tickets like a portal reply and never reopen a closed ticket.
+A contact's email address grants no portal access.
+
+Staff replies visible to the client can be emailed to the ticket's recorded contact. The email
+has the ticket number, a fixed event description, the laboratory name, a sign-in link and a
+reply address. The laboratory may allow the staff reply's plain text in selected eligible
+categories. Patient-marked answers and person-level links disallow copying the text. Files,
+form answers and link values stay in the application. When the same address is eligible for a
+portal notice about the reply, one contact delivery can cover it. The portal notice waits
+while delivery is pending and can still go out if the contact delivery is dropped or fails
+and the portal account still has access.
+
+**Held email** is available to supervisors who can view patient information and have access
+to every region. They can release a message held for sender verification only after checking
+the sender independently, with the original contact, ticket or intake category, and site
+still eligible. Files must pass inspection again. Other holds can only be dismissed. Both
+decisions require a reason and leave a record. See [Ticket email setup and recovery](operations.md#ticket-email).
+
 ## Notifications
 
 When email is configured, client recipients with access can receive a notice after a staff
 reply or a change to Waiting on client or Resolved. Assignment and client replies can notify the
 assignee, and a passed service target notifies the people responsible (see Service clocks).
 Notices use the ticket number, a fixed event description, the laboratory's name and a sign-in
-link. Conversation text and attachments stay in the application. Staff may disable their own
-notices. Supervisors are also told when a trend rule reaches a trend, with the trend's number only
+link. Standard notices carry only those details. The optional ticket email policy governs
+the separate delivery to a ticket's contact. Staff may disable their own notices. Supervisors are also told when a trend rule reaches a trend, with the trend's number only
 (Trends, above), and a CAPA's owner when a new nonconformance may be a recurrence of its problem,
 with the two records' numbers only (Recurrence watch, above). The demonstration disables email.
 
@@ -1357,10 +1399,11 @@ codes keeps them), new recovery codes are issued (earlier ones stop working) or
 the app is removed with its recovery codes on the person's own two-factor pages. The notice names
 the laboratory, the account's username, what changed and when (in UTC), and says "an
 administrator" where a superuser made the change. It tells the person to contact the laboratory's
-security contact, with the name, email address and phone number on the profile when the notice is
-sent, or "your laboratory's administrator" when none is recorded, if they did not make or expect
-the change. After a compromised mark it also says what to do next: sign in with the second factor
-and choose a new password, or use Forgot your password? (or an emailed sign-in code, where offered)
+security contact on the original performing laboratory's profile if they did not make or expect
+the change. The notice uses the name, email address and phone number recorded when it is sent, or
+says "your laboratory's administrator" when no security contact is recorded. After a compromised
+mark it also says what to do next: sign in with the second factor and choose a new password, or
+use Forgot your password? (or an emailed sign-in code, where offered)
 without one, or that a new password has been chosen since. It carries no code, secret, network
 address, browser or ticket content, and its only link is the site's address. These notices are
 sent whatever the person chose under Email notices, and are not sent to an inactive account or one
@@ -1396,6 +1439,14 @@ with the account kept private. Changes the jobs make are recorded under a
 "Automation rules" account. With regional access on, only administrators with **Every region**
 see organization-wide totals for ticket jobs. The demonstration has no scheduler.
 
+### Checking audit records
+
+The scheduler checks earlier seals, then adds change events, sensitive access records, sign-in
+events and sign-offs in linked batches. An administrator with access to every region can see
+the last scheduled result and the number still waiting in Security settings. An operator can
+check the chain on demand and retain a signed checkpoint outside the database. The checkpoint
+covers records through the selected seal. The operator controls its storage and signing key.
+
 ## Dated work and reminders
 
 **Due** shows work with dates that staff can open in the modules the laboratory uses. **My work**
@@ -1430,19 +1481,17 @@ keep their own reminder schedule.
 
 ## Security settings and contacts
 
-The laboratory profile records the laboratory's security contact and privacy contact: a name or
-office, a title, an email address and a phone number. Every staff member reads them on the
-profile. An administrator records, changes or clears a contact with a reason, and the change is
-kept in the profile's history with the details before and after. The application designates no
-one and checks nothing against a contact. Email notices about a person's sign-in factors name the
-security contact as whom to contact. Staff use the recorded contacts to route reports under the
-laboratory's own procedure. Contact details give no account a permission.
+Each performing laboratory's profile records its security and privacy contacts, with a name or
+office, title, email address and phone number. Every staff member reads them on the profile. An
+administrator records, changes or clears a contact with a reason, and the profile history keeps
+the details before and after. Staff use the contacts to route reports under the laboratory's own
+procedure. **Security settings** shows the original performing laboratory's security and privacy
+contacts and their history. Notices about a person's sign-in factors use that security contact.
 
-The profile also names the laboratory director, in a panel of its own, with the same details. An
-administrator records, changes or clears it the same way, with a reason. It is not listed on
-Security settings, neither among the contacts nor in that page's history. Naming a director gives
-no account any right: controlled documents show the name beside approvals for reference, and the
-application checks nothing against it.
+Each laboratory's director has a separate panel on its profile and the same fields and change
+history as the other contacts. Controlled documents show the original performing laboratory's
+director beside approvals for reference. These entries document contact details. Account
+permissions are set separately.
 
 The Security settings page, for administrators, lists what protects sign-in, sessions and patient
 information in the running deployment and who sets each item: this release's code, the
@@ -1455,7 +1504,8 @@ information, and the HTTPS and content security policy settings. The Electronic 
 shows the active signing policy and lets an administrator edit it with a reason. Signature integrity
 shows the latest full scheduled check and warns of a newer incomplete check. When region access is
 on, these results require Every region. **History protection** checks the live database schema
-for the expected history triggers, including those for modules switched off. The page follows
+for the expected history triggers, including those for modules switched off. **Field encryption
+at rest** shows whether the deployment has configured a key. The page follows
 deployment settings read from the environment and names any setting that the deployment has changed
 in `config/settings.py`. Administrators set the session limits on this page, separately
 for staff and for client portal accounts: after how long without activity a session is signed out
@@ -1591,7 +1641,8 @@ recorded, and what else they typed, new passwords aside, stays on the form. A pa
 their Sign-in history and counts toward the failed sign-in limit; what they type is never stored or
 logged. An account with neither a password nor an authenticator cannot make these changes. Ending an
 account's sessions does not ask, so it stays quick when a device is lost, and neither do the
-laboratory's profile, contacts, logo, certificates, modules, retention statement or announcements.
+changes to laboratory profiles, contacts, logos, certificates, optional modules, the retention
+statement or announcements.
 A person's own Change password asks for the current password instead, and their own two-factor
 pages ask with their own confirmation, which counts here when it covers every factor the account
 has.
@@ -1886,6 +1937,19 @@ patient information does not cover holders of "Can use emergency access" who lac
 an administrator who wants them covered chooses their role or every staff account. Who is eligible,
 when to use emergency access, how to follow up a use found not appropriate and how staff obtain
 information while the application is unavailable stay with the laboratory.
+
+## Field encryption at rest
+
+When the deployment activates field encryption, Lab Ops encrypts stored authenticator secrets,
+pending authenticator setup secrets and recovery-code data. It also encrypts person-level link
+keys and every saved answer and correction note on a filled ticket form, including prior
+versions and answers in unmarked fields. Encrypting those answers also protects them if a
+field is later marked as patient information.
+
+Staff use the same permissions and confirmation before revealing protected values. Staff with
+access can still use **Find by patient key** with the complete key. Attachments, ticket subjects,
+conversation text and other free-text records rely on the deployment's storage and backup
+protections. [Activation, rotation and recovery](operations.md#activate-field-encryption-at-rest)
 
 ## Record keeping and laboratory policy
 

@@ -33,7 +33,7 @@ def _begin(actor, model, pk, expected_revision, reason):
 
 
 def _snapshot(obj):
-    values = {f.name: getattr(obj, f.name) for f in obj._meta.fields}
+    values = {f.attname: getattr(obj, f.attname) for f in obj._meta.fields}
     if isinstance(obj, Region):
         values["countries"] = list(obj.countries.values_list("country", flat=True))
     else:

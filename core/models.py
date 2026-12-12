@@ -8,6 +8,8 @@ from django.core.validators import URLValidator
 from django.db import models
 from django.db.models.functions import Now
 
+from locations.models import INITIAL_LABORATORY_ID
+
 from .addresses import PostalAddress
 from .request_logging import current_request_id
 
@@ -54,6 +56,12 @@ class LabLogo(models.Model):
 
 
 class Lab(PostalAddress):
+    """Deployment name, time zone and retention policy.
+
+    Address, contact details and logo remain for upgrades. The current profile belongs to
+    the performing laboratory.
+    """
+
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     name = models.CharField(max_length=160)
     timezone = models.CharField(max_length=64, default="America/New_York")
@@ -63,7 +71,6 @@ class Lab(PostalAddress):
         help_text="Laboratory-entered electronic record-retention policy; no automatic deletion.",
     )
     record_retention_revision = models.PositiveIntegerField(default=1)
-    # The laboratory's identity as staff and clients see it (core.lab_profile).
     phone = models.CharField(max_length=40, blank=True)
     email = models.EmailField(blank=True)
     website = models.CharField(
@@ -87,6 +94,13 @@ class LabCertificate(models.Model):
     may change one.
     """
 
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        on_delete=models.PROTECT,
+        related_name="certificates",
+        default=INITIAL_LABORATORY_ID,
+        db_default=INITIAL_LABORATORY_ID,
+    )
     authority = models.CharField("Issuing authority", max_length=160)
     program = models.CharField("Program or scope", max_length=160, blank=True)
     number = models.CharField("Certificate or laboratory ID", max_length=80)
@@ -126,7 +140,14 @@ class LabContact(models.Model):
         # is checked against it and it gives no account any right.
         DIRECTOR = "director", "Laboratory director"
 
-    kind = models.CharField(max_length=20, choices=Kind.choices, unique=True)
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        on_delete=models.PROTECT,
+        related_name="contacts",
+        default=INITIAL_LABORATORY_ID,
+        db_default=INITIAL_LABORATORY_ID,
+    )
+    kind = models.CharField(max_length=20, choices=Kind.choices)
     name = models.CharField("Name or office", max_length=160, blank=True)
     title = models.CharField("Title or role", max_length=160, blank=True)
     email = models.EmailField(blank=True)
@@ -136,11 +157,12 @@ class LabContact(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(fields=["laboratory", "kind"], name="lab_contact_kind_unique"),
             models.CheckConstraint(
                 condition=models.Q(name__gt="") | models.Q(title="", email="", phone=""),
                 name="lab_contact_named",
                 violation_error_message="Give the name of the person or office.",
-            )
+            ),
         ]
 
     def __str__(self):
@@ -734,4 +756,70 @@ class DataEncryptionState(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(condition=models.Q(pk=1), name="data_encryption_singleton")
+        ]
+
+
+class AuditSeal(models.Model):
+    """One immutable batch of history, linked to its predecessor (core.audit_seals)."""
+
+    number = models.PositiveBigIntegerField(primary_key=True)
+    sealed_at = models.DateTimeField()
+    record_count = models.PositiveIntegerField()
+    records_hash = models.CharField(max_length=64)
+    previous_hash = models.CharField(max_length=64)
+    seal_hash = models.CharField(max_length=64)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(number__gte=1, record_count__gte=1),
+                name="audit_seal_nonempty",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    records_hash__regex=r"^[0-9a-f]{64}$",
+                    previous_hash__regex=r"^[0-9a-f]{64}$",
+                    seal_hash__regex=r"^[0-9a-f]{64}$",
+                ),
+                name="audit_seal_hashes",
+            ),
+        ]
+
+
+class AuditSealMember(models.Model):
+    """Batch membership is explicit. Neither IDs nor timestamps follow commit order.
+
+    Exactly one history reference per member. No foreign-key locks on the source histories.
+    Verification checks that every referenced row is still there.
+    """
+
+    seal = models.ForeignKey(AuditSeal, on_delete=models.PROTECT, related_name="+")
+    change = models.OneToOneField(
+        AuditEvent, on_delete=models.DO_NOTHING, related_name="+", null=True, db_constraint=False
+    )
+    access = models.OneToOneField(
+        AccessRecord, on_delete=models.DO_NOTHING, related_name="+", null=True, db_constraint=False
+    )
+    sign_in = models.OneToOneField(
+        "accounts.SignInEvent",
+        on_delete=models.DO_NOTHING,
+        related_name="+",
+        null=True,
+        db_constraint=False,
+    )
+    sign_off = models.OneToOneField(
+        SignOff, on_delete=models.DO_NOTHING, related_name="+", null=True, db_constraint=False
+    )
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(change__isnull=False, access=None, sign_in=None, sign_off=None)
+                | models.Q(change=None, access__isnull=False, sign_in=None, sign_off=None)
+                | models.Q(change=None, access=None, sign_in__isnull=False, sign_off=None)
+                | models.Q(change=None, access=None, sign_in=None, sign_off__isnull=False),
+                name="audit_member_one_record",
+            )
         ]

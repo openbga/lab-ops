@@ -17,7 +17,8 @@ from accounts.roles import OPERATIONAL_ROLES
 from accounts.setup import setup_lab
 from core import context_processors, lab_profile_views, security_settings, security_settings_views
 from core.models import Lab
-from tests.test_review_security_round1_signoff import probe, second_connection
+from locations.models import INITIAL_LABORATORY_ID
+from tests.test_review_security_round1_signoff import page_url, probe, second_connection
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {"lab-profile": lab_profile_views, "security-settings": security_settings_views}
@@ -195,7 +196,8 @@ def test_one_page_gives_one_answer_about_the_release_files():
         # Only the database readings are replaced (adapted: the session limits are one since the
         # automatic sign-out change). Each fact checks the real release files.
         # The second-factor rule too, since the required second factor change.
-        from core.models import RevealConfirmationRule, SecondFactorRule, SessionLimit
+        from assistants.models import Policy
+        from core.models import AuditEvent, RevealConfirmationRule, SecondFactorRule, SessionLimit
         limits = [SessionLimit(audience=audience, inactivity_minutes=30, maximum_hours=12)
                   for audience in ("staff", "portal")]
         with patch.multiple(security, _second_factor_counts=lambda: (0, 0, 0, 0),
@@ -206,9 +208,15 @@ def test_one_page_gives_one_answer_about_the_release_files():
                             _session_limits=lambda: limits,
                             _second_factor_rule=lambda: SecondFactorRule(pk=1),
                             _reveal_confirmation_rule=lambda: RevealConfirmationRule(pk=1)):
-            with patch.object(SourceFileLoader, "get_data", try_read):
-                first = config_states()
-            print(json.dumps([first, config_states()]))
+            # This process has no database. Read an empty policy and switch history
+            # while still running the real assistant-access fact and file checks.
+            with (
+                patch.object(Policy.objects, "filter", return_value=Policy.objects.none()),
+                patch.object(AuditEvent.objects, "filter", return_value=AuditEvent.objects.none()),
+            ):
+                with patch.object(SourceFileLoader, "get_data", try_read):
+                    first = config_states()
+                print(json.dumps([first, config_states()]))
         """,
     )
     assert first and not any(next_reading.values())
@@ -260,7 +268,7 @@ def test_menu_context_keeps_roles_and_client_management_from_view(page, client, 
     monkeypatch.setattr(
         context_processors, "roles_and_capabilities", lambda user: (alternate_roles, set())
     )
-    response = client.get(reverse(page))
+    response = client.get(page_url(page))
     assert response.status_code == 200
     expected = {"admin", *OPERATIONAL_ROLES} if role == "admin" else {"technical"}
     assert response.context["user_roles"] == expected
@@ -281,14 +289,14 @@ def test_account_dropdown_and_sidebar_show_the_same_role_reading(page, client, s
     def displayed_roles(response):
         return response.content.split(b'<span class="vr-user-roles">', 1)[1].split(b"</span>", 1)[0]
 
-    baseline = client.get(reverse(page))
+    baseline = client.get(page_url(page))
     assert baseline.status_code == 200
     before_render(
         monkeypatch,
         PAGES[page],
         lambda: setup_lab(username=reader.username, roles=["account_manager"]),
     )
-    response = client.get(reverse(page))
+    response = client.get(page_url(page))
     assert response.status_code == 200
     assert reader.groups.filter(name="account_manager").exists()
     assert displayed_roles(response) == displayed_roles(baseline)
@@ -314,7 +322,7 @@ def test_owner_menu_item_uses_the_account_reread_in_the_page(page, client, staff
         return account
 
     monkeypatch.setattr(view, "reading_account", read)
-    response = client.get(reverse(page))
+    response = client.get(page_url(page))
     assert response.status_code == 200 and observed == [True]
     owner_item = f'href="{reverse("admin:index")}"'.encode()
     assert owner_item in response.content
@@ -329,10 +337,10 @@ def test_lab_name_and_contact_actions_agree_on_lab_setup(page, client, staff, mo
     before_render(
         monkeypatch, PAGES[page], lambda: setup_lab(lab_name=name, username=reader.username)
     )
-    response = client.get(reverse(page))
+    response = client.get(page_url(page))
     assert response.status_code == 200 and Lab.objects.get().name == name
     named = name.encode() in response.content
-    contact_url = reverse("lab-contact-edit", args=["security"])
+    contact_url = reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "security"])
     edit_link = f'href="{contact_url}'.encode() in response.content
     assert named == edit_link, (named, edit_link)
 

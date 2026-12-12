@@ -237,7 +237,9 @@ external systems before using their identifiers in links or imports.
 #### Set up regions, laboratories and placement
 
 In **Regions and laboratories**, add named regions and assign their countries. Add performing
-laboratories, set their time zones and coverage, and put each team in one laboratory.
+laboratories, set their time zones and coverage, and put each team in one laboratory. Select a
+laboratory's name to open its profile, then use **Edit laboratory** to change location or
+routing settings.
 
 Open **Placement rules** to choose a destination team for new tickets. Set the country or
 region, the category or group, and a choice answer when those conditions apply. **Any**
@@ -601,7 +603,7 @@ the open findings past their response date, which **Overdue findings** lists on 
 
 ### Review a software change in Lab eVal
 
-1. An administrator turns on **Lab eVal** in the laboratory profile. A supervisor defines the
+1. An administrator turns on **Lab eVal** in **Regions and laboratories**. A supervisor defines the
    risk scale and registers the system. Set the owner and describe the use being evaluated.
 2. The owner or a supervisor enters the proposed version, configuration and plan. For each
    requirement, record its risk and how the laboratory will assess it. The plan approver
@@ -652,8 +654,8 @@ Ticket age, waits and automatic closing use the performing laboratory's calendar
 there are several laboratories. Service targets count opening hours and holidays in the
 business calendar's own time zone. A transfer applies the destination calendar to the time
 left when a target applies there. Organization dates, including access grant last days and
-quality reporting periods, use the deployment time zone. The laboratory profile records that
-zone. An administrator can synchronize the profile copy with `setup_lab --sync-timezone`.
+quality reporting periods, use the deployment time zone. An administrator can synchronize the
+deployment record with `setup_lab --sync-timezone`.
 
 When email is configured, a notice identifies the ticket and directs the recipient to sign in.
 Read the message and download files inside the application. Staff can change their own email
@@ -664,14 +666,20 @@ be a recurrence of its problem (journey 18). The demonstration sends no email.
 
 ## Laboratory information
 
-Staff can consult the laboratory profile, its recorded certificates, its security and privacy
-contacts, its laboratory director and its retention statement. An administrator keeps the contacts
-current from the profile or from Setup > Security settings, and the laboratory director from the
-profile, giving a reason for each change. Naming a director gives no one any right; controlled
-documents show the name beside approvals. Security settings also lists
-what protects sign-in, sessions and patient information and who sets each item, and there an
-administrator sets after how long without activity, and after how long at most, staff and client
-portal sessions are signed out. Pages warn before signing out and offer Stay signed in. Each
+In **Setup > Regions and laboratories**, select a performing laboratory's name to see its
+address, contact details, logo, certificates, security and privacy contacts, and director.
+Administrators keep these records current from that profile and give a reason when changing a
+contact or director. **Laboratory certificates** collects certificates from all laboratories
+for administrators. The deployment retention statement is in **Record retention**.
+
+The client portal home uses the original performing laboratory's name, address, phone, email and
+logo. Administrators can edit that laboratory's security and privacy contacts from either its
+profile or **Setup > Security settings**. Account security notices use its security contact.
+Controlled documents display its director for reference beside approvals.
+
+**Security settings** lists how the deployment protects sign-in, sessions and patient information,
+and who sets each item. Administrators set idle and maximum session limits for staff and client
+portal accounts there. Pages warn before signing out and offer Stay signed in. Each
 person sees where their account is signed in, from the account menu, and signs out the sessions
 they do not recognize; Sign-in history, also in the account menu, lists their own recent sign-ins,
 sign-outs and failed attempts. A superuser ends a person's sessions from the admin console, with a reason,

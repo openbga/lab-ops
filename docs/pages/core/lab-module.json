@@ -4,13 +4,13 @@
     "lab-module"
   ],
   "title": "Turn a module on or off",
-  "purpose": "Turn an optional module on or off for the whole laboratory, with a reason.",
+  "purpose": "Turn an optional module on or off for the whole deployment, with a reason.",
   "summary": "Turn an optional module, such as nonconformance and corrective action, on or off for everyone, with a reason. Only the admin role can do this.",
   "tasks": [
     {
       "title": "Turn a module on",
       "steps": [
-        "On the laboratory profile, under Optional modules, select [[Turn on]] beside the module.",
+        "On Regions and laboratories, under Optional modules, select [[Turn on]] beside the module.",
         "Explain why in [[Reason]] and select [[Turn on]]."
       ]
     },
@@ -25,14 +25,14 @@
   "good_to_know": [
     "Turning a module off hides its pages, menu entry, links and buttons for everyone, and its addresses answer Not found.",
     "Records are kept unchanged while a module is off and reappear when it is turned on again.",
-    "The switch and your reason appear in the laboratory profile's history.",
-    "If someone switched the module after you opened this form, your change is refused. Reload the profile and check its state."
+    "The switch and your reason appear under Recent changes in Regions and laboratories.",
+    "If someone switched the module after you opened this form, your change is refused. Reload Regions and laboratories and check its state."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Only the admin role may open this form; anyone else is refused. It opens from Turn on or Turn off in the Optional modules panel of the laboratory profile, as a dialog or a full page. The title names the change, for example Turn on nonconformance and corrective action. An unknown module answers Not found."
+        "Only the admin role may open this form; anyone else is refused. It opens from Turn on or Turn off in the Optional modules panel on Regions and laboratories, as a dialog or a full page. The title names the change, for example Turn on nonconformance and corrective action. An unknown module answers Not found."
       ]
     },
     {
@@ -48,15 +48,15 @@
         },
         {
           "label": "Reason",
-          "description": "Required, up to 2,000 characters. Kept with the change in the laboratory profile's history."
+          "description": "Required, up to 2,000 characters. Kept with the change under Recent changes in Regions and laboratories."
         },
         {
           "label": "Turn on / Turn off",
-          "description": "Switches the module for the whole laboratory, confirms Module turned on. or Module turned off. and returns to the laboratory profile. The history there records Module enabled or Module disabled with the module's name, your name, the time and the reason."
+          "description": "Switches the module for the whole deployment, confirms Module turned on. or Module turned off. and returns to Regions and laboratories. The history there records Module enabled or Module disabled with the module's name, your name, the time and the reason."
         },
         {
           "label": "Cancel",
-          "description": "Returns to the laboratory profile without switching anything."
+          "description": "Returns to Regions and laboratories without switching anything."
         }
       ]
     },
@@ -101,6 +101,7 @@
     "core/lab_profile_forms.py",
     "templates/core/lab_module_form.html",
     "templates/core/_modules_panel.html",
+    "locations/templates/locations/overview.html",
     "core/templatetags/navigation.py",
     "core/templatetags/ui.py",
     "desk/views.py",

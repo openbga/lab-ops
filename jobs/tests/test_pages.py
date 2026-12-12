@@ -14,6 +14,7 @@ from desk.notifications import PHRASES
 from desk.services import create_request
 from jobs import views
 from jobs.models import JobOutcome, JobSettings, JobState, Notice, NoticeStatus
+from jobs.registry import AUDIT_SEAL_JOB_NAME
 from jobs.services import STALE
 
 from .conftest import DUMMY, LOCMEM
@@ -247,12 +248,26 @@ def test_no_notice_while_running_and_outcomes_in_words(signed_in):
         last_counts={"due_reminders": 2, "due_escalations": 1},
     )
     state("send_notices", now, last_outcome=JobOutcome.RUNNING)
+    state(
+        AUDIT_SEAL_JOB_NAME,
+        now,
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={
+            "audit_seals_checked": 2,
+            "audit_records_checked": 3,
+            "audit_records_sealed": 1,
+        },
+    )
     text = page_text(signed_in.get(reverse(OVERVIEW)))
     assert NEVER not in text and STALE_NOTICE not in text
     assert "Succeeded" in text
     assert "3 tickets closed, 1 ticket kept open until its complaint review" in text
     assert "2 ticket rules checked, 1 left for the next run" in text
     assert "2 due reminders, 1 overdue item escalated" in text
+    assert (
+        "2 audit seals in the chain, 3 records covered by a seal, 1 audit record newly sealed"
+        in text
+    )
     assert "Failed OperationalError, 2 runs in a row" in text
     assert "Running" in text
 

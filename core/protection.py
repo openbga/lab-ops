@@ -12,6 +12,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+from django.views.decorators.debug import sensitive_variables
 
 _PREFIX = "labops:v1:"
 _NAME = re.compile(r"[a-zA-Z0-9_-]{1,32}")
@@ -26,6 +27,7 @@ class ProtectionError(RuntimeError):
         super().__init__("Cannot read protected data. Check the deployment keys and stored data.")
 
 
+@sensitive_variables()
 def parse_keys(value: str) -> dict[str, bytes]:
     """First key writes. Retain previous keys through offline rotation and verification."""
     keys = {}
@@ -51,15 +53,18 @@ def active_id() -> str:
     return next(iter(settings.DATA_ENCRYPTION_KEYS), "")
 
 
+@sensitive_variables()
 def is_protected(text: str) -> bool:
     return isinstance(text, str) and text.startswith(_PREFIX)
 
 
+@sensitive_variables()
 def current_key(text: str) -> bool:
     """Use only after authenticating the value with reveal()."""
     return enabled() and text.startswith(f"{_PREFIX}{active_id()}:")
 
 
+@sensitive_variables()
 def _derive(name: str, purpose: str, operation: str) -> bytes:
     material = settings.DATA_ENCRYPTION_KEYS.get(name)
     if material is None:
@@ -72,6 +77,7 @@ def _derive(name: str, purpose: str, operation: str) -> bytes:
     ).derive(material)
 
 
+@sensitive_variables()
 def protect(text: str, *, purpose: str) -> str:
     if not enabled():
         return text
@@ -83,6 +89,7 @@ def protect(text: str, *, purpose: str) -> str:
     return header + base64.urlsafe_b64encode(nonce + sealed).decode("ascii")
 
 
+@sensitive_variables()
 def reveal(text: str, *, purpose: str) -> str:
     if not is_protected(text):
         if not enabled() and isinstance(text, str):
@@ -102,6 +109,7 @@ def reveal(text: str, *, purpose: str) -> str:
         raise ProtectionError() from None
 
 
+@sensitive_variables()
 def digest(text: str, *, purpose: str) -> str:
     """Keyed exact comparison only. Never use an unkeyed hash when the key is absent."""
     key = _derive(active_id(), purpose, "search")

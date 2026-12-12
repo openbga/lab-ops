@@ -184,7 +184,7 @@
         },
         {
           "label": "Laboratory director",
-          "description": "The laboratory director as recorded on the laboratory profile, with their title, shown when one is recorded. It is for reference: the application checks nothing against it and it gives no account any right."
+          "description": "The director recorded on the original performing laboratory's profile, with their title, shown when one is recorded. It is for reference: the application checks nothing against it and it gives no account any right."
         },
         {
           "label": "Retired from",

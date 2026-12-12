@@ -1,0 +1,43 @@
+{
+  "id": "locations-certificates",
+  "routes": ["locations:certificates"],
+  "title": "Laboratory certificates",
+  "purpose": "Review certificates and check expiry across performing laboratories.",
+  "summary": "See recorded certificates across performing laboratories and check which are expired or ending soon. Only administrators can open this list.",
+  "tasks": [
+    {"title": "Find certificates that need attention", "steps": [
+      "On a phone, open [[Filter and sort]].",
+      "Choose [[Expired or ending within 90 days]] in [[Validity]].",
+      "Select [[Apply]]."
+    ]},
+    {"title": "Open a laboratory's profile", "steps": [
+      "Select the laboratory's name in the [[Laboratory]] column.",
+      "On its profile, select an issuing authority to edit that certificate or select [[Add certificate]]."
+    ]}
+  ],
+  "good_to_know": [
+    "A certificate stays valid on its last day. It counts as expired the following day.",
+    "A certificate with no end date appears under [[Any end date]] and is omitted from expiry filters.",
+    "The list shows certificate details as recorded. The application calculates status from the dates."
+  ],
+  "sections": [
+    {"title": "Filters and order", "items": [
+      {"label": "Filter and sort", "description": "On a phone, opens the validity filter and Sort by options."},
+      {"label": "Validity", "description": "Any end date shows all certificates. Expired means the end date has passed. Ending within 90 days includes end dates from today through the 90th day. Expired or ending within 90 days combines both groups."},
+      {"label": "Apply / Clear all", "description": "Apply runs the selected filter. Clear all returns to the unfiltered list. If there are no matches, change or clear the filter. Fix any invalid filter to see results. If no certificates are recorded, add one from its laboratory's profile."},
+      {"label": "Order", "description": "The default order is by end date, earliest first, then laboratory name and issuing authority. Certificates without end dates appear last in this order. Select a Laboratory, Issuing authority or Valid until heading to sort by that column and select it again to reverse the order."},
+      {"label": "Rows per page / Show", "description": "Choose 25, 50 or 100 rows and select Show to go to the first page at that size. The page starts at 25 rows and remembers your page size and sort choices for future visits."},
+      {"label": "Page controls", "description": "The footer shows how many certificates match and which rows are on this page. Use the page arrows to see more results. Page links keep your validity filter."},
+      {"label": "Regions and laboratories", "description": "The breadcrumb returns to the laboratory directory."}
+    ]},
+    {"title": "Columns", "items": [
+      {"label": "Laboratory", "description": "The performing laboratory that holds the certificate. Select its name to open the Certificates section of its profile."},
+      {"label": "Issuing authority", "description": "The body that issued the certificate."},
+      {"label": "Program or scope", "description": "The program or scope recorded by the laboratory, or a dash when blank."},
+      {"label": "Certificate or laboratory ID", "description": "The identifier assigned by the authority."},
+      {"label": "Valid from / Valid until", "description": "The start and end dates as recorded, or a dash when blank. Both dates count as valid. A blank date sets no limit on that side."},
+      {"label": "Status", "description": "Calculated for today's date in the organization's time zone. Current means today falls within the validity dates. Not yet valid means the start date is in the future. Expired means the end date has passed."}
+    ]}
+  ],
+  "sources": ["locations/urls.py", "locations/views.py", "locations/models.py", "locations/templates/locations/certificates.html", "templates/includes/pagination.html", "templates/includes/grid_toolbar.html", "core/grids.py", "core/preferences.py", "core/lab_profile.py", "core/lab_profile_forms.py", "core/setup_boards.py"]
+}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url "locations:overview" as overview_url %}{% breadcrumbs section="Regions and laboratories" section_url=overview_url %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Open a laboratory to add or update its certificates.</p>{% endblock %}
+{% block content %}
+{% panel title=page_title hidden_title=True table=True %}
+  {% grid_toolbar label="Filter certificates" no_search=True clear_url=request.path %}
+  {% list_results items=page_obj noun="certificates" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_body="Change the validity filter to see other certificates." empty_title="No certificates recorded" empty_body="Add a certificate on the laboratory’s profile." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table vr-table-compact" aria-label="Laboratory certificates">
+        <thead><tr>
+          {% sort_header label="Laboratory" asc="laboratory" desc="-laboratory" col="laboratory" %}
+          {% sort_header label="Issuing authority" asc="authority" desc="-authority" col="authority" %}
+          <th scope="col">Program or scope</th>
+          <th scope="col">Certificate or laboratory ID</th>
+          <th scope="col">Valid from</th>
+          {% sort_header label="Valid until" asc="until" desc="-until" col="until" %}
+          <th scope="col">Status</th>
+        </tr></thead>
+        <tbody>
+        {% for c in page_obj %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a href="{% url 'lab-profile' c.laboratory_id %}#certificates-heading" class="vr-row-link">{{ c.laboratory.name }}</a></th>
+            <td class="vr-wrap">{{ c.authority }}</td>
+            <td class="vr-wrap">{{ c.program|default:"—" }}</td>
+            <td class="vr-wrap">{{ c.number }}</td>
+            <td>{{ c.valid_from|date:"j M Y"|default:"—" }}</td>
+            <td>{{ c.valid_until|date:"j M Y"|default:"—" }}</td>
+            <td>{% status label=c.state_label tone=c.state_tone plain=True %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

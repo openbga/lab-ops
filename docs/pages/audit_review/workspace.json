@@ -59,7 +59,7 @@
       "items": [
         {
           "label": "Changes",
-          "description": "Recorded changes such as tickets logged, assigned or closed, entries or files changed, settings saved and accounts changed. Authorized reviewers also see metadata for privacy record changes, incident openings and accounting exports. One row per event, newest first."
+          "description": "Recorded changes such as tickets logged, assigned or closed, entries or files changed, settings saved and accounts changed. Authorized reviewers also see metadata for privacy record changes, incident openings and accounting exports. Administrators with access to every region can review ticket email settings changes. Receipt and held email events need an active mailbox, a supervisor role, access to all regions and the patient information grant. Message content stays out of this list and export. One row per event, newest first."
         },
         {
           "label": "Access records",
@@ -258,6 +258,7 @@
     "audit_review/tests/test_assistants.py",
     "privacy/permissions.py",
     "privacy/incident_selectors.py",
-    "audit_review/tests/test_privacy.py"
+    "audit_review/tests/test_privacy.py",
+    "audit_review/tests/test_ticket_mail.py"
   ]
 }

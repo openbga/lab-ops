@@ -143,5 +143,6 @@ def _certificates(scope):
         day="valid_until",
         date_label="Valid until",
         reference="number",
-        url=lambda obj, target: reverse("lab-certificate-edit", args=[target]),
+        target="laboratory_id",
+        url=lambda obj, target: reverse("lab-certificate-edit", args=[target, obj]),
     )

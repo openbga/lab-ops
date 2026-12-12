@@ -10,6 +10,7 @@ from playwright.sync_api import expect
 
 from accounts.models import User
 from core.models import Lab
+from locations.models import INITIAL_LABORATORY_ID
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -70,7 +71,8 @@ def test_staff_and_portal_pages_run_under_the_policy_without_violations(page, de
         reverse("clients:client-create"),
         reverse("clients:client-edit", args=[clinic.pk]),
         reverse("clients:contact-create", args=[clinic.pk]),
-        reverse("lab-profile"),
+        reverse("locations:overview"),
+        reverse("lab-profile", args=[INITIAL_LABORATORY_ID]),
         reverse("whats-new"),
     ):
         assert_policy(page.goto(route))
