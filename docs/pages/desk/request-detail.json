@@ -63,8 +63,8 @@
         "The page is read at one moment: its details, conversation, links and the ticket revision its forms send agree with each other, and your roles are checked in the same reading. A change saved from it is refused as stale only if the ticket changed after the page opened. When an entry is refused, the page is shown again read the same way, and the entry form keeps what you typed and the revision it was opened with.",
         "If a complaint's reviewer is later assigned the ticket, or has recorded or revised its decision, the review no longer counts: the Complaint section says so, closing is refused, and another supervisor reviews it again.",
         "Each time the page is drawn for you, also when it is drawn again after a refused entry, the application records that you opened the ticket, with the time and your account, never what the page showed. Downloading a file and revealing a patient-marked answer or a person-level key are recorded the same way. Supervisors read these records on Who opened it. On a restricted ticket you opened with emergency access, each of these records also names that use.",
-        "For ordinary access when regional limits are on, you need the ticket’s region or membership of a team at its performing laboratory. A grant for every region also includes tickets with no region. Emergency access cannot set aside these limits.",
-        "Assigned work lets you open an unrestricted ticket outside your usual area while a decision is yours or a task is assigned to you or to your team without a named person. Use To decide, My tasks or the team task list. The ticket stays out of the ordinary Tickets list. You can act only on your assignment. You cannot change the ticket status, edit form details or add unrelated work. Assignment alone gives no permission to reveal patient information.",
+        "With team access on, ordinary access requires membership of the ticket’s team, a supervisor or administrator role, or Can access tickets across teams for an unrestricted ticket. With region access on, you also need the ticket’s region or membership of a team at its performing laboratory. A grant for every region includes tickets with no region. Emergency access follows the team and location limits.",
+        "Assigned work lets you open an unrestricted ticket outside your usual area while a decision is yours or a task is assigned to you or to your team without a named person. Use To decide, My tasks or the team task list. The ticket stays out of the ordinary Tickets list. You can act only on your assignment. With team access on, you still need access to the location. Assignment alone gives no permission to send a staff reply, change the ticket status, edit form details, add unrelated work or reveal patient information.",
         "When your last assignment ends, you may lose access. A restricted ticket always needs ordinary access for approval or task work. Emergency access cannot authorize either action."
       ]
     },
@@ -531,6 +531,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "attachments/forms.py",
     "templates/django/forms/widgets/attachment_files.html",
     "attachments/services.py",

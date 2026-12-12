@@ -26,7 +26,7 @@
   "sections": [
     {"title": "Who can decide", "paragraphs": [
       "The ticket must be open or waiting on the client or a third party. You must be an eligible approver for the waiting step, directly or through the assigned team. Supervising the ticket does not by itself qualify you. If the ticket has no client organization, the person who raised it cannot decide.",
-      "Temporary assignment can give you this action on an unrestricted ticket. Restricted tickets still need ordinary access. If access ends when you decide, you return to To decide."
+      "Temporary assignment can give you this action on an unrestricted ticket. When team access is on, the ticket must be within your location access. Restricted tickets still need ordinary access. If access ends when you decide, you return to To decide."
     ]},
     {"title": "Fields and actions", "items": [
       {"label": "Ticket and step", "description": "The number, step name and instructions identify the request. Select Cancel to return to the ticket and check its current answers without saving."},
@@ -37,5 +37,5 @@
       {"label": "Review the ticket again", "description": "If the ticket changed, your submission cannot be saved. If you can still open the ticket, copy any text you need and reload the ticket before trying again."}
     ]}
   ],
-  "sources": ["approvals/work_urls.py", "approvals/work_views.py", "approvals/work_forms.py", "approvals/templates/approvals/work_action.html", "approvals/templates/approvals/_work.html", "approvals/eligibility.py", "approvals/workflow.py", "approvals/hooks.py"]
+  "sources": ["teams/access.py", "approvals/work_urls.py", "approvals/work_views.py", "approvals/work_forms.py", "approvals/templates/approvals/work_action.html", "approvals/templates/approvals/_work.html", "approvals/eligibility.py", "approvals/workflow.py", "approvals/hooks.py"]
 }

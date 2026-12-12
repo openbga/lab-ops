@@ -44,7 +44,7 @@
   "good_to_know": [
     "Counts only: what was changed or shown stays on the record's own pages. A count opens the matching list.",
     "Business hours are read as the calendar stands now: a holiday added since changes which earlier records count as outside.",
-    "When region access is on, the totals and export include only changes and reads in your current scope. Sign-ins still count for every account.",
+    "When team or region access is on, the totals and export include only changes and reads in your current scope. Sign-ins still count for every account.",
     "Each page you open here and each export is recorded, and other reviewers see it under [[Workspace use]].",
     "Someone with nothing counted in the period is not listed. A count of an account that no longer exists opens nothing."
   ],
@@ -165,12 +165,14 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, as for the rest of the Audit review workspace. Everyone else is refused, and nothing is recorded for them. The tab is read-only.",
-        "The counts and their links check your access again on each page. If a ticket moves outside your scope after you open the list, its changes and reads leave your counts. The same applies to changes to client organizations.",
+        "When team or region access is on, the counts and their links check your access again on each page. Temporary access for a decision, task or emergency does not add tickets to these counts. If a ticket moves outside your scope after you open the list, its changes and reads leave your counts. The same applies to changes to client organizations.",
         "Each page shown and each export is recorded under Workspace use, with the source People, before it is sent: the period, person, organization, business calendar and activity (All activity or Only outside business hours) as applied, defaults included, the sort when it is not by person, the page after the first, and how many people were listed. If the record cannot be written, nothing is shown or exported. These records are never changed or deleted."
       ]
     }
   ],
   "sources": [
+    "teams/access.py",
+    "audit_review/tests/test_team_scope.py",
     "audit_review/people.py",
     "audit_review/hours.py",
     "audit_review/forms.py",

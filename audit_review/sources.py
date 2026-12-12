@@ -13,10 +13,10 @@ opens the list filtered to the rows it counted.
 A row says who did what to which record and when, and never what was shown or changed: no snapshot
 of a change, no reason, text, value, file name or key, as the ticket's own pages keep them. Names
 are read as they stand now (a record keeps an account's id, not its name). A ticket is shown by its
-number and its client organization. With region access on, ReviewScope limits the lists and exports
-to tickets and clients the reader can see now. The browser and address of a sign-in of a shared
-demonstration account (one whose credentials are locked) are left out: they may be another
-visitor's.
+number and its client organization. With region or team access on, ReviewScope limits the lists
+and exports to tickets and clients the reader can see now. The browser and address of a sign-in
+of a shared demonstration account (one whose credentials are locked) are left out: they may be
+another visitor's.
 """
 
 from dataclasses import dataclass, field
@@ -34,6 +34,7 @@ from accounts import signin_history
 from accounts.models import SignInEvent
 from accounts.roles import expand_roles
 from accounts.session_list import browser_label
+from approvals.models import Reminder
 from assistants.models import Activity, Disclosure
 from attachments.models import Attachment
 from clients.models import ClientContact, ClientSite, PortalAccess
@@ -47,14 +48,13 @@ from desk.models import (
     EmergencyAccess,
     RequestEntry,
 )
-from desk.selectors import review_requests, staff_requests
+from desk.selectors import review_requests, staff_requests, ticket_limits_enabled, ticket_limits_off
 from inbound.models import Activity as InboundActivity
 from inbound.models import Scope as InboundScope
+from internal_audits.models import ExaminedKind
 from links.models import ExternalRecordLink, ExternalSystem, LinkAttachment
 from nonconformance.models import Nonconformance
 from region_access.clients import staff_clients
-from region_access.models import region_access_enabled
-from region_access.scope import policy_off
 from request_forms.models import FilledForm
 from service_levels.models import BusinessCalendar, RequestClock
 from teams.models import Team
@@ -428,9 +428,13 @@ TICKET_PARTS = {
     "request_forms.filledform": (FilledForm, "request__in"),
     "service_levels.requestclock": (RequestClock, "request__in"),
     "desk.emergencyaccess": (EmergencyAccess, "ticket__in"),
+    "approvals.reminder": (Reminder, "attempt__ticket__in"),
 }
 # The column naming each part's ticket, where it is not `request_id`.
-TICKET_COLUMNS = {"desk.emergencyaccess": "ticket_id"}
+TICKET_COLUMNS = {
+    "desk.emergencyaccess": "ticket_id",
+    "approvals.reminder": "attempt__ticket_id",
+}
 
 
 def ticket_objects(tickets):
@@ -467,10 +471,10 @@ class ReviewScope:
         from .access_reviews import visible_reviews
 
         roles = expand_roles(group.name for group in reader.groups.all())
-        self.enabled = region_access_enabled() if enabled is None else enabled
+        self.enabled = ticket_limits_enabled() if enabled is None else enabled
         self.tickets = review_requests(reader, roles=roles)
         self.clients = staff_clients(reader, roles=roles)
-        # Legacy audit lists include every category when location limits are off.
+        # Legacy audit lists include every category when both policies are off.
         # New system activity always follows ordinary ticket access as well.
         self.inbound_tickets = staff_requests(reader, roles=roles).filter(
             Q(client__isnull=True) | Q(client__in=self.clients)
@@ -516,6 +520,12 @@ class ReviewScope:
         # reader's scope, including a removal recorded in the old values.
         tickets = _text_ids(self.tickets)
         trends = _text_ids(visible_trends(self.tickets))
+        added_ticket = Q(action="nonconformance.ticket_linked") | Q(
+            action="internal_audit.examined_added", after__kind=ExaminedKind.TICKET
+        )
+        removed_ticket = Q(action="nonconformance.ticket_unlinked") | Q(
+            action="internal_audit.examined_removed", before__kind=ExaminedKind.TICKET
+        )
         return records.alias(
             revealed_ticket=KT("after__request"),
             linked_ticket=KT("after__request_id"),
@@ -524,8 +534,8 @@ class ReviewScope:
         ).filter(
             allowed,
             ~Q(action="external_link.person_revealed") | Q(revealed_ticket__in=tickets),
-            ~Q(action="nonconformance.ticket_linked") | Q(linked_ticket__in=tickets),
-            ~Q(action="nonconformance.ticket_unlinked") | Q(unlinked_ticket__in=tickets),
+            ~added_ticket | Q(linked_ticket__in=tickets),
+            ~removed_ticket | Q(unlinked_ticket__in=tickets),
             ~Q(object_type="nonconformance.trend") | Q(object_id__in=trends),
             ~Q(action="capa.trend_linked") | Q(linked_trend__in=trends),
         )
@@ -593,11 +603,11 @@ def records_for(source, scope):
     if source == Source.CHANGES:
         if scope:
             return scope.changes()
-        return AuditEvent.objects.filter(policy_off(), actor__is_machine=False).exclude(
+        return AuditEvent.objects.filter(ticket_limits_off(), actor__is_machine=False).exclude(
             object_type=InboundActivity._meta.label_lower
         )
     if scope is None and source != Source.SIGN_INS:
-        return MODELS[source].objects.filter(policy_off())
+        return MODELS[source].objects.filter(ticket_limits_off())
     if source == Source.USES and scope:
         return scope.uses()
     if scope and scope.enabled:
@@ -831,7 +841,14 @@ def _assistants(events, accounts, scope):
         if event.action == Activity.Action.ENDED:
             ended_by = _person(accounts, event.actor_id)[1] if event.actor_id else "Automatic"
         record = records.get((event.object_type, event.object_id))
-        if event.row_count is not None and record is None:
+        # List calls keep a count without the ticket IDs needed to check today's scope.
+        if (
+            scope.enabled
+            and event.operation in {"search_tickets", "portal_search_tickets"}
+            and event.row_count is not None
+        ):
+            record = Cell("Not shown", missing=True)
+        elif event.row_count is not None and record is None:
             record = Cell(
                 f"{event.row_count} row" if event.row_count == 1 else f"{event.row_count} rows"
             )

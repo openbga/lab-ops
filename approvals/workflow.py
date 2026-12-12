@@ -319,7 +319,10 @@ def decide(*, actor, ticket, expected_revision, attempt_id, outcome, reason="", 
     if outcome not in HUMAN:
         raise ValidationError({"outcome": "Choose an approval decision."})
     reason = _reason(reason, required=outcome != Outcome.APPROVED)
-    return _finish(ticket, actor, steps, current, outcome, reason, (reply or "").strip())
+    reply = (reply or "").strip()
+    if reply and not eligibility.can_reply(actor, current.attempt):
+        raise PermissionDenied("A client reply requires ordinary access to the ticket.")
+    return _finish(ticket, actor, steps, current, outcome, reason, reply)
 
 
 @acting_change

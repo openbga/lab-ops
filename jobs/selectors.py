@@ -68,15 +68,14 @@ def _notices(viewer):
     """Apply scope before counting or taking the first page, including notices whose object
     is an emergency access record. Other topics keep their own display rules."""
     from desk.models import EmergencyAccess
-    from desk.selectors import staff_requests
+    from desk.selectors import staff_requests, ticket_limits_off
     from nonconformance import trends
-    from region_access.scope import policy_off
 
     tickets = staff_requests(viewer)
     visible_trends = trends.visible_trends(tickets).values("pk")
     uses = EmergencyAccess.objects.filter(ticket_id__in=tickets)
     return Notice.objects.filter(
-        policy_off()
+        ticket_limits_off()
         | ~Q(topic__in=(*TICKET_TOPICS, EMERGENCY_TOPIC, trends.TOPIC))
         | Q(topic=trends.TOPIC, object_id__in=visible_trends)
         | Q(topic__in=TICKET_TOPICS, object_id__in=tickets)

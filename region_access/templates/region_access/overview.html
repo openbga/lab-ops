@@ -18,7 +18,7 @@
     {% endfor %}</ul>
   {% endnotice %}
 {% endif %}
-<p>When region access is on, staff can read tickets in their regions and tickets handled by any laboratory where they belong to a team. Restricted categories still apply. <a href="{% url 'locations:overview' %}">Regions and laboratories</a></p>
+<p>When region access is on, staff need a grant for the ticket’s region or membership of a team at its performing laboratory. <a href="{% url 'teams:access-overview' %}">Team access</a> and restricted categories can narrow which tickets they can read. <a href="{% url 'locations:overview' %}">Regions and laboratories</a></p>
 {% panel title="Region grants" count=grants.paginator.count heading_id="grants-heading" table=True class="mb-3" %}
   {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'region_access:grant-add' %}">Add region grant</a>{% endfill %}
   {% list_results items=grants noun="grants" empty_title="No region grants yet" empty_body="You can prepare grants while region access is off." %}

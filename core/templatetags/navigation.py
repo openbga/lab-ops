@@ -399,6 +399,13 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "team-access",
+        "Team access",
+        "teams:access-overview",
+        "people",
+        ("teams:policy-edit",),
+    ),
+    NavItem(
         "region-access",
         "Region access",
         "region_access:overview",
@@ -619,6 +626,7 @@ STAFF_SECTIONS = (
             "request-forms",
             "locations",
             "region-access",
+            "team-access",
             "lab-profile",
             "assistant-access",
             "security-settings",
@@ -658,6 +666,7 @@ STAFF_MENU_ROLES = {
     "request-forms": ("admin",),
     "locations": ("admin",),
     "region-access": ("admin",),
+    "team-access": ("admin",),
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "assistant-access": ("admin",),
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES

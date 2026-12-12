@@ -32,7 +32,7 @@
     "Nobody can use emergency access until a superuser gives Can use emergency access to someone, so the tab stays empty until then.",
     "A use and its review cannot be changed or removed, by you or anyone else.",
     "Each page you open here is recorded, and other reviewers see it under Workspace use in [[Audit review]].",
-    "When region access is on, you can see and review uses only on tickets you can read now. The waiting count follows the same rule. A move can take a use out of your list without changing its history."
+    "When team or region access is on, you can review uses only on tickets you can normally read. A transfer or a membership change can remove a use from your list and the waiting count."
   ],
   "sections": [
     {
@@ -112,12 +112,13 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, as for the rest of Access review. A supervisor or the admin role without it is refused, and so are client portal accounts.",
-        "When region access is on, you can see and review uses only on tickets you can read now. The waiting count follows the same rule. A move can take a use out of your list without changing its history.",
+        "When team or region access is on, you can review uses only on tickets you can normally read. A transfer or a membership change can remove a use from your list and the waiting count.",
         "Each page of this list is recorded under Workspace use in Audit review, with the source Access review: emergency access and how many uses were listed. If the record cannot be written, nothing is shown."
       ]
     }
   ],
   "sources": [
+    "teams/access.py",
     "audit_review/emergency.py",
     "audit_review/emergency_views.py",
     "audit_review/access_urls.py",

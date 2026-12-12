@@ -7,6 +7,7 @@ from desk.forms import RevisionForm, assign_choices, parse_assignment
 from locations.models import locations_enabled
 
 from .models import Outcome
+from .selectors import task_recipients
 
 
 class TaskFilter(SearchFilter):
@@ -45,6 +46,7 @@ class AddForm(AssignmentForm):
             locations=locations_enabled(),
             same_team=ticket.category.is_restricted,
             ticket=ticket if ticket.category.is_restricted else None,
+            eligible_users=task_recipients(ticket),
         )
         if ticket.category.is_restricted:
             self.fields["assign_to"].help_text = "Only the ticket team can receive restricted work."

@@ -84,6 +84,21 @@ class TeamMembership(models.Model):
         return f"{self.user} in {self.team}"
 
 
+class TeamPolicy(models.Model):
+    """The laboratory's optional limit on ticket access. No row means off."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    is_enabled = models.BooleanField(default=False)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(id=1), name="single_team_policy")]
+
+
+def team_access_enabled():
+    return TeamPolicy.objects.filter(pk=1, is_enabled=True).exists()
+
+
 def ensure_default_team():
     """The default team, created when no team is the default (a fresh or reset database)."""
     team = Team.objects.filter(is_default=True).first()

@@ -215,7 +215,9 @@ def staff_values(service_request, user, *, defn=None, current=None, opened=False
     # the person may read).
     opened = opened and opening(user, service_request.pk) is not None
     # The capability, or emergency access in force on this ticket (desk.emergency).
-    sees_patient = sees_patient_information(user, service_request.pk)
+    # A temporary assignment alone gives neither the reveal nor the edit action.
+    work_only = getattr(service_request, "work_only", False)
+    sees_patient = not work_only and sees_patient_information(user, service_request.pk)
     values = current if current is not None else current_values(filled)
     rows = []
     for row in sorted(values.values(), key=lambda row: (row.position, row.pk)):
@@ -259,7 +261,7 @@ def staff_values(service_request, user, *, defn=None, current=None, opened=False
             template_field.kind, getattr(values.get(template_field.pk), "value", None)
         )
     ]
-    ordinary_access = not opened and not getattr(service_request, "work_only", False)
+    ordinary_access = not opened and not work_only
     return FormDetails(
         template_label=filled.template_name,
         rows=rows,

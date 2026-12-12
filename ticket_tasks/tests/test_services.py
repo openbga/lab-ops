@@ -336,3 +336,21 @@ def test_stale_form_assignment_falls_back_to_ticket_team(admin, agent, quality, 
     assert task.team == ticket.team and not task.assignee
     assert task.plan.team == quality and task.plan.assignee == agent
     assert not Notice.objects.filter(topic=hooks.TOPIC).exists()
+
+
+def test_task_notice_crosses_teams_only_within_location(ticket, admin, agent, quality, join):
+    from jobs.models import Notice
+    from teams.models import TeamPolicy
+    from ticket_tasks import hooks
+
+    quality.laboratory = PerformingLaboratory.objects.create(code="FAR", name="Elsewhere")
+    quality.save()
+    join(agent, quality)
+    TeamPolicy.objects.create(is_enabled=True)
+    add(ticket, admin, quality, assignee=agent)
+    notice = Notice.objects.get(topic=hooks.TOPIC)
+    assert hooks.prepare(notice).to == agent.email
+    RegionPolicy.objects.create(is_enabled=True)
+    assert hooks.prepare(notice) is None
+    join(agent, ticket.team)
+    assert hooks.prepare(notice).to == agent.email

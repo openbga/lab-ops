@@ -21,7 +21,7 @@ from region_access.models import region_access_enabled
 
 from . import services
 from .forms import MemberForm, TeamEditForm, TeamFilter, TeamForm
-from .models import Team, TeamMembership
+from .models import Team, TeamMembership, team_access_enabled
 
 
 def _errors(form, exc):
@@ -152,6 +152,7 @@ def team_detail(request, pk):
             "show_locations": locations_enabled(),
             "members": _members_with_open_work(team, request.user),
             "regional_access": region_access_enabled(),
+            "team_access": can_members and team_access_enabled(),
             "member_form": form,
             "can_manage_members": can_members,
             "can_manage_teams": services.can_manage_teams(request.user),

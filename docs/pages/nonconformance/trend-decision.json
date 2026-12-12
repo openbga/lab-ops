@@ -44,7 +44,7 @@
       "title": "Fields and actions",
       "paragraphs": [
         "The form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Link the open CAPA that answers this trend, or say why no CAPA is needed. To open a new CAPA, use Start a CAPA instead. The decision is recorded once.",
-        "Your count includes only unrestricted tickets you can open through your regions or performing laboratories when region access is on. Your decision applies to the whole trend. Keep ticket details out of CAPA text and reasons."
+        "Your count includes only unrestricted tickets within your ordinary ticket access. Your decision applies to the whole trend. Keep ticket details out of CAPA text and reasons."
       ],
       "items": [
         {
@@ -100,6 +100,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "region_access/scope.py",
     "desk/selectors.py",
     "nonconformance/urls.py",

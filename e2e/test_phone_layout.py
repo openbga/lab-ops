@@ -25,6 +25,7 @@ STAFF = [
     "/setup/rule-tables/",
     "/setup/locations/",
     "/setup/region-access/",
+    "/teams/access/",
     "/lab/profile/",
     "/validation/",
     "/validation/reviews/",

@@ -59,7 +59,7 @@ gives this only while the account may use emergency access and cannot read the t
 access record of a read that way names the use (core.models.AccessRecord.emergency_use_id), which
 its review page lists. Starting one decides from the account and the ticket as they stand: an
 eligible account (view_patient_information does not matter here), a ticket within the account's
-regions or performing laboratories that it cannot read, with no use of this kind of its own in
+location and team limits that it cannot read, with no use of this kind of its own in
 force on it. The page that starts one shows the
 ticket's number and its team only, and only to an eligible account; to anyone else a ticket it
 cannot read answers 404, as everywhere.
@@ -310,6 +310,8 @@ def ticket_state(user, ticket):
     something); and `offer`, whether to offer to start one of those (the reader may use emergency
     access, lacks the usual grant, has none in force here, and the ticket holds patient information
     hidden from them)."""
+    if getattr(ticket, "work_only", False):
+        return {"opened": None, "use": None, "offer": False}
     opened = opening(user, ticket.pk)
     grant = patient_grant(user, ticket.pk)
     if isinstance(grant, EmergencyAccess):
@@ -402,7 +404,7 @@ def start(*, actor, ticket_id, reason, explanation, kind=EmergencyKind.PATIENT_I
         if existing is not None:
             raise AlreadyInForce(existing)
     else:
-        ticket = hold_ticket(openable_requests(actor), ticket_id)
+        ticket = hold_ticket(openable_requests(actor, assignments=False), ticket_id)
         if may_see_patient_information(actor):
             raise ValidationError(ALREADY_HOLDS)
         existing = in_force(actor, ticket.pk, begun=False)
@@ -471,8 +473,11 @@ def told(use):
     from django.contrib.auth import get_user_model
 
     from accounts.directory import human_accounts
-    from region_access.scope import policy_off, ticket_recipients
+    from region_access.scope import ticket_recipients
+    from teams import access as team_access
     from teams.models import TeamMembership
+
+    from .selectors import ticket_limits_off
 
     supervisors = set(
         get_user_model()
@@ -481,12 +486,17 @@ def told(use):
     )
     ids = (supervisors | _holders(REVIEW_CAPABILITY)) - {use.user_id}
     candidates = human_accounts(
-        get_user_model().objects.filter(ticket_recipients(use.ticket), pk__in=ids, is_active=True)
+        get_user_model().objects.filter(
+            ticket_recipients(use.ticket),
+            team_access.team_recipients(use.ticket),
+            pk__in=ids,
+            is_active=True,
+        )
     )
     if use.ticket.category.is_restricted:
         members = TeamMembership.objects.filter(team_id=use.ticket.team_id)
         candidates = candidates.filter(
-            policy_off() | Q(pk__in=supervisors) | Q(pk__in=members.values("user_id"))
+            ticket_limits_off() | Q(pk__in=supervisors) | Q(pk__in=members.values("user_id"))
         )
     return list(candidates.exclude(email="").order_by("pk"))
 
