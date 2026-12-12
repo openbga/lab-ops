@@ -5,6 +5,7 @@ from . import views
 app_name = "training"
 urlpatterns = [
     path("", views.training_list, name="list"),
+    path("declarations/", include("training.declarations.urls", namespace="declarations")),
     path("competency/", include("training.competence.urls", namespace="competence")),
     path("people/", views.people, name="people"),
     path("people/<int:person_id>/", views.person, name="person"),

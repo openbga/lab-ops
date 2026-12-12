@@ -85,7 +85,7 @@
         },
         {
           "label": "Training records",
-          "description": "While it is on, every staff role sees Training under Quality. Supervisors and administrators manage training. Staff can read their own training, competency, task authorization and personnel records. Turning it off also hides personnel history, downloads, dates in Due and training evidence on change records. A change with planned training needs this module on to close."
+          "description": "While it is on, staff see Training and Staff declarations under Quality. Supervisors and administrators manage training. Staff can read their own training, competency, task authorization, personnel records and declarations. Turning it off also hides personnel and declaration history, downloads, dates in Due and training evidence on change records. A change with planned training needs this module on to close."
         },
         {
           "label": "Position descriptions",

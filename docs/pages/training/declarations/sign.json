@@ -1,0 +1,63 @@
+{
+  "id": "training-declarations-sign",
+  "routes": ["training:declarations:sign"],
+  "title": "Sign declaration",
+  "purpose": "Sign the exact assigned statement and record whether you have an interest to disclose.",
+  "summary": "Read the statement and answer whether you have an interest to disclose. Confirm your identity to record your signed response.",
+  "tasks": [
+    {"title": "Sign your declaration", "steps": [
+      "Read [[What you sign]] and check the dates.",
+      "Answer [[Do you have an interest to disclose?]]. If you choose [[Yes]], enter [[Interest details]].",
+      "Retype [[Your username]] and enter [[Your password]]. Enter [[Authenticator code]] if asked.",
+      "Select [[Sign declaration]]."
+    ]},
+    {"title": "Sign again before the due date", "steps": [
+      "Explain the correction or early update in [[Reason for signing early]].",
+      "Answer the disclosure question and sign again."
+    ]},
+    {"title": "Return without signing", "steps": [
+      "Select [[Cancel]] to go back to the assignment."
+    ]}
+  ],
+  "good_to_know": [
+    "You can sign as soon as the declaration is assigned to you. A reason is needed only when you sign again before the next due date.",
+    "Every signature keeps its own response. Signing again leaves previous disclosures and reviews in place.",
+    "The next due date runs from today's signing date, even if you sign early or late.",
+    "If the assignment or signing details change while the form is open, check the current declaration before trying again."
+  ],
+  "sections": [
+    {"title": "What you sign", "items": [
+      {"label": "Declaration and Statement", "description": "Check the declaration number, title and current revision number, along with the exact wording assigned for you to sign."},
+      {"label": "First due date and Current due date", "description": "The original first deadline and the deadline this signature covers. These dates match on the first response."},
+      {"label": "Signing date, Repeat interval and Next due if signed today", "description": "The current day in the laboratory's time zone and how many calendar months are added to it to find the next due date."},
+      {"label": "Signing as and Meaning", "description": "Check the name, username and roles for the account that will sign. The meaning is Acknowledged. Read the statement confirming that you acknowledge the wording and that your response is accurate."}
+    ]},
+    {"title": "Your response and signature", "items": [
+      {"label": "Changes since the last signature", "description": "Check the available record changes since your last verified signature. The form shows all available changes when there is no verified prior signature."},
+      {"label": "Do you have an interest to disclose?", "description": "Required. Choose Yes or No for this response. Each Yes response needs a separate review."},
+      {"label": "Interest details", "description": "Required with Yes, up to 2,000 characters. Describe the interest. Leave this field empty with No."},
+      {"label": "Reason for signing early", "description": "Required when you have already signed and the next due date has yet to arrive. Give a reason of up to 2,000 characters for the correction or early update. If saved reasons are available, you can insert one and edit it."},
+      {"label": "Your username", "description": "Retype the username of your signed-in account exactly."},
+      {"label": "Your password", "description": "Enter your current password each time you sign. Set a password first if you have none."},
+      {"label": "Authenticator code", "description": "Shown and required when the laboratory requires a code for signing. Enter a current code from your authenticator app. Recovery codes cannot sign."},
+      {"label": "Sign declaration", "description": "Records the response and signature as an acknowledgement and returns to the assignment. The signature keeps your signing identity, time and the exact facts signed, including your answer and any supplied details."},
+      {"label": "Cancel", "description": "Return to the assignment without saving a response."}
+    ]},
+    {"title": "Access and validation", "paragraphs": [
+      "Only the active staff member assigned to an open declaration can sign while Training records is on. Saving checks your current access and the assignment state. Action unavailable explains why a stopped assignment cannot be signed.",
+      "Wrong signing credentials count toward the laboratory's signing limit. If signing is paused, wait until the pause ends. Enter your password and any required authenticator code again after a refusal."
+    ]}
+  ],
+  "sources": [
+    "training/declarations/urls.py",
+    "training/declarations/views.py",
+    "training/declarations/forms.py",
+    "training/declarations/signing.py",
+    "training/templates/training/declarations/form.html",
+    "templates/includes/signing_fields.html",
+    "templates/includes/signing_history.html",
+    "core/signing.py",
+    "core/signing_policy.py",
+    "core/change_reasons.py"
+  ]
+}

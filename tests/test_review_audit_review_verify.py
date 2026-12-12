@@ -1204,6 +1204,7 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
             field.label,
             f"{inbound_form.name} / {field.label} ({field.key})",
         ),
+        "declaration-people": (admin, staff, staff.username, staff.username),
         "personnel-supervisors": (admin, admin, admin.username, admin.username),
         "personnel-positions": (
             admin,

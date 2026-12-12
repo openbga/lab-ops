@@ -39,6 +39,8 @@ SERVICES = (
     "nonconformance.recurrence",
     "nonconformance.services",
     "nonconformance.trends",
+    "training.declarations.services",
+    "training.declarations.signing",
     "training.personnel.services",
 )
 # Work already inside the caller's transaction and locks.
@@ -50,6 +52,7 @@ SCHEDULED_OR_NESTED = {
 # tracked by the service that holds the lock. The settings row is a default.
 HELPERS = {
     "documents.changes.services": {"save_change"},
+    "training.declarations.services": {"save_change"},
     "nonconformance.recurrence": {"start_watch", "end_watch", "mark"},
     "internal_audits.services": {"current_settings"},
 }
@@ -113,6 +116,7 @@ def test_new_quality_mutations_are_reviewed_for_history():
         "nonconformance",
         "labeval",
         "management_reviews",
+        "training.declarations",
         "training.personnel",
     ):
         for path in root.joinpath(*app.split(".")).glob("*.py"):

@@ -1,0 +1,8 @@
+{% load ui %}
+{% if assignment.stopped_at %}
+  {% status label="Stopped" tone="neutral" plain=plain %}
+{% elif assignment.signed %}
+  {% status label="Signed" tone="success" plain=plain %}
+{% else %}
+  {% status label="Awaiting signature" tone="progress" plain=plain %}
+{% endif %}

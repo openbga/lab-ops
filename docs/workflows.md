@@ -650,6 +650,29 @@ select **Apply**. Open the credential number to see its details. **Valid until**
 valid day. Open **Record history** from the credential or the person's record to review
 earlier values and reasons.
 
+### Assign, sign and review a staff declaration
+
+With **Training records** on, open **Staff declarations** under **Quality**. As a named
+supervisor or administrator, select **Assign declaration** and choose the **Staff members**.
+Enter the **Title**, **Statement**, **First due date** and **Repeat interval**. For
+example, ask dispatch staff to declare any interests in selecting a courier. Submitting creates
+a separate assignment for each selected person.
+
+To sign your own assignment, open it in **Staff declarations** or follow its number in
+**Due**, then select **Sign declaration**. Read the statement and answer whether you have an
+interest to disclose. Describe the interest if you answer **Yes**. If you have already signed
+and the next due date has yet to arrive, give the reason for signing again. Confirm your
+identity and sign. The next due date is calculated from the day you sign.
+
+To review a disclosure, open the assignment and select **Review interest** for that response.
+The current named supervisor or an administrator other than the signer gives a **Review note**.
+An interest still awaiting review stays open even if the person signs again or a manager stops
+the assignment.
+
+To end the schedule or replace the wording or repeat interval, select **Stop assignment** and
+give the reason. If needed, issue a new assignment. Open **Record history** on the original
+assignment to read its changes and previous signatures.
+
 ### Find quality work by laboratory
 
 On **Nonconformances**, **CAPAs**, **Proficiency testing**, **Internal audits** or **Controlled

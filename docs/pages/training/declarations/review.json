@@ -1,0 +1,42 @@
+{
+  "id": "training-declarations-review",
+  "routes": ["training:declarations:review"],
+  "title": "Review interest",
+  "purpose": "Record a review note on one signed response that disclosed an interest.",
+  "summary": "Read the interest disclosed in this response and record your review. The current named supervisor or an administrator other than the signer can review it.",
+  "tasks": [
+    {"title": "Record your review", "steps": [
+      "Check whose response you are reviewing and read the disclosed interest.",
+      "Enter a [[Review note]] and select [[Review interest]]."
+    ]},
+    {"title": "Return without reviewing", "steps": [
+      "Select [[Cancel]] to return to the declaration."
+    ]}
+  ],
+  "good_to_know": [
+    "Each disclosed interest needs its own review, even when another response has been signed since.",
+    "An eligible reviewer can still act after the assignment stops or the person leaves.",
+    "Your review note, account and the time remain with the response."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Declaration and Staff member", "description": "Check the declaration and person this response belongs to."},
+      {"label": "Response and Signed at", "description": "The response number and signing time. Check which response you are reviewing, even if the person has signed again since then."},
+      {"label": "Statement and Interest details", "description": "The exact wording the person signed and the details given with their response. Reason for signing early appears when they gave one."},
+      {"label": "Review note", "description": "Required, up to 2,000 characters. Record what you found or what follow-up the laboratory requires."},
+      {"label": "Review interest", "description": "Save the note with your account and the time and return to the declaration. Only one review can be saved for a response, and the signed response remains as recorded."},
+      {"label": "Cancel", "description": "Return to the declaration without saving a review."}
+    ]},
+    {"title": "Access and validation", "paragraphs": [
+      "Training records must be on. Action unavailable explains why a blocked submission cannot proceed. You can review a disclosed interest if it is still awaiting review, matches the signed response and was signed by someone else.",
+      "The application checks your access again when saving. If the declaration has changed or someone already reviewed the interest, look at the current declaration and its reviews before continuing."
+    ]}
+  ],
+  "sources": [
+    "training/declarations/urls.py",
+    "training/declarations/views.py",
+    "training/declarations/forms.py",
+    "training/declarations/services.py",
+    "training/templates/training/declarations/form.html"
+  ]
+}
