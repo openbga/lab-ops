@@ -750,10 +750,8 @@ def test_pre_release_rows_survive_upgrade_and_reversal():
     head = MigrationExecutor(connection).loader.graph.leaf_nodes()
     previous_clock = ("service_levels", "0002_ticket_terminology")
     rollback = [("jobs", None), previous_clock]
-    previous = [n for n in head if n[0] not in {"service_levels", "jobs"}] + [previous_clock]
     try:
-        MigrationExecutor(connection).migrate(rollback)
-        previous_apps = MigrationExecutor(connection).loader.project_state(previous).apps
+        previous_apps = MigrationExecutor(connection).migrate(rollback).apps
         team = previous_apps.get_model("teams.Team").objects.create(
             slug="review-historical", name="Review historical team"
         )
@@ -769,6 +767,7 @@ def test_pre_release_rows_survive_upgrade_and_reversal():
             subject="Historical synthetic ticket",
             category=category,
             team=team,
+            laboratory_id=team.laboratory_id,
             created_by=user,
             revision=3,
         )
