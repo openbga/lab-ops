@@ -1,0 +1,118 @@
+{
+  "id": "training-list",
+  "routes": [
+    "training:list"
+  ],
+  "title": "Training",
+  "purpose": "Find completed training and review status as a supervisor.",
+  "summary": "Find completed training and check its review status. Supervisors and the admin role can record training and open anyone’s history.",
+  "tasks": [
+    {
+      "title": "Find completed training",
+      "steps": [
+        "Use [[Search]] to find a topic or document.",
+        "Select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Find training to review",
+      "steps": [
+        "As a supervisor, set [[Review status]] to Awaiting review and select [[Apply]].",
+        "Select the topic to open the record."
+      ]
+    },
+    {
+      "title": "Record completed training",
+      "steps": [
+        "As a supervisor, select [[New training record]]."
+      ]
+    },
+    {
+      "title": "Open someone’s history",
+      "steps": [
+        "As a supervisor, select [[People]].",
+        "Select the person’s name."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A correction adds a revision for review. The list shows the current revision.",
+    "Open People to find both current staff and former staff with saved records.",
+    "With Controlled documents off, a linked version appears as Controlled document."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The Training register appears when the optional Training module is on. Supervisors and the admin role see the register and its actions. Other staff see their own history."
+      ]
+    },
+    {
+      "title": "Supervisor register",
+      "items": [
+        {
+          "label": "People",
+          "description": "Open the list of people whose history you can read, including former staff with saved records."
+        },
+        {
+          "label": "New training record",
+          "description": "Open the form for recording a completed training session."
+        },
+        {
+          "label": "Search",
+          "description": "Matches part of the training topic, displayed document label or trainer, without regard to capitalization."
+        },
+        {
+          "label": "Type and Review status",
+          "description": "Choose a training type, Awaiting review or Reviewed. Apply lists matching current revisions from the first page."
+        },
+        {
+          "label": "Topic or document",
+          "description": "Open the training record using the topic or the document version shown in the first column."
+        },
+        {
+          "label": "Completed on",
+          "description": "The day the training took place. The list starts with the most recent completion dates."
+        },
+        {
+          "label": "Type, Trainer and Attendees",
+          "description": "The record type, who delivered the training and how many people attended."
+        },
+        {
+          "label": "Review status",
+          "description": "Whether the current revision has a review."
+        },
+        {
+          "label": "Expiry or repeat date",
+          "description": "The expiry date or the next date calculated from the repeat interval. A status by the date shows how soon it falls due. A dash means no date is recorded."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "Select a column heading with a sort arrow to change the order. On a phone, open Filter and sort for the search, filters and sort options.",
+        "Use Columns to show, hide or move the available columns in this table. The first column stays in place. Change Rows per page to 25, 50 or 100. Your table layout, page size and sort are saved for you.",
+        "Clear all removes all search terms and filters. An invalid filter shows its error and hides the results until it is corrected. When valid filters find nothing, clear a filter to broaden your search."
+      ]
+    },
+    {
+      "title": "Empty lists",
+      "paragraphs": [
+        "No training records yet means no training has been entered."
+      ]
+    }
+  ],
+  "sources": [
+    "training/urls.py",
+    "training/views.py",
+    "training/policies.py",
+    "training/selectors.py",
+    "training/forms.py",
+    "training/services.py",
+    "training/models.py",
+    "training/templates/training/training_list.html",
+    "training/templates/training/status.html",
+    "training/tests/test_pages.py"
+  ]
+}

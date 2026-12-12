@@ -240,6 +240,20 @@ STAFF_NAV = (
             "documents:reading-remove",
         ),
     ),
+    NavItem(
+        "training",
+        "Training",
+        "training:list",
+        "journal-text",
+        (
+            "training:people",
+            "training:person",
+            "training:create",
+            "training:detail",
+            "training:correct",
+            "training:review",
+        ),
+    ),
     # Quality (optional module "internal_audits", core.modules)
     NavItem(
         "internal-audits",
@@ -583,7 +597,11 @@ STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
     ("desk", "Service desk", ("requests", "to-decide", "my-tasks", "teams")),
     ("clients", "Clients", ("clients", "import")),
-    ("quality", "Quality", ("nonconformances", "documents", "internal-audits", "lab-eval")),
+    (
+        "quality",
+        "Quality",
+        ("nonconformances", "documents", "training", "internal-audits", "lab-eval"),
+    ),
     ("oversight", "Oversight", ("audit-review", "access-review")),
     (
         "setup",
@@ -620,6 +638,7 @@ STAFF_MENU_ROLES = {
     "nonconformances": ROLES,
     # Every staff role reads controlled documents, while the module is on
     "documents": ROLES,
+    "training": ROLES,
     # Every staff role reads internal audits, while the module is on
     "internal-audits": ROLES,
     "lab-eval": ROLES,
@@ -649,6 +668,7 @@ STAFF_MENU_ROLES = {
 MODULE_ITEMS = {
     "nonconformances": "nonconformance",
     "documents": "documents",
+    "training": "training",
     "internal-audits": "internal_audits",
     "lab-eval": "labeval",
 }

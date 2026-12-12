@@ -57,6 +57,10 @@ FORM_SURFACES = {
     "second-factor-edit": "lg",
     "signing-policy-edit": "lg",
     "reveal-confirmation-edit": "lg",
+    # Training records (optional module)
+    "training:create": "lg",
+    "training:correct": "lg",
+    "training:review": "lg",
     # Controlled documents (optional module)
     "documents:create": "lg",
     "documents:edit": "lg",

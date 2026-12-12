@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'training:people' %}">People</a>
+  <a class="btn btn-primary" href="{% url 'training:create' %}">{% icon name="plus-lg" %}New training record</a>
+{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter training records" grid="training.records" %}
+  {% list_results items=page_obj noun="training records" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No training records yet" empty_body="Record completed training to track attendees and reviews." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="training.records" data-vr-grid-version="1" aria-label="{{ page_title }}">
+        <thead><tr>
+          {% sort_header label="Topic or document" asc="topic" desc="-topic" col="topic" locked=True %}
+          {% sort_header label="Completed on" asc="completed" desc="-completed" first="desc" col="completed" %}
+          <th scope="col" data-vr-col="status">Review status</th>
+          {% sort_header label="Type" asc="kind" desc="-kind" col="kind" %}
+          {% sort_header label="Trainer" asc="trainer" desc="-trainer" col="trainer" priority="low" %}
+          <th scope="col" data-vr-col="attendees" data-vr-col-priority="low" class="text-end">Attendees</th>
+          <th scope="col" data-vr-col="next">Expiry or repeat date</th>
+        </tr></thead>
+        <tbody>
+          {% for record in page_obj %}
+            <tr>
+              <th scope="row" class="vr-wrap">
+                <a class="vr-row-link vr-break-anywhere" href="{% url 'training:detail' record.record_id %}">{{ record.topic|default:record.document_label }}</a>
+              </th>
+              <td class="vr-nowrap"><time datetime="{{ record.completed_on|date:'Y-m-d' }}">{{ record.completed_on|date:"Y-m-d" }}</time></td>
+              <td>{% if record.review %}{% include "training/status.html" with value="Reviewed" plain=True only %}{% else %}{% include "training/status.html" with value="Awaiting review" plain=True only %}{% endif %}</td>
+              <td>{{ record.get_kind_display }}</td>
+              <td class="vr-wrap">{{ record.trainer }}</td>
+              <td class="text-end">{{ record.attendee_count }}</td>
+              <td>{% with on=record.next_on %}{% if on %}<time datetime="{{ on|date:'Y-m-d' }}">{{ on|date:"Y-m-d" }}</time> {% due_pill due=on plain=True %}{% else %}—{% endif %}{% endwith %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

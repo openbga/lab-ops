@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form formset=formset formset_label="attendees" cancel_url=cancel_url submit_label=submit_label no_submit=blocked %}
+  {% if blocked %}{% notice label="Cannot save" tone="warning" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  {% if record %}
+    <dl class="vr-facts">
+      {% fact label="Record" value=number %}
+      {% fact label="Current revision" value=record.number %}
+    </dl>
+  {% endif %}
+  {% include "includes/grouped_fields.html" with form=form only %}
+  <fieldset class="vr-form-section">
+    <legend>Attendees</legend>
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}
+      {% notice tone="danger" blocking=True %}{{ formset.non_form_errors }}{% endnotice %}
+    {% endif %}
+    {% for row in formset %}
+      <div class="row g-3" role="group" aria-label="Attendee {{ forloop.counter }}">
+        {% if row.non_field_errors %}<div class="col-12">{{ row.non_field_errors }}</div>{% endif %}
+        <div class="col-sm-6">{{ row.person.as_field_group }}</div>
+        <div class="col-sm-6">{{ row.job_title.as_field_group }}</div>
+      </div>
+    {% endfor %}
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Expiry or repeat</legend>
+    <div class="row g-3">
+      <div class="col-sm-6">{{ form.expires_on.as_field_group }}</div>
+      <div class="col-sm-6">{{ form.repeat_months.as_field_group }}</div>
+    </div>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Details by type</legend>
+    {{ form.trainer_qualifications.as_field_group }}
+    {{ form.materials.as_field_group }}
+    {{ form.trainer_address.as_field_group }}
+    {{ form.certification.as_field_group }}
+  </fieldset>
+  {% fill actions %}
+    {% if add_attendee and not blocked %}
+      <button class="btn btn-outline-secondary" type="submit" name="attendee_action" value="add">{% icon name="plus-lg" %}Add attendee</button>
+    {% endif %}
+  {% endfill %}
+{% endform_page %}
+{% endblock %}

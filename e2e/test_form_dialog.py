@@ -1005,6 +1005,18 @@ def documents_surfaces():
     }
 
 
+def training_surfaces():
+    """The pending demonstration record offers both correction and review to the admin."""
+    from training.models import TrainingRevision, TrainingType
+
+    record = TrainingRevision.objects.get(kind=TrainingType.GENERAL).record_id
+    return {
+        "training:create": reverse("training:create"),
+        "training:correct": reverse("training:correct", args=[record]),
+        "training:review": reverse("training:review", args=[record]),
+    }
+
+
 def internal_audit_surfaces():
     """Form surfaces of internal audits, each on a seeded audit in a state that offers that form to
     the supervisor, the lead auditor of every demonstration audit (the acknowledgement is the
@@ -1229,6 +1241,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         **audit_review_surfaces(),
         **assistant_surfaces(),
         **documents_surfaces(),
+        **training_surfaces(),
         **internal_audit_surfaces(),
     }
     by_role = labeval_surfaces()

@@ -298,8 +298,8 @@ link or action, and its addresses do not exist. Its records are kept and reappea
 switched on again. History elsewhere keeps what it recorded: a ticket's timeline and a complaint's
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
-nonconformance and corrective action (with CAPA), controlled documents, internal audits and
-Lab eVal for software validation.
+nonconformance and corrective action (with CAPA), controlled documents, training records,
+internal audits and Lab eVal for software validation.
 
 ### Nonconformance and corrective action
 
@@ -862,6 +862,33 @@ request back. A member added to a team, or someone given a role, is asked from e
 stands when it is read, one after another, so a document retired or a version acknowledged at that
 same moment can leave a request that shows as Lapsed, or one the acknowledgement would have
 excused.
+
+### Training records
+
+In **Training**, a supervisor (including the admin role) records a completed session with a topic,
+a controlled document version, or both. Each session has a completion date, method, trainer and
+one or more staff attendees. With Controlled documents on, a supervisor can select a version
+that was in effect on the completion date. The laboratory can record an expiry date or a repeat
+interval in whole months. When it records an interval, Training calculates the next date from
+the day the session took place. Both fields are optional.
+
+| Type | Additional information |
+| --- | --- |
+| General | Optional session summary. |
+| Bloodborne pathogens | Session summary, trainer qualifications and each attendee's job title. |
+| Hazardous materials shipping | Description or location of the training materials, trainer address and a statement that each listed attendee was trained and tested. |
+| Privacy or Security awareness | Session summary. |
+
+A supervisor outside the attendee list can review each revision once, with a required note.
+The review keeps who reviewed and when. A correction takes a reason and keeps the earlier
+details, attendee list and review in history. The new revision awaits its own review. If
+Controlled documents is off, a linked version appears as **Controlled document** without a
+link. A supervisor can correct or review that record when Controlled documents is on again.
+
+Supervisors can browse the register and open the history of any staff member, including former
+staff with records. Other staff see only their own completed training and review status. With
+Controlled documents on, their history also shows their document acknowledgements. Recording,
+reviewing or repeating training is independent of other work in Lab Ops.
 
 ### Internal audits
 

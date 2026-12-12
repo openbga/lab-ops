@@ -1,0 +1,173 @@
+{
+  "id": "training-entry",
+  "routes": [
+    "training:create",
+    "training:correct"
+  ],
+  "title": "New or corrected training record",
+  "purpose": "Record completed training or append a correction to an existing training record.",
+  "summary": "Record a completed session or correct its details and roster with a reason. Only supervisors and the admin role can save these records.",
+  "tasks": [
+    {
+      "title": "Describe completed training",
+      "steps": [
+        "Choose the [[Type]] and enter [[Completed on]].",
+        "Give a [[Topic]] or choose a [[Document version]] when available.",
+        "Enter [[Method]] and [[Trainer]]."
+      ]
+    },
+    {
+      "title": "Record who attended",
+      "steps": [
+        "Choose each [[Staff member]], using [[Add attendee]] for more people.",
+        "Enter each [[Job title]] when recording bloodborne pathogens training."
+      ]
+    },
+    {
+      "title": "Set a date if needed",
+      "steps": [
+        "Enter [[Expires on]] or set a [[Repeat interval]]."
+      ]
+    },
+    {
+      "title": "Save the new or corrected record",
+      "steps": [
+        "On a new record, select [[Record training]].",
+        "On a correction, enter a [[Correction reason]] and select [[Save correction]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use the document version that was in effect on the date of training.",
+    "Leave both date options blank when the laboratory has set neither an expiry date nor a repeat interval.",
+    "An existing attendee can stay on a corrected roster after leaving the laboratory.",
+    "A correction leaves earlier revisions and reviews in History. The new revision awaits review.",
+    "If someone changes the record while the form is open, compare your entries with the current record before trying again."
+  ],
+  "sections": [
+    {
+      "title": "Access and navigation",
+      "paragraphs": [
+        "The form opens as a dialog or full page. Start from New training record in Training, or Correct training record on an existing record. Only supervisors and the admin role can save it. When correcting, the form shows the permanent record number and current revision."
+      ]
+    },
+    {
+      "title": "Training details",
+      "items": [
+        {
+          "label": "Type",
+          "description": "Required. General, Bloodborne pathogens, Hazardous materials shipping, Privacy or Security awareness. General starts selected for a new record."
+        },
+        {
+          "label": "Completed on",
+          "description": "Required. Enter the day the training took place. The laboratory’s current date and earlier dates are accepted."
+        },
+        {
+          "label": "Topic",
+          "description": "Up to 200 characters. Required when there is no document version. When both fields are available, you can enter a topic and a document version together."
+        },
+        {
+          "label": "Document version",
+          "description": "Search approved versions by document number, title or version label. The selected version must have been in effect on the completion date. This field appears when Controlled documents is on. The option search needs the browser’s script."
+        },
+        {
+          "label": "Method",
+          "description": "Required. How the session was delivered, up to 150 characters."
+        },
+        {
+          "label": "Trainer",
+          "description": "Required. The name of the person or organization who delivered the training, up to 300 characters."
+        },
+        {
+          "label": "Summary",
+          "description": "Up to 2,000 characters. Required for Bloodborne pathogens, Privacy and Security awareness. Optional for the other types."
+        }
+      ]
+    },
+    {
+      "title": "Expiry or repeat",
+      "items": [
+        {
+          "label": "Expires on",
+          "description": "Optional date after the completion date."
+        },
+        {
+          "label": "Repeat interval",
+          "description": "Optional whole number from 1 to 1,200 months. The next date is calculated from the completion date. If the calculated month has no matching day, the date is its final day. If you use this interval, leave Expires on blank."
+        }
+      ]
+    },
+    {
+      "title": "Details by type",
+      "items": [
+        {
+          "label": "Trainer qualifications",
+          "description": "Required for Bloodborne pathogens. Up to 2,000 characters."
+        },
+        {
+          "label": "Materials",
+          "description": "Required for Hazardous materials shipping. Describe the materials or where they are kept, up to 2,000 characters."
+        },
+        {
+          "label": "Trainer address",
+          "description": "Required for Hazardous materials shipping. Up to 2,000 characters."
+        },
+        {
+          "label": "Training and testing statement",
+          "description": "Required for Hazardous materials shipping. Record that each named attendee was trained and tested, up to 2,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Attendees",
+      "items": [
+        {
+          "label": "Staff member",
+          "description": "Choose at least one person. Search active staff by name or username using the browser’s script. Existing attendees on a correction remain available. Each person can appear once. Clear a choice to leave someone off the corrected roster."
+        },
+        {
+          "label": "Job title",
+          "description": "A title of up to 150 characters for each attendee on a Bloodborne pathogens record. Leave this blank for other types."
+        },
+        {
+          "label": "Add attendee",
+          "description": "Adds a blank row without saving the record and keeps your entries. Use up to 200 rows."
+        }
+      ]
+    },
+    {
+      "title": "Correction and save",
+      "items": [
+        {
+          "label": "Correction reason",
+          "description": "Required on a correction. Up to 2,000 characters kept in the record’s history."
+        },
+        {
+          "label": "Record training and Save correction",
+          "description": "Save the session or append a new revision, then open the training record. A refused save keeps the entered values and shows what to fix. If a review or correction changed the record in the meantime, open the current record and compare before you try again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Training from a new record or to the training record from a correction."
+        }
+      ]
+    },
+    {
+      "title": "Fields that apply",
+      "paragraphs": [
+        "Leave type-specific details blank unless they apply to the selected type. A training record linked to a controlled document can be corrected while the Controlled documents module is on."
+      ]
+    }
+  ],
+  "sources": [
+    "training/urls.py",
+    "training/views.py",
+    "training/policies.py",
+    "training/selectors.py",
+    "training/forms.py",
+    "training/services.py",
+    "training/models.py",
+    "training/templates/training/entry_form.html",
+    "training/tests/test_pages.py"
+  ]
+}

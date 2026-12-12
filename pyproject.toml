@@ -53,6 +53,7 @@ testpaths = [
     "nonconformance/tests",
     "audit_review/tests",
     "documents/tests",
+    "training/tests",
     "internal_audits/tests",
     "labeval/tests",
     "approvals/tests",
