@@ -24,6 +24,9 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Upper
+from django.db.models.lookups import Exact
+
+from clients.models import OrganizationType
 
 from .protection import AnswerField, CorrectionNoteField
 
@@ -213,7 +216,13 @@ class RequestTemplate(models.Model):
         blank=True,
         related_name="request_templates",
         verbose_name="client organizations",
-        help_text="Offered only to these organizations. Empty: every client organization.",
+        help_text="Also offer this form to these organizations, whatever their type.",
+    )
+    organization_types = ArrayField(
+        models.CharField(max_length=20, choices=OrganizationType.choices),
+        default=list,
+        db_default=[],
+        blank=True,
     )
     featured = models.BooleanField(
         default=False, help_text="Shown on the portal home's service menu."
@@ -231,7 +240,20 @@ class RequestTemplate(models.Model):
                 Upper("name"),
                 name="request_template_name_unique",
                 violation_error_message="A ticket form with this name exists.",
-            )
+            ),
+            # PostgreSQL accepts a NULL check result for the empty array, which has no dimensions.
+            models.CheckConstraint(
+                condition=Q(organization_types__contained_by=OrganizationType.values)
+                & Exact(
+                    models.Func(
+                        "organization_types",
+                        function="array_ndims",
+                        output_field=models.IntegerField(),
+                    ),
+                    1,
+                ),
+                name="request_template_organization_types_valid",
+            ),
         ]
 
     def __str__(self):

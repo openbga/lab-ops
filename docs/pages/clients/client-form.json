@@ -67,7 +67,7 @@
         },
         {
           "label": "Organization type",
-          "description": "Optional. What kind of organization it is: Healthcare facility or system, Physician practice or clinic, Referring laboratory, Employer or program administrator, Utility or municipality, Engineering or consulting firm, Manufacturer or food producer, Research sponsor or institution, Internal department or Other. Shown on the organization's page and usable as a filter in the client list."
+          "description": "Optional. What kind of organization it is: Healthcare facility or system, Physician practice or clinic, Referring laboratory, Employer or program administrator, Utility or municipality, Engineering or consulting firm, Manufacturer or food producer, Research sponsor or institution, Internal department or Other. Shown on the organization's page and usable as a filter in the client list. Saving a different type can change which ticket forms the organization can use for new tickets."
         },
         {
           "label": "Parent organization",
@@ -160,6 +160,7 @@
     "static/js/controls.js",
     "region_access/clients.py",
     "clients/tests/test_client_regions.py",
-    "core/lookups.py"
+    "core/lookups.py",
+    "request_forms/selectors.py"
   ]
 }

@@ -4,6 +4,7 @@ the setup forms for templates, fields, catalogs and items."""
 from django import forms
 from django.utils.text import slugify
 
+from clients.models import OrganizationType
 from core.change_reasons import reason_field
 from core.forms import REASON_HELP, GroupedForm, StyledForm
 from core.ids import whole_number
@@ -443,6 +444,13 @@ class TemplateForm(_InstructionChoiceMixin, _KeyMixin, GroupedForm, StyledForm, 
     key = forms.SlugField(max_length=60, required=False, help_text=KEY_HELP)
     category = CategoryField(queryset=None, label="Category")
     instruction = InstructionChoiceField()
+    organization_types = forms.MultipleChoiceField(
+        choices=OrganizationType.choices,
+        label="Organization types",
+        required=False,
+        help_text="A ticket’s organization can match a type here or be listed under Named "
+        "organizations.",
+    )
     groups = (
         (
             "Form",
@@ -455,6 +463,13 @@ class TemplateForm(_InstructionChoiceMixin, _KeyMixin, GroupedForm, StyledForm, 
             ),
         ),
         (
+            "Offered to",
+            (
+                ("organization_types", "col-12"),
+                ("clients", "col-12"),
+            ),
+        ),
+        (
             "Client portal",
             (
                 ("offered_in_portal", "col-12"),
@@ -463,7 +478,6 @@ class TemplateForm(_InstructionChoiceMixin, _KeyMixin, GroupedForm, StyledForm, 
                 ("icon", "col-md-6"),
                 ("description", "col-12"),
                 ("instruction", "col-12"),
-                ("clients", "col-12"),
             ),
         ),
         ("Status", (("is_active", "col-12"),)),
@@ -482,10 +496,11 @@ class TemplateForm(_InstructionChoiceMixin, _KeyMixin, GroupedForm, StyledForm, 
             "icon",
             "description",
             "instruction",
+            "organization_types",
             "clients",
         ]
         labels = {
-            "clients": "Only for these organizations",
+            "clients": "Named organizations",
             "name": "Form name",
             "offered_in_portal": "Clients may raise tickets with it in the portal",
             "featured": "Show it on the portal home's service menu",
@@ -502,8 +517,8 @@ class TemplateForm(_InstructionChoiceMixin, _KeyMixin, GroupedForm, StyledForm, 
             "offered_in_portal": "Only when its category is one clients may raise.",
             "featured": "Needs it to be offered in the portal. The menu follows the order of "
             "the ticket forms list.",
-            "clients": "Leave empty to offer it to every client organization. List organizations "
-            "for a form only some use, such as a supply order with their own items.",
+            "clients": "Leave both lists empty to offer the form to every client organization "
+            "and to tickets without an organization.",
         }
         widgets = {
             "instructions": forms.Textarea(attrs={"rows": 3}),
@@ -873,8 +888,8 @@ class CopyForm(_InstructionChoiceMixin, _KeyMixin, StyledForm, forms.Form):
     name = forms.CharField(
         label="Name of the copy",
         max_length=120,
-        help_text="The copy starts with every field of the original and is not on the service "
-        "menu. Its client label starts empty.",
+        help_text="The copy keeps the original’s fields, organization types and named "
+        "organizations. It starts with an empty client label and its service menu setting off.",
     )
     key = forms.SlugField(max_length=60, required=False, help_text=KEY_HELP)
     instruction = InstructionChoiceField()

@@ -23,6 +23,7 @@ from django.utils import timezone
 
 from accounts.acting import acting_change, hold_actor
 from accounts.roles import require_role, require_staff
+from clients.models import Client, OrganizationType
 from core.audit import record_event, snapshot
 from core.change_reasons import resolve_reason
 from core.models import AuditEvent
@@ -48,6 +49,7 @@ from .models import (
 from .selectors import (
     is_portal_account,
     may_see_patient_information,
+    offered_templates,
     reporting_fields,
 )
 
@@ -63,6 +65,7 @@ TEMPLATE_FIELDS = (
     "category",
     "reporting_field",
     "offered_in_portal",
+    "organization_types",
     "featured",
     "is_active",
 )
@@ -157,9 +160,18 @@ def _move(actor, model, obj, siblings, direction, action):
 # Templates -----------------------------------------------------------------------------------
 
 
+def _organization_types(types):
+    if not isinstance(types, (list, tuple)) or any(
+        code not in OrganizationType.values for code in types
+    ):
+        raise ValidationError({"organization_types": "Choose valid organization types."})
+    return sorted(set(types))
+
+
 def _check_template(obj, *, previous=None):
     from taxonomy.models import RequestCategory
 
+    obj.organization_types = _organization_types(obj.organization_types)
     category = RequestCategory.objects.get(pk=obj.category_id)
     if previous and previous.pk != category.pk and "privacy" in (previous.preset, category.preset):
         raise ValidationError({"category": "A form cannot move into or out of a privacy category."})
@@ -203,7 +215,7 @@ def template_state(obj, client_ids=None):
 
 
 def _client_ids(actor, clients, previous=()):
-    """Check both additions and removals. An empty list offers the form to everyone."""
+    """Check both additions and removals of named organizations."""
     chosen = {getattr(client, "pk", client) for client in clients or ()}
     needed = chosen.union(previous)
     if needed and staff_clients(actor).filter(pk__in=needed).count() != len(needed):
@@ -278,8 +290,8 @@ def update_template(
     instruction=_KEEP_INSTRUCTION,
     **data,
 ):
-    """`clients` None leaves the organizations as they are; a list (empty: every
-    organization) replaces them. Omit `instruction` to preserve it or pass None to clear it."""
+    """Omit either audience list to keep it, or pass [] to clear it. Both lists empty
+    means everyone. Omit `instruction` to preserve it or pass None to clear it."""
     actor = _template_admin(actor)
     reason = _reason(reason)
     obj = _locked(RequestTemplate, template_id, expected_revision)
@@ -335,6 +347,7 @@ def clone_template(*, actor, template_id, key, name, reason="", instruction=_KEE
         icon=source.icon,
         category=source.category,
         offered_in_portal=source.offered_in_portal and source.category.client_may_raise,
+        organization_types=_organization_types(source.organization_types),
         featured=False,
         position=_next_position(RequestTemplate.objects.all()),
     )
@@ -755,22 +768,27 @@ NOT_OFFERED = (
 )
 
 
+class OfferWithdrawn(PermissionDenied):
+    """The portal account no longer has access to the requested form."""
+
+
 def offered_to(template, client):
-    """Whether `template` may be used for a request of `client` (a Client, an id or None): a form
-    offered to every organization (none listed) is; a form for selected organizations only for
-    one of them, never for a request with no organization."""
-    listed = template.clients.values_list("pk", flat=True)
-    if not listed.exists():
-        return True
-    client_id = getattr(client, "pk", client)
-    return client_id is not None and listed.filter(pk=client_id).exists()
+    """Check the current audience and organization type, even for old model instances."""
+    return offered_templates(getattr(client, "pk", client)).filter(pk=template.pk).exists()
 
 
 def offered_in(defn, client):
-    """offered_to, from a definition: `client` a Client, an id or None (a request with no
-    organization takes only a form offered to every organization)."""
+    """Match the signed audience against the organization's current directory record."""
+    if not defn.client_ids and not defn.organization_types:
+        return True
     client_id = getattr(client, "pk", client)
-    return not defn.client_ids or (client_id is not None and client_id in defn.client_ids)
+    if not client_id:
+        return False
+    if client_id in defn.client_ids:
+        return True
+    return Client.objects.filter(
+        pk=client_id, organization_type__in=defn.organization_types
+    ).exists()
 
 
 def offered_in_portal(defn, user):
@@ -778,7 +796,8 @@ def offered_in_portal(defn, user):
     the reading it draws, so it never shows a form the account is no longer offered."""
     template, category = defn.template, defn.category
     return bool(
-        user.is_active
+        is_portal_account(user)
+        and user.is_active
         and template.is_active
         and category.preset != "privacy"
         and template.offered_in_portal
@@ -839,13 +858,13 @@ def _usable_definition(actor, template, details_not_known, expected_definition, 
     if not defn.matches(expected_definition):
         raise ValidationError(FORM_CHANGED, code="form_changed")
     if portal and not offered_in_portal(defn, actor):
-        raise PermissionDenied("This form is not offered to your organization.")
+        raise OfferWithdrawn("This form is not offered to your organization.")
     return defn
 
 
 def _check_offer(defn, request):
-    """A form offered to selected organizations is used only for a request of one of them, as
-    created (its organization may come from its site or contact)."""
+    """Recheck after desk intake locks the ticket's organization. Its type may have
+    changed since the picker or even the first portal check."""
     if not offered_in(defn, request.client_id):
         raise ValidationError(NOT_OFFERED, code="not_offered")
 

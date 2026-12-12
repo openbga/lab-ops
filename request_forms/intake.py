@@ -8,8 +8,8 @@ desk's own partial (desk:category-guidance), carrying the chosen form.
 
 A submission is read only under the form it names, under the definition it was drawn from
 (request_forms.definition; reviews 3 and 5): a form retired, moved to another category or
-changed since (its fields, catalogs or items), or a submission that names no form while the
-category has some, is refused. The request's own fields are kept; the form is drawn again from
+changed since (its fields, catalogs or items), or a missing picker choice when the organization
+has offers, is refused. The request's own fields are kept and the form is drawn again from
 a new reading with none of its answers, or, retired or moved, not at all (reviews 6 and 7). The
 category's only form is preselected when the page is drawn, never assumed when it is saved.
 Everything the slot says about the form, its instructions included, comes from the reading it
@@ -35,9 +35,9 @@ from region_access.clients import staff_clients
 from taxonomy.models import RequestCategory
 
 from . import definition
-from .forms import ValuesForm
+from .forms import DEFINITION, FIELD_PREFIX, NOT_KNOWN, ValuesForm
 from .models import RequestTemplate
-from .selectors import staff_templates
+from .selectors import ANY_ORGANIZATION, staff_templates
 from .services import FORM_CHANGED, NOT_OFFERED, attach_values, lock_for_intake, offered_in
 
 PICKER = "request_form"  # also accounts.kept.CHOOSERS
@@ -80,11 +80,6 @@ class RequestFormPicker(StyledForm, forms.Form):
                 "hx-include": "[name='category'],[name='client']",
             }
         )
-
-
-# The organization is not chosen yet (a page being drawn without one): any form of the category.
-# None is an answer: a request with no organization, which takes only forms offered to all.
-ANY_ORGANIZATION = object()
 
 
 def drawable(defn, category, client=ANY_ORGANIZATION):
@@ -150,7 +145,8 @@ def _describes(templates, defn):
     return (
         entry is not None
         and entry.name == defn.template.name
-        and bool(getattr(entry, "offered_to_some", False)) == bool(defn.client_ids)
+        and bool(getattr(entry, "offered_to_some", False))
+        == bool(defn.client_ids or defn.organization_types)
     )
 
 
@@ -176,13 +172,19 @@ def _bound_slot(category, intake):
         elif intake.client is not ANY_ORGANIZATION and not offered_in(
             intake.values_form.definition, intake.client
         ):
-            # Not offered to the request's organization: neither drawn nor listed.
-            intake.templates = [t for t in intake.templates if t.pk != drawn]
             intake.withdraw(NOT_OFFERED)
     picker = intake.picker
     if not picker.errors and not intake.templates:
         return None, None
     return picker, intake.values_form, intake.templates
+
+
+def _picker_client(user, data):
+    """Use the organization selected in the desk, as the category section does."""
+    client = whole_number(data.get("client"))
+    if client and not staff_clients(user).filter(pk=client).exists():
+        return 0  # Only forms offered to everyone.
+    return client
 
 
 def slot(category, user, *, intake=None, query=None):
@@ -206,11 +208,7 @@ def slot(category, user, *, intake=None, query=None):
     else:
         query = query or {}
         raw = query.get(PICKER)
-        # The organization chosen when the section is drawn: only the forms offered to it.
-        client = whole_number(query.get("client"))
-        if client and not staff_clients(user).filter(pk=client).exists():
-            # As for a missing organization, show only forms offered to everyone.
-            client = 0
+        client = _picker_client(user, query)
         picker = RequestFormPicker(category, client=client, user=user)
         queryset = picker.fields[PICKER].queryset
         for _reading in range(READINGS):
@@ -359,7 +357,6 @@ class Intake:
         self.category = category
         if chosen is None:
             return
-        listed = {t.pk for t in self.templates}
         if stable and fresh is not None and drawable(fresh, self.category, self.client):
             self.values_form = ValuesForm(chosen, user=self.user, definition=fresh)
             return
@@ -369,13 +366,13 @@ class Intake:
             reason = NOT_OFFERED
         else:
             reason = NO_LONGER
-        if reason == NOT_OFFERED or chosen.pk not in listed:
-            self.templates = [t for t in self.templates if t.pk != chosen.pk]
         self.withdraw(reason)
 
     def withdraw(self, reason):
         """Draw the picker at No form with `reason`, without the form or what was typed in it (a
         redraw that cannot draw the form as validated)."""
+        if reason == NOT_OFFERED:
+            self.templates = [t for t in self.templates if t != self.template]
         self.template, self.values_form = None, None
         data = self.picker.data.copy()
         data[PICKER] = ""
@@ -406,11 +403,18 @@ class Intake:
 
 
 def bound_intake(category, data, user):
-    """The Intake of posted `data`, or None when the category has no form and none was named."""
+    """Accept a missing picker only when the category section would still draw none.
+
+    Never silently turn a submission with a form token or answers into a plain ticket.
+    An explicit No form remains a choice even if the offers have changed.
+    """
     if category is None:
         return None
-    if PICKER not in data and not staff_templates(category, user=user).exists():
-        return None
+    if PICKER not in data and not any(
+        name in (DEFINITION, NOT_KNOWN) or name.startswith(FIELD_PREFIX) for name in data
+    ):
+        if not staff_templates(category, _picker_client(user, data), user=user).exists():
+            return None
     return Intake(category, data, user)
 
 

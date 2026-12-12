@@ -8,7 +8,7 @@ whatever changed. The definition is:
 
 - the form: its revision (any change of its own settings moves it on), its names and
   instructions, whether it is active and offered in the portal, its category, and the
-  organizations it is offered to;
+  named organizations and organization types it is offered to;
 - every field of the form, active or not: its revision and every setting that affects what an
   answer means or how it is protected (key, label, help text, kind, audience, required, the
   patient-information flag, options, number limits, catalog, copy on repeat, active);
@@ -69,6 +69,7 @@ TEMPLATE_SETTINGS = (
     "category_id",
     "reporting_field_id",
     "offered_in_portal",
+    "organization_types",
     "is_active",
 )
 FIELD_SETTINGS = (
@@ -151,6 +152,7 @@ class Definition:
     catalogs: dict  # id -> Catalog (the fields' catalogs, and the catalogs of retained items)
     items: tuple  # every item of the fields' catalogs and the retained items, each with its catalog
     client_ids: tuple
+    organization_types: tuple[str, ...]
     digest: str = field(repr=False)
     retained: frozenset = frozenset()  # the item ids a correction keeps, read and signed
     for_write: bool = False  # read, locked, for a write in the caller's transaction
@@ -297,8 +299,13 @@ def read(template, *, for_write=False, category=None, retained=()):
     for item in items:
         item.catalog = catalogs[item.catalog_id]
     own.category = category
+    organization_types = tuple(own.organization_types)
+    # Existing tokens for forms without selected types stay valid.
+    template_settings = [
+        key for key in TEMPLATE_SETTINGS if key != "organization_types" or organization_types
+    ]
     state = {
-        "template": _row(own, TEMPLATE_SETTINGS),
+        "template": _row(own, template_settings),
         "clients": client_ids,
         "fields": sorted(_row(f, FIELD_SETTINGS) for f in fields),
         "catalogs": sorted(_row(c, CATALOG_SETTINGS) for c in catalogs.values()),
@@ -316,6 +323,7 @@ def read(template, *, for_write=False, category=None, retained=()):
         catalogs=catalogs,
         items=tuple(items),
         client_ids=client_ids,
+        organization_types=organization_types,
         digest=hashlib.sha256(text.encode()).hexdigest(),
         retained=retained,
         for_write=for_write,

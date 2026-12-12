@@ -5,14 +5,21 @@
     "request_forms:template-edit"
   ],
   "title": "Ticket form settings",
-  "purpose": "Create a ticket form or change its category, instructions, portal settings, approval totals and status. Editing needs a reason.",
-  "summary": "Set what a ticket form is called, which category its tickets are filed under, and whether and how clients are offered it. Only the admin role can use this page.",
+  "purpose": "Create a ticket form or change its category, instructions, audience, portal settings, approval totals and status. Editing needs a reason.",
+  "summary": "Set what a ticket form is called, which category its tickets are filed under, and which organizations can use it. Only the admin role can use this page.",
   "tasks": [
     {
       "title": "Create a ticket form",
       "steps": [
         "Enter the [[Form name]] and choose the [[Category]] the tickets are filed under.",
         "Select [[Create ticket form]]. The form's page opens so you can add its fields."
+      ]
+    },
+    {
+      "title": "Choose which organizations can use the form",
+      "steps": [
+        "Choose [[Organization types]] to include all clients of those types. Use [[Named organizations]] to include specific clients.",
+        "Leave both lists empty to offer it to everyone, including staff tickets without an organization."
       ]
     },
     {
@@ -25,15 +32,9 @@
     {
       "title": "Change a form",
       "steps": [
-        "Change the settings. To include an amount in approval reports for future tickets, choose its field in [[Number field for approval totals]].",
+        "Change the settings. To stop using the form for new tickets, clear [[Active]].",
         "Write the [[Reason for change]].",
         "Select [[Save changes]]. The change and its reason go into the form's history."
-      ]
-    },
-    {
-      "title": "Stop using a form",
-      "steps": [
-        "Clear [[Active]], give the reason and save. Tickets raised with the form keep their values."
       ]
     },
     {
@@ -47,7 +48,7 @@
   "good_to_know": [
     "A category must be chosen, not a group. Several forms can share one category, and the category routes the ticket to its team and proposes its priority.",
     "A form can be offered in the portal only if clients may raise tickets in its category. A featured form must also be offered in the portal.",
-    "The key is a code that never changes. Leave it empty on a new form and it is made from the name.",
+    "A change to a client’s organization type can change which forms it can use for new tickets.",
     "Every change needs a reason and at least one change. If someone else saved first, yours is refused and your input stays: reload and review.",
     "Renaming or changing a form does not change tickets already raised. They keep the form name and the field labels they were raised with."
   ],
@@ -78,11 +79,27 @@
       ]
     },
     {
+      "title": "Offered to",
+      "paragraphs": [
+        "These choices apply to staff and portal intake. An organization qualifies by its current type or because it is named. A ticket without an organization can use the form only when both lists are empty."
+      ],
+      "items": [
+        {
+          "label": "Organization types",
+          "description": "Optional. Choose one or more of the organization types used in client records. For example, select Physician practice or clinic to include every client of that type. An organization with no recorded type qualifies only when named or when both lists are empty."
+        },
+        {
+          "label": "Named organizations",
+          "description": "Optional. Search by organization name or account code to include specific clients, including those of other types. You can select organizations you can open. If the list includes organizations outside your access, you see the names of those you can open. The named list is read-only and stays as it is when you save. You can still change the type selection."
+        }
+      ]
+    },
+    {
       "title": "Client portal",
       "items": [
         {
           "label": "Clients may raise tickets with it in the portal",
-          "description": "Ticked by default. Offers the form on the portal's New ticket page. Refused when clients may not raise tickets in the form's category: allow it in the category's setup, or keep the form for staff. A form that is not offered is for staff only."
+          "description": "Ticked by default. Offers the form on the portal's New ticket page to qualifying organizations. Clear it to keep it for staff and retain the audience selections. Refused when clients may not raise tickets in the form's category: allow it in the category's setup, or keep the form for staff. A form that is not offered is for staff only."
         },
         {
           "label": "Show it on the portal home's service menu",
@@ -101,10 +118,6 @@
           "description": "Optional, up to 160 characters. One short line under the label on the portal menu."
         },
         {
-          "label": "Only for these organizations",
-          "description": "Leave it empty to offer the form to every client organization. Choose organizations by name or account code to offer it only to them, for example a supply order with one client's own items. Staff use it only for those organizations too: the new-ticket page refuses it for a ticket of another organization or of none. You can select organizations you can open. When the current list includes organizations outside your access, you see only the ones you can open. The list is read-only and stays as it is when you save other changes."
-        },
-        {
           "label": "Client instruction",
           "description": "Optional. Search by document number or title while Controlled documents is on. Only documents of the type Instruction for clients without a retirement date can be newly linked. Select No client instruction to clear the link. A client can download it once an approved version is in effect and the approval and file checks pass. If a retirement has been recorded for the existing instruction, you can leave it selected, replace it or clear it. Turning the module off hides this field and keeps the existing link."
         }
@@ -115,7 +128,7 @@
       "items": [
         {
           "label": "Active",
-          "description": "Shown only when editing. Clear it to stop offering the form for new tickets, to clients and to staff. Tickets raised with it keep their values. While the stored form is inactive, a notice says so at the top of the page."
+          "description": "Shown only when editing. Clear it to stop offering the form for new tickets, to clients and to staff. The audience selections and values on existing tickets are kept. While the stored form is inactive, a notice says so at the top of the page."
         },
         {
           "label": "Reason for change",
@@ -129,6 +142,7 @@
     }
   ],
   "sources": [
+    "clients/models.py",
     "core/forms.py",
     "request_forms/forms.py",
     "request_forms/models.py",

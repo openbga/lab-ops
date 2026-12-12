@@ -425,6 +425,20 @@ Credential files and earlier copies stay in PostgreSQL. Include them in capacity
 and limit access to backups. Check assignments before recording credentials or enabling
 Due emails. Once personnel records exist the migration refuses reversal.
 
+## Upgrade for ticket form audiences
+
+Take a [database backup](#take-a-backup), stop web workers and pause scheduled jobs.
+Apply `python manage.py migrate` and restart only the new release. Migration
+`request_forms.0007_organization_types` leaves every existing offer unchanged. The new
+type list starts empty. Check the types recorded on client organizations before selecting
+them on a form. A match by type or by name qualifies.
+
+Older workers ignore the type list and can offer a form with only type selections to
+every organization. Do not restart them after configuring types. Reversal is blocked
+while any form, including an inactive form, still selects a type. For rollback, first
+review every affected audience. Preserve any restrictions with explicit names before
+clearing types, or restore a backup made before the change.
+
 ## Upgrade for service disruptions
 
 Take a [database backup](#take-a-backup), drain web workers and pause jobs. Apply

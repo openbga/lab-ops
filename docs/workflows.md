@@ -64,8 +64,10 @@ Work still follows the permissions of its original module.
 
 In **Tickets**, choose **New ticket**. To start with an organization filled in, use **New ticket
 for this organization** from its record. Choose a category to see its guidance, proposed team and
-priority. Choose a ticket form if one fits the call. With locations configured, the team and
-performing laboratory are assigned when you save.
+priority. Choose a ticket form if one fits the call. If you choose the organization first,
+the picker lists the forms available to it. A ticket without an organization can use a form
+offered to everyone. With locations configured, the team and performing laboratory are assigned
+when you save.
 
 Enter a subject and what the caller asked. Choose the caller's organization, site or contact if
 known. The selected site's country comes first, then the organization's. If neither supplies
@@ -333,6 +335,20 @@ external systems before using their identifiers in links or imports.
 An administrator with unrestricted region access can open **Time worked settings** under **Setup**.
 Choose **Off**, **All categories** or **Selected categories**, and give a reason. The
 requirement starts off and applies at the next resolution of a matching ticket.
+
+#### Choose which organizations can use a ticket form
+
+Open **Ticket forms** under **Setup** and create a form or select **Edit form** on an existing
+one. Under **Offered to**, select **Organization types** to include clients of any chosen type.
+Use **Named organizations** to include specific clients. For example, select **Physician practice
+or clinic** and name one referring laboratory to offer the form to all clinic clients and that
+laboratory. Leave both lists empty to offer it to everyone, including staff tickets without an
+organization.
+
+To offer the form in the portal, tick **Clients may raise tickets with it in the portal**. The
+category must allow clients to raise tickets. To feature it for eligible organizations on the
+portal home, tick **Show it on the portal home's service menu**. When editing, enter a **Reason
+for change** and select **Save changes**.
 
 #### Use and maintain ticket tags
 
@@ -1132,10 +1148,11 @@ account. A restricted ticket appears only to the client account that raised it.
 
 ### 21. Raise a ticket
 
-Select a service, such as **Request a pickup**, or use **New ticket** for another topic. Choose
-a site when asked. Fill the required details, include an order or sample number in **Your
-reference** if relevant and send. Keep the ticket number for follow-up. If a form is still
-available, **Request again** on a previous ticket starts another with eligible answers copied.
+Select a service, such as **Request a pickup**, or use **New ticket** to see the forms
+available to your organization. Choose **Something else** for another topic. Choose a site when
+asked. Fill the required details, include an order or sample number in **Your reference** if
+relevant and send. Keep the ticket number for follow-up. If the form is still available to your
+organization, **Request again** on a previous ticket starts another with eligible answers copied.
 Check them and enter any dates, times, confirmations or patient details again.
 
 ### 22. Follow a ticket and reply

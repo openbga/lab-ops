@@ -38,7 +38,7 @@
   ],
   "good_to_know": [
     "A form files its tickets under one category. Several forms can share a category, such as a routine and an urgent pickup.",
-    "Staff only in Client portal means clients are not offered the form: it is off for the portal, or its category is one clients may not raise.",
+    "The Client portal column shows how a form appears for clients who qualify. Open the form and check [[Offered to]] to see who can use it.",
     "Inactive forms are hidden by default. A form that tickets were raised with is never deleted, only switched off, and those tickets keep their values.",
     "Active forms move among the other active forms. To reorder inactive forms, select Show inactive."
   ],
@@ -80,7 +80,7 @@
         },
         {
           "label": "Client portal",
-          "description": "On the service menu: offered to clients and featured on the portal home. Offered: offered to clients but not featured. Staff only: not offered to clients, either because the form is not marked for the portal or because clients may not raise tickets in its category."
+          "description": "On the service menu means the form is featured on the portal home for qualifying clients. Offered means it appears under New ticket for those clients. Staff only means portal intake is off for the form or its category. Open the form to review its organization types and named organizations."
         },
         {
           "label": "Fields",

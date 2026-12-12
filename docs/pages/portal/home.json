@@ -50,7 +50,7 @@
     "Opening a ticket clears its new-reply indicator for your account. If the laboratory replies again, it comes back.",
     "The laboratory maintains your organization's details and contacts. The page shows active contacts for the whole organization and your sites.",
     "Contact the laboratory if the Portal access ends notice shows a last day and you still need that access.",
-    "The laboratory chooses the forms in the service menu, and their order."
+    "The service menu shows forms the laboratory features for your organization. Your organization’s type can affect which forms you see."
   ],
   "sections": [
     {
@@ -61,7 +61,7 @@
       "items": [
         {
           "label": "How can we help?",
-          "description": "The service menu: one tile per ticket form the laboratory features, each with its name, a short line and a picture, in the laboratory's order; one tap opens the form. Something else, always last, opens the general form where you choose a topic. All services appears when the laboratory offers more forms than it features."
+          "description": "The service menu shows one tile per featured ticket form available to your organization. Each tile has a name, a short line and a picture. Select one to open the form. Something else, always last, opens the general form where you choose a topic. All services appears when more forms are available to your organization than the menu features."
         },
         {
           "label": "New ticket",

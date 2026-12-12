@@ -13,7 +13,7 @@ from accounts.models import User
 from assistants.models import Disclosure
 from assistants.schema import Context, Unavailable
 from assistants.ticket_tools import TOOLS
-from clients.models import Client, ClientContact, ClientSite, PortalAccess
+from clients.models import Client, ClientContact, ClientSite, OrganizationType, PortalAccess
 from desk.models import ComplaintReview, RequestEntry, ServiceRequest
 from links.models import ExternalRecordLink, ExternalSystem, LinkAttachment
 from region_access.models import RegionPolicy
@@ -433,6 +433,38 @@ def test_menu_as_featured_for_this_organization_and_general_form(desk):
     assert end["items"][0]["service"] == "Something else" and end["next_offset"] is None
     assert not read(d.portal, "portal_service_menu", offset=2)["items"]
     assert read(d.portal, "portal_service_menu", "text")["items"][0]["description"] == "Menu copy"
+
+
+def test_portal_menu_uses_current_organization_type_and_never_lists_other_offers(desk):
+    def menu():
+        return read(desk.portal, "portal_service_menu", "text")["items"]
+
+    general = menu()
+    for key, category in [("dispatch", desk.category), ("private", desk.restricted)]:
+        RequestTemplate.objects.create(
+            name=f"Internal {key}",
+            key=key,
+            category=category,
+            featured=True,
+            client_label=f"Portal {key}",
+            description=f"Instructions for {key}",
+            organization_types=[OrganizationType.EMPLOYER],
+        )
+
+    # Reuse the account with its original organization object throughout.
+    assert desk.portal.client.organization_type == ""
+    assert menu() == general
+    Client.objects.filter(pk=desk.client.pk).update(organization_type=OrganizationType.EMPLOYER)
+    assert menu() == [
+        {
+            "service": "Portal dispatch",
+            "description": "Instructions for dispatch",
+            "url": ORIGIN + reverse("portal_forms:raise", args=["dispatch"]),
+        },
+        *general,
+    ]
+    Client.objects.filter(pk=desk.client.pk).update(organization_type=OrganizationType.CONSULTING)
+    assert menu() == general
 
 
 def test_discard_detail_when_category_changes_during_read(desk, monkeypatch):

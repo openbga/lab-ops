@@ -24,7 +24,13 @@ from taxonomy.choices import Priority
 from . import definition
 from .forms import PortalRaiseForm
 from .selectors import portal_templates, repeat_from
-from .services import FORM_CHANGED, create_request_with_form, is_form_changed, offered_in_portal
+from .services import (
+    FORM_CHANGED,
+    OfferWithdrawn,
+    create_request_with_form,
+    is_form_changed,
+    offered_in_portal,
+)
 
 # The request's own fields, kept when a changed form is drawn again (they mean the same whatever
 # the form's definition); the form's answers are not.
@@ -153,7 +159,12 @@ def raise_request(request, key):
                     priority=Priority.HIGH if data["urgent"] else None,
                 )
                 attach_to_new_request(request.user, created, data.get("files") or [])
+        except OfferWithdrawn:
+            return _not_offered(request)
         except ValidationError as exc:
+            # The organization may have changed type before intake locked it.
+            if getattr(exc, "code", None) == "not_offered":
+                return _not_offered(request)
             if is_form_changed(exc):
                 changed = True
             else:
@@ -186,6 +197,12 @@ def raise_request(request, key):
     # Drawn in one reading, so that typing given back into the form (accounts.kept) is taken only
     # if the page draws: a page that fails leaves it to the next one.
     with one_reading():
+        # Even an invalid submission can outlive an offer while its fields are checked.
+        if (
+            request.method == "POST"
+            and not portal_templates(request.user).filter(pk=template.pk).exists()
+        ):
+            return _not_offered(request)
         instruction_id = form.template.instruction_id
         return render(
             request,
