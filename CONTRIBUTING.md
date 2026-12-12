@@ -85,26 +85,22 @@ On Linux, add `--with-deps` to the browser installation command.
 
 ### What CI runs
 
-CI runs the application checks, browser journeys and a container test for a fresh database
-migration, sign-in, static assets and health endpoints. It tests a tree once
-(`tools/ci/plan.py`):
+Run the unit tests and browser journeys that cover your change locally and report the results
+in the pull request. To run both full suites on GitHub, choose **Actions → full tests → Run
+workflow** and select the branch.
 
-- A pull request that changes only documentation runs the tests that read documentation in place
-  of the unit tests and browser journeys. Documentation is `docs/` except `docs/pages/`,
-  `website/` and the top-level Markdown files except `CHANGELOG.md`.
-- A push to `main` whose tree passed on its pull request runs the container test only.
-- Every suite runs nightly on `main` when its latest commit has not passed them all, and on any
-  branch when you start the `checks` workflow by hand.
+Pull requests into `main` run Ruff, Django system checks, migration checks, changelog verification,
+a fresh database migration and static asset collection in one job. A separate job checks whether
+the change needs a release note. When stacking branches, these checks run on the pull request
+that targets `main`.
 
-In a test that reads a document, name the file, as in `ROOT / "docs/product.md"`, so that the test
-runs when only documentation changes. `python3 -m tools.ci.documentation_tests` lists the tests
-that do.
+On a push to `main`, the container test checks the packaged application before the demo deploys.
+It covers migrations, sign-in, static assets and health endpoints.
 
 ### Security checks
 
-Every pull request also runs the security checks listed in the
-[security policy](SECURITY.md#what-is-checked): static analysis, a dependency audit, a secret scan
-and a container image scan. To run the last three before pushing, install
+The [security policy](SECURITY.md#what-is-checked) lists when static analysis, the dependency
+audit, the secret scan and the container image scan run. To run the last three locally, install
 [gitleaks](https://github.com/gitleaks/gitleaks), [Grype](https://github.com/anchore/grype) and
 [Syft](https://github.com/anchore/syft). The commands write their output under `build/`, which Git
 ignores. The dependency audit lists a copy of the files Git would commit, so that local state such
