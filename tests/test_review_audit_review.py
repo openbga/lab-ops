@@ -1478,6 +1478,8 @@ def test_changes_render_identifiers_for_each_release_model_with_a_retained_event
         "pickups.outcome",
         "pickups.schedule",
         "pickups.stop",
+        # A stock event needs a matching count in the reviewer's laboratory and catalog scope.
+        "request_forms.supplystockcount",
         # Continuity is off and the reviewer is a supervisor without the admin role.
         "continuity.disruption",
         "continuity.exercise",
