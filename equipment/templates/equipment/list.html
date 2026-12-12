@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block page_actions %}
+{% if can_manage %}<a class="btn btn-primary" href="{% url 'equipment:create' %}">{% icon name="plus-lg" %}Register equipment</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if can_manage %}{% url 'equipment:create' as create_url %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter equipment" grid="equipment.assets" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="items" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No current equipment" empty_body="Choose Retired to see any retired items." action_url=create_url action_label="Register equipment" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="equipment.assets" data-vr-grid-version="1" aria-label="Equipment">
+      <thead>
+        <tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+          {% sort_header label="Tag" asc="tag" desc="-tag" col="tag" %}
+          {% sort_header label="Name" asc="name" desc="-name" col="name" %}
+          {% sort_header label="Performing laboratory" asc="laboratory" desc="-laboratory" col="laboratory" priority="low" %}
+          {% sort_header label="Location" asc="location" desc="-location" col="location" priority="low" %}
+          {% sort_header label="Custodian" asc="custodian" desc="-custodian" col="custodian" %}
+          {% sort_header label="Calibration due" asc="calibration" desc="-calibration" col="calibration" %}
+          {% sort_header label="Maintenance due" asc="maintenance" desc="-maintenance" col="maintenance" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for asset in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'equipment:detail' asset.pk %}">{{ asset.number }}</a></th>
+          <td>{% include "equipment/status.html" with asset=asset plain=True only %}</td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ asset.tag }}</span></td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ asset.name }}</span></td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ asset.laboratory.name|default:"Whole organization" }}</span></td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ asset.location|default:"—" }}</span></td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ asset.custodian|person }}</span></td>
+          <td>{% include "equipment/date.html" with due=asset.calibration_due_on today=today retired=asset.retired_at plain=True only %}</td>
+          <td>{% include "equipment/date.html" with due=asset.maintenance_due_on today=today retired=asset.retired_at plain=True only %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

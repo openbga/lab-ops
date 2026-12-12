@@ -9,6 +9,7 @@ from checklists.onboarding.models import OnboardingRun
 from core.concurrency import one_reading
 from documents.changes.models import ChangeRecord, ChangeState
 from documents.models import Version
+from equipment.models import Asset
 from internal_audits.models import AuditFile, ExternalAssessment, ProgrammeApproval
 from labeval import history
 from labeval.models import SoftwareSystem, ValidationTest
@@ -71,6 +72,7 @@ def _record_pages():
     return {
         **_software_pages(),
         "checklists:template": (ChecklistRun.objects.get().template_id,),
+        "equipment:detail": (Asset.objects.get(tag="DISP-01").pk,),
         "checklists:detail": (ChecklistRun.objects.get().pk,),
         "checklists:onboarding-list": (OnboardingRun.objects.get().client_id,),
         "checklists:onboarding-detail": (OnboardingRun.objects.get().pk,),

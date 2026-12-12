@@ -24,10 +24,11 @@
       ]
     },
     {
-      "title": "Add files or link a related nonconformance",
+      "title": "Add files or link related work",
       "steps": [
         "Under Files select [[Add files]], choose the files, say what they show in [[Description]] and select [[Add files]]. Cover any patient name or identifier first.",
-        "Under Related nonconformances select [[Link a nonconformance]], type its number, choose [[How they are linked]] and select [[Link nonconformance]]."
+        "Under Related nonconformances select [[Link a nonconformance]], type its number, choose [[How they are linked]] and select [[Link nonconformance]].",
+        "When Equipment is on, use [[Link equipment]] under Linked equipment to attach an item from the register."
       ]
     },
     {
@@ -342,6 +343,35 @@
         {
           "label": "Remove",
           "description": "The owner or a supervisor, open record only. Opens the form to remove the link with a reason (see Remove linked ticket). Not offered for the complaint the record was opened from, which stays linked."
+        }
+      ]
+    },
+    {
+      "title": "Linked equipment",
+      "paragraphs": [
+        "Appears while Equipment is on. Current links can be read from either record, including after equipment is retired. The nonconformance keeps equipment link changes in its history and shows them only while both modules are on.",
+        "No linked equipment appears when there are no current links. The oldest link appears first."
+      ],
+      "items": [
+        {
+          "label": "Link equipment",
+          "description": "The owner of an open nonconformance or a supervisor can link an item using its tag or equipment number and a reason."
+        },
+        {
+          "label": "Equipment",
+          "description": "Select the number to open the equipment record. Retired appears beside the number if the item has been taken out of use."
+        },
+        {
+          "label": "Tag and Name",
+          "description": "The laboratory's current tag and name for the linked equipment."
+        },
+        {
+          "label": "Linked",
+          "description": "When the link was added and by whom."
+        },
+        {
+          "label": "Remove",
+          "description": "The owner of an open nonconformance or a supervisor can remove a link with a reason. The equipment remains registered."
         }
       ]
     },
@@ -664,6 +694,7 @@
     "static/js/sidebar.js",
     "templates/includes/record_history_link.html",
     "nonconformance/record_history.py",
+    "equipment/nc_links.py",
     "nonconformance/migrations/0013_external_origin.py",
     "inbound/quality.py",
     "nonconformance/inbound.py",

@@ -1115,6 +1115,7 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         "nonconformance",
         "management_reviews",
         "checklists",
+        "equipment",
     ):
         LabModule.objects.create(key=key, is_enabled=True)
     inactive_attendee = User.objects.create_user(
@@ -1145,6 +1146,7 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     )
     cases = {
         "onboarding-assignees": (admin, staff, staff.username, staff.username),
+        "equipment-custodians": (admin, staff, staff.username, staff.username),
         "checklist-people": (admin, staff, staff.username, staff.username),
         "checklist-teams": (admin, team, team.name, team.name),
         "checklist-documents": (

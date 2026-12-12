@@ -302,6 +302,121 @@ def test_onboarding_help_follows_the_client_checklist_and_result_dialog(client, 
 
 
 @pytest.mark.django_db
+def test_equipment_help_follows_pages_and_dialogs_when_enabled(client, staff):
+    from django.utils import timezone
+
+    from core.models import LabModule
+    from equipment import services
+    from equipment.models import Kind
+
+    switch = LabModule.objects.create(key="equipment", is_enabled=True, revision=1)
+    manager = staff("equipment-help-manager", "supervisor")
+    asset = services.create(actor=manager, tag="DISP-01", name="Dispatch scale", custodian=manager)
+    event = services.record(
+        actor=manager,
+        asset=asset,
+        expected_revision=asset.revision,
+        kind=Kind.MAINTENANCE,
+        occurred_on=timezone.localdate(),
+        note="Service report reference",
+    )
+    client.force_login(manager)
+    for page, args in (("list", ()), ("detail", (asset.pk,))):
+        response = client.get(reverse(f"equipment:{page}", args=args))
+        assert response.status_code == 200
+        assert response.context["page_documentation"]["id"] == f"equipment-{page}"
+
+    for page, args in (
+        ("create", ()),
+        ("edit", (asset.pk,)),
+        ("record", (asset.pk,)),
+        ("correct", (asset.pk, event.pk)),
+        ("retire", (asset.pk,)),
+    ):
+        url = reverse(f"equipment:{page}", args=args)
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.context["page_documentation"]["id"] == f"equipment-{page}"
+        fragment = client.get(url, HTTP_X_VR_FORM="1")
+        assert fragment.status_code == 200
+        assert b"data-vr-documentation-source" in fragment.content
+        assert f'data-vr-documentation-id="equipment-{page}"'.encode() in fragment.content
+
+    urls = {
+        page: reverse(f"equipment:{page}", args=args)
+        for page, args in (("list", ()), ("detail", (asset.pk,)), ("record", (asset.pk,)))
+    }
+    LabModule.objects.filter(pk=switch.pk).update(is_enabled=False)
+    for page, url in urls.items():
+        response = client.get(url)
+        assert response.status_code == 404
+        assert f'data-vr-documentation-id="equipment-{page}"'.encode() not in response.content
+
+
+@pytest.mark.django_db
+def test_equipment_link_help_requires_both_modules(client, staff):
+    from core.models import LabModule
+    from equipment import services as equipment
+    from nonconformance import services as nonconformance
+    from nonconformance.models import Severity, Source
+
+    equipment_switch = LabModule.objects.create(key="equipment", is_enabled=True, revision=1)
+    nc_switch = LabModule.objects.create(key="nonconformance", is_enabled=True, revision=1)
+    manager = staff("equipment-links-help", "supervisor")
+    asset = equipment.create(actor=manager, tag="DISP-01", name="Dispatch scale", custodian=manager)
+    nc = nonconformance.raise_nonconformance(
+        actor=manager,
+        title="Dispatch record follow-up",
+        description="Equipment reference missing from the dispatch record.",
+        source=Source.EQUIPMENT,
+        severity=Severity.MINOR,
+    )
+    client.force_login(manager)
+    link_url = reverse("equipment:link", args=[nc.pk])
+    response = client.get(link_url)
+    assert response.status_code == 200
+    assert response.context["page_documentation"]["id"] == "equipment-link"
+    linked = client.post(
+        link_url,
+        {
+            "equipment": asset.tag,
+            "reason": "Add reference to the dispatch record.",
+            "expected_revision": nc.revision,
+        },
+    )
+    assert linked.status_code == 302
+    nc_url = reverse("nonconformance:detail", args=[nc.pk])
+    asset_url = reverse("equipment:detail", args=[asset.pk])
+    link_row = nc.equipment_links.get()
+    unlink_url = reverse("equipment:unlink", args=[nc.pk, link_row.pk])
+    response = client.get(nc_url)
+    assert response.status_code == 200
+    assert f'href="{unlink_url}"'.encode() in response.content
+    fragment = client.get(unlink_url, HTTP_X_VR_FORM="1")
+    assert fragment.status_code == 200
+    assert b'data-vr-documentation-id="equipment-unlink"' in fragment.content
+
+    LabModule.objects.filter(pk=equipment_switch.pk).update(is_enabled=False)
+    nc_page = client.get(nc_url)
+    assert nc_page.context["page_documentation"]["id"] == "nonconformance-detail"
+    assert f'href="{asset_url}"'.encode() not in nc_page.content
+    for url in (link_url, unlink_url):
+        response = client.get(url)
+        assert response.status_code == 404
+        assert b'data-vr-documentation-id="equipment-' not in response.content
+
+    LabModule.objects.filter(pk=equipment_switch.pk).update(is_enabled=True)
+    LabModule.objects.filter(pk=nc_switch.pk).update(is_enabled=False)
+    asset_page = client.get(asset_url)
+    assert asset_page.context["page_documentation"]["id"] == "equipment-detail"
+    assert f'href="{nc_url}"'.encode() not in asset_page.content
+    for url in (link_url, unlink_url):
+        response = client.get(url)
+        assert response.status_code == 404
+        assert b'data-vr-documentation-id="equipment-' not in response.content
+
+
+@pytest.mark.django_db
 def test_account_and_administration_screens_include_help(client, staff):
     response = client.get("/accounts/login/")
     assert response.context["page_documentation"]["id"] == "accounts-login"

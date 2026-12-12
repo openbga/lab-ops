@@ -257,6 +257,7 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     )
     for key in (
         "checklists",
+        "equipment",
         "documents",
         "internal_audits",
         "management_reviews",
@@ -330,6 +331,7 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
         "change-documents": (admin, documents),
         "change-sessions": (admin, sessions[::-1]),
         "onboarding-assignees": (admin, matching_staff),
+        "equipment-custodians": (admin, matching_staff),
         "checklist-people": (admin, matching_staff),
         "checklist-teams": (admin, teams),
         "checklist-documents": (admin, documents),

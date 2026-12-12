@@ -183,7 +183,7 @@ def test_an_unknown_record_type_is_refused(owned, agent):
 
 def test_the_database_refuses_a_person_level_link_on_a_quality_record(owned, agent):
     person = ExternalRecordLink.objects.create(
-        system=ExternalSystem.objects.get(key="lis"),
+        system=starter_lis(),
         record_type="patient",
         identifier="PT-SYN-00009999",
         display_label="Patient ····9999",
@@ -276,7 +276,7 @@ def test_a_stale_page_is_refused(owned, agent):
             actor=agent,
             nc=nc,
             expected_revision=nc.revision,
-            system=ExternalSystem.objects.get(key="lis"),
+            system=starter_lis(),
             record_type="order",
             identifier="ORD-SYN-0042",
             role="reviewed",

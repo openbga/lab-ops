@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive keep=keep keep_id=keep_id %}
+  {% if asset %}
+    <p class="vr-form-note vr-break-anywhere"><span class="vr-id">{{ asset.number }}</span> · {{ asset.tag }} · {{ asset.name }}{% if event %} · {{ event.get_kind_display }} on <time datetime="{{ event.occurred_on|date:'Y-m-d' }}">{{ event.occurred_on|date:"Y-m-d" }}</time>{% endif %}</p>
+    {% if form.kind %}
+    <dl class="vr-facts mb-3">
+      {% fact label="Calibration due" %}{% include "equipment/date.html" with due=asset.calibration_due_on only %}{% endfact %}
+      {% fact label="Maintenance due" %}{% include "equipment/date.html" with due=asset.maintenance_due_on only %}{% endfact %}
+    </dl>
+    {% endif %}
+  {% endif %}
+  {% if form.groups %}
+    {% include "includes/grouped_fields.html" with form=form only %}
+  {% else %}
+    <fieldset class="vr-form-section">
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+  {% endif %}
+{% endform_page %}
+{% endblock %}

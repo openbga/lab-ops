@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% include "equipment/status.html" with asset=asset only %}</li>
+  <li class="vr-break-anywhere">{{ asset.tag }}</li>
+  <li class="vr-break-anywhere">{{ asset.name }}</li>
+  <li>Calibration due {% include "equipment/date.html" with due=asset.calibration_due_on today=today retired=asset.retired_at only %}</li>
+  <li>Maintenance due {% include "equipment/date.html" with due=asset.maintenance_due_on today=today retired=asset.retired_at only %}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if can_manage %}<a class="btn btn-outline-danger" href="{% url 'equipment:retire' asset.pk %}">Retire equipment</a>{% endif %}
+{% include "includes/record_history_link.html" with history_family="equipment" history_pk=asset.pk only %}
+{% if can_manage %}<a class="btn btn-outline-secondary" href="{% url 'equipment:edit' asset.pk %}">Edit equipment</a>{% endif %}
+{% if can_record %}<a class="btn btn-primary" href="{% url 'equipment:record' asset.pk %}">Record event</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Equipment details" %}
+    {% if asset.retired_at %}
+      {% notice tone="neutral" label="Read-only" %}This item is retired. The dates shown no longer appear in Due.{% endnotice %}
+    {% endif %}
+    <dl class="vr-facts">
+      {% fact label="Custodian" class="vr-break-anywhere" %}{{ asset.custodian|person }}{% if not asset.custodian.is_active %} (inactive){% endif %}{% endfact %}
+      {% fact label="Performing laboratory" class="vr-break-anywhere" value=asset.laboratory.name|default:"Whole organization" %}
+      {% fact label="Location" class="vr-break-anywhere" value=asset.location %}
+      {% fact label="Manufacturer" class="vr-break-anywhere" value=asset.manufacturer %}
+      {% fact label="Model" class="vr-break-anywhere" value=asset.model %}
+      {% fact label="Serial number" class="vr-break-anywhere" value=asset.serial_number %}
+      {% if asset.retired_at %}
+        {% fact label="Retired" wide=True class="vr-break-anywhere" %}<time datetime="{% reader_time asset.retired_at 'c' %}">{% reader_time asset.retired_at "Y-m-d H:i T" %}</time> by {{ asset.retired_by|person }}{% endfact %}
+        {% fact label="Reason" wide=True class="vr-break-anywhere" value=asset.retirement_reason|linebreaksbr %}
+      {% endif %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+  {% panel title="Events" count=events|length table=True class="mb-3" %}
+    {% list_results items=events empty_title="No events recorded yet" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table vr-table-compact" aria-label="Events">
+        <thead>
+          <tr>
+            <th scope="col">Event date</th>
+            <th scope="col">Event type</th>
+            <th scope="col">Note</th>
+            <th scope="col">Next due date</th>
+            <th scope="col">Recorded by</th>
+            {% if can_record %}<th scope="col">Actions</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in events %}
+          <tr>
+            <th scope="row" id="event-date-{{ event.pk }}"><time datetime="{{ event.occurred_on|date:'Y-m-d' }}">{{ event.occurred_on|date:"Y-m-d" }}</time></th>
+            <td id="event-kind-{{ event.pk }}">{{ event.get_kind_display }}</td>
+            <td class="vr-wrap"><span class="vr-break-anywhere">{{ event.note|linebreaksbr }}</span></td>
+            <td>{% include "equipment/date.html" with due=event.next_due_on only %}</td>
+            <td class="vr-wrap"><span class="vr-break-anywhere">{{ event.recorded_by|person }}</span></td>
+            {% if can_record %}<td><a class="btn btn-sm btn-outline-secondary" aria-describedby="event-kind-{{ event.pk }} event-date-{{ event.pk }}" href="{% url 'equipment:correct' asset.pk event.pk %}">Correct event</a></td>{% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% if nc_links is not None %}
+    {% include "equipment/nc_links.html" with nc_links=nc_links only %}
+  {% endif %}
+{% endrecord_layout %}
+{% history_panel events=history %}{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=asset.number %}{% endblock %}

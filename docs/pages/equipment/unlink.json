@@ -1,0 +1,70 @@
+{
+  "id": "equipment-unlink",
+  "routes": [
+    "equipment:unlink"
+  ],
+  "title": "Remove equipment link",
+  "purpose": "Remove the association between one equipment record and an open nonconformance, with a reason.",
+  "summary": "Remove an equipment link that no longer belongs on this nonconformance. The history keeps the link and the reason for its removal.",
+  "tasks": [
+    {
+      "title": "Remove an equipment link",
+      "steps": [
+        "Check the equipment shown and explain the removal in [[Reason]].",
+        "Select [[Remove link]]."
+      ]
+    },
+    {
+      "title": "Keep an equipment link",
+      "steps": [
+        "Select [[Cancel]] to return to the nonconformance."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The nonconformance’s owner or a supervisor can remove links while it is open.",
+    "Removing the link leaves the equipment record and its events available.",
+    "If someone removed the link while this form was open, return to the nonconformance and check [[Linked equipment]]."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The owner of an open nonconformance or a supervisor can change its links. Both Equipment and Nonconformance and corrective action must be on.",
+        "If the nonconformance changes while the form is open, return to the record and review the latest details before opening the form again.",
+        "Open the form in a dialog or on its own page. If a time limit signs you out, your typing is kept for 24 hours in the same browser. The form shows the previously entered values when you sign back in. If the record changed, copy what you need and return to the current record before saving.",
+        "On a closed nonconformance, a supervisor can reopen it before adding or removing links."
+      ],
+      "items": [
+        {
+          "label": "Equipment",
+          "description": "The equipment record you are unlinking. Check its number before removing the link."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why this link should be removed. The nonconformance history keeps the reason with your name and the time."
+        },
+        {
+          "label": "Remove link",
+          "description": "Removes the link from the two records and returns to the nonconformance. The nonconformance's history keeps the link change with your reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the page where you opened the form without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "equipment/urls.py",
+    "equipment/nc_links.py",
+    "nonconformance/services.py",
+    "nonconformance/record_history.py",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "equipment/tests/test_nc_links.py",
+    "core/form_surfaces.py",
+    "nonconformance/templates/nonconformance/action_form.html",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

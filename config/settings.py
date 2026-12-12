@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "internal_audits",
     "management_reviews",
     "checklists",
+    "equipment",
     "labeval",
     "assistants",
     "inbound",

@@ -1,0 +1,90 @@
+{
+  "id": "equipment-correct",
+  "routes": [
+    "equipment:correct"
+  ],
+  "title": "Correct event",
+  "purpose": "Correct the date, note or next due date of a recorded calibration or maintenance event.",
+  "summary": "Correct a saved event’s date, note or next due date. The original values and the reason for the correction stay in the equipment history.",
+  "tasks": [
+    {
+      "title": "Correct a recorded detail",
+      "steps": [
+        "Change the [[Event date]], [[Note]] or [[Next due date]].",
+        "Enter the [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Verify the correction",
+      "steps": [
+        "Open [[Record history]] from the equipment record to compare the saved values."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The event stays in its original type and must still fit between earlier and later events of that type.",
+    "Correcting an earlier event leaves the current due date in place.",
+    "A change to the latest event’s next date updates the schedule only if the equipment’s current date for that type still matches the event’s previous next date."
+  ],
+  "sections": [
+    {
+      "title": "Event fields",
+      "paragraphs": [
+        "The current custodian or a supervisor or administrator with access to every region can save events while the equipment is current.",
+        "The event type is fixed. A corrected event date must be on or after the previous event's date and on or before the following event's date for the same type.",
+        "The form identifies the equipment and the original event type and date. Change at least one event field before saving."
+      ],
+      "items": [
+        {
+          "label": "Event date",
+          "description": "Required. Enter the date the work took place. Use today or an earlier date. Today follows the deployment time zone."
+        },
+        {
+          "label": "Note",
+          "description": "Required, up to 2,000 characters. Describe the event or give a document reference for it."
+        },
+        {
+          "label": "Next due date",
+          "description": "Optional. Enter the next date set by the laboratory. It must be later than the event date."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. The record history keeps the reason with your name and the time."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "If the equipment changes while the form is open, saving is refused. Return to the record and review the latest details before opening the form again."
+      ],
+      "items": [
+        {
+          "label": "Save changes",
+          "description": "Corrects the event and opens the equipment record. The history keeps the earlier values with your reason. If you change the latest event's next date, the current due date changes only when it still matches that event's previous next date."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the page where you opened the form without saving."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "Typing comes back in the same browser when you sign in again within 24 hours. If the equipment changed since you opened the form, the form preserves your input and refuses the save. Copy what you need, then return to the record and review the latest details. A form that was open in a dialog reopens on its own page if the action is still available."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "equipment/urls.py",
+    "equipment/views.py",
+    "equipment/models.py",
+    "equipment/selectors.py",
+    "equipment/forms.py",
+    "equipment/services.py",
+    "equipment/templates/equipment/form.html",
+    "equipment/tests/test_pages.py",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

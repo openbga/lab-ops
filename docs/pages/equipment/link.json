@@ -1,0 +1,72 @@
+{
+  "id": "equipment-link",
+  "routes": [
+    "equipment:link"
+  ],
+  "title": "Link equipment",
+  "purpose": "Link an equipment record to an open nonconformance.",
+  "summary": "Link the equipment involved in this nonconformance. Staff can follow the link from either record while both modules are on.",
+  "tasks": [
+    {
+      "title": "Add an equipment link",
+      "steps": [
+        "Enter its [[Equipment tag or number]], such as DISP-01 or EQ-000001.",
+        "Explain why the equipment belongs on this record in [[Reason]].",
+        "Select [[Link equipment]]."
+      ]
+    },
+    {
+      "title": "Check the linked item",
+      "steps": [
+        "Open the new entry under [[Linked equipment]] on the nonconformance."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The nonconformance’s owner or a supervisor can add links while it is open.",
+    "Use the tag or equipment number from the register. Capitalization makes no difference for a tag.",
+    "An item already linked to this nonconformance has one entry in [[Linked equipment]].",
+    "You can link retired equipment when its record belongs with the nonconformance."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The owner of an open nonconformance or a supervisor can change its links. Both Equipment and Nonconformance and corrective action must be on.",
+        "If the nonconformance changes while the form is open, return to the record and review the latest details before opening the form again.",
+        "Open the form in a dialog or on its own page. If a time limit signs you out, your typing is kept for 24 hours in the same browser. The form shows the previously entered values when you sign back in. If the record changed, copy what you need and return to the current record before saving.",
+        "On a closed nonconformance, a supervisor can reopen it before adding or removing links."
+      ],
+      "items": [
+        {
+          "label": "Equipment tag or number",
+          "description": "Required. Enter the full tag or the permanent equipment number shown in the register. The field allows up to 64 characters."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why the equipment belongs on the nonconformance. The history keeps your reason."
+        },
+        {
+          "label": "Link equipment",
+          "description": "Adds the link and returns to the nonconformance. The link appears in Linked equipment and on the equipment record under Nonconformances. The nonconformance's history records the addition."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the page where you opened the form without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "equipment/urls.py",
+    "equipment/nc_links.py",
+    "nonconformance/services.py",
+    "nonconformance/record_history.py",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "equipment/tests/test_nc_links.py",
+    "core/form_surfaces.py",
+    "nonconformance/templates/nonconformance/action_form.html",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

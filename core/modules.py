@@ -61,6 +61,12 @@ MODULES = {
         "external inspections and accreditation visits separately, with findings, owners "
         "and plans of correction.",
     ),
+    "equipment": (
+        "Equipment",
+        "Keep an equipment register with a custodian, location and performing laboratory. "
+        "Record maintenance and calibration events, enter next dates and link "
+        "nonconformances to equipment.",
+    ),
     "checklists": (
         "Checklists",
         "Schedule daily, weekly or monthly checklists for a staff member or team. Record "
@@ -101,6 +107,7 @@ MODULE_URLCONFS = {
     "internal_audits": "internal_audits.urls",
     "management_reviews": "management_reviews.urls",
     "checklists": "checklists.urls",
+    "equipment": "equipment.urls",
     "labeval": "labeval.urls",
     "privacy": "privacy.urls",
 }

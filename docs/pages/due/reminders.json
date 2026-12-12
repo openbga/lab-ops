@@ -64,6 +64,7 @@
         "For work that uses escalation, the job sends one overdue notice to an eligible supervisor who can receive it. Dates with no overdue state have no overdue notices.",
         "For a personnel credential, the reminder email links to Due or Oversight. Staff sign in to see the date and record if they still have access. The job checks access before sending.",
         "An onboarding step reminder goes only to its current assignee. The job checks that the account still has access to the client and that the step still needs a result.",
+        "Equipment reminders follow the current custodian and the calibration and maintenance dates. Changing a date or retiring the item stops notices for the old date.",
         "For a checklist run, reminders go to the assigned person or to current members of the assigned team. A signed or cancelled run stops generating reminders.",
         "Staff declaration reminders go only to the assignee. The email uses the generic Due subject and sign-in link. The job checks that the date and assignment still apply before sending.",
         "Turning the schedule off stops the general reminder job from preparing more notices. The Due list continues to show current work."

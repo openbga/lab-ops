@@ -78,6 +78,10 @@
           "description": "The history keeps the initial steps, due dates and assignees, and changes to assignments and results. It records who saved each change, when and any reason. Closure appears as finishing or cancellation. Reading, comparing and exporting this history requires current access to the checklist while Checklists is on."
         },
         {
+          "label": "Equipment",
+          "description": "Equipment history keeps changes to details and schedules, recorded events and their corrections, and retirement. Staff can open and export it while Equipment is on, including after retirement. Changes to equipment links appear in the nonconformance's history while both modules are on."
+        },
+        {
           "label": "Personnel records",
           "description": "Open Record history on the person's page for supervisor and position changes, or on a credential for its changes. The person, their named active supervisor and administrators can open and export these histories while Training records is on."
         },
@@ -163,6 +167,7 @@
     "management_reviews/history.py",
     "checklists/history.py",
     "checklists/onboarding/history.py",
+    "equipment/history.py",
     "training/personnel/history.py",
     "training/declarations/history.py"
   ]
