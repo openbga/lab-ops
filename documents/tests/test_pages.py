@@ -170,16 +170,34 @@ def test_a_supervisor_adds_a_document_and_uploads_a_version(client, module_on, l
     )
     assert answer.status_code == 302
     document = services.Document.objects.get(number="POL-001")
-    page = client.get(reverse("documents:version-add", args=[document.pk]))
+    upload_url = reverse("documents:version-add", args=[document.pk])
+    page = client.get(upload_url)
     assert page.status_code == 200
     from django.core.files.uploadedfile import SimpleUploadedFile
 
-    answer = client.post(
-        reverse("documents:version-add", args=[document.pk]),
+    version_fields = {
+        "label": "1",
+        "change_summary": "First issue.",
+        "expected_revision": document.revision,
+    }
+    refused = client.post(
+        upload_url,
         {
-            "label": "1",
-            "change_summary": "First issue.",
-            "expected_revision": document.revision,
+            **version_fields,
+            "upload": [
+                SimpleUploadedFile(name, bytes(pdf.data), "application/pdf")
+                for name in ("policy.pdf", "other-policy.pdf")
+            ],
+        },
+    )
+    assert refused.status_code == 200
+    assert refused.context["form"].errors["upload"] == ["Choose one file."]
+    assert not document.versions.exists()
+
+    answer = client.post(
+        upload_url,
+        {
+            **version_fields,
             "upload": SimpleUploadedFile("policy.pdf", bytes(pdf.data), "application/pdf"),
         },
     )

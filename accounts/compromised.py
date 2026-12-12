@@ -357,7 +357,8 @@ class NewPasswordForm(PasswordGuidance, SetPasswordForm):
         super().__init__(*args, **kwargs)
         for name in ("new_password1", "new_password2"):
             self.fields[name].widget.attrs["autocomplete"] = "new-password"
-        self.fields["new_password1"].widget.attrs["autofocus"] = True
+        if not self.is_bound:
+            self.fields["new_password1"].widget.attrs["autofocus"] = True
 
     def clean(self):
         # As Django's, with the rule's refusals beside New password, where the rule is stated,

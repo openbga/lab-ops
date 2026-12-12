@@ -73,7 +73,7 @@ def test_document_list_detail_forms_and_approval_download(page, view, demo, brow
         ("create", "Create document", ("Number", "Title", "Type", "Owner team")),
         ("edit", "Save details", ("Title", "Owner team", "Reason")),
         ("retire", "Retire document", ("Retire from", "Reason")),
-        ("version-add", "Upload version", ("File", "Version", "Change summary")),
+        ("version-add", "Upload version", ("Version", "Change summary")),
         ("version-submit", "Send for approval", ("Reason",)),
         ("version-withdraw", "Withdraw version", ("Reason",)),
         ("version-schedule", "Set effective date", ("Effective from", "Reason")),
@@ -81,6 +81,10 @@ def test_document_list_detail_forms_and_approval_download(page, view, demo, brow
         scope = open_form(page, paths[f"documents:{route}"], dialog_mode, submit_label)
         for label in fields:
             expect(field(scope, label), f"{route}: {label}").to_be_attached()
+        if route == "version-add":
+            picker = field(scope, "Choose a file")
+            expect(picker).to_have_js_property("multiple", False)
+            expect(picker).to_have_accessible_description(re.compile(r"One file, up to"))
 
     page.context.clear_cookies()
     sign_in(page, "demo_technical", demo.password)
