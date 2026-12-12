@@ -13,6 +13,7 @@ None), submit_label, cancel_url, crumbs.
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable destructive=destructive %}
+  {% if not returning %}{% include "documents/instruction_notice.html" with document=document only %}{% endif %}
   <p class="vr-form-note">Read the file before you sign: <a href="{% url 'documents:version-file' document.pk version.pk %}">download version {{ version.label }}</a>.</p>
   <fieldset class="vr-form-section">
     <legend>What you sign</legend>

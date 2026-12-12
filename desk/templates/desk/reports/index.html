@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load tz ui %}
+
+{% block page_intro %}
+  <p class="vr-page-intro">{% if lead_only %}These reports cover the teams you currently lead and exclude restricted ticket categories.{% else %}These reports cover tickets you can access and exclude restricted ticket categories.{% endif %}</p>
+{% endblock %}
+
+{% block content %}
+  <div class="d-grid gap-3">
+    {% panel title="Reporting month" heading_id="reporting-month" %}
+      {% if period %}
+        <p>
+          <strong>{{ period.start|date:"F Y" }}{% if period.current %} to date{% endif %}</strong>
+          <span class="vr-muted">
+            · <time datetime="{{ period.start|date:'Y-m-d' }}">{{ period.start|date:"M j" }}</time> to
+            <time datetime="{{ period.end|date:'Y-m-d' }}">{{ period.end|date:"M j" }}</time>
+            in {{ report_zone }}
+          </span>
+          {% timezone report_zone %}
+            <span class="vr-muted d-block">Read <time datetime="{{ counted_at|date:'c' }}">{{ counted_at|date:"M j, Y H:i" }}</time></span>
+          {% endtimezone %}
+        </p>
+      {% endif %}
+      {% url 'desk:reports' as reports_url %}
+      <form class="vr-form" method="get" action="{{ reports_url }}" novalidate>
+        {% form_errors form=form %}
+        <div class="row g-2 align-items-end">
+          <div class="col-7 col-sm-5 col-md-4">{% field field=form.month no_help=True %}</div>
+          <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Apply</button></div>
+        </div>
+        <p class="form-text mb-0" id="{{ form.month.auto_id }}_helptext">{{ form.month.help_text }}</p>
+      </form>
+      {% if previous_month or next_month %}
+        <nav class="d-flex flex-wrap gap-3" aria-label="Reporting months">
+          {% if previous_month %}<a class="btn btn-outline-secondary" href="{{ reports_url }}?month={{ previous_month }}" rel="prev">{% icon name="chevron-left" %}Previous month</a>{% endif %}
+          {% if next_month %}<a class="btn btn-outline-secondary" href="{{ reports_url }}?month={{ next_month }}" rel="next">Next month{% icon name="chevron-right" %}</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% endpanel %}
+    {% for anchor, title, reports in sections %}
+      {% if reports|length == 1 %}
+        {% for report in reports %}
+          {% include "desk/reports/table.html" with report=report month_key=month_key section_id=anchor %}
+        {% endfor %}
+      {% else %}
+        <section class="d-grid gap-3" aria-labelledby="{{ anchor }}">
+          <h2 id="{{ anchor }}" class="vr-section-title">{{ title }}</h2>
+          {% for report in reports %}
+            {% include "desk/reports/table.html" with report=report month_key=month_key %}
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endblock %}

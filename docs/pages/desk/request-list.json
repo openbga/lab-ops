@@ -5,7 +5,7 @@
   ],
   "title": "Tickets",
   "purpose": "Work the laboratory's tickets: open a view such as My open or Unassigned in my teams, search and filter, change several tickets at once, and save your own views.",
-  "summary": "The laboratory's tickets, in views such as My open and Unassigned in my teams. Search, filter, open a ticket, change several at once, or log a new one.",
+  "summary": "The laboratory's tickets, in views such as My open and Unassigned in my teams. Search and filter, log a ticket, change several at once, or export the queue.",
   "tasks": [
     {
       "title": "Work your own tickets",
@@ -53,7 +53,7 @@
     "The list follows your team and location access. Location limits apply to supervisors too.",
     "A saved view keeps the view you chose, such as My open, with the filters, search text and order. Saved from a list where no view was chosen, it starts from All tickets.",
     "Closing is all or nothing: one ticket that is not resolved, or a complaint not yet reviewed, stops the whole bulk close and nothing is closed.",
-    "The Overdue view and the Service clock filter depend on service targets. Where none is configured a ticket has no clock."
+    "[[Export CSV]] uses the whole filtered list, across every page. To narrow the download, apply filters first."
   ],
   "sections": [
     {
@@ -367,6 +367,20 @@
       ]
     },
     {
+      "title": "Export the ticket list",
+      "paragraphs": [
+        "Active staff can export the list within their ordinary ticket access. This can include restricted tickets you can ordinarily read. Temporary access for a task, an approval or an emergency does not add rows. The portal has no export.",
+        "The file contains Number, Opened, Updated, Status, Priority, Team, Region, Performing laboratory, Category, Client organization, Channel and Minutes worked. Date and time fields include the offset from UTC in the deployment time zone. Minutes worked reflects current corrected minutes. The file always has the same columns, regardless of your table layout. Fields without a recorded value are blank.",
+        "Ticket subjects, conversation, staff notes, draft entries, attachments, contact details, external keys and form answers stay out of the file. The change history records the account, export type, row count and checksum. It keeps no search text. The application withholds the file if it cannot record the export."
+      ],
+      "items": [
+        {
+          "label": "Export CSV",
+          "description": "Below the table, download all rows in the current queue or saved view with the applied filters, grouping and order. You can export without selecting tickets. Access is checked again at download time. An empty result produces a file with headings only. A filter error hides the export. If the filters or saved view are no longer available at download time, return to Tickets, reload, and apply the filters again."
+        }
+      ]
+    },
+    {
       "title": "Change several tickets",
       "paragraphs": [
         "Select at least one ticket to show the actions. They stay visible after a refusal so you can correct it.",
@@ -423,6 +437,8 @@
     "desk/urls.py",
     "desk/views.py",
     "desk/lists.py",
+    "desk/exports.py",
+    "desk/tests/test_ticket_export.py",
     "desk/queues.py",
     "templates/includes/context_nav.html",
     "desk/forms.py",

@@ -60,6 +60,14 @@
         {
           "label": "Reason",
           "description": "Required. Choose a laboratory reason or type why the version takes effect on this day. The reason stays in Record history."
+        },
+        {
+          "label": "Client portal",
+          "description": "Shown for an instruction for clients. When the approved version takes effect, signed-in portal accounts from every active client organization can see its approved title and download its file."
+        },
+        {
+          "label": "Signed as",
+          "description": "Appears if the title of an instruction for clients changed after approval. It shows the number and title as signed. Clients will see the signed title when the version takes effect."
         }
       ]
     },
@@ -102,6 +110,7 @@
     "documents/reading.py",
     "core/change_reasons.py",
     "documents/record_history.py",
-    "locations/quality.py"
+    "locations/quality.py",
+    "documents/templates/documents/instruction_notice.html"
   ]
 }

@@ -1032,9 +1032,9 @@ def test_demo_announcement_checks_effective_document_work(grant_case, document_d
     person.refresh_from_db()
     reach = seed_demo.held_reach(person)
     expected = {
-        "group_only": {"procedure", "policy", "form", "external"},
-        "group_and_ended": {"procedure", "policy", "form", "external"},
-        "ended": {"policy", "form", "external"},
+        "group_only": {"procedure", "policy", "form", "external", "client_instruction"},
+        "group_and_ended": {"procedure", "policy", "form", "external", "client_instruction"},
+        "ended": {"policy", "form", "external", "client_instruction"},
         "role_removed": set(),
     }[grant_case]
     assert reach["document approvals"] == expected
@@ -1129,6 +1129,7 @@ def test_release_note_accounts_for_module_switch_and_access_review_before_activa
         "approve_policies",
         "approve_forms",
         "approve_external_documents",
+        "approve_client_instructions",
     ):
         assert f'value="{codename}"'.encode() in report.content
     note = (Path(settings.BASE_DIR) / "changelog.d/2026-12-01-controlled-documents.md").read_text()

@@ -39,8 +39,8 @@ account with its roles and capabilities and who gave them, **Unused accounts** l
 accounts with no sign-in for the laboratory's period, **Reviews** keeps the signed access
 reviews (journey 13), and **Emergency access** lists each use of emergency access for its review
 (journey 14). Where the controlled documents module is on, the grants **Can approve procedures**,
-**Can approve policies**, **Can approve forms** and **Can approve external documents** name who
-approves versions of each type of document (journey 15). Where the internal audits module is on,
+**Can approve policies**, **Can approve forms**, **Can approve external documents** and
+**Can approve client instructions** name who approves versions of each type (journey 15). Where the internal audits module is on,
 the grant **Can conduct internal audits** lets staff who are not supervisors write the audit
 programme, plan audits and be named as auditors (journey 19); only supervisors approve the
 programme.
@@ -298,6 +298,18 @@ Set the filters and sort on **Tickets**, then select **Save view**. Give it a na
 A supervisor can share a view with a team or all staff. Each reader sees only tickets their
 account may open.
 
+### Review monthly figures and export tickets
+
+Open **Desk reports** under **Service desk** or from **Desk oversight**. Choose a **Month** and
+select **Apply**. The page starts with the current month through today. Use **Download CSV**
+on a report to download all its rows for that month. Supervisors and administrators see figures
+within their ordinary ticket access and team leads see the teams they currently lead. Every
+report excludes restricted tickets.
+
+To download ticket rows, open **Tickets**, choose the queue or saved view, and apply the
+filters and order you need. Select **Export CSV**. The download covers every matching page
+within your current ordinary ticket access. The application records each export.
+
 ### 12. Set up the desk
 
 Administrators set up teams and ticket categories first. Category presets provide starting
@@ -511,6 +523,15 @@ keep reading the old version. Every staff member reads the version in effect on 
 and downloads it there. To stop using a document, a supervisor opens **More**, selects **Retire
 document**, chooses the day in **Retire from** and gives a reason, once no version is on its way.
 Nothing is deleted, and the document's history keeps each step with who took it and when.
+
+To publish a desk contact guide, choose **Instruction for clients** when creating the document.
+A superuser gives **Can approve client instructions** to the staff account or group that will
+approve it. Use content every signed-in account at an active client organization may see, such as
+a guide to contacting the help desk at `desk@example.invalid`. Upload, send for approval and set
+the effective date as above. When the date arrives, clients find the file under **Instructions**.
+An administrator can select it under **Client instruction** in the settings of a ticket form
+clients can use and save the form. Once the instruction is in effect, the form offers its current
+download and **Browse instructions**.
 
 To have a document reviewed periodically, a supervisor selects **Set review period** in the
 document's **Periodic review** panel, enters **Review period, in months**, from 1 to 60, gives a
@@ -792,6 +813,13 @@ is asking you to approve and any amount shown. Choose **Approve** or **Decline**
 a **Reason** and select **Send decision**. Your reason is kept with the decision, outside
 the conversation. If another approver decided or the request changed while you had it
 open, return to the ticket and review what is current.
+
+### 24. Find instructions from the laboratory
+
+On the portal home, select **Instructions** when available. Search by number or title and
+select the document number to download the version in effect. If a ticket form offers a
+**Client instruction**, select **Download** followed by its title, or **Browse instructions** to open the
+library.
 
 ## Time zones and notifications
 

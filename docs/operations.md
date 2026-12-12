@@ -404,6 +404,12 @@ stays under its id. If a record cannot be written (the database refuses the inse
 not sent and the request fails with a server error, logged by `lab_ops.request` with its request
 ID. Reversing migration 0009 deletes every access record and every change event's request ID.
 
+Ticket list exports and monthly Desk reports exports are recorded in the change history as
+`desk.tickets_exported` and `desk.report_exported`. Each event records the staff account,
+export type, row count and SHA-256 checksum of the CSV file. Monthly reports also record the
+report and calendar month. The event contains no raw filters or exported rows. If the event
+cannot be saved, the application withholds the file.
+
 This release sends no Django error report: `config/logging.py` replaces Django's handlers,
 including the one that mails `ADMINS`, and with `DEBUG` off the error page shows nothing of the
 request. A deployment that adds a mail handler or another reporter of Django's error report gets

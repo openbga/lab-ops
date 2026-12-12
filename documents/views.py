@@ -424,8 +424,8 @@ def document_list(request):
                     if listing["queryset"].exists()
                     else {
                         "empty_title": "No documents yet",
-                        "empty_body": "Supervisors add the laboratory's procedures, policies, "
-                        "forms and external documents here.",
+                        "empty_body": "Supervisors add controlled documents here, including "
+                        "instructions for clients.",
                     }
                 ),
             },
@@ -1437,6 +1437,11 @@ def version_schedule(request, pk, version_pk):
             expected_revision=data["expected_revision"],
         ),
         success="Effective date set.",
+        extra=lambda d, v: (
+            {"signed_document": _signed_document(v.approval, d)}
+            if d.doc_type == DocumentType.CLIENT_INSTRUCTION and v.approval_id
+            else {}
+        ),
     )
 
 

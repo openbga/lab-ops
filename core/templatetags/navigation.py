@@ -95,6 +95,7 @@ STAFF_NAV = (
             "attachments:withdraw",
         ),
     ),
+    NavItem("desk-reports", "Desk reports", "desk:reports", "layout-three-columns"),
     NavItem(
         "to-decide",
         "To decide",
@@ -691,6 +692,13 @@ PORTAL_NAV = (
             "portal_forms:raise",
         ),
     ),
+    NavItem(
+        "portal-instructions",
+        "Instructions",
+        "portal:instructions",
+        "",
+        ("portal:instruction-file",),
+    ),
 )
 
 # Work destinations, not a second authorization policy. Staff may still follow related-record
@@ -698,7 +706,11 @@ PORTAL_NAV = (
 # effective_roles. A section key is also its accent line (--vr-line-<key> in static/css/app.css).
 STAFF_SECTIONS = (
     ("home", "", ("dashboard", "due")),
-    ("desk", "Service desk", ("requests", "to-decide", "my-tasks", "held-email", "teams")),
+    (
+        "desk",
+        "Service desk",
+        ("requests", "desk-reports", "to-decide", "my-tasks", "held-email", "teams"),
+    ),
     ("clients", "Clients", ("clients", "import")),
     (
         "quality",
@@ -739,6 +751,7 @@ STAFF_MENU_ROLES = {
     "due": ROLES,
     # Desk items: every staff role works tickets and reads teams
     "requests": ROLES,
+    "desk-reports": ROLES,
     "to-decide": ROLES,
     "my-tasks": ROLES,
     "teams": ROLES,
@@ -807,7 +820,7 @@ CAPABILITY_ITEMS = {
 }
 
 
-def visible_staff_items(user, roles=None, request=None, capabilities=None):
+def visible_staff_items(user, roles=None, request=None, capabilities=None, *, reports=None):
     """Keys of the staff menu items this account's current work capabilities show, without the
     items of an optional module that is off (in `request`'s one reading of the switches, so the
     menu agrees with the page; core.modules.states_for). `roles` and `capabilities` as
@@ -815,6 +828,13 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
     if roles is None or capabilities is None:
         roles, capabilities = roles_and_capabilities(user)
     visible = {key for key, allowed in STAFF_MENU_ROLES.items() if roles.intersection(allowed)}
+    if "desk-reports" in visible:
+        if reports is None:
+            from core.desk_oversight import report_readers
+
+            reports = report_readers(user, roles).exists()
+        if not reports:
+            visible.remove("desk-reports")
     for key, codename in CAPABILITY_ITEMS.items():
         if codename not in capabilities:
             visible.discard(key)
@@ -861,7 +881,11 @@ def staff_nav_sections(context):
     """Return nonempty menu sections for this account's current work capabilities."""
     request = context["request"]
     visible = visible_staff_items(
-        request.user, context.get("user_roles"), request, context.get("user_capabilities")
+        request.user,
+        context.get("user_roles"),
+        request,
+        context.get("user_capabilities"),
+        reports=context.get("can_read_desk_reports"),
     )
     return [
         {"key": key, "label": label, "items": items}
@@ -1019,6 +1043,12 @@ def nav_item(context, key):
 @register.inclusion_tag("includes/nav_link.html", takes_context=True)
 def portal_nav_item(context, key):
     """One client-portal top-bar item, marked current when the page belongs to it."""
+    if key == "portal-instructions":
+        from documents.client_instructions import portal_reader
+
+        request = context["request"]
+        if not enabled_for(request, "documents") or not portal_reader(request.user):
+            return {"portal": True, "url": ""}
     return _item_context(context, key, portal=True)
 
 

@@ -321,3 +321,59 @@ def test_client_form_changed_while_open_is_refused(page: Page, demo, view: View)
     field(page, "Person and phone at the pickup point").fill("Front desk, 555-0110")
     page.get_by_role("button", name="Send ticket").click()
     expect(page.get_by_text(re.compile(r"Ticket REQ-\d{6} sent"))).to_be_visible()
+
+
+def test_admin_links_an_instruction_to_a_ticket_form(page: Page, demo, view: View, request):
+    from pathlib import Path
+
+    from accounts.models import User
+    from core.models import LabModule
+    from documents.tests.conftest import grant
+    from documents.tests.test_client_instructions import help_file, instruction
+    from documents.tests.test_pages import effective
+    from request_forms.models import RequestTemplate
+    from teams.models import Team
+
+    admin = User.objects.get(username="demo_admin")
+    reviewer = grant(User.objects.get(username="demo_technical"), "approve_client_instructions")
+    LabModule.objects.update_or_create(key="documents", defaults={"is_enabled": True})
+    guide = instruction(
+        admin, Team.objects.order_by("pk").first(), "E2E-DESK-GUIDE", "Ask the service desk"
+    )
+    file = help_file()
+    published = effective(admin, reviewer, guide, file)
+    template = RequestTemplate.objects.get(key="pickup")
+    detail = f"/setup/request-forms/{template.pk}/"
+    width = view.viewport["width"]
+    output = request.config.getoption("--screenshots-dir")
+
+    sign_in(page, admin.username, demo.password)
+    page.goto(f"{detail}edit/")
+    pick(field(page, "Client instruction"), label=f"{guide.number} · {guide.title}")
+    field(page, "Reason for change").fill("Show how to contact the desk.")
+    no_sideways_scroll(page, width)
+    if output:
+        directory = Path(output)
+        directory.mkdir(parents=True, exist_ok=True)
+        field(page, "Client instruction").scroll_into_view_if_needed()
+        page.screenshot(path=directory / f"ticket-form-instruction-edit-{width}-{view.theme}.png")
+    page.get_by_role("button", name="Save changes").click()
+    expect(page.get_by_text("Changes recorded with their reason.")).to_be_visible()
+    expect(page.get_by_role("link", name=f"{guide.number} · {guide.title}")).to_be_visible()
+    page.goto(f"{detail}preview/")
+    expect(page.get_by_text(f"Clients can download {guide.title}", exact=False)).to_be_visible()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_client", demo.password)
+    page.goto(f"/portal/forms/{template.key}/")
+    download_link = page.get_by_role("link", name=f"Download {guide.title}")
+    expect(download_link).to_be_visible()
+    no_sideways_scroll(page, width)
+    if output:
+        page.screenshot(path=directory / f"ticket-form-instruction-portal-{width}-{view.theme}.png")
+    with page.expect_download() as download:
+        download_link.press("Enter")
+    assert download.value.suggested_filename == published.download_name
+    assert download.value.path().read_bytes() == bytes(file.data)
+    page.get_by_role("link", name="Browse instructions", exact=True).click()
+    expect(page.get_by_role("heading", level=1, name="Instructions")).to_be_visible()

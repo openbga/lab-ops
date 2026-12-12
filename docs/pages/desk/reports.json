@@ -1,0 +1,164 @@
+{
+  "id": "desk-reports",
+  "routes": ["desk:reports"],
+  "title": "Desk reports",
+  "purpose": "Review monthly ticket activity and download individual report tables.",
+  "summary": "Review ticket volumes, targets, elapsed times, complaints and time worked by month. Supervisors, administrators and current team leads can use these reports.",
+  "tasks": [
+    {
+      "title": "Review a month's desk activity",
+      "steps": [
+        "Choose a [[Month]] and select [[Apply]].",
+        "Check [[Service targets]] and [[Elapsed time]] for deadlines and how long completed work took.",
+        "Use the ticket and time worked tables to see where the work fell."
+      ]
+    },
+    {
+      "title": "Download a report",
+      "steps": [
+        "Choose the month you want and select [[Apply]].",
+        "Select [[Download CSV]] on the report you want. The file includes every row for that report and month."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The current month runs through today in the laboratory's time zone. In [[Service targets]], a first response due later today can still be pending.",
+    "Reports always exclude restricted tickets. If you are a team lead, you see figures for the teams you currently lead within your ordinary access.",
+    "Elapsed time includes waits. Time worked adds the corrected minutes staff recorded on the dates they worked.",
+    "Past months use the records as they stand today. A correction, transfer, reopening or change in access can change those figures.",
+    "The application records each CSV download."
+  ],
+  "sections": [
+    {
+      "title": "Reporting month",
+      "items": [
+        {
+          "label": "Month",
+          "description": "Enter one calendar month as YYYY-MM, such as 2026-10. Choose the current month or an earlier month. The page starts with the current month, marked to date, and includes the first day through today. The date range and deployment time zone are shown with the selected month. Month boundaries use the same organization-wide calendar as Desk oversight. The month is independent of your display time zone and of any performing laboratory's time zone."
+        },
+        {
+          "label": "Read",
+          "description": "Shows when the figures were calculated in the deployment time zone. The figures use one reading. Reload the page to recalculate."
+        },
+        {
+          "label": "Apply",
+          "description": "Read the selected month and show every report for it. An invalid or future month keeps the entry with an error and hides the reports until you enter a valid month."
+        },
+        {
+          "label": "Previous month and Next month",
+          "description": "Open the calendar month immediately before or after the selected month. The latest available month is the current one."
+        },
+        {
+          "label": "Download CSV",
+          "description": "Download the report beside the button for the applied month. The file includes every row across all pages of the table. The application checks your current access and reads the figures again. Each download records who exported it, which report and month, the row count and a checksum. If the event cannot be recorded, no file is sent."
+        },
+        {
+          "label": "First page, Previous page, Next page and Last page",
+          "description": "Move through a breakdown that has more than 50 groups, while keeping the same month. The footer gives the range of groups shown. The table total covers all groups and the largest counts or totals appear first."
+        }
+      ]
+    },
+    {
+      "title": "Tickets opened",
+      "items": [
+        {
+          "label": "Tickets opened by team",
+          "description": "Team is each ticket's current responsible team. Tickets counts eligible tickets opened during the selected month."
+        },
+        {
+          "label": "Tickets opened by category",
+          "description": "Category identifies the ticket's current category and its group. Tickets counts eligible tickets opened during the selected month."
+        },
+        {
+          "label": "Tickets opened by client organization",
+          "description": "Client organization is the organization currently recorded on an eligible ticket. No client organization is for eligible tickets with none. If two organizations in the table have the same name, each row adds the account code or the organization's record number. Tickets counts openings in the selected month."
+        },
+        {
+          "label": "Tickets opened by channel",
+          "description": "Channel is how the ticket was received, such as Phone or Client portal. Tickets counts eligible tickets opened during the selected month."
+        }
+      ]
+    },
+    {
+      "title": "Complaints",
+      "items": [
+        {
+          "label": "Complaints",
+          "description": "Activity breaks out Opened and Closed. Complaints counts tickets currently marked as complaints by their opening date or closing date, respectively. A complaint can open and close in different months."
+        }
+      ]
+    },
+    {
+      "title": "Service performance",
+      "paragraphs": [
+        "Elapsed time uses the first response recorded on the service clock where available. Otherwise, a call or visit counts as answered at intake, and the first staff reply, logged contact that reached the client or resolution supplies the response, whichever came first. Withdrawing a reply leaves an answer that already counted in place."
+      ],
+      "items": [
+        {
+          "label": "Service targets",
+          "description": "Target names the service clock. For First response, the due time places the ticket in the month. Met means answered by the deadline. Missed means answered after it or still unanswered after it. Pending means unanswered and still within time. Tickets without a first-response target are excluded."
+        },
+        {
+          "label": "Resolution",
+          "description": "For the resolution target, the latest completed resolution places a ticket with a resolution clock in the month. Met means resolved by its deadline. Missed means resolved after it. Closed tickets with a completed resolution remain eligible. A ticket currently reopened has no completed resolution to count. Pending is inapplicable to this calculation."
+        },
+        {
+          "label": "Elapsed time",
+          "description": "Milestone identifies the first response or latest completed resolution. The date of the milestone places the ticket in the month, and Tickets counts eligible tickets with that milestone, including tickets without a target. Median (h:mm:ss) is the middle elapsed time and Longest (h:mm:ss) is the greatest. Both run from opening to the milestone and include waits and closed hours. Durations can exceed 24 hours and preserve fractions of a second when needed. A dash means there is no measurement."
+        }
+      ]
+    },
+    {
+      "title": "Time worked",
+      "paragraphs": [
+        "Each table includes work dated in the selected month. Minutes adds the current corrected minutes in that group. A correction can move time to a different month. Only positive current minutes appear, so a canceled entry drops out."
+      ],
+      "items": [
+        {
+          "label": "Time worked by person",
+          "description": "Person identifies the member of staff who did the work, using their username when no personal name is recorded. The table uses usernames to distinguish people with the same name."
+        },
+        {
+          "label": "Time worked by team",
+          "description": "Team identifies the ticket's current responsible team."
+        },
+        {
+          "label": "Time worked by category",
+          "description": "Category identifies the ticket's current category and its group."
+        },
+        {
+          "label": "Time worked by client organization",
+          "description": "Client organization identifies the organization currently recorded on the ticket. No client organization covers eligible tickets recorded without an organization. The table distinguishes organizations with the same name by account code or organization record number."
+        }
+      ]
+    },
+    {
+      "title": "Access and records",
+      "paragraphs": [
+        "The page and each download are available to active staff supervisors, administrators and active staff who currently lead a team. Team leads who are neither supervisors nor administrators only see teams they currently lead. All figures follow current ordinary ticket access, including team and location limits. Client organization figures only include tickets within that scope. Emergency access and access for assigned decisions or tasks do not contribute. Client portal accounts cannot open reports.",
+        "Every report and CSV excludes tickets in restricted categories, even in a group that contains other eligible tickets. Reports contain counts, elapsed times and work totals. Ticket subjects, conversation, hidden drafts, attachments, free-text work notes, form answers and person-level external keys are excluded.",
+        "A breakdown with no matching records shows No activity this month and a zero total. Its CSV contains the column headings. The service and complaints tables show zero activity counts where applicable. A dash marks an unavailable value. The current month remains in progress, and reopening the page reads the records again."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/urls.py",
+    "desk/report_views.py",
+    "desk/report_forms.py",
+    "desk/templates/desk/reports/index.html",
+    "desk/templates/desk/reports/table.html",
+    "templates/includes/pagination.html",
+    "desk/reporting.py",
+    "desk/exports.py",
+    "desk/date_filters.py",
+    "desk/performance.py",
+    "desk/selectors.py",
+    "desk/models.py",
+    "clients/models.py",
+    "work_time/models.py",
+    "service_levels/hooks.py",
+    "core/desk_oversight.py",
+    "desk/tests/test_reporting.py",
+    "desk/tests/test_report_pages.py"
+  ]
+}

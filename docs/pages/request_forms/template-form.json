@@ -34,6 +34,13 @@
       "steps": [
         "Clear [[Active]], give the reason and save. Tickets raised with the form keep their values."
       ]
+    },
+    {
+      "title": "Add a downloadable instruction",
+      "steps": [
+        "With Controlled documents on, search in [[Client instruction]] and choose a document.",
+        "Save the form. It offers the download to clients once an approved version takes effect."
+      ]
     }
   ],
   "good_to_know": [
@@ -91,6 +98,10 @@
         {
           "label": "Only for these organizations",
           "description": "Leave it empty to offer the form to every client organization. Choose organizations by name or account code to offer it only to them, for example a supply order with one client's own items. Staff use it only for those organizations too: the new-ticket page refuses it for a ticket of another organization or of none. You can select organizations you can open. When the current list includes organizations outside your access, you see only the ones you can open. The list is read-only and stays as it is when you save other changes."
+        },
+        {
+          "label": "Client instruction",
+          "description": "Optional. Search by document number or title while Controlled documents is on. Only documents of the type Instruction for clients without a retirement date can be newly linked. Select No client instruction to clear the link. A client can download it once an approved version is in effect and the approval and file checks pass. If a retirement has been recorded for the existing instruction, you can leave it selected, replace it or clear it. Turning the module off hides this field and keeps the existing link."
         }
       ]
     },
@@ -124,6 +135,7 @@
     "request_forms/views.py",
     "templates/core/record_form.html",
     "region_access/clients.py",
-    "clients/tests/test_client_regions.py"
+    "clients/tests/test_client_regions.py",
+    "documents/client_instructions.py"
   ]
 }

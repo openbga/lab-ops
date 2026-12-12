@@ -2,7 +2,7 @@
 
 Built covers the current release. Next and Later give the planned order. Exploring covers ideas
 still under consideration. Timing is open, and priorities can change as laboratories use Lab Ops.
-Reviewed 2026-12-11.
+Reviewed 2026-12-12.
 
 See the [product scope](product.md) for current features and [workflows](workflows.md) for how
 staff and clients use them.
@@ -49,6 +49,7 @@ last part ships, then move it to Built in that same change.
 | Reply templates | Administrators with unrestricted region access manage templates for client replies or internal notes, for all staff or one team. Staff can insert ticket-specific text into a draft and edit it before sending or saving. Edits and retirement keep attributed history |
 | Ticket tags, followers and mentions | Staff use laboratory-managed tags on tickets, in filters and in saved views. A retired tag stays on tickets that carry it until removed. Staff can follow a ticket for notices of replies, status changes and assignments. An internal note can notify colleagues the author selects from staff who already have ordinary access to the ticket. |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
+| Desk reports and list export | Supervisors and administrators see monthly ticket counts, service targets, elapsed times, complaints and corrected time worked within their current ticket scope. Team leads see the teams they lead. Restricted tickets are excluded from every report for every role. Each report table downloads as a CSV. Staff can also export the Tickets queue within their ordinary access, with its current filters and order. Every download is recorded |
 | Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
 | Nonconformance progress | A record shows the date it last reached each step, the first requirement for closing and links to the decisions, actions, CAPA and effectiveness check. The list gives the step number beside the status |
 | Ticket rules | Administrators can order and try rules for intake, assignment, status, category, priority, replies, form corrections, time in a state and service targets. Rules can set a team or priority. After intake they can also add a note or tell staff. Runs refer to immutable revisions and are visible only for tickets the reader can open |
@@ -64,6 +65,7 @@ last part ships, then move it to Built in that same change.
 | Time worked on a ticket | Staff enter their own minutes and an optional work note, separately or with a reply, note or logged contact. The staff ticket shows current minutes by person, the total, elapsed time to resolution and an attributed correction history. The ticket list can filter by recorded time and show the total. An administrator with unrestricted region access can require at least one current minute at resolution for all or selected categories. The rule starts off |
 | Local ticket days and display time zone | Once a second laboratory is added, ticket age, waits and automatic closing use the performing laboratory's time zone. Staff can follow their active teams' common zone or choose a display zone. Organization-wide dates and the portal use the deployment zone |
 | Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites. A reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up. A ticket's page is read at one moment, so its reply form always matches the conversation it shows |
+| [Client instructions library](product.md#client-instructions-library) | While Controlled documents is on, signed-in portal accounts at active client organizations can download the approved versions in effect of documents marked **Instruction for clients**. This type has its own approval permission. An administrator can link an instruction from a ticket form, and the download follows the document as new versions take effect. |
 | Notifications | Standard email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the security contact from the original performing laboratory's profile, and carries no code, network address or ticket content |
 | Ticket email | An optional channel sends staff replies to a ticket's recorded contact through the SMTP outbox. The message is a sign-in notice by default. The laboratory can allow plain-text replies in eligible categories. Signed SendGrid Inbound Parse mail can open a ticket or append a reply for a verified contact. Authorized supervisors review held mail. Activation requires deployment settings and a laboratory decision. The public demonstration has no mail route. [Ticket email setup](operations.md#ticket-email) |
 | Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The deployment's security and privacy contacts are on the original performing laboratory's profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
@@ -248,33 +250,6 @@ A small set of desk actions remains in Later.
 
 ## Next
 
-### Client instructions library
-
-- **Delivers:** a document type "instruction for clients" (collection, packaging, shipping,
-  requisition help). The portal shows it from its approved effective version only, and ticket forms
-  link to it.
-- **Basis:** 42 CFR §493.1242(a), (d); ISO 15189:2022 §7.2.
-- **Depends on:** controlled documents.
-- **Leaves out:** search ranking, article feedback and templates.
-
-### Desk reports and list export
-
-- **Delivers:** monthly counts of tickets by team, category, client organization and channel;
-  first-response and resolution targets met and missed; time to first response and to resolution;
-  time worked on tickets by person, team, category and client organization; and complaints opened
-  and closed.
-- **Export:** each report and the ticket list can be exported as CSV within the reader's scope,
-  without patient-marked values or person-level keys. Each export is recorded.
-- **Shared definitions:** the figures of the Desk oversight dashboard keep their definitions here, so
-  a week there and a month here count the same way.
-- **Basis:** 42 CFR §493.1239 (ongoing quality assessment, documented); ISO 15189:2022 §5.5 d)
-  (indicators such as turnaround achieved).
-- **Depends on:** ticket time records and access records for sensitive reads that record exports.
-  Both are built.
-- **Leaves out:** charts beyond simple trends, delivery on a schedule, and a report builder.
-
-## Later
-
 ### Request and approval counts
 
 - **Delivers:** for each ticket form with an approval step, by month: tickets raised; each step's
@@ -284,13 +259,12 @@ A small set of desk actions remains in Later.
   where the form names one number field for it, the total of that field by outcome, so a laboratory
   can see what the requests it declined or changed would have amounted to.
 - **Rules:** counts only, with no target. They are exported as CSV with each export recorded, and
-  tickets in restricted categories are left out.
+  tickets in restricted categories are excluded for every role.
 - **Basis:** 42 CFR §493.1239 (ongoing quality assessment, documented); ISO 15189:2022 §5.5 d). The
   published accounts of referred test review report these same counts: requests reviewed, the share
   cancelled or changed, and the cost they stood for.
 - **Depends on:** desk reports and list export; approval targets and reminders; tasks on a ticket.
-- **Leaves out:** counts by approver, prices taken from another system, and tickets in restricted
-  categories, which wait for [open decision](#open-decisions) 14.
+- **Leaves out:** counts by approver and prices taken from another system.
 
 ### Sample and requisition problem reasons
 
@@ -316,6 +290,8 @@ A small set of desk actions remains in Later.
   ones). Whether a laboratory is a recipient is its own question.
 - **Depends on:** nothing unbuilt.
 - **Leaves out:** a third-party audit or certification.
+
+## Later
 
 ### Client notices with acknowledgement
 
@@ -661,7 +637,7 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 14 | Who may see counts of tickets in restricted categories, in trend rules and summaries | Decided 2026-12-11. Exclude restricted tickets from all trend counts for every role |
 | 15 | Whether the person working a ticket may decide an approval step on it | Yes, when the step names them: the staff who work a specimen decide most add-on tests. Only the person who raised a ticket with no client organization is refused. A laboratory that wants the two apart names approvers who do not work the tickets |
 | 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
-| 17 | Where requests that wait for a decision sit in the order | Ticket approvals, tasks and tracking presets followed assistant look-ups. Client organization approvals and signed staff decisions followed. Reporting remains in Later. |
+| 17 | Where requests that wait for a decision sit in the order | Ticket approvals, tasks and tracking presets followed assistant look-ups. Client organization approvals and signed staff decisions followed. Request and approval counts remain in Later. |
 | 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08. The module is Lab eVal. The five parts were built after document control and before ticket approvals. |
 | 19 | Where the role dashboards sit in the order | Built after document control and before Lab eVal. |
 | 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | Built after the role dashboards and before Lab eVal |
