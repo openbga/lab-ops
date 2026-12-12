@@ -64,6 +64,8 @@ STAFF_NAV = (
             "desk:request-assign",
             "desk:request-status",
             "desk:request-properties",
+            "work_time:add",
+            "work_time:correct",
             "desk:request-country",
             "desk:complaint-mark",
             "desk:complaint-decision",
@@ -527,6 +529,7 @@ STAFF_NAV = (
             "taxonomy:preset-load",
         ),
     ),
+    NavItem("work-time", "Time worked settings", "work_time:settings", "clock-history"),
     NavItem(
         "service-targets",
         "Service targets",
@@ -678,6 +681,7 @@ STAFF_SECTIONS = (
             "request-categories",
             "ticket-rules",
             "service-targets",
+            "work-time",
             "business-calendars",
             "external-systems",
             "request-forms",
@@ -720,6 +724,7 @@ STAFF_MENU_ROLES = {
     "request-categories": ("admin",),
     "ticket-rules": ("supervisor",),  # supervisors may inspect runs, administrators publish
     "service-targets": ("admin",),
+    "work-time": ("admin",),
     "business-calendars": ("admin",),
     "external-systems": ("admin",),
     "request-forms": ("admin",),
@@ -779,16 +784,22 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
     for key, module in MODULE_ITEMS.items():
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
-    if "ticket-email" in visible or "held-email" in visible:
+    unrestricted_items = {"ticket-email", "held-email", "work-time"}
+    if visible.intersection(unrestricted_items):
+        from accounts.directory import human_accounts
         from accounts.models import User
         from region_access.scope import unrestricted_regions
         from ticket_mail import policy
 
         all_regions = getattr(user, "menu_all_regions", None)
         if all_regions is None:
-            all_regions = User.objects.filter(unrestricted_regions(user), pk=user.pk).exists()
+            all_regions = human_accounts(
+                User.objects.filter(
+                    unrestricted_regions(user), pk=user.pk, is_active=True, client=None
+                )
+            ).exists()
         if not all_regions:
-            visible.difference_update(("ticket-email", "held-email"))
+            visible.difference_update(unrestricted_items)
         elif "held-email" in visible and not policy.active():
             visible.discard("held-email")
     if (

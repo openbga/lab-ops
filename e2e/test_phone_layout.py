@@ -30,6 +30,7 @@ STAFF = [
     "/setup/rules/",
     "/setup/rule-tables/",
     "/setup/locations/",
+    "/time/settings/",
     "/setup/region-access/",
     "/teams/access/",
     "/validation/",

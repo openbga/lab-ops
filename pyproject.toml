@@ -62,6 +62,7 @@ testpaths = [
     "due/tests",
     "ticket_mail/tests",
     "ticket_tasks/tests",
+    "work_time/tests",
     "assistants/tests",
     "inbound/tests",
 ]

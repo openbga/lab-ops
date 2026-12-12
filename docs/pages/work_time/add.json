@@ -1,0 +1,73 @@
+{
+  "id": "work-time-add",
+  "routes": ["work_time:add"],
+  "title": "Record time",
+  "purpose": "Record the time you worked on a ticket as a staff-only entry.",
+  "summary": "Add your own time to this ticket. Only staff with ordinary access to the ticket can see the entry and its work note.",
+  "tasks": [
+    {
+      "title": "Record work on this ticket",
+      "steps": [
+        "Enter whole minutes in [[Duration]].",
+        "Check the date under [[Worked on]].",
+        "Use [[Work note]] if you want to describe the work.",
+        "Select [[Record time]]."
+      ]
+    },
+    {
+      "title": "Record time while sending a message or logging contact",
+      "steps": [
+        "Return to the ticket and open [[Time worked (optional, staff only)]] in the entry form.",
+        "Enter the time and save the reply, note or logged contact."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The date starts on today at the performing laboratory. You can record work from an earlier day.",
+    "You can still record time after the ticket is resolved or closed.",
+    "If you made a mistake, open the entry under Time worked on the ticket and choose [[Correct time]]."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "Opens from Time worked on the ticket as a dialog or full page. The heading names the ticket and the form names you as the worker. Staff need ordinary access to the ticket, including its team, location and category restrictions.",
+        "If the ticket changed since the form opened, the save is refused. Reopen the form from the refreshed ticket to try again."
+      ],
+      "items": [
+        {
+          "label": "Duration",
+          "description": "Required. Enter from 1 to 1,440 whole minutes."
+        },
+        {
+          "label": "Worked on",
+          "description": "Required. Enter the date of the work, up to today in the performing laboratory's time zone. For deployments with one laboratory, the deployment time zone applies. Your personal display time zone affects timestamps, not this date."
+        },
+        {
+          "label": "Work note",
+          "description": "Optional text about this work. It stays on the staff time entry."
+        },
+        {
+          "label": "Record time",
+          "description": "Adds the entry to the ticket, updates the time totals and confirms Time recorded."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the ticket without saving the entry."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "work_time/urls.py",
+    "work_time/views.py",
+    "work_time/forms.py",
+    "work_time/services.py",
+    "work_time/templates/work_time/action.html",
+    "work_time/templates/work_time/_panel.html",
+    "work_time/tests/test_pages.py",
+    "desk/templates/desk/request_action.html",
+    "desk/templates/desk/_composer.html",
+    "desk/views.py"
+  ]
+}

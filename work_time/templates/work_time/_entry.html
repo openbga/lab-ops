@@ -1,0 +1,5 @@
+{% load ui desk %}
+<time class="vr-nowrap" datetime="{{ record.worked_on|date:'Y-m-d' }}">{{ record.worked_on|date:"Y-m-d" }}</time> · {{ record.minutes }} min{% if not record.minutes %} (cancelled){% endif %}
+{% if record.work_note %}<div>{{ record.work_note|linebreaksbr }}</div>{% endif %}
+<div class="small vr-muted">{% if record.replaces_id %}Corrected{% else %}Recorded{% endif %} by {{ record.actor|person }} · <time class="vr-nowrap" datetime="{% reader_time record.recorded_at 'c' %}">{% reader_time record.recorded_at %}</time></div>
+{% if record.reason %}<div>Reason: {{ record.reason|linebreaksbr }}</div>{% endif %}

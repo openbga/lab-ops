@@ -59,6 +59,7 @@ last part ships, then move it to Built in that same change.
 | Ticket forms | Forms per category with client, shared and staff-only fields, and an optional patient field behind a capability. Corrections take a reason. The portal has a service menu and "Request again". Supply orders come from the laboratory's catalog, and pickups are one-time |
 | Links | Typed references to orders, samples, reports and other records in the laboratory's systems, and optional, masked person-level links. Attaching, removing, showing or hiding a ticket's link is a change to the ticket. A change sent from a page of the ticket opened before it, its link pages included, is refused (a correction of form details checks the fields it changes) |
 | Service clocks | First-response and resolution targets can vary by performing laboratory, region, category and priority. Business calendars use local opening hours and holidays. The resolution clock pauses while the laboratory waits on the client. On transfer, time already counted stays on the earlier calendar and time remaining can use the destination calendar |
+| Time worked on a ticket | Staff enter their own minutes and an optional work note, separately or with a reply, note or logged contact. The staff ticket shows current minutes by person, the total, elapsed time to resolution and an attributed correction history. The ticket list can filter by recorded time and show the total. An administrator with unrestricted region access can require at least one current minute at resolution for all or selected categories. The rule starts off |
 | Local ticket days and display time zone | Once a second laboratory is added, ticket age, waits and automatic closing use the performing laboratory's time zone. Staff can follow their active teams' common zone or choose a display zone. Organization-wide dates and the portal use the deployment zone |
 | Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites. A reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up. A ticket's page is read at one moment, so its reply form always matches the conversation it shows |
 | Notifications | Standard email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the security contact from the original performing laboratory's profile, and carries no code, network address or ticket content |
@@ -205,8 +206,8 @@ and are being explored. The organization remains responsible for where it hosts 
 its data. The design references include multi-site accreditation policies, examples of service
 desk routing and the 2026-12-11 organization account ([Sources](#sources)).
 
-Later starts with time worked on a ticket, which is ready to build, then daily desk features and
-remaining quality records in dependency order. Outbound webhooks, single sign-on and fuller
+Later starts with approval by the client organization. Daily desk features and remaining quality
+records follow in dependency order. Outbound webhooks, single sign-on and fuller
 supplies and pickups come last because they matter to laboratories using the desk every day.
 
 Lab eVal came from a 2026-12-08 study of software validation in laboratories, covering LIMS
@@ -241,19 +242,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Time worked on a ticket
-
-- **Delivers:** staff record the time they worked on a ticket: the person, the date, the minutes and
-  an optional note of what was done. They can enter it on its own or together with a reply, a note
-  or a logged contact. The ticket shows the total time worked, the time by person, and the elapsed
-  time from opening to resolution. A laboratory setting can ask for time before a ticket is
-  resolved, for all categories or for chosen ones. It is off by default. A time entry is corrected
-  with a reason and never edited. Time is for staff and is never shown to clients. The ticket list
-  gains a column and a filter for time worked.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** a running timer, billing from time, payroll timesheets, and time on records other
-  than tickets.
 
 ### Approval by the client organization
 
@@ -365,8 +353,8 @@ A small set of desk actions remains in Later.
   a week there and a month here count the same way.
 - **Basis:** 42 CFR §493.1239 (ongoing quality assessment, documented); ISO 15189:2022 §5.5 d)
   (indicators such as turnaround achieved).
-- **Depends on:** access records for sensitive reads, which record the exports; time worked on a
-  ticket.
+- **Depends on:** ticket time records and access records for sensitive reads that record exports.
+  Both are built.
 - **Leaves out:** charts beyond simple trends, delivery on a schedule, and a report builder.
 
 ### Request and approval counts
@@ -724,7 +712,7 @@ Not ready to build. Each waits for evidence that laboratories want it.
 | Chemical inventory, safety data sheet indexing and waste records | They belong in an environment, health and safety system. The plans themselves can be controlled documents |
 | Leave, appraisal, pay, health and disciplinary records, and staff scheduling | They belong in a personnel system |
 | HL7 or FHIR interfaces | The desk references records. The inbound API receives links and quality records, and gives the status of nonconformances and of supply orders and pickups, to the OpenBGA products and to a relay the laboratory runs |
-| Sales pipeline and quotes, invoicing and payments, payroll timesheets | A laboratory's work with its clients is service to existing accounts, and billing and payroll stay in their own systems. Time worked on a ticket is a Later item |
+| Sales pipeline and quotes, invoicing and payments, payroll timesheets | A laboratory's work with its clients is service to existing accounts, and billing and payroll stay in their own systems. Lab Ops records staff time on tickets |
 | Telephony and text messages | Calls are logged by hand. Automated texts raise consent rules that need their own design |
 | AI features inside the application, where it would call a model to draft, summarize, sort or decide | Not asked for by evidence, and they add a data processor the laboratory did not choose. Assistant access is a different thing: the application calls no model, and the laboratory chooses which assistant, if any, may connect |
 | Signing, deciding or reviewing through an assistant | A sign-off, an approval, a complaint review and a closing are a person's acts in the application, with the password typed there. No look-up or desk action reaches them |

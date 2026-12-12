@@ -202,6 +202,8 @@ TRIGGERS = {
     ("training_trainingrevision", "training_revision_history"): BEFORE_CHANGE,
     ("training_trainingrevision", "training_revision_order"): BEFORE | INSERT,
     ("training_trainingrevision", "training_roster"): AFTER | INSERT,
+    ("work_time_timeentry", "work_time_immutable"): BEFORE_CHANGE,
+    ("work_time_timeentry", "work_time_check_entry"): BEFORE | INSERT,
 }
 
 INBOUND_TRIGGERS = {

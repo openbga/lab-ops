@@ -12,7 +12,7 @@ show only then), nonconformance_opened (the nonconformance opened from this comp
 part of the complaint's record, its number shown as text while the module is off) and
 nonconformances (the nonconformances linked to this ticket, empty while the module is off);
 emergency (desk.emergency.ticket_state: the reader's emergency access in force here, shown as a
-banner, or whether to offer it); read_only (emergency opening or assigned work alone);
+banner, or whether to offer it); read_only (emergency opening or assigned work alone); time_worked (ordinary staff only);
 can_access_privacy (the module is on and the reader has ordinary ticket access and the
 patient-information grant).
 The facts and conversation share a column beside the composer. On a phone the composer
@@ -96,6 +96,7 @@ follows the conversation. In the pane it opens just above the conversation.
   {% if work_only %}{% notice tone="info" label="Assigned work" %}You can open this ticket while a decision or task is yours. Only your assigned work can be changed.{% endnotice %}{% endif %}
   {% if approval_steps %}{% include "approvals/_work.html" with ticket=req %}{% endif %}
   {% if not emergency.opened %}{% include "ticket_tasks/_tasks.html" with request=request ticket=req is_member=is_member is_supervisor=is_supervisor only %}{% endif %}
+  {% if not read_only %}{% include "work_time/_panel.html" with ticket=req time_worked=time_worked list_query=list_query reader_zone=reader_zone only %}{% endif %}
   {% if ticket_pane and not read_only %}{% include "desk/_composer.html" %}{% endif %}
   {% panel title="Conversation" heading_id="conversation-heading" count=entries|length|stringformat:"d"|add:" entries, latest first" %}
     {% regroup entries by created_at|reader_day:reader_zone|date:"Y-m-d" as days %}

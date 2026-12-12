@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "request_forms",
     "approvals",
     "ticket_tasks",
+    "work_time",
     "dataimport",
     "attachments",
     "jobs",
