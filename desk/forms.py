@@ -57,7 +57,13 @@ def person_name(user):
 
 
 def assign_choices(
-    empty_label=None, *, locations=False, ticket=None, within=False, same_team=False
+    empty_label=None,
+    *,
+    locations=False,
+    ticket=None,
+    within=False,
+    same_team=False,
+    eligible_users=None,
 ):
     """Grouped choices "<team id>:" (the team, nobody yet) and "<team id>:<user id>"."""
     from accounts.roles import ROLES
@@ -80,6 +86,8 @@ def assign_choices(
         eligible = ~Q(team_id=ticket.team_id) | Q(
             user__in=User.objects.filter(ticket_recipients(ticket))
         )
+    if eligible_users is not None:
+        eligible &= Q(user__in=eligible_users)
     members = {}
     for membership in (
         TeamMembership.objects.filter(

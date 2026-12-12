@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if policy.is_enabled %}{% status label="On" tone="success" plain=True %}{% else %}{% status label="Off" tone="neutral" plain=True %}{% endif %}</li>
+  {% with last_change=history.0 %}
+    {% if last_change %}<li>Last changed <time datetime="{% reader_time last_change.occurred_at "c" %}">{% reader_time last_change.occurred_at "Y-m-d H:i T" %}</time></li>{% endif %}
+  {% endwith %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary" href="{% url 'teams:policy-edit' %}">Edit team access</a>
+{% endblock %}
+{% block content %}
+{% panel title="Who can read tickets" class="mb-3" %}
+  {% if policy.is_enabled %}
+    <p>Staff need membership of the ticket’s team. Supervisors and administrators can read across teams, and staff with <strong>{{ grant_label }}</strong> can read unrestricted tickets across teams.</p>
+  {% else %}
+    <p>Staff can read unrestricted tickets across teams.</p>
+  {% endif %}
+  <p>Restricted categories require membership of the ticket’s team or a supervisor or administrator role for ordinary ticket access. <a href="{% url 'region_access:overview' %}">Region access</a> still limits ordinary ticket access by region and performing laboratory when it is on.</p>
+  {% if policy.is_enabled %}
+    <p>A current approval or task assignment lets someone open an unrestricted ticket for that work while the assignment is theirs. The ticket must still be within their location access.</p>
+  {% endif %}
+{% endpanel %}
+{% panel title="Membership and grants" class="mb-3" %}
+  <p>Use <a href="{% url 'teams:team-list' %}">Teams</a> to add or remove members.</p>
+  <p>{% if can_manage_grants %}Give <strong>{{ grant_label }}</strong> in <a href="{% url 'admin:accounts_user_changelist' %}">Users</a> or <a href="{% url 'admin:auth_group_changelist' %}">Groups</a>.{% else %}A deployment superuser can give <strong>{{ grant_label }}</strong> to an account or group.{% endif %} An account grant can have a last day.</p>
+{% endpanel %}
+{% history_panel events=history newest_first=True count="Latest 20 changes" empty_title="No changes recorded" %}
+  {% for event in history %}
+    {% history_item title="Team access setting changed" at=event.occurred_at actor=event.actor reason=event.reason changes=event.changes %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}

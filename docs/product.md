@@ -1173,16 +1173,37 @@ without keeping the conversation or returned values.
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. Acknowledge the controlled documents they are asked to read. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
 | Supervisor | Read restricted tickets across teams within their location scope, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions, retire documents and assign them for reading. Plan internal audits, be named as an auditor, write and approve the audit programme, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
-| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, the dashboards' settings, teams, taxonomy, forms, catalogs, external systems, regions, laboratories, regional staff grants, placement and ticket rules, business calendars, targets and scheduled jobs. |
+| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, the dashboards' settings, teams, team access, taxonomy, forms, catalogs, external systems, regions, laboratories, regional staff grants, placement and ticket rules, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
-| Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket within their location scope to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
+| Can access tickets across teams | An explicit grant to a staff account or group, effective with a laboratory role. When team access is on, it permits access to unrestricted tickets across teams within the holder’s location scope. A superuser can give a direct grant a last day. |
+| Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, read one restricted ticket within their location and team scope, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
 | Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace for change events, access records and account sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
 | Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Eligible holders sign approvals or returns for versions of that type in review and read every version, its history and who has read it. Administrative withdrawal requires a supervisor. |
 | Can conduct internal audits | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. Where the internal audits module is on, its holders plan internal audits and change their plan and checklist, and write and change the audit programme, as supervisors do, may be named as auditors, and as auditors named on an audit record it and close its findings unless they are its manager. |
 | Can approve software validation plans | Staff with this grant can sign a Lab eVal plan. |
 | Can sign software releases for quality | Staff with this grant can sign a Lab eVal release in the quality capacity. The other capacity belongs to the system owner. |
 | Client account | Raise, read and reply to tickets within its portal scope. |
+
+### Staff team access
+
+**Team access** starts off. An administrator can switch it on under **Setup** with a reason.
+The change requires recent identity confirmation and is recorded in the setting’s history.
+Prepare team memberships first. Staff with no team can lose ordinary ticket access when the
+setting is on.
+
+With the setting on, staff normally see only tickets assigned to their teams. Administrators
+and supervisors can read across teams. **Can access tickets across teams** extends access to
+unrestricted tickets. Restricted categories still require membership of the responsible team
+or a supervisor or administrator role. When **Region access** is on, everyone must also have
+access to the ticket’s region or performing laboratory. Client portal accounts use their
+organization and site rules.
+
+A current approval or task assignment can let staff open an unrestricted ticket for that
+work even when they lack ordinary ticket access. With **Team access** on, the ticket must
+also be within their location scope. Assignment alone gives no access through ordinary
+queues, search, counts or client timelines. It gives no permission to reveal patient
+information, send a staff reply or make other ordinary ticket changes.
 
 ### Staff region access
 
@@ -1490,9 +1511,9 @@ The Audit review workspace brings the three histories together for review across
 with a laboratory role who hold the capability "Can review access and audit records", which a
 superuser grants to a person or to a role group and no role has otherwise, open it from the
 sidebar's Oversight section. It has four lists, each newest first, 50 rows a page. Changes and
-Access records follow the reviewer's current ticket and client scope when regional access
-is on. Sign-ins covers every account. Workspace use shows activity in the review workspace and
-applies scope to the records named in each use. Each list can be filtered by person, action and
+Access records follow the reviewer's current ticket and client scope when either team or region
+access is on. Sign-ins covers every account. Workspace use shows activity in the review workspace
+and applies scope to the records named in each use. Each list can be filtered by person, action and
 days in the deployment time zone, all but Workspace use also by client
 organization, and Changes and Access records also by ticket number; on Changes a ticket takes its
 parts (entries, files, links, the complaint record, the ticket's form, its service clock and its
@@ -1509,7 +1530,7 @@ refused attempt at once, and Access records' What filter every patient-marked an
 person-level key shown. Export CSV gives every matching row, at most 10,000, as a
 spreadsheet file in which a cell that would run as a formula is written as text. Rows say who did
 what to which record and when, never a change's values or reason or what was shown; a ticket is
-named by its number and organization. With regional access off, this includes every category.
+named by its number and organization. With both team and region access off, this includes every category.
 Opening the ticket requires ticket access. The browser and address of a shared demonstration account's sign-ins are left out. The
 lists change nothing. Each page of it shown and each export is recorded, with the account, the
 time, the list, the accepted filters (ids, codes and dates, never text as typed), the rows matched
@@ -1629,7 +1650,7 @@ laboratory and its host.
 ### Emergency access
 
 Staff sometimes need, urgently and when nobody who can is available, the patient information on a
-ticket that is hidden from them, or a restricted ticket outside their team. Emergency access lets
+ticket that is hidden from them, or a restricted ticket in their access scope. Emergency access lets
 staff the laboratory names reveal the patient information on one ticket, or open one restricted
 ticket, for a short time, with a reason, and keeps each use for a review by someone else. The
 emergency access procedure (45 CFR §164.312(a)(2)(ii), required) is the laboratory's; this gives it
@@ -1667,10 +1688,9 @@ session asks the person to confirm it is them. It gives nothing else: no other t
 patient key, no person-level link page, no entering or correcting patient information and no adding,
 changing or removing a person-level link.
 
-To open a restricted ticket, the person types its number in Find. To a person who may use emergency
-access and cannot open the ticket, Find says that it is in a restricted category, so it is not
-listed for them, and offers **Use emergency access**; it shows the ticket's number and nothing
-else of it. Anyone else is told nothing about the ticket, as for a number no ticket has. The page
+To open a restricted ticket, the person types its number in Find. If the ticket is within their
+location and team scope, and they can use emergency access but cannot open the ticket, Find shows
+its number and offers **Use emergency access**. An out-of-scope number gives no match. The page
 that follows shows only the ticket's number and its team; when the person can open the ticket
 already, it says so instead. During the use, the ticket's number in Find opens the ticket, and the
 person reads it as its team's members do: its details, conversation, form details and links, and its
@@ -1691,7 +1711,9 @@ Starting a use records, in one step, the use (the person's name, username and ro
 the ticket, what it gives, the reason, the explanation, the start and the end), a change event with
 what it gives, the reason and the times but not the explanation, and an email notice to every active
 supervisor (the supervisor or admin role) and every staff member with a laboratory role who holds
-"Can review access and audit records", except the person, who has an email address. The notice gives
+"Can review access and audit records", except the person who started the use. Recipients need
+an email address. When either access setting is on, recipients must be able to read the ticket
+through their ordinary access. The notice gives
 the ticket number, a fixed sentence (that a member of staff used emergency access to the patient
 information on the ticket, or to open the restricted ticket), the laboratory's name and a sign-in
 link: to the use's page for a reviewer, to the ticket's Who opened it page for other supervisors. It
@@ -1699,8 +1721,8 @@ never holds the person's name, reason or explanation, and it is sent whatever ea
 for their own email notices. With email off, as on the public demonstration, it is recorded as not
 sent.
 
-Holders of "Can review access and audit records" find every use on the Emergency access tab of
-Access review, newest first, 50 a page, by status (In force, Waiting for review or Reviewed), with
+Holders of "Can review access and audit records" find uses within their review scope on the
+Emergency access tab of Access review, newest first, 50 a page, by status (In force, Waiting for review or Reviewed), with
 what each gave under its ticket and how many wait for review. A use's page shows who used it, the
 ticket, what it gave, the reason and explanation, the start and end, and what was revealed under it,
 read from the change history and named by the field's label or the link's record type, never by the

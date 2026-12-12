@@ -119,6 +119,7 @@ FORM_SURFACES = {
     "desk:entry-withdraw": "lg",
     "desk:view-create": "lg",
     "desk:view-edit": "lg",
+    "teams:policy-edit": "lg",
     "region_access:policy-edit": "lg",
     "region_access:grant-add": "lg",
     "region_access:grant-edit": "lg",

@@ -11,9 +11,21 @@ from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 from jobs.actor import is_system_account
 from region_access.scope import ticket_recipients
+from teams import access as team_access
 from teams.models import TeamMembership
 
 from .models import Task
+
+
+def task_recipients(ticket):
+    """All potential holders of work on the ticket, before membership of the task team."""
+    people = User.objects.all()
+    if ticket.category.is_restricted:
+        return people.filter(ticket_recipients(ticket)).filter(
+            Q(groups__name__in=["admin", "supervisor"])
+            | Q(team_memberships__team_id=ticket.team_id)
+        )
+    return people.filter(team_access.policy_off() | ticket_recipients(ticket))
 
 
 def members(team_id, *, ticket=None):
@@ -26,11 +38,8 @@ def members(team_id, *, ticket=None):
             team_memberships__team__is_active=True,
         ).distinct()
     )
-    if ticket and ticket.category.is_restricted:
-        people = people.filter(ticket_recipients(ticket)).filter(
-            Q(groups__name__in=["admin", "supervisor"])
-            | Q(team_memberships__team_id=ticket.team_id)
-        )
+    if ticket:
+        people = people.filter(pk__in=task_recipients(ticket))
     return people
 
 

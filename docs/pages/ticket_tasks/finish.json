@@ -25,13 +25,14 @@
       {"label": "Work done or reason for cancelling", "description": "Required for both outcomes. Staff can read the explanation on the ticket. Avoid sensitive information."}
     ]},
     {"title": "Actions and permissions", "items": [
-      {"label": "Finish task", "description": "An active member of the task team or a supervisor with access can finish an open task. Temporary access covers only the work assigned to you by name or to your team without a named person. A restricted ticket always requires normal ticket access."},
+      {"label": "Finish task", "description": "An active member of the task team or a supervisor with access can finish an open task. With team access on, temporary access also requires access to the ticket’s location. Temporary access covers only the work assigned to you by name or to your team without a named person. A restricted ticket always requires normal ticket access."},
       {"label": "After saving", "description": "The ticket records the change and the task leaves open lists. An outstanding assignment notice stops. You return to the ticket if you still have access, or to My tasks otherwise."},
       {"label": "Cancel", "description": "Close the form without changing the task. To cancel the task itself, choose Cancelled, enter the reason and submit."},
       {"label": "Changes while you work", "description": "Correct a missing outcome or explanation before saving. If the ticket has changed, reopen it and check the task. Another person may already have finished it, or your access may have ended."}
     ]}
   ],
   "sources": [
+    "teams/access.py",
     "ticket_tasks/views.py", "ticket_tasks/forms.py", "ticket_tasks/models.py",
     "ticket_tasks/selectors.py", "ticket_tasks/services.py", "ticket_tasks/hooks.py",
     "ticket_tasks/templates/ticket_tasks/form.html", "ticket_tasks/tests/test_pages.py"

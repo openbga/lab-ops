@@ -15,7 +15,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `core` | Laboratory profile and contacts (the laboratory director included), the security settings facts and session limits, optional module switches, audit events, sign-offs, navigation, preferences, page help, announcements, What's new, shared controls and demonstration commands |
 | `clients` | Organization directory, sites, contacts and portal access grants |
 | `locations` and `region_access` | Country-to-region mapping, performing laboratories, local time zones and optional regional staff grants and scope |
-| `teams` and `taxonomy` | Team membership, ticket categories, priorities and laboratory presets |
+| `teams` and `taxonomy` | Team membership, team access policy, ticket categories, priorities and laboratory presets |
 | `desk` | Ticket lifecycle, conversation, assignment, complaint records, saved views, search, notices and emergency access |
 | `routing` | The ticket rule engine, placement and ordinary rule publication, typed inputs, event processing, timers and run history |
 | `decision_tables` | Versioned CSV lookups, overlap checks and indexed matching |
@@ -103,12 +103,29 @@ the new zone.
 Use the same scoped query in lists, pages, lookups, counts and actions. Staff ticket
 queries start with `staff_requests`. A ticket's own page and what it shows (its files, form
 details, links and the reveals of its patient information) start from `openable_requests`, which
-adds each restricted ticket the account opened with emergency access within its location scope.
-Every list, search, count, timeline, notice and change stays on `staff_requests`. Portal queries
-start with `portal_requests`, which combines
+includes temporary reads allowed by emergency access or active work assignments. Ordinary lists,
+search, counts, timelines, notices and changes stay on `staff_requests`. Portal queries start
+with `portal_requests`, which combines
 organization, site grants, the originating account and the ticket's restriction. Client-visible
 conversation is defined in `desk/visibility.py`. Checking the ticket URL alone is insufficient
 for a file download. It must also pass the visibility rules for the entry and file.
+
+### Team scope
+
+`teams.access` owns the optional policy and its audit event. The update checks the revision
+under the same exclusive advisory lock as region policy changes. Staff changes that honor access
+scope hold that policy gate while they save. A missing policy is Off.
+
+`desk.selectors.staff_requests` intersects team and location scope. Supervisors and
+administrators can cross teams. The `access_all_teams` capability applies to unrestricted
+tickets, with direct grants checked for expiry in the ticket query. Restricted categories
+still require the ticket's team membership or a supervisory role for ordinary access.
+Emergency access can set aside the category check within the ticket's team and location scope.
+
+Active approvals and tasks can open an unrestricted ticket for the assigned work. With
+team access on, assignment-based access also requires location scope. Ordinary ticket changes
+and patient-information reveals use narrower authorization. Audit review and Scheduled jobs
+ticket notices apply ordinary scope when either access policy is on.
 
 ### Location scope
 
@@ -143,8 +160,9 @@ records from that URL. [Product access rules](product.md#roles-and-capabilities)
 A form that changes roles, capabilities, security settings or another account's sign-in factors
 mixes in `accounts.confirmation.ConfirmIdentity`: in the account administration the account, new
 account, password, compromised-password, authenticator-removal and role forms, the session
-limits and second-factor rule forms, and the form that starts emergency access. Unless the browser's session holds a re-authentication of
-every factor the account has now, each within `ACCOUNT_REAUTHENTICATION_TIMEOUT` (the sign-in does
+limits and second-factor rule forms, the team access setting and the form that starts emergency
+access. Unless the browser's session holds a re-authentication of every factor the account has
+now, each within `ACCOUNT_REAUTHENTICATION_TIMEOUT` (the sign-in does
 not count), the form adds the password and code fields and checks them before its own `clean()`,
 so nothing is locked, decided or saved for a request that has not confirmed; the view's access
 check comes first, so a refused request checks no password. Each factor proved is recorded as

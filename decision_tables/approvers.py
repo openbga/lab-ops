@@ -99,7 +99,8 @@ def _staff(template, default):
 
 
 def eligible_users(template):
-    """Direct assignments have no placement filter, so must cover every placement."""
+    """Restricted forms must cover every placement. For ordinary forms the runtime
+    checks each selected recipient against the actual ticket's location and team policy."""
     if not template.category.is_restricted:
         return role_holders()
     global_grant = RegionGrant.objects.in_force().filter(user_id=OuterRef("pk"), region=None)

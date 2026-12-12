@@ -41,7 +41,7 @@
   "good_to_know": [
     "Do not enter a patient's name or date of birth. Use an order, accession or sample number.",
     "The first entry is an internal note unless you choose the client reply. A reply reaches nobody if no portal account can see the ticket.",
-    "If the ticket goes to a restricted category's team you do not belong to, you are sent back to the list because you may not read it.",
+    "If routing places the ticket outside your access, you return to the list with a confirmation.",
     "If the category's team, priority, complaint or restricted setting, or the ticket form, changed since you opened the page, nothing is created. Review the page as it is now and save again.",
     "If a session limit signs you out, what you typed is kept for 24 hours. Sign in again in this browser and it is put back here, also if you were typing in the dialog."
   ],
@@ -122,7 +122,7 @@
         },
         {
           "label": "Log ticket",
-          "description": "Creates the ticket with its number (such as REQ-000123), its first entry and a timeline event, in one step, and opens it. If you are not allowed to read the ticket you just logged (a restricted category routed to a team you are not in), you return to the list with the confirmation instead. Regional access can also limit which tickets you can open after saving."
+          "description": "Creates the ticket with its number (such as REQ-000123), its first entry and a timeline event, in one step, and opens it. If the new ticket is outside your team, location or category access, you return to the list with a confirmation."
         },
         {
           "label": "Cancel",
@@ -161,6 +161,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "attachments/forms.py",
     "templates/django/forms/widgets/attachment_files.html",
     "desk/forms.py",

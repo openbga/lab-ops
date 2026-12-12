@@ -400,3 +400,23 @@ def test_portal_cannot_list_requests_of_inactive_scope(
 
     assert list(portal_requests(account)) == [request]
     assert ServiceRequest.objects.count() == 1
+
+
+def test_client_timeline_uses_team_scope_for_entries_and_totals(
+    agent, clinic, category, sample_category, join
+):
+    from teams.models import TeamPolicy
+
+    own = log(agent, category, clinic)
+    other = log(agent, sample_category, clinic)
+    join(agent, own.team)
+    TeamPolicy.objects.create(is_enabled=True)
+    page = timeline_page(agent, clinic, per_page=1, kinds=["opened"])
+    assert page.paginator.count == 1
+    assert page.object_list[0]["entry"].request == own
+    assert not page.has_next()
+    assert all(
+        row["entry"].request != other
+        for row in timeline_page(agent, clinic).object_list
+        if "entry" in row
+    )

@@ -36,7 +36,7 @@
   "good_to_know": [
     "Only admins and supervisors see the member buttons and the form; other staff roles read the list.",
     "Removing a member returns all their tickets in this team that are not closed to the queue. [[Open tickets]] counts only those you can read.",
-    "With region access on, membership gives access to tickets at the team's laboratory. A restricted ticket also requires membership of its own team or a supervisor role.",
+    "With team access on, members can read tickets in this team within their region and laboratory access. Restricted tickets still require owning team membership or a supervisor role.",
     "A person who has left stays listed with an Inactive account chip until they are removed.",
     "Adding a member asks them to read the controlled documents assigned to the team. After removal, their reading not yet acknowledged shows as no longer assigned."
   ],
@@ -98,7 +98,7 @@
         },
         {
           "label": "Remove",
-          "description": "Opens a confirmation. Removing deletes the membership and records it in the team's history. The person loses the access this membership gave them. They may still have access through another team at the same laboratory or a region grant. The team's queue takes back every ticket assigned to them here except closed tickets. With region access on, the confirmation omits the total because you may see only some of those tickets. A ticket assigned to them in this team while you remove them is either returned with the others or, if your removal is saved first, refused. A change the member is saving at that moment, such as a note, finishes first; one they start after the removal no longer has the team's access. No reason is asked. Requests to read controlled documents assigned to the team stay on record; those not acknowledged show as no longer assigned, unless the document is assigned to them another way."
+          "description": "Opens a confirmation. Removing deletes the membership and records it in the team's history. The person loses the team and laboratory access this membership gave them. They may retain access through another role, membership or grant, subject to both access settings and restricted categories. The team's queue takes back every ticket assigned to them here except closed tickets. With either access setting on, the confirmation explains the effect of membership on ticket access and omits the total. A ticket assigned to them in this team while you remove them is either returned with the others or, if your removal is saved first, refused. A change the member is saving at that moment, such as a note, finishes first; one they start after the removal no longer has the team's access. No reason is asked. Requests to read controlled documents assigned to the team stay on record; those not acknowledged show as no longer assigned, unless the document is assigned to them another way."
         },
         {
           "label": "No members yet",
@@ -122,7 +122,7 @@
         },
         {
           "label": "Add member",
-          "description": "Adds the person and confirms Member added. When the team is assigned controlled documents for reading, the new member is asked at once to read the version in effect of each, from today, and a version due to take effect, from its day, and finds them on To read. With region access on, members can read tickets at this performing laboratory, including tickets handled by its other teams. Restricted tickets still require membership of the ticket's team or a supervisor role."
+          "description": "Adds the person and confirms Member added. When the team is assigned controlled documents for reading, the new member is asked at once to read the version in effect of each, from today, and a version due to take effect, from its day, and finds them on To read. With Team access on, membership gives access to this team's tickets within the member’s location scope. With Region access on, membership also counts toward access to this team's performing laboratory. Restricted tickets still require membership of the ticket's team or a supervisor role."
         }
       ]
     },
@@ -137,6 +137,7 @@
     "teams/urls.py",
     "teams/views.py",
     "teams/forms.py",
+    "teams/access.py",
     "teams/services.py",
     "desk/services.py",
     "accounts/acting.py",

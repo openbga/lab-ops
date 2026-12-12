@@ -116,6 +116,19 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Limit staff ticket access by team (2026-12-11, Team access)
+
+  Administrators can limit staff to their teams’ tickets, with cross-team grants for staff who need to read unrestricted tickets.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the migrations and replace web and scheduled-job workers before enabling Team access. The
+  setting starts off. A deployment superuser can give Can access tickets across teams to a staff
+  account or group and set a last day on a direct grant. Region access and restricted categories
+  continue to apply.
+
+  </details>
+
 - **Changed:** Manage portal accounts within your regions (2026-12-11, Administration)
 
   With region access on, superusers can manage portal accounts only for client organizations they can read. To move an account, they need access to both organizations.

@@ -50,7 +50,7 @@
     "Rows say who did what to which record and when. What changed or what was shown stays on the record's own pages.",
     "Each page you open here and each export, on every tab, is recorded, and other reviewers see it under [[Workspace use]]. Your own use is recorded too.",
     "Nothing here can be changed or removed, by you or anyone else. A signed review is corrected with a note.",
-    "When region access is on, each page and export checks which tickets and organizations you can read now. A move can change the list even if you opened it earlier.",
+    "When team or region access is on, each page and export checks which tickets and organizations you can read now. A move can change the list even if you opened it earlier.",
     "The browser and address of a shared demonstration account are never shown: they may be another visitor's."
   ],
   "sections": [
@@ -108,7 +108,7 @@
         },
         {
           "label": "Record",
-          "description": "On Changes: the record changed. A ticket or a part of one (an entry, a file, a link, the complaint record, the ticket's form, its service clock or a use of emergency access on it) is named by the ticket's number (the line below is empty for a ticket logged without an organization); a use of emergency access reads Emergency access EA-000001 on the ticket's number. An account is named by its username as it stands now, and anything else by its kind and number. The line below names the client organization it belongs to, if any."
+          "description": "On Changes: the record changed. A ticket or a part of one (an entry, a file, a link, the complaint record, the ticket's form, an approval reminder, its service clock or a use of emergency access on it) is named by the ticket's number (the line below is empty for a ticket logged without an organization); a use of emergency access reads Emergency access EA-000001 on the ticket's number. An account is named by its username as it stands now, and anything else by its kind and number. The line below names the client organization it belongs to, if any."
         },
         {
           "label": "What",
@@ -128,7 +128,7 @@
         },
         {
           "label": "Record or rows",
-          "description": "On Assistants, the ticket number or client organization for a single read, a quality record number or the parent number for an action. A list shows the number of rows returned, including zero. Other events leave this blank."
+          "description": "On Assistants, the ticket number or client organization for a single read, a quality record number or the parent number for an action. A list shows how many rows it returned. When team or region access is on, ticket searches show Not shown because the count can include tickets outside your access. Other events leave this blank."
         },
         {
           "label": "Information",
@@ -152,7 +152,7 @@
         },
         {
           "label": "Filters and Rows",
-          "description": "On Workspace use: the filters the use applied, with names as they stand now (or that a filter was not accepted), including a business calendar, and for People the business hours, the activity and the sort; the page number after the first, and how many rows (or people) matched. With region access on, a use that names a ticket, organization, emergency use or signed access review outside your current scope is omitted. Earlier counts could include other readers’ records, so Rows says Not shown except for Sign-ins and audit Reviews. Counts for Inbound API always say Not shown. An Inbound API use that names a ticket you cannot read is omitted."
+          "description": "On Workspace use: the filters the use applied, with names as they stand now (or that a filter was not accepted), including a business calendar, and for People the business hours, the activity and the sort; the page number after the first, and how many rows (or people) matched. With team or region access on, a use that names a ticket, organization, emergency use or signed access review outside your current scope is omitted. Earlier counts could include other readers’ records, so Rows says Not shown except for Sign-ins and audit Reviews. Counts for Inbound API always say Not shown. An Inbound API use that names a ticket you cannot read is omitted."
         },
         {
           "label": "Request ID",
@@ -181,7 +181,7 @@
         },
         {
           "label": "Ticket number",
-          "description": "Under More filters, on Changes, Access records and Assistants: the ticket's number as shown, such as REQ-000123, or its number alone. On Changes it takes the ticket and its parts: its entries, complaint record, files, links, form, service clock and uses of emergency access. A number that names no ticket is refused. A ticket outside your scope gives the same message as a missing ticket."
+          "description": "Under More filters, on Changes, Access records and Assistants: the ticket's number as shown, such as REQ-000123, or its number alone. On Changes it takes the ticket and its parts: its entries, complaint record, files, links, form, approval reminders, service clock and uses of emergency access. A number that names no ticket is refused. A ticket outside your scope gives the same message as a missing ticket."
         },
         {
           "label": "From and To",
@@ -213,14 +213,19 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, given to the person or to a role group in the admin console. No role has it otherwise, the admin role included, and superuser status is not enough. Client portal accounts never hold it. Everyone else is refused, and nothing is recorded for them.",
-        "When region access is on, you see a nonconformance's ticket link or removal only if you can open the ticket. Ticket and complaint trends and their CAPA links appear in Changes only while enough unrestricted tickets in your scope reach the original threshold.",
-        "With region access on, Changes, Access records and Assistants include tickets and organizations only while you can read them. This includes changes to their parts, even in an export opened from an earlier page. A restricted ticket still needs the usual team or supervisor access. Sign-ins still shows events for every account. Assistants also excludes activity for portal accounts whose organization you cannot read. You cannot select these accounts in Person on Assistants. Workspace use hides earlier assistant filters naming them.",
-        "The six lists and People are read-only: they change nothing they show. Reviews is where reviews are recorded and signed. With region access off, the lists show a ticket's number and organization whatever its category; opening the ticket still needs access to it. Inbound API activity always follows your current access to its targets. Your account, its role and capability and the rows are read together, at one moment, when the page opens.",
+        "When team or region access is on, you see a ticket added to or removed from a nonconformance or internal audit only if you can normally read that ticket. Ticket and complaint trends and their CAPA links appear in Changes only while enough unrestricted tickets in your scope reach the original threshold.",
+        "With team or region access on, Changes, Access records and Assistants include tickets and organizations only while you can read them. This includes changes to their parts, even in an export opened from an earlier page. A restricted ticket still needs the usual team or supervisor access. Temporary access for a decision, task or emergency does not add tickets to audit review. Sign-ins still shows events for every account. Assistants also excludes activity for portal accounts whose organization you cannot read. You cannot select these accounts in Person on Assistants. Workspace use hides earlier assistant filters naming them.",
+        "The six lists and People are read-only: they change nothing they show. Reviews is where reviews are recorded and signed. When both team and region access are off, the lists show ticket numbers and organizations for all categories. You still need access to open the ticket. Inbound API activity always follows your current access to its targets. Your account, its role and capability and the rows are read together, at one moment, when the page opens.",
         "Each page shown and each export is recorded with the page or file, before it is sent: if the record cannot be written, nothing is shown or exported. A refused request, a filter that sends you back, and a page that fails record nothing. These records, like the change history, access records and sign-in history, are never changed or deleted."
       ]
     }
   ],
   "sources": [
+    "teams/access.py",
+    "audit_review/tests/test_team_scope.py",
+    "internal_audits/services.py",
+    "approvals/reminders.py",
+    "approvals/tests/test_runtime.py",
     "nonconformance/trends.py",
     "nonconformance/tests/test_ticket_trends.py",
     "audit_review/views.py",

@@ -874,6 +874,7 @@ def routing_surfaces(ticket, team):
         "locations:laboratory-edit": reverse(
             "locations:laboratory-edit", args=[team.laboratory_id]
         ),
+        "teams:policy-edit": reverse("teams:policy-edit"),
         "region_access:policy-edit": reverse("region_access:policy-edit"),
         "region_access:grant-add": reverse("region_access:grant-add"),
         "region_access:grant-edit": reverse("region_access:grant-edit", args=[grant.pk]),
