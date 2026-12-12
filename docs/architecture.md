@@ -305,11 +305,18 @@ registration, the account and the domain's current record scope. Tools use expli
 response fields and bounded pages. The [assistant guide](assistant-access.md) describes
 the transport, registrations, consent and recovery.
 
-Every ticket action needs its own OAuth scope and explicit consent. The domain change
-runs under the live authorization and ticket locks, checks the ticket's revision and
-uses the same service as the browser. For a portal reply the account needs current
-portal access, must have raised the ticket and the reply must leave its status as it is.
-Each successful action commits its timeline entry, audit change, assistant activity and
+Every ticket action needs its own OAuth scope and explicit consent. Its supporting look-ups
+follow the same approval and current policy. The client directory still requires its own
+look-up grant. Changes to existing tickets check the current ticket revision under lock. For a
+portal reply the account needs current portal access, must have raised the ticket and the reply
+must leave its status as it is.
+
+Both intake actions use the browser's domain services. Staff intake checks the selected
+category's terms under lock and verifies that the routed ticket remains in staff scope.
+Portal intake checks that the form is still featured and offered to the account and checks
+the definition token and field eligibility under the form's intake locks. Patient-marked
+answers are excluded from both the form look-up and submission. Each successful action
+commits its timeline entry, audit change, assistant activity and
 append-only receipt together. The receipt binds a key and the validated call to a
 connection using digests. An authorized retry of the same call returns the saved revision
 without running the service again.

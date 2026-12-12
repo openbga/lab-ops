@@ -148,7 +148,7 @@ def approve(
         registration_id=client.registration_id,
         redirect_uri=redirect_uri,
         resource=resource,
-        tools=[*tools, *approved_actions],
+        tools=[*tools, *approved_actions, *registry.supporting_tools(approved_actions)],
         classes=list(classes),
         patient=patient,
         approved_at=now,

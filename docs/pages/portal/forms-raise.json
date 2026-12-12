@@ -159,7 +159,8 @@
         }
       ],
       "paragraphs": [
-        "The laboratory chooses which team and laboratory handle your ticket. The recorded country can help route it. Ticket rules can also set the priority. These rules use selected details and never read your message or answers marked as patient information."
+        "The laboratory chooses which team and laboratory handle your ticket. The recorded country can help route it. Ticket rules can also set the priority. These rules use selected details and never read your message or answers marked as patient information.",
+        "If you approved Raise a ticket from the service menu, your assistant can send an eligible featured form with answers that hold no patient information. Fill the form here if a patient-marked answer is required. An optional patient-marked answer can only be given here. Find the new ticket and its first message, with the assistant's name, under Tickets."
       ]
     },
     {
@@ -180,6 +181,7 @@
     "request_forms/portal_views.py",
     "request_forms/selectors.py",
     "request_forms/services.py",
+    "assistants/portal_intake.py",
     "request_forms/templates/request_forms/portal/raise.html",
     "request_forms/templates/request_forms/widgets/items.html",
     "request_forms/tests/test_additions.py",

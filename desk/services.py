@@ -429,6 +429,7 @@ def create_request(
     on_created=None,
     drawn_terms=None,
     held_assignee=None,
+    assistant_connection_id=None,
 ):
     """Create a request with its first entry and return it.
 
@@ -448,8 +449,28 @@ def create_request(
 
     A page that draws categories passes `drawn_terms`, the taxonomy.terms value it carried: the
     creation is refused when the category's protection or routing differs from what it showed.
+
+    For an assistant, staff log an organization's ticket with a note, and portal accounts
+    submit a service form. Return the ticket and opening entry for the receipt.
     """
     portal = is_portal_account(actor)
+    if assistant_connection_id is not None:
+        if (
+            team is not None
+            or assignee is not None
+            or held_assignee is not None
+            or priority is not None
+            or follow_up_of is not None
+            or contact is not None
+            or reported_by
+            or country
+            or client_reference
+            or (channel == Channel.PORTAL) != portal
+            or first_entry_kind != (EntryKind.REPLY if portal else EntryKind.NOTE)
+            or (on_created is not None) != portal
+            or (not portal and (client is None or drawn_terms is None))
+        ):
+            raise PermissionDenied
     if portal:
         if not actor.is_active:
             raise PermissionDenied("This account is inactive.")
@@ -477,6 +498,10 @@ def create_request(
     # Routing, the default priority and the complaint flag come from the category as it stands
     # at write time, never from the caller's copy.
     category = _check_category(category, portal=portal, drawn_terms=drawn_terms)
+    if assistant_connection_id is not None and (
+        category.is_restricted or category.preset == "privacy"
+    ):
+        raise PermissionDenied
     if category.preset == "privacy":
         from privacy.permissions import lock_worker
 
@@ -531,6 +556,7 @@ def create_request(
         capacity=AuthorCapacity.CLIENT if portal else AuthorCapacity.LABORATORY,
         explicit_team=explicit_team,
         on_created=on_created,
+        assistant_connection_id=assistant_connection_id,
     )
 
 
@@ -543,6 +569,7 @@ def _open_ticket(
     capacity,
     explicit_team=False,
     on_created=None,
+    assistant_connection_id=None,
 ):
     """Save authorized intake with its opening conversation, placement and clocks.
     Both callers have checked the channel and hold the directory, category and team rows."""
@@ -574,11 +601,15 @@ def _open_ticket(
         author_capacity=capacity,
         body=_text(first_entry_body, "first_entry_body", "The ticket's text"),
     )
+    attribution = {}
+    if assistant_connection_id is not None:
+        attribution["assistant_connection_id"] = assistant_connection_id
     record_event(
         actor=actor,
         action="request.created",
         obj=request,
         after={
+            **attribution,
             "number": request.number,
             "channel": request.channel,
             "category": category.key,
@@ -595,9 +626,13 @@ def _open_ticket(
             "follow_up_of_id": request.follow_up_of_id,
         },
     )
-    record_event(actor=actor, action="entry.added", obj=first, after={"kind": first.kind})
+    record_event(
+        actor=actor, action="entry.added", obj=first, after={"kind": first.kind, **attribution}
+    )
     if on_created is not None:
         on_created(request)
+        if assistant_connection_id is not None and not hasattr(request, "filled_form"):
+            raise PermissionDenied
     rule_actions.route_new(request, actor=actor, explicit_team=explicit_team)
     if category.preset == "privacy" and not staff_requests(creator).filter(pk=request.pk).exists():
         raise ValidationError({"category": "You need access to this privacy ticket after routing."})
@@ -613,8 +648,16 @@ def _open_ticket(
         notifications.entry_added(request, entry)
     if assignee is not None and assignee != actor:
         notifications.assigned(request, assignee=assignee, actor=actor)
+    if assistant_connection_id is not None:
+        # Routing can move the ticket out of scope. Read the revision after all intake hooks.
+        try:
+            request.revision = (
+                assistant_requests(creator).values_list("revision", flat=True).get(pk=request.pk)
+            )
+        except ServiceRequest.DoesNotExist:
+            raise PermissionDenied from None
     ticket_webhooks.opened(request)
-    return request
+    return (request, first) if assistant_connection_id is not None else request
 
 
 def _locked_request(actor, request_id, *, portal):

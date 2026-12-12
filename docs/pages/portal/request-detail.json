@@ -184,7 +184,7 @@
         },
         {
           "label": "Via assistant",
-          "description": "A visible reply posted through an assistant shows the name approved by the person who connected it."
+          "description": "The opening message or a later reply sent through an assistant shows the name approved by the person who connected it."
         },
         {
           "label": "Files on a message",
@@ -275,6 +275,7 @@
     "approvals/templates/approvals/_state.html",
     "approvals/tests/test_ticket_filters.py",
     "desk/visibility.py",
-    "assistants/desk_actions.py"
+    "assistants/desk_actions.py",
+    "assistants/mutations.py"
   ]
 }

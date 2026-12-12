@@ -437,6 +437,15 @@ Keep the action receipts with the ticket history in backups. They store digests 
 checks. Avoid logging tool arguments or retry keys. The migration refuses reversal while
 a policy allows actions, an approval includes one or a receipt exists.
 
+### Opening tickets through an assistant
+
+Apply `assistants.0004_intake_actions` in the same maintenance window. Neither action is
+enabled by the upgrade. Existing approvals, including approvals for work on existing tickets,
+do not include ticket intake. Before enabling the portal action, check the service menu for
+each organization and mark any patient fields. A required patient answer sends the user
+back to the portal. The migration refuses reversal while either action is configured or
+there is a record of approval or use.
+
 ## Upgrade for duplicate tickets
 
 Back up the database and drain older workers before running migrations. The new

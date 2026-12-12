@@ -114,9 +114,10 @@ class PolicyForm(ChangeForm):
     actions = _choices(
         "Ticket actions",
         DeskAction.choices,
-        "Select Tickets under Look-up groups first. Staff can add notes or take tickets. "
-        "Portal accounts can reply to their own tickets. Each action needs separate approval "
-        "when connecting. Clearing an action ends every connection approved for it.",
+        "Select Tickets under Look-up groups first. Staff can add notes, take tickets or log "
+        "tickets for clients. Portal accounts can reply to their own tickets or raise tickets "
+        "from the service menu. Each action needs separate approval, which covers any look-ups "
+        "listed with it. Clearing an action ends every connection approved for it.",
     )
     sections = (
         ("Who can connect", ["is_enabled", "roles", "allow_portal", "metadata_hosts"]),

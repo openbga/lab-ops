@@ -29,6 +29,8 @@ regexes = [
   '''^e2e-sampling-appointment$''',
   # The synthetic person identifier for the export privacy checks in e2e/test_ticket_record.py.
   '''^SYNTHETIC-PERSON-04578$''',
+  # The example retry identifier for portal ticket intake in docs/assistant-access.md.
+  '''^synthetic-raise-001$''',
   # Synthetic Idempotency-Key examples in docs/inbound-api.md identify retries, not accounts.
   '''^49dd3970-f957-4fa5-8951-2273b3eba259$''',
   '''^8aff5779-5de7-479c-aeb7-51cb312de31d$''',

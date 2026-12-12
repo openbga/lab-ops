@@ -76,7 +76,7 @@
           <th scope="row" class="vr-wrap">{{ lookup.title }}<br><code>{{ lookup.name }}</code></th>
           <td><span class="vr-verbatim">{{ lookup.audience }}</span></td>
           <td>{% if lookup.enabled %}{% status label="On" tone="success" plain=True %}{% else %}{% status label="Off" plain=True %}{% endif %}</td>
-          <td class="vr-wrap">{% if lookup.patient or lookup.action %}Separate approval required. {% endif %}{{ lookup.fields|join:", "|default:"None" }}</td>
+          <td class="vr-wrap">{% if lookup.requires_action %}Included with “{{ lookup.requires_action.label }}” approval. {% elif lookup.patient or lookup.action %}Separate approval required. {% endif %}{{ lookup.fields|join:", "|default:"None" }}</td>
         </tr>
       {% endfor %}
       </tbody>

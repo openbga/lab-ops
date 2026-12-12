@@ -20,7 +20,7 @@ from core.request_logging import current_request_id
 from desk.notifications import lab_name
 
 from . import base, mutations, quality_tools, ticket_tools
-from .models import OPTIONAL_CLASSES, Activity, Client, Disclosure, Group
+from .models import OPTIONAL_CLASSES, Activity, Client, DeskAction, Disclosure, Group
 from .schema import Context, Field, Result, Tool, Unavailable, labels
 
 
@@ -138,6 +138,7 @@ def _enabled(tool, policy, groups, patient):
         and (tool.audience != "portal" or policy.allow_portal)
         and (not tool.patient or patient)
         and (not tool.action or tool.name in policy.actions)
+        and (not tool.requires_action or tool.requires_action in policy.actions)
     )
 
 
@@ -153,6 +154,9 @@ def catalog(policy):
         .exclude(agreement="")
         .exists()
     )
+    actions = {
+        tool.name for tool in TOOLS if tool.action and _enabled(tool, policy, groups, patient)
+    }
     rows = []
     for tool in TOOLS:
         enabled = _enabled(tool, policy, groups, patient)
@@ -166,7 +170,8 @@ def catalog(policy):
                 "enabled": enabled,
                 "patient": tool.patient,
                 "action": tool.action,
-                "fields": list(labels(tool.fields, visible)) if enabled else [],
+                "requires_action": tool.requires_action,
+                "fields": list(labels(tool.fields, visible, actions)) if enabled else [],
             }
         )
     return rows
@@ -202,7 +207,7 @@ def _offered(fields, classes):
 
 def offer(user, policy, client, *, requested_actions=()):
     allowed = _allowed(user, policy, client)
-    tools = tuple(tool for tool in allowed if not tool.action)
+    tools = tuple(tool for tool in allowed if not tool.action and not tool.requires_action)
     actions = tuple(tool.name for tool in allowed if tool.action and tool.name in requested_actions)
     classes = _classes(policy)
     available = {key for tool in tools for key in _offered(tool.fields, classes)}
@@ -215,11 +220,18 @@ def offer(user, policy, client, *, requested_actions=()):
     )
 
 
+def supporting_tools(approved_actions):
+    """Record the current look-ups alongside their action when the person approves it."""
+    return [tool.name for tool in TOOLS if tool.requires_action in approved_actions]
+
+
 def _effective(connection, policy):
     tools = {
         tool.name: tool
         for tool in _allowed(connection.user, policy, connection)
-        if tool.name in connection.tools and (not tool.patient or connection.patient)
+        if tool.name in connection.tools
+        and (not tool.patient or connection.patient)
+        and (not tool.requires_action or tool.requires_action in connection.tools)
     }
     classes = frozenset(_classes(policy)).intersection(connection.classes)
     if Disclosure.FACTS not in classes or connection.ended_at:
@@ -233,7 +245,7 @@ def _visible(tool, classes):
 
 def list_tools(connection, policy):
     tools, classes = _effective(connection, policy)
-    return [tool.describe(_visible(tool, classes)) for tool in tools.values()]
+    return [tool.describe(_visible(tool, classes), tools) for tool in tools.values()]
 
 
 def _arguments(tool, raw):
@@ -299,7 +311,7 @@ def invoke(connection, policy, name, arguments):
                 result = mutations.execute(connection, tool, context, args)
             else:
                 result = tool.handler(context, args)
-            data, sent = tool.project(result, context.classes)
+            data, sent = tool.project(result, context.classes, tools)
             answer = {
                 "content": [
                     {"type": "text", "text": json.dumps(data, ensure_ascii=False, allow_nan=False)}
@@ -313,13 +325,20 @@ def invoke(connection, policy, name, arguments):
         if not tool.action:
             return _error(Activity.Outcome.INVALID, "Check the look-up arguments.")
         # Service exceptions can contain record content. Only return fixed guidance.
+        code = getattr(error, "code", None)
+        if name == DeskAction.LOG and "category" in getattr(error, "error_dict", {}):
+            code = "category_changed"
         message = {
+            "category_changed": "Review the category in ticket_categories before retrying.",
+            "form_changed": "The form changed. Review it in portal_get_service before retrying.",
+            "form_retired": "Choose an available form from portal_service_menu.",
+            "portal_required": "Complete this form in the portal. Do not send patient information.",
+            "invalid_answers": "Check the answers against the fields in portal_get_service.",
+            "invalid_site": "Check the sites in portal_get_service.",
             "stale": "The ticket changed. Read it again and review the change before retrying.",
             "key_reuse": "This key was used for another request. Check the original result.",
             "would_reopen": "A reply would reopen this ticket. Reply in the portal instead.",
-        }.get(
-            getattr(error, "code", None), "The change was refused. Review the ticket on the site."
-        )
+        }.get(code, "The change was refused. Review the ticket on the site.")
         return _error(Activity.Outcome.INVALID, message)
     except Unavailable, Http404, PermissionDenied:
         return _error(Activity.Outcome.NOT_FOUND, "Record not found.")

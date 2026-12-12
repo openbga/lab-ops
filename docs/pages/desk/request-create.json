@@ -156,7 +156,8 @@
       ],
       "paragraphs": [
         "With regions or multiple laboratories, the desk chooses the team at intake. A matching placement rule sets the team. It can match the recorded country or region, the category or category group, and a choice on the ticket form. If no placement rule chooses a team, the desk uses the ordinary ticket rules, then the category's team, then the default team. The ticket records the chosen team's performing laboratory.",
-        "Before locations are configured, choosing an active team or member in Assign to keeps the chosen team. Leaving the default allows the ordinary ticket rules to choose. A rule can set the priority and the service clocks use the final priority."
+        "Before locations are configured, choosing an active team or member in Assign to keeps the chosen team. Leaving the default allows the ordinary ticket rules to choose. A rule can set the priority and the service clocks use the final priority.",
+        "If you approved Log a ticket for an assistant, it can log a ticket for an active client organization with a staff-only note. The ticket follows normal routing and must stay within your access. Use this staff page for a first entry shared with the client, specific assignments, staff form answers or a restricted or privacy category."
       ]
     },
     {
@@ -180,6 +181,7 @@
     "desk/forms.py",
     "desk/lookups.py",
     "desk/services.py",
+    "assistants/staff_intake.py",
     "desk/templates/desk/_category_guidance.html",
     "desk/templates/desk/request_form.html",
     "desk/urls.py",

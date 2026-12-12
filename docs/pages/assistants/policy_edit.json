@@ -49,7 +49,9 @@
       {"label":"Ticket actions","description":"Optional. All start off and require the Tickets look-up group. The assistant must request each action and the account holder must approve it in a new connection. Removing an action ends every connection approved for it. Restoring it needs a new approval."},
       {"label":"Add an internal note","description":"Staff can approve adding a staff-only note on a ticket they have permission to work, including a closed ticket."},
       {"label":"Take a ticket","description":"Staff can approve assigning a non-closed ticket to themselves. They must be a current member of the ticket's team."},
-      {"label":"Reply to a ticket you raised","description":"A portal account with current access can approve a reply on a ticket it raised. Replies that would reopen a ticket must be sent in the portal."}
+      {"label":"Log a ticket","description":"Staff can approve letting an assistant see available categories and their routing choices, and log a ticket for a client organization. The first note is for staff. A client with access to the ticket can see its subject. Site IDs in the directory also require Client organizations look-ups."},
+      {"label":"Reply to a ticket you raised","description":"A portal account with current access can approve a reply on a ticket it raised. Send a reply in the portal if replying would reopen the ticket."},
+      {"label":"Raise a ticket from the service menu","description":"Portal accounts with current access can approve reading available sites and form fields without a patient mark, and sending a service form with its answers. Use the portal for forms that require patient information. People with ticket access can read the opening message."}
     ]},
     {"title":"Saving","items":[
       {"label":"Reason","description":"Required, up to 2000 characters. Kept in History with the change. Leave out credentials and patient information."},
