@@ -1,0 +1,37 @@
+{% extends "mfa/base_entrance.html" %}
+{% load allauth %}
+{% block head_title %}Sign In{% endblock %}
+{% block content %}
+  {% element h1 %}Two-Factor Authentication{% endelement %}
+  {% url 'mfa_authenticate' as action_url %}
+  {# allauth supplies a key form for every account, even when it has no keys. #}
+  {% if webauthn_form and js_data.request_options.publicKey.allowCredentials %}
+    {% element form id="webauthn_form" form=webauthn_form method="post" action=action_url %}
+      {% slot body %}
+        {% csrf_token %}{{ webauthn_form.credential }}
+        {% include "mfa/webauthn/snippets/key_notice.html" %}
+      {% endslot %}
+      {% slot actions %}
+        <button class="btn btn-primary" id="mfa_webauthn_authenticate" type="submit" data-vr-key="authenticate" disabled>Use a passkey or security key</button>
+      {% endslot %}
+    {% endelement %}
+    {% include "mfa/webauthn/snippets/key_scripts.html" %}
+    <p class="vr-entrance-or"><span>or</span></p>
+  {% endif %}
+  {% element form form=form method="post" action=action_url %}
+    {% slot body %}
+      {% csrf_token %}
+      {% element fields form=form %}{% endelement %}
+    {% endslot %}
+    {% slot actions %}
+      {% element button type="submit" form="logout-from-stage" tags="link,mfa,cancel" %}Cancel{% endelement %}
+      {% element button type="submit" tags="primary,mfa,login" %}Sign In{% endelement %}
+    {% endslot %}
+  {% endelement %}
+  <p>Contact your laboratory administrator if you cannot use any of these methods.</p>
+  {# form: button-target #}
+  <form id="logout-from-stage" method="post" action="{% url 'account_logout' %}">
+    <input type="hidden" name="next" value="{% url 'account_login' %}">
+    {% csrf_token %}
+  </form>
+{% endblock %}

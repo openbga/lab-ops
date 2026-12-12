@@ -1,0 +1,60 @@
+{
+  "id": "accounts-mfa-key-remove",
+  "routes": [
+    "mfa_remove_webauthn"
+  ],
+  "title": "Remove key",
+  "purpose": "Confirm removing one passkey or security key from your account.",
+  "summary": "Remove a lost or unused passkey or security key from your account. It stops working here once you confirm.",
+  "tasks": [
+    {
+      "title": "Remove the selected key",
+      "steps": [
+        "Check the name of the key on the confirmation page.",
+        "Select [[Remove key]]."
+      ]
+    },
+    {
+      "title": "Keep the key",
+      "steps": [
+        "Select [[Cancel]] to return to the key list."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Removing the last key also removes your recovery codes if you have no authenticator app.",
+    "Check that you have another sign-in method before removing a key you rely on.",
+    "If the account still needs a second factor and this is the last one, you may be asked to set up another before you continue."
+  ],
+  "sections": [
+    {
+      "title": "Confirmation",
+      "items": [
+        {
+          "label": "Remove key",
+          "description": "Removes the named key from your account and returns to the key list. The key can no longer sign in or confirm identity for this account."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the list and leaves the key as it is."
+        }
+      ]
+    },
+    {
+      "title": "Access and outcome",
+      "paragraphs": [
+        "You can remove only a key on your own account, after recent reauthentication. Shared demonstration accounts cannot remove keys.",
+        "A removal affects the selected key. Other keys and an enrolled authenticator app keep working. If the key was the last second factor, the account's recovery codes are also removed.",
+        "If the key was already removed, return to the list to see the keys still on your account. A successful removal records a change in account audit history and sends a security notice where the laboratory sends email."
+      ]
+    }
+  ],
+  "sources": [
+    "templates/mfa/webauthn/authenticator_confirm_delete.html",
+    "config/settings.py",
+    "accounts/mfa_views.py",
+    "accounts/mfa_urls.py",
+    "accounts/security_notices.py",
+    "accounts/enrolment.py"
+  ]
+}

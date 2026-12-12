@@ -1,5 +1,6 @@
 from allauth.account.adapter import DefaultAccountAdapter
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.debug import sensitive_variables
 
 
@@ -84,6 +85,15 @@ class ClosedSignupAdapter(DefaultAccountAdapter):
             )
         return accepted
 
+    def get_reauthentication_methods(self, user):
+        methods = super().get_reauthentication_methods(user)
+        for method in methods:
+            if method["id"] == "mfa_reauthenticate:webauthn":
+                method["description"] = _("Use a passkey or security key")
+            elif method["id"] == "mfa_reauthenticate":
+                method["description"] = _("Use a code")
+        return methods
+
     def get_login_stages(self):
         return [*super().get_login_stages(), "accounts.staff_login.StaffLoginStage"]
 
@@ -94,23 +104,30 @@ class ClosedSignupAdapter(DefaultAccountAdapter):
         from .signin_history import sign_in_factor
 
         staff = getattr(request, "vr_staff_login", None)
+        key = getattr(request, "vr_sign_in_key", None)
         try:
             request.vr_sign_in_factor = sign_in_factor(request, user)
             super().login(request, user)
-            if staff and getattr(request, "vr_sign_in_refused", False):
+            if (staff or key) and getattr(request, "vr_sign_in_refused", False):
                 # The session row records the refusal. Leave no Django login or pending
                 # challenge in the browser, and stop before allauth announces a sign-in.
                 from allauth.core.exceptions import ImmediateHttpResponse
+                from django.contrib import messages
                 from django.contrib.auth.models import AnonymousUser
+                from django.shortcuts import redirect
 
                 from .staff_sso_views import refuse
 
                 request.session.flush()
                 request.user = AnonymousUser()
-                raise ImmediateHttpResponse(refuse(request))
+                if staff:
+                    raise ImmediateHttpResponse(refuse(request))
+                messages.error(request, "Key sign-in did not finish. Sign in again.")
+                raise ImmediateHttpResponse(redirect("account_login"))
         finally:
             # Taken by the sign-in's session start; gone too when the sign-in failed before it.
             request.__dict__.pop("vr_sign_in_factor", None)
+            request.__dict__.pop("vr_sign_in_key", None)
             request.__dict__.pop("vr_staff_login", None)
 
     def pre_login(self, request, user, **kwargs):
@@ -120,9 +137,9 @@ class ClosedSignupAdapter(DefaultAccountAdapter):
         from jobs.actor import is_system_account
 
         if not user.is_active:
-            # The right password (or an emailed code) for a deactivated account, the scheduled
-            # jobs' account included: refused, and recorded in the account's sign-in history (for
-            # the account it was accepted for, whatever else the name typed matches).
+            # An accepted password, passkey or emailed code for a deactivated account, the
+            # scheduled jobs' account included, is refused and recorded in the sign-in history for
+            # the account it was accepted for, whatever else the name typed matches.
             from .models import AccountSession, SignInEvent
             from .signin_history import record
 

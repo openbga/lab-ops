@@ -7,20 +7,46 @@ uses synthetic accounts and records.
 ## Signing in and accounts
 
 Sign in with the account the laboratory provides. A superuser creates accounts in **Accounts &
-roles**. Staff and client portal accounts are distinct. Users can enroll an authenticator and
-save recovery codes; where the laboratory requires one of their account, they set it up at sign-in
-before anything else. Password resets and sign-in codes depend on the deployment's email settings.
-Saving a change to an account or a role, the session limits or the second-factor rule, and
-starting emergency access, asks the person for their password again, and a code where their
-account has an authenticator app, unless they confirmed in that browser in the last 5 minutes.
+roles**. Staff and client portal accounts are distinct. Either can enroll an authenticator app
+or a key. Where the laboratory requires a second factor, the account sets it up at sign-in before
+continuing. Password resets and sign-in codes depend on the deployment's email settings.
 [Sign-in configuration](operations.md#sign-in-limits-behind-a-proxy)
+
+### Set up and use a key
+
+1. From the account menu, open **Two-factor authentication** and select **Add a key**. If the
+   laboratory requires setup, use **Add a key** on **Set up a second sign-in factor**.
+2. Enter a name you recognize. Check **Passwordless** if you also want to sign in with just
+   the key and your device supports that option. Select **Add a key** and follow your browser's
+   prompts. A passwordless key must be able to verify you, for example with a PIN or biometrics.
+3. Save any new recovery codes somewhere private. If you were sent to setup after signing in,
+   select **Continue** to return to the page you were opening.
+
+A key works as a second factor after the password, an emailed code or staff single sign-on when
+the local second-factor check is required. Select **Use a passkey or security key** at the check.
+If you enrolled it for passwordless sign-in, you can instead select **Use a passkey** from
+**Sign in**. Use an enrolled app or a recovery code if you cannot use your key at the second
+step. If you cannot sign in with any of your methods, contact the laboratory.
+
+Use **Manage keys** on **Two-factor authentication** to rename or remove a key. Removing your
+last factor also removes your recovery codes. A superuser following the laboratory's account
+recovery procedure can remove a lost factor in **Authenticators**. Removing a key there leaves
+the account's separate recovery-code record. [Deployment requirements](operations.md#passkeys-and-security-keys)
+
+### Confirm a sensitive action
+
+Changes to access and security settings and the start of emergency access can ask you to
+**Confirm it is you**. Enter your password if shown. If your account has a second factor,
+use an available code or select **Use a passkey or security key**. With a key, complete the
+prompt in the new tab, then return to the form within five minutes and leave any code field
+blank. A recent confirmation in this session can count. Signing in does not count.
 
 ### Staff single sign-on
 
 When a provider is configured, a staff member with a linked account can select **Staff single
 sign-on** on **Sign in** and follow the provider's instructions. By default, OpenBGA Lab Ops
-still asks for the account's local authenticator or recovery code if one is enrolled, or asks
-the person to set up an authenticator if their account requires it. If the deployment trusts
+still asks for the account's local second factor when one is enrolled, or asks the person to
+set up an authenticator app or key if their account requires one. If the deployment trusts
 the provider's second factor, the provider sign-in satisfies that session's second-factor
 requirement. Local confirmations for changing access, revealing information and signing still
 follow their own rules. The same page offers local sign-in for staff and client portal users.

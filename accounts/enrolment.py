@@ -46,9 +46,8 @@ ENROLMENT_ROUTE = "account-second-factor"
 # The page the sign-in was going to, kept in the browser's session while it waits for a factor.
 NEXT_KEY = "_second_factor_next"
 # What a session waiting for a second factor may reach: the setup page; the account's two-factor
-# overview, adding an authenticator app (with the re-authentication that asks for first, by
-# password or, for an account without one, by a recovery code) and the recovery codes pages the
-# overview offers for codes the account already has;
+# overview, adding an authenticator app or key (including re-authentication) and the recovery
+# codes pages the overview offers for codes the account already has;
 # signing in and out; the session status, Stay signed in and keeping what was typed
 # (accounts.sessions); the laboratory's logo; and the health checks.
 ALLOWED_VIEWS = frozenset(
@@ -56,11 +55,13 @@ ALLOWED_VIEWS = frozenset(
         ENROLMENT_ROUTE,
         "mfa_index",
         "mfa_activate_totp",
+        "mfa_add_webauthn",
         "mfa_view_recovery_codes",
         "mfa_download_recovery_codes",
         "mfa_generate_recovery_codes",
         "account_reauthenticate",
         "mfa_reauthenticate",
+        "mfa_reauthenticate_webauthn",
         "account_login",
         "account_logout",
         "account-session",
@@ -230,12 +231,12 @@ def _codes(user):
 @login_required
 def enrolment_page(request):
     """Set up a second sign-in factor: why the laboratory requires one of this account, and the way
-    to add an authenticator app. Once the session is no longer waiting (an authenticator added, or
+    to add an authenticator app or key. Once the session is no longer waiting (a factor added, or
     the rule no longer covers the account), Continue: it goes on to the page the sign-in was going
     to, or the start page, and forgets it. Whether the session waits, why, and the account's
     recovery codes are read in one snapshot, so the page describes one state."""
     from core.concurrency import one_reading
-    from core.second_factor import reasons
+    from core.second_factor import reasons, second_factor_types
 
     user = request.user
     with one_reading():
@@ -254,6 +255,7 @@ def enrolment_page(request):
             "page_title": "Set up a second sign-in factor",
             "reasons": why,
             "locked": user.credentials_locked,
+            "allow_webauthn": Authenticator.Type.WEBAUTHN in second_factor_types(),
             "codes": codes,
         },
     )

@@ -312,6 +312,26 @@ whose session starts ended because its account was deactivated while it was unde
 as `signout.deactivated` once that commits (a refusal before any session starts adds no line);
 its other lines are unchanged.
 
+## Passkeys and security keys
+
+Staff and client portal accounts can use WebAuthn keys for their second sign-in factor.
+A person can choose **Passwordless** during enrollment for sign-in using just a supported key.
+[Operator workflow](workflows.md#set-up-and-use-a-key)
+
+Serve the production application on its public HTTPS hostname and preserve that host at the
+reverse proxy. Include it in `ALLOWED_HOSTS` and use the same hostname for enrollment and
+sign-in. The browser and the server check the site's identity, and the application uses the
+request hostname as the WebAuthn relying party ID. If the public hostname changes, keys enrolled
+for the old hostname need to be registered again on the new one. Plan access through another
+sign-in method before moving. For local development, use `http://localhost` with a compatible
+browser. Keep origin verification enabled.
+
+Upgrade with the normal `migrate --noinput` step, collect the new static assets and replace the
+web and worker processes. Migration `accounts.0022_passkey_sign_in` adds key-related choices for
+session and sign-in history. It does not enroll keys or rewrite earlier history. If rolling back
+to a release without WebAuthn sign-in, check that affected users have another working sign-in
+method in that release before switching back.
+
 ## Staff single sign-on
 
 Staff single sign-on is optional and starts off. Upgrade with the normal `migrate --noinput`

@@ -4,15 +4,22 @@
     "mfa_authenticate",
     "mfa_reauthenticate"
   ],
-  "title": "Verify two-factor authentication",
-  "purpose": "Confirm a sign-in or sensitive account action with an enrolled factor.",
-  "summary": "Enter a code from your authenticator app, or a recovery code, to finish signing in or to confirm a sensitive account action.",
+  "title": "Two-Factor Authentication",
+  "purpose": "Confirm a sign-in or a sensitive action with an enrolled second factor.",
+  "summary": "Finish signing in with your enrolled second factor. Use a passkey, a security key or a code when available. Use the code form for reauthentication when asked.",
   "tasks": [
     {
       "title": "Finish signing in",
       "steps": [
         "Type the six-digit code from your app, or an unused eight-digit recovery code, in [[Authenticator or recovery code]].",
-        "Select [[Sign In]]. To give up, select [[Cancel]]; you return to sign in."
+        "Select [[Sign In]]. To give up, select [[Cancel]] to return to sign-in."
+      ]
+    },
+    {
+      "title": "Finish signing in with a key",
+      "steps": [
+        "Select [[Use a passkey or security key]].",
+        "Follow your browser's prompt with a key already on your account."
       ]
     },
     {
@@ -26,7 +33,8 @@
     "A recovery code works only once.",
     "The same app code cannot be used twice. Wait for the next one if it was just accepted.",
     "Wrong codes are rate limited.",
-    "A confirmed code counts as recent for five minutes."
+    "A confirmed code counts as recent for five minutes.",
+    "If you cancel the key prompt, you can try again or use an available code."
   ],
   "sections": [
     {
@@ -40,7 +48,11 @@
       "items": [
         {
           "label": "Authenticator or recovery code",
-          "description": "Required current six-digit authenticator code or unused eight-digit recovery code. Recovery codes are consumed on successful validation. TOTP uses the default 30-second step and refuses reuse of an already accepted current code. Invalid attempts are rate limited."
+          "description": "The field can read Recovery code if you have no authenticator app. If you cannot use a code or registered key, contact the laboratory administrator. Enter the current six-digit authenticator code or unused eight-digit recovery code. A recovery code is consumed after use. App codes change every 30 seconds and cannot be accepted twice. Invalid attempts are rate limited."
+        },
+        {
+          "label": "Use a passkey or security key",
+          "description": "Shown when the pending sign-in has an enrolled key. Opens the browser prompt. Follow it to use the key. If it is accepted, the sign-in continues. During code reauthentication, this option opens key reauthentication instead."
         },
         {
           "label": "Sign In",
@@ -56,7 +68,7 @@
         },
         {
           "label": "Alternative options",
-          "description": "Reauthentication variant: Use your password appears when a usable password is available. Security-key alternatives are not offered by the committed factor configuration."
+          "description": "In code reauthentication, Use your password appears when you have a usable password. Use a passkey or security key appears when you have an enrolled key."
         }
       ]
     },
@@ -70,7 +82,8 @@
       "title": "Sign-in activity",
       "paragraphs": [
         "In the sign-in variant, a rejected code records a failed sign-in in the deployment’s application logs. Completing all required sign-in stages records one successful sign-in. Logs name the stored username and never include the code. Canceling an unfinished sign-in does not record a sign-out for an authenticated session. These logs follow the deployment’s retention and survive database resets. The reauthentication variant does not create a new sign-in or sign-out event.",
-        "Both variants also keep a code that was not accepted, and a code the failed sign-in limit refused before it was checked, in the account's Sign-in history: Sign-in failed or Re-authentication failed (Authenticator or recovery code not accepted), or Too many failed attempts (Refused before the code was checked; at most once a minute for the same address). The code itself is never kept. A completed sign-in is kept there with what it proved, such as Password and recovery code."
+        "Both variants also keep a code that was not accepted, and a code the failed sign-in limit refused before it was checked, in the account's Sign-in history: Sign-in failed or Re-authentication failed (Authenticator or recovery code not accepted), or Too many failed attempts (Refused before the code was checked; at most once a minute for the same address). The code itself is never kept. A completed sign-in is kept there with what it proved, such as Password and recovery code.",
+        "A rejected key during the second step can be recorded as Sign-in failed, with Passkey or security key not accepted. A refusal before the key was checked can appear as Too many failed attempts. A key accepted during sign-in is recorded along with the method used before it."
       ]
     }
   ],
@@ -85,6 +98,7 @@
     "accounts/signin_history.py",
     "accounts/staff_login.py",
     "accounts/sessions.py",
-    "accounts/tests/test_sign_in_history.py"
+    "accounts/tests/test_sign_in_history.py",
+    "templates/mfa/authenticate.html"
   ]
 }

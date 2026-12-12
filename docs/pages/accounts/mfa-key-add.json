@@ -1,0 +1,79 @@
+{
+  "id": "accounts-mfa-key-add",
+  "routes": [
+    "mfa_add_webauthn"
+  ],
+  "title": "Add a key",
+  "purpose": "Register a new passkey or security key for this account.",
+  "summary": "Add a key for two-factor sign-in. You can also set it up to sign in without typing your password if the key supports that option.",
+  "tasks": [
+    {
+      "title": "Add a key for two-factor sign-in",
+      "steps": [
+        "Enter a [[Name]] you recognize, such as Office key.",
+        "Select [[Add a key]] and follow your browser's prompts."
+      ]
+    },
+    {
+      "title": "Set up a key for passwordless sign-in",
+      "steps": [
+        "Select [[Passwordless]] if the device or security key supports passkeys.",
+        "Select [[Add a key]] and follow the browser's prompts to verify yourself."
+      ]
+    },
+    {
+      "title": "Save your recovery codes",
+      "steps": [
+        "If new codes open after setup, save them somewhere private.",
+        "If your session was waiting for setup, select [[Continue]] on the next page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The browser may prompt you to use a device, security key or password manager. Follow the prompt to finish.",
+    "Passwordless sign-in requires a key that can identify the account and verify you, for example with a device PIN or biometrics.",
+    "If the prompt is canceled, start again. If your browser cannot use a key here, you can set up an authenticator app instead.",
+    "If you already have recovery codes, adding a key keeps them."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Optional. A name is suggested for this key. Use a name that makes it easy to tell your keys apart. If left blank, the application assigns a name."
+        },
+        {
+          "label": "Passwordless",
+          "description": "Optional. Choose it during setup to allow this key to sign in on its own. The key must support saving an account-specific passkey and verifying you. The key can also be used after another sign-in method."
+        },
+        {
+          "label": "Add a key",
+          "description": "Opens the browser's registration prompt. The key is added to this account after you complete the prompt and the application accepts it."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Two-factor authentication, or to Set up a second sign-in factor if the session is waiting for setup."
+        }
+      ]
+    },
+    {
+      "title": "Access and outcome",
+      "paragraphs": [
+        "Sign in to add a key to your own account. A recent reauthentication may be required. Shared demonstration accounts cannot add a key.",
+        "A successful setup opens new recovery codes if the account has no set yet. If a set already exists, the codes stay in place and Two-factor authentication opens. If the session was waiting for setup, Continue takes you to the page you were opening.",
+        "The change is recorded in account audit history. Where your laboratory sends email, you get a security notice about the new key.",
+        "If the browser cannot open the prompt or the key is rejected, follow the message on the page. A key already registered on the account cannot be added again. You can return to Two-factor authentication to set up an authenticator app."
+      ]
+    }
+  ],
+  "sources": [
+    "templates/mfa/webauthn/add_form.html",
+    "config/settings.py",
+    "accounts/mfa_views.py",
+    "accounts/mfa_urls.py",
+    "accounts/security_notices.py",
+    "accounts/enrolment.py",
+    "templates/mfa/index.html"
+  ]
+}

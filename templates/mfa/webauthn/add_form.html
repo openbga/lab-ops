@@ -1,0 +1,19 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load allauth ui %}
+{% block head_title %}Add a key{% endblock %}
+{% block content %}
+  {% element h1 %}Add a key{% endelement %}
+  <p>Give the key a name you will recognize. Then select Add a key and follow your browser’s instructions.</p>
+  {% if second_factor_pending %}{% url 'account-second-factor' as cancel_url %}{% else %}{% url 'mfa_index' as cancel_url %}{% endif %}
+  {% url 'mfa_add_webauthn' as action_url %}
+  {% form_page form=form action=action_url cancel_url=cancel_url no_submit=True no_required_note=True %}
+    <fieldset class="vr-form-section">
+      {% field field=form.name %}
+      {% if form.passwordless %}{% field field=form.passwordless %}{% endif %}
+      {{ form.credential }}
+    </fieldset>
+    {% include "mfa/webauthn/snippets/key_notice.html" %}
+    {% fill actions %}<button class="btn btn-primary" id="mfa_webauthn_add" type="submit" data-vr-key="add" disabled>Add a key</button>{% endfill %}
+  {% endform_page %}
+  {% include "mfa/webauthn/snippets/key_scripts.html" %}
+{% endblock %}

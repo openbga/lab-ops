@@ -61,8 +61,8 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "276860882d1828a673757c78a005c5d1f72120ab7c0d778399b58aa11f4822ac"
-RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
+RELEASE_SETTINGS_SHA256 = "7db57970e140c76b31cec6dfcd3ad13cb5d4efa76a6aebe2680cd2a3c3015eea"
+RELEASE_LOGGING_SHA256 = "cf575fdd7b2785faba14f273d95d3496f25d15527603ca8aaf2bdd3850ea79dd"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
 
@@ -188,7 +188,25 @@ RELEASE = {
     ),
     "MFA_SUPPORTED_TYPES": (
         lambda: sorted(mfa_settings.SUPPORTED_TYPES),
-        ["recovery_codes", "totp"],
+        ["recovery_codes", "totp", "webauthn"],
+    ),
+    # allauth also folds SUPPORTED_TYPES into its passkey switches. Report the setting
+    # the operator changed once, even when it disables both paths.
+    "MFA_PASSKEY_LOGIN_ENABLED": (
+        lambda: getattr(settings, "MFA_PASSKEY_LOGIN_ENABLED", False),
+        True,
+    ),
+    "MFA_PASSKEY_SIGNUP_ENABLED": (
+        lambda: getattr(settings, "MFA_PASSKEY_SIGNUP_ENABLED", False),
+        False,
+    ),
+    "MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN": (
+        lambda: mfa_settings.WEBAUTHN_ALLOW_INSECURE_ORIGIN,
+        False,
+    ),
+    "MFA_WEBAUTHN_USER_VERIFICATION": (
+        lambda: mfa_settings.WEBAUTHN_USER_VERIFICATION,
+        "preferred",
     ),
     # The second step's forms: they record a code refused by the failed sign-in limit in the
     # account's sign-in history (accounts.forms.RecordedLockout).
@@ -197,6 +215,9 @@ RELEASE = {
         {
             "authenticate": "accounts.forms.MFAAuthenticateForm",
             "reauthenticate": "accounts.forms.MFAReauthenticateForm",
+            "login_webauthn": "accounts.forms.MFALoginWebAuthnForm",
+            "authenticate_webauthn": "accounts.forms.MFAAuthenticateWebAuthnForm",
+            "reauthenticate_webauthn": "accounts.forms.MFAReauthenticateWebAuthnForm",
         },
     ),
     "MFA_TRUST_ENABLED": (lambda: mfa_settings.TRUST_ENABLED, False),
@@ -548,26 +569,30 @@ def _second_factor(staff_with, staff, portal_with, portal):
         f"Active staff accounts with one: {staff_with} of {staff}. "
         f"Active client portal accounts with one: {portal_with} of {portal}."
     )
+    methods = (
+        "People can add an authenticator app, a passkey or a security key. "
+        "They can save recovery codes as a fallback. A passkey set up for passwordless sign-in "
+        "requires the device to verify the person. Shared demonstration accounts cannot add a "
+        "second factor. "
+    )
     if not requires_any(current):
         return Fact(
             "second-factor",
             "Second sign-in factor",
             "Optional",
             "second-factor",
-            "An account's holder can add an authenticator app, with recovery codes. The admin "
-            "role can require one above. Shared demonstration accounts cannot add one. " + counted,
+            "The admin role can require a second factor above. " + methods + counted,
         )
     return Fact(
         "second-factor",
         "Second sign-in factor",
         "Required of " + _lower_first(summary(values(current))),
         "second-factor",
-        "An account the rule covers that has no second factor sets up an authenticator app, with "
-        "recovery codes, at its next sign-in and opens nothing else first. A session the rule did "
-        "not cover at sign-in is not interrupted; one it covered is sent back to setting one up "
-        "whenever its account has none while the rule covers it. Other accounts' holders can add "
-        "one. Trusted staff single sign-on satisfies the rule for that sign-in. "
-        "Shared demonstration accounts cannot add one. " + counted,
+        "An account the rule covers that has no second factor sets one up at its next sign-in "
+        "and opens nothing else first. A session the rule did not cover at sign-in continues "
+        "uninterrupted. A covered session returns to setup whenever its account has no second "
+        "factor while the rule covers it. Trusted staff single sign-on satisfies the rule for "
+        "that sign-in. " + methods + counted,
     )
 
 
@@ -625,7 +650,7 @@ def _sign_in(facts):
         _fact(
             "accounts",
             "New accounts",
-            ["ACCOUNT_ADAPTER"],
+            ["ACCOUNT_ADAPTER", "MFA_PASSKEY_SIGNUP_ENABLED"],
             lambda: Fact(
                 "accounts",
                 "New accounts",
@@ -647,6 +672,10 @@ def _sign_in(facts):
                 "MFA_SUPPORTED_TYPES",
                 "MFA_RECOVERY_CODE_COUNT",
                 "MFA_ALLOW_UNVERIFIED_EMAIL",
+                "MFA_PASSKEY_LOGIN_ENABLED",
+                "MFA_PASSKEY_SIGNUP_ENABLED",
+                "MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN",
+                "MFA_WEBAUTHN_USER_VERIFICATION",
                 "MIDDLEWARE",
             ],
             lambda: _second_factor(staff_with, staff, portal_with, portal),
@@ -664,10 +693,10 @@ def _sign_in(facts):
                 "Changing the second factor",
                 "Needs a recent re-authentication",
                 "configuration",
-                "Adding or removing an authenticator app, or seeing or renewing recovery codes, "
-                "asks a person with a usable password or a second factor to confirm who they are "
-                "again unless they did so in the last 5 minutes. An account with neither has no "
-                "method to confirm with and is not asked.",
+                "People confirm who they are before adding or removing an authenticator app or "
+                "key, renaming a key, or seeing or renewing recovery codes. Confirmation in the "
+                "last 5 minutes counts. An account with neither a usable password nor a second "
+                "factor has no method to confirm with and is not asked.",
             ),
         ),
         _fact(
@@ -691,13 +720,12 @@ def _sign_in(facts):
                 "removing an authenticator), or to the session limits, the second-factor rule, "
                 "the confirmation before revealing patient information or the signing policy on "
                 "this page, asks for "
-                "the person's password where they have one, and a code from their authenticator "
-                "app or a recovery code where they have one, unless "
-                "they gave them in the last "
-                f"{duration_text(account_settings.REAUTHENTICATION_TIMEOUT)} in that browser and "
-                "still have that password and that app. A "
-                "password or code not accepted is kept in their sign-in history. An account with "
-                "neither cannot make these changes. Ending an account's sessions does not ask.",
+                "the person's password where they have one and a second factor where they have "
+                "one. They can use their passkey, security key, authenticator app or a recovery "
+                "code. Confirmation in that browser in the last "
+                f"{duration_text(account_settings.REAUTHENTICATION_TIMEOUT)} counts while the "
+                "factors remain current. An account with neither cannot make these changes. "
+                "Ending an account's sessions does not ask.",
             ),
         ),
         _fact(
@@ -784,18 +812,17 @@ def _sign_in(facts):
                 "Kept in the database; each person reads their own",
                 "release",
                 "Every sign-in, with what it proved, and every sign-out, with why the session "
-                "ended; a password, an authenticator or recovery code or an emailed code not "
-                "accepted, at sign-in or when a page asks for it again (also the current "
-                "password on Change password); an attempt refused by the failed sign-in limit, at "
-                "most once a minute for each account, step and address; and a sign-in refused "
-                "because the account is deactivated or its password, marked as compromised, was "
-                "given alone. Each entry has the time and the browser and address the request "
-                "reported, never a password, a code or the username or email address typed. A "
-                "failed or limited attempt at sign-in is kept only when it names exactly one "
-                "account, and a refused sign-in for the account whose password or code was "
-                "accepted. The database refuses to change or delete an entry, and entries have "
+                "ended. History includes a refused password, key, authenticator or recovery code "
+                "or emailed code at sign-in or when a page asks for it again (also the current "
+                "password on Change password). It records attempts refused by the failed "
+                "sign-in limit at most once a minute for each account, step and address. It also "
+                "records a refusal when the account is deactivated or someone gives a compromised "
+                "password alone. Each entry has the time and the browser and address the request "
+                "reported, never a password, code, key or the username or email address typed. "
+                "A failed or limited attempt is kept only when it identifies exactly one account. "
+                "The database refuses to change or delete an entry, and entries have "
                 "no retention period. Each person reads their own entries of the last 90 days on "
-                "Sign-in history; staff who can review access and audit records read every "
+                "Sign-in history. Staff who can review access and audit records read every "
                 "account's in Audit review.",
             ),
         ),
@@ -971,13 +998,11 @@ def _sessions(facts):
                 "A superuser, from the account's page in the admin console, with a reason",
                 "accounts",
                 "Every session of the account ends, and the password no longer signs it in on "
-                "its own: a sign-in with the password alone is signed out at once. One that also "
-                "gives an authenticator code, or a code emailed to the account, opens only Choose "
-                "a new password until a new password is saved, once it has set up a second "
-                "sign-in factor where the laboratory requires one of the account. A reset "
-                "through an emailed link, or a password a superuser sets, also lifts the mark; "
-                "the marked password cannot "
-                "be chosen again. Superusers cannot mark their own password, a shared "
+                "its own. A person who signs in with a second factor, a passkey, staff single "
+                "sign-on or an emailed code must choose a new password after any required "
+                "second-factor setup. A reset through an emailed link or a password a superuser "
+                "sets also lifts the mark. The marked password cannot be chosen again. "
+                "Superusers cannot mark their own password, a shared "
                 "demonstration account's or one of an account without a password. Where the "
                 "deployment sends email, the person is sent a notice of the mark. Each mark is "
                 "kept in the audit history.",
@@ -1056,9 +1081,9 @@ def _reveal_confirmation():
         "Confirmation before a reveal",
         summary(on),
         "reveal-confirmation",
-        "Staff confirm it is them before the first reveal in each session: their password and, "
-        "where they have an authenticator app, a code from it or a recovery code (an account "
-        "without a password gives the code alone). A confirmation given in the last "
+        "Before the first reveal in each session, staff use their password and, if enrolled, "
+        "an authenticator code, recovery code, passkey or security key. An account without a "
+        "password confirms with a code or a key. A confirmation given in the last "
         f"{duration_text(_reauthentication_window())} for another change counts."
         if on
         else "A reveal asks for nothing more than the permission. The admin role can ask staff to "

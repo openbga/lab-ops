@@ -165,7 +165,7 @@
         },
         {
           "label": "Event",
-          "description": "On Sign-ins, shows Signed in, Signed out, Sign-in refused, Sign-in failed, Too many failed attempts or Re-authentication failed. Below it, see what the sign-in proved, what failed or why the session ended. Staff single sign-on records its sign-in method and, where applicable, its local authenticator, recovery code or trusted provider second factor. Removing the link records why its sessions ended. On Assistants, shows the connection event or Assistant request, with the request, look-up or ticket action below."
+          "description": "On Sign-ins, shows Signed in, Signed out, Sign-in refused, Sign-in failed, Too many failed attempts or Re-authentication failed. Below it, see what the sign-in proved, what failed or why the session ended. Sign-in details include a passwordless Passkey or the key used as a second factor with another method. Staff single sign-on shows which local or trusted provider second factor was used when applicable. Removing the link records why its sessions ended. On Assistants, shows the connection event or Assistant request, with the request, look-up or ticket action below."
         },
         {
           "label": "Browser and Address",

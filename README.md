@@ -102,7 +102,10 @@ The command prompts privately for the first administrator's password, which need
 characters and must not be a common or predictable password. For unattended setup, supply
 `SETUP_ADMIN_PASSWORD` in the environment. Sign in at `/accounts/login/` and open
 **Accounts & roles** to create staff accounts. An administrator creates each account. Each account
-can enrol an authenticator app, and **Security settings** chooses which accounts must have one. Staff need an explicit **Can view patient information** grant
+can enroll an authenticator app, passkey or security key. **Security settings** chooses which
+accounts must have a second factor. See [Sign-in setup](docs/workflows.md#signing-in-and-accounts)
+and [deployment requirements for keys](docs/operations.md#passkeys-and-security-keys).
+Staff need an explicit **Can view patient information** grant
 to access person-level identifiers, including staff with the administrator role, and an explicit
 **Can review access and audit records** grant to open **Audit review** and **Access review**.
 With the controlled documents module on, **Can approve procedures**, **Can approve policies**,

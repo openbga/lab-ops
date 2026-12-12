@@ -979,16 +979,16 @@ def test_the_activated_jobs_identity_is_counted_but_remains_ineligible_for_signi
     assert policy.counts(current) == (2, 2)
 
 
-def test_the_app_inventory_distinguishes_a_saved_security_key_from_an_authenticator_app(make_user):
+def test_the_factor_inventory_counts_a_supported_security_key(make_user):
     from core.security_settings import in_force
 
     user = make_user("review_key_inventory", "technical")
-    # Counting reads only the stored type. Model an installation which kept its credential
-    # row after returning to the release configuration. No credential is used to sign in.
+    # Counting reads the stored type without using the credential to sign in.
     Authenticator.objects.create(user=user, type=Authenticator.Type.WEBAUTHN, data={})
     fact = next(item for group in in_force() for item in group.facts if item.key == "second-factor")
     assert "authenticator app" in fact.note
-    assert "Active staff accounts with one: 0 of 1." in fact.note
+    assert "security key" in fact.note
+    assert "Active staff accounts with one: 1 of 1." in fact.note
 
 
 def test_rule_validation_rejects_an_unknown_part_name(policy):

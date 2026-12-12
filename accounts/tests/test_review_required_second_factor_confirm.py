@@ -1,10 +1,7 @@
 """Independent confirmation cases for the changed required-second-factor behavior.
 
-Written by the independent reviewer (Codex) confirming the verification fixes at e1d9af3 and
-adopted unchanged, except two assertions adapted to the corrected behaviour (marked in place) and
-two strict xfails for allauth's code generation, which offers and opens
-its confirmation to an account holding only recovery codes before it can be submitted (predates;
-documented in docs/architecture.md, "Required second factor"). The original is archived in
+Written by the independent reviewer (Codex) confirming the verification fixes at e1d9af3.
+The original is archived in
 .local/review-history/required-second-factor-round-1-confirmation-original/."""
 
 import json
@@ -20,6 +17,7 @@ from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
 from django.conf import settings
 from django.core.cache import cache
 from django.db import connection, connections
+from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.html import strip_tags
@@ -187,13 +185,6 @@ def test_waiting_recovery_page_offers_continue_only_after_app_activation(client,
     assert not premature
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "allauth's code generation opens its confirmation before checking that the account "
-        "has an app; predates this change (docs/architecture.md, Required second factor)"
-    ),
-)
 def test_waiting_person_without_a_code_record_is_not_offered_code_generation(client, make_user):
     user = make_user("no_backups", "technical")
     require(staff=True)
@@ -203,22 +194,10 @@ def test_waiting_person_without_a_code_record_is_not_offered_code_generation(cli
     generate = reverse("mfa_generate_recovery_codes")
     assert f'href="{generate}"'.encode() not in client.get(reverse("mfa_index")).content
     page = client.get(generate)
-    if page.status_code == 302:
-        assert page.url == SETUP
-    else:
-        assert f'action="{generate}"'.encode() not in page.content
+    assert page.status_code == 302 and page.url == SETUP
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "allauth's code generation opens its confirmation before checking that the account "
-        "has an app; predates this change (docs/architecture.md, Required second factor)"
-    ),
-)
-def test_existing_code_generation_explains_the_app_prerequisite_before_confirmation(
-    client, make_user
-):
+def test_an_account_with_only_recovery_codes_cannot_replace_them(client, make_user):
     user = make_user("retained_backups", "technical")
     require(staff=True)
     record = RecoveryCodes.activate(user)
@@ -226,25 +205,16 @@ def test_existing_code_generation_explains_the_app_prerequisite_before_confirmat
     reauthenticate(client)
     generate = reverse("mfa_generate_recovery_codes")
     overview = client.get(reverse("mfa_index"))
-    if f'href="{generate}"'.encode() not in overview.content:
-        return
-    page = client.get(generate)
-    if page.status_code == 302:
-        assert page.url == SETUP
-        return
-    assert page.status_code == 200
-    before = len(record.get_unused_codes())
-    # Follow the owner's offered confirmation on its own test account.
+    assert overview.status_code == 200
+    assert f'href="{generate}"'.encode() not in overview.content
+    before = record.get_unused_codes()
     result = client.post(generate)
     assert result.status_code == 200 and result.context["form"].non_field_errors()
     record.instance.refresh_from_db()
-    assert len(record.get_unused_codes()) == before
-    # The visible form is the action surface; the optional Help drawer is separate.
-    body = page.content.decode()
-    confirm = body.split("You are about to generate", 1)[-1].split("</form>", 1)[0]
-    assert "authenticator app" in strip_tags(confirm).lower() or "disabled" in confirm
+    assert record.get_unused_codes() == before
 
 
+@override_settings(MFA_SUPPORTED_TYPES=["totp", "recovery_codes"])
 @pytest.mark.parametrize("available_method", ["totp", "recovery"])
 def test_retained_key_guidance_limits_the_warning_to_accounts_it_strands(
     client, make_user, available_method

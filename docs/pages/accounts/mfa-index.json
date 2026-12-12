@@ -4,8 +4,8 @@
     "mfa_index"
   ],
   "title": "Two-factor authentication",
-  "purpose": "Manage the authenticator app and recovery codes used to protect your account.",
-  "summary": "Protect your own account with an authenticator app and recovery codes. Your laboratory may require one of your account; it never changes your roles.",
+  "purpose": "Manage your authenticator app, passkeys, security keys and recovery codes.",
+  "summary": "Protect your account with an authenticator app, a passkey or a security key. View, save or replace your recovery codes here.",
   "tasks": [
     {
       "title": "Turn on two-factor authentication",
@@ -14,9 +14,16 @@
       ]
     },
     {
+      "title": "Add or manage a key",
+      "steps": [
+        "Under [[Passkeys and security keys]], select [[Add a key]] or [[Manage keys]].",
+        "Follow setup, or select the key you want to rename or remove."
+      ]
+    },
+    {
       "title": "See or save your recovery codes",
       "steps": [
-        "Under [[Recovery Codes]], select [[View]] or [[Download]]."
+        "Under [[Recovery Codes]], select [[Show codes]] or [[Download]]."
       ]
     },
     {
@@ -33,17 +40,17 @@
     }
   ],
   "good_to_know": [
-    "Your laboratory may require a second factor of your account. Then, after signing in without one, you set it up before anything else.",
-    "Viewing codes and the other actions here may ask you to confirm your password or a code first.",
-    "Each recovery code works once, as an alternative to an app code.",
-    "Security keys and passkeys are not offered.",
-    "Adding or removing your app, or generating new recovery codes, sends you an email where your laboratory sends email."
+    "Your laboratory may require a second factor. If you sign in without one, you set it up before you continue.",
+    "Viewing codes or changing a factor can ask you to confirm your identity again.",
+    "Each recovery code works once when you cannot use your app or key.",
+    "You can set up a compatible passkey for sign-in without a password.",
+    "Where your laboratory sends email, you get a security notice for changes to your sign-in factors."
   ],
   "sections": [
     {
       "title": "Enabled factors and account boundary",
       "paragraphs": [
-        "Requires sign-in and shows only your own authenticators. This deployment enables Authenticator App and Recovery Codes. Adding them is optional unless the laboratory's second sign-in factor rule (Security settings) covers your account. Security keys, passkeys and trusted-browser shortcuts are not enabled. MFA does not grant laboratory roles."
+        "Requires sign-in and shows your own authenticators. You can add an authenticator app, a passkey or a security key. The laboratory can require a second factor under Security settings. Shared demonstration accounts cannot change their sign-in factors."
       ]
     },
     {
@@ -54,12 +61,16 @@
           "description": "Displays whether an app is active. Activate opens QR/secret enrollment; Deactivate opens removal confirmation."
         },
         {
-          "label": "Recovery Codes",
-          "description": "Displays unused count out of ten when a set exists, or No recovery codes set up. Each is an eight-digit, single-use alternative to an app code."
+          "label": "Passkeys and security keys",
+          "description": "Add a key opens setup. If you have registered keys, Manage keys opens the list with each key's name, sign-in use, dates and actions to rename or remove it."
         },
         {
-          "label": "View / Download",
-          "description": "Shown when MFA is enabled and unused recovery codes exist. View opens the current unused set; Download retrieves recovery-codes.txt as plain text. Codes may be viewed again in this deployment; show-once is not enabled."
+          "label": "Recovery Codes",
+          "description": "Shows the unused count out of ten when a set exists, or No recovery codes set up. Each is an eight-digit, single-use backup for signing in with a second factor."
+        },
+        {
+          "label": "Show codes / Download",
+          "description": "Shown when MFA is enabled and unused recovery codes exist. Show codes opens the current unused set; Download retrieves recovery-codes.txt as plain text. Codes may be viewed again in this deployment; show-once is not enabled."
         },
         {
           "label": "Generate",
@@ -70,9 +81,9 @@
     {
       "title": "Enrollment and sensitive actions",
       "paragraphs": [
-        "Successful first app activation automatically creates recovery codes if none exist and opens their page. Sensitive MFA actions and code viewing/downloading require recent reauthentication, normally within five minutes. The overview itself does not require a fresh check. An unverified email address does not stop activation: sign-up is closed, so every account is one the laboratory created.",
-        "When the laboratory requires a second factor of your account and this session was sent to set one up, this page opens while the rest stays closed, and once the app is active it shows Continue, which goes on to the page you were opening when you signed in. Deactivating the app in such a session sends it back to Set up a second sign-in factor.",
-        "Activating an authenticator app, generating new recovery codes and deactivating the app each record an audit event on your account (ids, types and times, never a secret or code) and, where the deployment sends email, email you a notice of the change, whatever you chose on Email notices. Viewing or downloading codes sends nothing."
+        "Adding an app or key creates recovery codes if none exist and opens their page. Sensitive MFA actions and code viewing/downloading require recent reauthentication, normally within five minutes. The overview itself does not require a fresh check. An unverified email address does not stop activation: sign-up is closed, so every account is one the laboratory created.",
+        "When the laboratory requires a second factor of your account and this session was sent to set one up, this page opens while the rest stays closed, and once you have an app or key it shows Continue, which goes on to the page you were opening when you signed in. Removing the last app or key in such a session sends it back to Set up a second sign-in factor.",
+        "Adding or removing an app or key, renaming a key, and generating new recovery codes each record an audit event on your account (with the factor's type and time) and, where the deployment sends email, email you a notice of the change, whatever you chose on Email notices. Viewing or downloading codes sends nothing."
       ]
     }
   ],
@@ -88,6 +99,8 @@
     "templates/accounts/second_factor_required.html",
     "accounts/security_notices.py",
     "accounts/mfa_views.py",
-    "accounts/tests/test_security_notices.py"
+    "accounts/tests/test_security_notices.py",
+    "templates/mfa/webauthn/authenticator_list.html",
+    "accounts/mfa_urls.py"
   ]
 }

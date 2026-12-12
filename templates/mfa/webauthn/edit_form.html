@@ -1,0 +1,10 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load allauth ui %}
+{% block head_title %}Edit key name{% endblock %}
+{% block content %}
+  {% element h1 %}Edit key name{% endelement %}
+  <p class="vr-wrap">Choose a new name for <strong>{{ authenticator }}</strong> in Lab Ops. This does not change how you use the key.</p>
+  {% url 'mfa_edit_webauthn' pk=authenticator.pk as action_url %}
+  {% url 'mfa_list_webauthn' as cancel_url %}
+  {% form_page form=form action=action_url cancel_url=cancel_url submit_label="Save" %}{% endform_page %}
+{% endblock %}

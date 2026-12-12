@@ -472,11 +472,15 @@ def test_code_only_administrator_gets_matching_panel_fact_field_and_quick_help(
     assert edit.status_code == 200
     field = edit.context["form"].fields["first_reveal"]
     for explanation in (setting.note, text, field.help_text):
-        assert "without a password gives the code alone" in explanation
+        assert "An account without a password confirms with a code or a key." in explanation
     prompt = client.get(confirm_url())
     assert prompt.status_code == 200
     steps = prompt.context["page_documentation"]["tasks"][0]["steps"]
-    assert "or both" in steps[0]
+    assert any("Enter [[Your password]] if shown" in step for step in steps)
+    assert any(
+        "Use [[Authenticator or recovery code]] when the form asks for a code" in step
+        for step in steps
+    )
 
 
 def test_a_rolled_back_removal_does_not_show_the_account_holder_a_success_message(

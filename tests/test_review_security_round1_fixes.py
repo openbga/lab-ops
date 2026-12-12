@@ -811,12 +811,12 @@ def test_an_smtp_backend_and_a_disabled_code_carry_no_kept_email_note():
     assert stated.value == "Off" and "instead of sending" not in stated.note
 
 
-def test_webauthn_is_a_changed_configuration_and_the_default_names_no_security_key():
-    assert "security key" not in fact("second-factor").note
-    with override_settings(MFA_SUPPORTED_TYPES=["totp", "recovery_codes", "webauthn"]):
+def test_disabling_webauthn_is_a_changed_configuration_and_the_default_names_security_keys():
+    assert "security key" in fact("second-factor").note
+    with override_settings(MFA_SUPPORTED_TYPES=["totp", "recovery_codes"]):
         stated = assert_changed("second-factor", "MFA_SUPPORTED_TYPES")
     assert "security key" not in stated
-    with override_settings(MFA_SUPPORTED_TYPES=["totp", "recovery_codes"]):  # same set, same fact
+    with override_settings(MFA_SUPPORTED_TYPES=["webauthn", "recovery_codes", "totp"]):
         assert fact("second-factor").value == "Optional"
 
 
@@ -858,7 +858,7 @@ CHANGES = [
     ("passwords", {"AUTH_PASSWORD_VALIDATORS": []}, ["AUTH_PASSWORD_VALIDATORS"]),
     (
         "second-factor",
-        {"MFA_SUPPORTED_TYPES": ["totp", "recovery_codes", "webauthn"]},
+        {"MFA_SUPPORTED_TYPES": ["totp", "recovery_codes"]},
         ["MFA_SUPPORTED_TYPES"],
     ),
     (

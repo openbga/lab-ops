@@ -336,7 +336,10 @@ def test_failed_mark_history_write_rolls_back_the_service_after_account_reread(
     assert factor_proofs(browser) == ["password", "mfa"]
 
 
-def test_factor_inventory_distinguishes_apps_from_recovery_and_unsupported_rows(make_user):
+def test_factor_inventory_distinguishes_apps_from_recovery_and_unsupported_rows(
+    make_user, settings
+):
+    settings.MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
     reader = make_user("inventory-only")
     other = make_user("other-inventory")
     factor_app(other)
@@ -348,7 +351,7 @@ def test_factor_inventory_distinguishes_apps_from_recovery_and_unsupported_rows(
         state = confirmation.read(reader)
     assert len(queries) == 1
     assert state.asks() == (True, True) and state.authenticators == {app.pk, recovery.instance.pk}
-    assert state.app_since == app.created_at.timestamp()
+    assert state.factor_since == app.created_at.timestamp()
     assert state.apps == {app.pk}
 
 

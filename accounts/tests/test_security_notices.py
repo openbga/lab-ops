@@ -555,6 +555,6 @@ def test_unknown_events_or_codes_are_not_worded(person):
     notice.refresh_from_db()
     assert notice.not_sent_reason == NotSentReason.NO_LONGER_APPLIES
     with transaction.atomic():
-        security_notices.record(person, ["authenticator_removed"], by="self", types=["webauthn"])
+        security_notices.record(person, ["authenticator_removed"], by="self", types=["other"])
     outbox.deliver_due()
     assert "A sign-in factor was removed from your account" in only_mail().body

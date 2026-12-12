@@ -4,22 +4,23 @@ Events, each a notice to the account whose sign-in factors changed:
 
 - `password_marked_compromised`: a superuser marked the account's password as compromised
   (accounts.compromised.mark_compromised);
-- `authenticator_removed`: a superuser removed the account's authenticator app or its recovery
+- `authenticator_removed`: a superuser removed the account's key, app or recovery
   codes in the account administration (accounts.admin.AuthenticatorAdmin), or the person removed
-  their own authenticator app, which removes its recovery codes with it (accounts.mfa_views);
-- `authenticator_added`: the person added an authenticator app (accounts.mfa_views);
+  their own app or key (and codes if it was their last app or key, accounts.mfa_views);
+- `authenticator_added`: the person added an app or key (accounts.mfa_views);
+- `authenticator_renamed`: a key was renamed (accounts.mfa_views);
 - `recovery_codes_replaced`: a new set of recovery codes was issued, replacing any earlier set,
-  which no longer works: on the person's request, or with an authenticator app they added
+  which no longer works: on the person's request, or with a key or app they added
   (accounts.mfa_views).
 
 Recording: `record()` is called inside the change's transaction, after its writes and audit
 event, and records one notice in the outbox (jobs.outbox) with every event the change raised for
-the account: adding an app that also issues recovery codes is one notice with both events, worded
-as the app added. A change that rolls back or is refused records nothing. The notice row carries
+the account: adding a key or app that issues recovery codes is one notice with both events.
+A change that rolls back or is refused records nothing. The notice row carries
 codes only (Notice.data): `at`, the time of the change as an ISO timestamp; `by`, "administrator"
-or "self"; `types`, the kinds of factor added or removed ("totp", "recovery_codes"); `mark`, the
-compromised mark's id. Its reference is "Account", never a name or an address. Email off: the
-outbox records the notice as Not sent, and nothing else is sent.
+or "self"; `types`, the kinds of factor added or removed ("totp", "webauthn", "recovery_codes");
+`mark`, the compromised mark's id. Its reference is "Account", never a name or an address.
+With email off the outbox records the notice as Not sent, and nothing else is sent.
 
 Sending (`prepare_security_notice`, at each attempt): the account's row is held shared until the
 notice is sent, and the notice no longer applies when the account no longer exists, is inactive,
@@ -51,19 +52,24 @@ REFERENCE = "Account"  # Notice.reference: shown in place of a ticket number, ne
 COMPROMISED = "password_marked_compromised"
 REMOVED = "authenticator_removed"
 ADDED = "authenticator_added"
+RENAMED = "authenticator_renamed"
 CODES_REPLACED = "recovery_codes_replaced"
 # When one change raises several events, the notice is worded for the first of them here.
-PRECEDENCE = (COMPROMISED, REMOVED, ADDED, CODES_REPLACED)
+PRECEDENCE = (COMPROMISED, REMOVED, ADDED, CODES_REPLACED, RENAMED)
 BY = frozenset({"administrator", "self"})
 
 TOTP = "totp"
+WEBAUTHN = "webauthn"
 RECOVERY_CODES = "recovery_codes"
 
 SUBJECTS = {
     COMPROMISED: "your password was marked as compromised",
+    (REMOVED, WEBAUTHN): "a passkey or security key was removed from your account",
     (REMOVED, TOTP): "an authenticator app was removed from your account",
     (REMOVED, RECOVERY_CODES): "your recovery codes were removed from your account",
     (REMOVED, None): "a sign-in factor was removed from your account",
+    RENAMED: "a passkey or security key was renamed on your account",
+    (ADDED, WEBAUTHN): "a passkey or security key was added to your account",
     ADDED: "an authenticator app was added to your account",
     CODES_REPLACED: "new recovery codes were issued for your account",
 }
@@ -142,7 +148,8 @@ def _compromised_lines(account, notice, username, when):
     elif has_second_factor(account):
         lines.append(
             "Sign in with your password and your second sign-in factor: you will be asked to "
-            "choose a new password before anything else."
+            "choose a new password before anything else. You can also sign in with a passkey "
+            "if you set one up for sign-in."
         )
     else:
         by_code = (
@@ -158,7 +165,11 @@ def _compromised_lines(account, notice, username, when):
 
 
 def _removed_line(types, by, username, when):
-    if TOTP in types and RECOVERY_CODES in types:
+    if WEBAUTHN in types and RECOVERY_CODES in types:
+        what, verb = "a passkey or security key and the recovery codes", "were"
+    elif WEBAUTHN in types:
+        what, verb = "a passkey or security key", "was"
+    elif TOTP in types and RECOVERY_CODES in types:
         what, verb = "the authenticator app and its recovery codes", "were"
     elif TOTP in types:
         what, verb = "the authenticator app", "was"
@@ -173,6 +184,8 @@ def _removed_line(types, by, username, when):
 
 
 def _subject_key(event, types):
+    if event in (REMOVED, ADDED) and WEBAUTHN in types:
+        return (event, WEBAUTHN)
     if event != REMOVED:
         return event
     return (REMOVED, TOTP if TOTP in types else RECOVERY_CODES if RECOVERY_CODES in types else None)
@@ -184,7 +197,7 @@ def word(account, notice, events):
     from desk.notifications import base_url, lab_name
 
     event = next(e for e in PRECEDENCE if e in events)
-    types = [t for t in notice.data.get("types") or [] if t in (TOTP, RECOVERY_CODES)]
+    types = [t for t in notice.data.get("types") or [] if t in (TOTP, WEBAUTHN, RECOVERY_CODES)]
     by = notice.data.get("by")
     username = account.get_username()
     when = _when(notice)
@@ -194,9 +207,12 @@ def word(account, notice, events):
     elif event == REMOVED:
         lines = [_removed_line(types, by, username, when)]
     elif event == ADDED:
-        lines = [f"An authenticator app was added to your account {username} on {when}."]
+        what = "A passkey or security key" if WEBAUTHN in types else "An authenticator app"
+        lines = [f"{what} was added to your account {username} on {when}."]
         if CODES_REPLACED in events:
             lines.append("New recovery codes were issued with it.")
+    elif event == RENAMED:
+        lines = [f"A passkey or security key was renamed on your account {username} on {when}."]
     else:
         lines = [
             f"New recovery codes were issued for your account {username} on {when}. Any earlier "

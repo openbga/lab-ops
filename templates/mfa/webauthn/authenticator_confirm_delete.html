@@ -1,0 +1,12 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load allauth ui %}
+{% block head_title %}Remove key{% endblock %}
+{% block content %}
+  {% element h1 %}Remove key{% endelement %}
+  {% url 'mfa_remove_webauthn' pk=authenticator.pk as action_url %}
+  {% url 'mfa_list_webauthn' as cancel_url %}
+  {% form_page form=form action=action_url cancel_url=cancel_url destructive=True no_required_note=True submit_label="Remove key" %}
+    <p class="vr-wrap">Remove <strong>{{ authenticator }}</strong>, added <time datetime="{% reader_time authenticator.created_at 'c' %}">{% reader_time authenticator.created_at %}</time>, from your account? You will no longer be able to use this key in Lab Ops.</p>
+    {% notice tone="warning" %}If this is your last key and you have no authenticator app, your recovery codes will also be removed. If your laboratory requires a second factor, you may need to set one up again before continuing.{% endnotice %}
+  {% endform_page %}
+{% endblock %}

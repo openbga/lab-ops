@@ -11,7 +11,7 @@
       "title": "Remove the factor",
       "steps": [
         "Check the factor named on the page.",
-        "If [[Confirm it is you]] is shown, type what it asks for: [[Your password]], a code in [[Authenticator or recovery code]], or both.",
+        "If [[Confirm it is you]] is shown, enter [[Your password]] when asked and use an available code or key for the second factor.",
         "Select [[Yes, I’m sure]]."
       ]
     },
@@ -55,7 +55,7 @@
       "title": "Confirm it is you",
       "paragraphs": [
         "Yes, I’m sure asks you, the person signed in, to confirm it is you, unless you already confirmed in this browser in the last 5 minutes. A Confirm it is you section then appears above the buttons, and nothing is removed until what you type there is accepted. Signing in does not count: only confirming again does, and a new sign-in, even in the same browser, starts without one. Once you have confirmed, no page that asks (account administration, and the session limits and second sign-in factor rule on Security settings) asks again in this browser for 5 minutes. A page opened while you were confirmed asks when you select Yes, I’m sure after the 5 minutes have passed.",
-        "Confirming on Confirm your password, or with a code before a change to your own two-factor settings, counts too, once every factor your account has was given there within the last 5 minutes: each counts for 5 minutes from when it was given, so the earlier one runs out first. A confirmation here counts for those pages as well. A new password, or a new or different authenticator app, on your account since you confirmed makes the next removal ask again, for both. An account with neither a password nor an authenticator app cannot confirm, so it cannot remove a factor until it sets a password.",
+        "Confirmation on a separate page counts too if you confirmed your password and a second factor where required, within the last 5 minutes: each counts for 5 minutes from when it was given, so the earlier one runs out first. A confirmation here counts for those pages as well. A password change, adding a second factor, or removal of the method you used makes the next removal ask again, for both. An account with neither a password nor a second factor cannot confirm, so it cannot remove a factor until it sets a password.",
         "When the confirmation is missing or not accepted, nothing is removed, and no audit event or administration history entry is written. A password or code not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit; an attempt that limit refuses is listed as Too many failed attempts. What you type under Confirm it is you is never stored, logged or put in an audit event."
       ],
       "items": [
@@ -65,7 +65,11 @@
         },
         {
           "label": "Authenticator or recovery code",
-          "description": "Shown when your own account has an authenticator app: a code from it, or one of your unused recovery codes, which is then used up. Left empty: Enter a code from your authenticator app, or a recovery code, to save this change. Not accepted: Incorrect code. The password is checked first; when it is not accepted, the code is not checked and can still be used."
+          "description": "Enter a code from your authenticator app or an unused recovery code if available. A recovery code is used up after it is accepted. If your account also has a key, this field can be named Authenticator code or Recovery code when only one code method is available. Left empty: Enter a code from your authenticator app, or a recovery code, to save this change. Not accepted: Incorrect code. The password is checked first; when it is not accepted, the code is not checked and can still be used."
+        },
+        {
+          "label": "Use a passkey or security key",
+          "description": "Appears when your account has a registered key. Opens the key check in a new tab. Once the key is accepted, return here within five minutes, leave any code field blank and give your password if asked."
         },
         {
           "label": "Too many failed login attempts. Try again later.",
@@ -77,20 +81,20 @@
         },
         {
           "label": "Your account has no password to confirm it is you, so this change cannot be saved. Set a password on Change password first.",
-          "description": "Your account has neither a password nor an authenticator app, so it has nothing to confirm with. Set a password from Change password in the account menu, then try again."
+          "description": "Your account has neither a password nor a second factor, so it has nothing to confirm with. Set a password from Change password in the account menu, then try again."
         },
         {
           "label": "Your sign-in factors changed, or your confirmation ran out, while this page was open. Confirm it is you again.",
-          "description": "An authenticator app was added to or removed from your account, or your confirmation ran out, while the removal was being checked. Nothing is removed. The section now asks for what your account has: fill it in and select Yes, I’m sure again."
+          "description": "A second factor was added to or removed from your account, or your confirmation ran out, while the removal was being checked. Nothing is removed. The section now asks for what your account has: fill it in and select Yes, I’m sure again."
         }
       ]
     },
     {
       "title": "Effect",
       "paragraphs": [
-        "Only this factor is removed; the account, its roles and its other factors stay. Removing an authenticator app leaves any Recovery codes record in place, and removing recovery codes leaves the app. Self-service deactivation cleanup is not run. The owner can enroll a new factor from their own Two-factor authentication pages.",
-        "Sessions the owner has open are not ended by the removal. Where the laboratory's second sign-in factor rule (Security settings) covers the account, the owner's next sign-in without an authenticator app goes to Set up a second sign-in factor before anything else, so removing a lost app is how the owner gets to add a new one. End the account's sessions from its page here to apply that at once.",
-        "In the same change, the removal records one email notice to the account's owner: an administrator removed the authenticator app (or the recovery codes) from their account, when (UTC), and whom to contact if they did not expect it, the laboratory's security contact as recorded on its profile or its administrator. It holds no code, secret or address. It is sent where the deployment sends email, whatever the owner chose for their email notices, and not when the account is inactive or has no email address when it is sent; with email off it is recorded as not sent."
+        "Only this factor is removed; the account, its roles and its other factors stay. Removing an authenticator app or key leaves any Recovery codes record in place. Removing recovery codes leaves the app or key. Self-service deactivation cleanup is not run. The owner can enroll a new factor from their own Two-factor authentication pages.",
+        "Sessions the owner has open are not ended by the removal. Where the laboratory's second sign-in factor rule (Security settings) covers the account, the owner's next sign-in without a second factor goes to Set up a second sign-in factor before anything else. A session covered at sign-in also goes there when its last factor is removed and the rule still applies. End the account's sessions from its page here to apply that at once.",
+        "In the same change, the removal records one email notice to the account's owner: an administrator removed the authenticator app, key or recovery codes from their account, when (UTC), and whom to contact if they did not expect it, the laboratory's security contact as recorded on its profile or its administrator. It holds no code, secret or address. It is sent where the deployment sends email, whatever the owner chose for their email notices, and not when the account is inactive or has no email address when it is sent; with email off it is recorded as not sent."
       ]
     },
     {
@@ -109,6 +113,7 @@
     "uv.lock",
     "accounts/enrolment.py",
     "accounts/confirmation.py",
+    "templates/django/forms/widgets/confirm_key.html",
     "templates/admin/mfa/authenticator/delete_confirmation.html",
     "templates/admin/includes/confirm_identity.html",
     "accounts/tests/test_confirm_identity.py",

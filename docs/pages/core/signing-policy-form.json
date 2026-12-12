@@ -29,7 +29,7 @@
       "title": "Save the policy or go back",
       "steps": [
         "Explain the change in [[Reason]].",
-        "If [[Confirm it is you]] appears, enter the password, code or both as it asks.",
+        "If [[Confirm it is you]] appears, give the password if shown and confirm a second factor if asked.",
         "Select [[Save changes]], or select [[Cancel]] to go back without saving."
       ]
     }
@@ -95,7 +95,7 @@
         },
         {
           "label": "Confirm it is you",
-          "description": "Unless you confirmed in this browser in the last 5 minutes, the form asks for the factors you have. An account with neither factor cannot save. A refused password or code is cleared from the form."
+          "description": "Unless you confirmed in this browser in the last 5 minutes, the form asks for the factors you have. An account with neither factor cannot save. A refused password or code is cleared from the form. If you have a key, Use a passkey or security key opens confirmation in a new tab. Return within five minutes and leave any code field blank."
         },
         {
           "label": "Your password",
@@ -103,7 +103,7 @@
         },
         {
           "label": "Authenticator or recovery code",
-          "description": "A current code from your authenticator app or an unused recovery code. Shown when confirmation is needed and your account has an authenticator app."
+          "description": "A current code from your authenticator app or an unused recovery code when available for this confirmation."
         },
         {
           "label": "Save changes",

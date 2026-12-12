@@ -1,30 +1,14 @@
-"""The person's own two-factor pages that change their sign-in factors: allauth's pages, with the
-change, its audit event and the email notice to the account committed together.
+"""Keep each allauth change, its audit event and its security notice in one transaction.
 
-allauth adds an authenticator app (Activate), issues new recovery codes (Generate) and removes the
-app with its recovery codes (Deactivate). Its Activate and Generate send their signal and message
-once the change has committed; its Deactivate is not atomic on its own and sends its
-`authenticator_removed` signals as it removes, which now happens inside this transaction, so a
-receiver of that signal can see a removal that then rolls back (nothing in this application
-receives it; allauth's own pages behaved the same before). These views run allauth's own form_valid
-inside one transaction that first locks the account's row, so two changes of one account's
-factors take turns, and decide again from what the account has under that lock: an app added
-meanwhile (Activate goes to Deactivate, as allauth does before the form), an app removed meanwhile
-(Deactivate changes nothing; Generate is refused, as its form refuses an account without one).
-After allauth's flow returns, in the same transaction, they record:
+Every change locks the account before writing. The audit records only factor IDs, types
+and times. For a self-service removal allauth also deletes recovery codes if this was the
+last key or app. Adding the first factor issues codes in the same transaction.
 
-- the audit event against the account, by the person: `account.authenticator_added`,
-  `account.recovery_codes_replaced` or `account.authenticator_removed` (the action the account
-  administration's removal records), with each factor's id, type and times: never a secret, a
-  code or a seed;
-- one email notice to the account (accounts.security_notices) with every event of the change:
-  adding an app that issues recovery codes with it is one notice, worded as the app added.
-
-A change that is refused or rolls back records neither. allauth's reauthentication requirement
-(its view decorators, and its flows' own check, which raises inside the transaction and so rolls
-it back), its forms, messages and redirects are unchanged. config/urls.py routes allauth's paths
-and URL names here, before allauth's own URLs.
+allauth sends some signals (key addition and removals) before commit. A receiver could
+see a change that rolls back. This application has no such receiver.
 """
+
+from contextlib import contextmanager
 
 from allauth.mfa.adapter import get_adapter
 from allauth.mfa.models import Authenticator
@@ -32,19 +16,28 @@ from allauth.mfa.recovery_codes import views as recovery_code_views
 from allauth.mfa.recovery_codes.internal.flows import can_generate_recovery_codes
 from allauth.mfa.totp import views as totp_views
 from allauth.mfa.totp.internal.auth import SECRET_SESSION_KEY
+from allauth.mfa.webauthn import views as key_views
+from allauth.mfa.webauthn.forms import AddWebAuthnForm
+from allauth.mfa.webauthn.internal import auth, flows
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.http import HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.views.decorators.debug import sensitive_variables
 
 from core import protection
 from core.audit import record_event
+from jobs.actor import is_system_account
 
 from . import security_notices
+from .enrolment import ENROLMENT_ROUTE
 from .models import User
 from .protection import PENDING_TOTP_PURPOSE
 
 TOTP = Authenticator.Type.TOTP
+WEBAUTHN = Authenticator.Type.WEBAUTHN
 RECOVERY_CODES = Authenticator.Type.RECOVERY_CODES
 REASON = "Two-factor authentication page; secrets and codes not recorded"
 
@@ -52,23 +45,85 @@ REASON = "Two-factor authentication page; secrets and codes not recorded"
 def _lock_account(request):
     """The person's account row, locked until the change commits (allauth's own Generate locks it
     too, after this)."""
-    return User.objects.select_for_update().get(pk=request.user.pk)
+    from .acting import share_access
+    from .session_list import lock_endings
+    from .sessions import SessionEnded, hold_acting_session
+
+    # Match password changes and session endings. A session closed while a
+    # device was responding must not be able to save a new sign-in method.
+    lock_endings(request.user.pk)
+    share_access([request.user.pk])
+    account = User.objects.select_for_update().filter(pk=request.user.pk, is_active=True).first()
+    if (
+        account is None
+        or account.credentials_locked
+        or is_system_account(account)
+        or account.password != request.user.password
+    ):
+        raise PermissionDenied
+    if not hold_acting_session(account):
+        raise SessionEnded
+    return account
+
+
+def _snapshot(factor):
+    return {
+        "authenticator_id": factor.pk,
+        "type": factor.type,
+        "created_at": factor.created_at.isoformat(),
+        "last_used_at": factor.last_used_at.isoformat() if factor.last_used_at else None,
+    }
 
 
 def _factors(account, types):
-    """What the audit event records of the account's factors of these types: ids, types and
-    times."""
-    return [
-        {
-            "authenticator_id": factor.pk,
-            "type": factor.type,
-            "created_at": factor.created_at.isoformat(),
-            "last_used_at": factor.last_used_at.isoformat() if factor.last_used_at else None,
-        }
-        for factor in Authenticator.objects.filter(user_id=account.pk, type__in=types).order_by(
-            "pk"
-        )
-    ]
+    factors = Authenticator.objects.filter(user_id=account.pk, type__in=types).order_by("pk")
+    return [_snapshot(factor) for factor in factors]
+
+
+def _added(account, added):
+    types = [factor["type"] for factor in added]
+    events = [security_notices.ADDED]
+    if RECOVERY_CODES in types:
+        events.append(security_notices.CODES_REPLACED)
+    record_event(
+        actor=account,
+        action="account.authenticator_added",
+        obj=account,
+        after={"authenticators": added},
+        reason=REASON,
+    )
+    security_notices.record(account, events, by="self", types=types)
+
+
+def _removed(account, before):
+    left = set(Authenticator.objects.filter(user_id=account.pk).values_list("pk", flat=True))
+    removed = [factor for factor in before if factor["authenticator_id"] not in left]
+    record_event(
+        actor=account,
+        action="account.authenticator_removed",
+        obj=account,
+        before={"authenticators": removed},
+        reason=REASON,
+    )
+    security_notices.record(
+        account, [security_notices.REMOVED], by="self", types=[f["type"] for f in removed]
+    )
+
+
+@contextmanager
+def _factor_change(request):
+    # allauth queues success before commit for removals and key additions. Restore
+    # the original queue on rollback, including at commit. Any other message from
+    # a signal receiver during the change goes too (none here).
+    queued = getattr(getattr(request, "_messages", None), "_queued_messages", None)
+    before = list(queued) if isinstance(queued, list) else None
+    try:
+        with transaction.atomic():
+            yield _lock_account(request)
+    except BaseException:
+        if before is not None:
+            queued[:] = before
+        raise
 
 
 class ActivateTOTPView(totp_views.ActivateTOTPView):
@@ -104,76 +159,131 @@ class ActivateTOTPView(totp_views.ActivateTOTPView):
             response = super().form_valid(form)
             codes = self.did_generate_recovery_codes
             added = _factors(account, [TOTP, RECOVERY_CODES] if codes else [TOTP])
-            record_event(
-                actor=self.request.user,
-                action="account.authenticator_added",
-                obj=account,
-                after={"authenticators": added},
-                reason=REASON,
-            )
-            events = [security_notices.ADDED]
-            if codes:
-                events.append(security_notices.CODES_REPLACED)
-            security_notices.record(
-                account, events, by="self", types=[factor["type"] for factor in added]
-            )
+            _added(account, added)
         return response
-
-
-def _queued_messages(request):
-    """The messages queued for the next page so far (Django's message storage), or None."""
-    storage = getattr(request, "_messages", None)
-    queued = getattr(storage, "_queued_messages", None)
-    return queued if isinstance(queued, list) else None
 
 
 class DeactivateTOTPView(totp_views.DeactivateTOTPView):
     def form_valid(self, form):
-        # allauth queues "Authenticator app deactivated." as it removes, before this transaction
-        # commits: a removal that rolls back takes the message back with it. Accepted limit: the
-        # queue is put back as it was before the removal, so a message another receiver of
-        # allauth's removal signal queued during it goes too (nothing in this application does).
-        queued = _queued_messages(self.request)
-        before_messages = list(queued) if queued is not None else None
-        try:
-            return self._remove(form)
-        except BaseException:
-            if queued is not None:
-                queued[:] = before_messages
-            raise
-
-    def _remove(self, form):
-        with transaction.atomic():
-            account = _lock_account(self.request)
+        with _factor_change(self.request) as account:
             before = _factors(account, [TOTP, RECOVERY_CODES])
             if self.authenticator.pk not in {factor["authenticator_id"] for factor in before}:
                 return HttpResponseRedirect(self.get_success_url())  # removed meanwhile
             response = super().form_valid(form)
-            left = set(
-                Authenticator.objects.filter(user_id=account.pk).values_list("pk", flat=True)
+            _removed(account, before)
+        return response
+
+
+class RegistrationForm(AddWebAuthnForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "passwordless" in self.fields:
+            self.fields["passwordless"].help_text = (
+                "Leave this off to use the key only as a second factor. Turn it on to also "
+                "sign in with a passkey. Your device must support passkeys and verify you "
+                "with a PIN, fingerprint or face scan."
             )
-            removed = [factor for factor in before if factor["authenticator_id"] not in left]
-            record_event(
-                actor=self.request.user,
-                action="account.authenticator_removed",
-                obj=account,
-                before={"authenticators": removed},
-                reason=REASON,
+
+    def clean(self):
+        credential = self.cleaned_data.get("credential")
+        if not isinstance(credential, dict) or not credential:
+            raise ValidationError("Use your key to finish setup.")
+        try:
+            data = super().clean()
+            registration = auth.parse_registration_response(credential)
+        except (ValidationError, TypeError, ValueError) as exc:
+            # allauth uses a code-entry error for an unverified or expired response.
+            raise ValidationError(
+                "The key could not be verified. Try again or use another key."
+            ) from exc
+        binding = registration.response.attestation_object.auth_data
+        self.credential_id = binding.credential_data.credential_id
+        return data
+
+
+class AddWebAuthnView(key_views.AddWebAuthnView):
+    form_class = RegistrationForm
+
+    def get_context_data(self, **kwargs):
+        # allauth creates fresh options but drops the submitted form. Retain its
+        # errors without trying to validate the same registration a second time.
+        context = super().get_context_data(**kwargs)
+        context.update(kwargs)
+        return context
+
+    def form_valid(self, form):
+        with _factor_change(self.request) as account:
+            if auth.get_authenticator_by_credential_id(account, form.credential_id):
+                form.add_error(None, "This key is already on your account.")
+                return self.form_invalid(form)
+            key, codes = flows.add_authenticator(
+                self.request,
+                name=form.cleaned_data["name"],
+                credential=form.cleaned_data["credential"],
             )
-            security_notices.record(
-                account,
-                [security_notices.REMOVED],
-                by="self",
-                types=[factor["type"] for factor in removed],
-            )
+            # Discoverability alone does not mean the person chose passkey sign-in.
+            key.data["passwordless"] = form.cleaned_data.get("passwordless", False)
+            key.save(update_fields=["data"])
+            self.did_generate_recovery_codes = bool(codes)
+            _added(account, [_snapshot(key)] + ([_snapshot(codes)] if codes else []))
+        return HttpResponseRedirect(self.get_success_url())
+
+
+class ExistingKey:
+    # Django's DeleteView also defines delete(), outside its form flow.
+    http_method_names = ["get", "head", "post", "options"]
+
+    def get_queryset(self):
+        keys = super().get_queryset()  # allauth restricts this to the person's own keys
+        return keys.select_for_update() if self.request.method == "POST" else keys
+
+    def post(self, request, *args, **kwargs):
+        try:
+            with _factor_change(request) as self.account:
+                return super().post(request, *args, **kwargs)
+        except Http404:
+            messages.warning(request, "That key is no longer on your account.")
+            return redirect("mfa_list_webauthn")
+
+
+class RemoveWebAuthnView(ExistingKey, key_views.RemoveWebAuthnView):
+    def form_valid(self, form):
+        before = [_snapshot(self.object), *_factors(self.account, [RECOVERY_CODES])]
+        response = super().form_valid(form)
+        _removed(self.account, before)
+        return response
+
+
+class EditWebAuthnView(ExistingKey, key_views.EditWebAuthnView):
+    def form_valid(self, form):
+        if form.cleaned_data["name"] == self.object.wrap().name:
+            return HttpResponseRedirect(self.get_success_url())
+        response = super().form_valid(form)
+        record_event(
+            actor=self.account,
+            action="account.authenticator_renamed",
+            obj=self.account,
+            after={"authenticators": [_snapshot(self.object)]},
+            reason=REASON,
+        )
+        security_notices.record(
+            self.account, [security_notices.RENAMED], by="self", types=[WEBAUTHN]
+        )
+        messages.success(self.request, "Key name updated.")
         return response
 
 
 class GenerateRecoveryCodesView(recovery_code_views.GenerateRecoveryCodesView):
+    def get(self, request, *args, **kwargs):
+        # During required setup the account has no eligible app or key yet.
+        if request.vr_second_factor_pending:
+            return redirect(ENROLMENT_ROUTE)
+        return super().get(request, *args, **kwargs)
+
     def form_valid(self, form):
         with transaction.atomic():
             account = _lock_account(self.request)
-            if not can_generate_recovery_codes(account):  # the app was removed meanwhile
+            if not can_generate_recovery_codes(account):  # last factor removed meanwhile
                 refused = get_adapter().validation_error("cannot_generate_recovery_codes")
                 form.add_error(None, refused)  # as allauth's form refuses it
                 return self.form_invalid(form)
@@ -202,3 +312,6 @@ class GenerateRecoveryCodesView(recovery_code_views.GenerateRecoveryCodesView):
 activate_totp = transaction.non_atomic_requests(ActivateTOTPView.as_view())
 deactivate_totp = transaction.non_atomic_requests(DeactivateTOTPView.as_view())
 generate_recovery_codes = transaction.non_atomic_requests(GenerateRecoveryCodesView.as_view())
+add_webauthn = transaction.non_atomic_requests(AddWebAuthnView.as_view())
+edit_webauthn = transaction.non_atomic_requests(EditWebAuthnView.as_view())
+remove_webauthn = transaction.non_atomic_requests(RemoveWebAuthnView.as_view())

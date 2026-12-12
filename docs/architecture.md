@@ -782,20 +782,44 @@ their unsaved forms going when the rule changes; deciding each request from the 
 session that removes its only authenticator held. The rule, the account, its groups and its grants are read in one
 statement (`core.second_factor`: the setup page's reasons and the Security settings counts too).
 Continue's page is kept in the browser's session, which Django writes as a whole, so two tabs
-choosing Continue at the same moment can both go there (a strict xfail documents it). Two
-limitations of allauth's own sign-in steps predate this and are documented with strict xfails: a
-stored credential of a type the deployment does not offer (a security key kept from an earlier
-configuration), when it is the account's only authenticator, leaves password sign-in asking for a
-code the account cannot give; for an account holding only recovery codes, allauth's overview
-offers Generate, whose submission explains that an app is needed first; and an account
-without a password whose recovery codes are all used is asked for a code to confirm before adding
-an app; a superuser removes the stored credential in the admin console (Authenticators). After a
+choosing Continue at the same moment can both go there (a strict xfail documents it).
+An account can satisfy the rule with an authenticator app or a WebAuthn key when the deployment
+offers that type. The challenge page directs people who cannot use any offered method to the
+laboratory administrator. The account overview offers Generate when the account has an app or
+key. If a required-enrollment session opens Generate before it has an app or key, the view
+returns it to setup. If an account without a password has spent all its recovery codes and cannot confirm,
+a superuser can remove the stored code record in the admin console (Authenticators). After a
 re-authentication that resumes a posted setup form, the help shown is the re-authentication page's. allauth's
 refusal to add an authenticator while an address record is unverified is off
 (`MFA_ALLOW_UNVERIFIED_EMAIL`): sign-up is closed, and on a deployment without outgoing email a
 required account holding an unverified address could otherwise never enrol (an account with no
 address record was never refused).
 [Required second factor](../accounts/enrolment.py)
+
+## Passkeys and security keys
+
+The application uses django-allauth and fido2 for WebAuthn registration and authentication.
+The relying party ID follows the request hostname. Each browser starts its own challenge in
+its session. Enrollment stores whether the person chose passwordless sign-in, and that
+sign-in requires both the recorded choice and user verification by the authenticator. Local
+sign-in with another method can use either kind of key at the second step. A key can count in
+the enrollment gate and the second-factor check independently of its passwordless setting.
+[Sign-in forms](../accounts/forms.py) and [deployment requirements](operations.md#passkeys-and-security-keys)
+
+The management views use the same account locks as other factor changes. The views recheck
+authorization and save the key change, any recovery-code change, the audit event and notice
+together. An already identified sign-in rechecks the key used under the account lock before
+creating a usable session. Standalone passkey failure produces no account history without a
+verified account. The sign-in history keeps the key method used or refused, without the key's
+name or credential data.
+[Management views](../accounts/mfa_views.py) and [session creation](../accounts/sessions.py)
+
+Sensitive forms use an allauth key reauthentication completed in a separate browser tab.
+The proof must come from a still-enrolled key on the account, in the same session and within
+the confirmation interval. A password is also checked if the account has a usable one.
+An enrolled app or a recovery code can supply the second-factor proof where applicable.
+Electronic signatures follow the separate signing policy.
+[Confirmation](../accounts/confirmation.py) and [signing](../core/signing.py)
 
 ## Staff single sign-on
 
@@ -924,7 +948,7 @@ the page was drawn with (`drawn_password`, an HMAC under the deployment's secret
 (`password_compromised`) and records one `account.password_marked_compromised` event without the
 hash. A sign-in takes the same session-ending lock in `start_session`, so it either started before
 the mark and is ended by it, or reads the mark: a sign-in whose steps, as allauth recorded them in
-the browser's session, include no second factor or emailed code inserts its row already ended. An
+the browser's session, include only the password inserts its row already ended. An
 open row of a marked account has therefore proved more than the password, and
 `PasswordChangeMiddleware` (after `EnrolmentMiddleware`, which goes first) holds it to Choose a new
 password; the mark is read in the same statement as the second factor's hold
@@ -954,7 +978,8 @@ transaction; such a release's sessions carry no `factor` (the column's database 
 and their sign-ins show the factor as not recorded. `start_session` stores the factor on the row
 from the steps allauth recorded in the browser's session (`sign_in_factor`: the last password or
 emailed code and the second factor after it, re-authentications left out), read when allauth
-completes the sign-in. After the account's session-ending lock it closes the browser's earlier
+completes the sign-in. The factor can also identify staff single sign-on or a passwordless
+passkey. After the account's session-ending lock it closes the browser's earlier
 session and the abandoned ones (ending one waits for a change under way that holds it), then
 holds the account's row and reads it as held: an account deactivated while the sign-in was under
 way starts its session ended (`Account deactivated`), refused. A row past a limit is

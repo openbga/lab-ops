@@ -23,7 +23,7 @@
   ],
   "good_to_know": [
     "Generating new codes invalidates every earlier code, used or not.",
-    "Your authenticator app keeps working.",
+    "Your authenticator app and keys keep working.",
     "Generating again replaces the set again. Keep only the latest set.",
     "Where your laboratory sends email, you get an email when you do this, so you would notice if someone else did."
   ],
@@ -37,14 +37,14 @@
         },
         {
           "label": "Generate",
-          "description": "Requires sign-in, recent reauthentication and an existing non-recovery authenticator. Replaces the recovery-code record under a user lock with ten new eight-digit single-use codes, invalidating the previous set, then opens Recovery Codes. Where the deployment sends email, the account's email address gets a notice of the change, whatever was chosen on Email notices, and the change is recorded in the audit history (ids, type and times only). The notice says new recovery codes were issued and earlier ones no longer work."
+          "description": "Requires sign-in, recent reauthentication and an enrolled authenticator app, passkey or security key. Replaces the recovery-code record under a user lock with ten new eight-digit single-use codes, invalidating the previous set, then opens Recovery Codes. Where the deployment sends email, the account's email address gets a notice of the change, whatever was chosen on Email notices, and the change is recorded in the audit history (ids, type and times only). The notice says new recovery codes were issued and earlier ones no longer work."
         }
       ]
     },
     {
       "title": "Navigation and limits",
       "paragraphs": [
-        "No Back or Cancel button appears on this confirmation. Leave via normal account navigation without submitting to retain the set. Generation does not disable the app. Repeated successful generation replaces the set again; keep the latest set. Codes are secrets: store them privately."
+        "No Back or Cancel button appears on this confirmation. Leave via normal account navigation without submitting to retain the set. If your session is waiting for required second-factor setup, first add an app or key. Each successful generation replaces the last set. Codes are secrets: store them privately."
       ]
     }
   ],

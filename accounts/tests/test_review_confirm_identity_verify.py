@@ -327,7 +327,11 @@ def test_production_reporter_redacts_post_and_traceback_request_data(owner, endp
     }
     if endpoint == "early":
         settings.MAX_REQUEST_BODY_BYTES = 10
-    data = {"confirm_password": "sample-password-field", "confirm_code": "sample-code-field"}
+    data = {
+        "confirm_password": "sample-password-field",
+        "confirm_code": "sample-code-field",
+        "credential": "sample-key-response-field",
+    }
     response = browser.post(urls[endpoint], data)
     assert response.status_code == {"early": 413, "csrf": 403}.get(endpoint, 200)
     reporter = SafeExceptionReporterFilter()

@@ -69,7 +69,7 @@
     {
       "title": "Your decision",
       "items": [
-        {"label": "Confirm it is you", "description": "Enter your password and any requested authenticator or recovery code. Recent confirmation in this browser can count. If confirmation fails, enter the requested details again. Without a way to confirm, approval is unavailable."},
+        {"label": "Confirm it is you", "description": "Give your password when shown and use an available code or enrolled key. If you have a key, Use a passkey or security key opens confirmation in a new tab. Return within five minutes and leave any code field blank. Recent confirmation in this browser can count. If confirmation fails, enter the requested details again. Without a way to confirm, approval is unavailable."},
         {"label": "Approve connection", "description": "Records your approval and returns to the assistant to complete the connection. An expired request or a change to access or the assistant may prevent approval. Start again from the assistant."},
         {"label": "Decline", "description": "Records your refusal and returns to the assistant without granting access. No password or code is needed."},
         {"label": "Continue", "description": "If your browser pauses on Return to the assistant, follow this link to send the decision to the displayed destination."},

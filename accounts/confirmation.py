@@ -13,8 +13,9 @@ that action nor changes to the laboratory's contacts, profile or modules ask for
 
 How. Each form that makes such a change mixes in ConfirmIdentity. When it is built, it asks
 current() whether this browser's session confirmed recently enough; if not, it adds Your password
-(when the account has a usable password) and Authenticator or recovery code (when it has an
-authenticator app), and checks them before the form's own clean(): nothing is decided, locked or
+(when the account has a usable password) and the second factor where enrolled. A person can
+use a passkey or security key in another tab, leaving the code blank, or enter an app or
+recovery code. These checks run before the form's own clean() so nothing is decided, locked or
 saved on a request that has not confirmed. A page drawn while the confirmation was
 current and saved after it lapsed asks then, with what was typed kept, passwords aside, as every
 form keeps them. A field typed into a page that no longer needs it (confirmed in another tab
@@ -29,14 +30,13 @@ each proved within the last ACCOUNT_REAUTHENTICATION_TIMEOUT seconds (5 minutes 
 and still standing for what the account has: a password re-authentication only while the account
 keeps the password that was checked (password_checked keeps the hash the check accepted on the
 request, and remember_password, when allauth records the re-authentication, a keyed digest of it
-in the session, never the password); a code only while the account keeps the authenticator it
-came from (allauth records its id) and when it was given after the account's newest
-authenticator app was added. So an authenticator added or replaced, or a password changed (the
+in the session, never the password); a code or key only while the account keeps the authenticator
+it came from (allauth records its id and type) and when it was given after the account's newest
+app or key was added. So an authenticator added or replaced, or a password changed (the
 account's own Change password keeps its browser signed in), since the last confirmation asks
 again. A form confirmed when it was built is checked again as its save is checked, and a form
 that asks accepts what was typed only if, when it is checked, the account still has the password
-that was checked, the newest app it had when the form asked and the authenticator the code came
-from.
+that was checked, the apps and keys it had when the form asked and the authenticator used.
 
 Accepted limits, each pinned by a strict xfail in the review tests: the confirmation is read when
 the save is checked and not held through the save, so a factor changed by another request between
@@ -79,6 +79,7 @@ from dataclasses import dataclass
 
 from allauth.account import app_settings as account_settings
 from allauth.core import context
+from allauth.mfa.models import Authenticator
 from django import forms
 from django.core.exceptions import ValidationError
 
@@ -88,6 +89,7 @@ CODE_FIELD = "confirm_code"
 # The field allauth's re-authentication page posts the password in (accounts.forms.
 # PasswordReauthenticateForm): its view names no sensitive fields of its own.
 REAUTHENTICATION_FIELD = "password"
+WEBAUTHN_FIELD = "credential"
 LEGEND = "Confirm it is you"
 AGAIN = (
     "Your sign-in factors changed, or your confirmation ran out, while this page was open. Confirm "
@@ -114,25 +116,26 @@ def window_label():
 @dataclass(frozen=True)
 class Factors:
     """What an account confirms with, read from the database in one statement (read()): its
-    password's stored hash when the password is usable, the ids of its authenticators of a type
-    this deployment offers (an authenticator app, recovery codes), and whether it has an
-    authenticator app (a second factor: recovery codes alone are not, core.second_factor)."""
+    password's stored hash when usable, and the ids of its authenticators of each offered type.
+    Recovery codes alone do not count as a second factor (core.second_factor)."""
 
     password_hash: str | None = None
-    authenticators: frozenset = frozenset()
-    app: bool = False
-    # When the account's newest authenticator app was added (a timestamp), or None.
-    app_since: float | None = None
-    # The ids of its authenticator apps.
     apps: frozenset = frozenset()
+    keys: frozenset = frozenset()
+    recovery: frozenset = frozenset()
+    factor_since: float | None = None
+
+    @property
+    def authenticators(self):
+        return self.apps | self.keys | self.recovery
 
     @property
     def password(self):
         return self.password_hash is not None
 
     def asks(self):
-        """(password, code): the fields a confirmation asks for."""
-        return self.password, self.app
+        """(password, second factor) needed to confirm."""
+        return self.password, bool(self.apps or self.keys)
 
 
 NOTHING = Factors()
@@ -154,31 +157,39 @@ def read(user):
     if user is None or not getattr(user, "is_authenticated", False):
         return NOTHING
     offered = Q(authenticator__type__in=list(mfa_settings.SUPPORTED_TYPES))
-    apps = Q(authenticator__type__in=second_factor_types())
+
+    def ids(kind):
+        return ArrayAgg(
+            "authenticator__id", filter=offered & Q(authenticator__type=kind), default=[]
+        )
+
     row = (
         User.objects.filter(pk=user.pk)
         .annotate(
-            ids=ArrayAgg("authenticator__id", filter=offered, default=[]),
-            app_ids=ArrayAgg("authenticator__id", filter=apps, default=[]),
-            since=Max("authenticator__created_at", filter=apps),
+            app_ids=ids(Authenticator.Type.TOTP),
+            key_ids=ids(Authenticator.Type.WEBAUTHN),
+            recovery_ids=ids(Authenticator.Type.RECOVERY_CODES),
+            since=Max(
+                "authenticator__created_at", filter=Q(authenticator__type__in=second_factor_types())
+            ),
         )
-        .values_list("password", "ids", "app_ids", "since")
+        .values_list("password", "app_ids", "key_ids", "recovery_ids", "since")
         .first()
     )
     if row is None:
         return NOTHING
-    stored, ids, app_ids, since = row
+    stored, apps, keys, recovery, since = row
     return Factors(
         password_hash=stored if is_password_usable(stored) else None,
-        authenticators=frozenset(ids),
-        app=since is not None,
-        app_since=since.timestamp() if since is not None else None,
-        apps=frozenset(app_ids),
+        apps=frozenset(apps),
+        keys=frozenset(keys),
+        recovery=frozenset(recovery),
+        factor_since=since.timestamp() if since is not None else None,
     )
 
 
 def factors(user):
-    """(password, code): the factors `user` confirms with, as the account stands now."""
+    """(password, second factor) for the account as it stands now."""
     return read(user).asks()
 
 
@@ -232,7 +243,7 @@ def connect():
 def _fresh(request, user, state):
     """The methods `user` re-authenticated with in this session within the window, each still
     standing for what the account has now: "password" while it has the password that was given,
-    "mfa" while it still has the authenticator (app or recovery codes) whose code was given."""
+    "mfa" while it still has the authenticator, and "webauthn" for a key used in another tab."""
     from allauth.account.internal.flows.login import get_authentication_records
     from django.utils.crypto import constant_time_compare
 
@@ -241,8 +252,13 @@ def _fresh(request, user, state):
     password_kept = state.password and constant_time_compare(
         str(request.session.get(PASSWORD_PROOF_KEY, "")), _password_proof(state.password_hash)
     )
+    by_type = {
+        Authenticator.Type.TOTP: state.apps,
+        Authenticator.Type.WEBAUTHN: state.keys,
+        Authenticator.Type.RECOVERY_CODES: state.recovery,
+    }
     for item in get_authentication_records(request, user):
-        if not isinstance(item, dict) or not item.get("reauthenticated"):
+        if not isinstance(item, dict) or item.get("reauthenticated") is not True:
             continue
         at = item.get("at")
         if not isinstance(at, (int, float)) or not 0 <= now - at < window():
@@ -252,12 +268,14 @@ def _fresh(request, user, state):
             proved.add("password")
         elif (
             method == "mfa"
-            and item.get("id") in state.authenticators
-            and (state.app_since is None or at >= state.app_since)
+            and not item.get("passwordless")
+            and item.get("id") in by_type.get(item.get("type"), ())
+            and state.factor_since is not None
+            and at >= state.factor_since
         ):
-            # A code from an authenticator the account still has, given after its newest app was
-            # added: a recovery code given before a new app was set up does not stand for it.
             proved.add("mfa")
+            if item["type"] == Authenticator.Type.WEBAUTHN:
+                proved.add("webauthn")
     return proved
 
 
@@ -270,11 +288,11 @@ def check(request):
         return False, NOTHING
     user = getattr(request, "user", None)
     state = read(user)
-    password, code = state.asks()
-    if not (password or code):
+    password, second = state.asks()
+    if not (password or second):
         return False, state
     proved = _fresh(request, user, state)
-    ok = (not password or "password" in proved) and (not code or "mfa" in proved)
+    ok = (not password or "password" in proved) and (not second or "mfa" in proved)
     return ok, state
 
 
@@ -288,15 +306,21 @@ def mark_sensitive(request):
     report never shows them: every request, before any view (core.request_logging), so also one
     refused before its form is built, and again when a form that asks is built, after a view's own
     sensitive_post_parameters replaced the list (allauth's sign-in pages name theirs; they carry no
-    confirmation). The password of allauth's re-authentication page (REAUTHENTICATION_FIELD) is
-    marked with them."""
+    confirmation). Include allauth's password and WebAuthn credential fields too."""
     marked = getattr(request, "sensitive_post_parameters", None)
     if marked == "__ALL__":
         # A view marked everything (Django's admin password and add pages). Django's filter of a
         # traceback's variables reads the marker as a list of names, so name them all.
         marked = request.POST.keys()
     request.sensitive_post_parameters = sorted(
-        {*(marked or ()), USERNAME_FIELD, PASSWORD_FIELD, CODE_FIELD, REAUTHENTICATION_FIELD}
+        {
+            *(marked or ()),
+            USERNAME_FIELD,
+            PASSWORD_FIELD,
+            CODE_FIELD,
+            REAUTHENTICATION_FIELD,
+            WEBAUTHN_FIELD,
+        }
     )
 
 
@@ -350,6 +374,24 @@ def code_field():
     )
 
 
+def second_factor_field(state):
+    field = code_field()
+    if not state.keys:
+        return field
+    # The link opens allauth's own challenge without leaving the form. An account
+    # without an app or recovery codes gets just that link, with no code input.
+    field.widget.template_name = "django/forms/widgets/confirm_key.html"
+    field.required = False
+    if not state.apps and not state.recovery:
+        field.disabled = True
+        field.label = ""
+    elif not state.apps:
+        field.label = "Recovery code"
+    elif not state.recovery:
+        field.label = "Authenticator code"
+    return field
+
+
 class ConfirmIdentity:
     """Mixed into a form that makes a change this module covers, before the form's own classes.
 
@@ -381,14 +423,14 @@ class ConfirmIdentity:
         """Ask for the factors `state` (Factors) has: add their fields, the first with the help."""
         self.confirming = True
         self.confirm_state = state
-        self.confirm_with = password, code = state.asks()
-        if not (password or code):
+        self.confirm_with = password, second = state.asks()
+        if not (password or second):
             self.confirm_refused = NO_METHOD
         if password:
             self.fields[PASSWORD_FIELD] = password_field()
-        if code:
-            self.fields[CODE_FIELD] = code_field()
-        if password or code:
+        if second:
+            self.fields[CODE_FIELD] = second_factor_field(state)
+        if password or second:
             # Why it asks, and for how long, under the first field (its described-by help).
             first = PASSWORD_FIELD if password else CODE_FIELD
             self.fields[first].help_text = self.confirmation_help()
@@ -404,18 +446,22 @@ class ConfirmIdentity:
         fields = self.confirm_fields()
         return [*groups, (LEGEND, fields)] if fields else groups
 
-    def confirmation_help(self):
-        password, code = self.confirm_with or (False, False)
-        asked = (
+    def confirmation_methods(self):
+        password, second = self.confirm_with
+        if self.confirm_state.keys:
+            return "your password and a second factor" if password else "a second factor"
+        return (
             "your password and a code from your authenticator app (or a recovery code)"
-            if password and code
+            if password and second
             else "a code from your authenticator app (or a recovery code)"
-            if code
+            if second
             else "your password"
         )
+
+    def confirmation_help(self):
         return (
-            f"Saving this change asks for {asked} again. Once you have confirmed, you are not "
-            f"asked again in this browser for {window_label()}."
+            f"Saving this change asks for {self.confirmation_methods()} again. Once you have "
+            f"confirmed, you are not asked again in this browser for {window_label()}."
         )
 
     def clean(self):
@@ -467,9 +513,18 @@ class ConfirmIdentity:
         if self.confirm_refused or request is None:
             self.add_error(None, self.confirm_refused or NO_METHOD)
             return False
+        user = request.user
+        code = self.cleaned_data.get(CODE_FIELD)
+        using_key = bool(self.confirm_state.keys and not code)
+        if using_key and "webauthn" not in _fresh(request, user, self.confirm_state):
+            self.add_error(
+                CODE_FIELD,
+                "Use your passkey or security key to confirm it is you."
+                if self.fields[CODE_FIELD].disabled
+                else "Use your passkey or security key, or enter a code.",
+            )
         if PASSWORD_FIELD in self.errors or CODE_FIELD in self.errors:
             return False  # a field left empty: its own message says what to enter
-        user = request.user
         if not ratelimit.consume(request, action="reauthenticate", user=user):
             self.add_error(
                 None,
@@ -489,12 +544,10 @@ class ConfirmIdentity:
                 self.add_error(PASSWORD_FIELD, "Incorrect password.")
                 return False
         code_form = None
-        if CODE_FIELD in self.fields:
+        if code:
             from .forms import MFAReauthenticateForm
 
-            code_form = MFAReauthenticateForm(
-                data={"code": self.cleaned_data[CODE_FIELD]}, user=user
-            )
+            code_form = MFAReauthenticateForm(data={"code": code}, user=user)
             if not code_form.is_valid():
                 if PASSWORD_FIELD in self.fields:
                     # Not kept by the page: it is asked for again with the next code.
@@ -507,10 +560,12 @@ class ConfirmIdentity:
         kept = (
             # The password checked is the one the account has now,
             (PASSWORD_FIELD not in self.fields or given == state.password_hash)
-            # its apps are the ones it had when the form asked,
+            # its apps and keys are the ones it had when the form asked,
             and state.apps == self.confirm_state.apps
-            # and the code came from an authenticator it still has.
-            and (code_form is None or code_form.authenticator.pk in state.authenticators)
+            and state.keys == self.confirm_state.keys
+            # and the selected proof is still valid at this reading.
+            and (not using_key or "webauthn" in _fresh(request, user, state))
+            and (code_form is None or code_form.authenticator.pk in state.apps | state.recovery)
         )
         if state.asks() != self.confirm_with or not kept:
             # The account gained or lost a factor since the form asked (an authenticator added in

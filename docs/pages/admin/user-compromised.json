@@ -11,7 +11,7 @@
       "title": "Mark a password someone else may know",
       "steps": [
         "Type why in [[Reason]], for example the person typed it into a page posing as the laboratory's.",
-        "If [[Confirm it is you]] is shown, type what it asks for: [[Your password]], a code in [[Authenticator or recovery code]], or both.",
+        "If [[Confirm it is you]] is shown, enter [[Your password]] when asked and use an available code or key for the second factor.",
         "Select [[Mark as compromised]]. You return to the account's page, which shows the mark."
       ]
     },
@@ -19,7 +19,7 @@
       "title": "Tell the person what to do",
       "steps": [
         "A deactivated account cannot sign in until it is made active again; you can set a new password for it on its password page either way.",
-        "With an authenticator app: they sign in with their password and a code, and choose a new password.",
+        "With a second factor, they can use it with their password, or sign in with an enrolled passwordless passkey, then choose a new password.",
         "They can also use staff single sign-on if linked, or use an emailed sign-in code or password reset where offered. You can also set a new password on the account's password page."
       ]
     }
@@ -44,7 +44,7 @@
       "items": [
         {
           "label": "What marking does",
-          "description": "The effects for this account: how many of its sessions are open when the page opens (counted only), and what the person must do next. A deactivated account cannot sign in until it is made active again, and then must choose a new password (after setting up a second factor first where the laboratory requires one). An active account with an authenticator app signs in with its password and a code and must then choose a new password. One without a second factor no longer signs in with its password: where this deployment sends email and the account has an email address, the person uses Forgot your password? (or an emailed sign-in code, where offered); otherwise the page says the account has no email address, or that this deployment sends no email, and you set a new password on the account's password page."
+          "description": "The effects for this account: how many of its sessions are open when the page opens (counted only), and what the person must do next. A deactivated account cannot sign in until it is made active again, and then must choose a new password (after setting up a second factor first where the laboratory requires one). An active account with a second factor can sign in with its password and that factor, or with a passkey enrolled for passwordless sign-in, then chooses a new password. One without a second factor no longer signs in with its password: where this deployment sends email and the account has an email address, the person uses Forgot your password? (or an emailed sign-in code, where offered); otherwise the page says the account has no email address, or that this deployment sends no email, and you set a new password on the account's password page."
         },
         {
           "label": "Reason",
@@ -59,6 +59,10 @@
           "description": "Under Confirm it is you, shown when your account has an authenticator app: a code from it, or one of your unused recovery codes, which is then used up. Left empty: Enter a code from your authenticator app, or a recovery code, to save this change. Not accepted: Incorrect code. The password is checked first; when it is not accepted, the code is not checked and can still be used."
         },
         {
+          "label": "Use a passkey or security key",
+          "description": "Appears when your account has a registered key. Opens the key check in a new tab. Once the key is accepted, return here within five minutes, leave any code field blank and give your password if asked."
+        },
+        {
           "label": "Refused",
           "description": "Instead of the form, a notice when the password cannot be marked: your own account (change your own password instead), a shared demonstration account (its password is published on purpose), an account without a password, or one already marked."
         }
@@ -68,7 +72,7 @@
       "title": "Confirm it is you",
       "paragraphs": [
         "Mark as compromised asks you, the person signed in, to confirm it is you, unless you already confirmed in this browser in the last 5 minutes. Nothing is marked until what you type under Confirm it is you is accepted. Signing in does not count: only confirming again does, and a new sign-in, even in the same browser, starts without one. Once you have confirmed, no page that asks (account administration, and the session limits and second sign-in factor rule on Security settings) asks again in this browser for 5 minutes. A page opened while you were confirmed and saved after the 5 minutes passed asks then.",
-        "Confirming on Confirm your password, or with a code before a change to your own two-factor settings, counts too, once every factor your account has was given there within the last 5 minutes: each counts for 5 minutes from when it was given, so the earlier one runs out first. A confirmation here counts for those pages as well. A new password, or a new or different authenticator app, on your account since you confirmed makes the next save ask again, for both. An account with neither a password nor an authenticator app cannot confirm, so it cannot mark a password until it sets one.",
+        "Confirmation on a separate page counts too if you confirmed your password and a second factor where required, within the last 5 minutes: each counts for 5 minutes from when it was given, so the earlier one runs out first. A confirmation here counts for those pages as well. A password change, adding a second factor, or removal of the method you used makes the next save ask again, for both. An account with neither a password nor a second factor cannot confirm, so it cannot mark a password until it sets one.",
         "When the confirmation is missing or not accepted, nothing is marked, no session ends, and no audit event or administration history entry is written; your reason stays on the page. A confirmation accepted while the reason is refused is kept: the page shows the reason's error without the section, and marking within the 5 minutes does not ask again.",
         "A password or code not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit; an attempt that limit refuses is listed as Too many failed attempts. What you type under Confirm it is you is never stored, logged or put in an audit event."
       ],
@@ -83,11 +87,11 @@
         },
         {
           "label": "Your account has no password to confirm it is you, so this change cannot be saved. Set a password on Change password first.",
-          "description": "Your account has neither a password nor an authenticator app, so it has nothing to confirm with. Set a password from Change password in the account menu, then mark again."
+          "description": "Your account has neither a password nor a second factor, so it has nothing to confirm with. Set a password from Change password in the account menu, then mark again."
         },
         {
           "label": "Your sign-in factors changed, or your confirmation ran out, while this page was open. Confirm it is you again.",
-          "description": "An authenticator app was added to or removed from your account, or your confirmation ran out, while your save was being checked. Nothing is marked. The section now asks for what your account has: fill it in and select Mark as compromised again."
+          "description": "A second factor was added to or removed from your account, or your confirmation ran out, while your save was being checked. Nothing is marked. The section now asks for what your account has: fill it in and select Mark as compromised again."
         }
       ]
     },
@@ -96,7 +100,7 @@
       "items": [
         {
           "label": "Mark as compromised",
-          "description": "Once you have confirmed it is you (see Confirm it is you), records the mark, ends every session of the account open when you save, including any that signed in after the page opened, and records one audit event with your reason and the sessions ended. Each browser goes to the sign-in page at its next request, with a notice saying what to do, and anything typed there and not saved is lost. Returns to the account's page with how many sessions ended and what comes next: for a deactivated account, The account is deactivated, so it cannot sign in until it is made active again, and then must choose a new password.; otherwise what to tell the person, which depends on whether the account has an authenticator app, whether this deployment sends email and whether the account has an email address. Refused, with nothing recorded, when the account's password changed after the page opened (open the page again), when it was marked meanwhile, or when it can no longer be marked."
+          "description": "Once you have confirmed it is you (see Confirm it is you), records the mark, ends every session of the account open when you save, including any that signed in after the page opened, and records one audit event with your reason and the sessions ended. Each browser goes to the sign-in page at its next request, with a notice saying what to do, and anything typed there and not saved is lost. Returns to the account's page with how many sessions ended and what comes next: for a deactivated account, The account is deactivated, so it cannot sign in until it is made active again, and then must choose a new password.; otherwise what to tell the person, which depends on whether the account has a second factor, whether this deployment sends email and whether the account has an email address. Refused, with nothing recorded, when the account's password changed after the page opened (open the page again), when it was marked meanwhile, or when it can no longer be marked."
         },
         {
           "label": "Back to the account",
@@ -111,7 +115,7 @@
     {
       "title": "Rules and records",
       "paragraphs": [
-        "While the mark is open, a sign-in using only the password is signed out at once with a notice. Staff single sign-on, an emailed sign-in code, or a password with an authenticator or recovery code reaches only Choose a new password after any required authenticator setup. The account must save a new password to go on.",
+        "While the mark is open, a sign-in using only the password is signed out at once with a notice. Staff single sign-on, a passwordless passkey, an emailed sign-in code, or a password with a second factor reaches only Choose a new password after any required second-factor setup. The account must save a new password to go on.",
         "Any new password lifts the mark: one the person saves on Choose a new password, one set through an emailed reset link, or one you set on the account's password page. The marked password is refused as the new one, then and later. Signing in again with the old password after an upgrade of how passwords are stored does not lift it.",
         "The mark is kept after it is lifted, with when it was made, by whom, the reason and when it was lifted. A copy of the stored form of the marked password is kept with it so that it can be refused; it is never shown, logged or put in the audit history. The account's page shows whether the password is marked now. A password can be marked again after a new one is chosen.",
         "Each session the mark ends appears in the person's own Sign-in history as Signed out, Password marked as compromised, and each later sign-in with the password alone as Sign-in refused, Password marked as compromised. The reason is not shown there.",
@@ -135,6 +139,7 @@
     "accounts/signin_history.py",
     "accounts/tests/test_sign_in_history.py",
     "accounts/confirmation.py",
+    "templates/django/forms/widgets/confirm_key.html",
     "templates/admin/includes/confirm_identity.html",
     "accounts/tests/test_confirm_identity.py",
     "accounts/security_notices.py",

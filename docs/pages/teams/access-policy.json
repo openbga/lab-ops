@@ -23,7 +23,7 @@
     {"title": "Setting", "items": [
       {"label": "Limit staff access by team", "description": "Required. Shows the current setting, initially Off. On limits ordinary staff ticket access to the ticket's team with exceptions for administrators, supervisors and staff granted Can access tickets across teams. A current approval or task may allow temporary access to an unrestricted ticket within location scope. Other limits still apply. Off removes the team limit on unrestricted tickets."},
       {"label": "Reason", "description": "Required. Enter up to 2,000 characters. History records the reason, previous and new values, your account and the time."},
-      {"label": "Confirm it is you", "description": "If asked, enter Your password, an Authenticator or recovery code, or both. A recent confirmation in this browser counts."},
+      {"label": "Confirm it is you", "description": "If asked, enter Your password when shown and use an available code or enrolled key. If you have a key, Use a passkey or security key opens confirmation in a new tab. Return within five minutes and leave any code field blank. A recent confirmation in this browser counts."},
       {"label": "Save changes", "description": "Applies the selected setting and returns to Team access. A no-change save is refused. An intervening save also refuses the change and keeps your entered reason. Reopen the form to see the current setting."},
       {"label": "Cancel", "description": "Returns to Team access without saving."}
     ]}

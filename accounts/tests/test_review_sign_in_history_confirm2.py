@@ -86,10 +86,9 @@ def test_passwordless_primary_does_not_inherit_previous_password(make_user, rf):
     request = rf.get("/")
     request.session = {}
     record_authentication(request, user, "password")
-    # allauth.mfa.base.internal.flows.post_authentication distinguishes a standalone passkey
-    # from a second factor with this flag. History has no label for a standalone passkey.
+    # allauth uses passwordless=True for a standalone passkey.
     record_authentication(request, user, "mfa", type="webauthn", passwordless=True)
-    assert signin_history.sign_in_factor(request, user) == ""
+    assert signin_history.sign_in_factor(request, user) == SignInFactor.PASSKEY
 
 
 def test_failed_adapter_login_leaves_no_factor_for_an_independent_login(

@@ -368,11 +368,13 @@ def test_the_allowed_pages_are_the_setup_ones():
         "account-second-factor",
         "mfa_index",
         "mfa_activate_totp",
+        "mfa_add_webauthn",
         "mfa_view_recovery_codes",
         "mfa_download_recovery_codes",
         "mfa_generate_recovery_codes",
         "account_reauthenticate",
         "mfa_reauthenticate",
+        "mfa_reauthenticate_webauthn",
         "account_login",
         "account_logout",
         "account-session",
@@ -466,9 +468,12 @@ def test_the_account_menu_offers_only_two_factor_and_sign_out_while_waiting(clie
     assert User.username == "menu_waiting"
 
 
-def test_a_credential_type_the_deployment_does_not_offer_is_not_a_second_factor(make_user):
+def test_a_credential_type_the_deployment_does_not_offer_is_not_a_second_factor(
+    make_user, settings
+):
     from core import second_factor
 
+    settings.MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
     require(staff=True)
     user = make_user("webauthn_only", "technical")
     Authenticator.objects.create(user=user, type=Authenticator.Type.WEBAUTHN, data={})

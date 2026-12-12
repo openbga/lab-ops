@@ -12,7 +12,7 @@
       "steps": [
         "Check the list of what the account holds now. It is what the record on the account's page keeps.",
         "Type why in [[Reason]], for example the person left the laboratory or no longer works for the client.",
-        "If [[Confirm it is you]] is shown, type what it asks for: [[Your password]], a code in [[Authenticator or recovery code]], or both.",
+        "If [[Confirm it is you]] is shown, enter [[Your password]] when asked and use an available code or key for the second factor.",
         "Select [[Deactivate]]. You return to the account's page, which shows what it held under Deactivation."
       ]
     },
@@ -69,6 +69,10 @@
           "description": "Under Confirm it is you, shown when your account has an authenticator app: a code from it, or one of your unused recovery codes, which is then used up. Left empty: Enter a code from your authenticator app, or a recovery code, to save this change. Not accepted: Incorrect code. The password is checked first; when it is not accepted, the code is not checked and can still be used."
         },
         {
+          "label": "Use a passkey or security key",
+          "description": "Appears when your account has a registered key. Opens the key check in a new tab. Once the key is accepted, return here within five minutes, leave any code field blank and give your password if asked."
+        },
+        {
           "label": "Refused",
           "description": "Instead of the form, a notice when the account cannot be deactivated here, with Back to the account: This is your own account. Another superuser can deactivate it. Or: This account is already deactivated."
         }
@@ -78,7 +82,7 @@
       "title": "Confirm it is you",
       "paragraphs": [
         "Deactivate asks you, the person signed in, to confirm it is you, unless you already confirmed in this browser in the last 5 minutes. Nothing is deactivated until what you type under Confirm it is you is accepted. Signing in does not count: only confirming again does, and a new sign-in, even in the same browser, starts without one. Once you have confirmed, no page that asks (account administration, and the session limits and second sign-in factor rule on Security settings) asks again in this browser for 5 minutes. A page opened while you were confirmed and saved after the 5 minutes passed asks then.",
-        "Confirming on Confirm your password, or with a code before a change to your own two-factor settings, counts too, once every factor your account has was given there within the last 5 minutes: each counts for 5 minutes from when it was given, so the earlier one runs out first. A confirmation here counts for those pages as well. A new password, or a new or different authenticator app, on your account since you confirmed makes the next save ask again, for both. An account with neither a password nor an authenticator app cannot confirm, so it cannot deactivate an account until it sets a password.",
+        "Confirmation on a separate page counts too if you confirmed your password and a second factor where required, within the last 5 minutes: each counts for 5 minutes from when it was given, so the earlier one runs out first. A confirmation here counts for those pages as well. A password change, adding a second factor, or removal of the method you used makes the next save ask again, for both. An account with neither a password nor a second factor cannot confirm, so it cannot deactivate an account until it sets a password.",
         "When the confirmation is missing or not accepted, nothing is deactivated, no session ends, and nothing is recorded; your reason stays on the page. A confirmation accepted while the reason is refused is kept: the page shows the reason's error without the section, and deactivating within the 5 minutes does not ask again.",
         "A password or code not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit; an attempt that limit refuses is listed as Too many failed attempts. What you type under Confirm it is you is never stored, logged or put in an audit event."
       ],
@@ -93,11 +97,11 @@
         },
         {
           "label": "Your account has no password to confirm it is you, so this change cannot be saved. Set a password on Change password first.",
-          "description": "Your account has neither a password nor an authenticator app, so it has nothing to confirm with. Set a password from Change password in the account menu, then deactivate again."
+          "description": "Your account has neither a password nor a second factor, so it has nothing to confirm with. Set a password from Change password in the account menu, then deactivate again."
         },
         {
           "label": "Your sign-in factors changed, or your confirmation ran out, while this page was open. Confirm it is you again.",
-          "description": "An authenticator app was added to or removed from your account, or your confirmation ran out, while your save was being checked. Nothing is deactivated. The section now asks for what your account has: fill it in and select Deactivate again."
+          "description": "A second factor was added to or removed from your account, or your confirmation ran out, while your save was being checked. Nothing is deactivated. The section now asks for what your account has: fill it in and select Deactivate again."
         }
       ]
     },
@@ -148,6 +152,7 @@
     "templates/admin/includes/confirm_identity.html",
     "accounts/tests/test_deactivation.py",
     "accounts/confirmation.py",
+    "templates/django/forms/widgets/confirm_key.html",
     "accounts/tests/test_confirm_identity.py",
     "routing/engine.py",
     "audit_review/tests/test_regions.py",

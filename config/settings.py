@@ -189,9 +189,16 @@ ACCOUNT_EMAIL_VERIFICATION = "optional"
 # verified (outgoing email off) unable to sign in at all.
 MFA_ADAPTER = "accounts.protection.EncryptedMFAAdapter"
 MFA_ALLOW_UNVERIFIED_EMAIL = True
+# A key can be a second factor. A passkey enrolled for sign-in also requires user verification.
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
+MFA_PASSKEY_LOGIN_ENABLED = True
+MFA_PASSKEY_SIGNUP_ENABLED = False
 MFA_FORMS = {
     "authenticate": "accounts.forms.MFAAuthenticateForm",
     "reauthenticate": "accounts.forms.MFAReauthenticateForm",
+    "login_webauthn": "accounts.forms.MFALoginWebAuthnForm",
+    "authenticate_webauthn": "accounts.forms.MFAAuthenticateWebAuthnForm",
+    "reauthenticate_webauthn": "accounts.forms.MFAReauthenticateWebAuthnForm",
 }
 ACCOUNT_LOGOUT_ON_GET = False
 # Sign-in limits per address use the connecting address. Behind a reverse proxy that is the

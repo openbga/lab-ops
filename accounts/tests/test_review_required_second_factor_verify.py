@@ -1,10 +1,10 @@
 """Independent verification of the required-second-factor fixes on synthetic accounts.
 
 Written by the independent reviewer (Codex) verifying round 1 at 6dfd23e and adopted unchanged,
-except three strict xfails for behaviour of allauth's own sign-in steps that predates this change
-and is documented in docs/architecture.md ("Required second factor"): a stored credential of a type
-the deployment does not offer, an account without a password whose recovery codes are all used,
-and the help shown on a setup form resumed after a re-authentication. The original is archived in
+except two strict xfails for behaviour of allauth's own sign-in steps that predates this change
+and is documented in docs/architecture.md ("Required second factor"): an account without a password
+whose recovery codes are all used, and the help shown on a setup form resumed after a
+re-authentication. The original is archived in
 .local/review-history/required-second-factor-round-1-verification-original/."""
 
 import json
@@ -229,18 +229,12 @@ def test_live_gate_and_inventory_after_credential_is_stored(
             assert response.url == SETUP
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "allauth's sign-in asks for a code whenever any credential is stored, including a type "
-        "the deployment does not offer; predates this change (docs/architecture.md, Required "
-        "second factor)"
-    ),
-)
 def test_signin_with_only_a_retired_credential_offers_a_usable_method_or_recovery_guidance(
     client,
     make_user,
+    settings,
 ):
+    settings.MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
     person = make_user("retired_key", "technical")
     require(staff=True)
     # The release sign-in stage checks the retained row's type only.
@@ -252,12 +246,10 @@ def test_signin_with_only_a_retired_credential_offers_a_usable_method_or_recover
         return
     assert landing.resolver_match.view_name == "mfa_authenticate"
     assert "_auth_user_id" not in client.session
-    if landing.context.get("webauthn_form"):
-        return
-    # If the previous key cannot be used, the challenge must explain the assisted
-    # recovery path. Neither a TOTP nor a recovery code exists for this account.
+    assert not landing.context.get("webauthn_form")
+    # This account needs assisted recovery. It has neither an app nor recovery codes.
     visible = " ".join(strip_tags(landing.content.decode()).casefold().split())
-    assert any(word in visible for word in ("administrator", "contact your", "contact the lab"))
+    assert "contact your laboratory administrator" in visible
 
 
 @pytest.mark.parametrize("surface", ["facts", "setup-help", "deactivation-help"])
@@ -616,15 +608,14 @@ def test_setup_guidance_with_no_unused_recovery_codes(client, make_user):
     assert "generate" in instructions.lower() or "replace" in instructions.lower()
 
 
-def test_architecture_names_the_credential_types_that_release_the_gate(client, make_user):
+def test_architecture_names_the_credential_types_that_release_the_gate(client, make_user, settings):
+    settings.MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
     user = make_user("documented_factor", "technical")
     require(staff=True)
     sign_in(client, user)
     Authenticator.objects.create(user=user, type=Authenticator.Type.WEBAUTHN, data={})
     response = client.get("/requests/")
-    if response.status_code == 200:
-        assert policy.has_second_factor(user)
-        return  # On the original feature any non-recovery credential released the gate.
+    assert not policy.has_second_factor(user)
     assert response.url == SETUP
     path = Path(django_settings.BASE_DIR) / "docs/architecture.md"
     section = path.read_text().split("## Required second factor", 1)[1].split("\n## ", 1)[0]

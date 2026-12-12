@@ -523,8 +523,8 @@ def test_active_capability_count_agrees_with_the_patient_value_gate(admin):
     assert fact("patient-capability").value == "1 active staff account"
 
 
-@override_settings(MFA_SUPPORTED_TYPES=["totp", "recovery_codes", "webauthn"])
-def test_help_count_of_authenticator_apps_excludes_key_only_enrolments(admin, client):
+@override_settings(MFA_SUPPORTED_TYPES=["totp", "recovery_codes"])
+def test_help_omits_default_factor_counts_when_the_deployment_disables_keys(admin, client):
     Authenticator.objects.create(user=admin, type=Authenticator.Type.WEBAUTHN, data={})
     assert not Authenticator.objects.filter(user=admin, type=Authenticator.Type.TOTP).exists()
     client.force_login(admin)

@@ -1,0 +1,5 @@
+{% load static %}
+{% if js_data %}{{ js_data|json_script:"key-options" }}{% endif %}
+<script src="{% static 'mfa/js/webauthn-json.js' %}" defer></script>
+<script src="{% static 'mfa/js/webauthn.js' %}" defer></script>
+<script src="{% static 'js/passkeys.js' %}" defer></script>

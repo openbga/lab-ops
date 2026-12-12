@@ -41,6 +41,7 @@ EVENT_LABELS = {
     "password_marked_compromised": "Password marked as compromised",
     "authenticator_removed": "Authenticator removed",
     "authenticator_added": "Authenticator added",
+    "authenticator_renamed": "Passkey or security key renamed",
     "recovery_codes_replaced": "New recovery codes",
     "approval_asked": "Decision needed",
     "due_reminder": "Due reminder",

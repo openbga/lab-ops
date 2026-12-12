@@ -286,10 +286,9 @@ class RevealConfirmationRuleForm(ConfirmIdentity, GroupedForm, forms.Form):
         required=False,
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
         help_text="Staff who can view patient information confirm it is them before they first "
-        "reveal a patient-information value or a person-level key in each session: their "
-        "password and, where they have an authenticator app, a code from it or a recovery code "
-        "(an account without a password gives the code alone). Later reveals in that session "
-        "are not asked.",
+        "reveal a patient-information value or a person-level key in each session. They use "
+        "their password and, if enrolled, a passkey, security key, authenticator code or "
+        "recovery code. An account without a password confirms with a code or a key.",
     )
     reason = forms.CharField(
         label="Reason",
@@ -333,17 +332,10 @@ class ConfirmBeforeRevealForm(ConfirmIdentity, GroupedForm, forms.Form):
             )
 
     def confirmation_help(self):
-        password, code = self.confirm_with or (False, False)
-        asked = (
-            "your password and a code from your authenticator app (or a recovery code)"
-            if password and code
-            else "a code from your authenticator app (or a recovery code)"
-            if code
-            else "your password"
-        )
+        verb = "Use" if self.confirm_state.keys else "Enter"
         return (
-            f"Enter {asked}. Once you have confirmed, you are not asked again before a reveal "
-            "until you sign out or your session ends."
+            f"{verb} {self.confirmation_methods()}. Once you have confirmed, you are not asked "
+            "again before a reveal until you sign out or your session ends."
         )
 
 

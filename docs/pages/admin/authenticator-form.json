@@ -21,7 +21,7 @@
     }
   ],
   "good_to_know": [
-    "Removing an authenticator app leaves the user's recovery codes. Remove each record that should stop working.",
+    "Removing an authenticator app or key leaves the user's recovery codes. Remove each record that should stop working.",
     "The secret and recovery codes are never displayed.",
     "Django's History is separate from the account's audit history."
   ],
@@ -43,7 +43,7 @@
         },
         {
           "label": "Type",
-          "description": "Recovery codes or TOTP Authenticator."
+          "description": "Recovery codes, TOTP Authenticator (an authenticator app), or WebAuthn (a passkey or security key)."
         },
         {
           "label": "Created at",
@@ -83,7 +83,7 @@
     {
       "title": "Related factors",
       "paragraphs": [
-        "A user who enrolled an authenticator app normally also has a separate Recovery codes record. Removing one does not remove the other; open and remove each record that should no longer work."
+        "A user who enrolled an authenticator app or key normally also has a separate Recovery codes record. Removing one does not remove the other; open and remove each record that should no longer work."
       ]
     }
   ],

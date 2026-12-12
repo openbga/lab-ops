@@ -10,9 +10,17 @@
     {
       "title": "Confirm and reveal",
       "steps": [
-        "Type what the page asks for: [[Your password]], a code in [[Authenticator or recovery code]], or both.",
+        "Enter [[Your password]] if shown. Use [[Authenticator or recovery code]] when the form asks for a code.",
         "Select [[Confirm]]. You return to the page you were on.",
         "Select [[Reveal]] or [[Reveal key]] again. On [[Export ticket]], select [[Include patient information]] and choose the format again."
+      ]
+    },
+    {
+      "title": "Confirm with a passkey or security key",
+      "steps": [
+        "Select [[Use a passkey or security key]] and follow the prompt in the new tab.",
+        "Return to the form. Enter [[Your password]] if shown and leave any code field blank.",
+        "Select [[Confirm]], then request the reveal or export again."
       ]
     },
     {
@@ -26,8 +34,8 @@
     "You confirm once per sign-in. Later reveals are not asked until you sign out, sign in again or your session ends.",
     "Each reveal is still recorded with your name and the time, whether or not you were asked.",
     "If you confirmed for another change in the last 5 minutes, your first reveal is not asked. Signing in does not count.",
-    "A password or code not accepted is listed in your Sign-in history as Re-authentication failed and counts toward the failed sign-in limit.",
-    "Without a password or an authenticator app you cannot confirm, so you cannot reveal while your laboratory asks for this."
+    "A password, code or key not accepted is listed in your Sign-in history as Re-authentication failed and counts toward the failed sign-in limit.",
+    "Without a password or a second factor, you cannot confirm and reveal while your laboratory asks for this."
   ],
   "sections": [
     {
@@ -45,15 +53,19 @@
       "items": [
         {
           "label": "Your password",
-          "description": "Shown when your account has a password: your own current password. An account without a password but with an authenticator app gives only the code. The help under it says what is asked and that you are not asked again before a reveal until you sign out or your session ends. Left empty: Enter your password to confirm it is you. Not accepted: Incorrect password. Accepted, but the code is not: enter your password again with the code (the page does not keep it)."
+          "description": "Shown when your account has a password: your own current password. An account without a password confirms with a code or a key. The help under it says what is asked and that you are not asked again before a reveal until you sign out or your session ends. Left empty: Enter your password to confirm it is you. Not accepted: Incorrect password. Accepted, but the code is not: enter your password again with the code (the page does not keep it)."
         },
         {
           "label": "Authenticator or recovery code",
-          "description": "Shown when your account has an authenticator app: a code from it, or one of your unused recovery codes, which is then used up. Left empty: Enter a code from your authenticator app, or a recovery code, to confirm it is you. Not accepted: Incorrect code. The password is checked first; when it is not accepted, the code is not checked and can still be used."
+          "description": "Enter a code from your authenticator app or an unused recovery code if available. A recovery code is used up after it is accepted. If your account also has a key, this field can be named Authenticator code or Recovery code when only one code method is available. Left empty: Enter a code from your authenticator app, or a recovery code, to confirm it is you. Not accepted: Incorrect code. The password is checked first; when it is not accepted, the code is not checked and can still be used."
+        },
+        {
+          "label": "Use a passkey or security key",
+          "description": "Appears when your account has a registered key. Opens the key check in a new tab. Once the key is accepted, return here within five minutes, leave any code field blank and give your password if asked."
         },
         {
           "label": "Confirm",
-          "description": "Checks what you typed. Accepted: this sign-in is marked as confirmed for reveals, you return to the page you were on with Confirmed. You can reveal patient information until this session ends., and you choose the reveal or export again."
+          "description": "Checks the password if required and any required second factor. Accepted: this sign-in is marked as confirmed for reveals, you return to the page you were on with Confirmed. You can reveal patient information until this session ends., and you choose the reveal or export again."
         },
         {
           "label": "Cancel",
@@ -65,23 +77,23 @@
       "title": "How long it lasts",
       "paragraphs": [
         "The confirmation lasts for this sign-in: until you select Sign out, sign in again (even with the same account in the same browser), a session limit signs you out, a new password is set for your account by someone else, or your account is deactivated. It belongs to your account and this sign-in; another account signed in on the same browser is asked for its own.",
-        "A confirmation given in this sign-in within the last 5 minutes for another change that asks (on Security settings, in account administration, on Confirm your password, or with a code before a change to your own two-factor settings), covering every factor your account has, counts too, and is then remembered for reveals for the rest of the sign-in, whether you reveal or open this page. Signing in does not count. A confirmation from an earlier sign-in never counts: signing in again drops it.",
+        "A confirmation given in this sign-in within the last 5 minutes for another change that asks (on Security settings, in account administration, on Confirm your password, or with a code or key before a change to your own two-factor settings), covering your password and a second factor where required, counts too, and is then remembered for reveals for the rest of the sign-in, whether you reveal or open this page. Signing in does not count. A confirmation from an earlier sign-in never counts: signing in again drops it.",
         "The page you return to is the page the reveal was sent from, when it is on this site; otherwise you go to the dashboard."
       ]
     },
     {
       "title": "Refusals",
       "paragraphs": [
-        "A password or code not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit; an attempt that limit refuses is listed as Too many failed attempts. What you type is never stored, logged or put in an audit event."
+        "A password, code or key not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit; an attempt that limit refuses is listed as Too many failed attempts. What you type is never stored, logged or put in an audit event."
       ],
       "items": [
         {
           "label": "Your account has no password to confirm it is you, so you cannot reveal patient information while your laboratory asks for this. Set a password on Change password first.",
-          "description": "Your account has neither a password nor an authenticator app, so it has nothing to confirm with. No fields or Confirm button are shown. Set a password from Change password in the account menu, then reveal again."
+          "description": "Your account has neither a password nor a second factor, so it has nothing to confirm with. No fields or Confirm button are shown. Set a password from Change password in the account menu, then reveal again."
         },
         {
           "label": "Too many failed login attempts. Try again later.",
-          "description": "The failed sign-in limit refused your password or code before checking it, after too many that were not accepted. Wait a few minutes, then try again."
+          "description": "The failed sign-in limit refused your password, code or key before checking it, after too many that were not accepted. Wait a few minutes, then try again."
         },
         {
           "label": "Too many attempts to confirm it is you. Wait a minute, then try again.",
@@ -97,6 +109,7 @@
     "core/lab_profile_forms.py",
     "templates/core/confirm_before_reveal.html",
     "accounts/confirmation.py",
+    "templates/django/forms/widgets/confirm_key.html",
     "request_forms/request_views.py",
     "links/views.py",
     "request_forms/tests/test_reveal_confirmation.py",

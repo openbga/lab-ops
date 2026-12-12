@@ -1,0 +1,60 @@
+{
+  "id": "accounts-mfa-key-reauthenticate",
+  "routes": [
+    "mfa_reauthenticate_webauthn"
+  ],
+  "title": "Confirm Access",
+  "purpose": "Use a registered passkey or security key to confirm your identity again.",
+  "summary": "Use a key already on your account to confirm who you are before a sensitive action.",
+  "tasks": [
+    {
+      "title": "Confirm with a key",
+      "steps": [
+        "Select [[Use a passkey or security key]] and follow the browser prompt.",
+        "If you opened this page in another tab from a form, return to that form after the key is accepted."
+      ]
+    },
+    {
+      "title": "Use another confirmation method",
+      "steps": [
+        "Cancel the browser prompt if it is open.",
+        "Choose an available confirmation option for your account, such as [[Use a code]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A recent key confirmation counts for five minutes.",
+    "If a form also asks for your password, enter it there after the key check succeeds.",
+    "If you cancel the browser prompt or the browser cannot use the key, use another confirmation option if one is available."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Use a passkey or security key",
+          "description": "Opens the browser prompt. Prove access to a key on the signed-in account. Follow the browser to select or verify the key."
+        },
+        {
+          "label": "Other confirmation options",
+          "description": "Use a code opens code reauthentication when you have an authenticator app or recovery codes. Use your password appears when your account has a usable password."
+        }
+      ]
+    },
+    {
+      "title": "Confirmation and return",
+      "paragraphs": [
+        "The page confirms an existing key while you are signed in. When it opens as part of reauthentication, an accepted key resumes the requested action. If you opened it from a form in a new tab, return to the original form and finish it there.",
+        "Where the original form asks for a password and a second factor, the fresh key confirmation supplies the second factor. Leave the code field blank if shown and give your password when requested. A sign-in with a key does not supply this confirmation.",
+        "An attempt the application rejects may be recorded in your Sign-in history. A successful confirmation is not a new sign-in."
+      ]
+    }
+  ],
+  "sources": [
+    "templates/mfa/webauthn/reauthenticate.html",
+    "config/settings.py",
+    "accounts/confirmation.py",
+    "accounts/forms.py",
+    "accounts/signin_history.py"
+  ]
+}
