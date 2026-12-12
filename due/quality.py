@@ -5,11 +5,11 @@ scope's reading of those gates and the same assignment rules as the native lists
 """
 
 from django.db.models import CharField, Q, Value
-from django.db.models.functions import Cast, Concat
+from django.db.models.functions import Cast, Concat, Greatest, Length, LPad
 from django.urls import reverse
 
 from internal_audits import selectors as audits
-from internal_audits.models import Audit, AuditStatus, Finding
+from internal_audits.models import Audit, AuditStatus, ExternalFinding, Finding
 from labeval.history import scheduled_reviews
 from nonconformance import capa_selectors
 from nonconformance.models import (
@@ -29,6 +29,7 @@ def sources(scope):
         yield from _actions(scope)
     if scope.modules.get("internal_audits"):
         yield from _audits(scope)
+        yield _external_findings(scope)
     if scope.modules.get("labeval"):
         reviews = scheduled_reviews()
         if not scope.supervising:
@@ -131,5 +132,30 @@ def _audits(scope):
         reference=Concat("audit__number", Value("-F"), Cast("number", CharField())),
         url=lambda obj, target: (
             reverse("internal_audits:detail", args=[target]) + "#findings-heading"
+        ),
+    )
+
+
+def _external_findings(scope):
+    findings = ExternalFinding.objects.filter(completed_at__isnull=True, withdrawn_at__isnull=True)
+    if not scope.supervising:
+        findings = findings.filter(owner_id__in=scope.owners)
+    # Mirror ExternalFinding.number without truncating references longer than six digits.
+    visit = Cast("assessment_id", CharField())
+    return Source(
+        key="external-finding",
+        label="External finding",
+        date_label="Due date",
+        rows=findings,
+        day="due_on",
+        target="assessment_id",
+        reference=Concat(
+            Value("EXT-"),
+            LPad(visit, Greatest(Length(visit), Value(6)), Value("0")),
+            Value("-F"),
+            Cast("pk", CharField()),
+        ),
+        url=lambda obj, target: (
+            reverse("internal_audits:assessment-detail", args=[target]) + f"#finding-{obj}"
         ),
     )

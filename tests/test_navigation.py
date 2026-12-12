@@ -309,6 +309,7 @@ COMMON_MENU = {
     "documents",
     "training",
     "internal-audits",
+    "external-assessments",
     "lab-eval",
 }
 ROLE_MENUS = {

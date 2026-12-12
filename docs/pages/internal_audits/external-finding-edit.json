@@ -1,0 +1,104 @@
+{
+  "id": "internal-audits-external-finding-edit",
+  "routes": [
+    "internal_audits:external-finding-edit"
+  ],
+  "title": "Edit finding",
+  "purpose": "Correct the details of an open external finding with a reason.",
+  "summary": "Correct an open finding, reassign the owner or update the response plan. Include the reason for the change.",
+  "tasks": [
+    {
+      "title": "Correct an open finding",
+      "steps": [
+        "Update the fields that need correction.",
+        "Enter a [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Reassign follow-up",
+      "steps": [
+        "Select an active staff member under [[Owner]].",
+        "Explain the reassignment in [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The due date can be in the past. It must be on or after the visit date.",
+    "The item moves to the new owner's My work view in Due when you change the owner.",
+    "Keep patient names and identifiers out of the finding and plan."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The Internal audits module must be on. Turning it off hides the register and keeps its records.",
+        "Supervisors, administrators and staff with Can conduct internal audits can make this change. The action is hidden for other staff. The server checks access again before saving."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Reference",
+          "description": "Required, up to 80 characters. Enter the reference supplied by the assessing body to match this finding to its report."
+        },
+        {
+          "label": "Finding",
+          "description": "Required, up to 4,000 characters. Describe what the assessor found, using non-patient details."
+        },
+        {
+          "label": "Due date",
+          "description": "Required. Enter a date on or after the visit date. A date that is already past is valid."
+        },
+        {
+          "label": "Owner",
+          "description": "Required. Choose an active staff member responsible for following up. The item appears in their My work view in Due while it is open. Assignment alone gives no edit permission."
+        },
+        {
+          "label": "Response plan",
+          "description": "Required, up to 4,000 characters. Record what the laboratory will do in response to the finding."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, choose one to insert it. Check and edit the wording before saving."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain the change in up to 2,000 characters. The history keeps the reason and attributes the change to your account."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the corrected details of the open finding with your reason and returns to it on the assessment."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the finding without saving."
+        }
+      ],
+      "paragraphs": [
+        "The form identifies the assessment by its number and assessing body, and the finding by number and reference when it applies.",
+        "The form opens in a dialog, or as its own page without script."
+      ]
+    },
+    {
+      "title": "Rules",
+      "paragraphs": [
+        "Only available while the finding is open. After completion or withdrawal the finding stays on the assessment with its last recorded details.",
+        "A change to the assessment, a finding or a link can make this form stale. Your input stays on the form if saving is refused. Reload the assessment and check the latest details before retrying.",
+        "Keep patient names and identifiers out of assessment entries.",
+        "If a session time limit signs you out, you can recover your typing by signing in again in the same browser within 24 hours.",
+        "Change at least one detail before saving. If the current owner no longer has an active staff account, choose a new owner."
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/assessment_views.py",
+    "internal_audits/assessment_forms.py",
+    "internal_audits/assessment_services.py",
+    "internal_audits/models.py",
+    "core/change_reasons.py",
+    "internal_audits/templates/internal_audits/assessment_form.html",
+    "accounts/kept.py"
+  ]
+}

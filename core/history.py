@@ -25,6 +25,7 @@ from .models import RecordRevision
 
 _MODULES = {
     "nonconformance.record_history": ("nc", "capa", "capa-settings", "trend-rule", "trend"),
+    "internal_audits.assessment_history": ("external-assessment",),
     "internal_audits.record_history": ("audit", "programme", "audit-settings"),
     "documents.record_history": ("document", "document-reading"),
     "labeval.record_history": ("eval", "eval-risk"),

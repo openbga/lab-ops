@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+{% if can_manage %}<a class="btn btn-primary" href="{% url 'internal_audits:assessment-create' %}">{% icon name="plus-lg" %}New external assessment</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if can_manage %}{% url 'internal_audits:assessment-create' as create_url %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter external assessments" grid="internal_audits.assessments" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="assessments" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No external assessments yet" action_url=create_url action_label="New external assessment" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="internal_audits.assessments" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Assessing body" asc="body" desc="-body" col="body" %}
+          {% sort_header label="Type" asc="kind" desc="-kind" col="kind" %}
+          {% sort_header label="Performing laboratory" asc="laboratory" desc="-laboratory" col="laboratory" %}
+          {% sort_header label="Visit date" asc="visited_on" desc="-visited_on" col="visited_on" first="desc" %}
+          {% sort_header label="Open findings" asc="open_findings" desc="-open_findings" col="open_findings" first="desc" %}
+          {% sort_header label="Last change" asc="last_change" desc="-last_change" col="last_change" first="desc" priority="low" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for assessment in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'internal_audits:assessment-detail' assessment.pk %}">{{ assessment.number }}</a></th>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ assessment.body }}</span></td>
+          <td>{{ assessment.get_kind_display }}</td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ assessment.laboratory_name }}</span></td>
+          <td><time datetime="{{ assessment.visited_on|date:'Y-m-d' }}">{{ assessment.visited_on|date:"Y-m-d" }}</time></td>
+          <td><div>{{ assessment.open_count }}{% if assessment.overdue_count %}<br>{% status label=assessment.overdue_count|stringformat:"s"|add:" overdue" tone="danger" plain=True %}{% endif %}</div></td>
+          <td><time datetime="{% reader_time assessment.last_change 'c' %}">{% reader_time assessment.last_change %}</time></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

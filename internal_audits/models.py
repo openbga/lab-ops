@@ -932,3 +932,182 @@ class AuditCoverage(models.Model):
 
     def __str__(self):
         return f"Coverage {self.pk}"
+
+
+def assessment_number(pk):
+    return f"EXT-{pk:06d}"
+
+
+class ExternalAssessment(models.Model):
+    """A visit by an outside body, with one revision covering all its findings and links."""
+
+    class Kind(models.TextChoices):
+        INSPECTION = "inspection", "Inspection"
+        ACCREDITATION = "accreditation", "Accreditation visit"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    body = models.CharField(max_length=160)
+    visited_on = models.DateField()
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    revision = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-visited_on", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    kind__in=["inspection", "accreditation"], body__regex=NOT_BLANK, revision__gt=0
+                ),
+                name="external_assessment_complete",
+            ),
+        ]
+
+    @property
+    def number(self):
+        return assessment_number(self.pk)
+
+    def __str__(self):
+        return self.number
+
+
+class ExternalFinding(models.Model):
+    assessment = models.ForeignKey(
+        ExternalAssessment, on_delete=models.PROTECT, related_name="findings"
+    )
+    reference = models.CharField(max_length=80)
+    statement = models.TextField(max_length=4000)
+    due_on = models.DateField()
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    plan = models.TextField(max_length=4000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    completed_at = models.DateTimeField(null=True, blank=True)
+    completed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    completion_note = models.TextField(blank=True, max_length=4000)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    withdrawn_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    withdrawal_reason = models.TextField(blank=True, max_length=1000)
+
+    class Meta:
+        ordering = ["pk"]
+        indexes = [
+            models.Index(
+                fields=["owner", "due_on"],
+                condition=Q(completed_at__isnull=True, withdrawn_at__isnull=True),
+                name="external_finding_owner_due",
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    reference__regex=NOT_BLANK, statement__regex=NOT_BLANK, plan__regex=NOT_BLANK
+                ),
+                name="external_finding_details",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    completed_at__isnull=True, completed_by__isnull=True, completion_note=""
+                )
+                | Q(
+                    completed_at__isnull=False,
+                    completed_by__isnull=False,
+                    completion_note__regex=NOT_BLANK,
+                    withdrawn_at__isnull=True,
+                ),
+                name="external_finding_completion",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    withdrawn_at__isnull=True, withdrawn_by__isnull=True, withdrawal_reason=""
+                )
+                | Q(
+                    withdrawn_at__isnull=False,
+                    withdrawn_by__isnull=False,
+                    withdrawal_reason__regex=NOT_BLANK,
+                ),
+                name="external_finding_withdrawal",
+            ),
+        ]
+
+    @property
+    def is_open(self):
+        return self.completed_at is None and self.withdrawn_at is None
+
+    @property
+    def number(self):
+        return finding_code(assessment_number(self.assessment_id), self.pk)
+
+    def __str__(self):
+        return self.number
+
+
+class ExternalFindingLink(models.Model):
+    finding = models.ForeignKey(ExternalFinding, on_delete=models.PROTECT, related_name="links")
+    nonconformance = models.ForeignKey(
+        "nonconformance.Nonconformance",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="external_finding_links",
+    )
+    capa = models.ForeignKey(
+        "nonconformance.Capa",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="external_finding_links",
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removal_reason = models.TextField(blank=True, max_length=2000)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(nonconformance__isnull=False, capa__isnull=True)
+                | Q(nonconformance__isnull=True, capa__isnull=False),
+                name="external_link_one_record",
+            ),
+            models.UniqueConstraint(
+                fields=["finding", "nonconformance"],
+                condition=Q(removed_at__isnull=True, nonconformance__isnull=False),
+                name="external_link_nc_once",
+            ),
+            models.UniqueConstraint(
+                fields=["finding", "capa"],
+                condition=Q(removed_at__isnull=True, capa__isnull=False),
+                name="external_link_capa_once",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(
+                    removed_at__isnull=False,
+                    removed_by__isnull=False,
+                    removal_reason__regex=NOT_BLANK,
+                ),
+                name="external_link_removal",
+            ),
+        ]

@@ -575,9 +575,11 @@ def _detail_page(request, pk):
         .order_by("reached_at", "pk")
     )
     # The audit findings it answers, while the internal audits module is on.
+    from internal_audits import assessment_links
     from internal_audits.selectors import answering_links
 
     audit_findings = answering_links(request, capa=capa)
+    external_findings = assessment_links.answering_links(request, capa=capa)
     # Its recurrence watches and the records they marked (nonconformance.recurrence).
     watches = list(recurrence.watches_of(capa).select_related("closing", "ended_by"))
     marks = list(recurrence.marks_of_capa(capa))
@@ -727,6 +729,11 @@ def _detail_page(request, pk):
             if audit_findings
             else []
         ),
+        *(
+            [("external-findings-heading", f"External findings ({len(external_findings)})")]
+            if external_findings
+            else []
+        ),
         ("plan-heading", f"Plan ({len(live)})"),
         ("evidence-heading", f"Evidence ({evidence_count})"),
         ("extensions-heading", f"More time ({len(extensions)})"),
@@ -761,6 +768,7 @@ def _detail_page(request, pk):
             "references": references,
             "trends": trends,
             "audit_findings": audit_findings,
+            "external_findings": external_findings,
             "watches": watches,
             "marks": marks,
             "watch_days": recurrence.watch_days(),

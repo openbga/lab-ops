@@ -10,6 +10,7 @@ can_plan (the reader is audit staff), has_any (any audit exists), today.
 {% endcomment %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-list' %}">Audit programmes</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:finding-list' %}">Audit findings</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:summary' %}">Audit summary</a>{% if can_plan %}<a class="btn btn-primary" href="{% url 'internal_audits:create' %}">{% icon name="plus-lg" %}Plan an audit</a>{% endif %}{% endblock %}
 {% block content %}
+<p>See <a href="{% url 'internal_audits:assessment-list' %}">External assessments</a> for inspections and accreditation visits.</p>
 {% if can_plan %}{% url 'internal_audits:create' as create_url %}{% endif %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter internal audits" grid="internal_audits.audits" invalid=filter_form.errors chips=active_filters sort=sort %}

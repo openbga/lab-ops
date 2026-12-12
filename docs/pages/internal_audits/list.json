@@ -45,7 +45,8 @@
   "good_to_know": [
     "Every staff role reads every audit. Supervisors and holders of Can conduct internal audits plan them; nobody holds that grant until it is given in the admin console.",
     "Open findings counts the findings neither closed nor withdrawn. Response overdue shows when one of them is past its response date.",
-    "If your laboratory switches the internal audits module off, this page answers Not found. The audits are kept and come back when it is switched on again."
+    "If your laboratory switches the internal audits module off, this page answers Not found. The audits are kept and come back when it is switched on again.",
+    "Use [[External assessments]] for inspections and accreditation visits. The register has its own findings and deadlines."
   ],
   "sections": [
     {
@@ -61,6 +62,10 @@
         "The list is sorted by Planned, newest first, unless you sort another column. Sorting covers every matching audit, not just the visible page."
       ],
       "items": [
+        {
+          "label": "External assessments",
+          "description": "Opens the external visit register, with its inspection and accreditation visit records and open finding counts. Every staff role can read it. Its findings are separate from internal audit reports, programme coverage and summary counts."
+        },
         {
           "label": "Audit programmes",
           "description": "Every staff role. Opens the list of audit programmes (see Audit programmes): the areas and processes to audit in a period, how often, and what each part of the period has covered."

@@ -19,6 +19,8 @@ SERVICES = (
     "core.signing_policy",
     "documents.reading",
     "documents.services",
+    "internal_audits.assessment_links",
+    "internal_audits.assessment_services",
     "internal_audits.programme_services",
     "internal_audits.services",
     "labeval.exceptions",

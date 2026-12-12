@@ -328,6 +328,24 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "external-assessments",
+        "External assessments",
+        "internal_audits:assessment-list",
+        "file-earmark-text",
+        (
+            "internal_audits:assessment-detail",
+            "internal_audits:assessment-create",
+            "internal_audits:assessment-edit",
+            "internal_audits:external-finding-add",
+            "internal_audits:external-finding-edit",
+            "internal_audits:external-finding-complete",
+            "internal_audits:external-finding-withdraw",
+            "internal_audits:external-finding-nc",
+            "internal_audits:external-finding-capa",
+            "internal_audits:external-link-remove",
+        ),
+    ),
+    NavItem(
         "lab-eval",
         "Lab eVal",
         "labeval:system-list",
@@ -734,7 +752,14 @@ STAFF_SECTIONS = (
     (
         "quality",
         "Quality",
-        ("nonconformances", "documents", "training", "internal-audits", "lab-eval"),
+        (
+            "nonconformances",
+            "documents",
+            "training",
+            "internal-audits",
+            "external-assessments",
+            "lab-eval",
+        ),
     ),
     ("privacy", "Privacy", ("privacy-requests", "disclosures", "incidents")),
     ("oversight", "Oversight", ("audit-review", "access-review")),
@@ -784,6 +809,7 @@ STAFF_MENU_ROLES = {
     "training": ROLES,
     # Every staff role reads internal audits, while the module is on
     "internal-audits": ROLES,
+    "external-assessments": ROLES,
     "lab-eval": ROLES,
     # Oversight: any staff role, with the capability below (CAPABILITY_ITEMS)
     "audit-review": ROLES,
@@ -823,6 +849,7 @@ MODULE_ITEMS = {
     "documents": "documents",
     "training": "training",
     "internal-audits": "internal_audits",
+    "external-assessments": "internal_audits",
     "lab-eval": "labeval",
     "privacy-requests": "privacy",
     "disclosures": "privacy",
@@ -996,6 +1023,7 @@ SHARED_ROUTES = {
     "record_history:detail": {
         "documents",
         "internal-audits",
+        "external-assessments",
         "lab-eval",
         "requests",
         "request-forms",

@@ -81,9 +81,10 @@ current logo. [Deployment upgrade](operations.md#upgrade-for-laboratory-profiles
 
 ## Performing laboratories on quality records
 
-Each nonconformance, CAPA, internal audit, audit programme item and controlled document can
-reference one performing laboratory. A null reference represents **Whole organization**. It
-is the default for existing records and for creates that supply no location. The migrations add
+Each nonconformance, CAPA, internal audit, audit programme item, external assessment and
+controlled document can reference one performing laboratory. A null reference represents
+**Whole organization**. It is the default for existing records and for creates that supply no
+location. The migrations add
 the reference without backfilling earlier records or changing their signed facts. An inactive
 laboratory can be retained on an existing record and remains selectable in list filters.
 
@@ -1712,6 +1713,14 @@ worked out from the finding as it stands when the form is posted, not as it stoo
 drawn, so a form whose finding was meanwhile given the same class by someone else does not also
 say that the class moved. Nothing is saved, the typing is kept, and the form drawn again from the
 latest reading offers the classes as they stand.
+
+### External assessments
+
+The Internal audits switch also controls the external assessment register. An external finding
+uses its assessment's laboratory and revision. Keep the register separate from internal audit
+signatures, summary and programme coverage. Creating a linked nonconformance or CAPA requires
+both modules. Its own access rules still apply. Changes to the assessment, its findings and their
+links commit with the attributed audit event and the assessment revision snapshot.
 
 ## Services and hooks
 

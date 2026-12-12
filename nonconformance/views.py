@@ -943,9 +943,11 @@ def _detail_page(request, pk):
     )
     capa_links = list(capa_selectors.capas_of(nc))
     # The audit findings it answers, while the internal audits module is on.
+    from internal_audits import assessment_links
     from internal_audits.selectors import answering_links
 
     audit_findings = answering_links(request, nc=nc)
+    external_findings = assessment_links.answering_links(request, nc=nc)
     # The closed CAPAs whose recurrence watch marked it (nonconformance.recurrence).
     marks = list(recurrence.marks_of_nc(nc))
     for mark in marks:
@@ -993,6 +995,11 @@ def _detail_page(request, pk):
             if audit_findings
             else []
         ),
+        *(
+            [("external-findings-heading", f"External findings ({len(external_findings)})")]
+            if external_findings
+            else []
+        ),
         *([("recurrence-heading", f"Possible recurrence ({len(marks)})")] if marks else []),
         ("effectiveness-heading", "Effectiveness check"),
         ("closing-heading", "Closing"),
@@ -1034,6 +1041,7 @@ def _detail_page(request, pk):
             "capa_links": capa_links,
             "marks": marks,
             "audit_findings": audit_findings,
+            "external_findings": external_findings,
             "closings": closings,
             "capa_decision": decision if capa_decision else None,
             "can_work": work,

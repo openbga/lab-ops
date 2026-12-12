@@ -1,0 +1,213 @@
+{
+  "id": "internal-audits-assessment-detail",
+  "routes": [
+    "internal_audits:assessment-detail"
+  ],
+  "title": "External assessment",
+  "purpose": "Review a recorded visit, its findings and the history of responses.",
+  "summary": "Review an inspection or accreditation visit, find its response deadlines and see what was done about each finding.",
+  "tasks": [
+    {
+      "title": "Check a finding and its deadline",
+      "steps": [
+        "Find the entry under [[Findings]].",
+        "Review the owner, due date and response plan.",
+        "Select [[Record history]] to compare changes across saved revisions."
+      ]
+    },
+    {
+      "title": "Record a finding",
+      "steps": [
+        "Select [[Add finding]], describe what the assessor found and assign the response."
+      ]
+    },
+    {
+      "title": "Record the outcome",
+      "steps": [
+        "On an open finding, select [[Complete finding]] and describe the response.",
+        "If the finding was recorded in error, select [[Withdraw finding]] and give a reason."
+      ]
+    },
+    {
+      "title": "Open follow-up work",
+      "steps": [
+        "Use [[Raise nonconformance]] on the finding, or [[Start CAPA]] if you are a supervisor.",
+        "Open a record under [[Linked records]] to check its status."
+      ]
+    },
+    {
+      "title": "Correct a visit or its finding",
+      "steps": [
+        "Use [[Edit external assessment]] or [[Edit finding]] and explain your correction.",
+        "Use [[Remove link]] beside an incorrect record and give a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Supervisors, administrators and staff with Can conduct internal audits manage the register. The owner sees their open finding in Due.",
+    "Completed and withdrawn findings stay on the assessment with their last recorded details.",
+    "You can remove an incorrect link after completing or withdrawing the finding.",
+    "Linked quality records appear while Nonconformance and corrective action is on."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Any active staff member can open the page while the Internal audits module is on. The client portal has no access. Turning the module off hides the register and keeps its records.",
+        "Supervisors, administrators and staff with Can conduct internal audits can change assessment details and findings. Other staff have read access. The server checks access again before saving."
+      ]
+    },
+    {
+      "title": "Details",
+      "items": [
+        {
+          "label": "Assessment number",
+          "description": "The permanent EXT number. It stays the same when the visit details are corrected."
+        },
+        {
+          "label": "Assessing body",
+          "description": "The organization that carried out the visit."
+        },
+        {
+          "label": "Type",
+          "description": "Inspection or Accreditation visit."
+        },
+        {
+          "label": "Visit date",
+          "description": "The calendar date of the visit."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization when the visit applies across the deployment."
+        },
+        {
+          "label": "Open findings",
+          "description": "How many findings are still open. An overdue count appears when an open finding's due date is before today in the deployment's time zone."
+        },
+        {
+          "label": "Recorded",
+          "description": "The account that created the assessment and the date and time it was saved."
+        },
+        {
+          "label": "Last change",
+          "description": "The account and time of the last change shown for the assessment."
+        },
+        {
+          "label": "Edit external assessment",
+          "description": "Opens the visit details for correction with a reason."
+        }
+      ]
+    },
+    {
+      "title": "Findings",
+      "items": [
+        {
+          "label": "Add finding",
+          "description": "Opens the form to record what the assessor found and assign follow-up."
+        },
+        {
+          "label": "Finding number",
+          "description": "A permanent number formed from the visit number and a finding identifier, such as EXT-000123-F4. Links to it open the visit at that finding."
+        },
+        {
+          "label": "Reference",
+          "description": "The reference from the assessing body. It appears beside the finding's number."
+        },
+        {
+          "label": "Finding",
+          "description": "What the assessor found."
+        },
+        {
+          "label": "Due date",
+          "description": "The deadline entered for the response. An open finding shows Due today, Due in a number of days within 30 days, Scheduled for later dates, or Overdue with the number of days past."
+        },
+        {
+          "label": "Owner",
+          "description": "The staff member assigned to follow up. Their current open findings appear in their My work view in Due."
+        },
+        {
+          "label": "Response plan",
+          "description": "What the laboratory plans to do about the finding."
+        },
+        {
+          "label": "Status",
+          "description": "Open until completed or withdrawn."
+        },
+        {
+          "label": "Recorded",
+          "description": "The account that added the finding and when."
+        },
+        {
+          "label": "Completed and Completion note",
+          "description": "Who completed the finding, when and the note that explains the response."
+        },
+        {
+          "label": "Withdrawn and Withdrawal reason",
+          "description": "Who withdrew the finding, when and why."
+        },
+        {
+          "label": "Edit finding",
+          "description": "Corrects details of the open finding and records the reason."
+        },
+        {
+          "label": "Complete finding",
+          "description": "Records a completion note and ends the work item in Due."
+        },
+        {
+          "label": "Withdraw finding",
+          "description": "Records why the open finding is withdrawn and ends the work item in Due."
+        }
+      ],
+      "paragraphs": [
+        "The count includes completed and withdrawn findings. No findings recorded appears until someone adds a finding."
+      ]
+    },
+    {
+      "title": "Linked records",
+      "paragraphs": [
+        "This section appears while Nonconformance and corrective action is on. It shows No linked records before any record is opened from the finding.",
+        "Each entry opens the nonconformance or CAPA by its number and shows its current title and status. The record's own workflow continues independently of the finding."
+      ],
+      "items": [
+        {
+          "label": "Raise nonconformance",
+          "description": "Opens a form to start a linked nonconformance for an open finding. Audit staff can open a record. Only supervisors and administrators may choose its owner."
+        },
+        {
+          "label": "Start CAPA",
+          "description": "Opens a form to start a linked CAPA for an open finding. Supervisors and administrators only."
+        },
+        {
+          "label": "Remove link",
+          "description": "Opens a form to record why the association should be removed. Also available for completed and withdrawn findings. Both records are kept."
+        },
+        {
+          "label": "Link removed",
+          "description": "A removed association remains listed with the account that removed it, the date and time, and the reason. The linked record stays available."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "History lists changes oldest first, with the account, time and reason when one was recorded. While Nonconformance and corrective action is off, changes about linked records are omitted.",
+        "Record history opens the saved revisions for reading, comparison or export. Linked record values and events are omitted there while Nonconformance and corrective action is off."
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/assessment_views.py",
+    "internal_audits/assessment_forms.py",
+    "internal_audits/models.py",
+    "internal_audits/assessment_services.py",
+    "internal_audits/assessment_links.py",
+    "internal_audits/assessment_selectors.py",
+    "locations/quality.py",
+    "internal_audits/assessment_history.py",
+    "internal_audits/templates/internal_audits/assessment_detail.html",
+    "internal_audits/templates/internal_audits/includes/external_finding.html",
+    "templates/includes/record_history_link.html",
+    "core/due.py"
+  ]
+}

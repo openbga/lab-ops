@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  {% if overdue_count %}
+  <li>{% status label=overdue_count|stringformat:"s"|add:" overdue" tone="danger" %}</li>
+  {% endif %}
+  <li>{{ assessment.get_kind_display }}</li>
+  <li class="vr-break-anywhere">{{ assessment.body }}</li>
+  <li><time datetime="{{ assessment.visited_on|date:'Y-m-d' }}">{{ assessment.visited_on|date:"Y-m-d" }}</time></li>
+  <li>{{ assessment.laboratory.name|default:"Whole organization" }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% include "includes/record_history_link.html" with history_family="external-assessment" history_pk=assessment.pk only %}
+{% if can_manage %}
+<a class="btn btn-outline-secondary" href="{% url 'internal_audits:assessment-edit' assessment.pk %}">Edit external assessment</a>
+<a class="btn btn-primary" href="{% url 'internal_audits:external-finding-add' assessment.pk %}">{% icon name="plus-lg" %}Add finding</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Details" %}
+    <dl class="vr-facts">
+      {% fact label="Assessing body" value=assessment.body class="vr-break-anywhere" %}
+      {% fact label="Type" value=assessment.get_kind_display %}
+      {% fact label="Visit date" %}<time datetime="{{ assessment.visited_on|date:'Y-m-d' }}">{{ assessment.visited_on|date:"Y-m-d" }}</time>{% endfact %}
+      {% fact label="Performing laboratory" value=assessment.laboratory.name|default:"Whole organization" class="vr-break-anywhere" %}
+      {% fact label="Open findings" %}{{ open_count }}{% if overdue_count %} · {{ overdue_count }} overdue{% endif %}{% endfact %}
+      {% fact label="Recorded" %}<time datetime="{% reader_time assessment.created_at 'c' %}">{% reader_time assessment.created_at %}</time> by {{ assessment.created_by|person }}{% endfact %}
+      {% fact label="Last change" %}{% if last_change %}<time datetime="{% reader_time last_change.occurred_at 'c' %}">{% reader_time last_change.occurred_at %}</time> by {{ last_change.actor|person }}{% endif %}{% endfact %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+
+  {% panel title="Findings" count=findings|length flush=True class="mb-3" %}
+    {% list_results items=findings empty_title="No findings recorded" %}
+    {% for finding in findings %}
+    {% panel_section rule=forloop.counter0 %}
+      {% include "internal_audits/includes/external_finding.html" with assessment=assessment finding=finding today=today can_manage=can_manage can_open_capa=can_open_capa nc_on=nc_on only %}
+    {% endpanel_section %}
+    {% endfor %}
+    {% endlist_results %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% history_panel events=events newest_first=True %}{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=assessment.number %}{% endblock %}

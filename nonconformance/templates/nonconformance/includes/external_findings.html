@@ -1,0 +1,26 @@
+{% comment %}Current links from external findings to this nonconformance or CAPA.{% endcomment %}
+{% load ui %}
+{% if links %}
+  {% panel title="External findings" heading_id="external-findings-heading" count=links|length table=True flush=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="external-findings-heading">
+        <thead><tr>
+          <th scope="col">Finding</th>
+          <th scope="col">Assessing body</th>
+          <th scope="col">Status</th>
+          <th scope="col" data-vr-col-priority="low">Linked</th>
+        </tr></thead>
+        <tbody>
+          {% for link in links %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'internal_audits:assessment-detail' link.finding.assessment_id %}#finding-{{ link.finding.pk }}">{{ link.finding.number }}</a></th>
+            <td class="vr-wrap"><span class="vr-break-anywhere">{{ link.finding.assessment.body }}</span></td>
+            <td>{% if link.finding.completed_at %}Completed{% elif link.finding.withdrawn_at %}Withdrawn{% else %}Open{% endif %}</td>
+            <td class="vr-nowrap"><time datetime="{{ link.added_at|date:'c' }}">{{ link.added_at|date:"Y-m-d" }}</time></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+{% endif %}

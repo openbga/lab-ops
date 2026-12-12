@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept %}
+  {% if assessment %}<p class="vr-form-note vr-break-anywhere"><span class="vr-id">{{ assessment.number }}</span> · {{ assessment.body }}</p>{% endif %}
+  {% if finding %}<p class="vr-form-note vr-break-anywhere"><span class="vr-id">{{ finding.number }}</span> · {{ finding.reference }}</p>{% endif %}
+  {% if link %}
+  {% with record=link.nonconformance|default:link.capa %}
+  <dl class="vr-facts">
+    {% fact label="Linked record" wide=True %}<span class="vr-id">{{ record.number }}</span> <span class="vr-break-anywhere">{{ record.title }}</span>{% endfact %}
+  </dl>
+  {% endwith %}
+  {% endif %}
+  {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
+  <p class="vr-form-note">Keep patient names and identifiers out of assessment records and linked follow-up.</p>
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

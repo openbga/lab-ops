@@ -95,7 +95,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Progress, Details, Work summary, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, CAPA with its count of linked CAPAs, Audit findings with their count when it answers any, Possible recurrence with its count when the record was marked, Effectiveness check, Closing and History. On smaller screens, select On this page to see the links."
+          "description": "Links to the sections: Progress, Details, Work summary, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, CAPA with its count of linked CAPAs, Audit findings and External findings, each with a count when it answers any, Possible recurrence with its count when the record was marked, Effectiveness check, Closing and History. On smaller screens, select On this page to see the links."
         }
       ]
     },
@@ -138,7 +138,7 @@
       "items": [
         {
           "label": "Source",
-          "description": "Where it came from: Complaint, Found internally, Audit finding, Proficiency testing, Equipment, External assessment, Preventive action or improvement, or Other."
+          "description": "Where it came from: Complaint, Found internally, Audit finding, Proficiency testing, Equipment, External assessment, Preventive action or improvement, or Other. A record opened from an external assessment finding uses External assessment and shows the link under External findings."
         },
         {
           "label": "Severity",
@@ -455,6 +455,31 @@
       ]
     },
     {
+      "title": "External findings",
+      "paragraphs": [
+        "Shows current links to external findings that this nonconformance answers, oldest link first, with a count in the heading. Both Internal audits and Nonconformance and corrective action must be on.",
+        "A link stays visible when a finding is completed or withdrawn. An authorized staff member can remove it with a reason on the assessment. The assessment keeps the removal in its history."
+      ],
+      "items": [
+        {
+          "label": "Finding",
+          "description": "The finding's number, such as EXT-000123-F4. Select it to open the assessment at that finding."
+        },
+        {
+          "label": "Assessing body",
+          "description": "The organization that carried out the inspection or accreditation visit."
+        },
+        {
+          "label": "Status",
+          "description": "The finding's current status, Open, Completed or Withdrawn. The quality record keeps its own status."
+        },
+        {
+          "label": "Linked",
+          "description": "The date the link to this record was created."
+        }
+      ]
+    },
+    {
       "title": "Possible recurrence",
       "paragraphs": [
         "Shown only when a closed CAPA's recurrence watch marked this record, after the CAPA panel and the Audit findings panel, with the count in the heading. It says: It was raised during the recurrence watch of a closed CAPA, and marked when its area and source were those of a nonconformance that CAPA answered: when it was raised, or when they were corrected later. Each row shows them as they were then, with its dates in the laboratory's time zone as it was when that row's CAPA closed. The CAPA's owner or a supervisor records whether it is a recurrence. Every staff role reads it.",
@@ -633,6 +658,8 @@
     "nonconformance/migrations/0013_external_origin.py",
     "inbound/quality.py",
     "nonconformance/inbound.py",
-    "locations/quality.py"
+    "locations/quality.py",
+    "internal_audits/assessment_links.py",
+    "nonconformance/templates/nonconformance/includes/external_findings.html"
   ]
 }

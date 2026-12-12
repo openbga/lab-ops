@@ -183,3 +183,55 @@ def test_software_owner_sees_next_scheduled_review(sup, tech, monkeypatch):
     assert next_review["deadline"] == history.review_due_on(system) and not next_review["late"]
     retire(system)
     assert not rows(sup)
+
+
+def test_external_findings_follow_their_owner_until_withdrawal_or_completion(
+    modules_on, sup, tech, team, manager
+):
+    from internal_audits import assessment_services as visits
+    from internal_audits.models import ExternalAssessment
+
+    today = audits.laboratory_today()
+    visit = visits.create_assessment(
+        actor=sup,
+        kind=ExternalAssessment.Kind.INSPECTION,
+        body="Example assessor",
+        visited_on=today - timedelta(days=3),
+    )
+    TeamMembership.objects.create(team=team, user=tech)
+    for change in ("complete", "withdraw"):
+        visit.refresh_from_db()
+        finding = visits.add_finding(
+            actor=sup,
+            assessment=visit,
+            expected_revision=visit.revision,
+            reference=f"EX-{change}",
+            statement="Missing service directory revision date.",
+            due_on=today - timedelta(days=1),
+            owner=tech,
+            plan="Add the revision date.",
+            reason="Record the visit report.",
+        )
+        [item] = rows(tech, overdue=True)
+        assert item["kind"] == "external-finding" and item["number"] == finding.number
+        assert rows(sup, team=team) == rows(sup, supervising=True) == [item]
+        assert not rows(manager) and not rows(sup)
+        scope = scope_for(tech)
+        source = next(source for source in quality.sources(scope) if source.key == item["kind"])
+        assert source.url(item["identity"], item["destination"]) == (
+            reverse("internal_audits:assessment-detail", args=[visit.pk]) + f"#finding-{finding.pk}"
+        )
+        LabModule.objects.filter(key="internal_audits").update(is_enabled=False)
+        assert not rows(tech)
+        LabModule.objects.filter(key="internal_audits").update(is_enabled=True)
+        visit.refresh_from_db()
+        args = dict(actor=sup, assessment=visit, expected_revision=visit.revision, finding=finding)
+        if change == "complete":
+            visits.complete_finding(
+                **args,
+                completion_note="Checked the revised directory.",
+                reason="The new copy is in use.",
+            )
+        else:
+            visits.withdraw_finding(**args, reason="Repeated entry.")
+        assert not rows(tech) and not rows(sup, supervising=True)

@@ -52,11 +52,11 @@ statement and the deployment time zone apply to the organization.
 
 ### Quality records by performing laboratory
 
-Nonconformances, CAPAs, internal audits, audit programme items and controlled documents record
-the performing laboratory concerned. **Whole organization** applies across laboratories and is
-the default for earlier records. New records start there unless the form offers the active
-laboratory of the source. Inactive laboratories stay on existing records and remain available in
-list filters. The performing laboratory is independent of the responsible team and the audit's
+Nonconformances, CAPAs, internal audits, audit programme items, external assessments and
+controlled documents record the performing laboratory concerned. **Whole organization** applies
+across laboratories and is the default for earlier records. New records start there unless the
+form offers the active laboratory of the source. Inactive laboratories stay on existing records
+and remain available in list filters. The performing laboratory is independent of the responsible team and the audit's
 written scope. Staff use their existing quality roles across the deployment. A linked ticket
 continues to use its own access rules.
 
@@ -1170,6 +1170,31 @@ each task. Staff access in Lab Ops follows their account roles and grants.
 Supervisors and the admin role can view records for current and former staff. Other staff can
 read their own assessment and authorization histories.
 
+### External assessments
+
+With **Internal audits** on, **External assessments** records inspections and accreditation
+visits. Each assessment has a permanent number such as `EXT-000123`, a type, the assessing body,
+the visit date and a performing laboratory or **Whole organization**. The register is separate
+from internal audit checklists, signed reports, counts and programme coverage.
+
+A finding records the assessor's reference, what they found, the due date, the staff member
+responsible and the laboratory's response plan. Staff enter the date from the assessment or the
+laboratory's own arrangements. It must fall on or after the visit date and can already be past.
+Open findings appear in the owner's **My work** view in **Due**, in views of the owner's active
+teams for eligible team leads and supervisors, and in supervisors' **Oversight** view.
+
+Staff can read the register. Supervisors, administrators and staff with **Can conduct internal
+audits** can record visits and findings, correct open findings with a reason, and complete or
+withdraw them. A completion records a note on the response. A withdrawal records why the
+finding was withdrawn. Both keep the finding and its history. Being named as owner gives the
+staff member the work in **Due**. Changes to the register require the audit role or capability.
+
+With **Nonconformance and corrective action** also on, audit staff can open a nonconformance
+from an open finding with **External assessment** as its source. A supervisor can start a CAPA
+for **Audit finding**. The new record has its own workflow, and its **External findings** section
+links back to the finding. Completing or withdrawing the finding keeps its links. Removing a
+link requires a reason and keeps both records and the history of their association.
+
 ### Internal audits
 
 The internal audits module records audits of the laboratory's own work against its requirements.
@@ -1715,6 +1740,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Ticket approvals and tasks | Waiting decisions with a target and open tasks with a due date. Approvals use their exact target time and tasks use the performing laboratory's day. |
 | Nonconformance and CAPA | Open corrective actions, planned or open CAPA actions, pending extension decisions for eligible supervisors, and dates from which CAPA effectiveness checks can be recorded. |
 | Internal audits | Planned audit starts and open finding response deadlines. A planned audit becomes overdue after its planned end. |
+| External assessments | Open finding deadlines in the owner's My work, eligible team views and supervisors' Oversight, while Internal audits is on. |
 | Controlled documents | Document reviews in the module's due or overdue window and requests to read effective versions. Reading uses the day asked. |
 | Training and Lab eVal | Training expiry or repeat dates, current competency assessment repeat dates for active staff, and periodic reviews of active software. |
 | Audit and access reviews | Activity reviews with an interval and a prior signature, and scheduled reviews of staff or all portal accounts for eligible reviewers. |

@@ -45,8 +45,8 @@ from nonconformance.models import Capa, CapaStatus, Nonconformance
 from nonconformance.seed import happened_at
 from teams.models import Team
 
-from . import programme_services, services
-from .models import Answer, Audit, AuditSettings, Programme
+from . import assessment_services, programme_services, services
+from .models import Answer, Audit, AuditSettings, ExternalAssessment, Programme
 
 MODULE = "internal_audits"
 ACTION_CLASSES = "Major nonconformity\nMinor nonconformity"
@@ -374,6 +374,30 @@ def seed_records(ctx):
         _audit_in_progress(users, now, team, manager, documents, tickets, items.get("equipment"))
     if (team := _team("quality")) and (manager := users.get("demo_admin")):
         _planned_audit(users, now, team, manager, items.get("documents"))
+    if ctx.fresh_demo and tickets and not ExternalAssessment.objects.exists():
+        _external_visit(lead, users[TECH], _day(now), ctx.created.get("laboratory"))
+
+
+def _external_visit(lead, owner, today, laboratory):
+    """A response the owner can follow from Due without changing the internal audit counts."""
+    visit = assessment_services.create_assessment(
+        actor=lead,
+        kind=ExternalAssessment.Kind.ACCREDITATION,
+        body="Example Accreditation Council",
+        visited_on=today - timedelta(days=12),
+        laboratory=laboratory,
+    )
+    assessment_services.add_finding(
+        actor=lead,
+        assessment=visit,
+        expected_revision=visit.revision,
+        reference="EX-04",
+        statement="Two service desk handover sheets give different out-of-hours contact times.",
+        due_on=today + timedelta(days=9),
+        owner=owner,
+        plan="Update both sheets and confirm that the evening team has the current version.",
+        reason="Record the finding from the visit report.",
+    )
 
 
 def _closed_audit(users, now, team, manager, documents, item=None):
