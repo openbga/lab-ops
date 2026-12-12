@@ -15,7 +15,6 @@
   {% endif %}
 {% endblock %}
 {% block content %}
-{% page_toc items=toc %}
 {% if system.is_retired %}{% notice tone="info" label="Read-only" %}This system was retired on {{ system.retired_on|date:"Y-m-d" }}. Approved versions remain available for export.{% endnotice %}{% endif %}
 {% record_layout %}
   {% fill lead %}
@@ -43,11 +42,11 @@
           <tbody>
           {% for row in notices %}
             <tr>
-              <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ row.changes|linebreaksbr }}{% if row.supplier_release %}<br>Supplier release{% endif %}<br><span class="vr-muted"><time datetime="{{ row.created_at|date:'c' }}">{{ row.created_at|exact_time }}</time> · {{ row.created_by|person }}</span></span></th>
+              <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ row.changes|linebreaksbr }}{% if row.supplier_release %}<br>Supplier release{% endif %}<br><span class="vr-muted"><time datetime="{% reader_time row.created_at 'c' %}">{% reader_time row.created_at 'exact' %}</time> · {{ row.created_by|person }}</span></span></th>
               <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.effect|linebreaksbr }}</span></td>
               <td class="vr-wrap">
                 {% if row.decision %}
-                  <span class="vr-break-anywhere">{% if row.decision.version_id %}Validation started{% else %}No validation needed{% endif %}<br>{{ row.decision.reason|linebreaksbr }}<br><span class="vr-muted"><time datetime="{{ row.decision.created_at|date:'c' }}">{{ row.decision.created_at|exact_time }}</time> · {{ row.decision.created_by|person }}</span></span>
+                  <span class="vr-break-anywhere">{% if row.decision.version_id %}Validation started{% else %}No validation needed{% endif %}<br>{{ row.decision.reason|linebreaksbr }}<br><span class="vr-muted"><time datetime="{% reader_time row.decision.created_at 'c' %}">{% reader_time row.decision.created_at 'exact' %}</time> · {{ row.decision.created_by|person }}</span></span>
                 {% elif can_work %}<span>{% status label="Awaiting decision" tone="warning" plain=True %}<br><a href="{% url 'labeval:change-waive' system.pk row.pk %}">No validation needed</a></span>
                 {% else %}No decision recorded{% endif %}
               </td>
@@ -74,8 +73,8 @@
             <tr>
               <th scope="row">{% if nc %}<a class="vr-row-link" href="{% url 'nonconformance:detail' link.nonconformance_id %}">{{ link.number }}</a>{% else %}{{ link.number }}{% endif %}</th>
               <td class="vr-wrap"><span class="vr-break-anywhere">{{ link.note|linebreaksbr }}</span></td>
-              <td class="vr-wrap"><span><time datetime="{{ link.created_at|date:'c' }}">{{ link.created_at|exact_time }}</time> · {{ link.created_by|person }}</span></td>
-              <td class="vr-wrap">{% if link.removal %}<span class="vr-break-anywhere">Removed <time datetime="{{ link.removal.created_at|date:'c' }}">{{ link.removal.created_at|exact_time }}</time> · {{ link.removal.created_by|person }}<br>{{ link.removal.reason|linebreaksbr }}</span>{% elif nc and can_work %}<a href="{% url 'labeval:record-unlink' system.pk link.pk %}">Remove link</a>{% else %}Linked{% endif %}</td>
+              <td class="vr-wrap"><span><time datetime="{% reader_time link.created_at 'c' %}">{% reader_time link.created_at 'exact' %}</time> · {{ link.created_by|person }}</span></td>
+              <td class="vr-wrap">{% if link.removal %}<span class="vr-break-anywhere">Removed <time datetime="{% reader_time link.removal.created_at 'c' %}">{% reader_time link.removal.created_at 'exact' %}</time> · {{ link.removal.created_by|person }}<br>{{ link.removal.reason|linebreaksbr }}</span>{% elif nc and can_work %}<a href="{% url 'labeval:record-unlink' system.pk link.pk %}">Remove link</a>{% else %}Linked{% endif %}</td>
             </tr>
           {% endfor %}
           </tbody>
@@ -91,7 +90,7 @@
           <tbody>
           {% for review in reviews %}
             <tr>
-              <th scope="row"><a class="vr-row-link" href="{% url 'labeval:review-detail' system.pk review.pk %}"><time datetime="{{ review.sign_off.signed_at|date:'c' }}">{{ review.sign_off.signed_at|exact_time }}</time></a></th>
+              <th scope="row"><a class="vr-row-link" href="{% url 'labeval:review-detail' system.pk review.pk %}"><time datetime="{% reader_time review.sign_off.signed_at 'c' %}">{% reader_time review.sign_off.signed_at 'Y-m-d H:i:s T' %}</time></a></th>
               <td class="vr-wrap">{{ review.sign_off.signer_name }}</td>
               <td class="vr-wrap">{% if review.facts %}<span class="vr-break-anywhere">{{ review.facts.conclusion|linebreaksbr }}</span>{% else %}{% status label="Cannot verify" tone="danger" plain=True %}{% endif %}</td>
             </tr>

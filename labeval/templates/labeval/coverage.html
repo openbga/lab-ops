@@ -15,7 +15,6 @@
   {% if can_add %}<a class="btn btn-primary" href="{% url 'labeval:test-add' system.pk version.pk plan.pk %}">{% icon name="plus-lg" %}Add test</a>{% endif %}
 {% endblock %}
 {% block content %}
-{% if toc %}{% page_toc items=toc %}{% endif %}
 {% if not current %}{% notice label="Read only" tone="info" %}Testing is limited to the latest approved plan of a version under validation.{% endnotice %}
 {% elif can_work and not can_add %}{% notice label="No laboratory tests planned" tone="info" %}Only requirements marked for a laboratory test can have tests added.{% endnotice %}{% endif %}
 {% record_layout %}

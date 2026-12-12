@@ -2344,7 +2344,8 @@ snapshot. The first page's What's new mark is recorded as that page is drawn, fo
 is drawn for: it can take a last free place before the page's list choice is saved, and it is
 kept when the page is then replaced (an address without its trailing slash draws a 404 page
 before redirecting) or fails after drawing the top bar, unless the page was drawn inside its
-own reading (a ticket page), which discards it, or `ATOMIC_REQUESTS` rolls the request back. A
+own reading (a ticket page or the dashboard), which discards it, or `ATOMIC_REQUESTS` rolls
+the request back. A
 mark drawn for an account deactivated meanwhile still records, for that account only. The seen
 mark keeps at most 400 entry ids; ids of another release's entries, whose dates this process
 does not know, are kept until that bound, ahead of a visit's own ids when theirs is the newer

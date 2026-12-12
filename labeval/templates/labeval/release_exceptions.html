@@ -8,7 +8,7 @@
       <tr>
         <th scope="row" class="vr-wrap">{{ issue }}
           {% if issue.failure_id %}<div><a href="{% url 'labeval:test-detail' version.system_id version.pk issue.failure.test.plan_id issue.failure.test_id %}">Failed run {{ issue.failure_id }}</a></div>{% endif %}
-          <div class="vr-muted">{{ issue.created_by|person }} · <time datetime="{{ issue.created_at|date:'c' }}">{{ issue.created_at|exact_time }}</time></div>
+          <div class="vr-muted">{{ issue.created_by|person }} · <time datetime="{% reader_time issue.created_at 'c' %}">{% reader_time issue.created_at 'exact' %}</time></div>
         </th>
         <td class="text-wrap"><span class="vr-break-anywhere">{{ issue.happened|linebreaksbr }}</span></td>
         <td class="text-wrap"><span class="vr-break-anywhere">{{ issue.effect|linebreaksbr }}</span></td>
@@ -20,7 +20,7 @@
             {% if result.limits %}<div class="vr-break-anywhere">Limits · {{ result.limits|linebreaksbr }}</div>{% endif %}
             {% if result.retest_id %}<a href="{% url 'labeval:test-detail' version.system_id version.pk result.retest.test.plan_id result.retest.test_id %}">Passing run {{ result.retest_id }}</a>{% endif %}
             {% if result.retest_note %}<div class="vr-break-anywhere">Retest · {{ result.retest_note|linebreaksbr }}</div>{% endif %}
-            <div class="vr-muted">{{ result.created_by|person }} · <time datetime="{{ result.created_at|date:'c' }}">{{ result.created_at|exact_time }}</time></div>
+            <div class="vr-muted">{{ result.created_by|person }} · <time datetime="{% reader_time result.created_at 'c' %}">{% reader_time result.created_at 'exact' %}</time></div>
           {% else %}
             {% status label="Open" tone="warning" plain=True %}
             {% if can_work %}<div><a class="btn btn-sm btn-outline-secondary" href="{% url 'labeval:exception-resolve' version.system_id version.pk issue.pk %}">Resolve exception<span class="visually-hidden"> {{ issue.pk }}</span></a></div>{% endif %}

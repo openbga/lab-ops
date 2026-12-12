@@ -213,6 +213,17 @@ def templates():
             yield path.relative_to(ROOT).as_posix(), path.read_text()
 
 
+def test_project_templates_compile_with_the_installed_tags():
+    """Exercise infrequent and optional pages even when a journey never opens them."""
+    errors = []
+    for path, source in templates():
+        try:
+            Template(source)
+        except TemplateSyntaxError as exc:
+            errors.append(f"{path}: {exc}")
+    assert not errors, "\n".join(errors)
+
+
 def strip_comments(source):
     source = re.sub(r"{% comment %}.*?{% endcomment %}", "", source, flags=re.S)
     source = re.sub(r"{#.*?#}", "", source, flags=re.S)
