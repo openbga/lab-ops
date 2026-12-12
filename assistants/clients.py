@@ -168,6 +168,7 @@ def _stop_read(sock):
 def _connection(host, deadline):
     family, address = _public_address(host, deadline)
     context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     # Connect directly to the checked address. TLS and Host still use the approved name.
     with socket.socket(family, socket.SOCK_STREAM) as sock:
         sock.settimeout(_remaining(deadline))
