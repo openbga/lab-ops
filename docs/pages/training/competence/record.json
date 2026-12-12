@@ -1,0 +1,133 @@
+{
+  "id": "training-competence-record",
+  "routes": [
+    "training:competence:record"
+  ],
+  "title": "Record assessment",
+  "purpose": "Record a first competency assessment for a staff member and area.",
+  "summary": "Record a first competency assessment for a staff member and area.",
+  "tasks": [
+    {
+      "title": "Name the person and area",
+      "steps": [
+        "Choose the [[Staff member]].",
+        "Enter the [[Area]]."
+      ]
+    },
+    {
+      "title": "Save the elements and result",
+      "steps": [
+        "Give each element a name, date and method.",
+        "Use [[Add element]] when you need another row.",
+        "Select [[Record assessment]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An active staff member can have one record per area. For another result in the same area, open that record and choose [[Record reassessment]].",
+    "Use elements and methods decided by your laboratory.",
+    "The date for each element must fall on or before the assessment date.",
+    "Both outcomes use the repeat interval to set the next due date."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role can make this change while Training records is on."
+      ]
+    },
+    {
+      "title": "Assessment fields",
+      "items": [
+        {
+          "label": "Staff member",
+          "description": "Required. Choose an active staff member."
+        },
+        {
+          "label": "Area",
+          "description": "Required, up to 200 characters. Enter the area assessed, such as Dispatch desk handoff. Leading and trailing spaces and capitalization do not distinguish two areas."
+        },
+        {
+          "label": "Assessment date",
+          "description": "Required. Enter the day of the assessment, today or earlier. A new assessment form starts with today in the laboratory’s time zone."
+        },
+        {
+          "label": "Assessor name",
+          "description": "Required. Enter who conducted the assessment, up to 300 characters."
+        },
+        {
+          "label": "Assessor role",
+          "description": "Required, up to 150 characters. Enter the assessor’s role as reported by the laboratory."
+        },
+        {
+          "label": "Outcome",
+          "description": "Required. Choose Pass or Further work needed."
+        },
+        {
+          "label": "Repeat interval",
+          "description": "Required. Enter 1 to 1,200 whole months. The next due date is calculated from the assessment date for either outcome. If the target month is shorter, its last day is used."
+        },
+        {
+          "label": "Note",
+          "description": "Optional context for this result, up to 2,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Elements",
+      "items": [
+        {
+          "label": "Elements assessed",
+          "description": "Enter 1 to 50 elements defined by the laboratory. Names must be different within one assessment, regardless of capitalization."
+        },
+        {
+          "label": "Element",
+          "description": "The name of the item assessed. Required for each completed row, up to 200 characters."
+        },
+        {
+          "label": "Date",
+          "description": "The day this element was assessed. Required and no later than the assessment date."
+        },
+        {
+          "label": "Method",
+          "description": "How this element was assessed. Required for each completed row, up to 150 characters."
+        },
+        {
+          "label": "Add element",
+          "description": "Add another row and keep the fields you have entered so far. Available below the 50-row limit."
+        },
+        {
+          "label": "Remove element",
+          "description": "Appears with two or more rows. Mark a row to leave it out when you save. Keep at least one element. When correcting, the earlier set of elements remains in history."
+        }
+      ]
+    },
+    {
+      "title": "Save and validation",
+      "paragraphs": [
+        "Enter a first assessment only. If there is already a record for the person and area, return to the register and open it.",
+        "Cannot save explains when the record changed or is no longer eligible. If someone saved first, check the latest entry before trying again. The form keeps your entries on a refused save."
+      ],
+      "items": [
+        {
+          "label": "Record assessment",
+          "description": "Save the assessment and open the record."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "training/competence/urls.py",
+    "training/competence/views.py",
+    "training/competence/forms.py",
+    "training/competence/models.py",
+    "training/competence/services.py",
+    "training/competence/selectors.py",
+    "training/templates/training/competence/assessment_form.html",
+    "training/templates/training/competence/subject.html"
+  ]
+}

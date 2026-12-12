@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block breadcrumbs %}{% if crumbs %}{% breadcrumbs crumbs=crumbs %}{% endif %}{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'training:competence:list' %}?person={{ person.pk }}">Competency and task authorization</a>
+{% endblock %}
 {% block content %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter training history" grid="training.person" %}

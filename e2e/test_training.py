@@ -199,3 +199,68 @@ def test_add_attendee_focuses_the_new_row_on_the_full_page(
         expect(row.get_by_label("Staff member")).to_be_focused()
     finally:
         context.close()
+
+
+def test_competency_elements_and_separate_task_authorization(
+    page: Page, training_lab, view: View, client, live_server, settings
+):
+    lead, worker = training_lab
+    _browser_session(page.context, client, live_server, settings, lead)
+    page.goto("/training/")
+    _evidence(page, view, "training-links")
+    title = "Competency and task authorization"
+    page.get_by_role("link", name=title, exact=True).first.click()
+    register = page.url
+    expect(page.get_by_role("heading", level=1)).to_have_text(title)
+    page.get_by_role("link", name="Record assessment", exact=True).first.click()
+    dialog = page.locator("#vr-form-dialog")
+    expect(dialog).to_be_visible()
+    colleague = f"{worker.get_full_name()} ({worker.username})"
+    pick(field(dialog, "Staff member"), label=colleague)
+    today = laboratory_today().isoformat()
+    field(dialog, "Area").fill("Dispatch desk")
+    field(dialog, "Assessment date").fill(today)
+    field(dialog, "Assessor name").fill("Example assessor")
+    field(dialog, "Assessor role").fill("Supervisor")
+    pick(field(dialog, "Outcome"), label="Pass")
+    field(dialog, "Repeat interval").fill("6")
+    first = dialog.get_by_role("group", name="Element 1", exact=True)
+    field(first, "Element").fill("Log a handoff")
+    field(first, "Date").fill(today)
+    field(first, "Method").fill("Observation")
+    dialog.get_by_role("button", name="Add element", exact=True).click()
+    second = dialog.get_by_role("group", name="Element 2", exact=True)
+    expect(field(second, "Element")).to_be_focused()
+    expect(field(first, "Element")).to_have_value("Log a handoff")
+    field(second, "Element").fill("Route a callback")
+    field(second, "Date").fill(today)
+    field(second, "Method").fill("Desk exercise")
+    _evidence(page, view, "assessment-form")
+    dialog.get_by_role("button", name="Record assessment", exact=True).click()
+    expect(page.get_by_role("link", name="Correct assessment", exact=True).first).to_be_visible()
+    expect(page.get_by_text("Route a callback", exact=True).first).to_be_visible()
+    _evidence(page, view, "assessment")
+
+    page.goto(register)
+    page.get_by_role("link", name="Grant authorization", exact=True).first.click()
+    pick(field(dialog, "Staff member"), label=colleague)
+    field(dialog, "Task or area").fill("Dispatch handoff")
+    field(dialog, "Authorizer name").fill("Example supervisor")
+    field(dialog, "Grant date").fill(today)
+    dialog.get_by_role("button", name="Grant authorization", exact=True).click()
+    page.get_by_role("link", name="Withdraw authorization", exact=True).first.click()
+    field(dialog, "Withdrawn by").fill("Example supervisor")
+    field(dialog, "Withdrawal date").fill(today)
+    field(dialog, "Withdrawal reason").fill("New duties")
+    dialog.get_by_role("button", name="Withdraw authorization", exact=True).click()
+    expect(page.get_by_role("link", name="Regrant authorization", exact=True).first).to_be_visible()
+    _evidence(page, view, "authorization")
+    _browser_session(page.context, client, live_server, settings, worker)
+    page.goto("/training/")
+    page.get_by_role("link", name=title, exact=True).first.click()
+    expect(page.get_by_role("link", name="Dispatch handoff", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name="Dispatch desk", exact=True)).to_be_visible()
+    expect(page.get_by_text("Withdrawn", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name="Grant authorization", exact=True)).to_have_count(0)
+    _evidence(page, view, "own-register")
+    assert page.console_errors == []

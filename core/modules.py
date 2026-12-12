@@ -45,8 +45,8 @@ MODULES = {
     ),
     "training": (
         "Training records",
-        "Training sessions, attendance, review and repeat dates, with a personal list of "
-        "training and any acknowledgements of controlled documents.",
+        "Training, competency assessments and task authorizations. Each staff member can "
+        "read their own records and acknowledgements of controlled documents.",
     ),
     "internal_audits": (
         "Internal audits",

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% status label=status_label tone=status_tone %}</li>
+    <li>{{ entry.name }}</li>
+    <li>Granted <time datetime="{{ entry.granted_on|date:'Y-m-d' }}">{{ entry.granted_on|date:"Y-m-d" }}</time></li>
+    {% if entry.withdrawal %}<li>Withdrawn <time datetime="{{ entry.withdrawal.withdrawn_on|date:'Y-m-d' }}">{{ entry.withdrawal.withdrawn_on|date:"Y-m-d" }}</time></li>{% endif %}
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if manage %}
+    {% if entry.active %}
+      <a class="btn btn-outline-danger" href="{% url 'training:competence:withdraw' entry.record_id %}">Withdraw authorization</a>
+    {% elif eligible %}
+      <a class="btn btn-primary" href="{% url 'training:competence:regrant' entry.record_id %}">Regrant authorization</a>
+    {% else %}
+      <button class="btn btn-primary" type="button" disabled aria-describedby="ineligible">Regrant authorization</button>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if manage and not entry.active and not eligible %}{% notice id="ineligible" label="Staff member unavailable" tone="warning" %}{{ ineligible }}{% endnotice %}{% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Authorization details" %}
+        <dl class="vr-facts">
+          {% fact label="Authorizer name" value=entry.authorizer %}
+          {% fact label="Recorded by" value=entry.recorded_name %}
+          {% if entry.note %}{% fact label="Note" value=entry.note|linebreaksbr wide=True %}{% endif %}
+        </dl>
+      {% endpanel %}
+    {% endfill %}
+    {% if entry.withdrawal %}
+      {% panel title="Withdrawal details" class="mb-3" %}
+        <dl class="vr-facts">
+          {% fact label="Withdrawn by" value=entry.withdrawal.withdrawn_by %}
+          {% fact label="Recorded by" value=entry.withdrawal.recorded_name %}
+          {% fact label="Withdrawal reason" value=entry.withdrawal.reason|linebreaksbr wide=True %}
+        </dl>
+      {% endpanel %}
+    {% endif %}
+    {% history_panel events=history %}
+      {% for event in history %}
+        {% history_item title=event.title at=event.at actor_name=event.actor by="Recorded by" detail=event.detail reason=event.reason %}
+      {% endfor %}
+    {% endhistory_panel %}
+  {% endrecord_layout %}
+{% endblock %}

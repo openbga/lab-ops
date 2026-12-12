@@ -1,0 +1,77 @@
+{
+  "id": "training-competence-void",
+  "routes": [
+    "training:competence:void"
+  ],
+  "title": "Void assessment",
+  "purpose": "Remove a mistaken assessment from current use and retain its history.",
+  "summary": "Remove a mistaken assessment from current use and retain its history.",
+  "tasks": [
+    {
+      "title": "Check the assessment",
+      "steps": [
+        "Check the person and area before you void the assessment."
+      ]
+    },
+    {
+      "title": "Explain the mistake",
+      "steps": [
+        "Enter the [[Void reason]].",
+        "Select [[Void assessment]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use this action when no current assessment should remain under that person and area.",
+    "Voiding removes the due date and preserves the recorded results in history.",
+    "If you entered the wrong person or area, record the assessment under the correct one."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role can make this change while Training records is on."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Staff member and Area",
+          "description": "Fixed from the current assessment."
+        },
+        {
+          "label": "Void reason",
+          "description": "Required, up to 2,000 characters. Explain why this assessment should be voided."
+        }
+      ]
+    },
+    {
+      "title": "Save and validation",
+      "paragraphs": [
+        "Only an assessment that is current can be voided. A new assessment can later be recorded for the same person and area.",
+        "Cannot save explains when the record changed or is no longer eligible. If someone saved first, check the latest entry before trying again. The form keeps your entries on a refused save."
+      ],
+      "items": [
+        {
+          "label": "Void assessment",
+          "description": "Save the change and return to the record."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "training/competence/urls.py",
+    "training/competence/views.py",
+    "training/competence/forms.py",
+    "training/competence/models.py",
+    "training/competence/services.py",
+    "training/competence/selectors.py",
+    "training/templates/training/competence/action_form.html",
+    "training/templates/training/competence/subject.html"
+  ]
+}

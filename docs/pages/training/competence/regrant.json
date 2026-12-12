@@ -1,0 +1,85 @@
+{
+  "id": "training-competence-regrant",
+  "routes": [
+    "training:competence:regrant"
+  ],
+  "title": "Regrant authorization",
+  "purpose": "Record a new grant for a task whose latest authorization was withdrawn.",
+  "summary": "Record a new grant for a task whose latest authorization was withdrawn.",
+  "tasks": [
+    {
+      "title": "Check the task",
+      "steps": [
+        "Check that the person and task or area are correct."
+      ]
+    },
+    {
+      "title": "Record the new grant",
+      "steps": [
+        "Enter the [[Authorizer name]] and [[Grant date]].",
+        "Select [[Regrant authorization]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The grant date can be the same day as the prior withdrawal, or later.",
+    "The staff member must still be active.",
+    "The previous grant and withdrawal stay in the history."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role can make this change while Training records is on."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Staff member and Task or area",
+          "description": "Fixed from the existing record. Regrant requires a current staff member."
+        },
+        {
+          "label": "Authorizer name",
+          "description": "Required, up to 300 characters. Enter the person who granted the authorization. The grant also keeps the account of the person who records it."
+        },
+        {
+          "label": "Grant date",
+          "description": "Required. Enter the effective date of the grant, today or earlier. Defaults to today in the laboratory’s time zone."
+        },
+        {
+          "label": "Note",
+          "description": "Optional context for the grant, up to 2,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Save and validation",
+      "paragraphs": [
+        "The former grant must be withdrawn. The new grant date must be on or after its withdrawal date.",
+        "Cannot save explains when the record changed or is no longer eligible. If someone saved first, check the latest entry before trying again. The form keeps your entries on a refused save."
+      ],
+      "items": [
+        {
+          "label": "Regrant authorization",
+          "description": "Save the change and return to the record."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "training/competence/urls.py",
+    "training/competence/views.py",
+    "training/competence/forms.py",
+    "training/competence/models.py",
+    "training/competence/services.py",
+    "training/competence/selectors.py",
+    "training/templates/training/competence/action_form.html",
+    "training/templates/training/competence/subject.html"
+  ]
+}

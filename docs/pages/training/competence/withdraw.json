@@ -1,0 +1,85 @@
+{
+  "id": "training-competence-withdraw",
+  "routes": [
+    "training:competence:withdraw"
+  ],
+  "title": "Withdraw authorization",
+  "purpose": "Record the end of a task authorization.",
+  "summary": "Record the end of a task authorization.",
+  "tasks": [
+    {
+      "title": "Identify the withdrawal",
+      "steps": [
+        "Enter the [[Withdrawal date]] and the person in [[Withdrawn by]]."
+      ]
+    },
+    {
+      "title": "Record why the grant ended",
+      "steps": [
+        "Enter the [[Withdrawal reason]].",
+        "Select [[Withdraw authorization]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can withdraw a grant for a former staff member.",
+    "Use the withdrawal date given by the laboratory. It can be the grant date or a later date through today.",
+    "A withdrawal keeps the earlier grant in history."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role can make this change while Training records is on."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Staff member and Task or area",
+          "description": "Fixed from the existing grant."
+        },
+        {
+          "label": "Withdrawal date",
+          "description": "Required. Enter the effective date, no earlier than the grant and no later than today. Defaults to today in the laboratory’s time zone."
+        },
+        {
+          "label": "Withdrawn by",
+          "description": "Required, up to 300 characters. Enter who withdrew the grant. The authorization also keeps the account of the person who records the withdrawal."
+        },
+        {
+          "label": "Withdrawal reason",
+          "description": "Required, up to 2,000 characters. Explain why the grant ended, including when you are withdrawing a grant entered by mistake."
+        }
+      ]
+    },
+    {
+      "title": "Save and validation",
+      "paragraphs": [
+        "Only an active grant can be withdrawn. Check the person and task on the form before you save.",
+        "Cannot save explains when the record changed or is no longer eligible. If someone saved first, check the latest entry before trying again. The form keeps your entries on a refused save."
+      ],
+      "items": [
+        {
+          "label": "Withdraw authorization",
+          "description": "Save the change and return to the record."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "training/competence/urls.py",
+    "training/competence/views.py",
+    "training/competence/forms.py",
+    "training/competence/models.py",
+    "training/competence/services.py",
+    "training/competence/selectors.py",
+    "training/templates/training/competence/action_form.html",
+    "training/templates/training/competence/subject.html"
+  ]
+}
