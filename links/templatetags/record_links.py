@@ -10,6 +10,7 @@ from django.urls import reverse
 
 from accounts.roles import ROLES, has_role
 from desk.emergency import opening, sees_patient_information
+from inbound.snapshots import visible_on
 from links.access import client_link_rows, request_link_rows
 from links.services import can_see_person_links
 
@@ -36,6 +37,7 @@ def request_links(service_request, user):
     opened = opening(user, service_request.pk) is not None
     return {
         "service_request": service_request,
+        "snapshots": visible_on(service_request) if current else [],
         "current": current,
         "removed": removed,
         "may_see_person": may_see_person,

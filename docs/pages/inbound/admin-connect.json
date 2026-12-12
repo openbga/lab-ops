@@ -1,0 +1,28 @@
+{
+  "id": "inbound-admin-connect",
+  "routes": ["inbound_admin:connect"],
+  "title": "Connect system",
+  "purpose": "Confirm that the selected external system may be configured to call the API.",
+  "summary": "Register the selected external system for inbound API access. This creates its own identity for attribution in the history.",
+  "tasks": [
+    {"title": "Confirm the system to connect", "steps": [
+      "Check the [[System]] name under [[External system]].",
+      "Select [[Connect system]]."
+    ]},
+    {"title": "Return to the list of systems", "steps": ["Select [[Cancel]]."]}
+  ],
+  "good_to_know": [
+    "The system starts with no token, no ticket access, no person links and no permitted snapshot keys.",
+    "The system's API identity cannot sign in to Lab Ops as staff or as a client.",
+    "Only active OpenBGA product and Other systems can be connected."
+  ],
+  "sections": [
+    {"title": "System and actions", "items": [
+      {"label": "System", "description": "Name of the selected external system. To choose a different one, cancel and select another available system."},
+      {"label": "Connect system", "description": "Registers the system and records who connected it. Available only to administrators, with an Every region grant required when regional access limits are on. Each system can be connected once."},
+      {"label": "Action unavailable", "description": "An inactive system or a system of a different kind cannot connect. Review the system in External systems."},
+      {"label": "Cancel", "description": "Return to Inbound API without connecting the system."}
+    ]}
+  ],
+  "sources": ["inbound/admin_views.py", "inbound/services.py", "inbound/templates/inbound/admin/form.html"]
+}

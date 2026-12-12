@@ -62,6 +62,12 @@ JOBS = (
         "jobs.outbox.deliver_due",
     ),
     Job(
+        "remove_snapshots",
+        "Remove expired snapshots",
+        "Removes expired ticket link values sent by connected systems. The links remain.",
+        "inbound.snapshots.remove_snapshots",
+    ),
+    Job(
         "remove_kept_typing",
         "Remove kept typing",
         "Removes what people were typing when a session limit signed them out, 24 hours after "

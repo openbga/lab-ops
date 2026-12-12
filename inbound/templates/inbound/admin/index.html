@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_intro %}<p class="vr-page-intro">Manage the external systems that call the Lab Ops API.</p>{% endblock %}
+{% block content %}
+{% panel title="Connected systems" class="mb-3" table=True %}
+  {% if connected %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table">
+      <thead><tr><th scope="col">System</th><th scope="col">Kind</th><th scope="col">System status</th></tr></thead>
+      <tbody>
+        {% for system in connected %}
+        <tr>
+          <th scope="row" class="text-break"><a class="vr-row-link" href="{% url 'inbound_admin:detail' system.pk %}">{{ system.name }}</a></th>
+          <td>{{ system.get_kind_display }}</td>
+          <td>{% if system.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{% empty_state kind="empty" title="No connected systems yet" body="Choose an available system to connect." %}{% endif %}
+{% endpanel %}
+{% panel title="Available systems" table=True %}
+  {% url 'links:system-list' as systems_url %}
+  {% if available %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table">
+      <thead><tr><th scope="col">System</th><th scope="col">Kind</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+        {% for system in available %}
+        <tr>
+          <th scope="row" class="text-break"><a class="vr-row-link" href="{% url 'links:system-edit' system.pk %}">{{ system.name }}</a></th>
+          <td>{{ system.get_kind_display }}</td>
+          <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'inbound_admin:connect' system.pk %}" aria-label="Connect system: {{ system.name }}">Connect system</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{% empty_state kind="empty" title="No systems available to connect" body="Add or activate an OpenBGA product or Other system in External systems." action_url=systems_url action_label="External systems" %}{% endif %}
+{% endpanel %}
+{% endblock %}

@@ -1,0 +1,92 @@
+{
+  "id": "audit-review-inbound",
+  "routes": ["audit_review:inbound"],
+  "title": "Audit review: inbound API",
+  "purpose": "Review calls from connected systems and export the matching activity records.",
+  "summary": "See which connected systems read or changed records, retried changes or received refusals. Use the public token ID and request ID to identify each call.",
+  "tasks": [
+    {
+      "title": "Review calls from one system",
+      "steps": [
+        "Choose the system in [[System]].",
+        "Choose a permission in [[Scope]], or leave it at Any scope, and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Find calls about a ticket",
+      "steps": [
+        "Under [[More filters]], enter the ticket's number in [[Ticket number]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Review refusals",
+      "steps": [
+        "Open [[More filters]], set [[Outcome]] to Refused and select [[Apply]].",
+        "Read the HTTP status under [[Outcome]] and use the [[Request ID]] to find the matching request in the server's access log."
+      ]
+    },
+    {
+      "title": "Export the matching calls",
+      "steps": [
+        "Apply your filters, then select [[Export CSV]].",
+        "If more than 10,000 rows match, narrow the filters first."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A call appears only while you can read every record the call names. Your access is checked again when you page or export.",
+    "A replay returns the first successful answer and makes no second change.",
+    "Past calls remain available after a token expires or is revoked.",
+    "The list shows public token IDs and record numbers. Secrets, caller keys, and the values sent or returned stay out of the list and CSV.",
+    "Each page shown and each export is recorded under [[Workspace use]]."
+  ],
+  "sections": [
+    {
+      "title": "Columns",
+      "items": [
+        {"label": "When", "description": "The time the activity was recorded, shown to the second in your display time zone."},
+        {"label": "System", "description": "The configured system name, with its stable system key below."},
+        {"label": "Token ID", "description": "The public identifier of the token used for the call."},
+        {"label": "Operation", "description": "The code of the API operation attempted. The required scope appears below when the operation needs one."},
+        {"label": "Outcome", "description": "Read, Changed, Replayed or Refused, with the HTTP response status below. Requests rejected before activity is recorded, such as invalid credentials or rate-limit refusals, have no row."},
+        {"label": "Records", "description": "Public ticket or nonconformance numbers from the call. A batch or list can name multiple records. Calls without recorded targets leave this blank."},
+        {"label": "Request ID", "description": "The server-generated identifier also returned in the response header and recorded in the server's access log."}
+      ]
+    },
+    {
+      "title": "Filters, pages and exports",
+      "items": [
+        {"label": "System", "description": "Any connected system, including an inactive system with retained calls."},
+        {"label": "Client organization", "description": "Matches calls that name at least one ticket now belonging to the chosen organization. The organization and all targets still have to be in scope."},
+        {"label": "Scope", "description": "The permission the operation required. Capabilities matches calls that check what a token may do."},
+        {"label": "Outcome", "description": "Under More filters, select the result of the call."},
+        {"label": "Ticket number", "description": "Under More filters, enter the number shown on the ticket, such as REQ-000123, or its number alone. Calls that name it match. A ticket outside your scope gives the same message as a missing ticket."},
+        {"label": "From and To", "description": "Under More filters, enter dates in the laboratory's time zone, both days included. To must be on or after From."},
+        {"label": "Outside the hours of", "description": "Under More filters, choose an active business calendar. The filter needs From and To covering at most 366 days, both included."},
+        {"label": "Pages", "description": "Fifty rows per page, newest first. Pages and exports use the first page's reading, with access and current ticket placement checked again. Open the tab again to see newer calls."},
+        {"label": "Export CSV", "description": "Available when 1 to 10,000 rows match. The file puts the line below a cell in its own column and includes the time offset. A cell a spreadsheet would read as a formula is prefixed with an apostrophe."}
+      ]
+    },
+    {
+      "title": "Access and retained history",
+      "paragraphs": [
+        "Staff need a laboratory role and Can review access and audit records. Inbound calls that name tickets always follow current ticket access, including restricted category rules, and current client organization scope. The same check covers their events in Changes.",
+        "Calls to the nonconformance module and their associated changes are hidden while the module is off. Retained calls reappear when it is enabled again.",
+        "Each page shown and each export is recorded under Workspace use. Counts from this tab are hidden there because they could include records a later reader cannot open. A use that names a ticket outside your current access is also hidden.",
+        "Inbound API is available under Lists examined when recording a signed review."
+      ]
+    }
+  ],
+  "sources": [
+    "audit_review/urls.py",
+    "audit_review/views.py",
+    "audit_review/forms.py",
+    "audit_review/sources.py",
+    "audit_review/inbound.py",
+    "audit_review/models.py",
+    "audit_review/templates/audit_review/workspace.html",
+    "audit_review/tests/test_inbound.py",
+    "inbound/models.py",
+    "inbound/transport.py"
+  ]
+}

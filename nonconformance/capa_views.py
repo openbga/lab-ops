@@ -643,6 +643,7 @@ def _detail_page(request, pk):
         len(action.attached_files) + len(action.linked_records) for action in actions
     )
     links = list(capa_selectors.linked_nonconformances(capa))
+    references = list(capa_selectors.nonconformance_records(capa)) if links else []
     approvals = capa_selectors.approvals(capa)
     decisions = capa_selectors.signed_decisions(capa)
     verified = {
@@ -704,6 +705,11 @@ def _detail_page(request, pk):
         ("details-heading", "Details"),
         ("investigation-heading", "Investigation"),
         ("nonconformances-heading", f"Nonconformances ({len(links)})"),
+        *(
+            [("references-heading", f"Records on nonconformances ({len(references)})")]
+            if references
+            else []
+        ),
         *([("trends-heading", f"Trends ({len(trends)})")] if trends else []),
         *(
             [("audit-findings-heading", f"Audit findings ({len(audit_findings)})")]
@@ -741,6 +747,7 @@ def _detail_page(request, pk):
             ),
             "today": today,
             "links": links,
+            "references": references,
             "trends": trends,
             "audit_findings": audit_findings,
             "watches": watches,

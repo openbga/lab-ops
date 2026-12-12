@@ -139,6 +139,7 @@ job, see [Public demonstration](docs/operations.md#public-demonstration).
 | [Product scope](docs/product.md) | Laboratory workflows, roles and access rules |
 | [Workflows](docs/workflows.md) | Staff and client journeys |
 | [Roadmap](docs/roadmap.md) | Planned work |
+| [Inbound API](docs/inbound-api.md) | Connect external systems, configure access and try synthetic examples |
 | [Operations](docs/operations.md) | Hosting, backups, restore, mail and public demos |
 | [Safeguards reference](docs/safeguards.md) | What the application records or enforces for each cited safeguard, and what stays with the laboratory and its host |
 | [Architecture](docs/architecture.md) | Application boundaries, storage and integrity |

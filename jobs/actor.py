@@ -167,9 +167,12 @@ def system_accounts():
     ids = (
         JobSettings.objects.filter(pk=1).values_list("system_account_id", "rule_account_id").first()
     )
+    from accounts.models import User
+
+    systems = dict(User.objects.filter(is_machine=True).values_list("pk", "first_name"))
     if ids is None:
-        return {}
-    return {
+        return systems
+    return systems | {
         pk: label
         for pk, label in zip(ids, ("Scheduled jobs", "Automation rules"), strict=True)
         if pk is not None
@@ -181,7 +184,11 @@ def system_account_ids():
 
 
 def is_system_account(user):
-    """Neither automated account can sign in or be given a person's work."""
+    """No automated account can sign in or be given a person's work."""
     if user is None or getattr(user, "pk", None) is None:
         return False
-    return user.pk in system_account_ids()
+    if getattr(user, "is_machine", False):
+        return True
+    return JobSettings.objects.filter(
+        Q(system_account_id=user.pk) | Q(rule_account_id=user.pk)
+    ).exists()

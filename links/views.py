@@ -27,6 +27,7 @@ from core.models import AccessKind, AuditEvent
 from desk.emergency import sees_patient_information
 from desk.forms import ticket_revision
 from desk.selectors import openable_requests, staff_requests
+from inbound.services import can_manage as can_manage_inbound
 from region_access.clients import staff_clients
 
 from .forms import (
@@ -116,13 +117,14 @@ def system_list(request):
     require_setup(request.user)
     return list_response(
         request,
-        queryset=ExternalSystem.objects.all(),
+        queryset=ExternalSystem.objects.select_related("inbound_connection"),
         columns=SYSTEM_COLUMNS,
         default_sort="name",
         form_class=SystemFilter,
         search_fields=("name", "key", "base_url"),
         filter_fields={},
         template="links/system_list.html",
+        extra={"manage_inbound": can_manage_inbound(request.user)},
         title=SYSTEMS_TITLE,
         placeholder="System name, key or address",
         inline=("active",),
@@ -173,6 +175,8 @@ def system_create(request):
 def system_edit(request, pk):
     require_setup(request.user)
     system = get_object_or_404(ExternalSystem, pk=pk)
+    if hasattr(system, "inbound_connection") and not can_manage_inbound(request.user):
+        raise PermissionDenied
     name = system.name
     list_url = reverse("links:system-list")
     form = SystemEditForm(

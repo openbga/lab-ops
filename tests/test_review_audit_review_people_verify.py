@@ -295,8 +295,8 @@ def test_links_exclude_a_batch_started_after_the_first_snapshot(
             commit()
         return result
 
-    def at_clock():
-        marker = newest_change()
+    def at_clock(scope):
+        marker = newest_change(scope)
         if phase == "after_clock":
             commit()
         return marker

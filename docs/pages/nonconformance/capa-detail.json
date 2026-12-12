@@ -45,7 +45,8 @@
       "title": "Link its nonconformances and decide on recurrences",
       "steps": [
         "Under Nonconformances select [[Link a nonconformance]], type its number and select [[Link nonconformance]].",
-        "Link them before it closes: the recurrence watch its closing starts covers only the areas and sources of linked records.",
+        "Link nonconformances before closing. The recurrence watch covers only the areas and sources linked at closing.",
+        "Check [[Records on nonconformances]] for any external records linked to those nonconformances.",
         "After it closes, the owner or a supervisor selects [[Record decision]] on a row under [[Recurrence watch]] and says whether it is a recurrence."
       ]
     }
@@ -110,7 +111,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Trends with their count when the CAPA answers a trend, Audit findings with their count when it answers any, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing, Recurrence watch with the count of possible recurrences and History. On smaller screens, select On this page to see the links."
+          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Records on nonconformances with their count when any are linked, Trends with their count when the CAPA answers a trend, Audit findings with their count when it answers any, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing, Recurrence watch with the count of possible recurrences and History. On smaller screens, select On this page to see the links."
         }
       ]
     },
@@ -193,6 +194,30 @@
         {
           "label": "Remove",
           "description": "The owner or a supervisor, open CAPA only. Opens the form to remove the link with a reason (see Remove linked nonconformance). For an open nonconformance, saving also needs its own owner or a supervisor."
+        }
+      ]
+    },
+    {
+      "title": "Records on nonconformances",
+      "paragraphs": [
+        "Appears when a nonconformance linked to this CAPA has a current reference to another system. Each row is one current link, oldest first, including references a connected system sent. Removing either link drops the row. Changes to these references leave action evidence and signed approvals and closings unchanged."
+      ],
+      "items": [
+        {
+          "label": "Record",
+          "description": "Select the label to open the link details. The identifier appears below the label if it differs."
+        },
+        {
+          "label": "Type",
+          "description": "The kind of external record, with the identifier scheme if used."
+        },
+        {
+          "label": "System",
+          "description": "The system that holds the external record."
+        },
+        {
+          "label": "NC number",
+          "description": "Select the number to open the nonconformance that carries this reference."
         }
       ]
     },
@@ -613,6 +638,8 @@
     "nonconformance/tests/test_ticket_trends.py",
     "templates/layouts/document.html",
     "templates/includes/context_nav.html",
-    "static/js/sidebar.js"
+    "static/js/sidebar.js",
+    "inbound/quality.py",
+    "nonconformance/inbound.py"
   ]
 }

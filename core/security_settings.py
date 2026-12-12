@@ -60,7 +60,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "062be4908a3c2645f7aa22bb85180a81da27f96f718277f2c5efcad0b26f46b0"
+RELEASE_SETTINGS_SHA256 = "387538a0a3c8ab8c9675b881520438e616f9a682d3dc2db5726ce8aadc244c6f"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -107,6 +107,7 @@ RELEASE = {
             "accounts.sessions.NoStoreMiddleware",
             "core.security_headers.SecurityHeadersMiddleware",
             "core.request_logging.RequestLogMiddleware",
+            "inbound.middleware.ApiBoundaryMiddleware",
             "core.request_limits.RequestBodyLimitMiddleware",
             "core.access.AccessRecordMiddleware",
             "core.modules.ModuleAddressMiddleware",

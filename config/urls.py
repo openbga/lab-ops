@@ -40,6 +40,8 @@ def admin_login(request, extra_context=None):
 admin.site.login = admin_login
 
 urlpatterns = [
+    path("api/v1/", include("inbound.urls")),
+    path("setup/systems/inbound/", include("inbound.admin_urls")),
     path("", include("assistants.urls")),
     path("", views.dashboard, name="dashboard"),
     path(

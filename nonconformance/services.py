@@ -1122,6 +1122,11 @@ def link_record(
         url=url,
     )
     actor = _recheck(actor, lambda current: can_work(current, nc), WORK)
+    return _attach_record(actor, nc, link, role)
+
+
+def _attach_record(actor, nc, link, role):
+    """The caller has authorized and locked the open record and its checked reference."""
     if ExternalLink.objects.filter(nonconformance=nc, link=link, removed_at__isnull=True).exists():
         raise ValidationError(ALREADY_LINKED)
     external = ExternalLink(nonconformance=nc, link=link, role=role, added_by=actor)

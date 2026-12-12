@@ -72,6 +72,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Connect external systems to quality records and ticket links (2026-12-11, External systems)
+
+  Administrators with access to all regions can issue expiring tokens and set limits for each connected system. A system can open and follow nonconformances, attach ticket references, or read permitted orders and pickups. Staff see the source of an incoming record. Reviewers can inspect calls under Inbound API in Audit review.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations and collect static files before starting the new application and job runners. The API uses HTTPS at `/api/v1/`. No system receives access on upgrade. Keep authorization headers and request contents out of proxy logs. The scheduled jobs remove expired ticket snapshots. See `docs/inbound-api.md` for grants, limits, rotation, retries and examples.
+
+  </details>
+
 - **Added:** Follow decisions on Quality work (2026-12-11, Dashboard)
 
   Supervisors, document approvers and internal auditors can open pending decisions, overdue work and period summaries from the Dashboard.

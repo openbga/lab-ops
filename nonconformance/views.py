@@ -143,6 +143,7 @@ def _record_or_404(user, pk, with_action_counts=False):
         records.select_related(
             "owner",
             "raised_by",
+            "external_origin__reference__link__system",
             "closed_by",
             "impact_recorded_by",
             "client_told_by",

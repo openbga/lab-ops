@@ -73,6 +73,12 @@ with the reason beside it. The server checks every change again.
       {% fact label="Severity" value=nc.get_severity_display %}
       {% fact label="Area or section" value=nc.area empty="Not recorded" %}
       {% fact label="Raised" %}<time datetime="{% reader_time nc.raised_at "c" %}">{% reader_time nc.raised_at %}</time> by {{ nc.raised_by|person }}{% endfact %}
+      {% if nc.external_origin %}
+        {% with origin=nc.external_origin record=nc.external_origin.reference.link %}
+          {% fact label="Original record" wide=True %}{{ record.system.name }} · {{ record.get_record_type_display }}{% if record.identifier_scheme %} ({{ record.identifier_scheme }}){% endif %} <a href="{% url 'link_records:link-detail' record.pk %}">{{ record.identifier }}</a>{% if origin.reference.removed_at %} (link removed){% endif %}{% endfact %}
+          {% fact label="Raised there by" value=origin.raised_by_name %}
+        {% endwith %}
+      {% endif %}
       {% fact label="Owner" value=nc.owner|person empty="No owner yet" %}
       {% if opened_from %}{% fact label="Opened from" %}<a class="vr-id" href="{% url 'desk:request-detail' opened_from.pk %}">{{ opened_from.number }}</a>{% endfact %}{% endif %}
       {% fact label="What happened" wide=True value=nc.description|linebreaksbr %}

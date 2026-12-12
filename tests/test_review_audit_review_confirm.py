@@ -159,7 +159,7 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     from clients.models import Client as Organization
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
-    from request_forms.models import RequestTemplate
+    from request_forms.models import FieldKind, RequestTemplate, TemplateField
     from taxonomy.models import RequestCategory
     from teams.models import Team, TeamMembership
 
@@ -204,6 +204,24 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     TeamMembership.objects.bulk_create(
         [TeamMembership(team=team, user=person) for person in people]
     )
+    categories = RequestCategory.objects.bulk_create(
+        [
+            RequestCategory(parent=approval_group, key=f"directory-category-{n:02}", name=label)
+            for n, label in enumerate(labels)
+        ]
+    )
+    fields = TemplateField.objects.bulk_create(
+        [
+            TemplateField(
+                template=approval_form,
+                key=f"directory-field-{n:02}",
+                label=label,
+                kind=FieldKind.SHORT_TEXT,
+                position=n,
+            )
+            for n, label in enumerate(labels)
+        ]
+    )
     directories = {
         "clients": (reader, organizations),
         "active-clients": (reader, organizations),
@@ -216,6 +234,10 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
         "rule-sites": (admin, sites),
         "rule-assignees": (admin, people),
         "approval-staff": (admin, people),
+        "inbound-clients": (admin, organizations),
+        "inbound-sites": (admin, sites),
+        "inbound-categories": (admin, categories),
+        "inbound-order-fields": (admin, fields),
     }
 
     lookup_params = {"approval-staff": {"template": approval_form.pk}}

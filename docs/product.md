@@ -1145,6 +1145,14 @@ Reopenings can exceed resolutions. A ticket that changed status several times ap
 the linked list. Client accounts uses 90 laboratory days including today for its service history
 and leaves out restricted categories. Its current work follows the owner's access.
 
+## Inbound API
+
+The laboratory can connect external systems to open and follow nonconformances, attach
+external references to tickets and read selected order and pickup information. Administrators
+choose each token's scopes and the connection's client, site and category grants. Restricted
+tickets stay out of the API. Staff can review calls in **Audit review → Inbound API** with
+the audit review capability. [Inbound API setup and reference](inbound-api.md)
+
 ## Assistant access
 
 A laboratory can enable [read-only assistant access](assistant-access.md) for selected

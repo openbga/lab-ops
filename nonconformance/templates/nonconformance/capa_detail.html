@@ -16,7 +16,7 @@ panel lists: those with evidence, and every open, done or verified action), evid
 linked now: no external system takes links; "" otherwise), extensions (every
 request for more time, newest first, each with can_decide), live_count
 (actions not removed), open_count (actions open now), overdue_label ("" when none or closed), today, links (current linked
-nonconformances), links_empty (that panel's empty text for this reader), trends (the trends it was opened for or linked to, oldest first; the panel shows only when there are any), audit_findings (the internal audit findings it answers now, internal_audits.selectors.answering_links; empty while that module is off, and the panel shows only when there are any), watches (the recurrence watches its closings started, newest first, each with last_day and in_force), marks (the nonconformances they marked as possible recurrences, oldest first, each with can_decide: the owner or a supervisor while it waits), watch_days (the laboratory's watch period now, 0 for none), approvals (approved revisions, newest first, each with sign_off, signed and
+nonconformances), references (current records on those nonconformances), links_empty (that panel's empty text for this reader), trends (the trends it was opened for or linked to, oldest first; the panel shows only when there are any), audit_findings (the internal audit findings it answers now, internal_audits.selectors.answering_links; empty while that module is off, and the panel shows only when there are any), watches (the recurrence watches its closings started, newest first, each with last_day and in_force), marks (the nonconformances they marked as possible recurrences, oldest first, each with can_decide: the owner or a supervisor while it waits), watch_days (the laboratory's watch period now, 0 for none), approvals (approved revisions, newest first, each with sign_off, signed and
 intact: capa_selectors.approvals), checks (the effectiveness checks recorded, newest first),
 failed (the check that found the approved revision not effective, or None) and failed_on (its
 laboratory date), check_waits (the planned check's day has not come), plan_state (how the plan stands, in words), plan_open (the
@@ -113,6 +113,31 @@ with the reason beside it. The server checks every change again.
     </div>
     {% endlist_results %}
   {% endpanel %}
+
+  {% if references %}
+  {% panel title="Records on nonconformances" heading_id="references-heading" count=references|length table=True flush=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table vr-table-compact" aria-labelledby="references-heading">
+        <thead><tr>
+          <th scope="col">Record</th>
+          <th scope="col">Type</th>
+          <th scope="col">System</th>
+          <th scope="col">NC number</th>
+        </tr></thead>
+        <tbody>
+          {% for row in references %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'link_records:link-detail' row.link_id %}">{{ row.link.display_label }}</a>{% if row.link.display_label != row.link.identifier %}<br><span class="vr-muted small vr-break-anywhere">{{ row.link.identifier }}</span>{% endif %}</th>
+            <td class="text-wrap vr-break-anywhere">{{ row.link.get_record_type_display }}{% if row.link.identifier_scheme %} <span class="vr-muted small">{{ row.link.identifier_scheme }}</span>{% endif %}</td>
+            <td class="vr-wrap vr-break-anywhere">{{ row.link.system.name }}</td>
+            <td><a class="vr-id" href="{% url 'nonconformance:detail' row.nonconformance_id %}">{{ row.nonconformance.number }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% endif %}
 
   {% if trends %}
   {% panel title="Trends" heading_id="trends-heading" count=trends|length table=True flush=True class="mb-3" %}

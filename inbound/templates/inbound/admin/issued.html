@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block page_header_class %}text-break{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{{ detail_url }}">Done</a>{% endblock %}
+{% block extra_js %}<script src="{% static 'inbound/issued.js' %}" defer></script>{% endblock %}
+{% block content %}
+{% notice label="Copy the token now" tone="warning" id="inbound-copy-instructions" %}Save it in {{ system.name }}'s credential store before leaving this page. Lab Ops shows the token secret only once.{% endnotice %}
+{% panel title="New token" %}
+  {% fill actions %}<button type="button" class="btn btn-sm btn-outline-secondary" id="inbound-copy-token" hidden>Copy token</button>{% endfill %}
+  <dl class="vr-facts">
+    {% fact label="Token" class="text-break" wide=True %}<code id="inbound-issued-secret">{{ secret }}</code>{% endfact %}
+    {% fact label="Token ID" class="text-break" %}<code>{{ token_id }}</code>{% endfact %}
+    {% fact label="Expires at" %}<time datetime="{% reader_time expires_at 'c' %}">{% reader_time expires_at "Y-m-d H:i T" %}</time>{% endfact %}
+  </dl>
+  <p role="status" id="inbound-copy-status"></p>
+{% endpanel %}
+{% endblock %}
