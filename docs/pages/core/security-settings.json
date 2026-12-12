@@ -5,7 +5,7 @@
   ],
   "title": "Security settings",
   "purpose": "See the laboratory's security contacts, the rules administrators set and what protects sign-in, sessions, patient information and electronic signatures.",
-  "summary": "See your security and privacy contacts, the current rules for sign-in, patient information and electronic signatures, and the results of signature checks. Only the admin role can open this page.",
+  "summary": "See your security and privacy contacts, the current rules for sign-in, patient information and electronic signatures, and the results of signature and audit seal checks. Only the admin role can open this page.",
   "tasks": [
     {
       "title": "Record or change a contact",
@@ -47,7 +47,7 @@
     "Saving session limits, the second-factor rule, the reveal confirmation or the signing policy asks you to confirm it is you unless you recently confirmed in this browser.",
     "A shorter limit applies from each session's next request: a session already idle longer is signed out then.",
     "A second-factor rule applies at each account's next sign-in; sessions it did not cover at sign-in are not interrupted.",
-    "The page reads the current settings when it opens. Signature integrity shows when the last full checksum check finished.",
+    "Under [[Audit seals]], check when the sealing job last finished and how many records were still waiting for a seal.",
     "Staff see the contacts on the laboratory profile. Client portal accounts do not see them."
   ],
   "sections": [
@@ -59,7 +59,7 @@
       "items": [
         {
           "label": "On this page",
-          "description": "Jump to the contacts, a rule, a group of settings, About this page or History. On smaller screens, select On this page to see the links."
+          "description": "Jump to the contacts, a rule, Signature integrity, Audit seals, a group of settings, About this page or History. On smaller screens, select On this page to see the links."
         }
       ]
     },
@@ -192,6 +192,47 @@
       ]
     },
     {
+      "title": "Audit seals",
+      "paragraphs": [
+        "See the last scheduled result for change events, sensitive access records, sign-in events and sign-offs. The job checks the existing chain of seals before sealing new records. Results cover the entire deployment and require Every region when regional access is enabled.",
+        "Opening the page reads the saved status. A deployment operator can run the read-only check with python manage.py check_audit_seals --checkpoint PATH. Detecting loss of the newest seals requires a checkpoint retained outside the database that covers those seals. The command reports its result in the terminal."
+      ],
+      "items": [
+        {
+          "label": "Last completed check",
+          "description": "The finish time and counts of the latest scheduled attempt when it succeeds. Outdated result means that check finished more than 30 minutes ago."
+        },
+        {
+          "label": "Seals in the chain",
+          "description": "The number of seals after the job finished, including seals added during that run."
+        },
+        {
+          "label": "Records covered by a seal",
+          "description": "The total number of audit records covered, including records sealed during that run."
+        },
+        {
+          "label": "Records newly sealed",
+          "description": "The number of audit records put under a seal during that run."
+        },
+        {
+          "label": "Records awaiting a seal",
+          "description": "The number of records still pending when the job counted them. Records that arrive after the count wait for a later run."
+        },
+        {
+          "label": "No audit seal check has run yet",
+          "description": "The scheduler has no recorded attempt for the sealing job."
+        },
+        {
+          "label": "Check in progress, Check overdue",
+          "description": "The latest attempt has a recorded start time and no result yet. After 30 minutes it is marked overdue. Counts appear when the latest attempt completes successfully."
+        },
+        {
+          "label": "Latest check failed",
+          "description": "The latest attempt ended in failure. Ask the deployment operator to verify the chain with the newest checkpoint expected to be present. Counts appear when a scheduled attempt succeeds."
+        }
+      ]
+    },
+    {
       "title": "Groups of settings",
       "paragraphs": [
         "Sign-in: how accounts are created, the password rule (15 characters, or 8 for accounts the second-factor rule covers, which it names as the rule stands now), the second sign-in factor (Optional, or whom the rule above requires it of) with the number of active staff and client portal accounts that have one, what changing the second factor asks for, what Changing access and security settings asks for (the person's password, and their second factor where they have one, again before saving a change to an account or a role in the admin console, or to the session limits, the second-factor rule, the confirmation before revealing patient information or the signing policy here, unless they gave them in that browser in the last 5 minutes; ending an account's sessions does not ask), the limit on failed sign-ins (counted in the database, so every server process counts the same attempts), sign-in with an emailed code, where sign-ins are recorded, and the sign-in history the database keeps for each account (what it holds, that no entry can be changed or deleted, that each person reads their own, and that staff who can review access and audit records read every account's in Audit review).",
@@ -263,6 +304,11 @@
     "core/signature_integrity.py",
     "templates/core/_signing_policy_panel.html",
     "templates/core/_signature_integrity.html",
-    "tests/test_signing_policy_settings.py"
+    "tests/test_signing_policy_settings.py",
+    "templates/core/_audit_seals.html",
+    "jobs/audit_seals.py",
+    "jobs/registry.py",
+    "jobs/runner.py",
+    "core/management/commands/check_audit_seals.py"
   ]
 }

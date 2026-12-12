@@ -111,6 +111,10 @@
           "description": "Checks sign-offs and audit and access reviews, including records in disabled modules. Last run did gives the number of rows checked and the number of discrepancies. A failed or incomplete check leaves the last full result available in Security settings."
         },
         {
+          "label": "Seal audit records",
+          "description": "Verifies the existing chain before sealing change events, sensitive access records, sign-in history and sign-offs. Last run did shows any nonzero totals for seals, covered records, newly sealed records and records awaiting a seal. A verification problem makes the job fail. See Audit seals in Security settings and use the verification command in the operations guide to investigate."
+        },
+        {
           "label": "Last run",
           "description": "The date and time the job's last run started, in your display time zone, or Never."
         },
@@ -217,6 +221,9 @@
     "jobs/registry.py",
     "jobs/runner.py",
     "core/signature_integrity.py",
+    "jobs/audit_seals.py",
+    "core/audit_seals.py",
+    "docs/operations.md",
     "jobs/outbox.py",
     "jobs/actor.py",
     "jobs/templates/jobs/overview.html",

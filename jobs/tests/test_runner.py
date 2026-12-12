@@ -47,6 +47,7 @@ def calls(monkeypatch):
     monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
     monkeypatch.setattr("core.signature_integrity.scheduled_check", fake("check_signatures"))
+    monkeypatch.setattr("jobs.audit_seals.seal_records", fake("seal_audit_records"))
     return seen
 
 
@@ -61,6 +62,7 @@ def test_jobs_are_registered_in_run_order():
         "remove_snapshots",
         "remove_kept_typing",
         "check_signatures",
+        "seal_audit_records",
     ]
 
 
