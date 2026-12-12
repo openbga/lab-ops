@@ -1,0 +1,21 @@
+{% load desk ui %}
+{% if conversation.audit is not None %}
+  <section>
+    <h2 id="audit">Audit history</h2>
+    <p>Free-text reasons from the audit history are omitted.</p>
+    {% for event in conversation.audit %}
+      <article>
+        <h3>{{ event.action|action_label }}</h3>
+        <p class="meta"><time datetime="{% reader_time event.occurred_at "c" %}">{% reader_time event.occurred_at "Y-m-d H:i:s T" %}</time> · {{ event.actor|person|default:"Actor unavailable" }}</p>
+        {% if event.placement_exception %}<p>{{ event.placement_exception }}</p>{% endif %}
+        {% if event.changes %}
+          <dl>
+            {% for name, before, after in event.changes %}
+              {% fact label=name %}From {{ before }} to {{ after }}{% endfact %}
+            {% endfor %}
+          </dl>
+        {% endif %}
+      </article>
+    {% empty %}<p>No audit events recorded.</p>{% endfor %}
+  </section>
+{% endif %}

@@ -103,6 +103,10 @@
           "description": "A menu. Edit category and priority opens that form and Mark as a complaint opens the complaint form; both are hidden on a closed ticket. Unmark complaint appears instead of Mark as a complaint on a complaint, for supervisors only. Audit history and Who opened it are for supervisors: the first lists the ticket's changes, the second each time someone opened the ticket, downloaded its files or was shown a patient-marked answer."
         },
         {
+          "label": "Export ticket",
+          "description": "Under More for active staff with ordinary ticket access, including on closed tickets. Choose a printable staff record or a ZIP with files you can download. Review the internal notes and any personal information before sharing."
+        },
+        {
           "label": "Add entry",
           "description": "Takes you to the entry form on a ticket that is still open for work. In split view it expands the form above Conversation. On a phone, use Add entry in the bottom bar. On a closed ticket, go directly to Add an internal note."
         },
@@ -716,6 +720,7 @@
     "desk/selectors.py",
     "desk/services.py",
     "desk/templates/desk/request_detail.html",
+    "desk/record/views.py",
     "desk/templates/desk/problem_reasons/_ticket_fact.html",
     "desk/problem_reasons/views.py",
     "desk/problem_reasons/services.py",

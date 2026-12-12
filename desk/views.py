@@ -10,7 +10,6 @@ Every change goes through desk.services.
 
 from urllib.parse import parse_qsl, urlencode
 
-from django.apps import apps
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -29,7 +28,6 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts import kept
 from accounts.acting import hold_actor
 from accounts.roles import effective_roles, require_staff
-from attachments.models import Attachment
 from attachments.selectors import with_files
 from attachments.services import add_entry_with_files, create_request_with_files
 from core import access, modules
@@ -37,7 +35,7 @@ from core.concurrency import one_reading, reading_account
 from core.grids import GridRequest, chosen_query
 from core.ids import ascii_digits, whole_number
 from core.lists import list_response
-from core.models import AccessKind, AuditEvent
+from core.models import AccessKind
 from core.preferences import apply_saved_grid, drop_unchosen
 from jobs.actor import is_system_account
 from links.search import request_ids_for_identifier
@@ -52,7 +50,7 @@ from work_time.services import work_zone
 from work_time.summary import time_summary
 
 from . import emergency, opened, saved_views, services
-from .duplicate_links import duplicate_links, visible_history
+from .duplicate_links import duplicate_links, visible_entries
 from .exports import queue_token
 from .forms import (
     AssignForm,
@@ -93,6 +91,7 @@ from .permissions import is_supervisor
 from .problem_reasons.models import CATEGORY_KEYS as PROBLEM_REASON_CATEGORIES
 from .problem_reasons.services import applied_version
 from .queues import queue_counts
+from .record.conversation import ticket_history
 from .selectors import (
     emergency_requests,
     openable_requests,
@@ -100,7 +99,7 @@ from .selectors import (
     portal_audience,
     staff_requests,
 )
-from .timeline import audit_changes, describe, placement_correction
+from .timeline import describe, placement_correction
 
 NEIGHBOUR_WINDOW = 2000  # requests of the list scanned for previous and next
 
@@ -919,18 +918,10 @@ def _detail_context(request, request_obj, composer=None):
     continuing, duplicates = duplicate_links(
         request_obj, ordinary.none() if read_only else ordinary
     )
-    entries = describe(
-        [
-            entry
-            for entry in with_files(
-                request_obj.entries.select_related("author", "withdrawn_by").order_by(
-                    "-created_at", "-pk"
-                )
-            )
-            if entry.event_action != "duplicate_linked"
-            or entry.event_data.get("duplicate_id") in duplicates
-        ]
+    entries = with_files(
+        request_obj.entries.select_related("author", "withdrawn_by").order_by("-created_at", "-pk")
     )
+    entries = describe(visible_entries(entries, duplicates))
     is_following, follow_version = False, 0
     ticket_tags = []
     if not read_only:
@@ -968,6 +959,7 @@ def _detail_context(request, request_obj, composer=None):
         else "",
         "work_only": work_only,
         "read_only": read_only,
+        "can_export_ticket": not read_only and not is_system_account(user),
         "is_following": is_following,
         "follow_version": follow_version,
         "ticket_tags": ticket_tags,
@@ -1643,39 +1635,13 @@ def request_history(request, pk):
 def _history_page(request, request_obj):
     """The audit trail of a request, its entries, its complaint record and its links."""
     continuing, duplicates = duplicate_links(request_obj, staff_requests(request.user))
-    objects = Q(object_type="desk.servicerequest", object_id=str(request_obj.pk))
-    entry_ids = [str(pk) for pk in request_obj.entries.values_list("pk", flat=True)]
-    objects |= Q(object_type="desk.requestentry", object_id__in=entry_ids)
-    if review := getattr(request_obj, "complaint_review", None):
-        objects |= Q(object_type="desk.complaintreview", object_id=str(review.pk))
-    try:
-        attachment = apps.get_model("links", "LinkAttachment")
-    except LookupError:
-        attachment = None
-    if attachment is not None and any(f.name == "request" for f in attachment._meta.fields):
-        ids = attachment.objects.filter(request=request_obj).values_list("pk", flat=True)
-        objects |= Q(
-            object_type=attachment._meta.label_lower, object_id__in=[str(pk) for pk in ids]
-        )
-    file_ids = Attachment.objects.filter(request=request_obj).values_list("pk", flat=True)
-    objects |= Q(object_type="attachments.attachment", object_id__in=[str(pk) for pk in file_ids])
-    # An accounting export is recorded against a ticket link. Only Audit review
-    # checks the additional permissions for these events.
-    events = (
-        AuditEvent.objects.filter(objects)
-        .exclude(action__startswith="privacy.")
-        .select_related("actor")
-        .order_by("occurred_at")
-    )
     response = render(
         request,
         "desk/request_history.html",
         {
             "page_title": f"History of {request_obj.number}",
             "req": request_obj,
-            "events": audit_changes(
-                visible_history(events, continuing, duplicates), request=request
-            ),
+            "events": ticket_history(request_obj, continuing, duplicates, request=request),
             "record_url": _record_url(request_obj, _back(request)),
             "list_url": _queue_url(_back(request)),
             "access_url": _ticket_page_url("desk:request-access", request_obj, _back(request)),

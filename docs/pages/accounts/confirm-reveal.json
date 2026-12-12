@@ -12,7 +12,7 @@
       "steps": [
         "Type what the page asks for: [[Your password]], a code in [[Authenticator or recovery code]], or both.",
         "Select [[Confirm]]. You return to the page you were on.",
-        "Select [[Reveal]] or [[Reveal key]] again. Nothing was revealed before you confirmed."
+        "Select [[Reveal]] or [[Reveal key]] again. On [[Export ticket]], select [[Include patient information]] and choose the format again."
       ]
     },
     {
@@ -34,9 +34,10 @@
       "title": "When this page appears",
       "paragraphs": [
         "Your laboratory can ask staff to confirm it is them before the first reveal of patient information in each browser session (Security settings, Revealing patient information). When it does, your first Reveal of a patient-information value on a ticket's form details, or Reveal key of a person-level link on a ticket's Links section, brings you here instead of showing the value. Nothing is read, revealed or recorded by that first select.",
+        "A first export with Include patient information selected also asks for confirmation. When you return to Export ticket, select Include patient information and choose the format again.",
         "It is not asked before a search by a person-level key, and client portal accounts are never asked: what they may see is shown without a reveal.",
         "Only staff accounts may open this page; a client portal account is refused. When your laboratory does not ask, or this sign-in has already confirmed, the page sends you straight back to the page you came from. It also sends you straight back, without showing the form, when you confirmed it is you in the last 5 minutes for another change (here or in another tab): that confirmation is recorded for reveals for the rest of this sign-in.",
-        "Staff without the Can view patient information permission who send a reveal are brought here too, so the answer says nothing about the value. After confirming, their reveal is refused as not found and nothing is recorded, unless they have emergency access in force on that ticket, which lets them reveal there."
+        "Staff without the Can view patient information permission who try Reveal or Reveal key are brought here too, so the answer says nothing about the value. After confirming, their reveal is refused as not found and nothing is recorded, unless they have emergency access in force on that ticket, which lets them reveal there."
       ]
     },
     {
@@ -52,7 +53,7 @@
         },
         {
           "label": "Confirm",
-          "description": "Checks what you typed. Accepted: this sign-in is marked as confirmed for reveals, you return to the page you were on with Confirmed. You can reveal patient information until this session ends., and you select Reveal or Reveal key again to see the value. The reveal is not made for you."
+          "description": "Checks what you typed. Accepted: this sign-in is marked as confirmed for reveals, you return to the page you were on with Confirmed. You can reveal patient information until this session ends., and you choose the reveal or export again."
         },
         {
           "label": "Cancel",
@@ -101,6 +102,8 @@
     "request_forms/tests/test_reveal_confirmation.py",
     "links/tests/test_person_links.py",
     "e2e/test_reveal_confirmation.py",
-    "desk/emergency.py"
+    "desk/emergency.py",
+    "desk/record/views.py",
+    "desk/record/service.py"
   ]
 }

@@ -31,11 +31,9 @@ from .lab_profile_views import menu_reading
 from .models import AccessKind
 from .modules import lock_enabled, module_view
 from .record_history_forms import RevisionComparison
-from .signing_policy import KIND_LABELS
 from .templatetags.navigation import ITEMS, ROUTE_ITEMS
 
 EXPORT_ACTION = "record_history.exported"
-EXPORT_REFUSAL = "A signature could not be verified. Export was refused."
 FORMULA_LEADS = (*FORMULA_STARTS, "\n")
 TICKET_FORM_SCOPE = "This history shows non-patient ticket form answers and their corrections."
 
@@ -70,28 +68,6 @@ CSV_COLUMNS = (
     "Signature checksum",
     "Signature verification",
 )
-
-
-def _signature_rows(record_history):
-    revision_by_signature = {
-        signature.id: entry.number
-        for entry in record_history.revisions
-        for signature in entry.signatures
-    }
-    return [
-        (
-            signature,
-            revision_by_signature.get(signature.id),
-            " · ".join(filter(None, (KIND_LABELS.get(signature.kind), signature.action))),
-        )
-        for signature in record_history.signatures
-    ]
-
-
-def _export_blocked(record_history):
-    return record_history.missing_signature or any(
-        not signature.intact for signature in record_history.signatures
-    )
 
 
 def _family_module_view(view):
@@ -143,12 +119,12 @@ def detail(request, family, pk):
             **menu,
             "page_title": page_title,
             "history": record_history,
-            "signature_rows": _signature_rows(record_history),
+            "signature_rows": record_history.signature_rows,
             "nav_item": nav_key,
             "nav_section": ITEMS.get(nav_key),
             "comparison_form": form,
             "comparison": comparison,
-            "export_blocked": _export_blocked(record_history),
+            "export_blocked": record_history.export_blocked,
             "scope_note": TICKET_FORM_SCOPE if family == "ticket-form" else "",
         },
     )
@@ -252,11 +228,11 @@ def _export(request, family, pk, *, kind):
             if module := history.owner_module(family):
                 lock_enabled(module)
             subject, record_history = history.read_subject_history(actor, family, pk)
-            if _export_blocked(record_history):
-                messages.error(request, EXPORT_REFUSAL)
+            if record_history.export_blocked:
+                messages.error(request, history.EXPORT_REFUSAL)
                 output.close()
                 return redirect("record_history:detail", family, pk)
-            signatures = _signature_rows(record_history)
+            signatures = record_history.signature_rows
             zone = reader_zone(request)
             exported_at = timezone.localtime(timezone.now(), ZoneInfo(zone) if zone else None)
             if kind == "csv":

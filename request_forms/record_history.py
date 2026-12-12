@@ -63,7 +63,8 @@ def ordinary_values(filled):
     )
 
 
-def _answer(row):
+def answer_text(row):
+    """Render one authorized answer for a comparison or export."""
     # Choices can contain commas. Separate them as lines so a single choice
     # "Red, blue" stays distinct from the two choices "Red" and "blue".
     if row.kind == FieldKind.MULTIPLE_CHOICE:
@@ -152,7 +153,7 @@ def _read(actor, subject, *, kinds=None):
             # disambiguates identical labels and survives definition changes.
             label = labels.setdefault(row.field_id, f"{row.label} [{row.key}]")
             latest_ids[row.field_id] = row.pk
-            current[label] = _answer(row)
+            current[label] = answer_text(row)
             seen.add(row.pk)
         reason = ""
         if not created and reclassified.isdisjoint(event.after["value_ids"]):
@@ -176,7 +177,7 @@ def _read(actor, subject, *, kinds=None):
     for row in rows.values():
         if row.superseded_at is None:
             label = labels.get(row.field_id, f"{row.label} [{row.key}]")
-            values[label] = _answer(row)
+            values[label] = answer_text(row)
     return history.History(
         family=FAMILY,
         pk=ticket.pk,

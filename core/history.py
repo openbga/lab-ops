@@ -23,6 +23,8 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 
 from .models import RecordRevision
 
+EXPORT_REFUSAL = "A signature could not be verified. Export was refused."
+
 _MODULES = {
     "agreements.history": ("agreement",),
     "agreements.supplier_history": ("supplier",),
@@ -444,6 +446,26 @@ class History:
     @property
     def revisions(self):
         return tuple(e for e in self.entries if e.number is not None)
+
+    @property
+    def export_blocked(self):
+        return self.missing_signature or any(not signature.intact for signature in self.signatures)
+
+    @property
+    def signature_rows(self):
+        from .signing_policy import KIND_LABELS
+
+        revision_by_signature = {
+            signature.id: entry.number for entry in self.revisions for signature in entry.signatures
+        }
+        return [
+            (
+                signature,
+                revision_by_signature.get(signature.id),
+                " · ".join(filter(None, (KIND_LABELS.get(signature.kind), signature.action))),
+            )
+            for signature in self.signatures
+        ]
 
     def _state(self, number):
         values = {}

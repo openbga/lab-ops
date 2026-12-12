@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url no_submit=True no_required_note=True %}
+  {% if error %}{% notice tone="danger" blocking=True label="Export unavailable" %}{{ error }}{% endnotice %}{% endif %}
+  <fieldset class="vr-form-section">
+    <dl class="vr-facts mb-3">
+      {% fact label="Ticket" wide=True %}<strong class="vr-id">{{ ticket.number }}</strong> {{ ticket.subject }}{% endfact %}
+    </dl>
+    {% notice tone="warning" label="Review before sharing" %}
+      This copy includes internal notes. Check the text, filenames and files for personal information.
+    {% endnotice %}
+    <p>Print the conversation, form answers, file list and history{% if is_supervisor %}, including the audit trail{% endif %}.
+      The ZIP adds the files you can download and checksums. Each export is recorded.</p>
+    {{ form.expected_revision }}
+    {% if form.include_patient %}{{ form.include_patient.as_field_group }}{% else %}<p>Patient-marked answers and full person-level keys are omitted.</p>{% endif %}
+  </fieldset>
+  {% fill actions %}
+    <button class="btn btn-outline-secondary" type="submit" name="format" value="zip" data-vr-download>Download ZIP</button>
+    <button class="btn btn-primary" type="submit" name="format" value="html">Printable record</button>
+  {% endfill %}
+{% endform_page %}
+{% endblock %}

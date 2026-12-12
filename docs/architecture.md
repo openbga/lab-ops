@@ -2128,6 +2128,28 @@ only. Its delivery checks the original creator's access and notice eligibility a
 [Ticket service](../desk/services.py), [confirmation](../desk/duplicates.py) and
 [ticket notices](../desk/notifications.py)
 
+### Ticket record export
+
+The export requires ordinary access to one ticket by an active staff member. It checks the
+ticket revision and current scope under the acting-account and ticket locks. The printable
+HTML and ZIP share the authorized record projection. They apply the normal visibility rules
+to the conversation and files, use the authorized form history and include only verified
+signature summaries. A supervisor receives the ticket's scoped audit history. The export reads
+one ticket without following its links to other records.
+
+The ordinary projection omits patient-marked answers at capture or now, protected correction
+history and full person-level keys. An explicit request, the patient-information capability and
+the existing reveal confirmation policy are required for the current protected values.
+The export uses the normal reveal services and records access to the protected answers and keys
+supplied. ZIP entries use generated paths and verified attachment bytes. Failure to verify an
+eligible attachment blocks the ZIP.
+
+A successful export audit event records who made it, the format, the ticket revision, counts,
+the patient-information choice and a checksum of the full output. Ticket history stays
+append-only and exporting does not advance the ticket revision. Access records capture the
+ticket and the authorized sections and files supplied, without the contents.
+[Ticket export service](../desk/record/service.py)
+
 ## Approval and task history
 
 Ticket intake records the applicable form definitions after routing. Approval slots and

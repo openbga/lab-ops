@@ -54,6 +54,7 @@ last part ships, then move it to Built in that same change.
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
 | Reply templates | Administrators with unrestricted region access manage templates for client replies or internal notes, for all staff or one team. Staff can insert ticket-specific text into a draft and edit it before sending or saving. Edits and retirement keep attributed history |
 | Ticket tags, followers and mentions | Staff use laboratory-managed tags on tickets, in filters and in saved views. A retired tag stays on tickets that carry it until removed. Staff can follow a ticket for notices of replies, status changes and assignments. An internal note can notify colleagues the author selects from staff who already have ordinary access to the ticket. |
+| [Ticket record export](product.md#ticket-record-export) | Staff can print one ticket or download a ZIP with its permitted files. The record includes the conversation, timeline, current form answers, history and any verified staff approval signatures. Protected answers and person-level keys require the capability and an explicit choice. Each export identifies the operator and time and is recorded. |
 | [Duplicate tickets](product.md#duplicate-tickets) | Staff review two tickets for the same organization and close one as a duplicate with a reason. Conversations and files stay on their original tickets. Staff and portal readers see reciprocal links when they can open both. The account that raised the duplicate can receive a sign-in notice. |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
 | Sample and requisition problem reasons | Administrators maintain a reason list for each of the two ticket categories. Staff can record one reason per ticket. Desk reports and the client record show monthly counts by organization, site, category and reason, excluding restricted tickets for all roles. |
@@ -268,21 +269,6 @@ A small set of desk actions remains in Later.
 
 ## Next
 
-### Ticket record export
-
-- **Delivers:** one ticket with its conversation, form answers, file list and history as a printable
-  document, and with its files as an archive, for a records request or an inspection.
-  Patient-marked values and person-level keys appear only for staff with the capability and only
-  when asked for. The output names who produced it and when, and each export is recorded.
-  Staff already have [ticket form record history](product.md#record-history) in print and CSV,
-  with authorized answers and verified staff approval signatures.
-- **Basis:** 42 CFR §493.1773 (records retrievable for inspection); 45 CFR §164.524 (copies for an
-  access request, where the laboratory decides the ticket is in scope).
-- **Depends on:** access records for sensitive reads.
-- **Leaves out:** export of all tickets at once, and redaction tools.
-
-## Later
-
 ### Assistant access (MCP): desk actions
 
 - **Delivers:** changes an assistant makes as the person ([open decision](#open-decisions) 33), each
@@ -303,6 +289,8 @@ A small set of desk actions remains in Later.
   assignment to someone else and closing; anything signed or decided, which is [not
   planned](#not-planned); changes to quality records, documents and audits; and several tickets in
   one call.
+
+## Later
 
 ### Outbound webhooks
 
@@ -463,7 +451,7 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 30 | Whether an AI assistant may connect to the application | Decided 2026-12-09: yes, through a Model Context Protocol server that is off until the laboratory switches it on and acts as the signed-in person. The application still calls no model itself |
 | 31 | Where assistant access sits in the order | Read-only access followed Lab eVal. Desk actions remain in Later. |
 | 32 | Patient information through an assistant | Off. Turned on for one assistant at a time after the laboratory records that an agreement covers it, for holders of the capability only, one value to a call. The inbound API keeps its own rule ([open decision](#open-decisions) 5). |
-| 33 | Whether an assistant may change anything | The current interface is read-only. Planned for Later are internal notes, taking a ticket, logging a ticket, and a portal account's own tickets and replies, each off until switched on. Never a signature, a decision, a reply from staff to a client or a change of status |
+| 33 | Whether an assistant may change anything | The current interface is read-only. Planned next are internal notes, taking a ticket, logging a ticket, and a portal account's own tickets and replies, each off until switched on. Never a signature, a decision, a reply from staff to a client or a change of status |
 | 34 | Whether a staff role reads every region | No. Supervisors and administrators follow the same location predicate as other staff. Every region is a separate, reviewable grant that also covers tickets without a region. |
 | 35 | Whether earlier readers retain access after a transfer or country correction | Access follows the ticket's current region and laboratory. Readers who lose their only basis for access no longer see the ticket. Its change and access history is preserved. |
 | 36 | Whether quality records are limited by performing laboratory | Records are labelled, filtered and counted by laboratory within one quality system. They retain the existing quality access rules. A ticket linked from a quality record keeps its own scope. |
@@ -476,6 +464,7 @@ rules, accreditation and contracts that apply to it.
 
 | Source | Read | Note |
 | --- | --- | --- |
+| Ticket copies in the United States, [42 CFR §493.1773(b)(5) and (c)](https://www.law.cornell.edu/cfr/text/42/493.1773) and [45 CFR §164.524(a) and (c)(2)](https://www.law.cornell.edu/cfr/text/45/164.524) | 2026-12-12 | Inspection records and choices of format for access requests. The laboratory determines applicability, scope and the copy it can release. See also the [published 2026 rule and its dates](https://www.federalregister.gov/d/2026-23429). |
 | [PJLA assessment material for ISO 15189:2022](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) §§7.6.4 and 7.8 | 2026-12-12 | Background for keeping separate records of limited service and continuity exercises. The laboratory sets its plans and decides when to exercise them. |
 | PJLA assessment material for [ISO 15189:2022](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) §§6.7.1 and 6.8 and [ISO/IEC 17025:2017](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf) §§6.6 and 7.1 | 2026-12-12 | Background for supplier evaluations, agreed terms and review records. The laboratory decides the scope and timing of reviews. |
 | US [42 CFR §493.1242(c)](https://www.law.cornell.edu/cfr/text/42/493.1242) and [45 CFR §164.308(b)](https://www.law.cornell.edu/cfr/text/45/164.308) and [§164.504(e)](https://www.law.cornell.edu/cfr/text/45/164.504) | 2026-12-12 | Background for referral laboratory records and written business associate arrangements. Recording a number or a file does not establish eligibility or legal adequacy. |

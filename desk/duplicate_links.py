@@ -12,6 +12,16 @@ def duplicate_links(ticket, ordinary):
     return None, {item.pk: item for item in duplicates}
 
 
+def visible_entries(entries, duplicates):
+    """Hide timeline links to duplicates outside the reader's ordinary scope."""
+    return [
+        entry
+        for entry in entries
+        if entry.event_action != "duplicate_linked"
+        or entry.event_data.get("duplicate_id") in duplicates
+    ]
+
+
 def visible_history(events, continuing, duplicates):
     """A reason can name either ticket. Require access to both before showing it."""
     for event in events:

@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import duplicates, emergency_views, exports, follow_views, report_views, views
 from .problem_reasons import views as reason_views
+from .record import views as record_views
 from .tagging import views as tag_views
 
 app_name = "desk"
@@ -25,6 +26,7 @@ urlpatterns = [
     path("views/<int:pk>/delete/", views.view_delete, name="view-delete"),
     path("views/<int:pk>/move/", views.view_move, name="view-move"),
     path("<int:pk>/", views.request_detail, name="request-detail"),
+    path("<int:pk>/export/", record_views.request_export, name="request-export"),
     path("<int:pk>/duplicate/", duplicates.request_duplicate, name="request-duplicate"),
     path("<int:pk>/tags/", tag_views.ticket_tags, name="request-tags"),
     path("<int:pk>/problem-reason/", reason_views.ticket_reason, name="request-problem-reason"),
