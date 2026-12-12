@@ -1224,7 +1224,7 @@ def test_every_allowlisted_gitleaks_value_still_occurs_in_a_test_or_retry_exampl
     this_file = Path(__file__).resolve()
     sources = [
         path
-        for pattern in ("tests/**/*.py", "*/tests/*.py")
+        for pattern in ("tests/**/*.py", "*/tests/*.py", "e2e/test_*.py")
         for path in ROOT.glob(pattern)
         if path.resolve() != this_file
     ]
