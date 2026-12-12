@@ -955,9 +955,17 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   A staff member who cannot open an organization gets the same page unavailable response for every request method. Staff with access can still read the page.
 
+- **Fixed:** Choose one file for a document version (2026-12-12, Controlled documents)
+
+  The file picker for a new document version now accepts a single file. Its instructions match the one-file limit that already applied on save.
+
 - **Fixed:** Make Correct time easier to select on phones (2026-12-12, Tickets)
 
   On a ticket, open Time entries to see the larger touch targets for Correct time.
+
+- **Fixed:** Put keyboard focus on the field that needs correction (2026-12-12, Sign-in)
+
+  When choosing a new password after a required change, a mismatch moves focus to the confirmation field. Its error is linked to that field for screen readers.
 
 - **Fixed:** Show the plus icon on Start checklist (2026-12-12, Client organizations)
 

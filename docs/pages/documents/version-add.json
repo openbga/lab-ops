@@ -10,7 +10,7 @@
     {
       "title": "Upload a new version",
       "steps": [
-        "Choose the file in [[File]].",
+        "Select [[Choose a file]] under [[File]] and pick the version's file.",
         "Check [[Version]], which suggests the next number, and describe what changed in [[Change summary]].",
         "Under [[Do people need to read this version?]] keep [[Yes, people need to read it]], or choose [[No new reading needed]] for a change that does not change the work.",
         "Select [[Upload version]]. When the draft is ready, send it for approval from the document's page."
@@ -50,7 +50,7 @@
         },
         {
           "label": "File",
-          "description": "Required: exactly one file (Choose one file.). PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 10 MB unless the deployment sets another limit. The file is checked by its content, and refused when it is empty, too large or not what its name says. Files are not scanned for viruses. Readers see the file's own name; it downloads under a name made from the document's number."
+          "description": "Required. Use Choose a file to attach a single PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx) file, up to 10 MB unless the deployment sets another limit. The file is checked by its content, and refused when it is empty, too large or not what its name says. Files are not scanned for viruses. Readers see the file's own name; it downloads under a name made from the document's number."
         },
         {
           "label": "Version",
@@ -117,6 +117,7 @@
     "documents/migrations/0001_initial.py",
     "documents/migrations/0003_version_needs_reading.py",
     "documents/templates/documents/version_form.html",
+    "templates/django/forms/widgets/attachment_files.html",
     "attachments/forms.py",
     "attachments/inspection.py",
     "attachments/limits.py",
