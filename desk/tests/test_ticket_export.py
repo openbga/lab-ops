@@ -2,6 +2,7 @@
 
 import csv
 import io
+from decimal import Decimal
 from hashlib import sha256
 
 import pytest
@@ -24,6 +25,7 @@ from .test_contract import new_request
 from .test_emergency_restricted import grant, opened
 from .test_preferences_in_session import committed
 from .test_saved_views import make_view
+from .test_ticket_tags import assign, retire
 from .test_time_worked_list import _correct, _record
 
 pytestmark = pytest.mark.django_db
@@ -99,6 +101,22 @@ def test_filtered_download_has_fixed_safe_columns_and_audit(
         "sha256": sha256(data).hexdigest(),
     }
     assert not event.before and not event.reason
+
+
+def test_export_keeps_the_tag_filter_after_retirement(client, make_user, agent, category):
+    from desk.tagging import services
+
+    admin = make_user("tag_export_admin", "admin")
+    tag = services.create(actor=admin, name="Delivery issue")
+    ticket = new_request(agent, category)
+    assign(agent, ticket, tag)
+    new_request(agent, category)
+    client.force_login(agent)
+    page = _queue(client, tag=tag.pk)
+    retire(admin, tag)
+    data, rows = _read(_export(client, page))
+    assert [row["Number"] for row in rows] == [ticket.number]
+    assert tag.name.encode() not in data
 
 
 def test_all_matching_pages_and_inherited_sort_are_preserved(client, agent, category):
@@ -267,6 +285,13 @@ def test_failed_audit_releases_no_download(client, agent, monkeypatch):
 def test_formula_cells_remain_text_after_spaces(lead):
     cell = f" \u2003{lead}label"
     assert exports._cell(cell) == "'" + cell
+
+
+def test_only_calculated_decimal_totals_allow_numeric_signs():
+    assert exports._cell(Decimal("-4.5000")) == "-4.5000"
+    assert exports._cell(Decimal("1E+8")) == "100000000"
+    assert exports._cell("-4.5000") == "'-4.5000"
+    assert exports._cell(Decimal("-Infinity")) == "'-Infinity"
 
 
 def test_emergency_opening_does_not_extend_the_export(client, agent, privacy_category, make_user):

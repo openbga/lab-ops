@@ -34,7 +34,7 @@
     "The copy's client label starts empty, so the portal shows its name until you set one.",
     "Changing the copy never changes the original or the tickets raised with it.",
     "Only administrators can copy forms.",
-    "The copy starts without the original’s approval steps or form tasks. Check the new setup before raising tickets with it."
+    "The copy starts without the original’s approval steps, number field for approval totals or form tasks. Check the new setup before raising tickets with it."
   ],
   "sections": [
     {
@@ -59,6 +59,10 @@
         {
           "label": "Approval steps and Form tasks",
           "description": "On the new form, use Add approval step to choose approvers and Try approvals to check the conditions. Use Add form task for work that starts when a ticket is raised or after final approval. These settings apply to future tickets only."
+        },
+        {
+          "label": "Number field for approval totals",
+          "description": "The copy starts with No totals. Open Edit form on the copy to choose a number field to total by outcome for future tickets."
         },
         {
           "label": "Cancel",

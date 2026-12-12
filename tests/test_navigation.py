@@ -72,6 +72,7 @@ NON_PAGE_ROUTES = {
     "mfa_download_recovery_codes",
     # Desk
     "desk:request-bulk",
+    "desk:approval-report-export",  # POST a single request and approval table
     "desk:report-export",  # POST a single monthly table
     "desk:ticket-export",  # POST from the current ticket list
     "desk:request-entry",
@@ -406,10 +407,13 @@ def test_report_link_follows_current_team_leadership(client, staff):
     assert url in sidebar_links(response)
     assert response.content.count(f'href="{url}"'.encode()) >= 2
     assert client.get(url).status_code == 200
+    approvals = reverse("desk:approval-reports")
+    assert client.get(approvals).status_code == 200
     membership.is_lead = False
     membership.save(update_fields=["is_lead"])
     assert url not in sidebar_links(client.get(dashboard))
     assert client.get(url).status_code == 403
+    assert client.get(approvals).status_code == 403
 
 
 def test_combined_roles_and_revocations_change_the_next_menu(client, staff):

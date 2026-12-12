@@ -126,6 +126,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Review monthly ticket volumes, targets, elapsed times, complaints and time worked, with a CSV download for each report.
 
+- **Added:** Review request and approval counts (2026-12-12, Desk reports)
+
+  Review monthly requests, approval outcomes, elapsed times and tasks, and download each table as CSV. Forms can total one number field by outcome.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the `request_forms` migration `0006_approval_reporting_field` to add the optional number field selection. Existing forms and tickets start without a selection. The migration refuses rollback once a form or ticket has a selection.
+
+  </details>
+
 - **Added:** Tag tickets and follow updates (2026-12-12, Tickets)
 
   Staff can organize tickets with tags, follow a ticket for email updates and mention colleagues in internal notes.

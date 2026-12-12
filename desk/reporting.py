@@ -97,7 +97,7 @@ class Table:
         return self.page > 1
 
 
-class DeskReports:
+class MonthlyReports:
     """Construct with reading_account(request) and finish all reads inside one_reading()."""
 
     def __init__(self, user, *, now):
@@ -119,13 +119,17 @@ class DeskReports:
 
     def tables(self, period, *, pages=None):
         pages = pages or {}
-        return tuple(self._table(period, slug, pages.get(slug, 1)) for slug in REPORT_SLUGS)
+        return tuple(self._table(period, slug, pages.get(slug, 1)) for slug in self.slugs)
 
     def export(self, period, slug):
         """Stream a single report within this reading. Never apply page limits to a CSV."""
-        if slug not in REPORT_SLUGS:
+        if slug not in self.slugs:
             raise KeyError(slug)
         return self._table(period, slug, None)
+
+
+class DeskReports(MonthlyReports):
+    slugs = REPORT_SLUGS
 
     def _table(self, period, slug, page):
         if slug == "problem-reasons":
@@ -339,7 +343,7 @@ def _breakdown(tickets, period, slug, page):
             values = tuple(group[field] for field in fields)
             yield _label(dimension, values, group.get("names", 1) > 1), group["amount"]
 
-    return _grouped_table(columns, groups, rows, page)
+    return grouped_table(columns, groups, rows, page, with_total=True)
 
 
 def problem_reasons(tickets, period, page, *, client=None):
@@ -391,26 +395,28 @@ def problem_reasons(tickets, period, page, *, client=None):
                 reason += f" (reason #{group['problem_reason_id']})"
             yield (*organization, site, category, reason, group["amount"])
 
-    return _grouped_table(columns, groups, rows, page)
+    return grouped_table(columns, groups, rows, page, with_total=True)
 
 
-def _grouped_table(columns, groups, rows, page):
+def grouped_table(columns, groups, rows, page, *, with_total=False):
+    """Page ordered groups, or stream every row for an export."""
     if page is None:
         return Table(*columns, rows(groups.iterator()))
 
     # Window totals see the complete grouped result before LIMIT/OFFSET, without a separate
     # scan of the authorized tickets for the number of pages or the grand total.
-    groups = groups.annotate(
-        group_count=Window(Count("*")),
-        total=Func(
-            "amount", template="SUM(%(expressions)s) OVER ()", output_field=BigIntegerField()
-        ),
-    )
+    groups = groups.annotate(group_count=Window(Count("*")))
+    if with_total:
+        groups = groups.annotate(
+            total=Func(
+                "amount", template="SUM(%(expressions)s) OVER ()", output_field=BigIntegerField()
+            ),
+        )
     offset = (page - 1) * PAGE_SIZE
     data = list(groups[offset : offset + PAGE_SIZE])
     if not data and page != 1:
         page = 1
         data = list(groups[:PAGE_SIZE])
-    total = data[0]["total"] if data else 0
+    total = (data[0]["total"] if data else 0) if with_total else None
     count = data[0]["group_count"] if data else 0
     return Table(*columns, tuple(rows(data)), total, count, page)

@@ -50,6 +50,7 @@ last part ships, then move it to Built in that same change.
 | Ticket tags, followers and mentions | Staff use laboratory-managed tags on tickets, in filters and in saved views. A retired tag stays on tickets that carry it until removed. Staff can follow a ticket for notices of replies, status changes and assignments. An internal note can notify colleagues the author selects from staff who already have ordinary access to the ticket. |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
 | Sample and requisition problem reasons | Administrators maintain a reason list for each of the two ticket categories. Staff can record one reason per ticket. Desk reports and the client record show monthly counts by organization, site, category and reason, excluding restricted tickets for all roles. |
+| [Request and approval counts](product.md#request-and-approval-counts) | Desk reports shows ticket volume by form, approval outcomes and elapsed times, missed deadlines, client decisions and team tasks by month. A form can name one number field for totals by outcome. Each table has an audited CSV. Restricted tickets are excluded for all roles. |
 | Desk reports and list export | Supervisors and administrators see monthly ticket counts, service targets, elapsed times, complaints and corrected time worked within their current ticket scope. Team leads see the teams they lead. Restricted tickets are excluded from every report for every role. Each report table downloads as a CSV. Staff can also export the Tickets queue within their ordinary access, with its current filters and order. Every download is recorded |
 | Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
 | Nonconformance progress | A record shows the date it last reached each step, the first requirement for closing and links to the decisions, actions, CAPA and effectiveness check. The list gives the step number beside the status |
@@ -250,22 +251,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Request and approval counts
-
-- **Delivers:** for each ticket form with an approval step, by month: tickets raised; each step's
-  decisions as approved, approved with changes, declined, withdrawn or not needed; the median and
-  longest time from asked to decided; and how many passed their time.
-- **Also counted:** decisions by client organization; open tasks and tasks done late by team; and,
-  where the form names one number field for it, the total of that field by outcome, so a laboratory
-  can see what the requests it declined or changed would have amounted to.
-- **Rules:** counts only, with no target. They are exported as CSV with each export recorded, and
-  tickets in restricted categories are excluded for every role.
-- **Basis:** 42 CFR §493.1239 (ongoing quality assessment, documented); ISO 15189:2022 §5.5 d). The
-  published accounts of referred test review report these same counts: requests reviewed, the share
-  cancelled or changed, and the cost they stood for.
-- **Depends on:** desk reports and list export; approval targets and reminders; tasks on a ticket.
-- **Leaves out:** counts by approver and prices taken from another system.
 
 ### Accessibility conformance
 

@@ -1,20 +1,20 @@
 {% load ui %}
 {% list_results items=table.rows empty_title="No activity this month" %}
   <div class="vr-table-wrap">
-    <table class="table vr-table{% if table.slug == 'problem-reasons' %} vr-table-compact{% endif %}" aria-labelledby="{{ heading_id }}">
+    <table class="table vr-table{% if report.text_columns > 1 %} vr-table-compact{% endif %}{% if report.compact_columns %} vr-approval-steps-table{% endif %}" aria-labelledby="{{ heading_id }}">
       <thead>
         <tr>
           {% for column in table.headers %}
-            <th scope="col"{% if not forloop.first and table.slug != "problem-reasons" or forloop.last %} class="text-end"{% endif %}>{{ column }}</th>
+            <th scope="col"{% if forloop.counter > report.text_columns %} class="text-end"{% endif %}>{{ column }}</th>
           {% endfor %}
         </tr>
       </thead>
       <tbody>
         {% for row in table.rows %}
           <tr>
-            <th scope="row" class="vr-wrap vr-break-anywhere">{{ row.0 }}</th>
+            <th scope="row" class="{% if report.compact_columns %}text-wrap{% else %}vr-wrap{% endif %} vr-break-anywhere">{{ row.0 }}</th>
             {% for value in row|slice:"1:" %}
-              <td class="{% if table.slug == 'problem-reasons' and not forloop.last %}vr-wrap vr-break-anywhere{% else %}text-end{% endif %}">{% if value is None %}<span aria-hidden="true">—</span><span class="visually-hidden">{% if table.slug == "elapsed" %}No duration{% else %}Not applicable{% endif %}</span>{% else %}{{ value }}{% endif %}</td>
+              <td class="{% if forloop.counter >= report.text_columns %}text-end{% else %}text-wrap vr-break-anywhere{% endif %}">{% if value is None %}<span aria-hidden="true">—</span><span class="visually-hidden">{% if report.duration_columns %}No duration{% else %}Not applicable{% endif %}</span>{% else %}{{ value }}{% endif %}</td>
             {% endfor %}
           </tr>
         {% endfor %}

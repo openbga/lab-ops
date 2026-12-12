@@ -7,7 +7,7 @@
       {% endif %}
     {% endfill %}
     {% fill actions %}
-      {% url 'desk:report-export' table.slug as export_url %}
+      {% url export_route table.slug as export_url %}
       {% post_button action=export_url label="Download CSV" name="month" value=month_key icon="download" small=True describedby=heading_id %}
     {% endfill %}
     {% include "desk/reports/results.html" with report=report table=table heading_id=heading_id %}

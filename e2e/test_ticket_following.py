@@ -80,6 +80,8 @@ def test_follow_and_mention_keyboard_journey(page, sign_in_as, view):
     editor.get_by_role("button", name="Send").press("Enter")
     expect(page.get_by_text("Note added.", exact=True)).to_be_visible()
     assert NoteMention.objects.get(entry__request=ticket, entry__body=body).user == recipient
+    label = recipient.get_full_name() or recipient.get_username()
+    expect(page.get_by_text(f"Mentioned {label}", exact=True)).to_be_visible()
 
 
 def test_switching_to_reply_drops_the_mention_from_the_post(page, sign_in_as):
