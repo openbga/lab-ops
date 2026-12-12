@@ -168,6 +168,7 @@ thead th { padding-block: .5rem; color: var(--muted); font-size: .75rem; font-we
 tbody th, tbody td { background: var(--surface); }
 tbody th { width: 26%; color: var(--strong); font-weight: 700; border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
 tbody td { color: var(--muted); }
+.cell-label { display: none; }
 tbody td:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 
 /* Free and open source: the licence in plain words beside the two kinds of support */
@@ -231,8 +232,6 @@ a.status:hover { background: var(--surface-hover); color: var(--strong); }
 .board > div { padding: 1.25rem 1.375rem 1.5rem; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-soft); border-top: var(--line-width) solid var(--status-colour); }
 .board ul { display: grid; gap: .5rem; margin: 1rem 0 0; padding: 0; list-style: none; color: var(--ink); font-size: .9375rem; font-weight: 600; line-height: 1.35; }
 .board p { margin-top: 1rem; color: var(--muted); font-size: .9375rem; }
-.board ul a { color: inherit; text-decoration: none; }
-.board ul a:hover { color: var(--link); text-decoration: underline; }
 .board .more { color: var(--muted); font-weight: 500; }
 
 .roadmap-section { padding-block: clamp(2.5rem, 5vw, 4rem); }
@@ -243,6 +242,15 @@ a.status:hover { background: var(--surface-hover); color: var(--strong); }
 .prose li + li { margin-top: .375rem; }
 .prose li::marker { color: var(--status-colour, var(--action)); }
 .roadmap-section .wrap > * + .table-scroll, .roadmap-section .wrap > * + .prose, .roadmap-section .wrap > * + .items { margin-top: 2rem; }
+
+/* Link to each topic above the full-width feature tables. */
+.feature-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); column-gap: 1.5rem; margin-top: 1rem; }
+.feature-index a { display: flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
+#built .items { grid-template-columns: minmax(0, 1fr); }
+#built .items > li { background: none; box-shadow: none; padding-inline: 0; }
+#built .items > li:target h3 { color: var(--link); }
+#built .items .prose { margin-bottom: 1rem; }
+#built .items .prose p { color: var(--ink); font-size: 1.0625rem; }
 
 /* Planned items: one card each, what it delivers first, the rest in smaller print */
 .items { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 1rem; margin: 0; padding: 0; list-style: none; }
@@ -276,10 +284,20 @@ a.status:hover { background: var(--surface-hover); color: var(--strong); }
   .wrap, .site-header-inner, .site-footer { width: calc(100% - 2rem); }
   .site-header-inner { flex-direction: column; align-items: flex-start; gap: .5rem; }
   .site-nav { margin-left: 0; }
+  .site-nav a, .board ul a { display: flex; align-items: center; min-height: 2.75rem; }
   .site-nav a { padding: .375rem .625rem; font-size: .875rem; }
+  a.status { min-height: 2.75rem; }
   .workflow, .board { grid-template-columns: 1fr; }
-  th, td { padding: .875rem .75rem; font-size: .9063rem; }
-  tbody th { width: 36%; }
+  /* Stack the cells without removing the column headings from the accessibility tree. */
+  table { display: block; overflow-wrap: anywhere; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody { display: grid; gap: .75rem; }
+  tr { display: grid; }
+  th, td { padding: .875rem .75rem; font-size: .9375rem; }
+  tbody th { width: auto; border-radius: var(--radius-sm) var(--radius-sm) 0 0; padding-bottom: .375rem; }
+  tbody td { padding-top: 0; }
+  tbody td:last-child { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+  .cell-label { display: block; font-weight: 700; color: var(--strong); }
   .commands { padding: 1rem; }
   .commands pre { font-size: .8125rem; }
 }
@@ -296,4 +314,5 @@ a.status:hover { background: var(--surface-hover); color: var(--strong); }
   .commands pre { white-space: pre-wrap; }
   .window, .scene, .principles > div, .terms > li, .items > li, .board > div { box-shadow: none; }
   .feature, .principles > div, .workflow li, .items > li, tr { break-inside: avoid; }
+  #built .items > li { break-inside: auto; }
 }

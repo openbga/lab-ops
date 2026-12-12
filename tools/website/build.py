@@ -47,10 +47,17 @@ SHARED = (
 
 # The roadmap's stages, by the slug of their heading, with the title each section shows.
 STAGES = {
-    "built": "What is in place.",
-    "next": "What comes next.",
-    "later": "After that.",
-    "exploring": "Being explored.",
+    "built": "Features by topic",
+    "next": "What comes next",
+    "later": "Longer-term plans",
+    "exploring": "Ideas under consideration",
+}
+# Retain the roadmap's existing fragment links while giving visitors plain-language headings.
+HEADINGS = {
+    **STAGES,
+    "what-the-planned-work-claims": "What the laboratory decides",
+    "how-work-is-taken-from-this-list": "How contributors choose the next feature",
+    "why-this-order": "How the project set its priorities",
 }
 BOARD_LIMIT = 6  # names listed per stage in the summary; the rest are counted
 
@@ -245,9 +252,16 @@ def render_blocks(blocks, caption):
         elif kind == "table":
             flush()
             head = "".join(f'<th scope="col">{inline(cell)}</th>' for cell in content[0])
+            # Stacked rows on narrow screens need a visible heading for each extra column.
+            labels = [
+                f'<span class="cell-label" aria-hidden="true">{escape(plain(cell))}</span>'
+                if len(content[0]) > 2
+                else ""
+                for cell in content[0][1:]
+            ]
             rows = "\n".join(
                 f'<tr><th scope="row">{inline(row[0])}</th>'
-                + "".join(f"<td>{inline(cell)}</td>" for cell in row[1:])
+                + "".join(f"<td>{labels[i]}{inline(cell)}</td>" for i, cell in enumerate(row[1:]))
                 + "</tr>"
                 for row in content[1]
             )
@@ -278,10 +292,19 @@ def render_section(section, tinted):
     classes += [f"status-{section.slug}"] if stage else []
     classes += ["band"] if tinted else []
     title = escape(plain(section.title))
-    heading = f'<h2 id="{section.slug}-title">{STAGES[section.slug] if stage else title}</h2>'
+    heading = f'<h2 id="{section.slug}-title">{HEADINGS.get(section.slug, title)}</h2>'
     if stage:
         heading = f'<p class="status status-{section.slug}">{title}</p>\n{heading}'
     parts = [heading, render_blocks(section.blocks, plain(section.title))]
+    if section.slug == "built" and len(section.items) > BOARD_LIMIT:
+        # The board previews the first few topics. Link every group above the feature tables.
+        parts.append(
+            '<nav class="feature-index" aria-labelledby="built-title">\n'
+            + "\n".join(
+                f'<a href="#{item.slug}">{escape(plain(item.title))}</a>' for item in section.items
+            )
+            + "\n</nav>"
+        )
     if section.items:
         parts.append(
             '<ul class="items">\n'
@@ -314,7 +337,10 @@ def _summary(section):
         for name, slug in names[:BOARD_LIMIT]
     ]
     if len(names) > BOARD_LIMIT:
-        rows.append(f'<li class="more">and {len(names) - BOARD_LIMIT} more</li>')
+        more = f"and {len(names) - BOARD_LIMIT} more"
+        if section.slug == "built" and section.items:
+            more = f'<a href="#built">All {len(names)} topics</a>'
+        rows.append(f'<li class="more">{more}</li>')
     return "<ul>\n" + "\n".join(rows) + "\n</ul>"
 
 
