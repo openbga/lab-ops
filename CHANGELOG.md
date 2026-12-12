@@ -8,6 +8,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Ask clients to approve ticket work (2026-12-12)
+
+  Portal approvers can decide a ticket's current client approval, including requests for changes and increases beyond a configured amount margin.
+
+  <details><summary>Technical notes</summary>
+
+  Run the database migrations during deployment. Existing portal access grants have no approval authority until staff grant it.
+
+  </details>
+
 - **Added:** Exchange ticket replies by email (2026-12-12, Ticket email)
 
   When the laboratory enables Ticket email, recorded contacts can send a new ticket or reply

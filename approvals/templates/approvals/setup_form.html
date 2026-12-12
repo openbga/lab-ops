@@ -18,11 +18,19 @@
   </fieldset>
   <fieldset class="vr-form-section">
     <legend>Approvers</legend>
-    <p class="vr-form-note">Any one of the named staff or team members can decide.{% if template.category.is_restricted %} This category is restricted. Approvers need access to the ticket.{% endif %}{% if form.step.preset %} Leave all three choices blank to keep the preset dormant.{% endif %}</p>
+    <p class="vr-form-note">One eligible approver decides.{% if form.privacy %} Privacy tickets can use staff approvers only.{% elif template.category.is_restricted %} This category is restricted. Approvers need access to the ticket.{% endif %}{% if form.step.preset %} Leave all approver choices blank to keep the preset dormant.{% endif %}</p>
+    {% if form.client_approval %}{{ form.client_approval.as_field_group }}{% endif %}
     {{ form.people.as_field_group }}
     {{ form.team.as_field_group }}
     {{ form.table.as_field_group }}
   </fieldset>
+  {% if form.amount_field %}
+    <fieldset class="vr-form-section">
+      <legend>Client approval amount</legend>
+      {{ form.amount_field.as_field_group }}
+      {{ form.margin.as_field_group }}
+    </fieldset>
+  {% endif %}
   {% include "routing/conditions.html" with form=form only %}
   <div data-rule-manual>
     <p class="vr-form-note">After choosing a field or comparison, refresh to see its options.</p>

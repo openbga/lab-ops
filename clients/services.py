@@ -23,6 +23,7 @@ from .permissions import require_client_manager
 CLIENT_FIELDS = (
     "name",
     "organization_type",
+    "allow_self_approval",
     "parent",
     "account_owner",
     "account_number",
@@ -529,7 +530,7 @@ def update_site(*, actor, site_id, expected_revision, reason, **data):
     return site
 
 
-def portal_access_state(access, site_ids=None):
+def portal_access_state(access, site_ids=None, approval_ids=None):
     """The audited shape of one account's portal access (ids, flags and its end as a moment in
     UTC, accounts.grant_ends.iso; no names)."""
     from accounts.grant_ends import iso
@@ -544,13 +545,20 @@ def portal_access_state(access, site_ids=None):
         }
     if site_ids is None:
         site_ids = access.sites.values_list("pk", flat=True) if access.pk else ()
-    return {
+    if approval_ids is None:
+        approval_ids = access.approval_sites.values_list("pk", flat=True) if access.pk else ()
+    state = {
         "client": access.client_id,
         "contact": access.contact_id,
         "whole_organization": access.whole_organization,
         "sites": sorted(site_ids),
         "ends_at": iso(access.ends_at),
     }
+    # As with existing audit records, no approval keys means no approval grant.
+    approval_ids = sorted(approval_ids)
+    if access.approve_organization or approval_ids:
+        state.update(approve_organization=access.approve_organization, approval_sites=approval_ids)
+    return state
 
 
 # set_portal_access's `shown_last_day` when the form sent none back.
@@ -565,6 +573,8 @@ def set_portal_access(
     contact=None,
     whole_organization=False,
     sites=(),
+    approve_organization=False,
+    approval_sites=(),
     last_day=None,
     shown_last_day=UNSHOWN,
     expected_client_id,
@@ -580,6 +590,8 @@ def set_portal_access(
     The account must be a portal account (`client_id` set); the contact and every site must
     belong to the same organization. Scope is the whole organization, or one or more listed
     sites (new ones active); listed sites are cleared when the scope is the whole organization.
+    Approval is off, organization-wide with organization-wide read access, or limited to
+    active sites within the read grant. Each save replaces the entire approval scope.
     `last_day` (a date, or None for no end) is the last day the access holds; it ends at the start
     of the next day in the laboratory's time zone (accounts.grant_ends). `shown_last_day` is the
     day the form showed (UNSHOWN, for a caller that sends none: the stored end's day now; None: no
@@ -601,8 +613,11 @@ def set_portal_access(
     if account.client_id is None:
         raise ValidationError("Portal access is for client portal accounts only.")
     _check_organization(account, expected_client_id)
-    if region_access_enabled():
-        locked_client(actor, account.client_id)
+    approval_ids = {site.pk for site in approval_sites or ()}
+    # Serialize every new grant, including the first one for an organization, with
+    # a decision made in the absence of eligible approvers (hold_approvers).
+    if region_access_enabled() or approve_organization or approval_ids:
+        organization = locked_client(actor, account.client_id)
     if contact is not None and contact.client_id != account.client_id:
         raise ValidationError({"contact": "Choose a contact of this account's organization."})
     access = PortalAccess.objects.select_for_update().filter(user=account).first()
@@ -634,6 +649,29 @@ def set_portal_access(
             raise ValidationError(
                 {"sites": "Choose at least one site, or give access to the whole organization."}
             )
+    if approve_organization and (not whole_organization or approval_ids):
+        raise ValidationError(
+            "Whole organization approval requires whole organization access and no approval sites."
+        )
+    if approval_ids:
+        if not whole_organization and not approval_ids <= site_ids:
+            raise ValidationError(
+                {"approval_sites": "Choose only sites whose tickets this account sees."}
+            )
+        active = (
+            ClientSite.objects.select_for_update(no_key=True)
+            .filter(client_id=account.client_id, pk__in=approval_ids, is_active=True)
+            .order_by("pk")
+        )
+        if set(active.values_list("pk", flat=True)) != approval_ids:
+            raise ValidationError(
+                {"approval_sites": "Choose active sites of this account's organization."}
+            )
+        require_client(actor, account.client_id)
+    if (approve_organization or approval_ids) and not (
+        account.is_active and organization.is_active
+    ):
+        raise ValidationError("Approval requires an active account and organization.")
     # Only an end of access granted for this organization is kept: one left from another
     # organization (or none) is never this organization's choice.
     applies = access.pk is not None and access.client_id == account.client_id
@@ -646,13 +684,15 @@ def set_portal_access(
     access.contact = contact
     access.whole_organization = bool(whole_organization)
     access.ends_at = chosen_end(last_day, shown, stored_end)
-    after = portal_access_state(access, site_ids)
+    access.approve_organization = bool(approve_organization)
+    after = portal_access_state(access, site_ids, approval_ids)
     if access.pk is not None:
         if after == before:
             raise ValidationError("Change at least one detail before saving.")
         access.revision += 1
     access.save()
     access.sites.set(site_ids)
+    access.approval_sites.set(approval_ids)
     record_event(
         actor=actor,
         action="portal_access.set",
@@ -715,10 +755,12 @@ def reset_portal_access(
         access.client_id = account.client_id
         access.contact = None
         access.whole_organization = False
+        access.approve_organization = False
         access.ends_at = None
         access.revision += 1
         access.save()
         access.sites.clear()
+        access.approval_sites.clear()
     record_event(
         actor=actor,
         action="portal_access.reset",

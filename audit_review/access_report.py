@@ -38,6 +38,7 @@ Nothing here shows a password, a second factor's secret or codes, an account's e
 anything of a ticket; a username is shown as it was chosen, even where it is an address.
 """
 
+import hashlib
 from dataclasses import dataclass, field
 from datetime import timedelta
 
@@ -466,6 +467,31 @@ def _group_words(name):
     return f"the {ROLE_LABELS[name]} role" if name in ROLES else f"the group “{name}”"
 
 
+def portal_approval(account, access):
+    """The additional grant in the report and signed review, including site identity.
+
+    A change between two like-named sites must also invalidate an open review.
+    """
+    if access.approve_organization:
+        code = "all"
+        scope = "the whole organization"
+    else:
+        sites = sorted(
+            access.approval_sites_in_scope(),
+            key=lambda site: (site.name.lower(), site.pk),
+        )
+        if not sites:
+            return "", ""
+        ids = ",".join(str(pk) for pk in sorted(site.pk for site in sites))
+        code = hashlib.sha256(ids.encode()).hexdigest()[:32]
+        scope = ", ".join(
+            site.name if site.is_active else f"{site.name} (inactive)" for site in sites
+        )
+    own = "including" if account.client.allow_self_approval else "excluding"
+    inactive = "" if account.client.is_active else " (organization inactive)"
+    return f":approve:{code}", f". Approves for {scope}, {own} tickets it raised{inactive}"
+
+
 def _portal_text(account, access, sites):
     """What a portal account sees, in words: its access (read with `over`, has_ended) as it
     stands, with its last day, or what it sees once that has passed."""
@@ -481,7 +507,9 @@ def _portal_text(account, access, sites):
         words = "Tickets of " + ", ".join(sites) + ", and those it raised"
     else:
         return "Only the tickets it raised"
-    return f"{words}, last day {_day(access.ends_at)}" if access.ends_at else words
+    if access.ends_at:
+        words += f", last day {_day(access.ends_at)}"
+    return words + portal_approval(account, access)[1]
 
 
 def _day(ends_at):
@@ -597,7 +625,7 @@ def _describe(accounts_list, history, zone):
         access.user_id: access
         for access in PortalAccess.objects.filter(user_id__in=ids)
         .annotate(over=has_ended())
-        .prefetch_related("sites")
+        .prefetch_related("sites", "approval_sites")
     }
     with_factor = set(
         Authenticator.objects.filter(

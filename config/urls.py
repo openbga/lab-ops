@@ -201,6 +201,7 @@ urlpatterns = [
     path("links/", include("links.record_urls")),
     # Request forms
     path("approvals/", include("approvals.urls")),
+    path("client-approvals/", include("approvals.client_urls")),
     path("task-work/", include("ticket_tasks.urls")),
     path("time/", include("work_time.urls")),
     path("due/", include("due.urls")),

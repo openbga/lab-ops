@@ -80,7 +80,7 @@
         },
         {
           "label": "Waiting for a decision, Approved or Declined",
-          "description": "The overall approval appears beside the ticket status. A ticket can also be waiting on the client or a third party. Approved includes approval with changes once all needed steps pass. No badge appears when all steps are unnecessary, no step applies or a request is withdrawn. For approvals, the client sees the overall result and any replies shared with them."
+          "description": "The overall approval appears beside the ticket status. A ticket can also be waiting on the client or a third party. Approved includes approval with changes once all needed steps pass. No badge appears when all steps are unnecessary, no step applies or a request is withdrawn. The client sees the overall approval result and replies shared with them. Eligible portal approvers can also see the current client request."
         },
         {
           "label": "Take it",
@@ -93,6 +93,10 @@
         {
           "label": "Status",
           "description": "Opens the status form (see Change status). Hidden on a closed ticket."
+        },
+        {
+          "label": "Request client approval",
+          "description": "In More, staff with ordinary access can request a client decision on a change for an open or waiting ticket with a client organization, even without a form. The request joins the end of the approval order. Privacy tickets and plans stopped by a decline or withdrawal cannot use this action."
         },
         {
           "label": "More",
@@ -237,6 +241,14 @@
       ],
       "items": [
         {
+          "label": "Approver",
+          "description": "Client organization identifies a client step. Change marks an approval requested on this ticket outside the form's configured steps. A portal approver sees only the current eligible client request and the overall approval result."
+        },
+        {
+          "label": "Amount for approval",
+          "description": "When configured and available, the latest client-visible value to review. Amount unavailable means a decision must wait for a visible value. Correct the form answer or ask an administrator to check the field."
+        },
+        {
           "label": "What to check",
           "description": "Read the instructions under the numbered step. Not yet asked means an earlier step must pass first. Not needed means the conditions or table did not call for this step. Stopped means a decline or withdrawal ended later work."
         },
@@ -249,8 +261,20 @@
           "description": "Nobody currently qualifies. The decision is still needed. Ask a supervisor to check account access and team membership. Editing the form affects future tickets only."
         },
         {
+          "label": "No eligible client approver",
+          "description": "The current client step still needs a decision. Check the organization's portal access and site, the account status and the rule for tickets that account raised."
+        },
+        {
+          "label": "Record client decision",
+          "description": "Offered to staff with ordinary ticket access when no portal approver can decide the current client step and any configured amount is available. Record the decision received from the client, its reason, who gave it and how."
+        },
+        {
+          "label": "Received from and Received via",
+          "description": "Who gave an external decision and how the staff recorder received it. The recorded decision also shows its author and time, and the evidence stays in Step history."
+        },
+        {
           "label": "Record approval decision",
-          "description": "Choose Approved, Approved with changes or Declined. A staff reason is required for the last two. Either approval advances to the next needed step. Declined stops later unstarted steps. An optional Reply to client on a ticket with a client organization appears in the conversation. A decision can also run ticket rules."
+          "description": "Choose Approved, Approved with changes or Declined. For this staff action, a reason is required for the last two. Either approval advances to the next needed step. Declined stops later unstarted steps. An optional Reply to client on a ticket with a client organization appears in the conversation. A decision can also run ticket rules."
         },
         {
           "label": "Withdraw request",
@@ -262,11 +286,11 @@
         },
         {
           "label": "Reason for review, Recorded by and Reason",
-          "description": "Check why the step was reconsidered and who recorded its outcome, when and why. The client cannot see these staff explanations."
+          "description": "Check why the step was reconsidered and who recorded its outcome, when and why. These reasons stay in the laboratory, outside the client conversation."
         },
         {
           "label": "Decision made before a correction",
-          "description": "An answer changed after the decision. The decision still stands. Compare the current form with Step history before asking again. While work is pending, a correction can change which steps are needed and who decides."
+          "description": "An answer changed after the decision. Compare the current form with Step history before asking again. An approved client step with a margin can ask again if the conditions still apply and the corrected amount exceeds the last approved amount plus the margin. While work is pending, a correction can change which steps are needed and who decides."
         },
         {
           "label": "Step history",
@@ -546,7 +570,7 @@
       "paragraphs": [
         "Read the newest entry first. Each date heads a group of entries. The time and author appear beside each entry, and replies from a client are marked (client). Entries cannot be edited or deleted.",
         "The timeline gives the name and revision of each rule that acted. A later change made by a rule is attributed to Automation rules. A rule may move a ticket to another team at the same performing laboratory, change its priority, add a private note or notify staff. Assignment rules leave a placement exception or laboratory transfer in place during that change. Once locations are in use, rules cannot move a ticket in response to a form correction. A change made by a rule cannot trigger another rule. If a change puts the ticket outside your access, you return to the ticket list.",
-        "The timeline also records approval decisions, repeat requests, withdrawals and tasks added, finished or cancelled. Read staff reasons and outcomes under Approval steps and Tasks."
+        "The timeline also records client approval requests for changes, decisions, repeat requests, withdrawals and tasks added, finished or cancelled. Read reasons and outcomes under Approval steps and Tasks."
       ],
       "items": [
         {
@@ -682,6 +706,8 @@
     "desk/local_days.py",
     "approvals/templates/approvals/_state.html",
     "approvals/templates/approvals/_work.html",
+    "approvals/client_views.py",
+    "approvals/client_workflow.py",
     "approvals/work.py",
     "approvals/eligibility.py",
     "approvals/selectors.py",

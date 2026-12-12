@@ -5,7 +5,7 @@
   ],
   "title": "Tickets",
   "purpose": "Find the tickets your account can see, open first, and open one to follow it or reply to the laboratory.",
-  "summary": "Find tickets by number, subject or your reference, and filter by status or new replies from the laboratory.",
+  "summary": "Find tickets by number, subject or your reference. Filter for status, new laboratory replies or client approvals you can decide.",
   "tasks": [
     {
       "title": "Find a ticket",
@@ -18,7 +18,7 @@
       "title": "See what waits for you",
       "steps": [
         "Choose [[Waiting for you]] in [[Status]] and select [[Apply]].",
-        "If the ticket also says [[Waiting for a decision]], open it and check what the laboratory needs from you."
+        "Open the ticket to check what information the laboratory needs from you."
       ]
     },
     {
@@ -29,9 +29,10 @@
       ]
     },
     {
-      "title": "Hide finished tickets",
+      "title": "Find approvals you can decide",
       "steps": [
-        "Choose [[Not yet resolved]] in [[Status]] and select [[Apply]]."
+        "Choose [[Needs my decision]] in [[Approval]] and select [[Apply]].",
+        "Open a ticket and select [[Review client approval]]."
       ]
     },
     {
@@ -63,6 +64,10 @@
         {
           "label": "Replies",
           "description": "Any replies keeps all tickets that meet the other filters. New replies keeps tickets with a visible laboratory reply after you last opened them, including tickets you have never opened. Replies withdrawn by the laboratory do not count."
+        },
+        {
+          "label": "Approval",
+          "description": "Any approval keeps all tickets that meet the other filters. Needs my decision keeps tickets with a current client step you can decide. The list changes when the step ends or your eligibility changes."
         },
         {
           "label": "New ticket",
@@ -99,7 +104,7 @@
         },
         {
           "label": "Waiting for a decision, Approved or Declined",
-          "description": "When the laboratory needs to decide on your request, the overall result appears beside the ticket status. Waiting for a decision means the laboratory still needs to decide. You can still reply while the ticket is open."
+          "description": "The overall approval result appears beside the ticket status. Waiting for a decision indicates an open approval. Use Approval to find tickets waiting for a decision you can make. You can still reply while the ticket is open."
         },
         {
           "label": "Last update",
@@ -115,7 +120,7 @@
       "items": [
         {
           "label": "Apply",
-          "description": "Combines the search, status and replies filters across all your tickets and returns to page 1."
+          "description": "Combines the search, status, replies and approval filters across all your tickets and returns to page 1."
         },
         {
           "label": "Clear all / filter chips",
@@ -146,6 +151,7 @@
     "desk/tests/test_portal.py",
     "core/lists.py",
     "desk/portal_dashboard.py",
+    "clients/approvers.py",
     "approvals/selectors.py",
     "approvals/runtime_models.py",
     "approvals/templates/approvals/_state.html",

@@ -23,7 +23,10 @@
                 <td colspan="3" class="small">{% status label="Access limited" tone="hold" plain=True %} An organization or site is outside your access.</td>
               {% else %}
                 <td class="vr-wrap">{{ row.criteria }}</td>
-                <td class="vr-wrap">{{ row.labels|default:"Choose approvers to use this step." }}</td>
+                <td class="vr-wrap">{{ row.labels|default:"Choose approvers to use this step." }}
+                  {% if step.amount_field_id %}<div class="vr-muted">Amount field · {{ step.amount_field }}</div>{% endif %}
+                  {% if step.margin != None %}<div class="vr-muted">Margin · {{ step.margin }}</div>{% endif %}
+                </td>
                 <td><div>{% if step.target_hours %}{{ step.target_hours }} hour{{ step.target_hours|pluralize }} · {{ step.calendar|default:"Around the clock" }}{% else %}No target{% endif %}
                   {% if step.reminder_hours %}<div class="vr-muted">Remind every {{ step.reminder_hours }} hour{{ step.reminder_hours|pluralize }}</div>{% endif %}
                 </div></td>

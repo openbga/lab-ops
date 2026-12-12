@@ -1,0 +1,24 @@
+{% extends layout %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=stale %}
+  <fieldset class="vr-form-section">
+    <legend>Ticket {{ number }}</legend>
+    {% if stale %}
+      {% notice label="Review the ticket again" tone="warning" blocking=True %}This ticket changed. Reload it and review the latest entries. Your changes have not been saved.{% endnotice %}
+    {% elif action == "request-change" %}
+      <p>Client approvers will see both fields when this step is ready. Leave out internal notes and patient information. Earlier steps come first.</p>
+    {% else %}
+      {% include "approvals/client/_summary.html" with review=review only %}
+      {% if action == "record-external" %}
+        <p>No portal account can approve this step. Record only a decision you received from the client.</p>
+      {% else %}
+        <p>You are deciding for your organization. Only one person needs to respond.</p>
+      {% endif %}
+    {% endif %}
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

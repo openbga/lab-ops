@@ -1,10 +1,11 @@
-"""Staff approval queues and the approval panel on an already authorized ticket."""
+"""Staff approval queues and approval panels on an already authorized ticket."""
 
 from dataclasses import dataclass
 
 from django.db.models import Case, F, Q, When
 from django.utils import timezone
 
+from clients.approvers import can_approve, eligible_approvers
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 from request_forms import kinds
@@ -46,6 +47,43 @@ def overdue(attempts, now=None):
     return attempts.filter(due_at__lt=now or timezone.now())
 
 
+@dataclass(frozen=True)
+class ClientReview:
+    """The entire step summary that can enter a client template."""
+
+    attempt_id: int
+    name: str
+    instructions: str
+    amount_label: str = ""
+    amount: str = ""
+
+
+def client_review(attempt):
+    slot = attempt.slot
+    if not slot.client_approval:
+        return None
+    if slot.amount_field_id:
+        amount = eligibility.current_amount(slot)
+        if amount is None:
+            return None
+        return ClientReview(attempt.pk, slot.name, slot.instructions, amount.label, amount.value)
+    return ClientReview(attempt.pk, slot.name, slot.instructions)
+
+
+def portal_review(user, ticket):
+    """Only for a ticket already read through portal_requests in this reading."""
+    if ticket.status not in eligibility.WORKABLE:
+        return None
+    attempt = (
+        ticket.approval_attempts.select_related("slot")
+        .filter(current__state=State.WAITING, slot__client_approval=True)
+        .first()
+    )
+    if attempt and can_approve(user, ticket):
+        return client_review(attempt)
+    return None
+
+
 @dataclass
 class History:
     attempt: Attempt
@@ -62,6 +100,8 @@ class StepView:
     decide: bool = False
     withdraw: bool = False
     ask_again: bool = False
+    review: ClientReview | None = None
+    record_external: bool = False
 
     @property
     def corrected(self):
@@ -159,9 +199,16 @@ def steps(user, ticket, *, emergency=False):
         history = []
         if attempt.current.state == State.WAITING:
             panel.overdue = bool(attempt.due_at and attempt.due_at < now)
-            panel.stranded = not eligibility.approvers(attempt).exists()
+            if attempt.slot.client_approval:
+                panel.review = client_review(attempt)
+                panel.stranded = not eligible_approvers(ticket).exists()
+                if not emergency and panel.stranded and panel.review:
+                    panel.record_external = eligibility.can_record_external(user, attempt)
+            else:
+                panel.stranded = not eligibility.approvers(attempt).exists()
+                if not emergency:
+                    panel.decide = eligibility.can_decide(user, attempt)
             if not emergency:
-                panel.decide = eligibility.can_decide(user, attempt)
                 panel.withdraw = eligibility.can_withdraw(user, attempt)
         elif not emergency and attempt.current.state in HUMAN:
             panel.ask_again = eligibility.can_ask_again(user, attempt)

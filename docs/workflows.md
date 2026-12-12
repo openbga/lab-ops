@@ -118,6 +118,20 @@ each recorded with the person and the time, never what they saw; so is a client 
 opening its own ticket. A supervisor reads these records, newest first, under **More**, **Who
 opened it**, and the changes under **Audit history**.
 
+#### Ask the client to approve a change
+
+On a ticket that is open or waiting and has a client organization, open **More** and choose
+**Request client approval**. Give the request an **Approval title** and use **What to approve**
+to explain the change, for example sending work to another laboratory. The client can see
+both fields when the step is ready. The request waits behind any earlier steps.
+
+Check **Approval steps** for the current request. If the ticket shows **No eligible client
+approver**, check the organization's portal access. If you received the client's decision
+another way, choose **Record client decision** and enter their **Decision**, **Reason**,
+**Received from** and **Received via**. The approval history keeps the outcome and evidence.
+If **Amount unavailable** appears, correct the form answer or ask an administrator to check
+which amount the client can see.
+
 #### Record or correct time worked
 
 On the ticket, select **Record time** in **Time worked**. Enter your minutes in **Duration**
@@ -233,6 +247,13 @@ laboratory's time zone, the account is treated as one without a grant until you 
 or clear it. The organization's **Sees** column shows the last day, or that the access ended.
 Without an access grant, the account can read only tickets it raised in its current organization.
 
+To let the account decide client approvals, use **Approve tickets for the whole organization**
+with organization-wide access, or choose **Approval sites** within the sites the account can
+read. Check **Approves for** on the organization's **Portal accounts** table. Approval ends
+with the access grant. An approver usually needs someone else to decide a ticket they raised.
+The organization setting **Allow portal approvers to decide tickets they raised** allows an
+otherwise eligible approver to decide their own ticket.
+
 For a bulk update, open **Spreadsheet import**. Download the corresponding CSV template. Load
 organizations before their sites, contacts or external identifiers. Check the preview for creates,
 updates, unchanged rows and errors. Confirm the file only when the changes match your intent.
@@ -282,6 +303,17 @@ To limit staff access by location, use **Region access** to give each person a n
 of staff who still need access before switching on the policy with a reason. Review grants in
 **Access review**. Create local business calendars and choose the intended laboratory and
 region when setting service targets.
+
+#### Set up a client approval step
+
+On a ticket form, use **Add approval step** and select **Client organization**. Write the
+**Name** and **What to check** for the client. To ask only on some tickets, add conditions.
+For example, a condition can ask for approval when a number is at least a threshold your
+laboratory sets. To show the amount itself, choose a client-visible number in **Amount
+field**. If later increases should trigger another request, enter a **Margin** in the same
+units. A correction asks again only when the step still applies and the current amount
+exceeds the last approved amount plus the margin. Use **Try approvals** with invented
+answers to check the order and conditions.
 
 #### Set up and check a ticket rule
 
@@ -663,6 +695,15 @@ shared with you. Send a reply to answer the laboratory. Replying to a resolved t
 waiting for you returns it to the laboratory. To continue a closed ticket, select **New
 follow-up ticket**. The new record links back to the closed one.
 
+### 23. Decide a client approval
+
+From the portal home, use **Review approval** or **Review approvals** under **Needs my
+decision**. On **Tickets**, you can choose **Needs my decision** in **Approval**. Open a ticket and select **Review client approval**. Read what the laboratory
+is asking you to approve and any amount shown. Choose **Approve** or **Decline**, enter
+a **Reason** and select **Send decision**. Your reason is kept with the decision, outside
+the conversation. If another approver decided or the request changed while you had it
+open, return to the ticket and review what is current.
+
 ## Time zones and notifications
 
 Once the organization has added a second performing laboratory, staff can choose **Time zone**
@@ -679,7 +720,9 @@ quality reporting periods, use the deployment time zone. An administrator can sy
 deployment record with `setup_lab --sync-timezone`.
 
 When email is configured, a notice identifies the ticket and directs the recipient to sign in.
-Read the message and download files inside the application. Staff can change their own email
+Read the message and download files inside the application. Eligible portal approvers can
+receive a notice when a decision is requested and reminders if the step has an interval.
+Staff can change their own email
 notice preference. The assignee and the team's leads also get a notice when a ticket passes a
 service target. Eligible supervisors get a notice when a trend rule reaches a trend they can
 open (journey 17), and a CAPA's owner, naming only the two numbers, when a new nonconformance may

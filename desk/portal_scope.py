@@ -20,6 +20,7 @@ from django.db.models import Q
 
 from clients.models import ClientSite
 from clients.portal import client_scope, current_access
+from taxonomy.models import RequestCategory
 
 from .models import Channel, ServiceRequest
 
@@ -36,19 +37,28 @@ def raised_by(user):
     return Q(created_by=user, channel=Channel.PORTAL)
 
 
+def portal_categories(*, own=False):
+    """Categories readable through a portal grant, or on a ticket the reader raised.
+
+    Shared by ticket reads and the inverse lookup of eligible client approvers.
+    """
+    categories = RequestCategory.objects.exclude(preset="privacy")
+    return categories if own else categories.filter(is_restricted=False)
+
+
 def portal_requests(user):
     """Requests this portal account may read. Out-of-scope requests answer 404."""
     if not user.is_authenticated or user.client_id is None or not user.is_active:
         return ServiceRequest.objects.none()
-    requests = client_scope(ServiceRequest.objects.exclude(category__preset="privacy"), user)
-    raised = raised_by(user)
+    requests = client_scope(ServiceRequest.objects.all(), user)
+    raised = raised_by(user) & Q(category__in=portal_categories(own=True))
     access = _access(user)
     if access is None:
         return requests.filter(raised)
-    restricted = Q(category__is_restricted=True) & ~raised
-    if not access.whole_organization:  # (an empty Q() would vanish from an OR: filter apart)
-        requests = requests.filter(Q(site__in=access.sites.values("pk")) | raised)
-    return requests.exclude(restricted)
+    readable = Q(category__in=portal_categories())
+    if not access.whole_organization:
+        readable &= Q(site__in=access.sites.values("pk"))
+    return requests.filter(raised | readable)
 
 
 def portal_sites(user):

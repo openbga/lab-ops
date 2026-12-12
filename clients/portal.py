@@ -106,7 +106,7 @@ def home(request):
         sections = [
             (item.queue.anchor, item.queue.title)
             for key, item in queues.items()
-            if key != "waiting" or item.count != 0
+            if key not in ("waiting", "decisions") or item.count != 0
         ]
         sections.insert(-2, ("service-menu-heading", "How can we help?"))
         sections.append(("portal-organization-heading", "Your organization"))

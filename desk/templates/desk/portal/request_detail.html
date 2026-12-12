@@ -1,5 +1,5 @@
 {% extends "layouts/portal.html" %}
-{% load request_forms ui %}
+{% load request_forms ui l10n %}
 {% comment %}
 One request in the client portal (requirement P3). Context (desk.portal_views.request_detail):
 service_request (always within desk.portal_scope.portal_requests), status ((label, tone) in the
@@ -22,7 +22,9 @@ when the request was raised with a request form, and "Request again" while the f
   <li>{{ service_request.category.portal_label }}</li>
   {% if service_request.site %}<li>{{ service_request.site.name }}</li>{% endif %}
 {% endpage_meta %}{% endblock %}
-{% block page_actions %}{% if is_closed %}<a class="btn btn-primary" href="{% url 'portal:request-create' %}?follow_up={{ service_request.number|urlencode }}">New follow-up ticket</a>{% endif %}{% endblock %}
+{% block page_actions %}
+{% if client_review %}<a class="btn btn-primary" href="{% url 'client_approvals:decide' client_review.attempt_id %}?revision={{ service_request.revision|unlocalize }}">Review client approval</a>
+{% elif is_closed %}<a class="btn btn-primary" href="{% url 'portal:request-create' %}?follow_up={{ service_request.number|urlencode }}">New follow-up ticket</a>{% endif %}{% endblock %}
 {% block content %}
 {% if service_request.status == "waiting_client" %}
 {% notice tone="warning" label="Waiting for you" %}The laboratory is waiting for information from you. Reply below to send it back to the laboratory.{% endnotice %}
@@ -30,6 +32,11 @@ when the request was raised with a request form, and "Request again" while the f
 {% notice tone="neutral" label="Closed" %}This ticket is closed and takes no more replies. Open a follow-up ticket to continue. It will link back to this ticket.{% endnotice %}
 {% elif service_request.status == "resolved" %}
 {% notice tone="success" label="Resolved" %}The laboratory has resolved this ticket. If something is still wrong, reply and it goes back to the laboratory.{% endnotice %}
+{% endif %}
+{% if client_review %}
+{% panel title="Your decision" heading_id="client-approval-heading" class="mb-3" %}
+  {% include "approvals/client/_summary.html" with review=client_review only %}
+{% endpanel %}
 {% endif %}
 {% record_layout %}
   {% fill lead %}

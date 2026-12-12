@@ -108,6 +108,8 @@ def _phrase(action, data, teams, users, laboratories):
             "changes": "Approval step approved with changes",
             "declined": "Approval step declined",
         }.get(data.get("outcome"), "Approval decision recorded")
+    if action == "approval.client_change":
+        return "Client approval requested for a change"
     if action == "approval.requested":
         return "Approval requested again"
     if action == "approval.withdrawn":

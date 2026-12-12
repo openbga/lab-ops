@@ -20,21 +20,21 @@
     "The trial creates no ticket, decision or notice. Use invented values only.",
     "You enter details independently. Choosing an organization does not fill in its type or site.",
     "Missing answers fail their tests. A blank table cell can match a missing answer.",
-    "Eligibility depends on the live ticket, who raised it and current staff access. A trial cannot predict every change."
+    "A trial shows which steps apply. The real ticket, who raised it and current staff or portal access determine who can decide."
   ],
   "sections": [
     {"title": "Sample ticket", "items": [
       {"label": "Priority", "description": "Starts at the category default. Supply the final priority after routing. The form, category and group are fixed."},
       {"label": "Ticket and organization details", "description": "Where used, choose channel, organization, its type, parent and state, site, its kind and state, country, region or performing laboratory. Organization and site searches use your current directory. A blank region uses the selected country’s current region when available."},
       {"label": "Form answers", "description": "Supply the structured answers used by conditions or table columns. Choose listed choices, catalog items, yes or no, or a confirmation, or type an exact number with up to 14 whole and 4 decimal digits. Patient information and free text are excluded."},
-      {"label": "Try approvals", "description": "Check the active steps and current table versions against these independent, optional sample values. The trial does not run ticket routing. If the form changed, reload before trying again. All active steps’ organizations and sites must be in your access."},
+      {"label": "Try approvals", "description": "Check the active steps and current table versions against these independent, optional sample values. The trial does not run ticket routing. It evaluates client steps on the assumption that the live ticket has a client organization. If the form changed, reload before trying again. All active steps’ organizations and sites must be in your access."},
       {"label": "Cancel", "description": "Return to the ticket form."}
     ]},
     {"title": "Approval order", "items": [
       {"label": "Step", "description": "The active steps in order. Select the name to edit a step. With none, add one on the ticket form."},
       {"label": "When needed", "description": "The conditions in words. Every ticket passes an empty condition list. An unavailable test fails. Table steps also need a matching row."},
       {"label": "Result", "description": "Ask first identifies the first needed decision. Ask after earlier approvals depends on those decisions. A decline ends later steps. Not needed shows a failed condition or a lookup miss. Dormant means a preset has no approvers. A hit identifies the version and row, counting the header as row one."},
-      {"label": "Approvers", "description": "Named staff or the team for needed steps. One eligible person decides. An unavailable account cannot act. No eligible approver warns of a step that would wait with nobody available. Check the assignments, team membership and location access."}
+      {"label": "Approvers", "description": "Named staff or the team for needed staff steps. Client organization identifies a portal step. The trial cannot confirm who will be eligible to decide the live ticket. One eligible person decides. An unavailable account cannot act. No eligible approver warns of a step that would wait with nobody available. Check the assignments, team membership and location access."}
     ]}
   ],
   "sources": [

@@ -1,0 +1,92 @@
+{
+  "id": "approvals-client-decide",
+  "routes": [
+    "client_approvals:decide"
+  ],
+  "title": "Review client approval",
+  "purpose": "Read what the laboratory is asking your organization to approve and submit your decision with a reason.",
+  "summary": "Read what the laboratory is asking your organization to approve and submit your decision with a reason.",
+  "tasks": [
+    {
+      "title": "Send a decision",
+      "steps": [
+        "Read [[What to approve]] and any [[Amount for approval]].",
+        "Choose [[Approve]] or [[Decline]], enter a [[Reason]] and select [[Send decision]]."
+      ]
+    },
+    {
+      "title": "Check a changed request",
+      "steps": [
+        "Return to the ticket using its number or [[Cancel]].",
+        "If [[Review client approval]] is still offered, open it and read the current request."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Any one eligible portal approver can decide. A decision removes the action for everyone.",
+    "The account that raised the ticket needs the organization's permission to decide it as well as current approval access.",
+    "Your decision and reason are kept with the ticket's approval history, outside the conversation.",
+    "If the laboratory changes the request or another approver decides, return to the ticket to see what is current."
+  ],
+  "sections": [
+    {
+      "title": "Request",
+      "items": [
+        {
+          "label": "Tickets and ticket number",
+          "description": "The breadcrumbs open the ticket list or the ticket. The form is for the one client approval currently waiting on this ticket."
+        },
+        {
+          "label": "Approval title",
+          "description": "The name the laboratory gave the step."
+        },
+        {
+          "label": "What to approve",
+          "description": "Read the laboratory's instructions before giving a decision."
+        },
+        {
+          "label": "Amount for approval",
+          "description": "If the step names an amount, it shows the field label and current value. If the account cannot see the amount or it is missing, return to the ticket and ask the laboratory to check it."
+        }
+      ]
+    },
+    {
+      "title": "Decision",
+      "items": [
+        {
+          "label": "Decision",
+          "description": "Required. Approve finishes this step and lets the next required step start. Decline stops later unstarted steps. The ticket can still need staff work."
+        },
+        {
+          "label": "Reason",
+          "description": "Required for either decision. The laboratory keeps it in the approval record."
+        },
+        {
+          "label": "Send decision",
+          "description": "Records the reason, outcome, who acted and when, then returns to the ticket. It checks active portal access, approval authority, the exact current request and whether the ticket has changed. The decision is an attributed ticket action."
+        },
+        {
+          "label": "Review the ticket again",
+          "description": "A changed ticket refuses the save. Return to the ticket and check the latest details. If the step has ended or you lost access, its review page may no longer open."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the ticket without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "approvals/client_urls.py",
+    "approvals/client_views.py",
+    "approvals/client_forms.py",
+    "approvals/client_workflow.py",
+    "approvals/eligibility.py",
+    "approvals/work.py",
+    "approvals/templates/approvals/client/action.html",
+    "clients/approvers.py",
+    "desk/portal_scope.py",
+    "desk/templates/desk/portal/request_detail.html",
+    "approvals/templates/approvals/client/_summary.html"
+  ]
+}

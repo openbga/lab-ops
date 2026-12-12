@@ -321,25 +321,26 @@ one that fails verification blocks export.
 ## Ticket approvals and tasks
 
 An administrator can add up to three approval steps to a ticket form and try them with
-example answers. Each step can use conditions and name staff or a team. An approver table
-can select the people for a matching row. Administrators can start with the tracking forms
+example answers. Each step can use conditions. Its approvers can come from named staff, a team,
+an approver table or the ticket's client organization. Administrators can start with the tracking forms
 in the preset library. Their approval steps stay dormant until someone selects approvers.
 
 A ticket keeps the rules, instructions and table versions it started with. Only the first
 needed step waits. One eligible person decides it. A person who raised an internal ticket
-without a client cannot decide its steps. If no one is eligible, the ticket shows the problem
-and still waits. The assignee or a supervisor can withdraw the request with a reason.
+without a client cannot decide its staff steps. If no one is eligible, the ticket shows the
+problem and still waits. The assignee or a supervisor can withdraw the request with a reason.
 
 | Decision | Effect |
 | --- | --- |
 | Approved | Ask for the next needed decision or complete the approval. |
-| Approved with changes | Record the reason and continue in the same way. The recorded answers stay as they were. |
+| Approved with changes | For staff steps, record the reason and continue in the same way. The recorded answers stay as they were. |
 | Declined | Record the reason and stop the later steps. An eligible approver or supervisor with ticket access can ask again with a reason. |
 
 Staff can correct answers and see which decisions preceded the change. An outstanding
 step can become unnecessary or newly required. Earlier decisions and the answers they
 covered stay on the record. The client sees the overall result and any separate reply
-a staff member sends. Individual steps, tasks and staff reasons stay in the laboratory.
+a staff member sends. The current client approval is visible to an eligible portal approver.
+Internal steps, assignments, tasks and private reasons stay in the laboratory.
 
 **To decide** lists requests awaiting the reader. **My tasks** lists work assigned to
 that person. A task can also belong to a team. A form can create a task at intake or
@@ -352,6 +353,35 @@ An optional approval target follows the selected calendar. Reminders use elapsed
 from the request. After a target passes, supervisors receive one overdue notice for that
 request. Time alone never makes a decision. The laboratory can pause a resolution clock
 while a decision is pending. This setting starts off.
+
+### Client decisions
+
+A client step can apply to a ticket raised in the portal or logged by staff, including a
+staff-only form. It requires a client organization. Form conditions can ask for it only
+when an amount reaches a laboratory-defined threshold. The step can show a number from
+the same form that is active, visible to the client and free of patient information. A
+pending step that names an amount waits if the value is missing or no longer visible.
+
+When a step has a margin, a correction can ask again if the step's conditions still
+apply and the new amount exceeds the last approved amount plus the margin. The margin
+uses the same units as the amount. Zero means any increase above the last approved
+amount qualifies. A series of small corrections is still compared with the last
+approved amount. The laboratory sets the amount and margin.
+
+A portal account needs a current approval grant for the ticket's organization or site
+as well as current portal access to the ticket. The account that raised it can decide
+only if the organization allows self-approval. One eligible portal approver can approve
+or decline the current step and must give a reason in either case. The application
+records who decided and the reason separately from the conversation. A client decision is
+an attributed workflow action. Electronic signatures are a separate staff workflow.
+
+Staff with ordinary ticket access can request a one-off client decision for a change
+on a workable ticket, including one without a form. It joins the existing order and
+waits its turn. A decline or withdrawal prevents additional requests. A supervisor can use **Ask again**
+after a decline if the step still applies. If no portal account can decide the current client
+step, staff with ordinary access can use **Record client decision** to record what the
+client decided outside the portal, with the reason, who gave the decision and how it
+was received. Staff history records who entered it.
 
 ## Optional modules
 
@@ -1360,10 +1390,12 @@ organization or to listed sites. It can also read tickets it raised in its curre
 Without an effective access grant it sees only those tickets and raises tickets without a site.
 Staff may give the access a last day. After that day ends, in the laboratory's time zone, the
 access grants nothing and the account is treated as one without a grant until staff set it again.
-Moving an account to another organization resets its access, last day included. Client accounts have no staff
-roles. Replies from staff identify the team and the laboratory.
+Moving an account to another organization resets its access, including its last day and approval
+settings. A grant can authorize client decisions for the whole organization or for active sites
+within its reading scope. Approval access expires with the grant. Client accounts have no staff roles. Replies from staff identify the team and the laboratory.
 
-The home page shows tickets waiting for the account and the five latest laboratory replies
+The home page links to **Needs my decision** when there is a current client step the account
+can decide. It also shows tickets waiting for the account and the five latest laboratory replies
 it has yet to open, using that account's own ticket openings. A withdrawn reply drops out.
 The service menu, open and resolved tickets, contacts for the organization and laboratory,
 and a reminder in the last 30 days of the account's grant use the same scope. A resolved
@@ -1403,7 +1435,9 @@ decisions require a reason and leave a record. See [Ticket email setup and recov
 ## Notifications
 
 When email is configured, client recipients with access can receive a notice after a staff
-reply or a change to Waiting on client or Resolved. Assignment and client replies can notify the
+reply or a change to Waiting on client or Resolved. Eligible portal approvers can receive
+a notice when a client decision is requested and reminders if configured. Portal readers can
+receive an update when the overall approval changes. Assignment and client replies can notify the
 assignee, and a passed service target notifies the people responsible (see Service clocks).
 Notices use the ticket number, a fixed event description, the laboratory's name and a sign-in
 link. Standard notices carry only those details. The optional ticket email policy governs

@@ -1011,7 +1011,7 @@ def test_trigger_preserves_same_organization_access_and_rolls_back_a_move(client
 
 @pytest.mark.django_db(transaction=True)
 def test_moving_after_migration_rollback_and_reapplication_uses_each_versions_trigger():
-    """Execute both installed trigger versions on real rows, including after the column is gone."""
+    """Execute each installed trigger, including after dropping the added columns."""
     executor = MigrationExecutor(connection)
     leaves = executor.loader.graph.leaf_nodes()
     previous = [("clients", "0007_account_move_empties_portal_access")]
@@ -1025,6 +1025,7 @@ def test_moving_after_migration_rollback_and_reapplication_uses_each_versions_tr
         user=person, client=org, ends_at=grant_ends.end_of(grant_ends.today()), revision=17
     )
     access.sites.add(site)
+    access.approval_sites.add(site)
     try:
         executor.migrate(previous)
         old_models = executor.loader.project_state(previous).apps
@@ -1036,15 +1037,24 @@ def test_moving_after_migration_rollback_and_reapplication_uses_each_versions_tr
         assert not moved.sites.exists() and not moved.whole_organization
 
         MigrationExecutor(connection).migrate(candidate)
-        access.refresh_from_db()
+        upgraded = executor.loader.project_state(candidate).apps
+        access = upgraded.get_model("clients", "PortalAccess").objects.get(pk=access.pk)
         assert access.ends_at is None and access.revision == 18
         with transaction.atomic():
             access.whole_organization = True
             access.ends_at = grant_ends.end_of(grant_ends.today() + timedelta(days=2))
             access.save(update_fields=["whole_organization", "ends_at"])
-        User.objects.filter(pk=person.pk).update(client_id=org.pk)
+        upgraded.get_model("accounts", "User").objects.filter(pk=person.pk).update(client_id=org.pk)
         access.refresh_from_db()
         assert access.ends_at is None and not access.whole_organization
         assert access.client_id == org.pk and access.revision == 19
     finally:
         MigrationExecutor(connection).migrate(leaves)
+    access = PortalAccess.objects.get(pk=access.pk)
+    assert not access.approve_organization and not access.approval_sites.exists()
+    access.whole_organization = access.approve_organization = True
+    access.save()
+    User.objects.filter(pk=person.pk).update(client_id=other_org.pk)
+    access.refresh_from_db()
+    assert access.revision == 20 and access.client_id == other_org.pk
+    assert not access.whole_organization and not access.approve_organization

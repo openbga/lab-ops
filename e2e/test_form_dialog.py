@@ -1321,7 +1321,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(
     for surfaces in (approval_surfaces, privacy_surfaces, disclosure_surfaces, incident_surfaces):
         for username, routes in surfaces().items():
             by_role.setdefault(username, {}).update(routes)
-    assert set(by_role) <= {"demo_admin", "demo_technical", "demo_supervisor"}
+    assert set(by_role) <= {"demo_admin", "demo_technical", "demo_supervisor", "demo_client"}
     covered = set(paths).union(*by_role.values())
     assert covered == set(FORM_SURFACES), "A form route was added or removed: update this test."
     dialog = page.locator("#vr-form-dialog")
@@ -1400,4 +1400,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(
     sign_in(page, "demo_technical", demo.password)
     open_and_cancel(approver_only)
     open_and_cancel(by_role.get("demo_technical", {}))
+    page.wait_for_load_state("networkidle")
+    page.context.clear_cookies()
+    sign_in(page, "demo_client", demo.password)
+    open_and_cancel(by_role["demo_client"])
     assert page.console_errors == []

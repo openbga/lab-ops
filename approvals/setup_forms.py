@@ -20,6 +20,7 @@ from routing.forms import _redisplay
 from routing.pickers import value_codes, value_field
 from service_levels.models import BusinessCalendar
 
+from .eligibility import amount_fields
 from .setup import EVERY_TICKET, MAX_HOURS, MAX_STEPS, catalog_for
 
 BASIC_LIMIT = 3
@@ -78,7 +79,9 @@ def _is_basic(conditions):
 
 class StepForm(forms.Form):
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
-    name = forms.CharField(max_length=120)
+    name = forms.CharField(
+        max_length=120, help_text="The client sees this name if you select Client organization."
+    )
     key = forms.SlugField(
         required=False,
         max_length=60,
@@ -87,7 +90,14 @@ class StepForm(forms.Form):
     position = forms.TypedChoiceField(coerce=int, help_text="Other active steps move to make room.")
     instructions = forms.CharField(
         label="What to check",
+        help_text="The client sees these instructions if you select Client organization.",
         widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    client_approval = forms.BooleanField(
+        label="Client organization",
+        required=False,
+        help_text="Ask a portal approver from the ticket’s organization. "
+        "Leave named staff, team and approval table blank.",
     )
     people = forms.ModelMultipleChoiceField(
         label="Named staff",
@@ -103,6 +113,20 @@ class StepForm(forms.Form):
         required=False,
         help_text="To use the matching row’s approvers, leave named staff and team blank. "
         "A ticket with no matching row skips this step.",
+    )
+    amount_field = forms.ModelChoiceField(
+        queryset=None,
+        empty_label="No amount",
+        required=False,
+        help_text="For client approval, choose a visible number field that holds the amount.",
+    )
+    margin = forms.DecimalField(
+        required=False,
+        max_digits=14,
+        decimal_places=4,
+        min_value=0,
+        help_text="Ask again if a correction takes the amount above the last approved value "
+        "plus this margin. Use the same units. Zero asks again on any increase.",
     )
     advanced = forms.BooleanField(required=False, widget=forms.HiddenInput)
     counts = forms.CharField(widget=forms.HiddenInput)
@@ -133,12 +157,30 @@ class StepForm(forms.Form):
         initial.update(expected_revision=template.revision, advanced=not _is_basic(conditions))
         super().__init__(None if action else post, initial=initial)
         self.step = step
+        self.privacy = template.category.preset == "privacy"
         self.fields["position"].choices = [(i, i) for i in range(1, last + 1)]
         self.fields["people"].widget.template_id = template.pk
         self.fields["people"].queryset = eligible_users(template)
         self.fields["people"].label_from_instance = staff_label
         self.fields["team"].queryset = eligible_teams(template)
         self.fields["table"].queryset = available_tables(request.user, template)
+        if self.privacy:
+            for name in ("client_approval", "amount_field", "margin"):
+                self.fields.pop(name)
+            self.fields["name"].help_text = ""
+            self.fields["instructions"].help_text = ""
+        else:
+            choices = amount_fields(template.pk)
+            self.fields["amount_field"].queryset = choices
+            if (
+                step
+                and step.amount_field_id
+                and not choices.filter(pk=step.amount_field_id).exists()
+            ):
+                self.fields["amount_field"].help_text = (
+                    "The previous amount field is unavailable. Choose another field or clear "
+                    "the margin to save without an amount."
+                )
         if step:
             self.fields.pop("key")
             if not step.active:
@@ -201,6 +243,7 @@ class TrialForm(forms.Form):
             initial={"expected_revision": template.revision},
         )
         self.template = template
+        self.has_client_approval = any(item["step"].client_approval for item in plan["rows"])
         needed = {"priority"}
         for item in plan["rows"]:
             step = item["step"]

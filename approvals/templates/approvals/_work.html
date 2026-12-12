@@ -4,10 +4,17 @@
 {% panel title="Approval steps" heading_id="approvals-heading" count=approval_steps|length flush=True class="mb-3" %}
   {% for step in approval_steps %}{% with ask=step.attempt %}
   {% panel_section rule=forloop.counter0 %}
-    <h3>{{ ask.slot.position }}. {{ ask.slot.name }} {% status label=ask.current.get_state_display tone=step.tone %}</h3>
-    {% if step.stranded %}{% notice tone="warning" label="No eligible approver" %}The ticket still needs a decision. Ask a supervisor to check the approval assignments.{% endnotice %}{% endif %}
+    <h3>{% if ask.slot.step_id %}{{ ask.slot.position }}. {% else %}Change · {% endif %}{{ ask.slot.name }} {% status label=ask.current.get_state_display tone=step.tone %}</h3>
+    {% if ask.slot.client_approval %}
+      {% if ask.current.state == "waiting" and not step.review %}
+        {% notice tone="warning" label="Amount unavailable" %}A decision needs a current amount the client can see. Correct the form answer or ask an administrator to check the field.{% endnotice %}
+      {% endif %}
+      {% if step.stranded %}{% notice tone="warning" label="No eligible client approver" %}Check the organization's portal access.{% if step.record_external %} If the client gave a decision another way, record it here.{% endif %}{% endnotice %}{% endif %}
+    {% elif step.stranded %}{% notice tone="warning" label="No eligible approver" %}The ticket still needs a decision. Ask a supervisor to check the approval assignments.{% endnotice %}{% endif %}
     {% if step.corrected %}{% notice tone="warning" label="Decision made before a correction" %}A form answer has changed since this decision. Check the earlier answers in the step history.{% endnotice %}{% endif %}
     <dl class="vr-facts">
+      {% if ask.slot.client_approval %}{% fact label="Approver" value="Client organization" %}{% endif %}
+      {% if step.review.amount_label %}{% fact label="Amount for approval" wide=True %}{{ step.review.amount_label }} · <strong>{{ step.review.amount }}</strong>{% endfact %}{% endif %}
       {% if ask.slot.instructions %}{% fact label="What to check" wide=True value=ask.slot.instructions|linebreaksbr %}{% endif %}
       {% if ask.asked_at %}
         {% fact label="Asked" %}<time datetime="{% reader_time ask.asked_at 'c' %}">{% reader_time ask.asked_at %}</time>{% endfact %}
@@ -16,12 +23,17 @@
       {% if ask.reason %}{% fact label="Reason for review" value=ask.reason|linebreaksbr wide=True %}{% endif %}
       {% if ask.end %}
         {% fact label="Recorded by" wide=True %}{{ ask.end.actor|person }} · <time datetime="{% reader_time ask.end.created_at 'c' %}">{% reader_time ask.end.created_at %}</time>{% endfact %}
+        {% if ask.end.received_from %}
+          {% fact label="Received from" value=ask.end.received_from %}
+          {% fact label="Received via" value=ask.end.received_via %}
+        {% endif %}
         {% if ask.end.reason %}{% fact label="Reason" value=ask.end.reason|linebreaksbr wide=True %}{% endif %}
       {% endif %}
     </dl>
-    {% if step.withdraw or step.decide or step.ask_again %}
+    {% if step.withdraw or step.decide or step.ask_again or step.record_external %}
     <div class="d-flex flex-wrap gap-2">
       {% if step.withdraw %}<a class="btn btn-sm btn-outline-danger" href="{% url 'approvals:withdraw' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Withdraw request</a>{% endif %}
+      {% if step.record_external %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'client_approvals:record-external' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Record client decision</a>{% endif %}
       {% if step.decide %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'approvals:decide' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Record approval decision</a>{% endif %}
       {% if step.ask_again %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'approvals:ask-again' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Ask again</a>{% endif %}
     </div>
@@ -36,6 +48,7 @@
           {% if record.slot.version_id %}<div>Approval table version {{ record.version_number }}{% if record.row_id %}, row {{ record.row_number }}{% else %}, no row selected{% endif %}</div>{% endif %}
           {% if record.end %}
           <div><strong>{{ record.end.get_outcome_display }}</strong> · <time datetime="{% reader_time record.end.created_at 'c' %}">{% reader_time record.end.created_at %}</time> · {{ record.end.actor|person }}</div>
+          {% if record.end.received_from %}<div>Received from {{ record.end.received_from }} via {{ record.end.received_via }}</div>{% endif %}
           {% if record.end.reason %}<div>{{ record.end.reason|linebreaksbr }}</div>{% endif %}
           {% if event.corrected %}{% status label="Decision made before a correction" tone="warning" plain=True %}{% endif %}
           {% endif %}

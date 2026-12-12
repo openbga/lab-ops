@@ -6,7 +6,7 @@ from django.core.management.base import CommandError
 
 from accounts.models import User
 from clients.models import ClientContact, ClientSite
-from clients.services import set_portal_access
+from clients.services import set_portal_access, update_client
 from core import demo
 from core.management.commands import reset_demo, seed_demo
 from core.models import Announcement, Lab
@@ -143,6 +143,38 @@ def test_announcement_checks_another_site_and_contact(demo_env):
     refused_announcement("demo_client_water")
 
 
+def test_announcement_refuses_an_unadvertised_site_approval_grant(demo_env):
+    call_command("seed_demo", verbosity=0)
+    user = User.objects.get(username="demo_client_water")
+    grant = user.portal_access
+    sites = list(grant.sites.all())
+    set_portal_access(
+        actor=User.objects.get(username="demo_admin"),
+        user_id=user.pk,
+        expected_client_id=user.client_id,
+        expected_revision=grant.revision,
+        contact=grant.contact,
+        sites=sites,
+        approval_sites=sites,
+        reason="Synthetic site approval grant",
+    )
+    message = refused_announcement(user.username)
+    assert "portal approval" in message and "NORTH" in message
+
+
+def test_announcement_refuses_unadvertised_self_approval(demo_env):
+    call_command("seed_demo", verbosity=0)
+    user = User.objects.select_related("client").get(username="demo_client")
+    update_client(
+        actor=User.objects.get(username="demo_admin"),
+        client_id=user.client_id,
+        expected_revision=user.client.revision,
+        allow_self_approval=True,
+        reason="Synthetic self-approval policy",
+    )
+    assert "portal approval" in refused_announcement(user.username)
+
+
 def test_announcement_checks_restricted_team_membership(demo_env):
     call_command("seed_demo", verbosity=0)
     user = User.objects.get(username="demo_technical")
@@ -167,7 +199,10 @@ def test_announced_authority_is_derived_from_the_seed():
     water = seed_demo.seeded_authority("demo_client_water")
     assert water["portal"] == ("EXWATER", "sampler@water.example.invalid", frozenset({"NORTH"}))
     assert water["roles"] == set() and water["teams"] == set()
-    assert seed_demo.seeded_authority("demo_client")["portal"][2] is None
+    assert water["portal approval"] == (False, frozenset(), False)
+    clinic = seed_demo.seeded_authority("demo_client")
+    assert clinic["portal"][2] is None
+    assert clinic["portal approval"] == (True, frozenset(), False)
     technical = seed_demo.seeded_authority("demo_technical")
     assert technical == {
         "roles": {"technical"},
@@ -179,6 +214,7 @@ def test_announced_authority_is_derived_from_the_seed():
         },
         "teams": {("technical", True)},
         "portal": None,
+        "portal approval": None,
         "region grants": set(),
     }
     assert seed_demo.seeded_authority("demo_supervisor")["capabilities"] == {

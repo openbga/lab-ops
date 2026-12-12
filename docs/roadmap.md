@@ -94,7 +94,7 @@ last part ships, then move it to Built in that same change.
 | Lab eVal | Staff can follow the software register, intended use, risk-rated requirements, signed plans, test results and corrections, evidence, exceptions and release decisions. The owner and quality signer sign the same release record. Each approved version has a printable record and an archive. Changes, periodic reviews with linked nonconformances, and retirement remain in the system history. The module starts off. |
 | [Inbound API](inbound-api.md) | Administrators with access to every region connect a system and issue scoped, expiring tokens. A system can open nonconformances, read statuses and add references. When the module is off its API is hidden. A system can also attach typed references and temporary values to eligible tickets and read permitted order and pickup fields. Grants are explicit. Restricted tickets and patient-marked answers are excluded. Person references need separate permission and are never returned. Audit review shows recorded calls. The laboratory can rotate tokens and revoke them with a reason |
 | [Assistant access](assistant-access.md) | A laboratory can allow selected assistants to read a limited set of records with the signed-in person’s permission. The connection can be ended by the person or an administrator. Patient information has separate controls. Reviewers can trace each call. |
-| [Ticket approvals and tasks](product.md#ticket-approvals-and-tasks) | A form can ask for up to three decisions in order, using conditions, named people, teams or an approver table. Staff see their decisions and tasks, deadlines and reminders. The client sees only the overall result. Administrators can start from twelve tracking presets. |
+| [Ticket approvals and tasks](product.md#ticket-approvals-and-tasks) | A form can ask for up to three decisions in order, using conditions and staff, team, table or client organization approvers. Staff have decisions and tasks with deadlines and reminders. Portal approvers can decide the current client step. A configured margin can ask again after an amount increases. Staff can request a client decision on a change or record a decision received elsewhere when no portal approver is eligible. Administrators can start from twelve tracking presets. |
 | [Reminders and due lists](product.md#dated-work-and-reminders) | Staff see dated work from the modules in use, subject to the access rules of each source. Team leads see their teams, and supervisors can choose an active team or Oversight. Due includes dated ticket approvals and tasks, corrective actions and CAPA work, audits and findings, document reviews and reading, training renewals, software reviews, scheduled activity and access reviews, privacy requests, and laboratory certificates. Staff and all-portal access review schedules start off. The laboratory can turn on email reminders and one notice to an eligible supervisor per overdue item and deadline. Ticket approval reminders are scheduled separately. |
 | Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It sends service target notices to the people currently responsible, evaluates timed ticket rules and closes resolved tickets after any configured period. An administrators' page shows the jobs' last runs and the notices that need attention. Ordinary jobs and timed ticket rules use separate non-sign-in accounts. The public demonstration has no scheduler and keeps email off |
 | Release checks | Weekly checks cover application code and workflows, locked and vendored dependencies, committed secrets and the container image. Every push gets a secret scan. Each image scan produces a software bill of materials, which is attached to published releases. The security policy lists which changes trigger each check. Penetration testing, a bug bounty and scanning of deployments are outside the project |
@@ -242,31 +242,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Approval by the client organization
-
-- **Delivers:** an approval step that the client decides. A staff member who manages portal access
-  marks portal accounts as approvers for their organization or for some of its sites, and a step on
-  a ticket form can be set to ask them. The step is asked when a ticket is raised in the portal or
-  logged by staff for that organization. Any one approver decides it in the portal, approved or
-  declined with a reason, and never the account that raised the ticket unless the laboratory allows
-  it for that organization.
-- **Amounts:** a number field the form names as the amount approved. Where the laboratory sets a
-  margin, the step is asked again when a correction takes the amount beyond it.
-- **No approver:** an organization with no approver is shown to staff on the ticket. They record the
-  approval they received another way, with how and from whom.
-- **Changes:** staff can start a step on an open ticket to ask the client's approver to agree to a
-  change, such as work to be subcontracted or a departure from what was asked.
-- **Basis:** in the accounts read, a request for analysis in an institutional or research laboratory
-  is often approved by whoever pays, a principal investigator, a manager or a budget holder, before
-  the laboratory starts, sometimes only above an amount, and again when the cost grows past what
-  was agreed. ISO/IEC 17025:2017 §7.1.1 c) (the customer approves work given to an external
-  provider) and §7.1.5 (the customer told of a deviation from the contract); TNI 2016 Volume 1
-  Module 2 §4.5.
-- **Depends on:** approval steps by condition and in order.
-- **Leaves out:** amounts shipped as defaults, quotes, prices, purchase orders and invoices,
-  approvers taken from a personnel directory, approval by a person with no portal account, and
-  approval by email.
 
 ### Signed approval decisions
 
@@ -767,6 +742,7 @@ rules, accreditation and contracts that apply to it.
 
 | Source | Read | Note |
 | --- | --- | --- |
+| [PJLA assessment checklist](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf), ISO/IEC 17025:2017 §§7.1.1 and 7.1.5, and the [New York State ELAP checklist](https://www.wadsworth.org/sites/default/files/WebDoc/NYSELAP_QSChecklist_Final_11222023.pdf), TNI 2016 Volume 1 Module 2 §4.5 | 2026-12-11 | Background for customer agreement to work by an external provider and communication of changed arrangements. Each laboratory decides when to request a decision and whose approval to accept. |
 | [45 CFR Part 164](https://www.ecfr.gov/current/title-45/part-164), HIPAA Security, Breach Notification and Privacy Rules | 2026-11-18 | eCFR text as of 2026-11-16. "Required" and "addressable" are the rule's own labels; an addressable specification is assessed, then implemented or the reason documented (§164.306(d)(3)) |
 | [90 FR 898](https://www.federalregister.gov/d/2024-30983), proposed changes to the HIPAA Security Rule (2025-01-06, RIN 0945-AA22) | 2026-11-18 | A proposal, not in force. The [Unified Agenda](https://www.reginfo.gov/public/do/eAgendaViewRule?pubId=202510&RIN=0945-AA22) lists it as a long-term action with final action in July 2027 |
 | Privacy records: [45 CFR Part 164](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164), §§164.308(a)(6)(ii), 164.402–414, 164.514(h), 164.522, 164.524, 164.526, 164.528 and 164.530(d), (j) | 2026-12-11 | United States federal sources for incident response, assessment, notices, verification and privacy request records. See [Safeguards](safeguards.md) for what the application records |

@@ -179,3 +179,8 @@ class PortalRequestFilter(SearchFilter):
         label="Replies",
         choices=[("", "Any replies"), ("new", "New replies")],
     )
+    approval = forms.ChoiceField(
+        required=False,
+        label="Approval",
+        choices=[("", "Any approval"), ("mine", "Needs my decision")],
+    )

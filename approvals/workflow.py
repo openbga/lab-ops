@@ -1,9 +1,10 @@
 """Sequential ticket approvals. Intake and correction run inside the form service's
 transaction. Every independent action holds its actor, then the ticket, before reading
-the current pointers. No continuation reads the mutable form configuration.
+the current pointers. Continuations use the pinned plan, with live visibility and access checks.
 """
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -53,7 +54,10 @@ def _inputs(slot):
     keys = set(conditions.test_fields(slot.conditions)) if slot.conditions else set()
     if slot.version_id:
         keys.update(slot.version.columns)
-    return {int(key.split(".")[1]) for key in keys if key.startswith("answer.")}
+    inputs = {int(key.split(".")[1]) for key in keys if key.startswith("answer.")}
+    if slot.amount_field_id:
+        inputs.add(slot.amount_field_id)
+    return inputs
 
 
 def _evaluate(slot, facts, answers):
@@ -105,7 +109,7 @@ def _record(current, actor, state, selection, reason):
     current.save()
 
 
-def _end(current, actor, outcome, reason, answers):
+def _end(current, actor, outcome, reason, answers, *, received_from="", received_via=""):
     End.objects.create(
         attempt=current.attempt,
         actor=actor,
@@ -113,10 +117,28 @@ def _end(current, actor, outcome, reason, answers):
         outcome=outcome,
         reason=reason,
         answer_ids=list(answers.values()),
+        received_from=received_from,
+        received_via=received_via,
     )
 
 
-def _plan(ticket, actor, steps, evaluate, reason=""):
+def _needs_new_approval(current, answers):
+    """Compare to the answer actually approved, never the last correction or first ask."""
+    answer_id = answers.get(current.slot.amount_field_id)
+    approved_ids = current.attempt.end.answer_ids
+    if not answer_id or answer_id in approved_ids:
+        return False
+    rows = eligibility.visible_answers(current.ticket_id, current.slot.amount_field_id)
+    amount = rows.filter(pk=answer_id).first()
+    if amount is None:
+        # A cleared field has no increase. An unseen replacement, however, cannot
+        # safely inherit approval. Check for its existence without reading its value.
+        return FieldValue.objects.filter(pk=answer_id, value__isnull=False).exists()
+    approved = rows.filter(pk__in=approved_ids).first()
+    return approved is None or Decimal(amount.value) > Decimal(approved.value) + current.slot.margin
+
+
+def _plan(ticket, actor, steps, evaluate, reason="", *, check_margins=()):
     """Evaluate all affected slots first. Free the old wait before installing the new
     one. A correction that still selects the same row preserves its deadline and notices.
     """
@@ -128,7 +150,11 @@ def _plan(ticket, actor, steps, evaluate, reason=""):
     changes = []
     first = True
     for current in steps:
-        if current in evaluate:
+        if current in check_margins:
+            selection = _evaluate(current.slot, facts, answers)
+            if not selection.needed or not _needs_new_approval(current, answers):
+                continue
+        elif current in evaluate:
             selection = _evaluate(current.slot, facts, answers)
             if current.state in HUMAN and not selection.needed:
                 raise ValidationError("The current answers no longer call for this step.")
@@ -145,6 +171,12 @@ def _plan(ticket, actor, steps, evaluate, reason=""):
                 continue
             if state == State.WAITING and selection.row_id == current.attempt.row_id:
                 continue
+        if ticket.status not in eligibility.WORKABLE:
+            if selection.needed:
+                raise ValidationError(
+                    "Reopen this ticket before a change that needs client approval."
+                )
+            continue
         changes.append((current, state, selection))
 
     # An earlier newly needed slot can displace a wait even when none of that
@@ -178,7 +210,19 @@ def start(ticket, actor):
     )
     slots = []
     for step in steps:
-        if step.preset and not (step.people_ids or step.team_id or step.table_id):
+        if step.client_approval:
+            if not ticket.client_id:
+                continue
+            if step.people_ids:
+                raise ValidationError("A client approval cannot also name staff.")
+            if (
+                step.amount_field_id
+                and not eligibility.amount_fields(template_id)
+                .filter(pk=step.amount_field_id)
+                .exists()
+            ):
+                raise ValidationError("This form needs a client-visible number for approval.")
+        elif step.preset and not (step.people_ids or step.team_id or step.table_id):
             continue
         if step.table_id and (
             step.table.template_id != template_id
@@ -196,6 +240,9 @@ def start(ticket, actor):
                 name=step.name,
                 position=step.position,
                 instructions=step.instructions,
+                client_approval=step.client_approval,
+                amount_field_id=step.amount_field_id,
+                margin=step.margin,
                 conditions=step.conditions,
                 people_ids=step.people_ids,
                 team_id=step.team_id,
@@ -222,17 +269,42 @@ def _steps(ticket):
 
 def corrected(ticket, actor, changed_field_ids):
     """The form service already advanced the ticket and dispatched correction rules."""
-    if ticket.status not in eligibility.WORKABLE:
-        return
     steps = _steps(ticket)
     if any(step.state in (State.DECLINED, State.WITHDRAWN) for step in steps):
         return
     changed = set(changed_field_ids)
     affected = [
-        step for step in steps if step.state in PENDING and changed.intersection(_inputs(step.slot))
+        step
+        for step in steps
+        if (ticket.status in eligibility.WORKABLE or step.slot.client_approval)
+        and changed.intersection(_inputs(step.slot))
     ]
-    if affected:
-        _plan(ticket, actor, steps, affected, CORRECTED)
+    pending = [step for step in affected if step.state in PENDING]
+    margins = _approved_with_margin(affected)
+    if pending or margins:
+        waiting = next((row for row in pending if row.state == State.WAITING), None)
+        _plan(ticket, actor, steps, pending, CORRECTED, check_margins=margins)
+        # An amount can be supplied after intake. Preserve the existing wait and its
+        # deadline, but notify the client when a previously blocked decision opens.
+        if waiting and waiting.state == State.WAITING and waiting.slot.amount_field_id in changed:
+            _notify_visible_amount(ticket, waiting)
+
+
+def _notify_visible_amount(ticket, current):
+    from . import hooks
+
+    visible = eligibility.visible_answers(ticket.pk, current.slot.amount_field_id)
+    previous = visible.filter(superseded_at=None).values_list("replaces_id", flat=True).first()
+    if previous is None:
+        if not visible.filter(superseded_at=None).exists():
+            return
+    elif visible.filter(pk=previous).exists():
+        return
+    hooks.asked(ticket, current.attempt)
+
+
+def _approved_with_margin(steps):
+    return [step for step in steps if step.state == State.APPROVED and step.slot.margin is not None]
 
 
 def ensure_resolvable(ticket):
@@ -285,14 +357,24 @@ def _event(ticket, actor, current, action, outcome):
     )
 
 
-def _finish(ticket, actor, steps, current, outcome, reason, reply=""):
+def _finish(
+    ticket, actor, steps, current, outcome, reason, reply="", *, received_from="", received_via=""
+):
     from . import hooks
 
     decision = outcome in HUMAN
     action = "approval.decided" if decision else "approval.withdrawn"
     previous = {"priority": ticket.priority}
     _event(ticket, actor, current, action, outcome)
-    _end(current, actor, outcome, reason, _answers(ticket))
+    _end(
+        current,
+        actor,
+        outcome,
+        reason,
+        _answers(ticket),
+        received_from=received_from,
+        received_via=received_via,
+    )
     current.state = outcome
     current.save(update_fields=["state"])
     if decision:
@@ -347,6 +429,7 @@ def ask_again(*, actor, ticket, expected_revision, attempt_id, reason):
         # A decline froze all later work. Answers could have changed in the meantime,
         # including those which originally made a later step unnecessary.
         evaluate.extend(step for step in steps if step.state in (State.STOPPED, State.SKIPPED))
-    _plan(ticket, actor, steps, evaluate, reason)
+    margins = _approved_with_margin(steps) if current.state == State.DECLINED else []
+    _plan(ticket, actor, steps, evaluate, reason, check_margins=margins)
     hooks.wait_changed(ticket, actor, previous=None)
     return ticket

@@ -41,6 +41,7 @@ follows the conversation. In the pane it opens just above the conversation.
   {% if not is_closed %}<li><a class="dropdown-item" href="{% url 'desk:request-properties' req.pk %}?list={{ list_query|urlencode }}">Edit category and priority</a></li>
   {% if locations %}<li><a class="dropdown-item" href="{% url 'desk:request-country' req.pk %}?list={{ list_query|urlencode }}">Correct country</a></li>{% endif %}
   {% if not req.is_complaint %}<li><a class="dropdown-item" href="{% url 'desk:complaint-mark' req.pk %}?list={{ list_query|urlencode }}">Mark as a complaint</a></li>{% elif is_supervisor %}<li><a class="dropdown-item" href="{% url 'desk:complaint-mark' req.pk %}?list={{ list_query|urlencode }}">Unmark complaint</a></li>{% endif %}{% endif %}
+  {% if can_request_approval %}<li><a class="dropdown-item" href="{% url 'client_approvals:request-change' req.pk %}?revision={{ req.revision|unlocalize }}">Request client approval</a></li>{% endif %}
   {% if can_access_privacy %}
     <li><a class="dropdown-item" href="{% url 'privacy:request-detail' req.pk %}">{% if req.category.preset == "privacy" %}Privacy request{% else %}Identity and authority checks{% endif %}</a></li>
     <li><a class="dropdown-item" href="{% url 'privacy:disclosure-ticket' req.pk %}">Disclosure log</a></li>

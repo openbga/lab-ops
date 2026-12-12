@@ -271,7 +271,7 @@ def _portal_accounts(client):
     accounts = list(
         User.objects.filter(client=client)
         .select_related("portal_access__contact")
-        .prefetch_related("portal_access__sites")
+        .prefetch_related("portal_access__sites", "portal_access__approval_sites")
         .annotate(access_ended=has_ended("portal_access__ends_at"))
         .order_by("-is_active", "email")
     )
@@ -420,6 +420,8 @@ def portal_access_edit(request, pk, user_pk):
                 contact=data["contact"],
                 whole_organization=data["whole_organization"],
                 sites=data.get("sites") or (),
+                approve_organization=data["approve_organization"],
+                approval_sites=data.get("approval_sites") or (),
                 last_day=data.get("last_day"),
                 # As the page showed it.
                 shown_last_day=UNSHOWN if unshown else data.get("shown_last_day"),
