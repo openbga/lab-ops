@@ -575,6 +575,21 @@ counts, over the last twelve months, each programme's items by the state of thei
 started and the reports signed by month, the findings of those reports by class and by area, and
 the open findings past their response date, which **Overdue findings** lists on Audit findings.
 
+### Review a software change in Lab eVal
+
+1. An administrator turns on **Lab eVal** in the laboratory profile. A supervisor defines the
+   risk scale and registers the system. Set the owner and describe the use being evaluated.
+2. The owner or a supervisor enters the proposed version, configuration and plan. For each
+   requirement, record its risk and how the laboratory will assess it. The plan approver
+   reviews and signs the revision.
+3. Record the tests, runs and evidence. Use **Coverage** to find missing tests or open
+   failures. Keep a failed result and record what happened when it was checked again.
+4. Complete the readiness list and record how each exception was handled. Review the proposed
+   decision together with any limits. The owner and quality signer each sign the decision.
+5. Open the approved version to print the evidence or download the archive. Record supplier
+   changes as they occur. In **Review schedule**, choose **Owned by me** to find the reviews
+   of your systems.
+
 ## Client journeys
 
 ### 20. Sign in and see open tickets

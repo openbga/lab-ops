@@ -153,7 +153,7 @@ def _seed_rota(supervisor, owner, level, approved_at):
             "intended_use": "Print a weekly desk rota from fictional shifts in the demonstration.",
             "configuration": "A4 landscape, Monday through Sunday, 24-hour local times.",
             "connections": "Standalone export of the example rota.",
-            "risk_reason": "A missing shift could leave the desk unstaffed in the example schedule.",
+            "risk_reason": "A missing shift could leave the example desk unstaffed.",
         },
         review_reason="Review the print layout and compare a sample rota after the first month.",
         approach="Compare the printed export with a seven-day rota of fictional shifts.",

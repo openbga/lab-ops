@@ -26,6 +26,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
+| `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -929,6 +930,20 @@ An optional module's switch lives in `core.modules`. Its pages and reads start f
 that answer 404 while it is off, and menu and page links check the same switch. Each write holds
 a shared lock on the switch, so turning a module off waits for writes already under way. A
 module's records stay in place while it is off. [Optional modules](../core/modules.py)
+
+### Software validation
+
+The software system revision serializes changes to the version, plan, results and
+decisions. Approval binds a particular plan revision to its requirements and evidence.
+Coverage is computed from that plan and the current results. Corrections preserve the
+original result. The release proposal binds both signers to the same set of facts and
+file checksums. A change before confirmation requires another proposal.
+
+The evidence package is built for one approved version, including its original signatures.
+The archive contains a manifest for checking its files. A new evaluation can reuse the
+previous plan without inheriting its approval. Review dates use the organization’s day.
+The document and nonconformance modules have separate switches. Hiding a linked module
+never erases its history.
 
 ## Ticket queues and split view
 

@@ -233,7 +233,8 @@ link or action, and its addresses do not exist. Its records are kept and reappea
 switched on again. History elsewhere keeps what it recorded: a ticket's timeline and a complaint's
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
-nonconformance and corrective action (with CAPA), controlled documents and internal audits.
+nonconformance and corrective action (with CAPA), controlled documents, internal audits and
+Lab eVal for software validation.
 
 ### Nonconformance and corrective action
 
@@ -953,6 +954,36 @@ rate, target or judgement, and links the responses past their date to the findin
 them. Which figures a review needs is the laboratory's decision; the choice of these figures is
 this product's.
 
+### Lab eVal
+
+Staff can read the software register while the module is on. A supervisor sets the risk
+scale and records a system with its owner, supplier, intended use and connections. A
+proposed version includes its configuration and the change from the previous approval.
+The version under evaluation and the version approved for use are distinct.
+
+The owner or a supervisor prepares a plan. Each requirement has a risk rating and a way
+to evaluate it. The laboratory can plan a test, accept existing evidence with a reason,
+or give a reason for requiring no test. A staff member with the plan approval grant
+signs a particular revision before testing. An approved revision stays in the history.
+
+Record a scripted or unscripted test against the requirements it covers. Each result
+keeps the tester, time, observations and evidence. A correction adds a reason and a
+new record. The coverage page shows missing work and open failures. For an exception,
+record its impact, correction and retest or the reason for accepting it and any limits.
+
+The release decision brings the evidence, exceptions, gaps and readiness answers together.
+The owner signs in one capacity and a person with the quality grant signs in the other.
+Both sign the same facts. The second signature cannot change the proposal. Approval,
+approval with limits and rejection are separate outcomes. A rejected proposal leaves
+the previous approval in place. An approved version has a printable package and a ZIP
+archive with its evidence and checksums. Each export is recorded.
+
+Record a supplier release or other change and the functions it affects. Either give the
+reason it needs no new validation or start a new evaluation from the approved version.
+A supervisor can set the review interval for each system. The signed review gathers
+changes, exceptions and linked nonconformances. Retirement records why use ended and
+where the records remain readable. It preserves the approval history.
+
 ## Dashboards
 
 Staff land on **My work** unless they have the supervisor role, including through the
@@ -964,9 +995,13 @@ dashboards. Portal users land on their own [home page](#client-portal-rules).
 | My work | All staff | Personal queues and deadlines |
 | Desk oversight | Supervisors and team leads | Open tickets by team, age and member, work due soon or overdue, complaints and service measures |
 | Client accounts | Owners of active organizations and account managers | Tickets and complaints for the organizations they own, longest waits, missing contacts and portal access ending within 30 days |
-| Quality work | Supervisors, document approvers and internal auditors with a quality module on | Their decisions, overdue work, document reviews due within 30 days and links to the available summaries |
+| Quality work | Supervisors and the approvers and auditors of enabled quality modules | Their decisions, overdue work, document reviews due within 30 days and links to the available summaries |
 | Laboratory setup | Administrators | Empty teams, missing service targets, certificates expired or expiring within 90 days, scheduled jobs and notices |
 | Records review | Staff with Can review access and audit records | Audit review dates, emergency access to review and unused accounts |
+
+With Lab eVal on, **My work** separates overdue reviews of systems you own from those due
+today through the next 30 days. **Quality work** shows overdue reviews across the laboratory
+to supervisors, administrators and holders of either software approval permission.
 
 Every dashboard keeps these rules:
 
@@ -1049,6 +1084,8 @@ and leaves out restricted categories. Its current work follows the owner's acces
 | Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace for change events, access records and account sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
 | Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Their holders approve a version of a document of that type that is in review, signing with their password, or withdraw it instead, and read every version of those documents, their history and who has read each version. |
 | Can conduct internal audits | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. Where the internal audits module is on, its holders plan internal audits and change their plan and checklist, and write and change the audit programme, as supervisors do, may be named as auditors, and as auditors named on an audit record it and close its findings unless they are its manager. |
+| Can approve software validation plans | Staff with this grant can sign a Lab eVal plan. |
+| Can sign software releases for quality | Staff with this grant can sign a Lab eVal release in the quality capacity. The other capacity belongs to the system owner. |
 | Client account | Raise, read and reply to tickets within its portal scope. |
 
 ### Staff region access

@@ -79,6 +79,7 @@ last part ships, then move it to Built in that same change.
 | Quality records: CAPA plans | CAPA records (`CAPA-000123`) are part of the nonconformance module. A supervisor opens one for a nonconformance, a complaint, an audit finding, a trend, a problem that has not happened yet or another reason. The owner or a supervisor can also start one from an open nonconformance. A CAPA is linked to the nonconformances it answers, closed ones included, or to none. A CAPA for a complaint is linked to the nonconformance opened from that complaint, not to the ticket. A nonconformance records, before it closes, whether a CAPA is needed, with the CAPA linked or the reason none is. A CAPA holds the extent, the risk on the laboratory's own scale with the reasoning, and the root cause with the method used. Supervisors keep the risk levels and methods, and the product ships neither. The plan lists corrections, corrective actions and preventive actions, each with a person, a due date and what will show it is done. A supervisor approves the plan with a signed sign-off (meaning Approved, the password entered again) before its actions open. Every change to an approved plan is approved again, and every approved revision is kept with what it signed. The statuses are Open, Investigating, Plan approval, Implementing, Effectiveness check and Closed. Not built: refusing a supervisor who approves the plan of a CAPA they own, which comes with signatures at the level of OpenBGA QM LIMS ([open decision](#open-decisions) 11); and a preset risk scale ([open decision](#open-decisions) 4) |
 | Quality records: CAPA actions, evidence and closing | An action is marked done with what was done and what shows it. The CAPA's owner, or a supervisor who is neither the action's person nor whoever marked it done, then verifies it or returns it with a reason. More time for an open action is asked for with a reason and a new date, without a new approval of the plan. A supervisor who did not ask and is not the action's person grants or refuses it. The first due date and every extension are kept and counted. Evidence on an action, open or waiting for verification, is added by its person, the CAPA's owner or a supervisor. It can be files, inspected and given a checksum, never changed or deleted, and withdrawn by a supervisor with a reason, with each download recorded and listed for supervisors. It can also be records in the laboratory's systems, linked as typed references and removed with a reason, never a patient, participant or donor. Evidence shows on the Mark done and Verify forms and is signed with the closing. Effectiveness check: the check is planned with the plan, with what will be checked and the first day it can be done, and approved and signed with it. A plan is sent and approved only with its check planned. The check is recorded as effective or not effective once every action is verified or removed, and not before that day. Not effective returns the CAPA to Implementing for a new revision of its plan, whose next check is planned on a later day. Every check is kept and never changed. A closing signs the planned check and the checks before the one it closes on. A supervisor who is not the owner signs the closing. Reopening takes a reason, and every signed closing is kept. Lists show open, mine and overdue CAPAs, and open, mine, overdue and to-verify actions and requests for more time. Not built: an action's verification signed with the meaning Verified, which comes with signatures at the level of OpenBGA QM LIMS |
 | Quality records: trends, recurrence and the quality summary | Trend rules on nonconformances are written by a supervisor. A rule names the sources counted, all together or by area, source or both, over a period of laboratory days that includes today, at or above a threshold. A scheduled job counts them, and a rule is counted again whenever it is saved. Each record is counted once per rule, and one trend per rule and group waits at a time. What a rule counts is fixed once written. Its name, period and threshold can change, and the rule is retired with a reason, never deleted. Each trend reached (`TRD-000123`) keeps the rule as it stood and the records it counted. Staff need enough eligible tickets in scope to see a ticket or complaint trend. Eligible supervisors receive notices with the trend number. A supervisor records its CAPA decision once: a CAPA opened for the trend, a CAPA that is not closed linked, or no CAPA with the reason. A recurrence watch follows each signed CAPA closing, for a period of 1 to 730 days that a supervisor sets (none by default), over the areas and sources of the nonconformances linked to the CAPA. It is signed with the closing and ended by a reopening. A nonconformance raised during the watch with one of those areas and sources, or corrected to one, is marked on both records as a possible recurrence and listed under Recurrences. Its CAPA's owner is told by an email notice with no content. The CAPA's owner or a supervisor records once, with a note, whether it is a recurrence. Watches and marks are never deleted. A quality summary of the last twelve months for management review is read by every staff role. It shows nonconformances raised by month and source and by area; CAPAs opened and signed closings by month, with the median and longest days from opening to each closing and the effectiveness checks recorded, effective or not, and by what they were opened for and by the area of their linked nonconformances; the actions of approved plans by the month they fall due, done on time, done late, overdue or not yet due, and how many were given more time; and requests for more time by the month asked, granted, refused, lapsed or waiting. Counts only, with no target. Supervisors can also count complaints or tickets in chosen categories, by client organization or category. Restricted tickets never count. Trends below threshold leave the decision queue. A recount withdraws a pending trend with too few eligible tickets |
+| Lab eVal | Staff can follow the software register, intended use, risk-rated requirements, signed plans, test results and corrections, evidence, exceptions and release decisions. The owner and quality signer sign the same release record. Each approved version has a printable record and an archive. Changes, periodic reviews with linked nonconformances, and retirement remain in the system history. The module starts off. |
 | Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It sends service target notices to the people currently responsible, evaluates timed ticket rules and closes resolved tickets after any configured period. An administrators' page shows the jobs' last runs and the notices that need attention. Ordinary jobs and timed ticket rules use separate non-sign-in accounts. The public demonstration has no scheduler and keeps email off |
 | Release checks | On every pull request and weekly: static analysis of the application code and its workflows, an audit of the locked and vendored dependencies for known vulnerabilities, a scan of the history for committed secrets and a scan of the container image. A software bill of materials of the image is made for each run and each published release. The security policy says what is checked and what is not. Penetration testing, a bug bounty and scanning of anyone's deployment are left out |
 
@@ -195,11 +196,9 @@ remaining quality records in dependency order. Outbound webhooks, single sign-on
 supplies and pickups come last because they matter to laboratories using the desk every day.
 
 Lab eVal came from a 2026-12-08 study of software validation in laboratories, covering LIMS
-upgrades, instrument software, spreadsheets, interfaces and hosted services. Its five Next items
-follow document control and come before request approvals ([open decision](#open-decisions) 18).
-They cover a register and intended use, requirements and risk, tests and evidence, exceptions and
-release, then history, changes and periodic review. The first is ready, and each later item needs
-only the one before it.
+upgrades, instrument software, spreadsheets, interfaces and hosted services. The five parts are built ([decision 18](#open-decisions)). They cover the
+register, plans, testing, release and review. The laboratory decides which evidence to
+accept and whether software is fit for its intended use.
 
 - One record serves all industries. The sources call for intended use, the laboratory's own
   requirements, testing sized to risk, supplier evidence for unchanged software and local checks
@@ -211,8 +210,6 @@ only the one before it.
   unscripted. The guidance calls for depth to match risk.
 - The findings most often concerned a supplier change whose effects went unrecorded or a system
   that was never reviewed again. Keep every approved version and start the next change from it.
-- The items specify the records and decisions. Choose fields, pages and wording after rereading
-  the sources and examining how multiple industries do the work.
 
 Assistant access was proposed on 2026-12-09 ([open decision](#open-decisions) 30). It uses
 the Model Context Protocol to let an assistant act as the person who connects it. The
@@ -231,122 +228,6 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Lab eVal: software register and intended use
-
-- **Delivers:** a register of the software the laboratory relies on, whatever its kind: a LIMS or
-  LIS, instrument and data-system software, spreadsheets and calculations the laboratory wrote,
-  interfaces between systems, and services a supplier hosts. It is the first part of Lab eVal, an
-  optional software validation module that an administrator switches on.
-- **What each entry holds:** its owner, its intended use in the laboratory's words, the supplier, the
-  version and configuration in use, the systems it is connected to, and a risk level with the
-  reasoning, on a scale the laboratory keeps. The register shows which version of each system is
-  approved for use, which is being validated and which is retired.
-- **Basis:** ISO/IEC 17025:2017 §7.11.2 (the laboratory information management system validated for
-  functionality, interfaces included, before introduction) and §6.4.13 (software and firmware
-  versions in equipment records); ISO 15189:2022 §7.6.3; and, where they apply, 21 CFR §11.10(a),
-  ISO 13485:2016 §4.1.6, EU GMP Annex 11 §4.3 (an up-to-date listing of systems), PIC/S PI 041-1 and
-  OECD GLP Advisory Document No. 17. Guidance on risk-based assurance starts from the intended use
-  of each system or function (FDA, Computer Software Assurance, 2026).
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** finding software on the network; licences and asset management; the equipment
-  register, which is its own item and which an instrument's software can refer to once both exist;
-  a risk scale or a classification of software shipped as a default
-  ([open decision](#open-decisions) 4); and any statement by the product that a system is validated.
-
-### Lab eVal: validation plans, requirements and risks
-
-- **Delivers:** a validation record for a new system or for a change to one: an upgrade, a change of
-  configuration, a release the supplier applies, a new connection or a new use. For a change it
-  states what differs from the version last approved.
-- **Requirements:** the record holds the requirements the laboratory sets, each with its risk. For
-  each it says how the requirement will be shown to be met: a test by the laboratory; evidence from
-  the supplier or from an earlier validation, attached with the reason it is accepted; or no test,
-  with the reason. How much is planned follows the risk, at a level of formality the laboratory
-  chooses.
-- **Approval:** the people the laboratory names approve the plan with a signed sign-off before
-  testing starts, and every approved revision is kept.
-- **Basis:** ISO/IEC 17025:2017 §7.11.2, with its note that commercial software used within its
-  designed range can be considered sufficiently validated, while the laboratory's configuration and
-  modifications are validated; ISO 15189:2022 §7.6.3 (validated by the supplier and verified for
-  functionality by the laboratory); FDA, Computer Software Assurance (2026), on effort that follows
-  risk and on a supplier's records as evidence; EU GMP Annex 11 §1, §3 and §4; ISPE GAMP 5, Second
-  Edition (2022), on critical thinking and on using what the supplier has already done. Guidance,
-  except where a rule that applies to the laboratory says otherwise.
-- **Depends on:** Lab eVal: software register and intended use.
-- **Leaves out:** fixed phases or document names, since installation, operational and performance
-  qualification, verification and assurance are words a laboratory may use for its own records;
-  libraries of requirements or tests; audits of suppliers and the supplier register, which is its
-  own item; deciding what must be tested; and drafting by AI, which is [not planned](#not-planned).
-
-### Lab eVal: testing and evidence
-
-- **Delivers:** tests under an approved plan, each linked to the requirements it addresses. A test
-  is scripted, with steps and expected results, or unscripted, with what was examined and what was
-  found.
-- **Runs and evidence:** each run records the actual result, whether it passed, who ran it and when.
-  Evidence is attached as files: screenshots, exports, logs and the output of automated tests,
-  inspected and given a checksum like other files. A recorded result is never changed, and a
-  correction adds a record with its reason.
-- **Coverage:** a coverage view, worked out on each reading, shows requirements with no test or
-  evidence, tests not yet run and failures still open.
-- **Basis:** ISO/IEC 17025:2017 §7.11.2 and §7.11.6 (calculations and data transfers checked); 42
-  CFR §493.1291(a) (results sent accurately from entry to final report, interfaced or entered by
-  hand); FDA, Computer Software Assurance (2026), on scripted and unscripted testing, on the record
-  of each and on records the system itself produces as evidence; EU GMP Annex 11 §4.
-- **Depends on:** Lab eVal: validation plans, requirements and risks.
-- **Leaves out:** running the tests, test automation and test environments, which stay with the
-  laboratory and its tools; and real patient information in evidence, which the forms warn against
-  ([open decision](#open-decisions) 5).
-
-### Lab eVal: exceptions and release decision
-
-- **Delivers:** an exception record for a failed test or anything unexpected: what happened, its
-  effect, the correction and the retest, with the first result kept, or its acceptance with a reason
-  and any limit on use.
-- **Readiness list:** a list the laboratory keeps, such as procedures updated, people trained,
-  access set and data moved, each item answered with a note.
-- **Release decision:** signed by the system's owner and by the quality role the laboratory names,
-  on a form that shows the open exceptions, the requirements not covered and the readiness list. The
-  outcome is approved for use, approved with stated limits or not approved, and the register shows
-  the version approved from that date.
-- **Basis:** ISO/IEC 17025:2017 §7.11.2 and §7.11.3 (system failures and their corrective actions
-  recorded); ISO 15189:2022 §7.6.3; EU GMP Annex 11 §4.2 (deviations seen during validation
-  reported); FDA, Computer Software Assurance (2026), on the issues found, their disposition and a
-  conclusion in the record. Who approves differs: a laboratory director or designee in clinical
-  accreditation checklists, the process owner and the quality unit under drug GMP, and no named
-  role in ISO/IEC 17025.
-- **Depends on:** Lab eVal: testing and evidence.
-- **Leaves out:** who must sign, which the laboratory sets as it does for controlled documents
-  ([open decision](#open-decisions) 2); installing, switching on or blocking any software; and
-  judging whether an exception is acceptable.
-
-### Lab eVal: validation history, changes and periodic review
-
-- **Delivers:** for each approved version, an evidence package a reader outside the application can
-  follow, printable and as an archive with its files. It holds the intended use, the plan, the
-  requirements with their coverage, the tests and results, the exceptions and the sign-offs. Each
-  export is recorded.
-- **Change notice:** a notice on a system, including a release the laboratory did not choose. It
-  records what is changing, what it affects among the functions the laboratory uses, and the
-  decision. The decision is either no validation needed, with the reason, or a validation started
-  from the last approved one, whose requirements and tests are carried over for the laboratory to
-  choose what to assess again.
-- **Periodic review:** at an interval the laboratory sets. It gathers the changes, exceptions and
-  linked nonconformances since the last one and is signed with its conclusion.
-- **Retirement:** a system is retired with the reason and where its records remain readable.
-- **Basis:** ISO/IEC 17025:2017 §7.11.2 (changes authorized, documented and validated before
-  implementation); ISO 13485:2016 §4.1.6 (validation before first use and after changes); EU GMP
-  Annex 11 §10 and §11 (change control; periodic evaluation); OECD GLP Advisory Document No. 17;
-  PIC/S PI 041-1; FDA, Computer Software Assurance (2026), on a supplier's change notices, the
-  laboratory's assessment of their effect and testing by risk. Clinical accreditation checklists
-  ask for testing after each change and set intervals for some checks.
-- **Depends on:** Lab eVal: exceptions and release decision. Review dates join reminders and due
-  lists and the overdue group of the Quality work dashboard, and a change notice can refer to a
-  change record, where those are built.
-- **Leaves out:** a default review interval or retention period ([open decision](#open-decisions)
-  4); reading a supplier's release notes or proposing what to test again; and what is being
-  explored: checks of moved data, results sent by test tools, and instrument qualification.
 
 ### Assistant access (MCP), part 1: connections
 
@@ -1195,7 +1076,7 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
 - **Basis:** 21 CFR §58.81(a) and §211.100(b) (changes authorized; deviations recorded and
   justified); ISO 15189:2022 §5.5 c).
 - **Depends on:** controlled documents; CAPA records, whose actions can open a change record.
-- **Leaves out:** multi-stage routing, and validation plans, which are Lab eVal, under Next.
+- **Leaves out:** multi-stage routing, and software validation plans, which are part of Lab eVal.
 
 ### Declarations of impartiality and confidentiality
 
@@ -1458,8 +1339,8 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 15 | Whether the person working a ticket may decide an approval step on it | Yes, when the step names them: the staff who work a specimen decide most add-on tests. Only the person who raised a ticket with no client organization is refused. A laboratory that wants the two apart names approvers who do not work the tickets |
 | 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
 | 17 | Where requests that wait for a decision sit in the order | In Next after document control and before signatures, with approval by the client organization, signed decisions and the counts in Later. The maintainers can move them |
-| 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08: the module is Lab eVal, and its five items are in Next, after document control and ahead of the requests that wait for a decision. The maintainers can move them |
-| 19 | Where the role dashboards sit in the order | In Next after document control, which is built, and before Lab eVal, which moves back by six items. The maintainers can move them after Lab eVal and before the requests that wait for a decision |
+| 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08. The module is Lab eVal. The five parts were built after document control and before ticket approvals. |
+| 19 | Where the role dashboards sit in the order | Built after document control and before Lab eVal. |
 | 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | Built after the role dashboards and before Lab eVal |
 | 24 | Whether a ticket shown beside the list is recorded as opened | Yes. The pane is the ticket's page, read by the same view, and writes the same access record. Moving the highlight through the list records nothing, as decision 8 has it for the rows of a list |
 | 25 | What the tickets workspace changes for a person who has chosen nothing | Nothing. Tickets open on their own page, the single-key shortcuts are off, the list keeps the person's saved sort and the conversation stays latest first. The ticket beside the list and the shortcuts are settings each person saves. The maintainers can make the split what a new account starts with, or show the conversation oldest first with the entry form under it, once laboratories have used the workspace |

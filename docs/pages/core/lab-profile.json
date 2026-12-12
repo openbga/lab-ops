@@ -176,7 +176,7 @@
       "items": [
         {
           "label": "Module",
-          "description": "The module's name, for example Nonconformance and corrective action."
+          "description": "The module's name. Lab eVal adds the software register, validation plans, evidence, release decisions and periodic reviews. A supervisor sets up the risk scale before the first system is registered."
         },
         {
           "label": "What it adds",
