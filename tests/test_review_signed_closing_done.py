@@ -124,9 +124,9 @@ def test_later_content_reads_have_the_same_warning_and_page_fallback(signed_hist
         owner, name = signing, "closing_holds"
     check = getattr(owner, name)
 
-    def checked(*args):
+    def checked(*args, **kwargs):
         nonlocal after_check
-        result = check(*args)
+        result = check(*args, **kwargs)
         signature = args[0] if owner is signoffs else args[1]
         if signature.pk == stored[bad][0].pk and result:
             after_check = True

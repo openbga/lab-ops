@@ -38,6 +38,7 @@ def test_stale_upload_from_a_second_browser_keeps_then_saves_its_reading_choice(
         editor.post(
             edit_url,
             {
+                "reason": "Correct the details of the synthetic document.",
                 "expected_revision": hidden(edit, "expected_revision"),
                 "title": "Revised title",
                 "owner_team": team.pk,

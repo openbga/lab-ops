@@ -70,6 +70,7 @@ def capa(demo: Lab):
     capa = change(
         service.record_investigation,
         capa,
+        reason="Record the findings of the review.",
         extent="",
         risk_level="",
         risk_reasoning="",
@@ -79,6 +80,7 @@ def capa(demo: Lab):
     change(
         service.add_action,
         capa,
+        reason="Address the cause found in the review.",
         kind="corrective",
         description=ACTION,
         owner=user("technical"),
@@ -88,7 +90,7 @@ def capa(demo: Lab):
     return fresh(capa)
 
 
-def plan(capa, what=WHAT, day=None, reason=""):
+def plan(capa, what=WHAT, day=None, reason="Check that the revised process works."):
     from nonconformance import capa_services as service
 
     return change(
@@ -103,8 +105,13 @@ def plan(capa, what=WHAT, day=None, reason=""):
 def approve(capa):
     from nonconformance import capa_services as service
 
-    change(service.submit_plan, capa)
-    return change(service.approve_plan, capa, role="supervisor")
+    change(service.submit_plan, capa, note="The proposed plan is ready for review.")
+    return change(
+        service.approve_plan,
+        capa,
+        reason="The proposed actions address the cause.",
+        role="supervisor",
+    )
 
 
 def reach_check(capa, day=None):
@@ -118,9 +125,18 @@ def reach_check(capa, day=None):
     action = CapaAction.objects.get(capa=capa, description=ACTION)
     change(service.finish_action, capa, role="technical", action=action, note="Synthetic: done.")
     change(
-        service.verify_action, capa, action=CapaAction.objects.get(pk=action.pk), result="verified"
+        service.verify_action,
+        capa,
+        note="The evidence confirms completion.",
+        action=CapaAction.objects.get(pk=action.pk),
+        result="verified",
     )
-    change(service.change_status, capa, status="effectiveness_check")
+    change(
+        service.change_status,
+        capa,
+        reason="Move to the next stage of the investigation.",
+        status="effectiveness_check",
+    )
     return fresh(capa)
 
 
@@ -171,6 +187,7 @@ def test_the_owner_plans_the_check_and_a_field_error_keeps_the_typing(page: Page
     assert Capa.objects.get(pk=capa.pk).check_plan == ""
 
     # A past day is refused and the words typed stay.
+    dialog.locator("[name=reason]").fill("Confirm the change works.")
     field(dialog, "What will be checked").fill(WHAT)
     field(dialog, "Can be done from").fill(later(-3))
     submit.click()
@@ -231,7 +248,7 @@ def test_the_supervisor_signs_the_check_and_finds_it_in_the_approved_revisions(
 
     page.set_viewport_size(size)
     plan(capa, day=later(14))
-    change(service.submit_plan, capa)
+    change(service.submit_plan, capa, note="The proposed plan is ready for review.")
     sign_in(page, "demo_supervisor", demo.password)
     open_capa(page, capa)
     page.get_by_role("link", name="Approve plan", exact=True).click()
@@ -240,6 +257,7 @@ def test_the_supervisor_signs_the_check_and_finds_it_in_the_approved_revisions(
     expect(dialog).to_contain_text(WHAT)
     expect(dialog).to_contain_text(later(14))
     fill_signature(dialog, "demo_supervisor", demo.password)
+    dialog.locator("[name=reason]").fill("The proposal addresses the recorded cause.")
     dialog.get_by_role("button", name="Sign approval", exact=True).click()
     expect(dialog).to_be_hidden()
     approvals = page.locator("section[aria-labelledby=approvals-heading]")
@@ -330,6 +348,8 @@ def test_the_plan_check_form_is_completed_and_saved_with_the_keyboard(page: Page
 
     page.keyboard.press("Enter")
     dialog = ready(dialog_of(page))
+    field(dialog, "Reason").focus()
+    page.keyboard.type("Check that the revised procedure works.")
     field(dialog, "What will be checked").focus()
     page.keyboard.type(WHAT)
     page.keyboard.press("Tab")

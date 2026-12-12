@@ -56,6 +56,7 @@ def test_a_finding_link_form_whose_link_left_reach_is_drawn_as_the_audit_s_form(
         requirement="SOP-TEST-001 4.2",
         evidence="Tubes T-1 and T-2.",
         respond_by=services.laboratory_today(),
+        reason="Document the inspection evidence.",
     )
     nc = nc_services.raise_nonconformance(
         actor=sup,
@@ -64,7 +65,14 @@ def test_a_finding_link_form_whose_link_left_reach_is_drawn_as_the_audit_s_form(
         source=Nonconformance._meta.get_field("source").choices[0][0],
         severity=Severity.MINOR,
     )
-    link = go(services.link_record, sup, running, finding=finding, number=nc.number)
+    link = go(
+        services.link_record,
+        sup,
+        running,
+        finding=finding,
+        number=nc.number,
+        reason="Track follow-up work.",
+    )
 
     def gone(**kwargs):
         raise Http404("No such link.")

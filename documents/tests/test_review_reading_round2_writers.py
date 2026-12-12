@@ -80,6 +80,7 @@ def test_moving_document_ownership_and_joining_its_reading_team_both_commit(
                 title=doc.title,
                 owner_team=target,
                 expected_revision=fresh(doc).revision,
+                reason="Correct the details of the synthetic document.",
             )
             start_join()
     assert fresh(doc).owner_team_id == target.pk

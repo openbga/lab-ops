@@ -21,19 +21,27 @@ pytestmark = pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("change", ["move", "drop"])
 def test_refusal_keeps_the_draft_and_history_through_reselection(ongoing, aud, sup, route, change):
     writer, supervisor = browser(aud), browser(sup)
-    (question,) = go(services.add_questions, sup, ongoing, questions="Was the delivery checked?")
+    (question,) = go(
+        services.add_questions,
+        sup,
+        ongoing,
+        questions="Was the delivery checked?",
+        reason="Cover the planned checks.",
+    )
     if route == "edit":
         finding = go(
             services.record_finding,
             aud,
             ongoing,
             **finding_data(finding_class="Major", respond_by=tomorrow()),
+            reason="Document the inspection evidence.",
         )
         address = url("finding-edit", ongoing.pk, finding.pk)
     else:
         address = url("finding-add", ongoing.pk)
     page = writer.get(address)
     original = PostedControls(page).values
+    original["reason"] = "Record the inspection findings."
     typed = {
         "statement": "The delivery log has a gap.",
         "evidence": "Synthetic dispatch 43.\nThe afternoon receipt is unsigned.",
@@ -90,11 +98,18 @@ STALE_FORM_SAME_CLASS = pytest.mark.xfail(
 def test_edit_explains_move_of_class_chosen_from_the_live_list(
     ongoing, aud, sup, colleague_selects_same_class
 ):
-    finding = go(services.record_finding, aud, ongoing, **finding_data(finding_class="Observation"))
+    finding = go(
+        services.record_finding,
+        aud,
+        ongoing,
+        **finding_data(finding_class="Observation"),
+        reason="Document the inspection evidence.",
+    )
     writer, colleague = browser(aud), browser(sup)
     address = url("finding-edit", ongoing.pk, finding.pk)
     opened = writer.get(address)
     draft = PostedControls(opened).values
+    draft["reason"] = "Record the inspection findings."
     selected = choice(opened, "Needs corrective action", "Major")
     assert selected != draft["finding_class"]
     draft.update(
@@ -106,6 +121,7 @@ def test_edit_explains_move_of_class_chosen_from_the_live_list(
     # Both staff opened the finding while it was still an Observation.
     other_page = colleague.get(address)
     other = PostedControls(other_page).values
+    other["reason"] = "Record the inspection findings."
     if colleague_selects_same_class:
         other.update(
             finding_class=choice(other_page, "Needs corrective action", "Major"),

@@ -35,6 +35,7 @@ def test_software_history(page: Page, view: View):
     dialog.get_by_role("button", name="Record change").click()
     expect(field(dialog, "Effect on use")).to_be_focused()
     field(dialog, "Effect on use").fill("Calendar unchanged")
+    field(dialog, "Reason").fill("Check the next printed calendar.")
     dialog.get_by_role("button", name="Record change").click()
     page.get_by_role("link", name="No validation needed").click()
     field(dialog, "Reason").fill("Toolbar unused")
@@ -44,13 +45,22 @@ def test_software_history(page: Page, view: View):
         page.set_viewport_size({"width": width, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.get_by_role("link", name="Sign review").click()
-    expect(dialog.get_by_text("Toolbar unused", exact=False)).to_be_visible()
-    expect(dialog.get_by_text("Preview clipped", exact=False)).to_be_visible()
+    expect(dialog.get_by_text("Changes since the last signature", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Toolbar unused", exact=False).first).to_be_visible()
+    expect(dialog.get_by_text("Preview clipped", exact=False).first).to_be_visible()
     field(dialog, "Conclusion").fill("Continue printing the calendar")
     fill_signature(page, actor.username, password)
     dialog.get_by_role("button", name="Sign review").click()
     expect(page.get_by_text("Review signed.", exact=True)).to_be_visible()
     expect(page.get_by_text("Continue printing the calendar", exact=True)).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.goto(reverse("labeval:history", args=[system.pk]))
+    page.get_by_role("link", name="Record history").click()
+    page.get_by_role("button", name="Compare", exact=True).click()
+    expect(page.get_by_role("heading", name="Revision comparison")).to_be_visible()
+    expect(page.get_by_role("row").filter(has_text="Conclusion").first).to_contain_text(
+        "Continue printing the calendar"
+    )
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.goto(reverse("labeval:history", args=[system.pk]))
     with page.expect_download() as pending:
@@ -80,6 +90,7 @@ def test_assess_supplier_change(page: Page, view: View):
         revision=system.revision,
         changes="New calendar layout",
         effect="Columns reordered",
+        reason="Verify that the print columns are still readable.",
         supplier_release=True,
     )
     sign_in(page, actor.username, password)

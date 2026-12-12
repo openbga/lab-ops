@@ -4,7 +4,7 @@
 One team: its members (with the lead flag) and its history. Admins and supervisors add and remove
 members and set leads; the admin role edits the team. Context: team, members (TeamMembership),
 member_form (teams.forms.MemberForm, or None), each member's open_requests (their requests in
-this team that the viewer may read and that are not closed), regional_access, can_manage_members, can_manage_teams, history
+this team that the viewer may read and that are not closed), regional_access, team_access, can_manage_members, can_manage_teams, history
 (AuditEvent, oldest first).
 {% endcomment %}
 {% block breadcrumbs %}{% url 'teams:team-list' as list_url %}{% breadcrumbs section="Teams" section_url=list_url current=team.name %}{% endblock %}
@@ -40,13 +40,15 @@ this team that the viewer may read and that are not closed), regional_access, ca
 {% endpanel %}
 {% if member_form %}
 {% panel title="Add a member" heading_id="add-member-heading" class="mb-3" %}
-  {% form_page form=member_form submit_label="Add member" no_required_note=True %}{% endform_page %}
+  {% form_page form=member_form submit_label="Add member" no_required_note=True %}
+    {% if team_access %}<p class="vr-form-note">Membership gives staff access to this team’s tickets within their location access.</p>{% endif %}
+  {% endform_page %}
 {% endpanel %}
 {% endif %}
 {% for m in members %}{% if can_manage_members %}
 {% url 'teams:member-remove' team.pk m.pk as remove_url %}{% with pk_text=m.pk|stringformat:"s" %}
-{% if regional_access %}
-  {% confirm_dialog id="remove-member-"|add:pk_text label="Remove" object=m.user|person body="All their open tickets in this team return to the queue, including any you cannot see. They lose the access this membership gives them." action=remove_url %}
+{% if regional_access or team_access %}
+  {% confirm_dialog id="remove-member-"|add:pk_text label="Remove" object=m.user|person body="All their open tickets in this team return to the queue, including any you cannot see. They lose any ticket access this membership gives them." action=remove_url %}
 {% elif m.open_requests %}
   {% with count=m.open_requests|stringformat:"s" %}{% confirm_dialog id="remove-member-"|add:pk_text label="Remove" object=m.user|person body=count|add:" ticket(s) assigned to them in this team that are not closed return to the team's queue, unassigned. They stop seeing this team's unassigned work in their views." action=remove_url %}{% endwith %}
 {% else %}

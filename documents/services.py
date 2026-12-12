@@ -57,7 +57,7 @@ from django.utils import timezone
 from accounts.acting import hold_actor
 from accounts.roles import ROLES, has_capability, has_role
 from attachments.inspection import Inspected, inspect_bytes
-from core import signing_policy, signoffs
+from core import history, signing_policy, signoffs
 from core.audit import record_event
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
@@ -268,6 +268,7 @@ def _locked(document):
     locked = Document.objects.select_for_update().filter(pk=pk).first() if pk else None
     if locked is None:
         raise Http404("No such document.")
+    history.track("document", locked)
     return locked
 
 
@@ -350,6 +351,7 @@ def _version_payload(version):
 
 
 @transaction.atomic
+@history.change
 def create_document(*, actor, number, title, doc_type, owner_team):
     current = _manager(actor)
     lock_enabled(MODULE)
@@ -367,6 +369,7 @@ def create_document(*, actor, number, title, doc_type, owner_team):
             )
     except IntegrityError as error:  # the same number added at the same moment
         raise ValidationError({"number": "Another document has this number."}) from error
+    history.track("document", document, created=True)
     record_event(
         actor=current, action="document.created", obj=document, after=_document_payload(document)
     )
@@ -374,7 +377,8 @@ def create_document(*, actor, number, title, doc_type, owner_team):
 
 
 @transaction.atomic
-def edit_document(*, actor, document, title, owner_team, expected_revision):
+@history.change
+def edit_document(*, actor, document, title, owner_team, expected_revision, reason=""):
     """Change the title and the owner team. Returns (document, changed)."""
     current = _manager(actor)
     lock_enabled(MODULE)
@@ -388,6 +392,7 @@ def edit_document(*, actor, document, title, owner_team, expected_revision):
     )
     if title == document.title and team.pk == document.owner_team_id:
         return document, False
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     # Both teams' names from one statement, so the event never pairs names from two moments.
     names = dict(
         Team.objects.filter(pk__in=[document.owner_team_id, team.pk]).values_list("pk", "name")
@@ -403,11 +408,13 @@ def edit_document(*, actor, document, title, owner_team, expected_revision):
         obj=document,
         before=before,
         after={**_document_payload(document), "owner_team_name": names.get(team.pk)},
+        reason=reason,
     )
     return document, True
 
 
 @transaction.atomic
+@history.change
 def retire_document(*, actor, document, retired_on, reason, expected_revision):
     """Retire the document from `retired_on` (today or later), with a reason: its version in
     effect is retired that day. Refused while a version is on its way."""
@@ -455,6 +462,7 @@ def retire_document(*, actor, document, retired_on, reason, expected_revision):
 
 
 @transaction.atomic
+@history.change
 def add_version(
     *, actor, document, label, change_summary, upload, expected_revision, needs_reading=True
 ):
@@ -504,12 +512,14 @@ def add_version(
         action="document.version_added",
         obj=document,
         after={**_version_payload(version), "needs_reading": needs_reading},
+        reason=change_summary,
     )
     return version
 
 
 @transaction.atomic
-def submit_version(*, actor, document, version_id, expected_revision):
+@history.change
+def submit_version(*, actor, document, version_id, expected_revision, reason=""):
     """Send a draft for approval."""
     current = _manager(actor)
     lock_enabled(MODULE)
@@ -518,6 +528,7 @@ def submit_version(*, actor, document, version_id, expected_revision):
     version = _version(document, version_id)
     if version.state != VersionState.DRAFT:
         raise ValidationError("Only a draft is sent for approval.")
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     version.state = VersionState.IN_REVIEW
     version.submitted_by = current
     version.submitted_at = timezone.now()
@@ -529,6 +540,7 @@ def submit_version(*, actor, document, version_id, expected_revision):
         obj=document,
         before={"version": version.pk, "state": VersionState.DRAFT},
         after=_version_payload(version),
+        reason=reason,
     )
     return version
 
@@ -590,12 +602,14 @@ def independent_refusal(user, document, version, kind):
 
 @signing_attempt
 @transaction.atomic
+@history.change
 def approve_version(
     *,
     actor,
     document,
     version_id,
     expected_revision,
+    reason="",
     proof=None,
     password_hash=None,
     request_ref="",
@@ -611,12 +625,13 @@ def approve_version(
         request_ref,
         shown_digest,
         returning=False,
-        reason="",
+        reason=reason,
     )
 
 
 @signing_attempt
 @transaction.atomic
+@history.change
 def return_version(
     *,
     actor,
@@ -676,8 +691,8 @@ def _decide_version(
         )
     facts = signed_facts(document, version)
     _check_shown(shown_digest, facts, signer, proof=proof)
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     if returning:
-        reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
         facts["reason"] = reason
     sign_off = signoffs.sign(
         signer=signer,
@@ -714,7 +729,7 @@ def _decide_version(
     record_event(
         actor=signer,
         action="document.version_returned" if returning else "document.version_approved",
-        reason=reason or "",
+        reason=reason,
         obj=document,
         before={"version": version.pk, "state": VersionState.IN_REVIEW},
         after={
@@ -740,6 +755,7 @@ def withdrawable(user, document, version, today=None):
 
 
 @transaction.atomic
+@history.change
 def withdraw_version(*, actor, document, version_id, reason, expected_revision):
     """Withdraw a version that will not be used, with a reason. It is kept, shown as Withdrawn."""
     current = hold_actor(actor)
@@ -777,7 +793,8 @@ def withdraw_version(*, actor, document, version_id, reason, expected_revision):
 
 
 @transaction.atomic
-def schedule_version(*, actor, document, version_id, effective_from, expected_revision):
+@history.change
+def schedule_version(*, actor, document, version_id, effective_from, expected_revision, reason=""):
     """Set the day an approved version takes effect (today or later); the version in effect is
     retired that day."""
     current = _manager(actor)
@@ -791,6 +808,7 @@ def schedule_version(*, actor, document, version_id, effective_from, expected_re
     if version.state != VersionState.APPROVED or version.effective_from is not None:
         raise ValidationError("Only an approved version without an effective date takes one.")
     check_day(effective_from, "effective_from", today)
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     replaced = unretired_version(document)
     if replaced is not None:
         if replaced.effective_from > effective_from:  # cannot happen: one version on its way
@@ -812,10 +830,11 @@ def schedule_version(*, actor, document, version_id, effective_from, expected_re
             "effective_from": effective_from.isoformat(),
             "replaces": replaced.pk if replaced else None,
         },
+        reason=reason,
     )
     from . import reading
 
-    reading.ask_on_schedule(current, document, version)
+    reading.ask_on_schedule(current, document, version, reason=reason)
     return version
 
 
@@ -862,6 +881,7 @@ def in_effect_version(document, today):
 
 
 @transaction.atomic
+@history.change
 def set_review_period(
     *, actor, document, review_months, reason, expected_revision, shown_version=None
 ):
@@ -951,6 +971,7 @@ def review_shown(document, version):
 
 @signing_attempt
 @transaction.atomic
+@history.change
 def review_version(
     *,
     actor,
@@ -959,6 +980,7 @@ def review_version(
     outcome,
     note,
     expected_revision,
+    reason="",
     proof=None,
     password_hash=None,
     request_ref="",
@@ -992,6 +1014,7 @@ def review_version(
         raise ValidationError({"note": "Say what needs to change."})
     note = _text(note, "note", "A note", TEXT_LIMIT, required=False)
     _check_shown(shown_digest, review_shown(document, version), signer, proof=proof)
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     sign_off = signoffs.sign(
         signer=signer,
         meaning=SignOffMeaning.REVIEWED,
@@ -1024,6 +1047,7 @@ def review_version(
         actor=signer,
         action="document.reviewed",
         obj=document,
+        reason=reason,
         after={
             "version": version.pk,
             "review": review.pk,

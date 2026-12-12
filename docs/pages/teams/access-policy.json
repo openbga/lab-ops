@@ -1,0 +1,32 @@
+{
+  "id": "teams-access-policy",
+  "routes": ["teams:policy-edit"],
+  "title": "Edit team access",
+  "purpose": "Turn the staff ticket access limit by team on or off and record the reason.",
+  "summary": "Administrators can turn the team limit on or off. The change takes effect when you save.",
+  "tasks": [
+    {"title": "Limit staff to their teams", "steps": [
+      "Choose [[On]] under [[Limit staff access by team]].",
+      "Enter the [[Reason]], confirm your identity if asked, and select [[Save changes]]."
+    ]},
+    {"title": "Allow ordinary access across teams", "steps": [
+      "Choose [[Off]] and enter the [[Reason]].",
+      "Confirm your identity if asked and select [[Save changes]]."
+    ]}
+  ],
+  "good_to_know": [
+    "If another administrator changes the setting first, reopen the form and review the current value before trying again.",
+    "Staff without team membership or an exception can lose access to all tickets when you turn the setting on.",
+    "Turning the limit off keeps memberships and grants. Restricted categories and [[Region access]] still apply to ordinary ticket access."
+  ],
+  "sections": [
+    {"title": "Setting", "items": [
+      {"label": "Limit staff access by team", "description": "Required. Shows the current setting, initially Off. On limits ordinary staff ticket access to the ticket's team with exceptions for administrators, supervisors and staff granted Can access tickets across teams. A current approval or task may allow temporary access to an unrestricted ticket within location scope. Other limits still apply. Off removes the team limit on unrestricted tickets."},
+      {"label": "Reason", "description": "Required. Enter up to 2,000 characters. History records the reason, previous and new values, your account and the time."},
+      {"label": "Confirm it is you", "description": "If asked, enter Your password, an Authenticator or recovery code, or both. A recent confirmation in this browser counts."},
+      {"label": "Save changes", "description": "Applies the selected setting and returns to Team access. A no-change save is refused. An intervening save also refuses the change and keeps your entered reason. Reopen the form to see the current setting."},
+      {"label": "Cancel", "description": "Returns to Team access without saving."}
+    ]}
+  ],
+  "sources": ["teams/urls.py", "teams/access_views.py", "teams/access.py", "teams/forms.py", "teams/templates/teams/access_form.html", "teams/tests/test_access_views.py", "accounts/confirmation.py", "desk/selectors.py"]
+}

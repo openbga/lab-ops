@@ -28,7 +28,7 @@
   "sections": [
     {"title": "Which tickets appear", "paragraphs": [
       "Every staff role can use this page. The default list shows steps waiting for you personally or for your active team. A later step appears only when it needs a decision.",
-      "A current assignment can let you read an unrestricted ticket outside your ordinary scope and record this decision. When the assignment ends you may lose access. Restricted tickets always require normal regional and team or supervisor access. Emergency access adds nothing to this list."
+      "A current assignment can let you read an unrestricted ticket outside your ordinary scope and record this decision. When team access is on, that ticket must be within your location access. When the assignment ends you may lose access. Restricted tickets always require normal regional and team or supervisor access. Privacy tickets also require Can view patient information and ordinary ticket access, including for reminders. Emergency access adds nothing to this list."
     ]},
     {"title": "Filters and controls", "items": [
       {"label": "Search", "description": "Matches part of a ticket number or step name, ignoring case. Enter up to 200 characters. Answers and reasons are never searched."},
@@ -46,5 +46,5 @@
       {"label": "Due", "description": "The deadline from the step’s target and optional business calendar. No target means there is no deadline. Overdue means the deadline has passed."}
     ]}
   ],
-  "sources": ["approvals/work_urls.py", "approvals/work.py", "approvals/work_forms.py", "approvals/work_views.py", "approvals/eligibility.py", "approvals/templates/approvals/work_list.html", "core/grids.py"]
+  "sources": ["teams/access.py", "approvals/work_urls.py", "approvals/work.py", "approvals/work_forms.py", "approvals/work_views.py", "approvals/eligibility.py", "approvals/templates/approvals/work_list.html", "core/grids.py"]
 }

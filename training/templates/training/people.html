@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter people" grid="training.people" %}
+  {% list_results items=page_obj noun="people" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No people yet" empty_body="Staff appear here when they have a laboratory role or saved training history." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="training.people" data-vr-grid-version="1" aria-label="{{ page_title }}">
+        <thead><tr>
+          {% sort_header label="Name" asc="name" desc="-name" col="name" locked=True %}
+          {% sort_header label="Username" asc="username" desc="-username" col="username" %}
+          <th scope="col" data-vr-col="status">Account status</th>
+        </tr></thead>
+        <tbody>
+          {% for person in page_obj %}
+            <tr>
+              <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'training:person' person.pk %}">{{ person.get_full_name|default:person.get_username }}</a></th>
+              <td class="vr-wrap">{{ person.get_username }}</td>
+              <td>{% if person.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

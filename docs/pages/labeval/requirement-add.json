@@ -13,7 +13,8 @@
       "steps": [
         "Describe one [[Requirement]] and choose its [[Risk level]].",
         "Choose [[Laboratory test]] under [[How to check it]].",
-        "Add any notes, then select [[Add requirement]] or [[Save changes]]."
+        "Add any notes and give a [[Reason]] or [[Reason for change]].",
+        "Select [[Add requirement]] or [[Save changes]]."
       ]
     },
     {
@@ -21,21 +22,21 @@
       "steps": [
         "Choose [[Supplier evidence]] or [[Earlier validation]].",
         "Explain why the evidence applies in [[Reason or test notes]].",
-        "Choose the [[Evidence file]] and save."
+        "Choose the [[Evidence file]], give a [[Reason]] or [[Reason for change]] and save."
       ]
     },
     {
       "title": "Explain why no test is needed",
       "steps": [
         "Choose [[No test]].",
-        "Enter the reason in [[Reason or test notes]] and save without a file."
+        "Enter the rationale in [[Reason or test notes]]. Give a [[Reason]] or [[Reason for change]] and save without a file."
       ]
     }
   ],
   "good_to_know": [
     "Keep real patient information out of uploads, names and notes.",
     "Choose the file again if a validation error stops the save.",
-    "An edited requirement needs a reason for the change, separate from any reason for accepting evidence."
+    "Give a reason for adding or editing the requirement as well as any rationale for the method you choose."
   ],
   "sections": [
     {
@@ -76,8 +77,12 @@
           "description": "On an edit, select the name to download the evidence. Leave the upload empty to keep this file for an evidence method. Choose another file to replace it. A switch to Laboratory test or No test removes the link from this draft."
         },
         {
+          "label": "Reason",
+          "description": "Why you are adding the requirement. This is recorded in the system history. Choose a suggested reason or type your own."
+        },
+        {
           "label": "Reason for change",
-          "description": "Required on edits only. Explain the change in up to 2,000 characters."
+          "description": "Required on edits only. Explain the change in up to 2,000 characters. Choose a suggested reason or type your own."
         },
         {
           "label": "Add requirement and Save changes",
@@ -102,6 +107,7 @@
     "labeval/register_forms.py",
     "labeval/plan_evidence.py",
     "attachments/forms.py",
-    "attachments/inspection.py"
+    "attachments/inspection.py",
+    "core/change_reasons.py"
   ]
 }

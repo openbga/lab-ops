@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+  {% if unavailable %}
+    {% notice tone="warning" label="Action unavailable" blocking=True %}{{ unavailable }}{% endnotice %}
+  {% endif %}
+  {% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable destructive=destructive %}
+    {% fill note %}
+      {% if ticket %}<span class="vr-id">{{ ticket.number }}</span>{% endif %}
+      {% if contact %} · {{ contact.get_contact_channel_display }} contact · {% reader_time contact.created_at 'Y-m-d H:i T' %}.{% endif %}
+      {% if note %} {{ note }}{% endif %}
+    {% endfill %}
+  {% endform_page %}
+{% endblock %}

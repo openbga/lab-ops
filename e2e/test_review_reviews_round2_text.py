@@ -7,6 +7,7 @@ import pytest
 from django.urls import reverse
 from helpers import field, sign_in
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from core.models import AuditEvent
 from documents.forms import ReviewForm
@@ -86,7 +87,8 @@ def test_full_length_note_and_period_reason_match_signature_and_audit(new_contex
     page.goto(reverse("documents:version-review", args=[document.pk, current.pk]))
     page.get_by_label("Revision needed", exact=True).check()
     note = fill_to_limit(page, "Note", "Synthetic review note.")
-    field(page, "Your password").fill(demo.password)
+    field(page, "Reason").fill("Record the periodic review.")
+    fill_signature(page, "demo_technical", demo.password)
     save(page, "Sign review", document)
     row = Review.objects.get(version=current)
     assert row.note == note
@@ -112,7 +114,8 @@ def test_valid_unicode_note_keeps_its_last_character_when_signed(page, demo):
     textarea = field(page, "Note")
     textarea.click()
     page.keyboard.insert_text(note)
-    field(page, "Your password").fill(demo.password)
+    field(page, "Reason").fill("Record the periodic review.")
+    fill_signature(page, "demo_technical", demo.password)
     save(page, "Sign review", document)
     row = Review.objects.get(version=current)
     assert json.loads(row.sign_off.content)["record"]["review"]["note"] == row.note

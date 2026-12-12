@@ -17,7 +17,7 @@ from core import signoffs
 from core.models import AuditEvent, LabModule, SigningPolicy, SignOff
 from labeval import exceptions, plans, register, release, testing
 from labeval.models import ReleaseDecision, SoftwareVersion
-from tests.signing_helpers import signing_data
+from tests.signing_helpers import history_fields, signing_data
 
 from .testing_setup import approve, approved
 
@@ -69,6 +69,7 @@ def script(plan, source=None):
         expected="Seven columns",
         requirements=list(plan.requirements.all()),
         source=source,
+        reason="Verify the complete week in the calendar.",
     )
 
 
@@ -79,7 +80,7 @@ def run(test, passed=True, **extra):
         test_pk=test.pk,
         actual="Calendar printed",
         passed=passed,
-        **extra,
+        **({"reason": "Record the calendar print check."} | extra),
     )
 
 
@@ -110,14 +111,18 @@ def finish(plan, quality, decision):
 
 def test_readiness_corrections_are_signed_and_permanent(plan, quality):
     run(script(plan))
-    item = release.add_item(**args(plan), question="All copies updated?")
+    item = release.add_item(
+        **args(plan), question="All copies updated?", reason="Staff need the current schedule."
+    )
     with pytest.raises(ValidationError, match="already"):
         release.add_item(**args(plan), question="  All copies updated?")
     with pytest.raises(ValidationError, match="readiness"):
         start(plan)
     with pytest.raises(ValidationError):
         release.answer_item(**args(plan), item_pk=item.pk, note=" ")
-    original = release.answer_item(**args(plan), item_pk=item.pk, note="Yes")
+    original = release.answer_item(
+        **args(plan), item_pk=item.pk, note="Yes", reason="Reviewed the distributed copies."
+    )
     with pytest.raises(ValidationError):
         release.answer_item(**args(plan), item_pk=item.pk, note="Some")
     updated = release.answer_item(
@@ -160,7 +165,12 @@ def test_rejection_retains_gaps_and_both_signatures(plan, quality):
     check = script(plan)
     with pytest.raises(ValidationError, match="results"):
         start(plan)
-    issue = exceptions.raise_exception(**args(plan), happened="Delay", effect="Print queue busy")
+    issue = exceptions.raise_exception(
+        **args(plan),
+        happened="Delay",
+        effect="Print queue busy",
+        reason="Investigate the effect of the print delay.",
+    )
     first = start(plan, quality, "quality", outcome="rejected")
     owner = plan.version.system.owner
     rejected = release.sign_release(**signature(plan, owner, "owner", first))
@@ -208,6 +218,7 @@ def test_revising_a_plan_never_hides_an_open_failure(plan, quality):
         failure=failed,
         happened="Truncated",
         effect="Missing weekends",
+        reason="Follow up the failure from the earlier plan revision.",
     )
     with pytest.raises(ValidationError):
         exceptions.raise_exception(
@@ -248,7 +259,11 @@ def test_acceptance_limits_require_explicit_limited_decision(plan, quality):
     test = script(plan)
     failed = run(test, False)
     issue = exceptions.raise_exception(
-        **args(plan), happened="Truncated", effect="Weekdays only", failure=failed
+        **args(plan),
+        happened="Truncated",
+        effect="Weekdays only",
+        failure=failed,
+        reason="Review the omitted weekend days before signing.",
     )
     with pytest.raises(ValidationError, match="exception"):
         run(test, corrects=failed, reason="Wrong month")
@@ -302,7 +317,9 @@ def test_signatures_require_current_roles_capabilities_and_facts(plan, quality):
         release.sign_release(**attempt | {"shown": "a" * 64})
     with pytest.raises(ValidationError, match="cannot change"):
         release.sign_release(**attempt, outcome="rejected")
-    release.add_item(**args(plan), question="Copies checked?")
+    release.add_item(
+        **args(plan), question="Copies checked?", reason="Check the printed copies before release."
+    )
     with pytest.raises(ValidationError, match="changed"):
         release.sign_release(**attempt)
     with pytest.raises(ValidationError, match="changed"):
@@ -353,6 +370,7 @@ def test_new_approval_replaces_previous_atomically_and_history_stays_valid(
         pk=system.pk,
         version_pk=next_version.pk,
         revision=system.revision,
+        reason="Plan checks for the new paper format.",
     )
     plans.add_requirement(
         **args(next_plan),
@@ -361,6 +379,7 @@ def test_new_approval_replaces_previous_atomically_and_history_stays_valid(
         rationale="Border only",
         description="Calendar border",
         risk_level=version.risk_level,
+        reason="Review the impact of the new border.",
     )
     next_plan = approve(owner, next_plan)
     negative = finish(next_plan, quality, start(next_plan, outcome="rejected"))
@@ -424,9 +443,15 @@ def test_release_pages_expose_open_work_and_no_mutations_to_readers(plan, qualit
     first = script(plan)
     failed = run(first, False)
     issue = exceptions.raise_exception(
-        **args(plan), happened="Days lost", effect="Wrong week", failure=failed
+        **args(plan),
+        happened="Days lost",
+        effect="Wrong week",
+        failure=failed,
+        reason="Track the week cutoff as a release issue.",
     )
-    item = release.add_item(**args(plan), question="Staff trained?")
+    item = release.add_item(
+        **args(plan), question="Staff trained?", reason="Operators need to know the print layout."
+    )
     second = plans.start_plan(**args(plan), reason="Check the layout")
     client.force_login(owner)
     assert b"Cannot sign" in client.get(url(plan, "release-detail")).content
@@ -479,6 +504,7 @@ def test_signed_forms_recheck_password_rendering_and_staleness(plan, client, qua
     page = url(plan, "release-sign")
     data = {
         **client.get(page).context["form"].initial,
+        **history_fields(owner, "eval", plan.version.system_id),
         "outcome": "approved",
         "reason": "Fit for use",
         **signing_data(owner, password),
@@ -500,7 +526,13 @@ def test_signed_forms_recheck_password_rendering_and_staleness(plan, client, qua
     assert b"Fit for use" in second.content
     assert "outcome" not in second.context["form"].fields
     assert "reason" not in second.context["form"].fields
-    request_data = second.context["form"].initial | signing_data(quality, password)
+    request_data = (
+        second.context["form"].initial
+        | signing_data(quality, password)
+        | {
+            "history_boundary": second.context["form"]["history_boundary"].value(),
+        }
+    )
     changed = client.post(confirm, request_data | {"outcome": "rejected"})
     assert b"cannot change the proposed decision" in changed.content
     assert not plan.version.system.approved
@@ -510,12 +542,32 @@ def test_signed_forms_recheck_password_rendering_and_staleness(plan, client, qua
     assert not plan.version.system.approved
     assert password.encode() not in stale.content
     client.force_login(owner)
-    ready = client.get(page).context["form"].initial
-    assert client.post(page, data | ready).status_code == 302
+    ready = client.get(page).context["form"]
+    assert (
+        client.post(
+            page,
+            data
+            | ready.initial
+            | {
+                "history_boundary": ready["history_boundary"].value(),
+            },
+        ).status_code
+        == 302
+    )
     client.force_login(quality)
     confirm = url(plan, "release-confirm", plan.version.decisions.first().pk)
-    ready = client.get(confirm).context["form"].initial
-    assert client.post(confirm, ready | signing_data(quality, password)).status_code == 302
+    ready = client.get(confirm).context["form"]
+    assert (
+        client.post(
+            confirm,
+            ready.initial
+            | signing_data(quality, password)
+            | {
+                "history_boundary": ready["history_boundary"].value(),
+            },
+        ).status_code
+        == 302
+    )
     detail = client.get(url(plan, "release-detail"))
     assert b"Approved from" in detail.content and b"SHA-256" in detail.content
     assert url(plan, "release-sign").encode() not in detail.content
@@ -524,10 +576,19 @@ def test_signed_forms_recheck_password_rendering_and_staleness(plan, client, qua
 def test_answer_validation_and_scoped_urls(plan, client):
     owner = plan.version.system.owner
     client.force_login(owner)
-    item = release.add_item(**args(plan), question="Reviewed?")
+    item = release.add_item(
+        **args(plan), question="Reviewed?", reason="Confirm review before release."
+    )
     urlpath = url(plan, "readiness-answer", item.pk)
     initial = client.get(urlpath).context["form"].initial
-    assert client.post(urlpath, initial | {"note": "Yes"}).status_code == 302
+    response = client.post(urlpath, initial | {"note": "Yes"})
+    assert "reason" in response.context["form"].errors
+    assert (
+        client.post(
+            urlpath, initial | {"note": "Yes", "reason": "Reviewed at handover."}
+        ).status_code
+        == 302
+    )
     corrected = client.get(urlpath)
     assert b"Correct answer" in corrected.content
     data = corrected.context["form"].initial | {"note": "No"}
@@ -540,8 +601,12 @@ def test_answer_validation_and_scoped_urls(plan, client):
 
 def test_database_protects_linked_results_and_closed_readiness(plan, quality):
     actor = plan.version.system.owner
-    item = release.add_item(**args(plan), question="Press ready?")
-    release.answer_item(**args(plan), item_pk=item.pk, note="Yes")
+    item = release.add_item(
+        **args(plan), question="Press ready?", reason="Verify that the print tray is set."
+    )
+    release.answer_item(
+        **args(plan), item_pk=item.pk, note="Yes", reason="The tray print check passed."
+    )
     with pytest.raises(DatabaseError, match="reason"), transaction.atomic():
         item.answers.create(note="Changed silently", created_by=actor)
     check = script(plan)
@@ -552,7 +617,11 @@ def test_database_protects_linked_results_and_closed_readiness(plan, quality):
             failure=later, happened="Wrong link", effect="Passed", created_by=actor
         )
     issue = exceptions.raise_exception(
-        **args(plan), failure=failed, happened="Folded", effect="Hard to read"
+        **args(plan),
+        failure=failed,
+        happened="Folded",
+        effect="Hard to read",
+        reason="Track the legibility issue until corrected.",
     )
     exceptions.resolve_exception(
         **args(plan),

@@ -1,0 +1,47 @@
+{
+  "id": "teams-access-overview",
+  "routes": ["teams:access-overview"],
+  "title": "Team access",
+  "purpose": "See whether team membership limits staff ticket access and review changes to the setting.",
+  "summary": "See whether staff ticket access is limited by team. Administrators can change the setting and see who changed it before.",
+  "tasks": [
+    {"title": "Prepare access for staff", "steps": [
+      "Open [[Teams]] and add staff to the teams whose tickets they handle.",
+      "Ask a deployment superuser to give Can access tickets across teams to the staff who need unrestricted tickets across teams."
+    ]},
+    {"title": "Switch team access on or off", "steps": [
+      "Select [[Edit team access]] and choose [[On]] or [[Off]].",
+      "Enter the [[Reason]], confirm your identity if asked, and select [[Save changes]]."
+    ]},
+    {"title": "See who changed the setting", "steps": [
+      "Under [[History]], check the previous and new values, the person who changed the setting, and their reason."
+    ]}
+  ],
+  "good_to_know": [
+    "The setting starts off. You can turn it on even if some staff have no team. Check who needs membership before you turn it on.",
+    "With [[Region access]] on, even administrators, supervisors and everyone with Can access tickets across teams need access to the ticket’s region or performing laboratory.",
+    "Restricted tickets still require membership of the ticket’s team or a supervisor or administrator role for ordinary ticket access.",
+    "A current approval or task can let staff open its unrestricted ticket for that work. With team access on, the ticket must also be within their location access.",
+    "Portal access still follows client and site rules."
+  ],
+  "sections": [
+    {"title": "Setting and history", "items": [
+      {"label": "On or Off", "description": "With On, active staff with a laboratory role normally need to belong to the ticket's current team. Administrators and supervisors skip the team check. Off allows ordinary cross-team access to unrestricted tickets. Lists, search, counts, history and notices use the reader’s scope. The page and setting change require the administrator role."},
+      {"label": "Last changed", "description": "The time of the latest recorded change. Omitted before the first recorded change."},
+      {"label": "Edit team access", "description": "Opens the setting and reason form. Each save is attributed and requires recent identity confirmation."},
+      {"label": "History", "description": "The latest 20 setting changes, oldest first, with the previous and new values, reason, who made the change and when. Earlier changes stay recorded. No changes recorded appears before the first change."}
+    ]},
+    {"title": "Membership and grants", "items": [
+      {"label": "Teams", "description": "Opens the team list. Administrators and supervisors add or remove members on each team’s page. Membership gives access to the team's tickets subject to location limits. Changing the setting keeps memberships."},
+      {"label": "Can access tickets across teams", "description": "A deployment superuser can give this permission to an account or group. It lets staff with a laboratory role read unrestricted tickets across teams when team access is on, subject to location limits. A direct account grant can have a last day. A group grant applies while the account belongs to the group and the group holds the permission. The permission confers no role, team membership, restricted category access, or regional or laboratory access."},
+      {"label": "Users and Groups", "description": "Links to permission administration for deployment superusers only. Give a direct grant under User permissions. To set its expiry, use Capability end dates on the account page. Give a group grant under Permissions on the group page."},
+      {"label": "Region access", "description": "Opens the regional and performing laboratory setting and grants. When both settings are on, staff must satisfy both. A region grant or membership of a different team at the same laboratory can satisfy the location requirement alone."}
+    ]},
+    {"title": "Other access rules", "items": [
+      {"label": "Current approval or task", "description": "The current approver or task holder can open the ticket for that work while it is assigned to them. With team access on, an assignment crosses teams only on an unrestricted ticket within their location access. It does not add the ticket to ordinary lists, search or counts, nor permit ordinary ticket changes."},
+      {"label": "Audit review", "description": "With either setting on, a reviewer’s ticket-linked records follow their ordinary ticket scope, including restricted categories. When both settings are off, reviewers can see the laboratory-wide ticket history their review capability permits."},
+      {"label": "Emergency access", "description": "A staff member eligible for emergency access must still be within the ticket's team and location scope to open a restricted ticket for an emergency."}
+    ]}
+  ],
+  "sources": ["teams/urls.py", "teams/access_views.py", "teams/access.py", "teams/models.py", "teams/templates/teams/access_overview.html", "teams/tests/test_access_views.py", "accounts/admin.py", "accounts/roles.py", "desk/selectors.py", "desk/emergency.py", "region_access/scope.py", "audit_review/views.py", "approvals/eligibility.py", "ticket_tasks/selectors.py"]
+}

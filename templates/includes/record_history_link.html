@@ -1,0 +1,6 @@
+{% comment %}
+The record history action. Render only where the current reader is allowed to view the record's
+history. Pass history_family and history_pk explicitly. Set menu_item=True inside More or
+small=True for a panel action.
+{% endcomment %}
+<a class="{% if menu_item %}dropdown-item{% else %}btn btn-outline-secondary{% if small %} btn-sm{% endif %}{% endif %}" href="{% url 'record_history:detail' history_family history_pk %}">Record history</a>

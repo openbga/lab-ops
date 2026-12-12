@@ -37,6 +37,7 @@ def test_an_invalid_retirement_redrawn_after_a_change_warns_and_posts_the_new_re
         title="Renamed",
         owner_team=team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     client.force_login(lead)
     answer = client.post(
@@ -63,7 +64,11 @@ def test_a_send_form_after_the_version_was_sent_offers_no_submit(client, documen
     version = upload(lead, document, pdf)
     drawn = fresh(document).revision
     services.submit_version(
-        actor=lead, document=fresh(document), version_id=version.pk, expected_revision=drawn
+        actor=lead,
+        document=fresh(document),
+        version_id=version.pk,
+        expected_revision=drawn,
+        reason="The draft is ready for approval.",
     )
     client.force_login(lead)
     answer = client.post(
@@ -86,6 +91,7 @@ def test_the_history_keeps_the_team_names_of_the_edit(client, document, lead, te
         title="Glucose assay",
         owner_team=other,
         expected_revision=fresh(document).revision,
+        reason="Correct the details of the synthetic document.",
     )
     Team.objects.filter(pk=team.pk).update(name="Analytical services")
     Team.objects.filter(pk=other.pk).update(name="Central operations")

@@ -136,15 +136,39 @@ def addresses(make_audit, aud, aud2, sup, lis):
     def start():
         audit = plan()
         for auditor in (aud, aud2):
-            go(services.state_independence, auditor, audit)
-        go(services.start, aud2, audit)
+            go(
+                services.state_independence,
+                auditor,
+                audit,
+                reason="The work selected is outside my responsibilities.",
+            )
+        go(services.start, aud2, audit, reason="The audit team is ready to begin.")
         return audit
 
     planned = plan()
-    (editable,) = go(services.add_questions, sup, planned, questions="Is the rota current?")
+    (editable,) = go(
+        services.add_questions,
+        sup,
+        planned,
+        questions="Is the rota current?",
+        reason="Cover the planned checks.",
+    )
     running = start()
-    (answered,) = go(services.add_questions, sup, running, questions="Is a rota available?")
-    go(services.answer_question, aud, running, question=answered, answer="conforming")
+    (answered,) = go(
+        services.add_questions,
+        sup,
+        running,
+        questions="Is a rota available?",
+        reason="Cover the planned checks.",
+    )
+    go(
+        services.answer_question,
+        aud,
+        running,
+        question=answered,
+        answer="conforming",
+        reason="Record the outcome of the inspection.",
+    )
     finding = record(running, aud)
     nc = nc_services.raise_nonconformance(
         actor=sup,
@@ -154,20 +178,49 @@ def addresses(make_audit, aud, aud2, sup, lis):
         severity="minor",
     )
     capa = capa_services.raise_capa(actor=sup, title="Follow-up", problem="Review", origin="audit")
-    link = go(services.link_record, aud, running, finding=finding, number=nc.number)
-    go(services.link_record, aud, running, finding=finding, number=capa.number)
+    link = go(
+        services.link_record,
+        aud,
+        running,
+        finding=finding,
+        number=nc.number,
+        reason="Track follow-up work.",
+    )
+    go(
+        services.link_record,
+        aud,
+        running,
+        finding=finding,
+        number=capa.number,
+        reason="Track follow-up work.",
+    )
     reported = start()
     reported_finding = record(reported, aud)
     prepare_and_sign(aud2, reported, summary="Review of rota complete.")
-    examined = go(services.add_examined, aud, running, kind="quality", number=nc.number, note="")
+    examined = go(
+        services.add_examined,
+        aud,
+        running,
+        kind="quality",
+        number=nc.number,
+        note="",
+        reason="Support the audit conclusions.",
+    )
     (audit_file,) = go(
         services.add_files,
         aud,
         running,
         description="Balance log",
         files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
+        reason="Keep the supporting evidence.",
     )
-    go(services.prepare_report, aud2, running, summary="Review complete.")
+    go(
+        services.prepare_report,
+        aud2,
+        running,
+        summary="Review complete.",
+        reason="The team has completed its review.",
+    )
     routes = all_routes(running, answered, finding, link, examined, audit_file)
     routes.update(
         {
@@ -277,7 +330,9 @@ def test_follow_up_form_checks_the_nc_switch_at_save(client, addresses, admin, r
     modules.set_enabled(
         actor=admin, key="nonconformance", enabled=False, expected_revision=1, reason="Pause."
     )
-    response = client.post(addresses[route], {"expected_revision": revision, **fields})
+    response = client.post(
+        addresses[route], {"expected_revision": revision, "reason": "Arrange follow-up.", **fields}
+    )
     assert response.status_code == 200
     assert services.NC_OFF in response.context["form"].non_field_errors()
     assert counts() == before

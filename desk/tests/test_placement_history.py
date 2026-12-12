@@ -178,7 +178,7 @@ def test_only_regional_choice_corrections_prompt_review(
         expected_definition=definition_of(ticket),
         values={"notes": "Confirmed"},
         expected={"notes": None},
-        reason="",
+        reason="Recorded the caller’s confirmation.",
     )
     assert "Review placement" not in main(client.get(detail))
     if regional:

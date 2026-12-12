@@ -193,7 +193,7 @@ def test_client_sees_client_and_shown_values_only(portal_user, colleague, agent,
         request=request,
         expected_definition=definition_of(request),
         values={"courier": "Route 4", "tracking": "TRK-TEST-1"},
-        reason="",
+        reason="Dispatch confirmed the route.",
         expected={"courier": None, "tracking": None},
     )
     labels = {row.label: row.lines for row in client_values(request, portal_user).rows}
@@ -311,14 +311,25 @@ def test_correction_adds_a_value_and_keeps_the_old_one(portal_user, agent, picku
     assert audit.after["value_ids"] == [new.pk]
 
 
-def test_filling_an_empty_field_needs_no_reason(portal_user, agent, pickup):
+def test_filling_an_empty_field_after_intake_needs_a_reason(portal_user, agent, pickup):
     request = portal_raise(portal_user, pickup, {"count": 2})
+    with pytest.raises(ValidationError) as caught:
+        correct_values(
+            actor=agent,
+            request=request,
+            expected_definition=definition_of(request),
+            values={"courier": "Route 4"},
+            reason="   ",
+            expected={"courier": None},
+        )
+    assert "reason" in caught.value.message_dict
+    assert "courier" not in current(request)
     correct_values(
         actor=agent,
         request=request,
         expected_definition=definition_of(request),
         values={"courier": "Route 4"},
-        reason="",
+        reason="Dispatch confirmed the route.",
         expected={"courier": None},
     )
     assert current(request)["courier"].value == "Route 4"
@@ -524,7 +535,7 @@ def test_first_fill_is_checked_after_the_lock(portal_user, agent, pickup):
         request=request,
         expected_definition=definition_of(request),
         values={"courier": "Route 1"},
-        reason="",
+        reason="Dispatch confirmed the route.",
         expected={"courier": None},
     )
     with pytest.raises(ValidationError):  # someone filled it after this person saw it empty
@@ -533,7 +544,7 @@ def test_first_fill_is_checked_after_the_lock(portal_user, agent, pickup):
             request=request,
             expected_definition=definition_of(request),
             values={"courier": "Route 2"},
-            reason="",
+            reason="Dispatch changed the route.",
             expected={"courier": None},
         )
 

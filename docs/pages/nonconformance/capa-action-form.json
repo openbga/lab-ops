@@ -13,20 +13,20 @@
       "steps": [
         "On the CAPA select [[Add action]] under Plan.",
         "Choose the [[Kind]], describe it in [[Action]], and choose the [[Person]] and the [[Due date]].",
-        "Say [[What will show it is done]] and select [[Add action]]."
+        "Give the [[Reason]] for the change. Say [[What will show it is done]] and select [[Add action]]."
       ]
     },
     {
       "title": "Change an action",
       "steps": [
         "Open the action's [[Actions]] menu and select [[Change action]].",
-        "Make the change, give the reason when the form asks for one, and select [[Save changes]]."
+        "Make the change, give the [[Reason]], and select [[Save changes]]."
       ]
     }
   ],
   "good_to_know": [
     "A new or changed action waits for approval. It opens when a supervisor approves the plan.",
-    "Changing an approved action needs a reason, and it waits for the plan's next approval before it is worked on again.",
+    "Adding or changing an action needs a reason. A changed action waits for approval before work resumes.",
     "Actions are added and changed while the CAPA is Open, Investigating or Implementing, never while the plan waits for approval.",
     "A new or changed due date must be today or later. A due date already past may stay as it is.",
     "Changing an open action makes a request for more time still waiting for it lapse. Ask again once the change is approved."
@@ -41,8 +41,8 @@
     {
       "title": "Adding and changing",
       "paragraphs": [
-        "Add action starts empty, has no Reason field and says: The action waits for the plan's approval before it opens. Once a revision of the plan is approved it adds that adding an action changes it, and the change needs a new approval. Its button reads Add action.",
-        "Change action starts with the action as it reads and says that a due date already past may stay as it is while a new one is today or later. For an action covered by an approved revision it adds that a change needs a reason and that the action waits for the plan's next approval before it is worked on again, and asks for Reason; for an action still waiting for approval it asks for Reason (optional). Its button reads Save changes.",
+        "Add action starts empty, asks for a Reason and says: The action waits for the plan's approval before it opens. Once a revision of the plan is approved it adds that adding an action changes it, and the change needs a new approval. Its button reads Add action.",
+        "Change action starts with the action as it reads and says that a due date already past may stay as it is while a new one is today or later. For an action covered by an approved revision it adds that a change needs a reason and that the action waits for the plan's next approval before it is worked on again, and asks for Reason. An action waiting for approval also needs a reason. Its button reads Save changes.",
         "Adding an action, or changing one, marks a plan that has an approved revision as changed: the CAPA cannot move to Effectiveness check until the plan is sent and approved again. A changed action returns to Waiting for approval; actions not changed keep their status."
       ]
     },
@@ -75,7 +75,7 @@
         },
         {
           "label": "Reason",
-          "description": "Change only, up to 4,000 characters. Required for an action covered by an approved revision; optional (Reason (optional)) for one still waiting for approval. Kept with the change in the history."
+          "description": "Required, up to 4,000 characters. Explain why you are adding or changing this action, including before the first approval. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Add action",
@@ -83,7 +83,7 @@
         },
         {
           "label": "Save changes",
-          "description": "Saves the change, puts the action back to Waiting for approval and confirms Action saved. The history records Action changed with the reason when given, and the kind, due date, status and person before and after when they changed. A request for more time still waiting for the action lapses: the history records Request for more time lapsed, and the More time panel shows it as Lapsed. To move only the due date of an open action, ask for more time instead: granting it needs no new approval."
+          "description": "Saves the change, puts the action back to Waiting for approval and confirms Action saved. The history records Action changed with the reason, and the kind, due date, status and person before and after when they changed. A request for more time still waiting for the action lapses: the history records Request for more time lapsed, and the More time panel shows it as Lapsed. To move only the due date of an open action, ask for more time instead: granting it needs no new approval."
         },
         {
           "label": "Cancel",
@@ -121,6 +121,8 @@
     "nonconformance/tests/test_capa_services.py",
     "core/forms.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

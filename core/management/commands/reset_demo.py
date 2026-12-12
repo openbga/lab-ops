@@ -12,8 +12,6 @@ import os
 
 from django.apps import apps
 from django.conf import settings
-from django.contrib.auth.models import Permission
-from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
@@ -163,14 +161,8 @@ class Command(BaseCommand):
             )
 
     def _erase(self):
-        """Empty every application table. Content types and permissions describe the schema,
-        not the laboratory, and running web processes cache their IDs, so they stay."""
-        keep = {ContentType._meta.db_table, Permission._meta.db_table}
-        tables = [
-            table
-            for table in connection.introspection.django_table_names(only_existing=True)
-            if table not in keep
-        ]
+        """Keep the permission schema and deployment encryption state across resets."""
+        tables = demo.business_tables()
         quote = connection.ops.quote_name
         connection.check_constraints()  # TRUNCATE refuses while deferred checks are pending
         with connection.cursor() as cursor:

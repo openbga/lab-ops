@@ -124,7 +124,9 @@ def system_list(request):
 def _history(system, versions):
     labels = {version.pk: version.label for version in versions}
     entries = AuditEvent.objects.filter(
-        object_type=system._meta.label_lower, object_id=str(system.pk)
+        object_type=system._meta.label_lower,
+        object_id=str(system.pk),
+        action__startswith="labeval.",
     ).select_related("actor")
     # Read the frozen signer names in one query, without the full test and evidence records.
     signatures = (

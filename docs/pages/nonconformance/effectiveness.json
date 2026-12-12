@@ -46,7 +46,7 @@
         },
         {
           "label": "What was checked",
-          "description": "Required, up to 4,000 characters. What was checked and what it showed."
+          "description": "Required, up to 4,000 characters. What was checked and what it showed. This entry also gives the reason in history. You can insert a saved reason and edit it."
         },
         {
           "label": "Record effectiveness",
@@ -92,6 +92,8 @@
     "nonconformance/models.py",
     "nonconformance/templates/nonconformance/action_form.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

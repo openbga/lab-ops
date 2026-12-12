@@ -34,13 +34,13 @@
     "Its patient information stays hidden unless you can view patient information. Where it holds patient information hidden from you, Use emergency access on the ticket starts a separate use for that.",
     "Each time you open the ticket or download one of its files, the record names this use. Reviewers read your explanation, so keep patient information out of it.",
     "Where email is on, supervisors and reviewers with access receive a notice. Someone else reviews your use after it ends.",
-    "Emergency access cannot open a ticket outside your regions and performing laboratories. If a ticket moves out of your scope, access stops immediately."
+    "Emergency access follows your team and location scope and cannot open privacy tickets. If a ticket moves out of your scope, access stops immediately."
   ],
   "sections": [
     {
       "title": "What it gives",
       "paragraphs": [
-        "A ticket in a restricted category is read by the members of its team and by supervisors. Emergency access lets staff who hold Can use emergency access and cannot otherwise open such a ticket open it when nobody who can is available. A use starts when you select Open with emergency access and lasts 60 minutes from then, by the database's clock. The 60 minutes are fixed in this release; no setting changes them.",
+        "A ticket in a restricted category is read by the members of its team and by supervisors. Emergency access lets staff who hold Can use emergency access and cannot otherwise open such a ticket open it when nobody who can is available. This option never applies to tickets in the Privacy requests preset. A use starts when you select Open with emergency access and lasts 60 minutes from then, by the database's clock. The 60 minutes are fixed in this release; no setting changes them.",
         "While the use is in force you read the ticket as its team's members do: its details, conversation, form details and links, and you can download its files. The ticket's page shows a banner saying until when, and offers nothing that changes the ticket: no Take it, Assign, Status, More menu, Add entry or entry form, no Edit form details, no link actions or links to link pages, and no complaint actions. Every request that would change the ticket answers Not found. Its audit history and Who opened it stay with supervisors.",
         "The ticket does not appear in your lists, search results, counts, a client organization's timeline or your notices. While the use is in force, its number typed in Find, or in the top bar search, opens it.",
         "Its patient information stays hidden unless you hold Can view patient information. Otherwise, when the ticket holds patient information hidden from you, it shows Patient information hidden with Use emergency access, which starts emergency access to its patient information: a separate use, with its own reason, notices and review; a ticket with nothing hidden offers none.",
@@ -86,7 +86,7 @@
     {
       "title": "Who is told",
       "paragraphs": [
-        "With region access on, only supervisors and reviewers who can read the ticket receive a notice. The application checks again before sending. A reviewer needs membership of the ticket's team or a supervisor role for a restricted category.",
+        "With team or region access on, only supervisors and reviewers who can normally read the ticket receive a notice. The application checks again before sending. A reviewer needs membership of the ticket's team or a supervisor role for a restricted category.",
         "Starting a use records an email notice to each supervisor (the supervisor or admin role) and to each staff member with a laboratory role who holds Can review access and audit records, except you, whose account is active and has an email address. It gives the ticket number, a fixed sentence saying that a member of staff used emergency access to open this restricted ticket, the laboratory's name and a sign-in link: for a reviewer, to the use's page under Access review; for a supervisor who is not a reviewer, to the ticket's Who opened it page. It never holds your name, reason or explanation.",
         "The notice is sent whatever each recipient chose for their own email notices. Before each attempt the application checks again that the recipient is still an active staff account with an email address and still a supervisor or a reviewer, and drops the notice otherwise. Where the deployment does not send email, as on the public demonstration, the notices are recorded as not sent. On Scheduled jobs, a notice that needs attention reads Emergency access used to open a restricted ticket."
       ]
@@ -96,7 +96,7 @@
       "paragraphs": [
         "Staff with a laboratory role who hold Can use emergency access, given to the person or to a role group by a superuser in the admin console; whether you hold Can view patient information does not matter here. Nobody holds it until a superuser gives it, so emergency access is off until then. A capability given directly can have a last day, after which it gives nothing. Client portal accounts are refused.",
         "To staff who cannot use emergency access, the page answers Not found for a ticket they cannot open, as for a number no ticket has, so it says nothing about which tickets exist; for a ticket they can read, it answers that they are not permitted. A number no ticket has answers Not found to every staff account with a laboratory role. Someone not signed in is sent to sign in, and a client portal account or a staff account without a laboratory role is told it is not permitted, whether or not the ticket exists. Each of these is decided before Confirm it is you, so a refused request checks no password.",
-        "When region access is on, you need a grant that covers the ticket's region or membership of a team at its performing laboratory. If the ticket has no region, you need that membership or the Every region grant. These limits apply throughout the use, including to files and reveals."
+        "When region access is on, you need a grant that covers the ticket's region or membership of a team at its performing laboratory. If the ticket has no region, you need that membership or the Every region grant. With team access on, you must also have team scope through membership, a supervisor or administrator role, or Can access tickets across teams. These limits apply throughout the use, including to files and reveals."
       ]
     },
     {
@@ -108,6 +108,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "desk/emergency.py",
     "desk/emergency_views.py",
     "desk/forms.py",

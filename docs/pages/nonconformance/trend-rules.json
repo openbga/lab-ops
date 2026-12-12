@@ -150,6 +150,15 @@
           "description": "The application does not suggest what to watch for, a period or a threshold. Those are the laboratory's decisions."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Record history",
+          "description": "Compare revisions field by field, check who made each change and why, and print or export the history with any signatures. Earlier entries may be incomplete. Each export is recorded. Available for active and retired rules."
+        }
+      ]
     }
   ],
   "sources": [
@@ -168,6 +177,8 @@
     "desk/permissions.py",
     "core/modules.py",
     "nonconformance/tests/test_ticket_trends.py",
-    "nonconformance/migrations/0012_ticket_trends.py"
+    "nonconformance/migrations/0012_ticket_trends.py",
+    "templates/includes/record_history_link.html",
+    "nonconformance/record_history.py"
   ]
 }

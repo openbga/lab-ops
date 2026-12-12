@@ -172,7 +172,9 @@ def action(request, pk, action):
         form = form_class(
             request.POST if request.method == "POST" else None, initial={"expected_revision": seen}
         )
-        if not ticket.client_id:
+        if not ticket.client_id or (
+            action == "decide" and not eligibility.can_reply(user, attempt)
+        ):
             form.fields.pop("reply", None)
         if not form.is_valid() or stale:
             return _draw(request, attempt, title, form, action)

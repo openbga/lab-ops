@@ -59,6 +59,7 @@ def test_head_does_not_take_the_kept_legacy_retry_with_multiple_items(
     address = url("plan", audit.pk)
     editor = browser(aud)
     old = PostedControls(editor.get(address)).values
+    old["reason"] = "Update the audit plan."
     old.pop("items")
     old.pop("items_offered")
     refused = editor.post(address, {**old, "title": ""})
@@ -71,6 +72,7 @@ def test_head_does_not_take_the_kept_legacy_retry_with_multiple_items(
     resumed = editor.get(address)
     assert resumed.context["kept"]["restored"]
     values = PostedControls(resumed).values
+    values["reason"] = "Update the audit plan."
     values["items"] = resumed.context["form"]["items"].value()
     assert sorted(map(int, values["items"])) == sorted([first.pk, second.pk])
     assert editor.post(address, values).status_code == 302
@@ -87,9 +89,11 @@ def test_other_planners_commit_during_legacy_post_wins(
     editor, colleague = browser(aud), browser(sup)
     address = url("plan", audit.pk)
     old = PostedControls(editor.get(address)).values
+    old["reason"] = "Update the audit plan."
     old.pop("items")
     old.pop("items_offered")
     newer = PostedControls(colleague.get(address)).values
+    newer["reason"] = "Update the audit plan."
     reply_title = "Colleague changed the scope"
 
     def save_other_plan():
@@ -134,6 +138,7 @@ def test_current_form_explicitly_clears_items_after_validation_retry(choices, ma
     editor = browser(aud)
     address = url("plan", audit.pk)
     controls = PostedControls(editor.get(address)).values
+    controls["reason"] = "Update the audit plan."
     controls.pop("items")
     refused = editor.post(address, {**controls, "title": ""})
     assert set(refused.context["form"].errors) == {"title"}

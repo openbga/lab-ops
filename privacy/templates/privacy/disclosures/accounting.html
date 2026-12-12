@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'privacy:disclosures' as log_url %}
+  {% breadcrumbs section="Disclosure log" section_url=log_url record=ticket.number record_url=cancel_url %}
+{% endblock %}
+{% block content %}
+  {% notice tone="warning" label="Check coverage" %}
+    The file includes only current entries for this exact person link on tickets you can open.
+    It skips ticket-only entries, removed links, tickets outside your access and other systems.
+  {% endnotice %}
+  {% panel title="Person and period" class="vr-narrow" %}
+    <dl class="vr-facts">
+      {% fact label="Person link" class="vr-break-anywhere" %}{{ person.link.display_label }} · {{ person.link.system }}{% endfact %}
+      {% fact label="Ticket" %}<a href="{% url 'desk:request-detail' ticket.pk %}">{{ ticket.number }}</a>{% endfact %}
+    </dl>
+    <p>Check the person on the ticket. Review the CSV before sending it and supply any necessary copies of written requests separately. The download is audited.</p>
+    {% form_page form=form cancel_url=cancel_url submit_label="Export CSV" note="Both dates are included." %}{% endform_page %}
+  {% endpanel %}
+{% endblock %}

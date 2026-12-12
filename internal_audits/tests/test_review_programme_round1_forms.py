@@ -18,7 +18,7 @@ from internal_audits import programme_services as ps
 from internal_audits.forms import SignForm
 from internal_audits.models import Programme, ProgrammeApproval
 from internal_audits.tests.conftest import PASSWORD, fresh
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 from internal_audits.tests.test_programme_services import (
     add,
     approve,
@@ -42,7 +42,7 @@ def programme(modules_on, aud):
 
 def signing_fields(page):
     return {
-        **hidden_fields(page),
+        **form_inputs(page),
         "confirm_username": page.wsgi_request.user.username,
         "confirm_password": PASSWORD,
     }
@@ -73,6 +73,7 @@ def test_changed_approval_shows_current_facts_and_can_be_signed_on_retry(
         edit_url = url("programme-edit", programme.pk)
         values = PostedControls(editor.get(edit_url)).values
         values["period_to"] = "2027-11-30"
+        values["reason"] = "Finish before December."
         assert editor.post(edit_url, values).status_code == 302
     else:
         sup.first_name = "Morgan"
@@ -260,11 +261,13 @@ def test_longest_multiline_fields_survive_full_page_submit_and_resave(programme,
     writer = browser(aud)
     address = url("programme-edit", programme.pk)
     initial = PostedControls(writer.get(address)).values
+    initial["reason"] = "Update the approach."
     approach = "a" * 3998 + "\r\nz"
     ok = writer.post(address, {**initial, "title": "p" * 160, "approach": approach})
     assert ok.status_code == 302
     assert fresh(programme).approach == approach.replace("\r\n", "\n")
     form = PostedControls(writer.get(address)).values
+    form["reason"] = "Review approach."
     refused = writer.post(address, {**form, "approach": approach})
     assert ps.UNCHANGED in refused.context["form"].non_field_errors()
     refused = writer.post(address, {**form, "approach": approach + "z", "title": "p" * 161})
@@ -379,13 +382,20 @@ def test_previously_drawn_item_edit_keeps_typing_after_colleagues_change(
     if other_change == "period":
         other = url("programme-edit", programme.pk)
         controls = PostedControls(second.get(other)).values
-        assert second.post(other, {**controls, "period_to": "2027-11-01"}).status_code == 302
+        assert (
+            second.post(
+                other, {**controls, "period_to": "2027-11-01", "reason": "Shorten the programme."}
+            ).status_code
+            == 302
+        )
     elif other_change == "item":
         submit(second, address, **item_values(area="Dispatch"))
     else:
         submit(second, url("programme-item-remove", programme.pk, item.pk), reason="Reassigned.")
     saved, count = fresh(item), events(programme).count()
-    refused = first.post(address, {**original, "area": "Evening shift"})
+    refused = first.post(
+        address, {**original, "area": "Evening shift", "change_reason": "Cover the next shift."}
+    )
     assert refused.status_code == 200
     # Adapted after review round 1 (finding 9): an item removed meanwhile says so rather than
     # that the programme changed.

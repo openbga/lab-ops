@@ -15,7 +15,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `core` | Laboratory profile and contacts (the laboratory director included), the security settings facts and session limits, optional module switches, audit events, sign-offs, navigation, preferences, page help, announcements, What's new, shared controls and demonstration commands |
 | `clients` | Organization directory, sites, contacts and portal access grants |
 | `locations` and `region_access` | Country-to-region mapping, performing laboratories, local time zones and optional regional staff grants and scope |
-| `teams` and `taxonomy` | Team membership, ticket categories, priorities and laboratory presets |
+| `teams` and `taxonomy` | Team membership, team access policy, ticket categories, priorities and laboratory presets |
 | `desk` | Ticket lifecycle, conversation, assignment, complaint records, saved views, search, notices and emergency access |
 | `routing` | The ticket rule engine, placement and ordinary rule publication, typed inputs, event processing, timers and run history |
 | `decision_tables` | Versioned CSV lookups, overlap checks and indexed matching |
@@ -26,6 +26,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
+| `training` | Optional staff training records, immutable session revisions with attendance and independent reviews, and personal history with acknowledgements from Controlled documents when it is enabled |
 | `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
@@ -103,12 +104,29 @@ the new zone.
 Use the same scoped query in lists, pages, lookups, counts and actions. Staff ticket
 queries start with `staff_requests`. A ticket's own page and what it shows (its files, form
 details, links and the reveals of its patient information) start from `openable_requests`, which
-adds each restricted ticket the account opened with emergency access within its location scope.
-Every list, search, count, timeline, notice and change stays on `staff_requests`. Portal queries
-start with `portal_requests`, which combines
+includes temporary reads allowed by emergency access or active work assignments. Ordinary lists,
+search, counts, timelines, notices and changes stay on `staff_requests`. Portal queries start
+with `portal_requests`, which combines
 organization, site grants, the originating account and the ticket's restriction. Client-visible
 conversation is defined in `desk/visibility.py`. Checking the ticket URL alone is insufficient
 for a file download. It must also pass the visibility rules for the entry and file.
+
+### Team scope
+
+`teams.access` owns the optional policy and its audit event. The update checks the revision
+under the same exclusive advisory lock as region policy changes. Staff changes that honor access
+scope hold that policy gate while they save. A missing policy is Off.
+
+`desk.selectors.staff_requests` intersects team and location scope. Supervisors and
+administrators can cross teams. The `access_all_teams` capability applies to unrestricted
+tickets, with direct grants checked for expiry in the ticket query. Restricted categories
+still require the ticket's team membership or a supervisory role for ordinary access.
+Emergency access can set aside the category check within the ticket's team and location scope.
+
+Active approvals and tasks can open an unrestricted ticket for the assigned work. With
+team access on, assignment-based access also requires location scope. Ordinary ticket changes
+and patient-information reveals use narrower authorization. Audit review and Scheduled jobs
+ticket notices apply ordinary scope when either access policy is on.
 
 ### Location scope
 
@@ -143,8 +161,9 @@ records from that URL. [Product access rules](product.md#roles-and-capabilities)
 A form that changes roles, capabilities, security settings or another account's sign-in factors
 mixes in `accounts.confirmation.ConfirmIdentity`: in the account administration the account, new
 account, password, compromised-password, authenticator-removal and role forms, the session
-limits and second-factor rule forms, and the form that starts emergency access. Unless the browser's session holds a re-authentication of
-every factor the account has now, each within `ACCOUNT_REAUTHENTICATION_TIMEOUT` (the sign-in does
+limits and second-factor rule forms, the team access setting and the form that starts emergency
+access. Unless the browser's session holds a re-authentication of every factor the account has
+now, each within `ACCOUNT_REAUTHENTICATION_TIMEOUT` (the sign-in does
 not count), the form adds the password and code fields and checks them before its own `clean()`,
 so nothing is locked, decided or saved for a request that has not confirmed; the view's access
 check comes first, so a refused request checks no password. Each factor proved is recorded as
@@ -244,6 +263,18 @@ external system has an account for attribution and a policy shared by its tokens
 the current token, policy and applicable module authorization through the domain transaction.
 Successful writes commit with an append-only receipt and activity. Activity review checks the
 reviewer's current access to every target. [Inbound API reference](inbound-api.md)
+
+## Audit seals
+
+The scheduled job checks the chain before appending to it. It serializes writers on the seal
+tables. Each batch hashes up to 500 change events, access records, sign-in events or sign-offs,
+including the stored attribution, in a versioned order. Membership identifies the exact records
+covered. A later run still finds transactions committed out of sequence. Sealing does not rewrite
+records, and ordinary activity can continue while a batch is being sealed.
+
+Anyone able to change the database could replace a complete chain or remove its tail.
+Operators can [verify a signed checkpoint](operations.md#verify-audit-seals) kept independently
+to detect a change at or before that checkpoint. Pending records have no seal yet.
 
 ## Audit review workspace
 
@@ -958,6 +989,28 @@ that answer 404 while it is off, and menu and page links check the same switch. 
 a shared lock on the switch, so turning a module off waits for writes already under way. A
 module's records stay in place while it is off. [Optional modules](../core/modules.py)
 
+### Privacy records
+
+Privacy records builds on ordinary staff ticket access, which checks team and location scope.
+The privacy intake preset adds a separate patient-information check to the desk ticket itself.
+That check applies to existing tickets even while the privacy pages are off. Neither emergency
+access nor approval or task assignment can expand privacy scope. Configuration is limited to
+administrators, and incidents also require supervisor access. Standalone incidents require
+unrestricted regional access.
+
+Request and check corrections, disclosure corrections and incident revisions append attributed
+records. Privacy services recheck the switch, actor and relevant ticket or record revision,
+and commit with metadata-only audit events. Identity and authority checks can reference one
+logged contact on their ticket. A disclosure accounting is scoped to an exact current
+person-record link and current entries on authorized tickets. Incident references to corrective
+work follow that module's switch and the linked record's access.
+
+Audit review applies current privacy scope to changes, access rows, filter choices, exports and
+People counts. Private record events need the current module and access to the underlying
+record, including checks and disclosures on ordinary tickets. Existing private desk tickets
+remain subject to their grant and ordinary scope. See [privacy permissions](../privacy/permissions.py)
+and [audit review sources](../audit_review/sources.py).
+
 ### Software validation
 
 The software system revision serializes changes to the version, plan, results and
@@ -1033,6 +1086,33 @@ administrator saves them and never by a migration. A save
 then takes the advisory lock `(19567, 0)` and the row, checks the role as the account is held and
 the revision the form showed, and commits the change with its audit event
 (`lab.dashboard_settings_changed`). [Dashboards](../core/dashboards.py)
+
+## Record history
+
+[History adapters](../core/history.py) explicitly register the records and fields available to the
+shared reader. Each adapter checks the current account, enabled module and record scope. A reader
+receives the authorized projection before a diff, comparison or export is made. An adapter can
+also hide events whose linked records are out of scope. Ticket form history uses its existing
+[immutable answer rows and audit events](../request_forms/record_history.py) as the source.
+It checks ordinary staff access and omits fields marked as patient information at capture or now.
+
+The domain service tracks the record under its existing write lock and commits the mutation, its
+attributed audit events, any sign-offs and the new `RecordRevision` together. The revision indexes
+those event and signature IDs and stores the actor's display name, the reason and the before and
+after differences of allowlisted fields. A change without an event or a required reason fails the
+transaction. A reason is stored as text. Edits to a saved suggestion cannot revise that history.
+PostgreSQL refuses updates or deletions of `RecordRevision` rows. Existing records keep any
+available legacy events, with only the values recorded in those events that the reader may see.
+The first indexed edit takes its baseline under the record lock so comparisons can replay from
+known values. The page reports incomplete history where the available data has gaps.
+
+Signing forms on covered records bind an opaque history marker to the record the signer reviewed.
+The preview starts after the latest applicable verified signature with a recorded revision. The
+service rechecks the marker with the record locked before signing, in addition to the workflow's
+existing signature checks. An export rechecks the same read permissions, verifies the available
+signatures and commits a separate `record_history.exported` audit event containing the format and
+SHA-256 of the rendered output before serving the file. Export events leave the signing marker
+and revision sequence unchanged. [History views](../core/record_history_views.py)
 
 ## Sign-offs and controlled documents
 
@@ -1506,10 +1586,9 @@ Changes to a programme go through `internal_audits.programme_services`, with its
 its docstring states: the acting account, the module's switch, the programme, the signer's account
 (an approval), then its items; a change to an item locks the programme first, so the programme's
 `revision` is the stale-edit check of every form on its page. Each change records an
-`audit_programme.*` audit event on the programme with the values before and after, and the
-programme's history shows coded values from them (statuses, item numbers, revisions) and the
-reason typed, never the stored text of the programme or its items. An
-approval signs `approval_facts` through `core.signoffs` (record type `internal_audits.programme`)
+`audit_programme.*` audit event on the programme. The original timeline shows the coded event
+values and reason. The shared record history also shows the authorized text and field values
+from indexed revisions. An approval signs `approval_facts` through `core.signoffs` (record type `internal_audits.programme`)
 as the report does, with the digest of what the page showed (the signer read again for each
 drawing of the page), and sets `approved_in` on the items it includes first. A revision's page draws
 what was signed from the sign-off, and one whose sign-off is not intact, not Approved, not of this
@@ -1836,6 +1915,29 @@ a scoped ticket and a current value. It writes an audit event without the answer
 response marked `no-store`. [Form services](../request_forms/services.py) and
 [value visibility](../request_forms/selectors.py)
 
+## Field encryption at rest
+
+An optional deployment key encrypts stored authenticator and recovery-code data, pending
+authenticator setup secrets in database sessions, person-level link keys, and all filled ticket
+form answers and their correction notes. Protecting all answers covers append-only history if
+a field is later marked as patient information. The application reads the values for authorized
+workflows. Staff and portal permissions still govern what is shown.
+
+`core.protection` uses versioned AES-GCM ciphertext with a key ID and a random nonce. It derives
+separate keys for each purpose and for search. Person-level links keep an indexed keyed digest
+for exact lookup and natural-key uniqueness, and separate ciphertext for authorized reveals.
+The digest exposes equality within a key generation. Attachments, ordinary ticket text,
+labels and record metadata rely on host storage protections. The application and its runtime
+secrets remain within the deployment's trust boundary.
+
+Migration `core.0020_data_encryption` and `rotate_data_key` use the same conversion procedure.
+It locks the affected tables and commits the protected rows, person-key digests and database
+key check together. Maintenance temporarily suspends the form-history trigger inside that
+transaction to rewrite storage while preserving the recorded history. The trigger is restored
+before commit. Web and scheduled-job startup check the active key against the database before
+serving requests or starting jobs. Use the
+[offline procedure](operations.md#activate-field-encryption-at-rest) to activate or rotate.
+
 ## Stored records and files
 
 Operational entries present the conversation and state changes. Audit events record who acted,
@@ -2155,7 +2257,8 @@ is 64 lowercase hexadecimal digits. The order of its times is not checked: each 
 the clock of the server process that recorded it, clocks can disagree by a moment, and a genuine
 closing must never be hidden. Content this reader cannot read shows as not matching; the page
 still draws. The checksum is not keyed, so whoever can rewrite a sign-off can write a well-formed
-false one; sealing records against that is the roadmap's tamper-evident audit records. The `capa.closed` and `nonconformance.closed` events add to their `after` the
+false one. The audit seal check can detect a rewrite of a sealed record against an independently
+retained checkpoint. The `capa.closed` and `nonconformance.closed` events add to their `after` the
 closing's number (`closing`), the sign-off's id (`sign_off`), its `meaning`, `signer_roles`,
 `signed_at` and `checksum`; the history shows them as Signed closing N. Reopening clears the
 record's closing columns and keeps its closing rows. The triggers
@@ -2429,7 +2532,11 @@ with any older instances still serving traffic. Publish subsequent schema change
 migrations. For the signing upgrade, drain old writers before reopening the service under the
 new policy. Schema compatibility lets an old worker write using its old signing rules. It does
 not enforce the new rules. Follow the [signing upgrade procedure](operations.md#upgrade-for-electronic-signatures)
-before serving production traffic. A code rollback does not reverse a migration.
+before serving production traffic. The [record history upgrade](operations.md#upgrade-for-record-history)
+also needs old writers drained so each covered change commits a revision.
+[Field encryption activation and rotation](operations.md#activate-field-encryption-at-rest)
+require a maintenance window and replacement of any older writers before reopening service.
+A code rollback does not reverse a migration.
 
 `/health/` checks the process and `/ready/` checks database readiness. The normal deployment and
 the resettable demonstration have separate Blueprints. Only the demonstration enables the reset
@@ -2443,9 +2550,7 @@ Run server tests with PostgreSQL, collect static files before testing templates,
 staff and portal journeys at desktop and phone widths. Use a separate database for restore
 checks. The contributor guide lists the test commands. [Contributing](../CONTRIBUTING.md)
 
-Pull requests and a weekly run on `main` also go through static analysis, a dependency audit, a
-secret scan and a scan of the container image, and build a software bill of materials. The audit
-and the image scan do not run on pushes to `main`, so an advisory published for a dependency does
-not stop an unrelated fix from deploying. Static analysis and the secret scan do run on those
-pushes: an alert never fails static analysis, and the secret scan depends only on the commits
-pushed. [Security policy](../SECURITY.md#what-is-checked)
+The demo deploys after the checks on a push to `main`. These cover the packaged application,
+static analysis and the secret scan. Dependency and image scans run separately so a new advisory
+cannot block deployment of an unrelated fix. The [security policy](../SECURITY.md#what-is-checked)
+lists the triggers and scope of each scan.

@@ -15,7 +15,7 @@
       <tbody>
       {% for level in levels %}
         <tr>
-          <th scope="row" class="vr-wrap">{{ level.name }}</th>
+          <th scope="row" class="vr-wrap"><a class="vr-row-link" href="{% url 'record_history:detail' 'eval-risk' level.pk %}">{{ level.name }}</a></th>
           <td class="text-end">{{ level.rank }}</td>
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ level.description|default:"—"|linebreaksbr }}</span></td>
           <td>{% if level.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>

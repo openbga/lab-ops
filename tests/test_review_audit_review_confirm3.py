@@ -136,6 +136,7 @@ def test_first_and_last_local_dates_are_usable_as_closed_filters(
         )
         assert page.status_code == 200 and page.context["filter_form"].is_valid()
         assert [row.occurred_at for row in page.context["page_obj"]] == [stamp]
+        assert f'datetime="{timezone.localtime(stamp).isoformat()}"' in page.text
         exported = client.get(page.context["export_url"])
         assert exported.status_code == 200
         rows = list(csv.DictReader(io.StringIO(exported.content.decode("utf-8-sig"))))

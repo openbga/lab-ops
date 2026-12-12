@@ -31,6 +31,7 @@ def test_first_audit_seed_finishes_if_a_supervisor_renames_the_selected_local_cl
                 expected_revision=1,
                 action_classes="Corrective action",
                 other_classes="Suggestion",
+                reason="Apply the revised classification list.",
             )
             transaction.set_rollback(not commit_rename)
 

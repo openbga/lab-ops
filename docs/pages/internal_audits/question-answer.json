@@ -12,7 +12,7 @@
       "steps": [
         "In the Checklist panel select [[Answer]] beside the question.",
         "Choose the [[Answer]] and write the [[Note]]; it is needed for every answer but [[Conforming]].",
-        "Select [[Save answer]]."
+        "Give a [[Reason]] and select [[Save answer]]."
       ]
     },
     {
@@ -55,6 +55,14 @@
         {
           "label": "Note",
           "description": "Up to 2,000 characters: what was examined and found. Required for every answer but Conforming (A note is required.)."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why you chose or changed the answer in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Save answer",
@@ -110,6 +118,7 @@
     "internal_audits/templates/internal_audits/audit_detail.html",
     "nonconformance/views.py",
     "accounts/kept.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "core/change_reasons.py"
   ]
 }

@@ -203,6 +203,7 @@ def test_genuine_closing_on_leap_day_and_at_the_daylight_saving_change(
         clock.setattr(timezone, "now", lambda: now)
         record = fourth.initialized_nc(ctx, "notice not needed")
         record = services.record_impact(
+            reason="Document the results review.",
             actor=ctx.agent,
             nc=record,
             expected_revision=record.revision,

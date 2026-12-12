@@ -30,7 +30,6 @@ def approval_surfaces() -> dict[str, dict[str, str]]:
         subject="Review a second training account",
         channel=Channel.PHONE,
         first_entry_kind=EntryKind.NOTE,
-        team=waiting.ticket.team,
     )
     previous = ticket.approval_attempts.get(current__state=State.WAITING)
     workflow.decide(

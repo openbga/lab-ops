@@ -21,8 +21,11 @@ register = template.Library()
 def request_links(service_request, user):
     # Find by patient key needs the capability; the rows also show to emergency access in force
     # on this ticket (desk.emergency).
-    may_see_person = can_see_person_links(user)
-    emergency = not may_see_person and sees_patient_information(user, service_request.pk)
+    work_only = getattr(service_request, "work_only", False)
+    may_see_person = not work_only and can_see_person_links(user)
+    emergency = (
+        not work_only and not may_see_person and sees_patient_information(user, service_request.pk)
+    )
     current, removed = request_link_rows(
         service_request, may_see_person=may_see_person or emergency
     )
@@ -34,7 +37,7 @@ def request_links(service_request, user):
     linked_identifiers = {row.identifier.casefold() for row in current if row.identifier}
     # A restricted ticket opened by emergency access (desk.emergency.opening) is only read: no
     # action, and no row links to a link page, which reads the tickets the person may read.
-    opened = opening(user, service_request.pk) is not None
+    opened = work_only or opening(user, service_request.pk) is not None
     return {
         "service_request": service_request,
         "snapshots": visible_on(service_request) if current else [],

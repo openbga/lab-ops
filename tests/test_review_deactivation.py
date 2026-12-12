@@ -141,7 +141,7 @@ def test_scheduled_jobs_is_read_only_and_own_account_has_no_action(owner):
     assert http.post(change_url(jobs), {"is_active": "on"}).status_code == 403
     for response in (http.get(page_url(jobs)), http.post(page_url(jobs), {"reason": REASON})):
         assert response.status_code == 403
-    with pytest.raises(ValidationError, match="scheduled jobs"):
+    with pytest.raises(ValidationError, match="automated account"):
         deactivation.deactivate(actor=owner, account_id=jobs.pk, reason=REASON, drawn="")
     jobs.refresh_from_db()
     assert not jobs.is_active and not Deactivation.objects.filter(user=jobs).exists()

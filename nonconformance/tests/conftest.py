@@ -25,6 +25,7 @@ def plan_check_for(actor, capa, day=None, what=CHECK_WHAT):
     capa.refresh_from_db()
     if capa.check_from is None:
         capa_services.plan_check(
+            reason="Confirm the planned actions will work.",
             actor=actor,
             capa=capa,
             expected_revision=capa.revision,

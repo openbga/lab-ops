@@ -69,6 +69,7 @@ def test_file_lifecycle_at_each_width_and_theme(page, demo, view, surface):
     adding.locator("input[type=file]").set_input_files(UPLOAD)
     expect(adding.get_by_role("button", name=f"Remove {NAME}")).to_be_visible()
     field(adding, "Description").fill(DESCRIPTION)
+    adding.locator("[name=reason]").fill("Record the supporting evidence.")
     adding.get_by_role("button", name="Add files", exact=True).click()
 
     row = file_row(page, NAME)
@@ -121,6 +122,7 @@ def test_both_forms_submit_on_their_own_page_with_script_disabled(page, demo):
     expect(page).to_have_url(re.compile(r"/files/new/$"))
     page.locator("input[type=file]").set_input_files(UPLOAD)
     field(page, "Description").fill(DESCRIPTION)
+    page.locator("[name=reason]").fill("Record the supporting evidence.")
     page.get_by_role("button", name="Add files", exact=True).click()
     row = file_row(page, NAME)
     expect(row).to_contain_text(DESCRIPTION)
@@ -146,6 +148,7 @@ def test_session_limit_restores_description_then_accepts_reselected_file(page, d
     expect(picker).to_have_value("")
     assert not RecordFile.objects.filter(nonconformance=nc, original_name=NAME).exists()
     picker.set_input_files(UPLOAD)
+    page.locator("[name=reason]").fill("Record the supporting evidence.")
     page.get_by_role("button", name="Add files", exact=True).click()
     expect(file_row(page, NAME)).to_contain_text(DESCRIPTION)
 
@@ -154,6 +157,7 @@ def test_long_unbroken_description_fits_the_files_table(page, demo):
     """A 160-character instrument reference fits the 200-character description field."""
     nc = owned_record()
     services.add_files(
+        reason="Support the investigation with evidence.",
         actor=nc.owner,
         nc=nc,
         expected_revision=nc.revision,
@@ -180,6 +184,7 @@ def test_long_filename_fits_record_history_on_a_phone(page, demo):
     nc = owned_record()
     name = "instrument" * 16 + ".txt"
     services.add_files(
+        reason="Support the investigation with evidence.",
         actor=nc.owner,
         nc=nc,
         expected_revision=nc.revision,

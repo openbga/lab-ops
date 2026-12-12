@@ -88,7 +88,7 @@
         },
         {
           "label": "A capability given directly",
-          "description": "Can view patient information, Can review access and audit records, Can use emergency access, Can approve procedures, Can approve policies, Can approve forms, Can approve external documents, Can conduct internal audits, Can approve software validation plans, or Can sign software releases for quality granted to the account itself, with Given directly below, or Given directly, last day YYYY-MM-DD when it has a last day. One whose last day has passed by the database's clock gives nothing and is not listed. A capability held only through a group is part of that group's grant."
+          "description": "Can view patient information, Can review access and audit records, Can use emergency access, Can access tickets across teams, Can approve procedures, Can approve policies, Can approve forms, Can approve external documents, Can conduct internal audits, Can approve software validation plans, or Can sign software releases for quality granted to the account itself, with Given directly below, or Given directly, last day YYYY-MM-DD when it has a last day. One whose last day has passed by the database's clock gives nothing and is not listed. A capability held only through a group is part of that group's grant."
         },
         {
           "label": "Region access",
@@ -159,6 +159,8 @@
     }
   ],
   "sources": [
+    "audit_review/tests/test_team_scope.py",
+    "teams/access.py",
     "jobs/actor.py",
     "routing/actor.py",
     "audit_review/access_reviews.py",

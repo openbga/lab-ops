@@ -6,6 +6,7 @@ import pytest
 from django.contrib.auth.models import Permission
 from helpers import field, pick
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from accounts.models import User
 from documents import services
@@ -69,15 +70,17 @@ def test_find_set_and_sign_with_contextual_help(page, demo, sign_in_as, view):
     reference(page, dialog, "documents-version-review", "Review the version in effect")
     expect(dialog.get_by_role("link", name="download version 1")).to_be_visible()
     dialog.get_by_label("Revision needed", exact=True).check()
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_supervisor", demo.password)
+    field(dialog, "Reason").fill("Record the periodic review of this version.")
     dialog.get_by_role("button", name="Sign review").click()
     expect(field(dialog, "Note")).to_be_focused()
     expect(dialog.get_by_text("Say what needs to change.", exact=True)).to_be_visible()
     expect(field(dialog, "Your password")).to_have_value("")
     note = "Synthetic review. Update the form heading before its next printing."
     field(dialog, "Note").fill(note)
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_supervisor", demo.password)
     assert_fits(page)
+    field(dialog, "Reason").fill("Record the periodic review of this version.")
     dialog.get_by_role("button", name="Sign review").click()
     expect(dialog).to_be_hidden()
     reviews = panel.get_by_role("table", name="Reviews")
@@ -111,7 +114,8 @@ def test_revision_explanation_accounts_for_a_later_review(page, demo, sign_in_as
         dialog.get_by_role("group", name="Your review").locator("p.vr-form-note").inner_text()
     )
     dialog.get_by_label("No change needed", exact=True).check()
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_technical", demo.password)
+    field(dialog, "Reason").fill("Record the periodic review of this version.")
     dialog.get_by_role("button", name="Sign review").click()
     expect(dialog).to_be_hidden()
     expect(notice).to_have_count(0)
@@ -129,6 +133,7 @@ def test_review_table_fits_its_card_with_a_document_checksum(page, sign_in_as):
         outcome=ReviewOutcome.REVISION_NEEDED,
         note=f"Synthetic verification of file {version.sha256}",
         expected_revision=document.revision,
+        reason="Complete the periodic document review.",
     )
     sign_in_as("technical")
     page.goto(f"/documents/{document.pk}/")

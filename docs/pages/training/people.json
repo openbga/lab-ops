@@ -1,0 +1,82 @@
+{
+  "id": "training-people",
+  "routes": [
+    "training:people"
+  ],
+  "title": "People",
+  "purpose": "Find a member of staff and open their combined history of training and signed document acknowledgements.",
+  "summary": "Find a person to check their training and document acknowledgements. Only supervisors and the admin role can open this list.",
+  "tasks": [
+    {
+      "title": "Open a person’s history",
+      "steps": [
+        "Enter their name or username in [[Search]].",
+        "Select [[Apply]].",
+        "Select the person’s name."
+      ]
+    },
+    {
+      "title": "Browse the staff list",
+      "steps": [
+        "Select [[Name]] to change the order.",
+        "Use [[Rows per page]] when you need to see more names together."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A former staff member can still appear here when they have saved training or visible acknowledgements.",
+    "When two people have the same name, use Username to tell their accounts apart.",
+    "Account status describes whether the account is active. Training and review status are on the person’s history."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role can open People. Use Training in the breadcrumb to return to the register. With the Training module off, People is unavailable."
+      ]
+    },
+    {
+      "title": "Search and columns",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of a full name or username, without regard to capitalization. Apply shows matching people from the first page."
+        },
+        {
+          "label": "Name",
+          "description": "Open the person’s training history. The name uses the account’s current display name, or its username if no name is set. The list starts in last-name order, using the username when a last name is absent."
+        },
+        {
+          "label": "Username",
+          "description": "The sign-in name for the account."
+        },
+        {
+          "label": "Account status",
+          "description": "Active or Inactive as recorded on the staff account."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "Select a column heading with a sort arrow to change the order. On a phone, open Filter and sort for the search, filters and sort options.",
+        "Use Columns to show, hide or move the available columns in this table. The first column stays in place. Change Rows per page to 25, 50 or 100. Your table layout, page size and sort are saved for you.",
+        "Clear all removes all search terms and filters. An invalid filter shows its error and hides the results until it is corrected. When valid filters find nothing, clear a filter to broaden your search."
+      ]
+    },
+    {
+      "title": "Whom you can find",
+      "paragraphs": [
+        "Active staff with a laboratory role are listed, along with people who have attended recorded training or have a signed acknowledgement while Controlled documents is on. No people yet means none of those accounts are visible."
+      ]
+    }
+  ],
+  "sources": [
+    "training/urls.py",
+    "training/views.py",
+    "training/policies.py",
+    "training/selectors.py",
+    "training/templates/training/people.html",
+    "training/tests/test_pages.py"
+  ]
+}

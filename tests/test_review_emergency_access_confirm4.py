@@ -17,6 +17,7 @@ from accounts import acting, grant_ends
 from accounts.models import AccountSession, SignInEvent, SignInFactor, User
 from accounts.sessions import SESSION_KEY
 from core import demo
+from core.management.commands.seed_demo import seeded_authority
 from core.models import AccessKind, AccessRecord
 from desk import story
 from request_forms.tests.conftest import PASSWORD
@@ -108,7 +109,12 @@ def test_command_reenters_seed_lock_and_serializes_standalone_grant(command, dem
         role: User.objects.get(username=f"demo_{role}")
         for role in ("admin", "supervisor", "client_services")
     }
-    seed_cases.assert_seed_grants(accounts, seed_days[0])
+    expected_grants = {
+        (user.pk, capability)
+        for user in accounts.values()
+        for capability in seeded_authority(user.username)["capabilities"]
+    }
+    seed_cases.assert_seed_grants(accounts, seed_days[0], expected=expected_grants)
 
 
 @pytest.mark.parametrize("already_held", [False, True], ids=["inner-lock", "outer-lock"])

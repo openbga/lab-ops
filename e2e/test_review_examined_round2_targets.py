@@ -42,6 +42,7 @@ def test_each_examined_link_has_a_full_touch_target(page, demo, width):
         record_type="order",
         identifier="ROUND2-ORDER",
         display_label="R",
+        reason="Cite the external evidence.",
     )
     labels = [services.examined_code(row) for row in audit.examined.exclude(kind="record")] + ["R"]
     assert len(labels) == 5

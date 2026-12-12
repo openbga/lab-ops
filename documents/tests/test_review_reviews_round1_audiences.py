@@ -138,7 +138,11 @@ def test_review_addresses_by_audience(request, client, records, name, read, peri
     assert document.revision == revision + (period == 200)
     payload = review_data(document.revision)
     if sign == 200:
-        payload.update(signed_submission(client.get(signing)))
+        payload.update(
+            signed_submission(
+                client.get(signing), reason="Reviewed the document and its current version."
+            )
+        )
     signed = client.post(signing, payload)
     assert signed.status_code == (302 if sign == 200 else sign)
     assert Review.objects.filter(document=document).count() == 2 + (sign == 200)
@@ -175,7 +179,13 @@ def test_type_approver_reads_and_signs_own_type(
         assert getattr(client, method)(url).status_code == 200
     assert (
         client.post(
-            url, {**review_data(fresh(document).revision), **signed_submission(client.get(url))}
+            url,
+            {
+                **review_data(fresh(document).revision),
+                **signed_submission(
+                    client.get(url), reason="Reviewed the document and its current version."
+                ),
+            },
         ).status_code
         == 302
     )
@@ -215,7 +225,7 @@ def test_open_review_uses_current_access_on_save(
     assert opened.status_code == 200
     posted = {
         **review_data(opened.context["form"]["expected_revision"].value()),
-        **signed_submission(opened),
+        **signed_submission(opened, reason="Reviewed the document and its current version."),
     }
     if change == "switched_off":
         set_enabled(

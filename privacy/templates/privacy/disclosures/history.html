@@ -1,0 +1,13 @@
+{% if row.replacement %}
+  <div class="vr-break-anywhere">
+    {% include "privacy/date.html" with value=row.disclosed_on only %} · {{ row.recipient }}{% if row.address %}, {{ row.address }}{% endif %}
+    <div>{{ row.description }}</div>
+    {% if row.purpose %}<div>{{ row.purpose }}</div>{% endif %}
+    {% if row.request_reference %}<div>Request {{ row.request_reference }}</div>{% endif %}
+  </div>
+{% endif %}
+<div class="vr-break-anywhere">
+  {% if row.person %}
+    {{ row.person.link.display_label }} · {{ row.person.link.system }}{% if row.person.removed_at %} (link removed){% endif %}
+  {% else %}Ticket only{% endif %}
+</div>

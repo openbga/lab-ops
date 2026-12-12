@@ -56,11 +56,18 @@ def _typed(request):
     return {name: request.POST.get(name, "") for name in ("reason", "explanation")}
 
 
+def _patient_ticket(account, pk):
+    ticket = _openable_or_404(account, pk)
+    if ticket.work_only:
+        raise Http404("No such ticket.")
+    return ticket
+
+
 def _draw(request, pk, form, initial=None):
     with one_reading():
         account = reading_account(request)
         require_staff(account)
-        ticket = _openable_or_404(account, pk)
+        ticket = _patient_ticket(account, pk)
         if not emergency.is_eligible(account):
             raise PermissionDenied(emergency.NOT_ELIGIBLE)
         if form is None:
@@ -100,7 +107,7 @@ def request_emergency(request, pk):
         # refused here checks none. So is a form with nothing left to start (a use in force,
         # perhaps started in another tab, the capability to view patient information, or nothing
         # hidden any more): it checks no password either.
-        ticket = _openable_or_404(request.user, pk)
+        ticket = _patient_ticket(request.user, pk)
         if not emergency.is_eligible(request.user):
             raise PermissionDenied(emergency.NOT_ELIGIBLE)
         grant = emergency.patient_grant(request.user, ticket.pk)

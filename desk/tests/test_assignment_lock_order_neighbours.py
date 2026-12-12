@@ -155,13 +155,18 @@ def _nc_operation(kind, setup, person):
     if kind == "set_owner":
         return (
             lambda: nc_services.set_owner(
-                actor=boss, nc=nc, expected_revision=revision, owner=person
+                reason="Assign someone to investigate.",
+                actor=boss,
+                nc=nc,
+                expected_revision=revision,
+                owner=person,
             ),
             "owner",
         )
     if kind == "add_action":
         return (
             lambda: nc_services.add_action(
+                reason="Address the cause found in the review.",
                 actor=boss,
                 nc=nc,
                 expected_revision=revision,
@@ -173,6 +178,7 @@ def _nc_operation(kind, setup, person):
         )
     return (
         lambda: nc_services.record_impact(
+            reason="Document the results review.",
             actor=boss,
             nc=nc,
             expected_revision=revision,
@@ -291,6 +297,7 @@ def test_opening_from_a_complaint_and_linking_lock_a_ticket_never_a_person(
 
     def link():
         return nc_services.link_ticket(
+            reason="The ticket reports the same incident.",
             actor=User.objects.get(pk=boss.pk),
             nc=nc_services.Nonconformance.objects.get(pk=nc.pk),
             expected_revision=revision,

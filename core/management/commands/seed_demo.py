@@ -26,6 +26,7 @@ from core.audit import record_event
 from core.models import Announcement, AuditEvent, Lab, LabCertificate
 from core.seeding import SeedContext, run_seed
 from region_access.models import hold_region_policy, region_access_enabled
+from teams.models import team_access_enabled
 
 DEMO_LAB_NAME = "Example Reference Laboratory"
 # An invented emblem for the demonstration laboratory; not the product's mark.
@@ -182,7 +183,10 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         # The settings first, each read once, outside the transaction: whatever their check reads
         # is not held while the seed waits for its lock. reset_demo has checked them already.
+        from core.encryption_maintenance import require_current_key
+
         password, admin_password = options.get("checked_passwords") or published_passwords()
+        require_current_key()
         with transaction.atomic():
             # Then one seed at a time; then the demonstration accounts it acts as, in their
             # gates' order (as an access change takes them), held for the whole seed
@@ -345,6 +349,11 @@ class Command(BaseCommand):
         if region_access_enabled():
             raise CommandError(
                 "REFUSING TO PUBLISH DEMO_PASSWORD: regional ticket access is enabled. "
+                "The demo account announcement describes access with that policy off."
+            )
+        if team_access_enabled():
+            raise CommandError(
+                "REFUSING TO PUBLISH DEMO_PASSWORD: team ticket access is enabled. "
                 "The demo account announcement describes access with that policy off."
             )
         admin = User.objects.get(username="demo_admin")

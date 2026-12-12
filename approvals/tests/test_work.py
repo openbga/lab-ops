@@ -4,14 +4,18 @@
 from datetime import timedelta
 
 import pytest
+from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 
-from approvals import work
+from accounts.tests.test_grant_ends import give
+from approvals import eligibility, work, workflow
 from approvals.models import End
-from approvals.tests.test_runtime import correct, step, threshold, waiting
-from desk.models import EntryKind
+from approvals.tests.test_runtime import asked, correct, details, step, threshold, waiting
+from desk import emergency
+from desk.models import EntryKind, ServiceRequest
 from desk.services import STALE
-from region_access.models import RegionPolicy
+from region_access.models import RegionGrant, RegionPolicy
+from request_forms.models import FieldValue
 from request_forms.tests.conftest import (  # noqa: F401
     PATIENT_SENTINEL,
     admin,
@@ -28,7 +32,7 @@ from request_forms.tests.conftest import (  # noqa: F401
 )
 from request_forms.tests.test_pages import login
 from request_forms.tests.test_values import portal_raise, staff_raise
-from teams.models import Team, TeamMembership
+from teams.models import Team, TeamMembership, TeamPolicy
 
 pytestmark = pytest.mark.django_db
 
@@ -159,10 +163,8 @@ def test_queues_and_overdue_follow_assignments_and_team_oversight(
     TeamMembership.objects.create(user=agent, team=logistics, is_lead=True)
     assert list(work.for_team(agent)) == [ask]
     assert ticket.number in page(client, url, team=logistics.pk, overdue="1")
-    assert (
-        client.get(url, {"team": Team.objects.exclude(pk=logistics.pk).first().pk}).status_code
-        == 404
-    )
+    other = Team.objects.create(name="Dispatch", slug="dispatch")
+    assert client.get(url, {"team": other.pk}).status_code == 404
     assert client.get(decide).status_code == 404
     assert client.post(decide, {}).status_code == 404
     assert (
@@ -218,3 +220,45 @@ def test_evaluation_history_and_emergency_controls(client, agent, admin, pickup)
     assert steps[0].history[0].answers == [("Number of coolers", ["2"])]
     body = page(client, detail(ticket))
     assert "Not needed" in body and "Superseded" in body
+
+
+def test_decision_only_access_stops_at_the_ticket_and_ends_on_decision(
+    client, admin, agent, pickup, portal_user
+):
+    step(pickup, 1, agent)
+    TeamPolicy.objects.create(is_enabled=True)
+    RegionPolicy.objects.create(is_enabled=True)
+    ticket = portal_raise(portal_user, pickup, {"count": 1, "patient": PATIENT_SENTINEL})
+    ask = waiting(ticket)
+    assert not asked(ask) and not eligibility.approvers(ask).exists()
+    assert not work.todo(agent).exists()
+    login(client, agent)
+    decide = reverse("approvals:decide", args=[ask.pk])
+    assert client.get(detail(ticket)).status_code == 404
+    assert client.get(decide).status_code == 404
+    RegionGrant.objects.create(user=agent, granted_by=admin)
+    assert list(work.todo(agent)) == [ask] and list(eligibility.approvers(ask)) == [agent]
+    body = page(client, detail(ticket))
+    assert "Assigned work" in body and decide in body
+    assert reverse("link_records:request-link-add", args=[ticket.pk]) not in body
+    assert reverse("request_details:edit", args=[ticket.number]) not in body
+    assert "reply" not in client.get(decide).context["form"].fields
+    with pytest.raises(PermissionDenied):
+        workflow.decide(**details(ticket, agent), outcome="approved", reply="A separate reply")
+    assert not ticket.entries.filter(body="A separate reply").exists()
+    give(agent, "use_emergency_access")
+    assert reverse("desk:request-emergency", args=[ticket.pk]) not in page(client, detail(ticket))
+    assert client.get(reverse("desk:request-emergency", args=[ticket.pk])).status_code == 404
+    with pytest.raises(ServiceRequest.DoesNotExist):
+        emergency.start(
+            actor=agent, ticket_id=ticket.pk, reason="other", explanation="Urgent pickup"
+        )
+    give(agent, "view_patient_information")
+    value = FieldValue.objects.get(filled_form__request=ticket, key="patient")
+    reveal = reverse("request_details:reveal", args=[value.pk])
+    assert reveal not in page(client, detail(ticket))
+    assert client.post(reveal, HTTP_HX_REQUEST="true").status_code == 404
+    response = client.post(decide, {"expected_revision": ticket.revision, "outcome": "approved"})
+    assert response.url == reverse("approvals:todo")
+    assert client.get(detail(ticket)).status_code == 404
+    assert not work.todo(agent).exists()

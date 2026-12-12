@@ -96,6 +96,7 @@ def test_an_investigation_typed_in_the_dialog_comes_back_on_its_page(page: Page,
     if view.phone:
         assert box["height"] >= 44, box
 
+    page.locator("[name=reason]").fill("Include the similar cases found.")
     page.get_by_role("button", name="Save investigation").click()
     expect(page.get_by_text("Investigation saved.")).to_be_visible()
     assert record().similar_cases == SIMILAR
@@ -113,6 +114,7 @@ def test_a_record_changed_meanwhile_gives_the_typing_back_and_refuses_the_save(p
     signed_out_by_inactivity(page)
     # A supervisor moves the record on while the person is signed out.
     services.change_status(
+        reason="Move to the next stage of the investigation.",
         actor=User.objects.get(username="demo_supervisor"),
         nc=nc,
         expected_revision=nc.revision,
@@ -123,6 +125,7 @@ def test_a_record_changed_meanwhile_gives_the_typing_back_and_refuses_the_save(p
     notice = page.locator("[data-vr-kept-notice]")
     expect(notice).to_contain_text(CHANGED)
     expect(field(page, "Similar cases")).to_have_value(SIMILAR)
+    page.locator("[name=reason]").fill("Include the similar cases found.")
     page.get_by_role("button", name="Save investigation").click()
     expect(page.get_by_text(STALE).first).to_be_visible()
     expect(field(page, "Similar cases")).to_have_value(SIMILAR)  # still there to copy
@@ -197,6 +200,7 @@ def test_an_action_added_after_the_limit_passed_comes_back_with_its_person(page:
     expect(page).to_have_url(re.compile(rf"/quality/nonconformances/{nc.pk}/actions/new/$"))
     expect(field(page, "Action")).to_have_value("Confirm the courier pickup time each month.")
     expect(native_select(field(page, "Person"))).to_have_value(chosen)
+    page.locator("[name=reason]").fill("Prevent another missed collection.")
     page.get_by_role("button", name="Add action").click()
     expect(page.get_by_text("Action added.")).to_be_visible()
     assert CorrectiveAction.objects.filter(nonconformance=nc).count() == actions_before + 1
@@ -218,6 +222,7 @@ def test_a_refused_save_after_a_failed_discard_keeps_the_dialogs_own_focus(page:
     interrupt_discard(page, address)
     nc = record()
     services.change_status(
+        reason="Move to the next stage of the investigation.",
         actor=User.objects.get(username="demo_supervisor"),
         nc=nc,
         expected_revision=nc.revision,
@@ -225,7 +230,7 @@ def test_a_refused_save_after_a_failed_discard_keeps_the_dialogs_own_focus(page:
     )
     page.locator("#vr-form-content").get_by_role("button", name="Change status").click()
     expect(page.get_by_text(STALE).first).to_be_visible()
-    reason = field(page, "Reason (optional)")
+    reason = field(page, "Reason")
     expect(reason).not_to_have_value("")  # the typing is still there to copy
     first = page.locator("#vr-form-content").get_by_role("radio").first
     expect(first).to_be_focused()

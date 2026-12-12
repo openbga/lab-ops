@@ -620,3 +620,30 @@ def test_retry_drops_an_approver_who_left_the_team(pickup, agent, make_user):
     assert notices.prepare(notice).event == "approval_asked"
     membership.delete()
     assert notices.prepare(notice) is None
+
+
+def test_approval_notice_and_reminder_history_have_distinct_scope(pickup, agent, make_user):
+    from approvals import notices
+    from approvals.reminders import notice_reminders
+    from audit_review.models import Source
+    from audit_review.sources import ReviewScope, records_for
+    from teams.models import TeamPolicy
+
+    approver = make_user("reviewer", "technical")
+    step(pickup, 1, approver, reminder_hours=1)
+    ticket = staff_raise(agent, pickup, {"count": 1})
+    TeamPolicy.objects.create(is_enabled=True)
+    notice = Notice.objects.get(topic=notices.TOPIC, recipient=approver)
+    assert notices.prepare(notice).event == "approval_asked"
+    later = waiting(ticket).asked_at + timedelta(hours=1)
+    assert notice_reminders(now=later)["reminders"] == 1
+    reminder = Notice.objects.get(topic=notices.TOPIC, events=["approval_reminder"])
+    assert notices.prepare(reminder).to == approver.email
+    changes = records_for(Source.CHANGES, ReviewScope(approver)).filter(action="approval.reminded")
+    assert not changes.exists()
+    RegionPolicy.objects.create(is_enabled=True)
+    assert notices.prepare(notice) is None
+    assert notices.prepare(reminder) is None
+    TeamMembership.objects.create(team=ticket.team, user=approver)
+    assert changes.exists()
+    assert notices.prepare(reminder).to == approver.email

@@ -9,10 +9,12 @@ PostgreSQL holds the application state, including accounts and MFA credentials, 
 records, tickets and conversations, form answers, attachment bytes, lab logos and audit
 events. Back up the entire database. The container filesystem is disposable.
 
-Keep the database backup encrypted and restrict access. It contains the authentication
-secrets and recovery codes stored by django-allauth. Back up the deployment configuration
-and secret keys separately in a secret manager. Reusing the deployment's secret key on
-recovery preserves signed sessions, tokens and the seal used by a demonstration database.
+Encrypt the entire database backup and restrict access. PostgreSQL can hold sensitive
+information beyond the fields covered by application encryption, and copies taken before
+activation can contain those fields in plaintext. Back up the deployment configuration and
+secrets separately in a secret manager. Restore the deployment's `SECRET_KEY` to preserve
+signed sessions, tokens and the seal used by a demonstration database. For an encrypted database,
+also retain the data keys and their order for the backup's recovery point.
 
 The database enforces restrictions on updating and deleting history. A database owner or
 superuser can change the schema or disable triggers. Restrict database administration and
@@ -37,9 +39,10 @@ pg_dump --dbname=service=lab_ops_source --format=directory --jobs=4 --no-owner -
 ```
 
 Encrypt and copy the backup to its destination. Record the time, application revision and
-database version. To compare source and restored counts, suspend writes while taking the
-dump and recording the source counts. Queries issued separately from the dump can otherwise
-see a different snapshot.
+database version. Record a reference to the matching secret-manager version for encrypted
+backups and point-in-time recovery. Store key material separately from the backup. To compare
+source and restored counts, suspend writes while taking the dump and recording the source
+counts. Queries issued separately from the dump can otherwise see a different snapshot.
 
 ## Restore into an isolated database
 
@@ -54,8 +57,11 @@ supply an isolated restored database.
 
 ## Verify the restore
 
-1. Start the same application revision with its database connection pointed at the restore.
-   Keep outbound mail disabled. Run `python manage.py migrate --check`.
+1. Use the application revision and secret configuration that match the recovery point. For
+   a backup taken after field encryption was activated, set `DATA_ENCRYPTION_KEYS` with the key
+   active at that recovery point first. For a backup taken before activation, leave it unset
+   for this drill. Keep outbound mail and scheduled jobs disabled. Point the application
+   at the isolated restore and run `python manage.py migrate --check`.
 2. Compare these counts with the source summary taken while writes were suspended. An
    installation that captures additional business records can include their tables too.
 
@@ -83,14 +89,20 @@ supply an isolated restored database.
    before resuming scheduled jobs. If you retained a signed checkpoint for this backup or an
    earlier one from this database, pass its path with `--checkpoint`. Investigate a failed check
    before relying on the restored history.
-6. Compare non-internal triggers against the original database and verify the restore
-   serves `/ready/`. Sign in, open a known ticket and download an attachment using an
-   account entitled to read it. Record the result of the drill.
+6. For a revision with record history, run `python manage.py check_history` on the restore
+   and record the result. Compare non-internal triggers against the original database.
+7. Start the restored application and verify it serves `/ready/`. Sign in, open a known
+   ticket and download an attachment using an account entitled to read it. For an encrypted
+   restore, check authenticator sign-in, exact **Find by patient key**, and authorized
+   reveals of a person-level key and a stored form answer. Use a designated test account
+   and synthetic records for these checks. Record the result of the drill without the
+   values or credentials.
 
 ## Recover production
 
 For a bad application release, check whether the previous revision works with the current
-schema before redeploying it. Restoring an older database discards newer writes.
+schema before redeploying it. Once field encryption is active, use a release that supports
+it. Restoring an older database discards newer writes.
 
 For data loss, stop writes and retain the damaged database. Restore to a separate database,
 verify it and reconcile records created since the backup with the laboratory. Switch the
@@ -108,6 +120,96 @@ restart the application after changing them, and do not replace them while it st
 Bytecode compiled in unchecked-hash mode is not compared with its source, so do not ship the
 configuration that way. The [safeguards reference](safeguards.md) separates what the application does from what
 stays with the laboratory and its host.
+
+## Activate field encryption at rest
+
+Field encryption is optional until activated. The **Field encryption at rest** item in
+**Setup > Security settings** reports whether a key is configured. See the
+[product scope](product.md#field-encryption-at-rest) for the fields covered.
+
+Provision `DATA_ENCRYPTION_KEYS` as a deployment secret. Its value is a comma-separated
+list of `id:base64` pairs, with the active key first. For first activation, supply one pair.
+Use a fresh, randomly generated 32-byte key encoded in Base64. Key IDs must be unique, use
+1 to 32 letters, digits, underscores or hyphens, and identify the keys in the secret
+manager. Keep the setting out of Git, command arguments and logs. Keep `SECRET_KEY`
+unchanged during the conversion so existing sessions can be read.
+
+For an existing installation, arrange a maintenance window. Stop traffic, drain and stop all
+web processes, and pause scheduled jobs, imports and any other writers. Disable automatic
+restarts during the window and take a [database backup](#take-a-backup). For a fresh
+installation, set the secret before the first migration and finish this procedure before
+starting services.
+
+Use the new release for maintenance and run these commands from a process with the secret
+in its environment. Use the database role that owns the application tables.
+
+| Database state | Command to activate |
+| --- | --- |
+| Fresh database or upgrade where `core.0020_data_encryption` has yet to run | `python manage.py migrate --noinput` |
+| Migration already applied without a key | `python manage.py migrate --noinput`, then `python manage.py rotate_data_key` |
+
+Conversion acquires exclusive table locks and commits covered rows together. If a lock is
+busy or conversion fails, keep services stopped, resolve the reported problem and rerun the
+failed command. Allow time for the scan on a large database. Conversion preserves existing
+authenticator enrolments, used recovery-code status and form history. Migration
+`core.0020_data_encryption` refuses reversal after activation.
+
+Give the web and scheduled-job processes the same active key and start only the new release.
+Web startup and the scheduled-job runner check that the configured active key matches the
+database. Before reopening normal traffic, check `/ready/` and look for **Key configured** in
+**Security settings**. With an entitled test account and synthetic records, check authenticator
+sign-in, exact-key lookup and the authorized reveals described in
+[Verify the restore](#verify-the-restore). Take a fresh encrypted backup. Pre-activation
+dumps, storage snapshots and archived database logs may still contain older plaintext.
+Keep them protected for their applicable retention periods.
+
+## Rotate the data key
+
+1. Stop traffic, drain and stop all writers as for first activation, and take a
+   [database backup](#take-a-backup). Record its secret-manager version before changing keys.
+2. In the maintenance environment, add the new `id:base64` pair first in
+   `DATA_ENCRYPTION_KEYS`. Keep the previous key and any older keys needed to read the
+   current database in the list. Run `python manage.py rotate_data_key` as the database
+   role that owns the application tables. The command rewrites covered values and updates
+   exact-key lookup digests together. It reports counts, with no protected values.
+3. After **Field encryption is current**, run the same command with only the new key
+   configured. Expect zero updated rows in all three counts. If the command fails, keep
+   writers stopped and check the previous keys and stored data. A failed rotation commits
+   no changes, so use the key configuration from the last successful conversion when
+   restarting.
+4. Configure the restarted processes with the new key. Repeat the activation checks and
+   take a fresh encrypted backup. Keep old keys in the secret manager until the last
+   backup, snapshot or point-in-time recovery point that needs them has expired.
+
+## Set up Privacy records
+
+1. On **Laboratory profile**, turn on **Privacy records** and give a reason. A superuser
+   grants **Can view patient information** in the admin console. Check the recipients' team
+   and location access. Supervisors with the capability can record incidents.
+2. For request intake, use **Ticket categories** to **Load presets** and select **Privacy
+   requests**. Review the categories, staff forms and initial routing to Quality.
+3. In **Privacy settings**, enter the actual response period for each request type the
+   laboratory handles and add its approved identity and authority check methods. A request
+   needs a configured period before it can be registered, and a check needs an active
+   method for each of its two parts.
+4. On **Laboratory profile**, record the **Privacy contact** and **Security contact** so staff
+   can route reports to the right person or office under the laboratory's procedure.
+
+When someone reports a privacy issue, staff can send it to the privacy or security contact
+using the laboratory's approved channel. Use a ticket or order reference and keep patient
+names, identifiers and evidence out of ticket text and attachments. Staff handling a request
+or complaint log it in its restricted category, then record the date received using
+**Privacy request** on the ticket. They can keep a verification record against the ticket
+or a logged contact. Supervisors can choose **Record incident** on a ticket, or start from
+**Incidents**. When regional access is on, starting an incident without a ticket requires
+**Every region**. Use the list's discovery-year filter to review a year as part of the
+laboratory's reporting process. Lab Ops records notices after they are given and sends no
+external reports.
+
+Switching **Privacy records** off hides its working pages, stops new privacy intake and keeps
+the records. Existing tickets in privacy categories retain their protection. Switching off
+**Nonconformance and corrective action** independently hides incident links to corrective
+work and preserves them for when it is on again.
 
 ## Upgrade for electronic signatures
 
@@ -146,6 +248,22 @@ The signing migrations protect stored evidence on reversal. In particular,
 `audit_review.0009` refuses reversal when linked reviews exist, and `core.0017` refuses reversal
 once there is a version 2 sign-off, a saved policy or a positive signing-failure count.
 The document, CAPA and software release migrations also guard new decision history on reversal.
+
+## Upgrade for record history
+
+1. Take a [database backup](#take-a-backup). Stop routing traffic to the old application and
+   drain in-flight writes. Pause the scheduled job runner. Old workers can still make changes
+   using the earlier audit format on the expanded schema.
+2. Run `python manage.py migrate` once with the new image. Run
+   `python manage.py check_history` against the migrated database. Resolve any [reported
+   problems](#verify-history-protection) before resuming writes.
+3. Start the web application and job runner on the new revision. Check `/ready/` and
+   **Setup > Security settings > History protection**. Open **Record history** on a known quality
+   record with an account entitled to read it.
+
+The migrations add revision storage and saved reasons. Older events retain the data available
+at the time, so older records can show incomplete history. Migration `core.0018` refuses reversal
+once a record revision exists. Use a forward fix to keep recording revisions during recovery.
 
 ## Marking a password as compromised during an upgrade
 
@@ -212,6 +330,15 @@ The country migrations refuse reversal once an affected address has a country. T
 calendar migration refuses reversal if records use an explicit calendar time zone, a target
 scoped to a laboratory or region, or clock transfer history or a saved zone different from the
 organization's. [Workflow setup](workflows.md#12-set-up-the-desk)
+
+## Upgrade for staff team access
+
+Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.
+The setting starts off and the upgrade grants nobody **Can access tickets across teams**.
+Review team memberships and any direct grants before enabling the setting. With **Region access**
+on, test an ordinary ticket and an active assignment in each location where staff need to work.
+Rolling back to an older application version stops enforcement of **Team access**. Reversing
+the migrations also removes the setting and cross-team grants.
 
 ## Assistant connections
 
@@ -340,7 +467,8 @@ Typing expires after 24 hours and stays in the database until a job removes it.
   records each job's counts and any error's class and frames.
 - The Scheduled jobs page (Setup) shows each job's last run and warns when no run started in the
   last 30 minutes. With region access on, job results that cover tickets across the organization
-  require **Every region**. Ticket notices follow the administrator's ticket access.
+  require **Every region**. When either team or region access is on, ticket notices follow
+  the administrator's ordinary ticket access.
 - Use `--job <name>` to run one job by hand, for example `--job send_notices`.
 
 On Render, a cron job with the web service's image works: schedule `*/5 * * * *`, command
@@ -372,9 +500,23 @@ a protected backup. If a scan stops early, investigate the reported timeout or d
 and run it again. A full scan with discrepancies still completes the scheduled job, so consult
 the reported discrepancy count as well as the job status.
 
+## Verify history protection
+
+Run `python manage.py check_history` against the database used by the web application.
+Administrators see the same live result in **Setup > Security settings > History protection**.
+The check reads the PostgreSQL catalogue and verifies the expected triggers are on the relevant
+tables, enabled for application writes and configured for the expected events and timing. It
+includes triggers for modules that are switched off. The command exits with an error when a
+trigger is missing, disabled or has unexpected events or timing, or when it cannot read the
+catalogue.
+
+Use the reported table and trigger names to investigate the schema against the deployed release.
+The check reports the current protections. Verifying the contents of earlier records requires
+evidence such as a separately protected backup.
+
 ## Verify audit seals
 
-Apply the audit seals migration (`core.0018`) before starting the updated job runner. Once a
+Apply the audit seals migration (`core.0021`) before starting the updated job runner. Once a
 seal exists, the migration refuses reversal to preserve evidence.
 
 On each run, **Seal audit records** verifies the entire stored chain. After a successful
@@ -446,13 +588,16 @@ Use a dedicated deployment with synthetic data. To display shared sign-in creden
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. Publishing credentials requires a demonstration
-initialized from an empty database, with regional ticket access off and no regional grants
-on the shared accounts.
+initialized from an empty database, with team and regional ticket access off and no regional
+grants on the shared accounts.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset erases application records, including sessions, sign-in history, audit history and access records, and reseeds in
 one transaction. It requires an empty or sealed demonstration database and matching
 migrations. A laboratory initialized with `setup_lab` is ineligible.
+
+A fresh demo and each reset turn on Training records and create two synthetic training sessions.
+On an existing demo, rerunning `seed_demo` preserves the laboratory's Training records setting.
 
 `render.demo.yaml` defines an optional paid cron job for an existing demonstration web
 service and database. The job shares their source revision, database connection and signing
@@ -462,4 +607,6 @@ Change the schedule and the public reset notice together. A regular deployment u
 
 Deploy each release to the web service and reset job together. If using automatic deploys,
 point both services at the same branch and enable deployment after CI passes. A web deploy
-applies migrations. Seed changes take effect on the next demonstration reset.
+applies migrations. Seed changes take effect on the next demonstration reset. A fresh
+demonstration includes Privacy records with example periods, methods and records. On a
+laboratory deployment, enter your own periods and methods in Privacy settings.

@@ -37,6 +37,7 @@ def move_observation(supervisor):
         expected_revision=1,
         action_classes="Corrective review\nObservation",
         other_classes="Improvement",
+        reason="Apply the revised classification list.",
     )
 
 

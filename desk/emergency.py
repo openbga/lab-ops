@@ -59,7 +59,7 @@ gives this only while the account may use emergency access and cannot read the t
 access record of a read that way names the use (core.models.AccessRecord.emergency_use_id), which
 its review page lists. Starting one decides from the account and the ticket as they stand: an
 eligible account (view_patient_information does not matter here), a ticket within the account's
-regions or performing laboratories that it cannot read, with no use of this kind of its own in
+location and team limits that it cannot read, with no use of this kind of its own in
 force on it. The page that starts one shows the
 ticket's number and its team only, and only to an eligible account; to anyone else a ticket it
 cannot read answers 404, as everywhere.
@@ -273,34 +273,22 @@ def has_hidden_patient_information(ticket):
     placeholder: a current person-level link, or a current patient-marked answer with a value
     (a cleared one shows nothing). The links and the answers are read in one statement, so a
     change saved meanwhile (a link added, then an answer cleared) is seen whole or not at all."""
-    from django.contrib.postgres.expressions import ArraySubquery
-    from django.db.models import Exists, F, OuterRef
-    from django.db.models.functions import JSONObject
+    from django.db.models import Exists, OuterRef
 
     from links.models import LinkAttachment
-    from request_forms import kinds
     from request_forms.models import FieldValue
 
     links = LinkAttachment.objects.filter(
         request=OuterRef("pk"), is_person=True, removed_at__isnull=True
     )
-    answers = (
-        FieldValue.objects.filter(filled_form__request=OuterRef("pk"), superseded_at__isnull=True)
-        .filter(Q(holds_patient_information=True) | Q(field__holds_patient_information=True))
-        .values(answer=JSONObject(kind=F("kind"), value=F("value")))
+    # A cleared value is SQL NULL. Leave protected answers in the database.
+    answers = FieldValue.objects.filter(
+        Q(holds_patient_information=True) | Q(field__holds_patient_information=True),
+        filled_form__request=OuterRef("pk"),
+        superseded_at__isnull=True,
+        value__isnull=False,
     )
-    reading = (
-        ServiceRequest.objects.filter(pk=ticket.pk)
-        .annotate(person_link=Exists(links), answers=ArraySubquery(answers))
-        .values("person_link", "answers")
-        .first()
-    )
-    if reading is None:
-        return False
-    if reading["person_link"]:
-        return True
-    # Only an answer the ticket shows (request_forms.selectors.staff_values): a cleared one is none.
-    return any(kinds.display(answer["kind"], answer["value"]) for answer in reading["answers"])
+    return ServiceRequest.objects.filter(Exists(links) | Exists(answers), pk=ticket.pk).exists()
 
 
 def ticket_state(user, ticket):
@@ -310,6 +298,8 @@ def ticket_state(user, ticket):
     something); and `offer`, whether to offer to start one of those (the reader may use emergency
     access, lacks the usual grant, has none in force here, and the ticket holds patient information
     hidden from them)."""
+    if getattr(ticket, "work_only", False):
+        return {"opened": None, "use": None, "offer": False}
     opened = opening(user, ticket.pk)
     grant = patient_grant(user, ticket.pk)
     if isinstance(grant, EmergencyAccess):
@@ -402,7 +392,7 @@ def start(*, actor, ticket_id, reason, explanation, kind=EmergencyKind.PATIENT_I
         if existing is not None:
             raise AlreadyInForce(existing)
     else:
-        ticket = hold_ticket(openable_requests(actor), ticket_id)
+        ticket = hold_ticket(openable_requests(actor, assignments=False), ticket_id)
         if may_see_patient_information(actor):
             raise ValidationError(ALREADY_HOLDS)
         existing = in_force(actor, ticket.pk, begun=False)
@@ -471,8 +461,11 @@ def told(use):
     from django.contrib.auth import get_user_model
 
     from accounts.directory import human_accounts
-    from region_access.scope import policy_off, ticket_recipients
+    from region_access.scope import ticket_recipients
+    from teams import access as team_access
     from teams.models import TeamMembership
+
+    from .selectors import ticket_limits_off
 
     supervisors = set(
         get_user_model()
@@ -481,12 +474,17 @@ def told(use):
     )
     ids = (supervisors | _holders(REVIEW_CAPABILITY)) - {use.user_id}
     candidates = human_accounts(
-        get_user_model().objects.filter(ticket_recipients(use.ticket), pk__in=ids, is_active=True)
+        get_user_model().objects.filter(
+            ticket_recipients(use.ticket),
+            team_access.team_recipients(use.ticket),
+            pk__in=ids,
+            is_active=True,
+        )
     )
     if use.ticket.category.is_restricted:
         members = TeamMembership.objects.filter(team_id=use.ticket.team_id)
         candidates = candidates.filter(
-            policy_off() | Q(pk__in=supervisors) | Q(pk__in=members.values("user_id"))
+            ticket_limits_off() | Q(pk__in=supervisors) | Q(pk__in=members.values("user_id"))
         )
     return list(candidates.exclude(email="").order_by("pk"))
 

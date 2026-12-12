@@ -11,7 +11,7 @@
       "title": "Add a check",
       "steps": [
         "Enter one [[Readiness item]], such as “Have the updated instructions reached the team?”",
-        "Choose [[Add readiness item]]."
+        "Supply a [[Reason]] for the check and choose [[Add readiness item]]."
       ]
     },
     {
@@ -46,6 +46,10 @@
           "description": "Enter a question or check of up to 300 characters. Use a different entry for each check. An exact duplicate on this version is refused."
         },
         {
+          "label": "Reason",
+          "description": "Why this check belongs on the readiness list. Choose a suggested reason or type your own."
+        },
+        {
           "label": "Add readiness item",
           "description": "Records the item, your name and the time. It appears as Unanswered until someone records a note."
         },
@@ -73,6 +77,7 @@
     "labeval/tests/test_release.py",
     "labeval/templates/labeval/release_form.html",
     "labeval/release_forms.py",
-    "labeval/register_forms.py"
+    "labeval/register_forms.py",
+    "core/change_reasons.py"
   ]
 }

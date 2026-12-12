@@ -371,7 +371,11 @@ def test_linking_a_ticket_waiting_for_a_recategorization_is_missing_only_if_hidd
         lead,
         target,
         lambda: nc_services.link_ticket(
-            actor=tech, nc=owned_nc, expected_revision=owned_nc.revision, request=ticket
+            reason="The ticket reports the same incident.",
+            actor=tech,
+            nc=owned_nc,
+            expected_revision=owned_nc.revision,
+            request=ticket,
         ),
         _measure(ticket, links=TicketLink.objects.count),
     )
@@ -393,7 +397,11 @@ def test_unlinking_a_ticket_waiting_for_a_recategorization_is_missing_only_if_hi
     (the link keeps who removed it); one the owner can no longer read is Http404 and the link
     stays."""
     link = nc_services.link_ticket(
-        actor=lead, nc=owned_nc, expected_revision=owned_nc.revision, request=ticket
+        reason="The ticket reports the same incident.",
+        actor=lead,
+        nc=owned_nc,
+        expected_revision=owned_nc.revision,
+        request=ticket,
     )
     owned_nc.refresh_from_db()
     removed = lambda: TicketLink.objects.filter(removed_at__isnull=False).count()  # noqa: E731

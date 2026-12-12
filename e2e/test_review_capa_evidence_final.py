@@ -171,8 +171,8 @@ def update_action(plan, action, text):
 
 
 def approve(plan):
-    change(capa_services.submit_plan, plan)
-    change(capa_services.approve_plan, plan)
+    change(capa_services.submit_plan, plan, note="The proposed plan is ready for review.")
+    change(capa_services.approve_plan, plan, reason="The proposed actions address the cause.")
 
 
 def ask(plan, action, reason):
@@ -229,6 +229,7 @@ def test_supervisor_can_tell_two_pending_extension_actions_apart_from_their_rows
     other = change(
         capa_services.add_action,
         plan,
+        reason="Address the cause found in the review.",
         kind=action.kind,
         description=descriptions[1],
         owner=action.owner,

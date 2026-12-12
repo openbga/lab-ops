@@ -22,12 +22,17 @@ def draft(request, audit, aud, sup):
         address = url("finding-add", audit.pk)
     else:
         finding = go(
-            services.record_finding, aud, audit, **finding_data(finding_class="Observation")
+            services.record_finding,
+            aud,
+            audit,
+            **finding_data(finding_class="Observation"),
+            reason="Document the inspection evidence.",
         )
         address = url("finding-edit", audit.pk, finding.pk)
     writer = browser(aud)
     page = writer.get(address)
     fields = PostedControls(page).values
+    fields["reason"] = "Record the inspection findings."
     fields.update(
         finding_data(
             finding_class=choice(page, "Needs corrective action", "Follow-up"),
@@ -109,7 +114,11 @@ def test_retained_class_remains_selected_while_an_unrelated_field_is_corrected(
     )
     due = tomorrow() if historical_rule else None
     finding = go(
-        services.record_finding, aud, audit, **finding_data(finding_class=name, respond_by=due)
+        services.record_finding,
+        aud,
+        audit,
+        **finding_data(finding_class=name, respond_by=due),
+        reason="Document the inspection evidence.",
     )
     supervisor, writer = browser(sup), browser(aud)
     submit(
@@ -120,6 +129,7 @@ def test_retained_class_remains_selected_while_an_unrelated_field_is_corrected(
     )
     address = url("finding-edit", audit.pk, finding.pk)
     fields = PostedControls(writer.get(address)).values
+    fields["reason"] = "Record the inspection findings."
     submit(supervisor, url("classes"), action_classes="", other_classes="")
     fields["requirement"] = ""
 

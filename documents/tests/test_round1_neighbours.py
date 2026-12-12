@@ -46,7 +46,11 @@ def submitted(lead, document, pdf, label="1"):
     version = upload(lead, document, pdf, label)
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     return fresh(version)
 
@@ -59,6 +63,7 @@ def approved(lead, director, document, pdf, label="1"):
         document=document,
         version_id=version.pk,
         expected_revision=document.revision,
+        reason="Checked the draft and its file.",
     )
     return fresh(version)
 
@@ -93,6 +98,7 @@ def test_a_stale_return_by_an_approver_spends_no_password_and_keeps_the_reason(
         title="Renamed",
         owner_team=team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     answer = client.post(
         url,
@@ -127,7 +133,8 @@ def test_a_current_signing_still_checks_the_password_once(
     answer = client.post(
         reverse("documents:version-approve", args=[document.pk, version.pk]),
         signed_submission(
-            client.get(reverse("documents:version-approve", args=[document.pk, version.pk]))
+            client.get(reverse("documents:version-approve", args=[document.pk, version.pk])),
+            reason="Reviewed the document and its current version.",
         ),
     )
     assert answer.status_code == 302 and len(checks) == 1
@@ -146,6 +153,7 @@ def test_a_stale_upload_form_shows_the_version_in_effect_as_it_now_stands(
         version_id=first.pk,
         effective_from=timezone.localdate(),
         expected_revision=drawn,
+        reason="Release the approved document for use.",
     )
     client.force_login(lead)
     answer = client.post(
@@ -168,6 +176,7 @@ def test_the_version_on_its_way_shows_the_title_it_was_signed_under(
         title="Glucose assay, hexokinase",
         owner_team=team,
         expected_revision=fresh(document).revision,
+        reason="Correct the details of the synthetic document.",
     )
     client.force_login(lead)
     page = client.get(reverse("documents:detail", args=[document.pk]))
@@ -192,6 +201,7 @@ def test_history_lists_only_what_an_edit_changed(client, document, lead, team, m
         title="Glucose assay, hexokinase",
         owner_team=team,
         expected_revision=fresh(document).revision,
+        reason="Correct the details of the synthetic document.",
     )
     client.force_login(lead)
     page = client.get(reverse("documents:detail", args=[document.pk]))
@@ -217,6 +227,7 @@ def test_the_oldest_first_sort_puts_documents_without_a_version_first(
         version_id=first.pk,
         effective_from=timezone.localdate(),
         expected_revision=fresh(document).revision,
+        reason="Release the approved document for use.",
     )
     services.create_document(
         actor=lead, number="FRM-001", title="Log", doc_type="form", owner_team=team
@@ -239,6 +250,7 @@ def test_a_scheduled_version_names_its_day_when_an_upload_is_refused(
         version_id=version.pk,
         effective_from=later,
         expected_revision=fresh(document).revision,
+        reason="Release the approved document for use.",
     )
     with pytest.raises(Exception, match=later.isoformat()):
         upload(lead, document, pdf, label="2")

@@ -19,6 +19,7 @@ def approve(actor, plan):
         plan_pk=plan.pk,
         password_hash=actor.password,
         shown=plans.signing_key(actor, plan),
+        reason="The plan covers the calendar’s intended use.",
     )
 
 
@@ -38,7 +39,7 @@ def approved(actor):
         risk_reason="Staff compare copies",
     )
     args = dict(actor=actor, pk=system.pk, version_pk=system.candidate.pk)
-    plan = plans.start_plan(**args, revision=system.revision)
+    plan = plans.start_plan(**args, revision=system.revision, reason="Plan the calendar checks.")
     system.refresh_from_db()
     plans.add_requirement(
         **args,
@@ -47,6 +48,7 @@ def approved(actor):
         description="Includes weekends",
         risk_level=level,
         method=Requirement.Method.TEST,
+        reason="The duty schedule includes weekends.",
     )
     plan.refresh_from_db()
     return approve(actor, plan)

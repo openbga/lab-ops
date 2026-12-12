@@ -76,7 +76,7 @@
       "items": [
         {
           "label": "Person",
-          "description": "The person asked, by their name as it stands now."
+          "description": "The person asked, by their name as it stands now. Select the name to open the history of their request for this version, including the signature if they acknowledged it."
         },
         {
           "label": "Status",
@@ -135,6 +135,7 @@
     "documents/templates/documents/version_reading.html",
     "documents/templates/documents/document_detail.html",
     "core/signoffs.py",
-    "tests/test_page_docs.py"
+    "tests/test_page_docs.py",
+    "documents/record_history.py"
   ]
 }

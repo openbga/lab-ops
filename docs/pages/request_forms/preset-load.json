@@ -47,7 +47,7 @@
     {
       "title": "What each preset adds",
       "paragraphs": [
-        "The table lists each preset’s forms and missing counts. The names wrap to keep the counts in view. When space is tight, focus the table region and use the arrow keys to scroll."
+        "The table lists each laboratory type’s forms and missing counts. Load the optional Privacy requests forms from Load presets on Ticket categories with Privacy records turned on. The names wrap to keep the counts in view. When space is tight, focus the table region and use the arrow keys to scroll."
       ],
       "items": [
         {
@@ -129,6 +129,8 @@
     }
   ],
   "sources": [
+    "taxonomy/views.py",
+    "taxonomy/services.py",
     "request_forms/urls.py",
     "request_forms/views.py",
     "request_forms/forms.py",

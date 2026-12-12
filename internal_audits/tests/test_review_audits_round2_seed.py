@@ -40,6 +40,7 @@ def configure_classes(previous_demo):
             expected_revision=services.current_settings().revision,
             action_classes=action,
             other_classes=other,
+            reason="Apply the revised classification list.",
         )
 
     return configure

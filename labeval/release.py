@@ -12,7 +12,7 @@ from django.utils.crypto import constant_time_compare
 
 from accounts.acting import share_access
 from accounts.roles import ROLES, SOFTWARE_RELEASE_CAPABILITY, has_capability, has_role
-from core import signoffs
+from core import history, signoffs
 from core.models import SignOffMeaning
 from core.signing import signing_attempt
 from documents.services import day_of, digest_shown
@@ -49,7 +49,8 @@ CLOSED = "Only a version under validation can have a new decision."
 
 
 @transaction.atomic
-def add_item(*, actor, pk, revision, version_pk, question):
+@history.change
+def add_item(*, actor, pk, revision, version_pk, question, reason=""):
     actor, version = exceptions.lock_work(actor, pk, revision, version_pk)
     question = text(question, "question", 300)
     if version.readiness.filter(question=question).exists():
@@ -59,21 +60,25 @@ def add_item(*, actor, pk, revision, version_pk, question):
         actor,
         version.system,
         "labeval.readiness_added",
+        reason=text(reason, "reason"),
         after={"version": version.pk, "item": item.pk, "question": item.question},
     )
     return item
 
 
 @transaction.atomic
+@history.change
 def answer_item(*, actor, pk, revision, version_pk, item_pk, note, reason=""):
     actor, version = exceptions.lock_work(actor, pk, revision, version_pk)
     item = get_object_or_404(version.readiness, pk=item_pk)
     previous = item.answers.first()
     note = text(note, "note")
-    reason = text(reason, "reason", required=bool(previous))
+    reason = text(reason, "reason")
     if previous and previous.note == note:
         raise ValidationError({"note": "Change the note before saving."})
-    answer = ReadinessAnswer.objects.create(item=item, note=note, reason=reason, created_by=actor)
+    answer = ReadinessAnswer.objects.create(
+        item=item, note=note, reason=reason if previous else "", created_by=actor
+    )
     event(
         actor,
         version.system,
@@ -364,6 +369,7 @@ def _release_contributors(version, facts, decision):
 
 @signing_attempt
 @transaction.atomic
+@history.change
 def sign_release(
     *,
     actor,
@@ -398,6 +404,7 @@ def sign_release(
     version = lock_version(system, version_pk)
     if version.status != Status.VALIDATING:
         raise ValidationError(CLOSED)
+    history.track("eval", system)
     facts = review(version)
     decision = None
     if decision_pk is not None:

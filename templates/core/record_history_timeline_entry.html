@@ -1,0 +1,14 @@
+{% load ui %}
+{% with gap=entry.partial|yesno:"Some details are unavailable.," %}
+{% if entry.number %}
+  {% with number=entry.number|stringformat:"d" %}
+    {% with title="Revision "|add:number|add:" · "|add:entry.action %}
+      {% history_item title=title at=entry.at time_format="Y-m-d H:i:s T" actor_name=entry.actor by="Changed by" reason=entry.reason detail=gap extra="core/record_history_entry_details.html" %}
+    {% endwith %}
+  {% endwith %}
+{% else %}
+  {% with title="Earlier event · "|add:entry.action %}
+    {% history_item title=title at=entry.at time_format="Y-m-d H:i:s T" actor_name=entry.actor by="Changed by" reason=entry.reason detail=gap extra="core/record_history_entry_details.html" %}
+  {% endwith %}
+{% endif %}
+{% endwith %}

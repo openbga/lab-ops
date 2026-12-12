@@ -67,11 +67,13 @@ def test_a_supervisor_sets_the_watch_period_and_a_technical_user_reads_it(
 
     # Outside its limits is refused and what was typed stays.
     days.fill("0")
+    page.locator("[name=reason]").fill("Apply the revised monitoring schedule.")
     page.get_by_role("button", name="Save").first.click()
     expect(page.locator("#main")).to_contain_text("Enter 1 to 730 days")
     expect(field(page, "Recurrence watch (days)")).to_have_value("0")
 
     field(page, "Recurrence watch (days)").fill("90")
+    page.locator("[name=reason]").fill("Apply the revised monitoring schedule.")
     page.get_by_role("button", name="Save").first.click()
     expect(
         page.get_by_role("alert").or_(page.get_by_role("status")).filter(has_text="saved").first

@@ -1,0 +1,34 @@
+{
+  "id": "privacy-incident-list",
+  "routes": ["privacy:incident-list"],
+  "title": "Incidents",
+  "purpose": "Find an incident or review the laboratory’s list for a discovery year.",
+  "summary": "Supervisors with patient information access can find incident records and check which notice dates the laboratory recorded.",
+  "tasks": [
+    {"title": "Review a year", "steps": ["Clear any search, enter the year in [[Discovery year]] and select [[Apply]].", "Open an incident number to review the assessment and response."]},
+    {"title": "Find a particular record", "steps": ["Enter its incident or ticket number in [[Search]].", "Select [[Apply]]. Use [[Clear all]] to remove a previous year or search."]},
+    {"title": "Start a record", "steps": ["Select [[New incident]].", "Identify the ticket if there is one, then record what happened and how and when the laboratory learned of it."]}
+  ],
+  "good_to_know": [
+    "Only incidents you can open appear here. A regional list can leave out incidents elsewhere in the laboratory.",
+    "A correction to the discovery date can move an incident to another year.",
+    "A dash means no entry is on file. It says nothing about whether a notice is due.",
+    "The laboratory handles its own reporting. This list sends nothing."
+  ],
+  "sections": [
+    {"title": "Access and actions", "items": [
+      {"label": "Access", "description": "Privacy records must be on. You need the supervisor role, including through the admin role, and an explicit Can view patient information grant. Ticket access follows your normal location permissions. When regional access is on, incidents without a ticket require Every region."},
+      {"label": "New incident", "description": "Opens the form to create a permanent incident number. Each incident can have its own response and assessment."},
+      {"label": "Search", "description": "Enter an exact incident number such as INC-000123, its numeric part, or a full ticket number such as REQ-000123. Case does not matter. The address includes the search. Never type patient information here."},
+      {"label": "Discovery year", "description": "Optional calendar year from 1 to 9999. Uses the current discovery date, regardless of when someone entered the incident or gave notice. Blank includes all years."},
+      {"label": "Apply and Clear all", "description": "Apply combines the filters. An invalid year hides the rows until corrected. If nothing matches, check the number or clear the filters. An empty list means no accessible incidents."}
+    ]},
+    {"title": "Current records", "items": [
+      {"label": "Number and Ticket", "description": "Number opens the incident. Ticket opens the linked ticket when there is one."},
+      {"label": "Discovered and Assessed", "description": "Date of discovery and date someone saved the current assessment with a conclusion. Partial assessments have no assessment date."},
+      {"label": "Individuals notified, HHS Secretary notified and Media notified", "description": "Dates the laboratory entered for notices it gave separately. Use Columns to reveal a hidden date."},
+      {"label": "Order and pages", "description": "Initially newest discovery first. Choose a heading to sort, or use Filter and sort on a phone. Rows per page offers 25, 50 or 100. Your column choices, order and page size are saved."}
+    ]}
+  ],
+  "sources": ["privacy/incident_urls.py", "privacy/incident_views.py", "privacy/incident_selectors.py", "privacy/incident_forms.py", "privacy/templates/privacy/incidents/list.html", "privacy/templates/privacy/incidents/date_cell.html", "core/grids.py", "privacy/tests/test_incidents.py"]
+}

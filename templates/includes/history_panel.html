@@ -8,6 +8,7 @@ In the shared form dialog it is not shown: a dialog ends with its form's action 
 page shows the history below the form. A fetched dialog (form_dialog, a documented read) renders
 nothing; a form URL opened directly becomes the dialog with this panel hidden (.vr-page-only).
 Parameters:
+  embedded      render the entries without a panel, e.g. in the signing form fieldset
   events        the events, oldest first; required even with a body (it decides the empty state)
   newest_first  truthy when events come newest first: they are shown reversed
   title         the panel heading (default "History");  heading_id: default "<slug>-heading"
@@ -19,11 +20,15 @@ Usage:
   {% history_panel events=schedule_events|dictsort:"occurred_at" %}
     {% for event in schedule_events|dictsort:"occurred_at" %}{% history_item title="Delivery target changed" at=event.occurred_at actor=event.actor reason=event.reason %}{% endfor %}
   {% endhistory_panel %}
-{% endcomment %}{% if not form_dialog %}
-{% load ui %}{% with items=body %}{% panel title=title heading_id=heading_id class=class|add:" vr-page-only" count=slots.count|default:count %}
+{% endcomment %}{% load ui %}
+{% if embedded %}
 {% if events %}
 <ol class="vr-timeline">
-  {% if items %}{{ items }}{% else %}{% for event in events %}{% history_item title=event.action|action_label at=event.occurred_at actor=event.actor reason=event.reason detail=event.detail by=None changes=None extra=None %}{% endfor %}{% endif %}
+  {% if body %}{{ body }}{% else %}{% for event in events %}{% history_item title=event.action|action_label at=event.occurred_at actor=event.actor reason=event.reason detail=event.detail by=None changes=None extra=None %}{% endfor %}{% endif %}
 </ol>
 {% else %}{% empty_state kind="empty" title=empty_title|default:"No recorded changes yet" body=empty_body action_url=None clear_url=None %}{% endif %}
-{% endpanel %}{% endwith %}{% endif %}
+{% elif not form_dialog %}
+{% with items=body %}{% panel title=title heading_id=heading_id class=class|add:" vr-page-only" count=slots.count|default:count %}
+  {% history_panel events=events empty_title=empty_title empty_body=empty_body embedded=True %}{{ items }}{% endhistory_panel %}
+{% endpanel %}{% endwith %}
+{% endif %}

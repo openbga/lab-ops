@@ -14,6 +14,7 @@ dependencies = [
   "pillow>=13,<14",
   "dj-database-url>=3,<4",
   "jsonschema>=4.23,<5",
+  "cryptography>=50.0.2,<51",
 ]
 
 [project.urls]
@@ -53,9 +54,11 @@ testpaths = [
     "nonconformance/tests",
     "audit_review/tests",
     "documents/tests",
+    "training/tests",
     "internal_audits/tests",
     "labeval/tests",
     "approvals/tests",
+    "privacy/tests",
     "ticket_tasks/tests",
     "assistants/tests",
     "inbound/tests",

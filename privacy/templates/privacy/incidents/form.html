@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  {% notice tone="info" label="Restricted record" %}Keep patient names and identifiers out of the text. Refer to a ticket or order. The laboratory makes the assessment and gives any notices separately.{% endnotice %}
+  {% if ticket %}<p class="vr-form-note">Linked ticket <span class="vr-id">{{ ticket.number }}</span>. The incident stays off the ticket timeline.</p>{% endif %}
+  {% include "includes/grouped_fields.html" with form=form only %}
+{% endform_page %}
+{% endblock %}

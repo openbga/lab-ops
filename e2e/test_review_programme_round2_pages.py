@@ -67,6 +67,7 @@ def test_programme_list_wraps_a_maximum_length_title(page, demo, view):
         period_from=programme.period_from,
         period_to=programme.period_to,
         approach=programme.approach,
+        reason="Align the programme with the new scope.",
     )
     sign_in(page, "demo_supervisor", demo.password)
     page.goto(reverse("internal_audits:programme-list"))

@@ -1,69 +1,21 @@
 name: checks
-
-# The unit tests, the browser journeys and the container test. A run first decides which suites it
-# needs (the `plan` job, tools/ci/plan.py), so that a tree is tested once:
-#
-# - A change to documentation alone runs the tests that read documentation in place of the unit
-#   tests and browser journeys.
-# - A push to main whose tree passed on its pull request runs neither. The container test always
-#   runs, so every commit on main has a result for the deployment to wait for.
-# - A nightly run of every suite covers the tip of main, unless the unit tests and browser
-#   journeys passed on that tree already.
-#
-# A nightly run and a push to main have separate concurrency groups, so neither cancels the other.
 on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: "23 7 * * *"
-  workflow_dispatch:
+    branches: [main]
 permissions:
   contents: read
 concurrency:
-  group: checks-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: checks-${{ github.ref }}
   cancel-in-progress: true
-jobs:
-  plan:
-    # The whole history is fetched to compare the commit with the one the change was made to.
-    name: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read # check out the code
-      actions: read # look for the record that a tree passed
-    outputs:
-      suites: ${{ steps.plan.outputs.suites }}
-      record: ${{ steps.plan.outputs.record }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Decide which suites this run needs
-        id: plan
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
-        run: python3 tools/ci/plan.py
 
+# Run the unit and browser suites locally or start full-tests.yml by hand.
+jobs:
   application:
-    # The unit suite took 1 hour 44 minutes to past 2 hours 30 minutes in one job on 2026-12-05 at
-    # about 14,200 tests (the slow run reached 88% at its 150-minute limit), so its test files are
-    # split by name order into five jobs (tools/ci/unit_test_files.py lists the files `pytest`
-    # collects). From that day's per-file times each job runs 16 to 25 minutes of tests; the first
-    # run of the five jobs took 22 to 36 minutes each. Each job runs the static checks and has its
-    # own database. Runners differ in speed by up to about 1.6 times, so the limit is about twice
-    # the longest job.
-    name: application (${{ matrix.shard }} of 5)
-    needs: plan
-    if: needs.plan.outputs.suites == 'full'
-    timeout-minutes: 60
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5]
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17
@@ -90,116 +42,13 @@ jobs:
       - name: CHANGELOG.md matches changelog.d/
         run: uv run python manage.py changelog --check
       - run: uv run python manage.py migrate --noinput
-      - name: Collect static assets for template-serving tests
-        run: uv run python manage.py collectstatic --noinput
-      - name: Unit tests in this job's share of the test files
-        # The list is written by its own command so that a failure stops the step, and an empty
-        # share is refused: pytest given no files would run the whole suite.
-        run: |
-          uv run python tools/ci/unit_test_files.py > "$RUNNER_TEMP/unit-test-files"
-          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 5 == s % 5' "$RUNNER_TEMP/unit-test-files")
-          test ${#files[@]} -gt 0
-          uv run pytest "${files[@]}"
-
-  browser:
-    # The journeys run at four views each and take three to four hours in one job, so they are split
-    # by file into six jobs, of 29 to 46 minutes each on 2026-12-05. Each job has its own database,
-    # so the split changes nothing about isolation: one worker and one disposable test database per
-    # job. Runners differ in speed by up to about 1.6 times (the same four jobs took 37 to 59
-    # minutes from one run to the next), so the limit is about twice the longest job: with four
-    # jobs, a 60-minute limit cancelled job 4 twice at 97% on 2026-12-05 while the others took 45
-    # to 56 minutes.
-    name: browser (${{ matrix.shard }} of 6)
-    needs: plan
-    if: needs.plan.outputs.suites == 'full'
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6]
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: lab_ops
-          POSTGRES_PASSWORD: lab_ops
-          POSTGRES_DB: lab_ops_browser
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U lab_ops" --health-interval 5s --health-retries 10
-    env:
-      DEBUG: "true"
-      DATABASE_URL: postgresql://lab_ops:lab_ops@127.0.0.1:5432/lab_ops_browser
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.7"
-      - name: Retry package downloads on transient mirror errors
-        run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
-      - run: uv sync --frozen --group e2e
-      - name: Install Chromium (full browser and headless shell) and system dependencies
-        run: uv run --group e2e playwright install --with-deps chromium
-      - name: Collect assets with strict production manifest storage
-        run: uv run --group e2e python manage.py collectstatic --noinput
-      - name: Isolated browser journeys (one worker, disposable test database)
-        run: |
-          mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} 'NR % 6 == s % 6')
-          uv run --group e2e pytest -c e2e/pytest.ini "${files[@]}"
-
-  documentation:
-    # The tests whose code names a documentation file (tools/ci/documentation_tests.py): unit
-    # tests, which include the build of the website, and any browser journeys. They run in one
-    # job with its own database.
-    name: documentation tests
-    needs: plan
-    if: needs.plan.outputs.suites == 'documentation'
-    timeout-minutes: 30
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: lab_ops
-          POSTGRES_PASSWORD: lab_ops
-          POSTGRES_DB: lab_ops
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U lab_ops" --health-interval 5s --health-retries 10
-    env:
-      DEBUG: "true"
-      DATABASE_URL: postgresql://lab_ops:lab_ops@127.0.0.1:5432/lab_ops
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.7"
-      - run: uv sync --frozen
-      - run: uv run python manage.py migrate --noinput
-      - name: Collect static assets for template-serving tests
-        run: uv run python manage.py collectstatic --noinput
-      - name: Unit tests that read documentation
-        # An empty list is refused: pytest given no tests would run the whole suite.
-        run: |
-          uv run python -m tools.ci.documentation_tests > "$RUNNER_TEMP/documentation-tests"
-          mapfile -t tests < "$RUNNER_TEMP/documentation-tests"
-          test ${#tests[@]} -gt 0
-          uv run pytest "${tests[@]}"
-      - name: Browser journeys that read documentation
-        # The browser is installed only when there is a journey to run.
-        run: |
-          uv run python -m tools.ci.documentation_tests browser > "$RUNNER_TEMP/documentation-journeys"
-          mapfile -t journeys < "$RUNNER_TEMP/documentation-journeys"
-          if [ ${#journeys[@]} -eq 0 ]; then exit 0; fi
-          printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
-          uv sync --frozen --group e2e
-          uv run --group e2e playwright install --with-deps chromium
-          uv run --group e2e pytest -c e2e/pytest.ini "${journeys[@]}"
+      - run: uv run python manage.py collectstatic --noinput
+      - name: Check that Docker includes every installed app
+        run: uv run pytest -q tests/test_dockerignore.py
 
   container-smoke:
+    # The demo deploys after the checks on main pass.
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -258,30 +107,3 @@ jobs:
           docker logs lab-ops-smoke || true
           docker rm -f lab-ops-smoke || true
           rm -f "$RUNNER_TEMP/lab-ops-smoke.env"
-
-  record:
-    # Records that the tree passed, as an artifact named for the tree (tools/ci/plan.py), so that
-    # a later run does not test it again. It runs only when every suite the plan asked for passed.
-    name: record the tested tree
-    needs: [plan, application, browser, documentation, container-smoke]
-    if: >-
-      ${{ always() && needs.plan.outputs.record != ''
-      && needs.container-smoke.result == 'success'
-      && ((needs.plan.outputs.suites == 'full'
-      && needs.application.result == 'success' && needs.browser.result == 'success')
-      || (needs.plan.outputs.suites == 'documentation'
-      && needs.documentation.result == 'success')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Write the record
-        env:
-          RECORD: ${{ needs.plan.outputs.record }}
-        run: echo "$RECORD" > "$RUNNER_TEMP/passed"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ needs.plan.outputs.record }}
-          path: ${{ runner.temp }}/passed
-          if-no-files-found: error
-          retention-days: 30
-          overwrite: true

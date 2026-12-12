@@ -48,7 +48,7 @@
         },
         {
           "label": "Reason",
-          "description": "Required, up to 2,000 characters. Explain why the affected functions need no further validation."
+          "description": "Required, up to 2,000 characters. Explain why the affected functions need no further validation. Choose a suggested reason or type your own."
         },
         {
           "label": "Record decision",
@@ -71,6 +71,7 @@
     "labeval/tests/test_history.py",
     "labeval/history_forms.py",
     "labeval/register_forms.py",
-    "labeval/templates/labeval/history_form.html"
+    "labeval/templates/labeval/history_form.html",
+    "core/change_reasons.py"
   ]
 }

@@ -24,6 +24,7 @@ def set_classes(lead, action, other):
         expected_revision=services.current_settings().revision,
         action_classes="\n".join(action),
         other_classes="\n".join(other),
+        reason="Apply the revised classification list.",
     )
 
 
@@ -71,6 +72,7 @@ def test_keyboard_can_keep_or_change_the_rule_for_a_moved_class(page, demo, move
     control.press("Escape")
     wording = "Synthetic equipment records checked against the retained originals."
     field(dialog, "Evidence").fill(wording)
+    field(dialog, "Reason").fill("Clarify the evidence collected.")
     dialog.get_by_role("button", name="Save finding", exact=True).click()
     expect(dialog).to_be_hidden()
     finding.refresh_from_db()
@@ -89,6 +91,7 @@ def test_keyboard_can_keep_or_change_the_rule_for_a_moved_class(page, demo, move
     control.press("Enter")
     expect(select).to_have_value(services.class_choice(finding.finding_class, False))
     field(dialog, "Response due").fill("")
+    field(dialog, "Reason").fill("Clarify the evidence collected.")
     dialog.get_by_role("button", name="Save finding", exact=True).click()
     expect(dialog).to_be_hidden()
     finding.refresh_from_db()
@@ -157,6 +160,7 @@ def test_searchable_class_menu_preserves_lab_order_when_the_current_class_is_sti
     expect(group.get_by_role("option")).to_have_count(1)
     search.press("Enter")
     expect(select).to_have_value(services.class_choice("Level Lima", True))
+    field(dialog, "Reason").fill("Clarify the evidence collected.")
     dialog.get_by_role("button", name="Save finding", exact=True).click()
     expect(dialog).to_be_hidden()
     finding.refresh_from_db()
@@ -175,6 +179,7 @@ def test_start_help_and_signing_preview_match_the_steps_of_an_unanswered_checkli
         "the report needs every statement and every answer"
     )
     help_panel.get_by_role("button", name="Close documentation").click()
+    field(dialog, "Reason").fill("The audit team is ready to begin.")
     dialog.get_by_role("button", name="Start audit", exact=True).click()
     expect(dialog).to_be_hidden()
     audit.refresh_from_db()
@@ -189,6 +194,7 @@ def test_start_help_and_signing_preview_match_the_steps_of_an_unanswered_checkli
     page.reload()
     page.get_by_role("link", name="Prepare report", exact=True).click()
     field(dialog, "Summary and conclusions").fill("The planned checks were completed.")
+    field(dialog, "Reason").fill("The team has completed its review.")
     dialog.get_by_role("button", name="Save report", exact=True).click()
     expect(dialog).to_be_hidden()
     signer = independent_supervisor(demo)
@@ -203,6 +209,8 @@ def test_start_help_and_signing_preview_match_the_steps_of_an_unanswered_checkli
     expect(shown).to_contain_text("The planned checks were completed.")
     field(dialog, "Your username").fill(signer.username)
     field(dialog, "Your password").fill(demo.password)
+    expect(dialog.get_by_role("group", name="Changes since the last signature")).to_be_visible()
+    field(dialog, "Reason").fill("The findings support the report.")
     dialog.get_by_role("button", name="Sign report", exact=True).click()
     expect(dialog).to_be_hidden()
     audit.refresh_from_db()
@@ -220,6 +228,7 @@ def test_withdrawal_help_states_when_a_linked_record_can_be_removed(page, demo):
         finding=finding,
         title="Synthetic shift log review",
         problem="The same shift was counted twice.",
+        reason="Plan corrective action.",
     )
     modules.set_enabled(
         actor=User.objects.get(username="demo_admin"),

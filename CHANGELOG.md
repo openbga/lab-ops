@@ -8,6 +8,20 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Field encryption for sign-in and ticket data (2026-12-12, Security settings)
+
+  Deployments can encrypt authenticator secrets, recovery-code data, person-level link keys, and
+  saved ticket form answers and correction notes.
+
+  <details><summary>Technical notes</summary>
+
+  Set `DATA_ENCRYPTION_KEYS` to activate protection. Migration `core.0020_data_encryption` converts
+  existing values if a key is configured. Use `rotate_data_key` to activate after migration or to
+  rotate keys. Follow the offline activation, rotation and recovery procedures in the operations
+  guide.
+
+  </details>
+
 - **Added:** Verify audit history with seals (2026-12-12, Security settings)
 
   Administrators can see whether the scheduled check verified sealed change history, sensitive access records, sign-in events and sign-offs.
@@ -96,6 +110,17 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Supervisors, document approvers and internal auditors can open pending decisions, overdue work and period summaries from the Dashboard.
 
+- **Fixed:** Include training and privacy in container builds (2026-12-11)
+
+  Container deployments can now load the training and privacy modules and apply their database migrations.
+
+  <details><summary>Technical notes</summary>
+
+  If a migration stopped because the image lacked the training or privacy module, rebuild the
+  image from this revision and rerun the migration before starting the application.
+
+  </details>
+
 - **Added:** Keep a software register in Lab eVal (2026-12-11, Lab eVal)
 
   Staff can check which software version the laboratory approved, its intended use, configuration, connections and risk.
@@ -103,6 +128,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Run migrations before enabling Lab eVal on the laboratory profile. It starts off. A supervisor sets the laboratory’s risk scale before registering software. The initial migration cannot be reversed once the register or its risk scale contains records.
+
+  </details>
+
+- **Added:** Keep restricted privacy records (2026-12-11, Privacy requests)
+
+  Record privacy requests, identity and authority checks, disclosures and security incidents with restricted access and a history of corrections.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the privacy migrations with the release. An administrator can turn on Privacy records, load the Privacy requests preset for intake, and enter the laboratory's actual response periods and check methods in Privacy settings. Record access requires Can view patient information and ordinary scope. Incidents also require supervisor access.
 
   </details>
 
@@ -126,6 +161,19 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Limit staff ticket access by team (2026-12-11, Team access)
+
+  Administrators can limit staff to their teams’ tickets, with cross-team grants for staff who need to read unrestricted tickets.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the migrations and replace web and scheduled-job workers before enabling Team access. The
+  setting starts off. A deployment superuser can give Can access tickets across teams to a staff
+  account or group and set a last day on a direct grant. Region access and restricted categories
+  continue to apply.
+
+  </details>
+
 - **Changed:** Manage portal accounts within your regions (2026-12-11, Administration)
 
   With region access on, superusers can manage portal accounts only for client organizations they can read. To move an account, they need access to both organizations.
@@ -140,6 +188,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Record and review staff training (2026-12-11, Training)
+
+  Supervisors can record and review completed training. Staff can see their training and document acknowledgements together.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the Training migrations with the regular database upgrade. An administrator can turn on
+  Training records from the laboratory profile. A fresh or reset demo enables it and adds synthetic
+  sessions. Rerunning the seed on an existing demo preserves the module setting.
+
+  </details>
+
 - **Added:** Record software tests and evidence (2026-12-11, Lab eVal)
 
   Link tests to an approved plan, keep results and corrections with their evidence, and see missing tests and open failures.
@@ -147,6 +207,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Run migrations before use. Lab eVal migration 0003 adds software tests, results and their links to requirements and evidence.
+
+  </details>
+
+- **Added:** Review and export record history (2026-12-11, Security settings)
+
+  See why a record changed, compare saved revisions, review changes before signing and export the history with its signatures. Administrators can offer saved reasons.
+
+  <details><summary>Technical notes</summary>
+
+  Drain old web and job processes before running `python manage.py migrate`. Run `python manage.py check_history` to verify the database triggers before resuming writes on the new revision. Earlier events retain the details originally recorded and can appear as incomplete history. See `docs/operations.md` for upgrade and recovery steps.
 
   </details>
 

@@ -10,9 +10,10 @@ from accounts.models import User
 from core.lookups import role_holders
 from desk.models import Status
 from desk.permissions import SUPERVISOR_ROLES, is_supervisor
-from desk.selectors import staff_requests
+from desk.selectors import patient_grant, staff_requests
 from region_access.scope import ticket_scope_for_id
-from teams.models import TeamMembership
+from teams import access as team_access
+from teams.models import TeamMembership, team_access_enabled
 
 from .runtime_models import HUMAN, Attempt, Current, State
 
@@ -63,11 +64,14 @@ def approvers(attempt):
         user_id=account, group__name__in=("admin", *SUPERVISOR_ROLES)
     )
     members = TeamMembership.objects.filter(user_id=account, team_id=OuterRef("ticket__team_id"))
-    restricted = ticket_scope_for_id(account) & (Exists(supervisors) | Exists(members))
+    location = ticket_scope_for_id(account)
+    restricted = location & (Exists(supervisors) | Exists(members))
+    ordinary = Q(ticket__category__is_restricted=False) & (team_access.policy_off() | location)
     tickets = (
         Attempt.objects.filter(pk=attempt.pk)
         .alias(region_id=F("ticket__region_id"), laboratory_id=F("ticket__laboratory_id"))
-        .filter(Q(ticket__category__is_restricted=False) | restricted)
+        .filter(ordinary | restricted)
+        .filter(~Q(ticket__category__preset="privacy") | patient_grant(OuterRef(account)))
         .exclude(ticket__client_id=None, ticket__created_by_id=OuterRef("pk"))
     )
     return role_holders().filter(named, Exists(tickets))
@@ -91,6 +95,11 @@ def _ordinary_access(user, attempt):
         )
     except PermissionDenied:
         return False
+
+
+def can_reply(user, attempt):
+    """A decision does not authorize a client reply on another team's ticket."""
+    return not team_access_enabled() or _ordinary_access(user, attempt)
 
 
 def can_withdraw(user, attempt):
