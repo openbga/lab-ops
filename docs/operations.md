@@ -700,7 +700,9 @@ one transaction. It requires an empty or sealed demonstration database and match
 migrations. A laboratory initialized with `setup_lab` is ineligible.
 
 A fresh demo and each reset turn on Training records and create two synthetic training sessions.
-On an existing demo, rerunning `seed_demo` preserves the laboratory's Training records setting.
+The demo service desk agent also has a Dispatch desk assessment with a six-month repeat interval
+and a current Dispatch handoff authorization. On an existing demo, rerunning `seed_demo` preserves
+the laboratory's Training records setting.
 
 `render.demo.yaml` defines an optional paid cron job for an existing demonstration web
 service and database. The job shares their source revision, database connection and signing

@@ -63,6 +63,13 @@ FORM_SURFACES = {
     "training:create": "lg",
     "training:correct": "lg",
     "training:review": "lg",
+    "training:competence:record": "lg",
+    "training:competence:reassess": "lg",
+    "training:competence:correct": "lg",
+    "training:competence:void": "lg",
+    "training:competence:grant": "lg",
+    "training:competence:regrant": "lg",
+    "training:competence:withdraw": "lg",
     # Controlled documents (optional module)
     "documents:create": "lg",
     "documents:edit": "lg",

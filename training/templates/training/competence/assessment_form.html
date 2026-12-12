@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+  {% form_page form=form formset=formset formset_label="elements" cancel_url=cancel_url submit_label=submit_label no_submit=blocked %}
+    {% if blocked %}{% notice label="Cannot save" tone="warning" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+    {% include "training/competence/subject.html" with entry=entry subject_label=subject_label subject=subject only %}
+    {% include "includes/grouped_fields.html" with form=form only %}
+    <fieldset class="vr-form-section">
+      <legend>Elements assessed</legend>
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}
+        {% notice tone="danger" blocking=True %}{{ formset.non_form_errors }}{% endnotice %}
+      {% endif %}
+      {% for row in formset %}
+        <div class="row g-3" role="group" aria-label="Element {{ forloop.counter }}">
+          {% if row.non_field_errors %}<div class="col-12">{{ row.non_field_errors }}</div>{% endif %}
+          <div class="col-sm-4">{{ row.name.as_field_group }}</div>
+          <div class="col-sm-4">{{ row.assessed_on.as_field_group }}</div>
+          <div class="col-sm-4">{{ row.method.as_field_group }}</div>
+          {% if formset.total_form_count > 1 %}<div class="col-12">{{ row.DELETE.as_field_group }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    </fieldset>
+    {% fill actions %}
+      {% if add_element and not blocked %}
+        <button class="btn btn-outline-secondary" type="submit" name="element_action" value="add">{% icon name="plus-lg" %}Add element</button>
+      {% endif %}
+    {% endfill %}
+  {% endform_page %}
+{% endblock %}

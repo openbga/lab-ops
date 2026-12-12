@@ -33,6 +33,12 @@
         "As a supervisor, select [[People]].",
         "Select the person’s name."
       ]
+    },
+    {
+      "title": "Open the competency register",
+      "steps": [
+        "Select [[Competency and task authorization]]."
+      ]
     }
   ],
   "good_to_know": [
@@ -53,6 +59,10 @@
         {
           "label": "People",
           "description": "Open the list of people whose history you can read, including former staff with saved records."
+        },
+        {
+          "label": "Competency and task authorization",
+          "description": "Open the register of competency assessments and task authorizations for current and former staff."
         },
         {
           "label": "New training record",

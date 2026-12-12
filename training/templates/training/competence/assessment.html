@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% status label=status_label tone=status_tone %}</li>
+    <li>{{ entry.name }}</li>
+    <li>Assessed <time datetime="{{ entry.assessed_on|date:'Y-m-d' }}">{{ entry.assessed_on|date:"Y-m-d" }}</time></li>
+    {% if entry.next_on %}<li>Next due <time datetime="{{ entry.next_on|date:'Y-m-d' }}">{{ entry.next_on|date:"Y-m-d" }}</time> {% due_pill due=entry.next_on %}</li>{% endif %}
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if manage %}
+    {% if not entry.voided %}
+      <a class="btn btn-outline-danger" href="{% url 'training:competence:void' entry.record_id %}">Void assessment</a>
+      <a class="btn btn-outline-secondary" href="{% url 'training:competence:correct' entry.record_id %}">Correct assessment</a>
+    {% endif %}
+    {% if eligible %}
+      <a class="btn btn-primary" href="{% url 'training:competence:reassess' entry.record_id %}">Record reassessment</a>
+    {% else %}
+      <button class="btn btn-primary" type="button" disabled aria-describedby="ineligible">Record reassessment</button>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if manage and not eligible %}{% notice id="ineligible" label="Staff member unavailable" tone="warning" %}{{ ineligible }}{% endnotice %}{% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Assessment details" %}
+        <dl class="vr-facts">
+          {% fact label="Assessor name" value=entry.assessor %}
+          {% fact label="Assessor role" value=entry.assessor_role %}
+          {% fact label="Repeat interval" %}{{ entry.repeat_months }} month{{ entry.repeat_months|pluralize }}{% endfact %}
+          {% fact label="Recorded by" value=entry.recorded_name %}
+          {% if entry.note %}{% fact label="Note" wide=True value=entry.note|linebreaksbr %}{% endif %}
+          {% if entry.voided %}{% fact label="Void reason" wide=True value=entry.reason|linebreaksbr %}{% endif %}
+        </dl>
+      {% endpanel %}
+    {% endfill %}
+    {% panel title="Elements assessed" table=True class="mb-3" %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-label="Elements assessed">
+          <thead><tr><th scope="col">Element</th><th scope="col">Date</th><th scope="col">Method</th></tr></thead>
+          <tbody>
+            {% for element in entry.elements.all %}
+              <tr>
+                <th scope="row" class="vr-wrap vr-break-anywhere">{{ element.name }}</th>
+                <td class="vr-nowrap"><time datetime="{{ element.assessed_on|date:'Y-m-d' }}">{{ element.assessed_on|date:"Y-m-d" }}</time></td>
+                <td class="vr-wrap vr-break-anywhere">{{ element.method }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endpanel %}
+    {% history_panel events=history %}
+      {% for event in history %}
+        {% history_item title=event.title at=event.at actor_name=event.actor by="Recorded by" reason=event.reason changes=event.changes %}
+      {% endfor %}
+    {% endhistory_panel %}
+  {% endrecord_layout %}
+{% endblock %}

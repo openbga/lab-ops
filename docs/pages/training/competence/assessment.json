@@ -1,0 +1,121 @@
+{
+  "id": "training-competence-assessment",
+  "routes": [
+    "training:competence:assessment"
+  ],
+  "title": "Competency assessment",
+  "purpose": "Read a staff member’s competency assessment for one area and follow its history.",
+  "summary": "See the current result, the assessed elements and the next due date. Earlier assessments and corrections stay in the history.",
+  "tasks": [
+    {
+      "title": "Check what was assessed",
+      "steps": [
+        "Check the outcome and the next due date.",
+        "Read [[Elements assessed]] for the date and method used for each element."
+      ]
+    },
+    {
+      "title": "Read an earlier assessment",
+      "steps": [
+        "Find an earlier entry in [[History]] and check which values changed."
+      ]
+    },
+    {
+      "title": "Record a new result",
+      "steps": [
+        "As a supervisor, select [[Record reassessment]]."
+      ]
+    },
+    {
+      "title": "Fix an assessment",
+      "steps": [
+        "As a supervisor, select [[Correct assessment]] to fix the details or [[Void assessment]] to remove a mistaken result from current use."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory names the elements assessed and chooses the repeat interval.",
+    "The repeat date is calculated for Pass and Further work needed.",
+    "The assessor is the person who carried out the assessment. The recording account shows who entered it in Lab Ops.",
+    "Use a correction for a mistake in the current details. Void a result that should never have been entered under this person or area."
+  ],
+  "sections": [
+    {
+      "title": "Access and navigation",
+      "paragraphs": [
+        "Only the person named on the record, supervisors and the admin role can open it while Training records is on. Follow Competency and task authorization to return to the register."
+      ]
+    },
+    {
+      "title": "Assessment details",
+      "items": [
+        {
+          "label": "Heading and staff name",
+          "description": "The area assessed and the person named on the current entry. The person and area identify this record through every reassessment and correction."
+        },
+        {
+          "label": "Assessed",
+          "description": "The recorded day of the assessment."
+        },
+        {
+          "label": "Assessor name and Assessor role",
+          "description": "Who conducted the assessment and their role, as reported by the laboratory."
+        },
+        {
+          "label": "Status",
+          "description": "Pass or Further work needed as entered by the supervisor. Voided means the result has been removed from current use."
+        },
+        {
+          "label": "Repeat interval and Next due",
+          "description": "The recorded interval in months and the calculated due date. The label expresses how soon the date falls or how many days it is overdue. A voided assessment has no due date."
+        },
+        {
+          "label": "Recorded by",
+          "description": "The Lab Ops account that entered the assessment, correction or void."
+        },
+        {
+          "label": "Void reason",
+          "description": "The stated reason for removing a voided assessment from current use."
+        },
+        {
+          "label": "Note",
+          "description": "Optional context entered with the result."
+        },
+        {
+          "label": "Element, Date and Method",
+          "description": "The laboratory’s element names and the date and method used for each element."
+        }
+      ]
+    },
+    {
+      "title": "History and actions",
+      "paragraphs": [
+        "History lists events in recording order. Each event keeps who recorded it and when. Corrections and voids include their reason. Compare the former and new values for the fields that changed. The latest entry determines the current result."
+      ],
+      "items": [
+        {
+          "label": "Record reassessment",
+          "description": "Record another assessment for the same person and area. The action is disabled with Staff member unavailable when the person is no longer eligible."
+        },
+        {
+          "label": "Correct assessment",
+          "description": "Change at least one detail of the current result and record a reason. Available while the latest assessment is current."
+        },
+        {
+          "label": "Void assessment",
+          "description": "Remove a mistaken result from current use and record a reason. Available while the latest assessment is current. If the person or area was wrong, record a new assessment under the correct person and area."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "training/competence/urls.py",
+    "training/competence/views.py",
+    "training/competence/forms.py",
+    "training/competence/models.py",
+    "training/competence/services.py",
+    "training/competence/selectors.py",
+    "training/templates/training/competence/assessment.html",
+    "core/due.py"
+  ]
+}

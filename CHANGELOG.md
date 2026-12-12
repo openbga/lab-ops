@@ -73,6 +73,17 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Record competency and task authorizations (2026-12-12, Training)
+
+  Supervisors can record staff assessments and task authorizations. Staff can see their own history and upcoming reassessments.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the Training migrations with the regular database upgrade. The existing Training records
+  switch controls access to competency assessments and task authorizations.
+
+  </details>
+
 - **Added:** Record time worked on tickets (2026-12-12, Tickets)
 
   Staff can record and correct time worked, filter tickets by recorded time, and require time before resolution for selected categories or all tickets.

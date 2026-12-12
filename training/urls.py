@@ -1,10 +1,11 @@
-from django.urls import path
+from django.urls import include, path
 
 from . import views
 
 app_name = "training"
 urlpatterns = [
     path("", views.training_list, name="list"),
+    path("competency/", include("training.competence.urls", namespace="competence")),
     path("people/", views.people, name="people"),
     path("people/<int:person_id>/", views.person, name="person"),
     path("new/", views.create, name="create"),
