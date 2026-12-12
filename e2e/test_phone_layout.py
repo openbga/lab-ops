@@ -346,15 +346,25 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(
 
         # Choosing a sort reloads the list sorted, and the summary says so.
         chips = sheet.locator(".vr-sort-chips a")
-        assert chips.count() >= 2, url
-        chip = sheet.locator(".vr-sort-chips a:not([aria-current])").first
-        label = chip.inner_text().strip()
+        if url == "/due/":
+            # The date is the only sortable field. Choosing it reverses the order.
+            expect(chips).to_have_count(1)
+            chip = chips.first
+            label = "Date"
+            expect(chip).to_have_attribute("data-vr-sort-direction", "ascending")
+        else:
+            assert chips.count() >= 2, url
+            chip = sheet.locator(".vr-sort-chips a:not([aria-current])").first
+            label = chip.inner_text().strip()
         chip.click()
         expect(page).to_have_url(re.compile(r"[?&]sort="))
         expect(page.locator(".vr-filter-summary")).to_contain_text(f"Sorted by {label}")
         expect(page.locator(".vr-filter-summary")).to_contain_text("No filters")
         sheet = open_filter_sheet(page)
-        expect(sheet.locator(".vr-sort-chips a[aria-current]")).to_have_text(re.compile(label))
+        current = sheet.locator(".vr-sort-chips a[aria-current]")
+        expect(current).to_have_text(re.compile(label))
+        if url == "/due/":
+            expect(current).to_have_attribute("data-vr-sort-direction", "descending")
 
         # Close returns focus to the button, by the Close button and by Escape.
         sheet.get_by_role("button", name=f"Close {SHEET}").click()
