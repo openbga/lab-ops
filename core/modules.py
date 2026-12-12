@@ -35,7 +35,8 @@ MODULES = {
         "Nonconformance and corrective action",
         "Records of problems found in the laboratory's work, with containment, the decision on "
         "reported results, root cause, actions with owners and due dates, and an effectiveness "
-        "check. Track proficiency events, staff attestations and supervisor evaluations. "
+        "check. Supervisors can assign service risks. Owners see the next review in Due. "
+        "Track proficiency events, staff attestations and supervisor evaluations. "
         "The first unacceptable evaluation opens a linked nonconformance. Supervisors "
         "with access to all regions can set monthly quality indicators and record reviews.",
     ),

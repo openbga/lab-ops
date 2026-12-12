@@ -992,6 +992,21 @@ is needed**. The decision is recorded once. Until it is, that rule and group rea
 the records already counted are never counted again by the same rule. Other staff read the rules
 and the trends but do not record decisions.
 
+### Review a service risk
+
+1. With **Nonconformance and corrective action** on, a supervisor opens **Service risks** and
+   selects **New service risk**. For example, one courier covers the Friday route. Assign
+   someone to try a backup route, set the review date and select **Register risk**.
+2. The owner opens **Due**, finds **Service risk review** and follows the risk number.
+   Select **Record review** and describe how the trial went in **What changed**. If the
+   trial has a preventive CAPA, select it by number or title.
+3. Select **Set another review date**, enter **Next review date** and select **Record review**.
+   Check that **Due** shows only the new date.
+4. Once the laboratory has confirmed the backup, the owner or a supervisor can record another
+   review. Describe the result, choose **Retire risk**, leave the next date empty and enter a
+   **Retirement reason**. Select **Record review**. The risk leaves **Due** and both reviews
+   remain under **Service risks**.
+
 ### Review a quality indicator
 
 Supervisors and administrators with access to every region open **Quality indicators** under **Quality** while

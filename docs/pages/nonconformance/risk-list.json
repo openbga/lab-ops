@@ -1,0 +1,45 @@
+{
+  "id": "risk-list",
+  "routes": ["nonconformance:risk-list"],
+  "title": "Service risks",
+  "purpose": "Find a service risk, its owner and the current review date.",
+  "summary": "Find active and retired service risks. Open a number to check the planned action and read previous reviews.",
+  "tasks": [
+    {"title": "Find your next review", "steps": [
+      "On a phone, open [[Filter and sort]].",
+      "Set [[Assignment]] to [[Assigned to me]] and [[Status]] to [[Active]].",
+      "Select [[Apply]] and open a number to read the action."
+    ]},
+    {"title": "Find a previous decision", "steps": [
+      "Enter a number or part of the risk or action in [[Search]].",
+      "Choose [[Any status]] to include retired risks and select [[Apply]].",
+      "Open the number and read [[Reviews]]."
+    ]},
+    {"title": "Assign a risk as a supervisor", "steps": [
+      "Select [[New service risk]].",
+      "Describe the risk and action, choose the owner and review date, then select [[Register risk]]."
+    ]}
+  ],
+  "good_to_know": [
+    "All staff can read the register while Nonconformance and corrective action is on. Only supervisors and administrators can register risks.",
+    "The owner or a supervisor can record a review. Leading the owner’s team alone does not give this permission.",
+    "Retired risks stay here and leave [[Due]]."
+  ],
+  "sections": [
+    {"title": "Search and actions", "items": [
+      {"label": "Search", "description": "Find text in the risk or action, ignoring case, or enter the exact number with or without RISK-. Search does not include review notes or owner names."},
+      {"label": "Status", "description": "Any status includes active and retired risks. Active shows risks awaiting a review. Retired shows risks whose reviews have ended."},
+      {"label": "Assignment", "description": "Anyone includes every owner. Assigned to me shows risks that name you as owner."},
+      {"label": "Apply and Clear all", "description": "Apply combines the filters. Clear all removes them. Invalid filters show no rows until corrected. If there are no matches, clear the filters or try a different search."},
+      {"label": "New service risk", "description": "Supervisors and administrators can register a risk, including the first one when the list is empty. Portal accounts cannot open the register."}
+    ]},
+    {"title": "Columns and table controls", "items": [
+      {"label": "Number", "description": "Permanent identifier. Follow the link to the action, reviews, CAPA links and history."},
+      {"label": "Risk", "description": "The risk as recorded by the supervisor."},
+      {"label": "Owner", "description": "The staff member responsible for following up. Sorting uses the username."},
+      {"label": "Review date", "description": "Current date only. The date is overdue from the following day in the laboratory time zone. A dash means the risk has retired."},
+      {"label": "Columns and sorting", "description": "The default order starts with the earliest review date, then retired risks. Sort by Number, Risk, Owner or Review date. Columns controls visibility and order. Number stays visible. Rows per page offers 25, 50 or 100."}
+    ]}
+  ],
+  "sources": ["nonconformance/urls.py", "nonconformance/risks.py", "nonconformance/risk_forms.py", "nonconformance/risk_views.py", "nonconformance/templates/nonconformance/risk_list.html", "core/grids.py", "core/due.py"]
+}

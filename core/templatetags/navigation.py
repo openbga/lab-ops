@@ -199,6 +199,17 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "service-risks",
+        "Service risks",
+        "nonconformance:risk-list",
+        "journal-text",
+        (
+            "nonconformance:risk-create",
+            "nonconformance:risk-detail",
+            "nonconformance:risk-review",
+        ),
+    ),
+    NavItem(
         "proficiency",
         "Proficiency testing",
         "nonconformance:proficiency-list",
@@ -938,6 +949,7 @@ STAFF_SECTIONS = (
         "Quality",
         (
             "nonconformances",
+            "service-risks",
             "proficiency",
             "indicators",
             "documents",
@@ -998,6 +1010,7 @@ STAFF_MENU_ROLES = {
     "import": ("account_manager", "client_services"),  # clients.permissions.MANAGE_ROLES
     # Quality: every staff role raises and reads nonconformances, while the module is on
     "nonconformances": ROLES,
+    "service-risks": ROLES,
     "proficiency": ROLES,
     "indicators": ("supervisor",),
     # Every staff role reads controlled documents, while the module is on
@@ -1049,6 +1062,7 @@ STAFF_MENU_ROLES = {
 # Items of an optional module (core.modules key): shown only while the module is on.
 MODULE_ITEMS = {
     "nonconformances": "nonconformance",
+    "service-risks": "nonconformance",
     "proficiency": "nonconformance",
     "indicators": "nonconformance",
     "documents": "documents",
@@ -1265,6 +1279,7 @@ SHARED_ROUTES = {
         "documents",
         "internal-audits",
         "external-assessments",
+        "service-risks",
         "proficiency",
         "indicators",
         "equipment",

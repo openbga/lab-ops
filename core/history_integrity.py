@@ -218,6 +218,8 @@ TRIGGERS = {
     ("nonconformance_recordfileblob", "nonconformance_file_blob_immutable"): BEFORE_CHANGE,
     ("nonconformance_recurrencewatch", "nonconformance_recurrence_watch_history"): BEFORE_WRITE,
     ("nonconformance_relation", "nonconformance_relation_history"): BEFORE_CHANGE,
+    ("nonconformance_servicerisk", "service_risk_history"): BEFORE_WRITE,
+    ("nonconformance_serviceriskreview", "service_risk_review_history"): BEFORE_WRITE,
     ("nonconformance_trend", "nonconformance_ticket_trend_history"): BEFORE | INSERT | UPDATE,
     ("nonconformance_trend", "nonconformance_trend_complete"): AFTER | INSERT,
     ("nonconformance_trend", "nonconformance_trend_history"): BEFORE_CHANGE,

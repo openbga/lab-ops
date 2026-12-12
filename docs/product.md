@@ -482,7 +482,7 @@ Corrections add a revision and keep the earlier saves. The history marks gaps wh
 have only part of the information or where details of a change are unavailable to the reader.
 
 History covers nonconformances and CAPAs, their actions and related trend records, quality
-indicators and their manual values and reviews, proficiency testing events, internal audits and
+indicators and their manual values and reviews, service risks, proficiency testing events, internal audits and
 programmes, controlled documents and individual reading requests, Lab eVal and covered settings.
 Controlled document history is available to staff who
 can read every version of that document. They and the person asked to read a version can see the
@@ -607,7 +607,8 @@ records are kept and reappear when it is
 switched on again. History elsewhere keeps what it recorded: a ticket's timeline and a complaint's
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
-nonconformance and corrective action (including CAPA, quality indicators and proficiency testing),
+nonconformance and corrective action (including CAPA, service risks, quality indicators and
+proficiency testing),
 controlled documents, training records, internal audits, management reviews, Privacy records,
 Lab eVal for software validation, Equipment, Checklists, Suppliers and agreements, and Service
 disruptions.
@@ -1065,6 +1066,18 @@ closed before closings were signed says that no signature is kept for that closi
 signed before actions carried evidence holds none and still shows as signed, and one signed before
 recurrence watches existed holds no watch and started none. No source the
 roadmap cites asks for a signed closing; signing it is this product's choice.
+
+### Service risks
+
+With **Nonconformance and corrective action** on, every staff role can read **Service risks**.
+A supervisor or administrator records a risk, the action to take, an active staff owner and
+a review date. The laboratory chooses each date. The register requires no score.
+
+The owner or a supervisor records what changed. Setting another review date replaces the
+date in **Due**. Retiring the risk requires a reason, clears the date and ends reviews
+permanently. The original assignment and every review stay on the record with the person
+and time. Registration and each review can link an existing preventive CAPA. The link stays
+with that entry if the CAPA's origin changes later. The CAPA keeps its own actions and dates.
 
 ### Quality indicators
 
@@ -2220,6 +2233,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | --- | --- |
 | Ticket approvals and tasks | Waiting decisions with a target and open tasks with a due date. Approvals use their exact target time and tasks use the performing laboratory's day. |
 | Nonconformance and CAPA | Open corrective actions, planned or open CAPA actions, pending extension decisions for eligible supervisors, and dates from which CAPA effectiveness checks can be recorded. |
+| Service risks | Only the current review date, in the owner's My work, team views for that owner and supervisors' Oversight. Retired risks leave Due. |
 | Proficiency testing | The event's due date appears for the assigned signer at the current step and for supervisors when the evaluation is ready. |
 | Quality indicators | Earliest completed period awaiting review for each indicator, due on the last day of the following month. Eligible staff see their own or their selected team's assignments and all outstanding reviews in Oversight. |
 | Internal audits | Planned audit starts and open finding response deadlines. A planned audit becomes overdue after its planned end. |

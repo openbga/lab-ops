@@ -428,6 +428,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Track service risks and review dates (2026-12-12, Service risks)
+
+  Supervisors can assign service risks. Owners see reviews in Due and can record progress, link a preventive CAPA or retire the risk.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` to apply nonconformance migration 0020. The register uses the existing Nonconformance and corrective action switch. The migration refuses reversal once risks exist.
+
+  </details>
+
 - **Added:** Verify audit history with seals (2026-12-12, Security settings)
 
   Administrators can see whether the scheduled check verified sealed change history, sensitive access records, sign-in events and sign-offs.

@@ -3042,6 +3042,15 @@ sequence. The Due query selects the earliest completed period awaiting review fo
 indicator under the same schedule. [Review periods](../nonconformance/indicator_periods.py)
 [History adapters](../nonconformance/indicator_history.py) [Due source](../due/indicators.py)
 
+### Service risk reviews
+
+The assignment and reviews are append-only. The parent risk is the lock shared by reviews and
+Due reminder delivery. A reviewer reads the latest decision after acquiring the lock, since
+appending a review leaves the parent row unchanged. A retirement has no next date. Only a risk
+with no reviews uses the first date. Each scheduled review has its own reminder identity even
+when a later review reuses a date. CAPA eligibility is checked under lock when the link is added.
+[Service risks](../nonconformance/risks.py) and [Due source](../due/quality.py).
+
 ### Proficiency testing register
 
 The register records external program events under the nonconformance module. It keeps the

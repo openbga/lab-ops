@@ -305,6 +305,8 @@ FORM_SURFACES = {
     "nonconformance:indicator-retire": "lg",
     "nonconformance:indicator-value": "lg",
     "nonconformance:indicator-review": "lg",
+    "nonconformance:risk-create": "lg",
+    "nonconformance:risk-review": "lg",
     "nonconformance:proficiency-create": "lg",
     "nonconformance:proficiency-edit": "lg",
     "nonconformance:proficiency-analyst": "lg",

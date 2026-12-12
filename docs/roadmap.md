@@ -68,6 +68,7 @@ a single site.
 | --- | --- |
 | [Management reviews](product.md#management-reviews) | With the module on, supervisors and administrators with access to every region can record minutes, decisions and follow-up actions. Live counts cover the period reviewed and exclude restricted tickets. Staff members see and complete their assigned actions in Due. |
 | [Quality indicators](product.md#quality-indicators) | Supervisors with access to every region set monthly measures, targets, owners and review intervals. Ticket measures exclude restricted categories for every role. Staff can record external figures with notes and review decisions with a correction history. Due follows the earliest completed period still awaiting a review. |
+| [Service risks](product.md#service-risks) | Supervisors assign an owner, action and review date. The owner or a supervisor records what changed and sets another date or retires the risk with a reason. Due shows only the current review. Each review stays on record and can link a preventive CAPA. |
 | [Proficiency testing](product.md#proficiency-testing) | Supervisors register an external program’s event, due date, analyst and director. The analyst and director sign in order. Supervisors record the supplied score and evaluation. An unacceptable outcome opens a nonconformance. Due follows the next step. |
 | [External assessments](product.md#external-assessments) | Staff can review inspection and accreditation visits separately from internal audits. Findings name an owner, response date and plan of correction. Authorized staff can open a nonconformance or CAPA and trace the link from either record. Due follows open findings. |
 | Laboratory credentials | In Regions and laboratories, select a laboratory to record its certificates, licences and accreditations. Administrators can assign owners and attach evidence. Staff can review expiry dates and download current records. Due follows the owner and administrators can review all expiries. |
@@ -277,9 +278,8 @@ more supplies but leaves it guessing which items are coming. These two gaps affe
 work already under way, so they come first. A rating gives clients a way to comment
 on the service once that work is done. All three changes can ship independently.
 
-Stock counts and service risks come later. Both need someone at the laboratory to
-keep a record up to date. A partial order alone cannot tell staff how much stock is
-on the shelf, and a single late pickup cannot tell them whether a route needs a backup.
+Stock counts come later. Someone at the laboratory needs to keep the count up to date.
+A partial order alone cannot tell staff how much stock is on the shelf.
 
 The maintainers prioritized quality records ([open decision](#open-decisions) 1):
 
@@ -483,21 +483,6 @@ Ticket actions require separate approval for each change the assistant may make.
 - **Basis:** WHO inventory guidance describes setting a minimum for each item from local use.
 - **Depends on:** [Quantities still due on supply orders](#quantities-still-due-on-supply-orders).
 - **Leaves out:** Automatic deductions, reservations, purchase orders, reagent inventory and lot tracking.
-
-### Service risk register and review dates
-
-- **Delivers:** In the optional nonconformance module, supervisors record a service risk,
-  its owner, the action to take and a review date. The owner sees the review in **Due**.
-  The owner or a supervisor records what changed and sets another review date or retires
-  the risk with a reason. Keep each review and link an existing preventive CAPA when needed.
-- **Check:** One courier covers the Friday route. The owner records a trial of a backup
-  route and sets the next review. Only the new date appears in **Due**. Retiring the risk
-  clears that date and keeps both the trial and its review on record.
-- **Basis:** Maidstone and Tunbridge Wells' pathology quality manual describes reviewing
-  risks and checking whether actions worked. Each laboratory chooses its review interval.
-- **Depends on:** [Preventive action](product.md#corrective-and-preventive-action) and
-  [Due](product.md#dated-work-and-reminders).
-- **Leaves out:** Mandatory scoring, automatic CAPAs and a second list of CAPA actions.
 
 ## Exploring
 

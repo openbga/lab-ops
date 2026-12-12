@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
+  {% if risk %}
+    <p class="vr-break-anywhere"><span class="vr-id">{{ risk.number }}</span> · {{ risk.description }}</p>
+    <p class="vr-form-note vr-break-anywhere">{{ risk.action|linebreaksbr }}</p>
+    {% if risk.review_on %}<p class="vr-form-note">Current review date <time datetime="{{ risk.review_on|date:'Y-m-d' }}">{{ risk.review_on|date:"Y-m-d" }}</time></p>{% endif %}
+  {% else %}<p class="vr-form-note">The review date appears in the owner’s Due list.</p>{% endif %}
+  <p class="vr-form-note">Leave out patient names and identifiers.</p>
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

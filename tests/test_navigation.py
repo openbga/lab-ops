@@ -312,6 +312,7 @@ COMMON_MENU = {
     "clients",
     "locations",
     "nonconformances",
+    "service-risks",
     "proficiency",
     "documents",
     "training",

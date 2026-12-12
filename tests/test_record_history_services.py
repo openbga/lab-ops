@@ -46,6 +46,7 @@ SERVICES = (
     "nonconformance.proficiency",
     "nonconformance.proficiency_signing",
     "nonconformance.recurrence",
+    "nonconformance.risks",
     "nonconformance.services",
     "nonconformance.trends",
     "training.declarations.services",

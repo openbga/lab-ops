@@ -1,0 +1,43 @@
+{
+  "id": "risk-detail",
+  "routes": ["nonconformance:risk-detail"],
+  "title": "Service risk",
+  "purpose": "Check the original action, current review date and all reviews of one risk.",
+  "summary": "Read the assignment and the results of each review. The owner or a supervisor can record progress or retire the risk.",
+  "tasks": [
+    {"title": "Follow up on an action", "steps": [
+      "Read [[Action to take]] and the latest entry under [[Reviews]].",
+      "Select [[Record review]] and enter [[What changed]].",
+      "Set another date or retire the risk with a reason."
+    ]},
+    {"title": "Check earlier decisions", "steps": [
+      "Read [[Reviews]] from the latest entry back to the first.",
+      "Follow a CAPA number to check its own actions.",
+      "Select [[Record history]] to compare two revisions."
+    ]}
+  ],
+  "good_to_know": [
+    "All staff can read this record while Nonconformance and corrective action is on.",
+    "The first review date stays in the original assignment. Only the current date appears in [[Due]].",
+    "Retirement ends reviews permanently and preserves every entry.",
+    "A linked CAPA had a preventive origin when it was linked. It keeps its own history if its origin changes."
+  ],
+  "sections": [
+    {"title": "Assignment", "items": [
+      {"label": "Number and status", "description": "The permanent risk number appears above Active or Retired. Service risks returns to the register."},
+      {"label": "Owner and Review", "description": "The staff member assigned at registration and, for active risks, the next review date. The date becomes overdue the next day in the laboratory time zone."},
+      {"label": "Risk and Action to take", "description": "The original concern and the planned response."},
+      {"label": "First review date and Registered", "description": "The initial date, who registered the risk and when. The first date remains visible when another date replaces it."},
+      {"label": "CAPA at registration", "description": "If present, the original link opens the existing CAPA."}
+    ]},
+    {"title": "Reviews and history", "items": [
+      {"label": "Record review", "description": "The owner, a supervisor or an administrator can record a review. Other readers see no action. Retirement disables it. A new risk has no reviews until the first decision."},
+      {"label": "Review and Reviewed by", "description": "Each numbered entry shows the time and person who recorded it, newest first."},
+      {"label": "What changed", "description": "The reviewer’s account of progress or results."},
+      {"label": "Next review date and Retirement reason", "description": "Each entry shows the date set at that review or the reason for retiring the risk. Only the latest entry sets the current date."},
+      {"label": "CAPA", "description": "The number opens the CAPA linked at that review. A dash means this entry added no link. Earlier links stay in their original entries."},
+      {"label": "History and Record history", "description": "History shows each save with the person, time and explanation. Record history opens the full revisions for comparison and export."}
+    ]}
+  ],
+  "sources": ["nonconformance/urls.py", "nonconformance/risks.py", "nonconformance/risk_history.py", "nonconformance/risk_views.py", "nonconformance/templates/nonconformance/risk_detail.html", "core/record_history_views.py", "due/quality.py"]
+}

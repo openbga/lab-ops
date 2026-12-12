@@ -1037,6 +1037,8 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     from documents.services import laboratory_today
     from documents.tests.conftest import PDF, grant
     from documents.tests.test_reviews import in_effect, new_document, upload
+    from nonconformance import capa_services
+    from nonconformance.models import CapaOrigin
     from request_forms.models import Audience, FieldKind, RequestTemplate, TemplateField
     from taxonomy.models import RequestCategory
     from teams.models import Team, TeamMembership
@@ -1153,6 +1155,12 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         completed_on=laboratory_today(),
         attendees=[staff],
     )
+    capa = capa_services.raise_capa(
+        actor=admin,
+        title="Verify alternate route",
+        problem="One courier covers the route.",
+        origin=CapaOrigin.PREVENTIVE,
+    )
     cases = {
         "onboarding-assignees": (admin, staff, staff.username, staff.username),
         "agreement-reviewers": (admin, staff, staff.username, staff.username),
@@ -1207,6 +1215,8 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         "external-assessment-owners": (admin, staff, staff.username, staff.username),
         "management-action-owners": (admin, staff, staff.username, staff.username),
         "indicator-owners": (admin, admin, admin.username, admin.username),
+        "risk-owners": (admin, staff, staff.username, staff.username),
+        "risk-capas": (admin, capa, capa.number, f"{capa.number} · {capa.title}"),
         "proficiency-analysts": (admin, staff, staff.username, staff.username),
         "proficiency-directors": (admin, admin, admin.username, admin.username),
         "clients": (staff, org, org.name, org.name),

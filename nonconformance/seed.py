@@ -519,9 +519,18 @@ def seed_records(ctx):
 
         seed_decisions(users, now)
     if ctx.fresh_demo and stories:
-        from . import proficiency
+        from . import proficiency, risks
         from .indicator_models import Indicator
-        from .models import ProficiencyEvent
+        from .models import ProficiencyEvent, ServiceRisk
+
+        if not ServiceRisk.objects.exists():
+            risks.register_risk(
+                actor=users[LEAD],
+                description="One courier covers the Friday route.",
+                action="Trial a backup route and compare pickup times.",
+                owner=users[TECH],
+                first_review_on=_day(now) + timedelta(days=7),
+            )
 
         if not ProficiencyEvent.objects.exists():
             proficiency.create_event(
