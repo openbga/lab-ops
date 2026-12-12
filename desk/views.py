@@ -397,7 +397,7 @@ def _request_list_page(request, current_view, bulk_form, selected_rows):
         shown_sort = GridRequest.parse(request.GET, COLUMNS, DEFAULT_SORT).sort
     except ValueError:
         shown_sort = DEFAULT_SORT  # list_response refuses the page size and draws no rows
-    more = (*MORE, *LOCATION_FILTERS) if bulk_form.locations else MORE
+    more = (*LOCATION_FILTERS, *MORE) if bulk_form.locations else MORE
     if (bulk_form.locations and additional_laboratories().exists()) or any(
         name in request.GET for name in DAY_FILTERS
     ):

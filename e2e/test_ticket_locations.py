@@ -1,8 +1,10 @@
-"""Exercise country corrections and transfers on the staff desk at both widths and themes."""
+"""Exercise ticket location access, filters, corrections and transfers on the staff desk."""
+
+import secrets
 
 import pytest
 from django.urls import reverse
-from helpers import field, menu_item, pick
+from helpers import field, make_user, menu_item, pick, sign_in
 from playwright.sync_api import expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -53,4 +55,80 @@ def test_correction_and_laboratory_transfer(page, sign_in_as, view):
     expect(drawer).to_contain_text("Group by")
     expect(drawer).to_contain_text("Performing laboratory")
     drawer.get_by_role("button", name="Close documentation").click()
+    assert not page.console_errors
+
+
+def test_filter_tickets_across_regions_and_laboratories(page, view):
+    from desk.services import create_request
+    from locations.models import PerformingLaboratory, Region, RegionCountry
+    from region_access.models import RegionGrant, RegionPolicy
+    from taxonomy.models import RequestCategory
+    from teams.models import Team, TeamMembership
+
+    password = secrets.token_urlsafe(18)
+    reader = make_user("location-reader", password, "technical")
+    supervisor = make_user("location-supervisor", password, "supervisor")
+    for country, name in (("CA", "North"), ("NZ", "South"), ("IE", "West")):
+        region = Region.objects.create(name=name)
+        RegionCountry.objects.create(region=region, country=country)
+        if name != "West":
+            RegionGrant.objects.create(user=reader, granted_by=supervisor, region=region)
+    group = RequestCategory.objects.create(key="location-work", name="Location work")
+    tickets = {}
+    for lab, countries in (
+        ("Cedar", ("CA", "IE")),
+        ("Spruce", ("IE",)),
+        ("Harbor", ("CA", "NZ", "IE")),
+    ):
+        laboratory = PerformingLaboratory.objects.create(code=lab.upper(), name=f"Example {lab}")
+        team = Team.objects.create(name=f"{lab} intake", slug=lab.lower(), laboratory=laboratory)
+        if lab != "Harbor":
+            TeamMembership.objects.create(user=reader, team=team)
+        category = RequestCategory.objects.create(
+            key=lab.lower(), name=f"{lab} work", parent=group, default_team=team
+        )
+        for country in countries:
+            ticket = create_request(
+                actor=supervisor,
+                category=category,
+                country=country,
+                channel="phone",
+                subject=f"{lab} pickup from {country}",
+                first_entry_kind="note",
+                first_entry_body="Confirm the pickup time.",
+            )
+            tickets[country, lab] = ticket.number
+    RegionPolicy.objects.create(is_enabled=True)
+
+    sign_in(page, reader.username, password)
+    page.goto(reverse("desk:request-list", query={"view": "all"}))
+    numbers = page.locator("#ticket-list .vr-row-link")
+    expect(numbers).to_have_count(5)
+    assert set(numbers.all_text_contents()) == set(tickets.values()) - {tickets["IE", "Harbor"]}
+
+    if view.phone:
+        page.get_by_role("button", name="Filter and sort", exact=True).press("Enter")
+        expect(page.get_by_role("dialog", name="Filter and sort")).to_be_focused()
+    toolbar = page.get_by_role("search", name="Filter tickets")
+    toolbar.get_by_role("button", name="More filters").press("Enter")
+    filters = toolbar.locator(".vr-grid-more.show")
+    expect(filters).to_be_visible()
+    rows = filters.locator(":scope > .vr-field")
+    region_filter = rows.nth(0).get_by_role("combobox", name="Region", exact=True)
+    laboratory_filter = rows.nth(1).get_by_role(
+        "combobox", name="Performing laboratory", exact=True
+    )
+    grouping = rows.nth(2).get_by_role("combobox", name="Group by", exact=True)
+    pick(region_filter, label="North")
+    pick(laboratory_filter, label="Example Cedar")
+    pick(grouping, label="Performing laboratory")
+    if view.phone:
+        width_ratio = laboratory_filter.evaluate(
+            "el => el.closest('.ts-control').getBoundingClientRect().width / "
+            "el.closest('.vr-grid-more').getBoundingClientRect().width"
+        )
+        assert width_ratio >= 0.9
+    toolbar.get_by_role("button", name="Apply", exact=True).press("Enter")
+    expect(numbers).to_have_text([tickets["CA", "Cedar"]])
+    expect(page.locator("#ticket-list .vr-ticket-group")).to_have_text("Example Cedar")
     assert not page.console_errors

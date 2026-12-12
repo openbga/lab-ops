@@ -1113,6 +1113,12 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   Account Help explains when to use a reset link or an emailed sign-in code. Security settings
   now explain when someone needs to set up a second factor before choosing a new password.
 
+- **Fixed:** Find ticket locations at the top of More filters (2026-12-12)
+
+  When locations are configured, **Region**, **Performing laboratory** and **Group by** appear first in **More filters** on the ticket list.
+
+  Fields in **More filters** fill their columns, giving longer names more room. On phones, fields in **Filter and sort** use the full width of the sheet.
+
 - **Fixed:** Keep keyboard focus in Help as a form loads (2026-12-12, Page help)
 
   When you open Help while a form is loading, you can keep reading the guide without the first field taking keyboard focus.
