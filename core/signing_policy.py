@@ -18,6 +18,7 @@ REFUSAL_MINUTES_MIN, REFUSAL_MINUTES_MAX = 1, 1440
 
 KIND_LABELS = {
     "ticket_approval": "Ticket approval decision",
+    "change_approval": "Change approval",
     "document_approval": "Document approval or return",
     "document_review": "Document review",
     "document_reading": "Document reading acknowledgement",

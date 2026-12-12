@@ -1,0 +1,5 @@
+{% load ui %}
+{% if change.state == "closed" %}{% status label="Closed" tone="success" plain=plain %}
+{% elif change.state == "approved" %}{% status label="Approved" tone="progress" plain=plain %}
+{% elif change.state == "withdrawn" %}{% status label="Withdrawn" tone="neutral" plain=plain %}
+{% else %}{% status label="Draft" tone="info" plain=plain %}{% endif %}

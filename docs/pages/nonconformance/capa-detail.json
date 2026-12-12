@@ -55,7 +55,7 @@
     "Every staff role reads every CAPA. A supervisor chooses the owner; the owner or a supervisor works it, and only a supervisor approves the plan.",
     "Actions wait for approval until a supervisor approves the plan with their signing details. Adding, changing or removing an action afterwards needs a new approval.",
     "Each approved revision and each signed closing is kept with what was signed, also after a reopening. A removed action stays in the plan, struck through, with the reason.",
-    "A done action waits for someone other than its person and whoever marked it done to verify it. Effectiveness check and closing need every action verified or removed.",
+    "With Controlled documents on, supervisors and administrators can select [[Open change record]] on an open action. Find saved proposals under [[Change records]].",
     "If the CAPA changed after you opened a form, your save is refused and your input kept. Reload the CAPA and review it first."
   ],
   "sections": [
@@ -327,7 +327,7 @@
         },
         {
           "label": "Actions menu and button",
-          "description": "The changes you may make to the action now. One shows as a button with its name; for the CAPA's owner or a supervisor several show in an Actions menu, in this order: Verify, Mark done, Decide on more time, Ask for more time, Change action and Remove action. Nothing shows on a closed CAPA or when none applies to you. An action's own person who does not work the CAPA gets buttons instead, Mark done and Ask for more time, which open without script."
+          "description": "The actions you may take now. One shows as a named button. For the CAPA's owner or a supervisor, several appear in the Actions menu in this order. Verify, Mark done, Decide on more time, Ask for more time, Open change record, Change action and Remove action. An action's own person who does not work the CAPA gets buttons for Mark done and Ask for more time. A closed CAPA has no actions in this menu."
         },
         {
           "label": "Mark done",
@@ -346,8 +346,36 @@
           "description": "On an open action with no request waiting, for its own person, the owner or a supervisor. Opens the Ask for more time form."
         },
         {
+          "label": "Open change record",
+          "description": "Supervisors and administrators can start a change proposal from an open action of an active CAPA when both Controlled documents and Nonconformance and corrective action are on. Saving records the source action and the change proposal. Record completion and verification separately in the CAPA. If the CAPA or action changed, reload the CAPA and review it before trying again."
+        },
+        {
           "label": "Change action, Remove action",
           "description": "On an action waiting for approval or open, for the owner or a supervisor, while the CAPA is Open, Investigating or Implementing. Open the action form and the removal form."
+        }
+      ]
+    },
+    {
+      "title": "Change records",
+      "paragraphs": [
+        "Supervisors and administrators can see changes started from this CAPA while both modules are on. Saved proposals stay linked after their source action is completed or the CAPA closes."
+      ],
+      "items": [
+        {
+          "label": "Change record",
+          "description": "Select the change record number to open its current proposal and history."
+        },
+        {
+          "label": "Title",
+          "description": "The title on the current proposal."
+        },
+        {
+          "label": "Status",
+          "description": "The change record's current status. It follows its own approval and closing workflow."
+        },
+        {
+          "label": "Action",
+          "description": "Select the source action's description to find it in Plan."
         }
       ]
     },
@@ -650,6 +678,7 @@
     "nonconformance/views.py",
     "nonconformance/templatetags/nonconformance.py",
     "nonconformance/templates/nonconformance/capa_detail.html",
+    "documents/changes/origin.py",
     "nonconformance/trends.py",
     "nonconformance/migrations/0004_capa.py",
     "nonconformance/migrations/0005_capa_verification.py",

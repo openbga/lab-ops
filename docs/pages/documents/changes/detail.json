@@ -1,0 +1,194 @@
+{
+  "id": "documents-changes-detail",
+  "routes": [
+    "documents:changes:detail"
+  ],
+  "title": "Change record",
+  "purpose": "Read a proposal and its approval, closure evidence and history, and take the actions available at its current stage.",
+  "summary": "Read what the change proposes, who can approve it and which documents and training it covers. This record keeps the signed proposal and any evidence saved at closure.",
+  "tasks": [
+    {
+      "title": "Review the plan",
+      "steps": [
+        "Read the proposal and check the approver, affected documents and training topics.",
+        "Select [[Edit draft]] to correct an unsigned proposal."
+      ]
+    },
+    {
+      "title": "Sign a proposal assigned to you",
+      "steps": [
+        "Select [[Approve change]].",
+        "Review the plan and the changes shown before signing."
+      ]
+    },
+    {
+      "title": "Record completed work",
+      "steps": [
+        "On or after the effective date, select [[Close change]].",
+        "Check the document versions, choose completed training for each topic and enter a [[Completion note]]."
+      ]
+    },
+    {
+      "title": "Stop work on a change",
+      "steps": [
+        "For a draft or approved change, select [[Withdraw change]].",
+        "Explain why work is stopping in [[Reason]]."
+      ]
+    },
+    {
+      "title": "Trace what changed",
+      "steps": [
+        "Select [[Record history]] to see who changed the record, when and why."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only the named eligible approver can sign. An approval fixes the proposal in place.",
+    "Closing records the actual document versions and training sessions used as evidence.",
+    "If you withdraw an approved change, its signed approval stays on record.",
+    "The linked CAPA action has its own completion and verification."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active supervisors and administrators can open Change control while Controlled documents is on. It covers the whole deployment. Client portal, service and other staff accounts do not have access."
+      ]
+    },
+    {
+      "title": "Record",
+      "items": [
+        {
+          "label": "Change number",
+          "description": "The permanent identifier for this change. The breadcrumb returns to Change control."
+        },
+        {
+          "label": "Status",
+          "description": "Draft awaits approval. Approved has a signed proposal. Closed records completed work. Withdrawn records an abandoned draft or approved change."
+        },
+        {
+          "label": "Kind and Plan",
+          "description": "Change or Planned deviation, with the number of the current proposal revision."
+        },
+        {
+          "label": "Effective date",
+          "description": "The first laboratory day when the approved change can be closed. Follow the date from Change control."
+        },
+        {
+          "label": "Ends",
+          "description": "The end date for a planned deviation when it was given a time limit."
+        }
+      ]
+    },
+    {
+      "title": "Change plan",
+      "items": [
+        {
+          "label": "Title, Description, Reason for change and Impact",
+          "description": "What work is proposed, why it is needed and how it affects the laboratory."
+        },
+        {
+          "label": "Justification, End date and Scope limit",
+          "description": "Shown for a planned deviation. Read why the departure is needed and the time or scope boundaries that were given."
+        },
+        {
+          "label": "Approver",
+          "description": "Before signing, the person named to approve. After signing this shows the name recorded at signing."
+        },
+        {
+          "label": "Created by",
+          "description": "The person who created the change record."
+        },
+        {
+          "label": "CAPA action",
+          "description": "Shows the originating action, with a link from the CAPA number to its Plan row. The link appears only while Nonconformance and corrective action is on and you can read the CAPA."
+        }
+      ]
+    },
+    {
+      "title": "Work before closure",
+      "items": [
+        {
+          "label": "Affected documents",
+          "description": "Select a document number to open the document. An approved change shows the current effective versions you can confirm at closure, or No version in effect. A closed change shows the versions saved as evidence."
+        },
+        {
+          "label": "Training topics",
+          "description": "The topics saved in the proposal. A closed change shows the selected evidence revision alongside each topic while Training records is on. Its link opens the training record."
+        }
+      ]
+    },
+    {
+      "title": "Decisions and evidence",
+      "items": [
+        {
+          "label": "Approval",
+          "description": "Approved by gives the signer's saved name, username and roles. Meaning gives the signed decision. Signed gives the date and time with its time zone. The Sign-off checksum (SHA-256) identifies the signed facts. This panel stays available after closure or withdrawal."
+        },
+        {
+          "label": "Closure",
+          "description": "Closed by and Closed at show who closed the change and when. The Completion note describes what was done and checked."
+        },
+        {
+          "label": "Withdrawal",
+          "description": "Withdrawn by and Withdrawn at show who stopped the change and when. The Withdrawal reason explains why."
+        },
+        {
+          "label": "History",
+          "description": "The change page lists recorded actions with the person, time and reason when available."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens the detailed history and earlier revisions. Compare revisions or export the fields and signatures available to you."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Edit draft",
+          "description": "Corrects an unsigned draft. A reason is required and the previous plan stays in history."
+        },
+        {
+          "label": "Approve change",
+          "description": "Appears for the named draft approver. Approval unavailable explains a lost assignment or an independence rule. A supervisor or administrator can edit the draft to choose an eligible approver."
+        },
+        {
+          "label": "Close change",
+          "description": "Records evidence and completion on or after the effective date once the plan has been signed."
+        },
+        {
+          "label": "Closure unavailable",
+          "description": "Closing requires the effective date to have arrived, an intact approval, current effective document versions and available completed sessions for any planned training. The message tells you what to check."
+        },
+        {
+          "label": "Cannot verify approval",
+          "description": "If the saved signature fails verification, ask an administrator to check the record."
+        },
+        {
+          "label": "Withdraw change",
+          "description": "Stops a draft or approved change with a recorded reason."
+        },
+        {
+          "label": "Closed and withdrawn records",
+          "description": "These records are final. They stay available in the register with their history and any signed approval."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/changes/urls.py",
+    "documents/changes/views.py",
+    "documents/changes/selectors.py",
+    "documents/changes/models.py",
+    "documents/changes/services.py",
+    "documents/changes/signing.py",
+    "documents/changes/history.py",
+    "documents/changes/origin.py",
+    "documents/templates/documents/changes/detail.html",
+    "documents/templates/documents/changes/plan.html",
+    "documents/templates/documents/changes/status.html",
+    "templates/includes/record_history_link.html"
+  ]
+}

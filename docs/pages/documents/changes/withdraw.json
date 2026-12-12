@@ -1,0 +1,95 @@
+{
+  "id": "documents-changes-withdraw",
+  "routes": [
+    "documents:changes:withdraw"
+  ],
+  "title": "Withdraw change",
+  "purpose": "Record why a draft or approved change will be stopped.",
+  "summary": "Stop work on a draft or approved change. The record keeps the withdrawal reason, earlier proposals and any approval already signed.",
+  "tasks": [
+    {
+      "title": "Withdraw the change",
+      "steps": [
+        "Check the record you are withdrawing.",
+        "Explain why work is stopping in [[Reason]].",
+        "Select [[Withdraw change]]."
+      ]
+    },
+    {
+      "title": "Keep the change open",
+      "steps": [
+        "Select [[Cancel]] to return to the record."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You may withdraw a draft or an approved change.",
+    "A withdrawal is final. The record and any signed approval remain available.",
+    "Work in linked documents, training or CAPA is handled on those records."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active supervisors and administrators can open Change control while Controlled documents is on. It covers the whole deployment. Client portal, service and other staff accounts do not have access."
+      ]
+    },
+    {
+      "title": "Record",
+      "items": [
+        {
+          "label": "Change",
+          "description": "Check the change number and current proposal title before proceeding."
+        },
+        {
+          "label": "Status and Effective date",
+          "description": "The change's current stage and the first laboratory day an approved change can close."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The message explains what blocked the action. Review the record and reopen the form when the action is available."
+        }
+      ]
+    },
+    {
+      "title": "Reason and actions",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Explain why the laboratory is withdrawing the proposed or approved work. Required, up to 2,000 characters. Type your reason or use Insert a saved reason when offered. You can edit a saved suggestion. The wording you submit stays in Record history."
+        },
+        {
+          "label": "Withdraw change",
+          "description": "Changes the state to Withdrawn and keeps the reason, your name and the time alongside the earlier history."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the change without withdrawing it."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Changed while open",
+          "description": "If this record changes while the form is open, the application refuses the save. Review the current record and its available actions before trying again."
+        },
+        {
+          "label": "Closed and withdrawn records",
+          "description": "These records are final. They stay available in the register and keep their signed approvals and other recorded history."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/changes/urls.py",
+    "documents/changes/views.py",
+    "documents/changes/selectors.py",
+    "documents/changes/models.py",
+    "documents/changes/forms.py",
+    "documents/changes/services.py",
+    "core/change_reasons.py",
+    "documents/templates/documents/changes/action.html"
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "id": "documents-changes-approve",
+  "routes": [
+    "documents:changes:approve"
+  ],
+  "title": "Approve change",
+  "purpose": "Review the exact change proposal and sign the approval as the named approver.",
+  "summary": "Read the proposed work and its history before signing. Signing approves and fixes this proposal as it stands.",
+  "tasks": [
+    {
+      "title": "Sign the proposal",
+      "steps": [
+        "Check [[What you sign]] and read [[Changes since the last signature]].",
+        "Explain the decision in [[Reason]].",
+        "Enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]].",
+        "Select [[Approve and sign]]."
+      ]
+    },
+    {
+      "title": "Go back for a correction",
+      "steps": [
+        "Select [[Cancel]].",
+        "Ask another supervisor or administrator to correct the draft using [[Edit draft]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can sign only while you are the named approver and meet the current signing policy.",
+    "If independent signing is required, the creator and everyone who wrote a proposal revision are ineligible.",
+    "Signing approves the proposal. Versions and completed training are recorded later at closure.",
+    "If the proposal, its history or the policy changes while you review it, check the current details before signing again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active supervisors and administrators can open Change control while Controlled documents is on. It covers the whole deployment. Client portal, service and other staff accounts do not have access."
+      ]
+    },
+    {
+      "title": "Eligibility",
+      "paragraphs": [
+        "Only the person named on the current draft can sign. The application checks current access and the signing policy again at submission. When Change approval requires an independent signer, the record creator and every proposal author are excluded, including authors of earlier revisions."
+      ]
+    },
+    {
+      "title": "What you sign",
+      "items": [
+        {
+          "label": "Change",
+          "description": "The change number and exact proposal revision being approved."
+        },
+        {
+          "label": "Title, Description, Reason for change and Impact",
+          "description": "The saved account of the proposed work."
+        },
+        {
+          "label": "Approver and Effective date",
+          "description": "Your name, username and signing roles, and the date recorded for the proposal."
+        },
+        {
+          "label": "Kind, Justification, End date and Scope limit",
+          "description": "The recorded kind is Change or Planned deviation. For a planned deviation, review the justification and its time or scope limit."
+        },
+        {
+          "label": "Affected documents and Training topics",
+          "description": "The document numbers and titles saved with the proposal and the exact topic wording."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review all available changes for this proposal. This approval is the record's first signature. The application checks that the history still matches what it showed."
+        }
+      ]
+    },
+    {
+      "title": "Sign-off",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Explain why you approve the proposal. Required, up to 2,000 characters. Type your reason or use Insert a saved reason when offered. You can edit a saved suggestion. The wording you submit stays in Record history."
+        },
+        {
+          "label": "Your username",
+          "description": "Enter the username of your signed-in account. Fresh signing details are required on every attempt."
+        },
+        {
+          "label": "Your password",
+          "description": "Enter your current password, even if you recently signed in or confirmed your identity."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "When asked, enter a fresh code from your authenticator app. Signing requires the app code."
+        },
+        {
+          "label": "Approve and sign",
+          "description": "Saves the signature and changes the draft to Approved in one step. The signature binds the saved facts to the signer, their role and the time. After signing, the plan stays fixed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the record without approving it."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Signing refused",
+          "description": "A stale proposal, changed history, changed signing policy or lost eligibility can block approval. Read the current information and enter your signing details again when you are eligible."
+        },
+        {
+          "label": "Signing pause",
+          "description": "Wrong signing details count toward the laboratory's failed signing limit. Signing refusals are recorded separately from failed sign-ins."
+        },
+        {
+          "label": "Source and completion evidence",
+          "description": "Open the change record for any CAPA origin or evidence saved at closure. The signature covers the proposal shown on this form."
+        },
+        {
+          "label": "Independent approval required",
+          "description": "The signing fields are hidden when independence is required and you contributed to the proposal. Ask a supervisor or administrator to choose an eligible approver."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/changes/urls.py",
+    "documents/changes/views.py",
+    "documents/changes/selectors.py",
+    "documents/changes/models.py",
+    "documents/changes/forms.py",
+    "documents/changes/signing.py",
+    "documents/changes/history.py",
+    "core/signing_policy.py",
+    "core/signing.py",
+    "templates/includes/signing_fields.html",
+    "core/change_reasons.py",
+    "core/signing_forms.py",
+    "templates/includes/signing_history.html",
+    "documents/templates/documents/changes/approve.html",
+    "documents/templates/documents/changes/plan.html"
+  ]
+}

@@ -17,6 +17,9 @@ from clients.services import set_portal_access
 from core import lab_profile, modules
 from core.announcements import announcements_for, withdraw_announcement
 from core.models import Announcement, AuditEvent, Lab, LabCertificate, LabModule
+from documents.changes import selectors as changes
+from documents.changes import signing as change_signing
+from documents.changes.models import ChangeRecord, ChangeState
 from jobs.models import NoticeStatus, NotSentReason
 from training.models import Review, TrainingRevision, TrainingType
 
@@ -179,8 +182,16 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     if existing_group:
         assert not LabModule.objects.filter(key="training").exists()
         assert not TrainingRevision.objects.exists()
+        assert not ChangeRecord.objects.exists()
     else:
         assert modules.is_enabled("training")
+        draft = ChangeRecord.objects.get(state=ChangeState.DRAFT)
+        plan = changes.current_plan(draft)
+        assert plan.approver.username == "demo_supervisor"
+        assert plan.documents.get().document.number == "POL-PRIV-001"
+        assert plan.training.get().topic == "Callback coverage"
+        exception = ChangeRecord.objects.get(state=ChangeState.APPROVED)
+        assert changes.current_plan(exception).deviation and change_signing.intact(exception)
         reviewed = Review.objects.get(revision__kind=TrainingType.PRIVACY)
         assert reviewed.revision.version.document.number == "POL-PRIV-001"
         assert not reviewed.revision.attendees.filter(person=reviewed.reviewer).exists()
@@ -192,6 +203,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
             expected_revision=1,
             reason="Pause the synthetic training register.",
         )
+    change_ids = set(ChangeRecord.objects.values_list("pk", flat=True))
     training_revisions = set(TrainingRevision.objects.values_list("pk", flat=True))
 
     ask_ids = set(client_asks.values_list("pk", flat=True))
@@ -218,6 +230,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     assert AuditEvent.objects.filter(action="client.created").count() == 9
     assert not modules.is_enabled("training")
     assert LabModule.objects.filter(key="training").exists() is not existing_group
+    assert set(ChangeRecord.objects.values_list("pk", flat=True)) == change_ids
     assert set(TrainingRevision.objects.values_list("pk", flat=True)) == training_revisions
 
 

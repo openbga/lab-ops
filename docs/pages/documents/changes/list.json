@@ -1,0 +1,135 @@
+{
+  "id": "documents-changes-list",
+  "routes": [
+    "documents:changes:list"
+  ],
+  "title": "Change control",
+  "purpose": "Find controlled changes and planned deviations and open their proposals, approvals and closure evidence.",
+  "summary": "Find a change or planned deviation, or start a new proposal. This register is available to supervisors and administrators.",
+  "tasks": [
+    {
+      "title": "Find a change",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter the title or change number in [[Search]].",
+        "Use [[Status]] or [[Kind]] to narrow the list and select [[Apply]].",
+        "Select the change number to open the record."
+      ]
+    },
+    {
+      "title": "Plan a change or deviation",
+      "steps": [
+        "Select [[New change]].",
+        "Describe the proposal, choose the approver and effective date, and select [[Save draft]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A saved draft is ready for the named approver to review and sign.",
+    "Approved, closed and withdrawn records stay in the register with their approval and history.",
+    "Use the effective date to see when closing can start. Changes do not appear in Due."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active supervisors and administrators can open Change control while Controlled documents is on. It covers the whole deployment. Client portal, service and other staff accounts do not have access."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "New change",
+          "description": "Opens a form for a new change or planned deviation."
+        },
+        {
+          "label": "Search",
+          "description": "Searches change numbers and current proposal titles."
+        },
+        {
+          "label": "Status",
+          "description": "Choose Draft, Approved, Closed or Withdrawn. Any status includes all four."
+        },
+        {
+          "label": "Kind",
+          "description": "Choose Change or Planned deviation. Any kind includes both."
+        },
+        {
+          "label": "Apply",
+          "description": "Shows the first page of records that match the search and all selected filters."
+        },
+        {
+          "label": "Clear all",
+          "description": "Removes search and filters. Remove a filter chip to clear one criterion."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search, filters and sorting controls."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Number",
+          "description": "The permanent change identifier. Select it to open the record."
+        },
+        {
+          "label": "Title",
+          "description": "The title in the current proposal."
+        },
+        {
+          "label": "Kind",
+          "description": "Change or Planned deviation."
+        },
+        {
+          "label": "Status",
+          "description": "Draft awaits the named approver's signature. Approved is signed. Closed has recorded completion. Withdrawn records a decision to stop."
+        },
+        {
+          "label": "Effective date",
+          "description": "The first laboratory day when the approved change can be closed. The date does not add a task to Due."
+        },
+        {
+          "label": "Approver",
+          "description": "The person named on the current proposal. Only that person may sign it while eligible."
+        }
+      ]
+    },
+    {
+      "title": "Results",
+      "items": [
+        {
+          "label": "Pages",
+          "description": "Rows per page offers 25, 50 or 100. Select Show to return to the first page with the chosen size. Page links keep the current search and filters."
+        },
+        {
+          "label": "No changes yet and No changes match",
+          "description": "Start a draft when the register is empty. If the filters match no records, change or clear them. Correct a highlighted filter before applying it."
+        },
+        {
+          "label": "Sort",
+          "description": "The initial view shows the newest numbers first. Choose a column heading to sort. On a phone use Sort by."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which optional columns to show. Number remains visible so you can open a record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/changes/urls.py",
+    "documents/changes/views.py",
+    "documents/changes/selectors.py",
+    "documents/changes/models.py",
+    "core/lists.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/pagination.html",
+    "documents/templates/documents/changes/list.html",
+    "documents/templates/documents/changes/status.html"
+  ]
+}

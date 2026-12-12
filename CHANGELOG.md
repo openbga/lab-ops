@@ -87,6 +87,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Plan changes and approve temporary departures from a procedure (2026-12-12, Change control)
+
+  Supervisors and administrators can propose a change or planned deviation under Controlled documents, including from an open CAPA action. The named approver signs the plan. Closing the change records the effective document versions and completed training it requires. The CAPA action keeps its own completion and verification steps.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migration before restarting workers. Controlled documents keeps its existing setting. Review Change approval in the signing policy if the approver must be independent of the authors.
+
+  </details>
+
 - **Added:** Post client notices and track acknowledgements (2026-12-12, Client notices)
 
   Post updates to selected clients, request portal acknowledgements, and open follow-up tickets for accounts that have yet to acknowledge.

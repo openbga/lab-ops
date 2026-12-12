@@ -3,6 +3,7 @@ module is off every address is Not found, for every method, before the CSRF chec
 and role check (core.modules.ModuleAddressMiddleware), and each view checks the switch again
 (core.modules.module_view)."""
 
+from django.urls import include
 from django.urls import path as django_path
 
 from core.modules import module_view
@@ -21,6 +22,7 @@ def path(route, view, name):
 
 
 urlpatterns = [
+    django_path("changes/", include("documents.changes.urls", namespace="changes")),
     path("", views.document_list, name="list"),
     path("new/", views.document_create, name="create"),
     path("master-list/", views.master_list, name="master-list"),

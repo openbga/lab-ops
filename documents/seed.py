@@ -508,3 +508,7 @@ def seed_records(ctx):
             manager, approver, users["demo_admin"], client_services or quality, day
         )
         ctx.created["documents"][instruction.number] = instruction
+
+        from .changes.seed import seed_changes
+
+        seed_changes(admin=users["demo_admin"], supervisor=manager, policy=privacy)
