@@ -2,6 +2,7 @@
 
 # ruff: noqa: F811 - shared ticket form fixtures
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from threading import Barrier
 
 import pytest
@@ -17,7 +18,8 @@ from decision_tables import services
 from desk.models import ServiceRequest
 from region_access.models import RegionPolicy
 from request_forms import definition
-from request_forms.models import FieldKind
+from request_forms.models import Audience, FieldKind
+from request_forms.services import update_field
 from request_forms.tests.conftest import (  # noqa: F401
     admin,
     agent,
@@ -173,6 +175,197 @@ def test_time_and_cross_form_checks(admin, pickup, staff_template):
     assert step.calendar == calendar
 
 
+def test_client_approval_setup_and_trial(client, admin, pickup):
+    first = save(admin, pickup, key="staff-check")
+    preset = Step.objects.create(
+        template=pickup, name="Pickup count", key="quantity", position=2, preset=True
+    )
+    amount = pickup.fields.get(key="count")
+    private = pickup.fields.create(
+        key="internal-count", label="Internal count", kind=FieldKind.NUMBER, audience=Audience.STAFF
+    )
+    client.force_login(admin)
+    endpoint = url("edit", preset)
+    data = draft(
+        pickup,
+        admin,
+        name="Confirm pickup quantity",
+        instructions="Tell us if the number of coolers is correct.",
+        position=2,
+        people=[],
+        client_approval="on",
+        amount_field=private.pk,
+        margin="0.1250",
+        active="on",
+        reason="Ask the client.",
+        counts="1",
+        t0_0_field="priority",
+        t0_0_previous="priority",
+        t0_0_op="eq",
+        t0_0_value="high",
+    )
+    response = client.post(endpoint, data)
+    form = response.context["form"]
+    assert "amount_field" in form.errors
+    assert "Client organization" in response.content.decode()
+    assert list(form.fields["amount_field"].queryset) == [amount]
+    data["amount_field"] = amount.pk
+    assert client.post(endpoint, data).status_code == 302
+    preset.refresh_from_db()
+    assert preset.client_approval and not preset.people.exists()
+    assert preset.amount_field == amount and preset.margin == Decimal("0.1250")
+    event = AuditEvent.objects.get(action="approval_step.updated")
+    assert event.after["step"]["margin"] == "0.1250"
+    assert event.before["step"]["client_approval"] is False
+    assert event.after["step"]["amount_field"] == amount.pk
+    assert event.after["order"] == [first.pk, preset.pk]
+    assert event.reason == "Ask the client."
+    context = plan(admin, pickup)
+    assert not context["rows"][1]["dormant"]
+    trial_data = {"expected_revision": revision_of(pickup), "priority": "high"}
+    high = client.post(url("trial", pickup), trial_data)
+    assert b"Client steps assume a ticket for a client organization." in high.content
+    assert [row["result"] for row in high.context["results"]] == [
+        "Ask first",
+        "Ask after earlier approvals",
+    ]
+    assert high.context["results"][1]["labels"] == "Client organization"
+    low = client.post(url("trial", pickup), {**trial_data, "priority": "normal"})
+    assert low.context["results"][1]["result"] == "Not needed"
+    assert not ServiceRequest.objects.exists()
+
+
+def test_client_approval_validates_source_and_amount_in_service(
+    admin, agent, logistics, pickup, staff_template
+):
+    amount = pickup.fields.get(key="count")
+    amount_in_other_form = staff_template.fields.create(
+        key="estimate", label="Estimate", kind=FieldKind.NUMBER, audience=Audience.SHOWN
+    )
+    patient = pickup.fields.create(
+        key="age", label="Age", kind=FieldKind.NUMBER, holds_patient_information=True
+    )
+    inactive = pickup.fields.create(
+        key="retired-count", label="Retired count", kind=FieldKind.NUMBER, is_active=False
+    )
+    client_source = {"client_approval": True, "people": []}
+    with pytest.raises(PermissionDenied):
+        save(agent, pickup, **client_source)
+    for field in (amount_in_other_form, patient, inactive, pickup.fields.get(key="ready-at")):
+        with pytest.raises(ValidationError) as exc:
+            save(admin, pickup, **client_source, amount_field=field)
+        assert "amount_field" in exc.value.message_dict
+    for margin in ("-0.0001", "0.00001", "10000000000.0000", "NaN"):
+        with pytest.raises(ValidationError) as exc:
+            save(admin, pickup, **client_source, amount_field=amount, margin=Decimal(margin))
+        assert "margin" in exc.value.message_dict
+    with pytest.raises(ValidationError, match="amount field"):
+        save(admin, pickup, **client_source, margin=Decimal(0))
+    with pytest.raises(ValidationError, match="Clear the named staff"):
+        save(admin, pickup, client_approval=True)
+    with pytest.raises(ValidationError, match="Clear the named staff"):
+        save(admin, pickup, **client_source, team=logistics)
+    with pytest.raises(ValidationError, match="Select client approval"):
+        save(admin, pickup, amount_field=amount)
+    step = save(admin, staff_template, **client_source, amount_field=amount_in_other_form)
+    assert step.client_approval and step.margin is None
+    pickup.category.is_restricted = True
+    pickup.category.save()
+    step = save(admin, pickup, **client_source, amount_field=amount, margin=Decimal(0))
+    assert step.margin == Decimal(0)
+
+
+def test_client_approval_unavailable_for_privacy(client, admin, pickup):
+    pickup.category.preset = "privacy"
+    pickup.category.save()
+    client.force_login(admin)
+    page = client.get(url("add", pickup))
+    assert "client_approval" not in page.context["form"].fields
+    assert b"Privacy tickets can use staff approvers only." in page.content
+    with pytest.raises(ValidationError, match="Privacy tickets"):
+        save(admin, pickup, client_approval=True, people=[])
+
+
+def test_client_approval_amount_field_definition_stays_valid(admin, pickup):
+    amount = pickup.fields.get(key="count")
+    config = {
+        "client_approval": True,
+        "people": [],
+        "amount_field": amount,
+        "margin": Decimal(0),
+    }
+    step = save(admin, pickup, **config)
+    field_edit = {"actor": admin, "field_id": amount.pk, "reason": "Correct the field."}
+    for changes in (
+        {"is_active": False},
+        {"kind": FieldKind.SHORT_TEXT},
+        {"audience": Audience.STAFF},
+        {"holds_patient_information": True},
+    ):
+        with pytest.raises(ValidationError) as exc:
+            update_field(**field_edit, expected_revision=amount.revision, **changes)
+        assert exc.value.message_dict.keys() == changes.keys()
+    amount = update_field(
+        **field_edit,
+        expected_revision=amount.revision,
+        audience=Audience.SHOWN,
+        label="Coolers requested",
+    )
+    save(admin, pickup, **config, step_id=step.pk, active=False, reason="Retire the step.")
+    amount = update_field(
+        **field_edit, expected_revision=amount.revision, holds_patient_information=True
+    )
+    assert amount.holds_patient_information
+    with pytest.raises(ValidationError, match="visible to clients"):
+        save(admin, pickup, **config, step_id=step.pk, reason="Restore the step.")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_client_approval_amount_field_cannot_change_while_publishing(admin, pickup):
+    amount = pickup.fields.get(key="count")
+    revision = revision_of(pickup)
+    barrier = Barrier(2)
+
+    def attempt(operation):
+        try:
+            barrier.wait(timeout=10)
+            operation()
+        except ValidationError as exc:
+            assert "changed after you opened it" in str(
+                exc
+            ) or "active client approval step" in str(exc)
+            return False
+        finally:
+            connections.close_all()
+        return True
+
+    def publish():
+        save(
+            admin,
+            pickup,
+            expected_revision=revision,
+            client_approval=True,
+            people=[],
+            amount_field=amount,
+        )
+
+    def reclassify():
+        update_field(
+            actor=admin,
+            field_id=amount.pk,
+            expected_revision=amount.revision,
+            holds_patient_information=True,
+            reason="Protect the answer.",
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        published, changed = workers.map(attempt, [publish, reclassify])
+    assert published != changed
+    assert pickup.approval_steps.filter(amount_field=amount, active=True).exists() == published
+    amount.refresh_from_db()
+    assert amount.holds_patient_information == changed
+
+
 def test_basic_editor_limit_and_group_switch(client, admin, pickup):
     client.force_login(admin)
     endpoint = url("add", pickup)
@@ -260,6 +453,8 @@ def test_trial_uses_published_version_and_reports_unstaffed_row(client, admin, a
     ).table
     with pytest.raises(ValidationError):
         save(admin, pickup, table=table)
+    with pytest.raises(ValidationError, match="Clear the named staff"):
+        save(admin, pickup, table=table, people=[], client_approval=True)
     save(admin, pickup, table=table, people=[])
     client.force_login(admin)
     endpoint = url("trial", pickup)
@@ -306,10 +501,10 @@ def test_dormant_preset_and_stale_editor(client, admin, pickup):
     )
     client.force_login(admin)
     detail = reverse("request_forms:template-detail", args=[pickup.pk])
-    assert b"Dormant" in client.get(detail).content
+    assert b"Dormant</span>" in client.get(detail).content
     data = draft(pickup, admin, active="on", reason="Assign the named reviewers.")
     assert client.post(url("edit", step), data).status_code == 302
-    assert b"Dormant" not in client.get(detail).content
+    assert b"Dormant</span>" not in client.get(detail).content
     stale = client.post(url("edit", step), {**data, "name": "Another title"})
     assert b"Reload and review" in stale.content and b"Another title" in stale.content
     assert b"Reload and review" in client.post(url("trial", pickup), data).content

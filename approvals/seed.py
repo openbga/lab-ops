@@ -1,4 +1,4 @@
-"""A staff-only example of ticket approvals and tasks in a fresh demonstration."""
+"""Staff and client ticket approval examples in a fresh demonstration."""
 
 from datetime import timedelta
 
@@ -13,6 +13,7 @@ from taxonomy.models import RequestCategory
 from teams.models import Team
 from ticket_tasks import services as tasks
 
+from . import client_workflow
 from .setup import save_step
 
 REASON = "Demonstration of approval and task queues."
@@ -71,3 +72,13 @@ def seed_records(ctx):
             assignee=technician,
             due_date=today - timedelta(days=1),
         )
+
+    delivery = ctx.created["requests"]["withdrawn-reply"]
+    delivery.refresh_from_db()
+    client_workflow.request_change(
+        actor=delivery.created_by,
+        ticket=delivery,
+        expected_revision=delivery.revision,
+        name="Confirm the report delivery change",
+        instructions="May we send future reports to the Westside office?",
+    )

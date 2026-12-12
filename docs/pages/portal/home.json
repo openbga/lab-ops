@@ -5,7 +5,7 @@
   ],
   "title": "Client portal home",
   "purpose": "Find tickets that need your attention, see new laboratory replies, follow open and resolved tickets, and start a ticket.",
-  "summary": "See what needs a reply from you, what the laboratory has told you, and when resolved tickets can close. Choose a service to start a ticket.",
+  "summary": "See tickets that need your reply or decision, new laboratory replies and when resolved tickets can close. Choose a service to start a ticket.",
   "tasks": [
     {
       "title": "Answer a ticket that waits for you",
@@ -37,9 +37,10 @@
       ]
     },
     {
-      "title": "Correct a detail or a contact",
+      "title": "Find an approval to review",
       "steps": [
-        "Contact the laboratory using the details under Your laboratory. It makes the change."
+        "Under Needs my decision, select [[Review approval]] or [[Review approvals]].",
+        "Open a ticket and select [[Review client approval]]."
       ]
     }
   ],
@@ -76,6 +77,10 @@
         {
           "label": "Waiting for you",
           "description": "Shows how many tickets are waiting for information from you when the count is greater than zero. Show it or Show them opens the matching list."
+        },
+        {
+          "label": "Needs my decision",
+          "description": "Shows how many current client approvals you can decide. Review approval or Review approvals opens Tickets with Approval set to Needs my decision. If the count fails, Check approvals opens the same list."
         },
         {
           "label": "New replies from the laboratory",
@@ -173,6 +178,8 @@
     "request_forms/templates/request_forms/_portal_menu.html",
     "request_forms/templatetags/request_forms.py",
     "templates/layouts/portal.html",
+    "approvals/selectors.py",
+    "clients/approvers.py",
     "desk/portal_dashboard.py",
     "desk/jobs.py",
     "accounts/grant_ends.py",

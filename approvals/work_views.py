@@ -27,7 +27,7 @@ from .selectors import work_tickets
 from .work_forms import DecisionForm, WorkFilter
 
 
-def _staff(request):
+def staff_reader(request):
     user = reading_account(request)
     require_staff(user)
     if is_system_account(user):
@@ -53,7 +53,7 @@ def todo_query(user, *, now, team=None, teams=None):
 @never_cache
 def todo(request):
     with one_reading():
-        user = _staff(request)
+        user = staff_reader(request)
         now = timezone.now()
         teams = work.overseen_teams(user)
         inline = ("team", "overdue") if teams.exists() else ("overdue",)
@@ -118,7 +118,7 @@ def _detail(ticket):
     return reverse("desk:request-detail", args=[ticket.pk])
 
 
-def _revision(request, ticket):
+def approval_revision(request, ticket):
     # The ticket can change between reading the answers and opening a dialog.
     # Keep the revision in the link for full-page and no-script navigation too.
     seen = ticket_revision(request, ticket)
@@ -131,7 +131,7 @@ def _revision(request, ticket):
 def _draw(request, attempt, title, form, action):
     ticket = attempt.ticket
     detail = _detail(ticket)
-    stale = _revision(request, ticket) != ticket.revision
+    stale = approval_revision(request, ticket) != ticket.revision
     return render(
         request,
         "approvals/work_action.html",
@@ -159,10 +159,10 @@ def _draw(request, attempt, title, form, action):
 def action(request, pk, action):
     title, allowed, apply, message = ACTIONS[action]
     with one_reading():
-        user = _staff(request)
+        user = staff_reader(request)
         attempt = _attempt(user, pk)
         ticket = attempt.ticket
-        seen = _revision(request, ticket)
+        seen = approval_revision(request, ticket)
         # Preserve a refused submission when a second person already decided and
         # the first still has access to the ticket. It cannot be submitted again.
         stale = request.method == "POST" and seen != ticket.revision
@@ -190,7 +190,7 @@ def action(request, pk, action):
         else:
             form.add_error(None, exc)
         with one_reading():
-            attempt = _attempt(_staff(request), pk)
+            attempt = _attempt(staff_reader(request), pk)
             return _draw(request, attempt, title, form, action)
     messages.success(request, message)
     if not work_tickets(user).filter(pk=ticket.pk).exists():

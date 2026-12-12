@@ -111,7 +111,7 @@
       "title": "Approval steps after a correction",
       "paragraphs": [
         "On an open or waiting ticket, changing an answer used by a condition or approval table checks the affected undecided steps again. The check uses the setup and table versions saved when the ticket was raised. A previously unnecessary step may now be needed. An earlier step can replace a later wait, or a different table row can change the approvers.",
-        "A correction does not reopen an approval that ended in a decline or withdrawal. A recorded decision stays in place. Decision made before a correction marks that an answer has changed since the decision. Step history on the ticket omits answers marked as patient information at capture or now.",
+        "A correction does not reopen an approval that ended in a decline or withdrawal. Decision made before a correction marks that an answer has changed since the decision. If a client step has a margin and its conditions still apply, a correction that takes the amount above the last approved amount plus the margin asks again. Several corrections still compare with the last approved amount. Reopen a resolved ticket before saving a correction that needs a fresh client decision. Step history on the ticket omits answers marked as patient information at capture or now.",
         "An eligible approver or supervisor with ordinary access can use Ask again on a decided step if the current answers still call for it and no earlier step blocks it. A new request requires a reason. The ticket keeps every decision."
       ]
     },
@@ -127,6 +127,8 @@
     "request_forms/request_urls.py",
     "request_forms/request_views.py",
     "request_forms/selectors.py",
+    "approvals/workflow.py",
+    "approvals/eligibility.py",
     "request_forms/services.py",
     "request_forms/templates/request_forms/_details.html",
     "request_forms/templates/request_forms/edit_values.html",

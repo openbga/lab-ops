@@ -17,13 +17,13 @@
     ]}
   ],
   "good_to_know": [
-    "A correction after a decision marks it as made before the change. It does not automatically ask for a new decision.",
+    "Step history shows which decisions came before a correction. A client step with a margin can ask again automatically after a large enough increase.",
     "A later step still waiting pauses while the earlier decision is reconsidered.",
     "A new request has its own start time and deadline if a target applies."
   ],
   "sections": [
     {"title": "Who can ask again", "paragraphs": [
-      "A supervisor or an eligible approver for the decided step must have ordinary ticket access. The ticket must be open or waiting on the client or a third party. The step must have a current approval, approval with changes or decline. An earlier waiting, declined or withdrawn step blocks this action."
+      "For staff steps, a supervisor or an eligible approver must have ordinary ticket access. For a client step, a supervisor with ordinary access can ask the client again. The ticket must be open or waiting on the client or a third party. The step must have a current approval, approval with changes or decline. An earlier waiting, declined or withdrawn step blocks this action."
     ], "items": [
       {"label": "Ticket and step", "description": "The ticket number and step name identify the decision to reconsider. Check the earlier decision and the current answers on the ticket first."},
       {"label": "Reason", "description": "Required. Staff can see why the new decision was requested. The reason is not a message to the client."},

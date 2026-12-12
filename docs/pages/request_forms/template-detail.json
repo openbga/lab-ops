@@ -171,11 +171,15 @@
         },
         {
           "label": "When needed",
-          "description": "The conditions describe which tickets require this step. With no conditions, every ticket qualifies. A step using an approval table also needs a matching row. Missing a condition or a row records Not needed on the ticket."
+          "description": "The conditions describe which tickets require this step. With no conditions, every ticket passes the conditions. A client step needs a ticket with a client organization. A step using an approval table also needs a matching row. Missing a condition or a row records Not needed on the ticket."
         },
         {
           "label": "Approvers",
-          "description": "Choose named staff, an active team or both, or use a published approval table for this form. The table name and version identify the lookup. One eligible person decides. On a restricted ticket the approver needs ordinary ticket access. Nobody can decide a ticket they raised without a client organization."
+          "description": "Choose named staff, an active team or both, or use a published approval table for this form. The table name and version identify the lookup. Client organization uses live portal permissions on the ticket. One eligible person decides. On a restricted ticket the approver needs ordinary ticket access. Nobody can decide a ticket they raised without a client organization."
+        },
+        {
+          "label": "Amount field and Margin",
+          "description": "A client step can name an active, client-visible number from this form. If a margin is shown and the step still applies, a corrected amount above the last approved amount plus the margin asks for a new decision. A client step waits when its configured amount cannot be shown."
         },
         {
           "label": "No eligible approver",

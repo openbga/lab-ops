@@ -13,6 +13,11 @@ class Step(models.Model):
     position = models.PositiveSmallIntegerField()
     name = models.CharField(max_length=120)
     instructions = models.TextField()
+    client_approval = models.BooleanField(default=False)
+    amount_field = models.ForeignKey(
+        "request_forms.TemplateField", null=True, blank=True, on_delete=models.PROTECT
+    )
+    margin = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
     people = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")
     team = models.ForeignKey("teams.Team", null=True, blank=True, on_delete=models.PROTECT)
     conditions = models.JSONField(default=dict, blank=True)
@@ -32,6 +37,15 @@ class Step(models.Model):
         ordering = ("position", "pk")
         default_permissions = ()
         constraints = [
+            models.CheckConstraint(
+                condition=Q(client_approval=True, team__isnull=True, table__isnull=True)
+                | Q(client_approval=False, amount_field__isnull=True),
+                name="approval_step_client",
+            ),
+            models.CheckConstraint(
+                condition=Q(margin__isnull=True) | Q(amount_field__isnull=False, margin__gte=0),
+                name="approval_step_margin",
+            ),
             models.UniqueConstraint(fields=["template", "key"], name="approval_step_key"),
             models.UniqueConstraint(
                 fields=["template", "position"], condition=Q(active=True), name="approval_step_slot"

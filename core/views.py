@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
 from accounts.roles import has_role, require_staff
+from region_access.scope import unrestricted_regions
 
 from . import changelog, dashboard_settings, dashboards, preferences
 from .concurrency import one_reading, reading_account
@@ -26,9 +27,10 @@ def dashboard(request):
         return redirect("portal:home")
     require_staff(request.user)
     with one_reading(), timezone.override(timezone.get_default_timezone()):
-        user = reading_account(request)  # the account as it stands in this reading
+        user = reading_account(request, menu_all_regions=unrestricted_regions(request.user))
         require_staff(user)
         reading = dashboards.read(user, states_for(request))
+        user.menu_all_regions = user.menu_all_regions and not reading.is_system
         boards = dashboards.visible(reading)
         chosen = request.GET.get("dashboard")
         board = (

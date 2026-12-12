@@ -5,9 +5,9 @@ from django.db import connection, transaction
 from django.db.models import Q
 
 from accounts.acting import hold_actor
+from accounts.directory import human_accounts
 from accounts.models import User
 from core.audit import record_event
-from jobs.actor import is_system_account
 from jobs.locks import share_lock
 from region_access.scope import unrestricted_regions
 from taxonomy.models import RequestCategory
@@ -21,14 +21,15 @@ def can_manage(user):
     return (
         user is not None
         and user.is_authenticated
-        and User.objects.filter(
-            unrestricted_regions(user),
-            pk=user.pk,
-            is_active=True,
-            client=None,
-            groups__name="admin",
+        and human_accounts(
+            User.objects.filter(
+                unrestricted_regions(user),
+                pk=user.pk,
+                is_active=True,
+                client=None,
+                groups__name="admin",
+            )
         ).exists()
-        and not is_system_account(user)
     )
 
 

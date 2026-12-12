@@ -24,11 +24,17 @@ come from the signed-in account's own organization and effective grant.
     {% for anchor, text in portal_sections %}<li><a href="#{{ anchor }}">{{ text }}</a></li>{% endfor %}
   </ul>
 </nav>
-{% with waiting=queues.waiting replies=queues.new_replies open=queues.open resolved=queues.resolved %}
+{% with waiting=queues.waiting decisions=queues.decisions replies=queues.new_replies open=queues.open resolved=queues.resolved %}
 {% if waiting.failed %}
   {% notice tone="neutral" label=waiting.queue.title id=waiting.queue.anchor %}Could not be counted. <a href="{{ waiting.url }}">Show tickets waiting for you</a>.{% endnotice %}
 {% elif waiting.count %}
   {% notice tone="warning" label=waiting.queue.title id=waiting.queue.anchor %}The laboratory is waiting for information from you on {{ waiting.count }} ticket{{ waiting.count|pluralize }}. <a href="{{ waiting.url }}">Show {{ waiting.count|pluralize:"it,them" }}</a>.{% endnotice %}
+{% endif %}
+
+{% if decisions.failed %}
+  {% notice tone="neutral" label=decisions.queue.title id=decisions.queue.anchor %}Could not be counted. <a href="{{ decisions.url }}">Check approvals</a>.{% endnotice %}
+{% elif decisions.count %}
+  {% notice tone="warning" label=decisions.queue.title id=decisions.queue.anchor %}You can decide {{ decisions.count }} pending approval{{ decisions.count|pluralize }}. <a href="{{ decisions.url }}">Review approval{{ decisions.count|pluralize }}</a>.{% endnotice %}
 {% endif %}
 
 {% panel title=replies.queue.title heading_id=replies.queue.anchor count=replies.count table=True class="mb-3" %}

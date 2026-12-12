@@ -5,8 +5,9 @@ phone numbers are 555-01xx. Everything is written through the audited services.
 The organizations cover the laboratory types of the build plan's seed: a clinic, a health
 system with its hospital, a recovery center (toxicology), an employer program (workplace
 toxicology), a water utility (environmental), a manufacturer (QC), a research institute
-(biorepository) and an inactive former client. demo_client sees its whole organization;
-demo_client_water is narrowed to one site, with a last day (PORTAL_LAST_DAYS).
+(biorepository) and an inactive former client. demo_client sees its whole organization and
+has approval authority in a fresh demo. demo_client_water reads one site, with a last day
+(PORTAL_LAST_DAYS).
 """
 
 from datetime import timedelta
@@ -257,8 +258,8 @@ DEMO_CLIENTS = (
 )
 INACTIVE = "EXOLD"
 # Portal accounts: (username, last name, email, account code, linked contact email, site codes or
-# None for the whole organization). Each is "Demo" and its client's name, so staff can tell from
-# "Logged by" which one raised a request.
+# None for the whole organization, whole-organization approval in a fresh demo). Each is
+# "Demo" and its client's name, so staff can tell from "Logged by" which one raised a request.
 DEMO_PORTAL_ACCOUNTS = (
     (
         "demo_client",
@@ -267,6 +268,7 @@ DEMO_PORTAL_ACCOUNTS = (
         "EXCLIN",
         "office@clinic.example.invalid",
         None,
+        True,
     ),
     (
         "demo_client_water",
@@ -275,6 +277,7 @@ DEMO_PORTAL_ACCOUNTS = (
         "EXWATER",
         "sampler@water.example.invalid",
         ("NORTH",),
+        False,
     ),
 )
 
@@ -298,7 +301,15 @@ def portal_account_fields(username, last_name, email):
 def seed_records(ctx):
     actor = User.objects.get(username="demo_account_manager")
     ctx.created["clients"] = _seed_clients(actor)
-    for username, last_name, email, account, contact_email, site_codes in DEMO_PORTAL_ACCOUNTS:
+    for (
+        username,
+        last_name,
+        email,
+        account,
+        contact_email,
+        site_codes,
+        approves,
+    ) in DEMO_PORTAL_ACCOUNTS:
         client = Client.objects.get(account_number=account)
         fields = portal_account_fields(username, last_name, email)
         portal_user, new = User.objects.get_or_create(
@@ -307,7 +318,6 @@ def seed_records(ctx):
         if new:
             portal_user.set_password(ctx.password)
             portal_user.save()
-        if not hasattr(portal_user, "portal_access"):
             days = PORTAL_LAST_DAYS.get(username)
             set_portal_access(
                 actor=actor,
@@ -316,6 +326,7 @@ def seed_records(ctx):
                 contact=ClientContact.objects.get(client=client, email=contact_email),
                 whole_organization=site_codes is None,
                 sites=list(ClientSite.objects.filter(client=client, code__in=site_codes or ())),
+                approve_organization=ctx.fresh_demo and approves,
                 last_day=(ctx.day or later_today()) + timedelta(days=days) if days else None,
             )
 

@@ -1,0 +1,74 @@
+{
+  "id": "approvals-client-request-change",
+  "routes": [
+    "client_approvals:request-change"
+  ],
+  "title": "Request client approval",
+  "purpose": "Ask the client to approve a change on this ticket. The request joins any existing approval steps and is shown to eligible approvers when it is their turn.",
+  "summary": "Ask the client to approve a change on this ticket. The request joins any existing approval steps and is shown to eligible approvers when it is their turn.",
+  "tasks": [
+    {
+      "title": "Ask the client to review a change",
+      "steps": [
+        "Give the request an [[Approval title]].",
+        "Explain the change and what the client needs to decide under [[What to approve]].",
+        "Select [[Request client approval]]."
+      ]
+    },
+    {
+      "title": "Check when the client can decide",
+      "steps": [
+        "Return to the ticket and open [[Approval steps]].",
+        "If an earlier step is waiting, review that step first."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The client can read both fields when your request is ready. Leave out internal notes and patient information.",
+    "You can add a request to a ticket without a form. The ticket needs a client organization.",
+    "A decline or withdrawal blocks another request. A supervisor can use Ask again after a decline if the step still applies.",
+    "A waiting decision blocks resolution. If nobody can decide in the portal, the ticket shows that to staff."
+  ],
+  "sections": [
+    {
+      "title": "Request",
+      "items": [
+        {
+          "label": "Tickets and ticket number",
+          "description": "The breadcrumbs open the staff ticket list or the ticket this request belongs to."
+        },
+        {
+          "label": "Approval title",
+          "description": "Required. Name the change in up to 120 characters."
+        },
+        {
+          "label": "What to approve",
+          "description": "Required. Explain what is changing and what the client is being asked to accept. Eligible portal approvers see this text."
+        },
+        {
+          "label": "Request client approval",
+          "description": "Adds a step after any already on this open or waiting ticket. The one-off step has no decision target or recurring reminder. Available to ordinary staff with ticket access on a ticket with a client organization, outside privacy categories, when no step has stopped the plan by being declined or withdrawn. You return to the ticket."
+        },
+        {
+          "label": "Review the ticket again",
+          "description": "If another change occurred before saving, return to the ticket and review the latest steps. The action may be gone if the ticket is no longer eligible."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the ticket without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "approvals/client_urls.py",
+    "approvals/client_views.py",
+    "approvals/client_forms.py",
+    "approvals/client_workflow.py",
+    "approvals/eligibility.py",
+    "approvals/work.py",
+    "approvals/templates/approvals/client/action.html",
+    "desk/templates/desk/request_detail.html",
+    "approvals/templates/approvals/_work.html"
+  ]
+}

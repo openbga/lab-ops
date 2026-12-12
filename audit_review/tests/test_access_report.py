@@ -176,6 +176,23 @@ def test_each_account_shows_its_kind_teams_portal_access_and_second_factor(
 
 
 @pytest.mark.django_db
+def test_portal_report_includes_approval_authority_until_access_ends(make_user, clinic):
+    portal = make_user("approver", client=clinic)
+    clinic.allow_self_approval = True
+    clinic.save()
+    access = PortalAccess.objects.create(
+        user=portal, client=clinic, whole_organization=True, approve_organization=True
+    )
+    assert (
+        "Approves for the whole organization, including tickets it raised"
+        in rows_for()["approver"].portal
+    )
+    access.ends_at = timezone.now() - timedelta(days=1)
+    access.save()
+    assert "Approves" not in rows_for()["approver"].portal
+
+
+@pytest.mark.django_db
 def test_who_gave_a_role_is_the_latest_recorded_change_that_gave_it(owner, make_user):
     person = make_user("person")
     technical = Group.objects.get_or_create(name="technical")[0]

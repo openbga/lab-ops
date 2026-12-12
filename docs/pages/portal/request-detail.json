@@ -4,7 +4,7 @@
     "portal:request-detail"
   ],
   "title": "Ticket",
-  "purpose": "Follow one ticket: read the conversation with the laboratory, see where it stands, reply, or raise a follow-up once it is closed.",
+  "purpose": "Follow one ticket, reply to the laboratory, review a client approval if offered, or raise a follow-up once the ticket is closed.",
   "summary": "One of your tickets: where it stands, the conversation with the laboratory, and a box to reply. A closed ticket takes a follow-up ticket instead.",
   "tasks": [
     {
@@ -18,8 +18,16 @@
       "title": "Answer a ticket that waits for you",
       "steps": [
         "Read the notice Waiting for you and the latest message in the Conversation.",
-        "If you also see [[Waiting for a decision]], you can reply before the laboratory decides.",
+        "If you also see [[Waiting for a decision]], you can still send a reply.",
         "Send the information with [[Send reply]]. The ticket goes back to the laboratory."
+      ]
+    },
+    {
+      "title": "Decide for your organization",
+      "steps": [
+        "If offered, open [[Review client approval]].",
+        "Read [[What to approve]] and any [[Amount for approval]].",
+        "Choose [[Approve]] or [[Decline]], enter a [[Reason]] and select [[Send decision]]."
       ]
     },
     {
@@ -53,7 +61,7 @@
         },
         {
           "label": "Waiting for a decision, Approved or Declined",
-          "description": "When the laboratory needs to decide on your request, the overall result appears beside the ticket status. Waiting for a decision means the laboratory still needs to decide. You can still reply while the ticket is open."
+          "description": "The overall approval result appears beside the ticket status. Waiting for a decision means an approval is pending. If you can decide the current client step, Your decision shows what to review. You can still reply while the ticket is open."
         },
         {
           "label": "Waiting for you",
@@ -74,6 +82,17 @@
       ],
       "paragraphs": [
         "A reply can trigger a rule that moves the ticket to another team at the same performing laboratory. The rule does not read your message text."
+      ]
+    },
+    {
+      "title": "Your decision",
+      "paragraphs": [
+        "Shown when the current step asks for a client decision, you have approval access for this ticket and any required amount can be shown. Only one eligible account needs to decide. Internal steps and assignments stay in the laboratory."
+      ],
+      "items": [
+        {"label": "Approval title and What to approve", "description": "The name of the request and the instructions the laboratory shared for this decision."},
+        {"label": "Amount for approval", "description": "The field label and current value when the laboratory has selected an amount for this step."},
+        {"label": "Review client approval", "description": "Open the current request to approve or decline with a reason. The decision is recorded separately from a reply. Your reason stays with the laboratory, outside the conversation."}
       ]
     },
     {
@@ -217,6 +236,9 @@
     "clients/portal_urls.py",
     "desk/portal_forms.py",
     "desk/portal_scope.py",
+    "approvals/work.py",
+    "approvals/client_views.py",
+    "approvals/templates/approvals/client/_summary.html",
     "desk/portal_views.py",
     "desk/templates/desk/portal/request_detail.html",
     "desk/tests/test_portal.py",

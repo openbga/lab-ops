@@ -30,17 +30,22 @@ class State(models.TextChoices):
 
 
 class Slot(models.Model):
-    """Intake snapshot. The mutable Step is provenance only, never read to resume work."""
+    """Intake snapshot or one-off client request. The mutable Step is provenance only."""
 
     ticket = models.ForeignKey(
         "desk.ServiceRequest", on_delete=models.PROTECT, related_name="approval_slots"
     )
-    step = models.ForeignKey("approvals.Step", on_delete=models.PROTECT)
-    step_revision = models.PositiveIntegerField()
+    step = models.ForeignKey("approvals.Step", null=True, on_delete=models.PROTECT)
+    step_revision = models.PositiveIntegerField(null=True)
     key = models.SlugField(max_length=60)
-    position = models.PositiveSmallIntegerField()
+    position = models.PositiveIntegerField()
     name = models.CharField(max_length=120)
     instructions = models.TextField()
+    client_approval = models.BooleanField(default=False)
+    amount_field = models.ForeignKey(
+        "request_forms.TemplateField", null=True, blank=True, on_delete=models.PROTECT
+    )
+    margin = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
     conditions = models.JSONField()
     people_ids = ArrayField(models.PositiveBigIntegerField())
     team = models.ForeignKey("teams.Team", null=True, on_delete=models.PROTECT)
@@ -57,10 +62,29 @@ class Slot(models.Model):
         ordering = ("position",)
         default_permissions = ()
         constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    client_approval=True, team__isnull=True, version__isnull=True, people_ids=[]
+                )
+                | Q(client_approval=False, amount_field__isnull=True),
+                name="approval_slot_client",
+            ),
+            models.CheckConstraint(
+                condition=Q(margin__isnull=True) | Q(amount_field__isnull=False, margin__gte=0),
+                name="approval_slot_margin",
+            ),
             models.UniqueConstraint(fields=["ticket", "position"], name="approval_slot_position"),
             models.UniqueConstraint(fields=["ticket", "key"], name="approval_slot_key"),
             models.CheckConstraint(
-                condition=Q(position__range=(1, 3)), name="approval_slot_up_to_three"
+                condition=Q(position__range=(1, 3), step__isnull=False, step_revision__isnull=False)
+                | Q(
+                    position__gt=3,
+                    step__isnull=True,
+                    step_revision__isnull=True,
+                    client_approval=True,
+                    amount_field__isnull=True,
+                ),
+                name="approval_slot_source",
             ),
         ]
 
@@ -109,6 +133,8 @@ class End(models.Model):
     outcome = models.CharField(max_length=12, choices=Outcome)
     reason = models.TextField(blank=True)
     answer_ids = ArrayField(models.PositiveBigIntegerField())
+    received_from = models.CharField(max_length=160, blank=True, default="")
+    received_via = models.CharField(max_length=160, blank=True, default="")
 
     class Meta:
         default_permissions = ()
@@ -117,7 +143,17 @@ class End(models.Model):
                 condition=Q(outcome__in=Outcome.values)
                 & (Q(outcome=Outcome.APPROVED) | ~Q(reason="")),
                 name="approval_outcome_reason",
-            )
+            ),
+            models.CheckConstraint(
+                condition=Q(received_from="", received_via="")
+                | (
+                    ~Q(received_from="")
+                    & ~Q(received_via="")
+                    & ~Q(reason="")
+                    & Q(outcome__in=[Outcome.APPROVED, Outcome.DECLINED])
+                ),
+                name="approval_external_evidence",
+            ),
         ]
 
 

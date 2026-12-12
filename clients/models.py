@@ -42,6 +42,7 @@ class Responsibility(models.TextChoices):
 
 class Client(PostalAddress):
     name = models.CharField(max_length=160)
+    allow_self_approval = models.BooleanField(default=False)
     organization_type = models.CharField(
         max_length=20, blank=True, choices=OrganizationType.choices
     )
@@ -221,6 +222,10 @@ class PortalAccess(models.Model):
     )
     whole_organization = models.BooleanField(default=False)
     sites = models.ManyToManyField(ClientSite, blank=True, related_name="portal_accesses")
+    # Approval only narrows the read grant. No listed approval sites and a false flag
+    # mean no authority to decide, even for a ticket this account raised.
+    approve_organization = models.BooleanField(default=False)
+    approval_sites = models.ManyToManyField(ClientSite, blank=True, related_name="approver_grants")
     # When the access ends (accounts.grant_ends): from this moment on, by the database's clock, it
     # grants nothing (clients.portal.current_access) and the account sees only the tickets it
     # raised. None: until changed. Set with the scope (clients.services.set_portal_access).
@@ -230,9 +235,25 @@ class PortalAccess(models.Model):
     class Meta:
         verbose_name = "portal access"
         verbose_name_plural = "portal access"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(approve_organization=False) | models.Q(whole_organization=True),
+                name="portal_approval_needs_organization_access",
+                violation_error_message="Approval requires access to the whole organization.",
+            )
+        ]
 
     def __str__(self):
         return f"Portal access of {self.user}"
+
+    def approval_sites_in_scope(self):
+        """Sites to show on the grant, including inactive sites marked as such."""
+        readable = None if self.whole_organization else set(self.sites.all())
+        return [
+            site
+            for site in self.approval_sites.all()
+            if site.client_id == self.client_id and (readable is None or site in readable)
+        ]
 
     def applies_to(self, user):
         """Whether this access is the account's current grant: same account, same organization."""

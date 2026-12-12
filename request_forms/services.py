@@ -31,6 +31,7 @@ from region_access.clients import staff_clients
 from . import definition, kinds
 from .models import (
     CHOICE_KINDS,
+    CLIENT_SEES,
     NO_VALUE_KINDS,
     Catalog,
     CatalogItem,
@@ -352,6 +353,24 @@ def _check_field(obj):
         raise ValidationError({"max_value": "The highest value must not be below the lowest."})
 
 
+def _check_approval_amount_field(obj):
+    from approvals.models import Step
+
+    incompatible = {
+        "is_active": not obj.is_active,
+        "kind": obj.kind != FieldKind.NUMBER,
+        "audience": obj.audience not in CLIENT_SEES,
+        "holds_patient_information": obj.holds_patient_information,
+    }
+    errors = {
+        name: "First remove this amount field from the active client approval step."
+        for name, invalid in incompatible.items()
+        if invalid
+    }
+    if errors and Step.objects.filter(active=True, client_approval=True, amount_field=obj).exists():
+        raise ValidationError(errors)
+
+
 @transaction.atomic
 def create_field(*, actor, template_id, key, reason="", **data):
     require_setup(actor)
@@ -407,6 +426,7 @@ def update_field(*, actor, field_id, expected_revision, reason, **data):
             }
         )
     _check_field(obj)
+    _check_approval_amount_field(obj)
     after = snapshot(obj)
     if after == before:
         raise ValidationError("Nothing changed.")

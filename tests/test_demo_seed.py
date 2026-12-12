@@ -8,8 +8,11 @@ from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import CAPABILITIES, ROLES, has_capability, has_role
+from approvals.models import Attempt, State
 from audit_review.seed import UNUSED_USERNAME
+from clients.approvers import awaiting_decision
 from clients.models import Client, ClientContact
+from clients.services import set_portal_access
 from core import lab_profile, modules
 from core.announcements import announcements_for, withdraw_announcement
 from core.models import Announcement, AuditEvent, Lab, LabCertificate, LabModule
@@ -99,12 +102,38 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         "demo_client": "Demo Family Clinic",
         "demo_client_water": "Demo Water Authority",
     }
-    # One portal account sees its whole organization, the other one site.
-    whole = User.objects.get(username="demo_client").portal_access
+    # The clinic account decides for its organization in a fresh demo. The water account reads
+    # one site and has no approval authority.
+    clinic_user = User.objects.get(username="demo_client")
+    whole = clinic_user.portal_access
     narrow = User.objects.get(username="demo_client_water").portal_access
     assert whole.whole_organization and not whole.sites.exists()
     assert not narrow.whole_organization
     assert [site.code for site in narrow.sites.all()] == ["NORTH"]
+    assert not whole.approval_sites.exists() and not narrow.approval_sites.exists()
+    assert not narrow.approve_organization and not organizations["EXCLIN"].allow_self_approval
+    assert whole.approve_organization is not existing_group
+    client_asks = Attempt.objects.filter(slot__client_approval=True)
+    if existing_group:
+        assert not client_asks.exists()
+        assert not awaiting_decision(clinic_user).exists()
+    else:
+        ask = client_asks.get(current__state=State.WAITING)
+        assert ask.ticket.client_id == clinic_user.client_id
+        assert ask.ticket.created_by.username == "demo_client_services"
+        assert list(awaiting_decision(clinic_user)) == [ask.ticket]
+        assert not awaiting_decision(narrow.user).exists()
+
+        # Exercise a deliberate removal before rerunning the seed.
+        whole = set_portal_access(
+            actor=User.objects.get(username="demo_admin"),
+            user_id=clinic_user.pk,
+            expected_client_id=clinic_user.client_id,
+            expected_revision=whole.revision,
+            contact=whole.contact,
+            whole_organization=True,
+            reason="Remove the synthetic approval grant.",
+        )
     # Time-limited grants (accounts.grant_ends): the site access and the supervisor's patient
     # information access end in 21 and 90 days respectively. Nothing else does.
     from datetime import timedelta
@@ -149,6 +178,8 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         )
     training_revisions = set(TrainingRevision.objects.values_list("pk", flat=True))
 
+    ask_ids = set(client_asks.values_list("pk", flat=True))
+    grant_revision = whole.revision
     password_hash = User.objects.get(username="demo_supervisor").password
     organization = organizations["EXCLIN"]
     organization.notes = "Edited by the laboratory"
@@ -157,6 +188,9 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     monkeypatch.setenv("DEMO_PASSWORD", "different-synthetic-test-password")
     call_command("seed_demo", verbosity=0)
     assert User.objects.get(username="demo_supervisor").password == password_hash
+    whole.refresh_from_db()
+    assert whole.revision == grant_revision and not whole.approve_organization
+    assert set(client_asks.values_list("pk", flat=True)) == ask_ids
     organization.refresh_from_db()
     assert organization.notes == "Edited by the laboratory"
     assert set(Client.objects.values_list("pk", flat=True)) == {
@@ -194,6 +228,10 @@ def test_fresh_seed_announces_the_demo_accounts_without_the_admin(monkeypatch):
         False,
         False,
     )
+    assert (
+        "**demo_client**: client portal of a clinic, whole organization access and approval of "
+        "eligible tickets raised by others"
+    ) in notice.body
     assert f"Password for each: {SHARED}" in notice.body
     assert notice.body.endswith("Anyone can use these accounts. Erased every day at 08:00 UTC.")
     assert "demo_admin" not in notice.body and ADMIN_ONLY not in notice.body

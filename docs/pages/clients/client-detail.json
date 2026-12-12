@@ -36,7 +36,7 @@
     {
       "title": "Set what a portal account can see",
       "steps": [
-        "In Portal accounts select [[Set access]] on the person's row.",
+        "In [[Portal accounts]] select [[Set access]] on the person's row. Review [[Sees]] and [[Approves for]] after saving.",
         "Choose the linked contact and the tickets the account sees, then select [[Save access]]."
       ]
     }
@@ -206,6 +206,10 @@
         {
           "label": "Sees",
           "description": "Which tickets the account can see in the portal: The whole organization, the names of its listed sites, or Only tickets it raised. The last one reads (access not set) for an account whose access has never been saved. When the access has a last day, Last day and the date (YYYY-MM-DD) show under the scope; once that day has passed, by the database's clock, it reads Only tickets it raised (access ended after the date) and the account sees only those. An account always sees the tickets it raised itself."
+        },
+        {
+          "label": "Approves for",
+          "description": "The whole organization, the granted approval sites, or None if the account has no effective approval grant. An inactive site is marked and its tickets cannot be approved. The ticket's visibility and the organization's rule about who raised it still apply."
         },
         {
           "label": "Linked contact",

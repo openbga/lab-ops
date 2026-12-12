@@ -328,6 +328,27 @@ def test_a_portal_account_whose_sites_change_refuses_the_signing(reviewer, make_
         )
 
 
+def test_portal_approvals_form_part_of_the_review(reviewer, make_user, clinic):
+    portal = make_user("reviewer_client", client=clinic)
+    site = ClientSite.objects.create(client=clinic, name="Annex")
+    other = ClientSite.objects.create(client=clinic, name="Annex")
+    access = PortalAccess.objects.create(user=portal, client=clinic, whole_organization=True)
+    before = access_reviews.reading(AccessScope.PORTAL)
+    access.approval_sites.add(site)
+    current = access_reviews.reading(AccessScope.PORTAL)
+    assert "Approves for Annex, excluding tickets it raised" in current.grants[0].detail
+    with pytest.raises(ValidationError, match=access_reviews.STALE):
+        sign(reviewer, scope=AccessScope.PORTAL, expected=before.fingerprint)
+    # Same label, different site.
+    access.approval_sites.set([other])
+    changed = access_reviews.reading(AccessScope.PORTAL)
+    assert changed.fingerprint != current.fingerprint
+    clinic.allow_self_approval = True
+    clinic.save()
+    with pytest.raises(ValidationError, match=access_reviews.STALE):
+        sign(reviewer, scope=AccessScope.PORTAL, expected=changed.fingerprint)
+
+
 def test_nothing_to_review_signs_nothing(reviewer, clinic):
     with pytest.raises(ValidationError) as refused:
         sign(reviewer, scope=AccessScope.PORTAL)

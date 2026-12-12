@@ -4,16 +4,20 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 permissions:
   contents: read
-concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
 
 # Run the unit and browser suites locally or start full-tests.yml by hand.
 jobs:
   application:
-    if: github.event_name == 'pull_request'
+    # Ignore unrelated labels before joining the group that cancels superseded runs.
+    if: >-
+      github.event_name == 'pull_request'
+      && (!github.event.label || github.event.label.name == 'no-changelog')
+    concurrency:
+      group: checks-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -31,7 +35,45 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Check the release note and identify migration changes
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXEMPT: >-
+            ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog')
+            || github.event.pull_request.user.login == 'dependabot[bot]' }}
+        run: |
+          range="$BASE_SHA...$HEAD_SHA"
+          # Include both sides of moves, even a migration moved out of its directory.
+          git diff --name-only --no-renames -z "$range" > "$RUNNER_TEMP/changed-paths"
+          migrations=false
+          source=false
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              */migrations/*) migrations=true ;;
+            esac
+            # Page help ships with the application. Contributor docs and tests do not.
+            case "$path" in
+              docs/pages/*) source=true ;;
+              tests/* | e2e/* | */tests/* | docs/* | .github/* | .agents/* \
+                | website/* | tools/* | changelog.d/*) ;;
+              */*) source=true ;;
+              *.md | .gitignore | .dockerignore | .python-version) ;;
+              *) source=true ;;
+            esac
+          done < "$RUNNER_TEMP/changed-paths"
+          echo "migrations=$migrations" >> "$GITHUB_OUTPUT"
+
+          if [ "$source" = false ] || [ "$EXEMPT" = true ]; then exit 0; fi
+          added="$(git diff --name-only --diff-filter=A "$range" -- 'changelog.d/*.md')"
+          if [ -z "$added" ]; then
+            echo "::error::Add a release note under changelog.d/ and regenerate CHANGELOG.md" \
+              "(see CONTRIBUTING.md). For internal changes, explain why and request the no-changelog label."
+            exit 1
+          fi
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.7"
@@ -41,7 +83,9 @@ jobs:
       - run: uv run python manage.py makemigrations --check --dry-run
       - name: CHANGELOG.md matches changelog.d/
         run: uv run python manage.py changelog --check
-      - run: uv run python manage.py migrate --noinput
+      - name: Apply changed migrations to an empty database
+        if: steps.changes.outputs.migrations == 'true'
+        run: uv run python manage.py migrate --noinput
       - run: uv run python manage.py collectstatic --noinput
       - name: Check that Docker includes every installed app
         run: uv run pytest -q tests/test_dockerignore.py
@@ -49,6 +93,9 @@ jobs:
   container-smoke:
     # The demo deploys after the checks on main pass.
     if: github.event_name == 'push'
+    concurrency:
+      group: checks-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:

@@ -1,0 +1,100 @@
+{
+  "id": "approvals-client-record-external",
+  "routes": [
+    "client_approvals:record-external"
+  ],
+  "title": "Record client decision",
+  "purpose": "Record a decision received from the client outside the portal. This is available on the current client step when no eligible portal approver can decide.",
+  "summary": "Record a decision received from the client outside the portal. This is available on the current client step when no eligible portal approver can decide.",
+  "tasks": [
+    {
+      "title": "Record a decision received from the client",
+      "steps": [
+        "Check [[What to approve]] and any [[Amount for approval]].",
+        "Choose [[Approve]] or [[Decline]] and give the client's [[Reason]].",
+        "Enter [[Received from]] and [[Received via]], then select [[Record client decision]]."
+      ]
+    },
+    {
+      "title": "Check whether a portal approver can decide",
+      "steps": [
+        "Return to the ticket with [[Cancel]].",
+        "Check [[Approval steps]] and the organization's [[Portal accounts]] before proceeding."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use the decision given by the client. The history identifies you as the staff member who entered it.",
+    "If a portal account becomes eligible, this action closes and the account can decide in the portal.",
+    "The recorded decision, its reason and the evidence stay in staff history, outside the conversation.",
+    "If the ticket changes while you work, return to the ticket and check the current step."
+  ],
+  "sections": [
+    {
+      "title": "Request",
+      "items": [
+        {
+          "label": "Tickets and ticket number",
+          "description": "The breadcrumbs open the ticket list or the ticket. The form is for the one client approval currently waiting on this ticket."
+        },
+        {
+          "label": "Approval title",
+          "description": "The name the laboratory gave the step."
+        },
+        {
+          "label": "What to approve",
+          "description": "Read the laboratory's instructions before giving a decision."
+        },
+        {
+          "label": "Amount for approval",
+          "description": "If the step names an amount, it shows the field label and current value. If the account cannot see the amount or it is missing, return to the ticket and ask the laboratory to check it."
+        }
+      ]
+    },
+    {
+      "title": "Decision and evidence",
+      "items": [
+        {
+          "label": "Decision",
+          "description": "Required. Approve advances to the next needed step or finishes approval. Decline stops later unstarted steps."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Record the client's reason for approving or declining this request."
+        },
+        {
+          "label": "Received from",
+          "description": "Required. Identify who gave the decision on behalf of the client, using up to 160 characters."
+        },
+        {
+          "label": "Received via",
+          "description": "Required. Record how the client gave the decision, such as by phone, using up to 160 characters."
+        },
+        {
+          "label": "Record client decision",
+          "description": "Available with ordinary staff ticket access, an open or waiting ticket, no eligible portal approver and a visible amount if configured. Saves the outcome, reason, evidence and staff author, and returns to the ticket. The application rechecks access, the current request and the ticket before saving."
+        },
+        {
+          "label": "Review the ticket again",
+          "description": "If the ticket changed, return to it and review the current request. If eligibility changed, the action may no longer open."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the ticket without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "approvals/client_urls.py",
+    "approvals/client_views.py",
+    "approvals/client_forms.py",
+    "approvals/client_workflow.py",
+    "approvals/eligibility.py",
+    "approvals/work.py",
+    "approvals/templates/approvals/client/action.html",
+    "clients/approvers.py",
+    "approvals/templates/approvals/_work.html",
+    "approvals/templates/approvals/client/_summary.html"
+  ]
+}

@@ -8,8 +8,8 @@ from django.utils import timezone
 from approvals import work
 from desk.local_days import local_day
 from desk.selectors import staff_requests
-from privacy import selectors as privacy
 from privacy.permissions import CAPABILITY
+from privacy.selectors import requests as privacy_requests
 from ticket_tasks import selectors as tasks
 
 from .common import Source
@@ -59,7 +59,7 @@ def sources(scope):
 
     if scope.modules.get("privacy") and CAPABILITY in scope.capabilities:
         # The deadline still applies between the decision and notification.
-        requests = privacy.requests(user).filter(notified_on=None)
+        requests = privacy_requests(user).filter(notified_on=None)
         if scope.team:
             requests = requests.filter(ticket__team=scope.team)
         elif not scope.supervising:

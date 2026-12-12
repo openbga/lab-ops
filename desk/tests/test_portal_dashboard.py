@@ -109,6 +109,7 @@ def test_every_declared_queue_matches_its_list_under_site_raiser_and_category_sc
     assert {q.key for q in portal_dashboard.QUEUES} == set(page.context["queues"])
     visible = {
         "waiting": {waiting.pk},
+        "decisions": set(),
         "new_replies": {waiting.pk, resolved.pk, own.pk},
         "open": {waiting.pk, own.pk},
         "resolved": {resolved.pk},

@@ -167,6 +167,9 @@ def request_detail(request, number, reply_form=None):
 
 
 def _request_page(request, number, reply_form):
+    from approvals.runtime_models import State
+    from approvals.work import portal_review
+
     service_request = _portal_request(request.user, number)
     # Also drawn by a refused reply: the help is this page's (core.page_docs).
     request.documentation_page = ("portal:request-detail", {"number": number})
@@ -195,6 +198,9 @@ def _request_page(request, number, reply_form):
         {
             "page_title": f"{service_request.number} {service_request.subject}",
             "service_request": service_request,
+            "client_review": portal_review(request.user, service_request)
+            if service_request.approval_state == State.WAITING
+            else None,
             "locations": locations_enabled(),
             "status": client_status(service_request.status),
             "conversation": _conversation(service_request),

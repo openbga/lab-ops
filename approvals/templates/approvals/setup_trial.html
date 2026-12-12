@@ -24,7 +24,7 @@
 {% form_page form=form class="vr-form-wide" cancel_url=cancel_url submit_label=submit_label no_required_note=True %}
   <fieldset class="vr-form-section">
     <legend>Sample ticket · {{ template.name }}</legend>
-    <p class="vr-form-note">Use invented values as they would stand after routing. Enter each detail independently. This creates no ticket and sends no notices.</p>
+    <p class="vr-form-note">Use invented values as they would stand after routing. Enter each detail independently. This creates no ticket and sends no notices.{% if form.has_client_approval %} Client steps assume a ticket for a client organization.{% endif %}</p>
     {{ form.expected_revision }}
     <div class="row g-3">
       {% for field in form.visible_fields %}<div class="col-12 col-md-6">{{ field.as_field_group }}</div>{% endfor %}

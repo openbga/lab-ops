@@ -686,7 +686,11 @@ The project's checks cover its source and image, not your host, configuration or
 Use a dedicated deployment with synthetic data. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
-permissions, organization and site access. Publishing credentials requires a demonstration
+permissions, organization, site access and approval authority. On a fresh demonstration,
+`demo_client` can decide eligible clinic tickets and has a pending decision on the portal
+home page. Self-approval starts off. Running the seed again preserves existing portal grants.
+
+Publishing credentials requires a demonstration
 initialized from an empty database, with team and regional ticket access off and no regional
 grants on the shared accounts.
 
