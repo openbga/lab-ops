@@ -3,7 +3,7 @@
 from django.db.models import CharField, OuterRef, Subquery
 from django.db.models.functions import Cast
 
-from accounts.roles import AUDIT_CAPABILITY
+from accounts.roles import AUDIT_CAPABILITY, SOFTWARE_RELEASE_CAPABILITY, VALIDATION_PLAN_CAPABILITY
 from documents.models import APPROVER_CAPABILITIES, Version, VersionState
 from documents.services import REVIEW_DUE_DAYS
 from nonconformance.models import CapaActionExtension, CapaStatus, ExtensionState
@@ -19,10 +19,23 @@ def _approver(reading):
     return reading.capabilities.intersection(APPROVER_CAPABILITIES.values())
 
 
+def _quality_duties(reading):
+    return _supervisor(reading) or _approver(reading) or AUDIT_CAPABILITY in reading.capabilities
+
+
+def _software_duties(reading):
+    return _supervisor(reading) or bool(
+        reading.capabilities.intersection((VALIDATION_PLAN_CAPABILITY, SOFTWARE_RELEASE_CAPABILITY))
+    )
+
+
 def _audience(reading):
-    return any(
-        reading.modules.get(key) for key in ("nonconformance", "documents", "internal_audits")
-    ) and (_supervisor(reading) or _approver(reading) or AUDIT_CAPABILITY in reading.capabilities)
+    return (reading.modules.get("labeval") and _software_duties(reading)) or (
+        _quality_duties(reading)
+        and any(
+            reading.modules.get(key) for key in ("nonconformance", "documents", "internal_audits")
+        )
+    )
 
 
 def _sent_for_approval(reading):
@@ -54,8 +67,8 @@ def _documents(reading):
 
 def details(reading, params):
     return {
-        "quality": reading.modules.get("nonconformance"),
-        "audits": reading.modules.get("internal_audits"),
+        "quality": _quality_duties(reading) and reading.modules.get("nonconformance"),
+        "audits": _quality_duties(reading) and reading.modules.get("internal_audits"),
     }
 
 
@@ -63,7 +76,7 @@ def board():
     from internal_audits import views as audits
     from nonconformance import capa_views, recurrence_views, trend_views, views
 
-    from .dashboards import Dashboard, Row, Section
+    from .dashboards import Dashboard, Row, Section, software_reviews
 
     def actions(reading):
         return capa_views.action_list_query(reading.user, reading.today)
@@ -109,6 +122,7 @@ def board():
             label="CAPA actions for me to verify",
             area="nonconformance",
             module="nonconformance",
+            audience=_quality_duties,
             route="nonconformance:capa-action-list",
             params=lambda r: {"show": "verify-mine"},
             query=actions,
@@ -164,6 +178,7 @@ def board():
             label="Possible recurrences to decide",
             area="nonconformance",
             module="nonconformance",
+            audience=_quality_duties,
             route="nonconformance:recurrence-list",
             params=lambda r: {} if _supervisor(r) else {"show": "mine"},
             query=lambda r: recurrence_views.recurrence_list_query(r.user),
@@ -201,6 +216,7 @@ def board():
             label="My audits still open",
             area="internal_audits",
             module="internal_audits",
+            audience=_quality_duties,
             route="internal_audits:list",
             params=lambda r: {"show": "mine"},
             query=lambda r: audits.audit_list_query(r.user, r.today),
@@ -221,6 +237,7 @@ def board():
             label="Overdue corrective actions",
             area="nonconformance",
             module="nonconformance",
+            audience=_quality_duties,
             route="nonconformance:action-list",
             params=lambda r: {"show": "overdue"},
             query=lambda r: views.action_list_query(r.user, r.today),
@@ -237,6 +254,7 @@ def board():
             label="Overdue CAPA actions",
             area="nonconformance",
             module="nonconformance",
+            audience=_quality_duties,
             route="nonconformance:capa-action-list",
             params=lambda r: {"show": "overdue"},
             query=actions,
@@ -253,6 +271,7 @@ def board():
             label="Overdue finding responses",
             area="internal_audits",
             module="internal_audits",
+            audience=_quality_duties,
             route="internal_audits:finding-list",
             params=lambda r: {"show": "overdue"},
             query=lambda r: audits.finding_list_query(r.user, r.today),
@@ -269,6 +288,7 @@ def board():
             label="Overdue document reviews",
             area="documents",
             module="documents",
+            audience=_quality_duties,
             route="documents:list",
             params=lambda r: {"show": "overdue"},
             query=_documents,
@@ -288,6 +308,7 @@ def board():
             label=f"Document reviews due within {REVIEW_DUE_DAYS} days",
             area="documents",
             module="documents",
+            audience=_quality_duties,
             route="documents:list",
             params=lambda r: {"show": "upcoming"},
             query=_documents,
@@ -300,6 +321,26 @@ def board():
             unit=("review", "reviews"),
             oldest=lambda r: "next_review",
             oldest_label="Earliest due",
+        ),
+        Row(
+            key="overdue-software-reviews",
+            label="Overdue software reviews",
+            area="labeval",
+            module="labeval",
+            audience=_software_duties,
+            route="labeval:review-list",
+            params=lambda r: {"due": "overdue"},
+            query=software_reviews,
+            definition=lambda r: (
+                "Periodic reviews of active software across the laboratory whose due date "
+                "has passed."
+            ),
+            icon="clock-history",
+            tone="danger",
+            unit=("review", "reviews"),
+            oldest=lambda r: "due_on",
+            oldest_label="Earliest due",
+            past_due=True,
         ),
     )
     return Dashboard(

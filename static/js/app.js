@@ -12,10 +12,18 @@
   };
 
   window.vrUi = {
-    // Decorative sprite icon as markup (for innerHTML and Tom Select render strings).
+    // Set the sprite reference on a real element, so it stays an attribute.
     icon: function (name) {
+      var namespace = "http://www.w3.org/2000/svg";
+      var svg = document.createElementNS(namespace, "svg");
+      var use = document.createElementNS(namespace, "use");
       var sprite = document.body.getAttribute("data-vr-icons") || "";
-      return '<svg class="vr-icon" aria-hidden="true" focusable="false"><use href="' + sprite + "#i-" + name + '"></use></svg>';
+      svg.setAttribute("class", "vr-icon");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
+      use.setAttribute("href", sprite + "#i-" + name);
+      svg.append(use);
+      return svg;
     },
     // <button type="button"> in a standard role; small for table cells, card headers and dialogs.
     button: function (label, role, small) {
@@ -345,7 +353,7 @@
         if (state) {
           var label = (th.getAttribute("data-vr-col-label") || link.textContent).replace(/\s+/g, " ").trim();
           state.append(document.createTextNode(" \u00b7 Sorted by " + label + " "));
-          state.insertAdjacentHTML("beforeend", window.vrUi.icon(direction === "ascending" ? "arrow-up" : "arrow-down"));
+          state.append(window.vrUi.icon(direction === "ascending" ? "arrow-up" : "arrow-down"));
           var spoken = document.createElement("span");
           spoken.className = "visually-hidden";
           spoken.textContent = direction;

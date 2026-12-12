@@ -34,7 +34,7 @@ def test_clearing_a_filter_distinguishes_no_match_from_no_unused_account(page, v
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     no_match = page.locator('.vr-empty[data-kind="no-results"]')
     expect(no_match).to_contain_text("No unused account matches these filters")
-    expect(no_match).not_to_contain_text("scheduled jobs")
+    expect(no_match).not_to_contain_text("Each signed in within the period")
     assert visits.latest("occurred_at").rows == 0
     no_match.get_by_role("link", name="Clear filters").click()
     rows = page.locator("table tbody tr")
@@ -45,7 +45,7 @@ def test_clearing_a_filter_distinguishes_no_match_from_no_unused_account(page, v
     page.reload()
     empty = page.locator('.vr-empty[data-kind="empty"]')
     expect(empty).to_contain_text("No unused accounts")
-    expect(empty).to_contain_text("scheduled jobs' own aside")
+    expect(empty).to_contain_text("Each signed in within the period")
     final = visits.latest("occurred_at")
     assert final.rows == 0 and final.filters["days"] == "1"
     page.goto(reverse("audit_review:uses"))

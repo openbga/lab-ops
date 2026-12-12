@@ -1,7 +1,7 @@
 # OpenBGA Lab Ops architecture
 
-Each deployment serves one laboratory and its client organizations. A single Django application
-renders the staff workspace and the client portal and stores their records in PostgreSQL. The
+Each deployment serves one organization and its clients. The organization can operate several
+performing laboratories from one Django staff workspace, client portal and PostgreSQL database. The
 browser uses ordinary URLs and forms, with HTMX for partial updates. The application assumes
 online access. Python dependencies are pinned in [uv.lock](../uv.lock) and browser assets are
 served locally. [Browser dependency versions and licenses](../static/vendor/README.md)
@@ -14,9 +14,10 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `accounts` | User identities, roles, capabilities, authentication, sessions and their limits, and initial setup |
 | `core` | Laboratory profile and contacts (the laboratory director included), the security settings facts and session limits, optional module switches, audit events, sign-offs, navigation, preferences, page help, announcements, What's new, shared controls and demonstration commands |
 | `clients` | Organization directory, sites, contacts and portal access grants |
+| `locations` and `region_access` | Country-to-region mapping, performing laboratories, local time zones and optional regional staff grants and scope |
 | `teams` and `taxonomy` | Team membership, ticket categories, priorities and laboratory presets |
 | `desk` | Ticket lifecycle, conversation, assignment, complaint records, saved views, search, notices and emergency access |
-| `routing` | Ordered ticket rules, typed inputs, event processing, timing and the run history |
+| `routing` | The ticket rule engine, placement and ordinary rule publication, typed inputs, event processing, timers and run history |
 | `decision_tables` | Versioned CSV lookups, overlap checks and indexed matching |
 | `service_levels` and `links` | Business calendars and ticket clocks, and references to records in external systems |
 | `request_forms` | Form definitions, offerings, catalogs and captured values |
@@ -25,6 +26,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
+| `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -42,8 +44,13 @@ so the page drawn again after a refusal has a snapshot of its own too. What draw
 What's new mark, only while the account has none) is saved after the snapshot
 (`core.concurrency.after_reading`).
 After its last lock a change reads the acting account and its scope again before it writes. The
-deployment's `TIME_ZONE` defines local input and display; no request activates another zone. The laboratory profile
-records the zone selected at setup.
+deployment's `TIME_ZONE` defines organization-wide dates and form input unless a form specifies
+another zone. The laboratory profile records this zone at setup. With more than one performing
+laboratory, `locations.timezones.reader_zone` resolves display once per request. Staff can choose
+a named zone or follow the common effective zone of their active teams. Portal accounts and
+staff whose teams have no common zone use `TIME_ZONE`. Display formatting is independent of
+deadline and form calculations. `desk.local_days` computes per-ticket age and auto-close
+eligibility in the ticket's performing laboratory zone when a second laboratory exists.
 
 ## Authorization
 
@@ -96,11 +103,36 @@ the new zone.
 Use the same scoped query in lists, pages, lookups, counts and actions. Staff ticket
 queries start with `staff_requests`. A ticket's own page and what it shows (its files, form
 details, links and the reveals of its patient information) start from `openable_requests`, which
-adds each restricted ticket the account opened with emergency access; every list, search, count,
-timeline, notice and change stays on `staff_requests`. Portal queries start with `portal_requests`, which combines
+adds each restricted ticket the account opened with emergency access within its location scope.
+Every list, search, count, timeline, notice and change stays on `staff_requests`. Portal queries
+start with `portal_requests`, which combines
 organization, site grants, the originating account and the ticket's restriction. Client-visible
 conversation is defined in `desk/visibility.py`. Checking the ticket URL alone is insufficient
 for a file download. It must also pass the visibility rules for the entry and file.
+
+### Location scope
+
+`locations` owns an optional country-to-region mapping and the performing laboratory records.
+Migrations create the original laboratory from the deployment profile, assign existing teams
+and tickets to it and leave existing ticket countries and regions blank. A ticket stores the
+intake country, the region of that country at intake and the laboratory of the selected team.
+The saved ticket location changes through a country correction or a laboratory transfer.
+A country correction resolves the current region in the same transaction. An authorized team
+transfer changes the laboratory and service clock together and records both laboratories and
+the reason.
+
+`region_access.scope.ticket_scope` is an additional staff predicate. The query checks the current
+policy, effective region grants and team membership at the ticket's saved laboratory. A named
+grant covers its region. **Every region** covers all regions and tickets without a region. The
+same limit applies to both ordinary reads and emergency ticket access. Existing role, category
+and capability checks then govern the actions available.
+
+`region_access.clients.staff_clients` uses the current region map for the organization and
+its active sites, or the existence of an ordinarily readable ticket. A portal account retains
+the separate organization and site predicates. Audit review, dashboards and outbound notices
+use the applicable scope for their underlying records. The jobs run across the deployment.
+Administrators without **Every region** cannot see organization-wide ticket job totals when
+regional access is enabled.
 
 Person-level links have no web address. A staff reveal needs the explicit capability or
 emergency access in force on the ticket (`desk.emergency.patient_grant`), and an exact-key search
@@ -899,6 +931,20 @@ that answer 404 while it is off, and menu and page links check the same switch. 
 a shared lock on the switch, so turning a module off waits for writes already under way. A
 module's records stay in place while it is off. [Optional modules](../core/modules.py)
 
+### Software validation
+
+The software system revision serializes changes to the version, plan, results and
+decisions. Approval binds a particular plan revision to its requirements and evidence.
+Coverage is computed from that plan and the current results. Corrections preserve the
+original result. The release proposal binds both signers to the same set of facts and
+file checksums. A change before confirmation requires another proposal.
+
+The evidence package is built for one approved version, including its original signatures.
+The archive contains a manifest for checking its files. A new evaluation can reuse the
+previous plan without inheriting its approval. Review dates use the organization’s day.
+The document and nonconformance modules have separate switches. Hiding a linked module
+never erases its history.
+
 ## Ticket queues and split view
 
 `desk.queues.queue_counts` counts the system queues and the reader's visible saved views
@@ -925,8 +971,8 @@ list. Its count, its parts and its oldest come from one aggregate statement, aft
 helpers' own reads of the account's roles and of the module's switch. The page is counted in one
 reading (`one_reading`, `reading_account`) as at one moment, the one it shows: the ticket rows
 read their service clocks at it (`desk.lists.list_query(user, now=...)`), the dated rows count by
-the laboratory's day of it, and the page is drawn in the laboratory's time zone whatever zone is
-active. Each row is counted inside a savepoint: a row that fails, in what it declares to count
+the organization's day of it for organization-wide dates and the performing laboratory's day
+for local ticket ages and waits. The page's timestamps use the reader's display zone. Each row is counted inside a savepoint: a row that fails, in what it declares to count
 or in its query, is rolled back alone and shown as not counted, and the log keeps the row's key
 and the error's class, never the database's message. A row's or a dashboard's audience is
 decided from the page's reading alone (the account's roles, the switches): a check that tries to
@@ -1623,11 +1669,21 @@ allow-list with the security contact read then; the person's notice preferences 
 
 ## Ticket events and decisions
 
+Placement and ordinary ticket rules share `routing.engine`, rule revisions and run history.
+The placement editor and its CSV import publish ordered **Ticket raised** rules. The engine
+checks these before ordinary intake rules and stops at the first matching placement with an
+active destination. Publication orders the placement predicates by country or region, then
+category or group, then whether an answer is tested. The original publication order breaks
+ties. Retirement removes the rule from future evaluation and preserves its revisions and runs.
+Placement trials evaluate invented facts through the same engine as intake.
+
 `routing.actions` runs inside the ticket transaction, after the change's own permission
 and revision checks. Intake reads the saved form before the service clocks start. An edit
 that affects service targets uses the final category and priority. The ticket, entries,
 run history, notices and audit events commit together. Busy destinations refuse the save
-so the caller can retry. Rules have no operation that submits another ticket event.
+so the caller can retry. Rules have no operation that submits another ticket event. Post-intake
+rules cannot change laboratories. A user-initiated transfer or placement exception records
+its reason and prevents assignment rules from replacing its destination.
 
 A transaction-scoped advisory lock holds one publication for each pass. Editors take the
 exclusive lock after locking their account. Readers take its shared side. They evaluate a
@@ -1642,6 +1698,12 @@ cannot consume the same occurrence twice. A new entry into the state or a reopen
 starts another occurrence. After intake the actor for automated actions is **Automation
 rules**, tracked separately from **Scheduled jobs**. Delivery rechecks the recipient against
 the saved ticket.
+
+The selected team determines the ticket's laboratory before `service_levels` starts its clocks.
+Target matching uses the stored laboratory and region before category and priority. A business
+clock saves the calendar's effective time zone. On transfer, `service_levels.clocks.transfer`
+carries forward the elapsed duration and any previous breach, applies the destination target
+when available and includes the clock change in the transfer audit event.
 
 ## Scheduled jobs
 
@@ -2073,16 +2135,17 @@ a CAPA and another record does, advances the CAPA's revision and records `capa.t
 Trend through `capa_services`, without linking the nonconformances counted. Each change compares
 the revision the form posted and decides from the account read again under those locks: a
 supervisor (`desk.permissions.is_supervisor`) writes rules and records decisions, and every staff
-role reads both. Rule changes are `trend_rule.created`, `trend_rule.changed` and
+role can read the rules and trends visible in its scope. Rule changes are `trend_rule.created`, `trend_rule.changed` and
 `trend_rule.retired` events, with the reason; decisions are `trend.decided`.
 
 A trend reached records an outbox notice under the topic `nonconformance.trend`
-(`jobs.registry.NOTICE_TOPICS`) for each active staff supervisor or admin with an address who wants
-notices, except the account that reached it and the jobs' account, with the trend's number as its
+(`jobs.registry.NOTICE_TOPICS`) for each active staff supervisor or admin with an address, enabled notices and access to
+the trend, except the account that reached it and the jobs' account, with the trend's number as its
 reference and the event `trend_reached`. At each attempt `prepare_trend_notice` holds the module's
 switch, the trend `FOR SHARE` and, without waiting, the recipient's account and roles, and drops the
 notice when the module is off, the trend is decided or gone, or the recipient is no longer an active
-staff supervisor with an address who wants notices; otherwise it sends the number, a fixed sentence,
+staff supervisor with an address, notices enabled and access to the trend. It sends the number,
+a fixed sentence,
 the laboratory's name and a sign-in link to the trend's page. The Scheduled jobs page names the
 trend of such a notice, as `Trend reached`, while the module is on and the reader may read trends
 (`jobs.selectors.notices_needing_attention`). The release before this one, still serving during an
@@ -2106,12 +2169,14 @@ Apply it before replacing the web and job processes. Finish replacing **all** ol
 before creating a ticket rule. Older workers cannot apply the ticket visibility checks.
 Reversal is refused once a ticket rule exists.
 
-A counted ticket keeps its category at the time of counting. The original and current
-categories must both be unrestricted. The original count is history. The visible count
-determines whether the trend remains available on lists, CAPAs and dashboards. The decision
+A counted ticket keeps its category at the time of counting. Every rule excludes restricted
+tickets for every role. A counted ticket's original and current categories must both be
+unrestricted. The historical count stays recorded. For each reader, the count of eligible
+tickets in their current scope determines whether the trend remains available on lists, CAPAs
+and dashboards. The decision
 form identifies the set shown by a keyed digest. Decisions and delivery recheck eligibility
-while holding the relevant rows. A recount below threshold withdraws a pending trend at the
-count's time, permitting a later group to reach the threshold. Audit events, notification
+while holding the relevant rows. An organization-wide recount below threshold withdraws a
+pending trend at the count's time, permitting a later group to reach the threshold. Audit events, notification
 text and suggested CAPA descriptions omit the counted ticket identifiers.
 
 Recurrence watches (nonconformance migration 0010) live in

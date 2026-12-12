@@ -31,6 +31,13 @@ def test_quality_decisions_and_period_links(page, demo, view):
     expect(row(page, "Overdue corrective actions")).to_contain_text("days past due")
     expect(page.get_by_role("link", name="Quality summary", exact=True)).to_be_visible()
     expect(page.get_by_role("link", name="Audit summary", exact=True)).to_be_visible()
+    overdue = row(page, "Overdue software reviews")
+    assert count_of(overdue) == 1
+    overdue.click()
+    expect(page.get_by_role("heading", level=1, name="Review schedule")).to_be_visible()
+    expect(page.locator("main table tbody")).to_contain_text("Example office supply order summary")
+    assert listed(page) == 1
+    page.go_back()
     verify = row(page, "CAPA actions for me to verify")
     assert count_of(verify) == 1
     verify.click()

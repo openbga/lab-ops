@@ -23,7 +23,7 @@ and widgets so navigation, forms and tables behave consistently across the appli
   Define any new semantic token for light, dark and print in the Tokens section. The stylesheet
   maps Bootstrap variants to these tokens. Keep one-off dimensions limited to the documented
   exceptions in `tests/test_css_tokens.py`.
-- Scripts build markup through the same parts: `window.vrUi.icon(name)` (the markup of
+- Scripts use `window.vrUi.icon(name)` (a decorative SVG element matching
   `includes/icon.html`) and `window.vrUi.button(label, role, small)` (the button roles below),
   both in `static/js/app.js`.
 - Icons. Every icon is a Bootstrap Icons 1.13.2 symbol (the version pinned in

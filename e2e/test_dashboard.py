@@ -22,6 +22,8 @@ CLIENT_SERVICES_WORK = [
     "My CAPA actions",
     "Documents to read",
     "Findings with an overdue response",
+    "My overdue software reviews",
+    "My software reviews due within 30 days",
 ]
 
 
@@ -132,6 +134,14 @@ def test_each_account_sees_the_rows_of_its_own_work(page: Page, demo):
     actions.click()
     expect(page).to_have_url(re.compile(r"/quality/actions/\?show=mine$"))
     assert listed(page) == expected
+
+    page.goto("/")
+    overdue = row(page, "My overdue software reviews")
+    assert count_of(overdue) == 1
+    overdue.click()
+    expect(page.get_by_role("heading", level=1, name="Review schedule")).to_be_visible()
+    expect(page.locator("main table tbody")).to_contain_text("Example office supply order summary")
+    assert listed(page) == 1
 
     # The account manager manages the audited area whose finding is past its response date.
     sign_out(page)

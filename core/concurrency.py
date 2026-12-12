@@ -74,12 +74,19 @@ def after_reading(write):
         write()
 
 
-def reading_account(request):
+def reading_account(request, **annotations):
     """The signed-in account as it stands in the current reading (core.concurrency.one_reading):
     its status, organization and roles decide access together with what the page shows. It
     becomes the request's user, with its groups, so every part of the page drawn after the
-    reading (the account menu, the sidebar) shows the same account."""
-    account = get_user_model().objects.prefetch_related("groups").filter(pk=request.user.pk).first()
+    reading (the account menu, the sidebar) shows the same account. A page can include a
+    policy flag in this first query without another trip to the database."""
+    account = (
+        get_user_model()
+        .objects.annotate(**annotations)
+        .prefetch_related("groups")
+        .filter(pk=request.user.pk)
+        .first()
+    )
     if account is None:
         raise PermissionDenied("Your account is no longer available.")
     request.user = account
