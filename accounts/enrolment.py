@@ -2,7 +2,8 @@
 
 When an account signs in, its session row records whether the laboratory's rule covered the
 account at that moment (AccountSession.second_factor_required, set by
-accounts.sessions.start_session). While the account of such a session has no second factor, the
+accounts.sessions.start_session). A staff sign-in with a trusted second factor satisfies that
+rule for its own session. For every other covered session without a second factor, the
 session is waiting for one: EnrolmentMiddleware lets its requests reach only the pages that set one
 up (ALLOWED_VIEWS), and answers every other request by sending the browser to Set up a second
 sign-in factor (the setup page). The first page opened with GET in the window is remembered as the
@@ -39,7 +40,7 @@ from django.utils.cache import add_never_cache_headers
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_safe
 
-from .models import AccountSession
+from .models import AccountSession, SignInFactor
 
 ENROLMENT_ROUTE = "account-second-factor"
 # The page the sign-in was going to, kept in the browser's session while it waits for a factor.
@@ -102,13 +103,15 @@ def holds(state):
         cursor.execute(
             f"SELECT EXISTS (SELECT 1 FROM {sessions} s JOIN {t['user']} u ON u.id = s.user_id, "
             f"{source} r WHERE s.id = %s AND s.user_id = %s AND s.second_factor_required "
-            f"AND u.is_active AND NOT EXISTS (SELECT 1 FROM {t['authenticator']} a "
+            "AND s.factor <> %s AND u.is_active AND NOT EXISTS "
+            f"(SELECT 1 FROM {t['authenticator']} a "
             f"WHERE a.user_id = u.id AND a.type = ANY(%s)) AND {condition}), "
             f"EXISTS (SELECT 1 FROM {marks} m WHERE m.user_id = %s AND m.lifted_at IS NULL)",
             [
                 *source_params,
                 state.id,
                 state.user_id,
+                SignInFactor.OIDC_TRUSTED,
                 second_factor.second_factor_types(),
                 *params,
                 state.user_id,

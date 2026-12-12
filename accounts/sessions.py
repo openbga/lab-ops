@@ -74,7 +74,7 @@ from django.utils.cache import add_never_cache_headers
 from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .models import AccountSession, SignInEvent
+from .models import OIDC_FACTORS, AccountSession, SignInEvent
 
 logger = logging.getLogger("lab_ops.signin")
 
@@ -106,6 +106,7 @@ ENDED_MESSAGE = "You were signed out. Sign in again to continue."
 ENDED_BY_MESSAGES = {
     Ending.SIGNED_OUT_ELSEWHERE: "You were signed out from another session of your account. Sign "
     "in again to continue.",
+    Ending.IDENTITY: "Your staff single sign-on link was removed. Sign in with your local account.",
     Ending.ADMINISTRATOR: "An administrator ended your session. Sign in again to continue.",
     Ending.MARKED_COMPROMISED: "An administrator marked your password as compromised, so it no "
     "longer signs you in on its own. If your account has an authenticator app, sign in with your "
@@ -125,6 +126,7 @@ LOGGED_ENDINGS = frozenset(
         Ending.NEW_PASSWORD,
         Ending.SIGNED_OUT_ELSEWHERE,
         Ending.ADMINISTRATOR,
+        Ending.IDENTITY,
         Ending.MARKED_COMPROMISED,
     }
 )
@@ -404,7 +406,9 @@ def _end_expired(state, ending=None):
     return 1 if _settle_expiry(state)[0] == "expired" else 0
 
 
-def _lock_open(user, *, session_id=None, keep=None, everything=False, expired=False):
+def _lock_open(
+    user, *, session_id=None, keep=None, everything=False, expired=False, provider_only=False
+):
     """Lock the account's open rows asked for: the one given, every one when `everything`, and
     those past a limit by this reading when `expired`; never `keep`. All in one statement, in id
     order, FOR NO KEY UPDATE, waiting for a change under way that holds one. Returns their ids.
@@ -413,6 +417,9 @@ def _lock_open(user, *, session_id=None, keep=None, everything=False, expired=Fa
     the session-ending lock covers (accounts.session_list, accounts.models.User._end_sessions)."""
     sessions, _ = _tables()
     conditions, params = ["user_id = %s", "ended_at IS NULL"], [user.pk]
+    if provider_only:
+        conditions.append("factor = ANY(%s)")
+        params.append(list(OIDC_FACTORS))
     if keep is not None:
         conditions.append("id <> %s::uuid")
         params.append(str(keep))
@@ -506,13 +513,20 @@ def end_sessions(user, ending, *, keep=None, session_id=None):
     return len(end_session_rows(user, ending, keep=keep, session_id=session_id))
 
 
+def end_provider_sessions(user):
+    """End only the staff sign-ins while removing this account's link."""
+    return len(end_session_rows(user, Ending.IDENTITY, provider_only=True))
+
+
 def end_session_ids(user, ending, *, keep=None, session_id=None, cleanup=False):
     """end_sessions, returning the ids of the rows this ended with `ending`, sorted."""
     rows = end_session_rows(user, ending, keep=keep, session_id=session_id, cleanup=cleanup)
     return [pk for pk, _started in rows]
 
 
-def end_session_rows(user, ending, *, keep=None, session_id=None, cleanup=False):
+def end_session_rows(
+    user, ending, *, keep=None, session_id=None, cleanup=False, provider_only=False
+):
     """end_sessions, returning (id, started_at) of each row this ended with `ending`, by id. The
     rows are locked first, all at once in id order, and decided after the wait (_end_locked), in
     one transaction. With `cleanup` and one session given, the account's other rows past a limit
@@ -530,6 +544,7 @@ def end_session_rows(user, ending, *, keep=None, session_id=None, cleanup=False)
             keep=keep,
             everything=everything,
             expired=cleanup and not everything,
+            provider_only=provider_only,
         )
         targets = locked if everything else [pk for pk in locked if pk == str(session_id)]
         ended = _end_locked(user, targets, ending)
@@ -669,6 +684,7 @@ def start_session(sender, request, user, **kwargs):
     # refused for a marked password is decided from the browser's session (accounts.compromised).
     # Taken once: another login() on the same request did not prove it.
     proved = request.__dict__.pop("vr_sign_in_factor", None) if request is not None else None
+    staff = request.__dict__.pop("vr_staff_login", None) if request is not None else None
     factor = proved or ""
     with transaction.atomic():
         # The account's session-ending lock first, as the person's own endings, a new password
@@ -698,10 +714,8 @@ def start_session(sender, request, user, **kwargs):
             .values_list("is_active", flat=True)
             .first()
         )
-        # A refused sign-in's session starts ended, so the browser is signed out at its next
-        # request, and the sign-in is not recorded as the last one: the account is no longer
-        # active, or its password is marked as compromised and this sign-in proved nothing more
-        # than the password (accounts.compromised).
+        # A refused sign-in starts ended and never updates last_login. Staff single
+        # sign-on also rechecks the link and current account under these same locks.
         if active is None:
             # The account was deleted while the sign-in was under way (the application never
             # deletes one): no session starts, and nothing is recorded for an account that is gone.
@@ -709,6 +723,8 @@ def start_session(sender, request, user, **kwargs):
             return
         if not active:
             refused = Ending.DEACTIVATED
+        elif staff and not staff.allowed(user, factor):
+            refused = Ending.IDENTITY_REFUSED
         elif refused_at_sign_in(request, user, proved):
             refused = Ending.MARKED_COMPROMISED
         else:
@@ -737,8 +753,10 @@ def start_session(sender, request, user, **kwargs):
     # A new sign-in remembers its own page for Continue after a second factor is added
     # (accounts.enrolment), not one remembered for an earlier sign-in in this browser.
     from .enrolment import NEXT_KEY
+    from .staff_sso_views import PENDING
 
     session.pop(NEXT_KEY, None)
+    session.pop(PENDING, None)
     # Nor a confirmation given in an earlier sign-in: allauth's re-authentication records, which
     # Confirm it is you counts for 5 minutes (accounts.confirmation), and the confirmation before
     # revealing patient information (core.reveal_confirmation, which also names the sign-in's row).

@@ -32,7 +32,7 @@
     {
       "title": "Page variants",
       "paragraphs": [
-        "The sign-in variant requires a pending MFA login stage for an account with an enabled primary factor. Without it, the page returns to sign-in. The reauthentication variant requires a signed-in account with an available enrolled code method and may be opened without a stored pending operation. These pages verify existing factors; they do not enroll or reset one."
+        "The sign-in variant requires a pending sign-in for an account with an enabled second factor. For staff single sign-on you see this page when you have an enrolled factor and the laboratory still requires a local check. Without a pending sign-in, the page returns to sign-in. The reauthentication variant requires a signed-in account with an available enrolled code method and may be opened without a stored pending operation. These pages verify existing factors; they do not enroll or reset one."
       ]
     },
     {
@@ -44,7 +44,7 @@
         },
         {
           "label": "Sign In",
-          "description": "Sign-in variant: validates the factor, records usage and completes the pending stage."
+          "description": "Sign-in variant: validates the factor, records usage and completes the pending stage. If a staff single sign-on link was removed or cannot be used by the time this check finishes, you return to sign-in."
         },
         {
           "label": "Cancel",
@@ -83,6 +83,8 @@
     "accounts/tests/test_signin_log.py",
     "accounts/forms.py",
     "accounts/signin_history.py",
+    "accounts/staff_login.py",
+    "accounts/sessions.py",
     "accounts/tests/test_sign_in_history.py"
   ]
 }

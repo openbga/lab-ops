@@ -1,0 +1,69 @@
+{
+  "id": "admin-user-staff-identity",
+  "routes": ["admin:accounts_user_staff_identity"],
+  "title": "Staff single sign-on",
+  "purpose": "Link a staff member's existing account to the laboratory's sign-in provider or remove its link.",
+  "summary": "Superusers can link another person's staff account to the laboratory's sign-in provider or remove its link.",
+  "tasks": [
+    {
+      "title": "Link a staff account",
+      "steps": [
+        "Check the account name and issuer against the provider's record for this person and this application.",
+        "Copy the provider's exact [[Subject]] and give a [[Reason]] for the link. Leave the subject out of the reason.",
+        "Complete [[Confirm it is you]] if shown, then select [[Link account]]."
+      ]
+    },
+    {
+      "title": "Remove a staff sign-in link",
+      "steps": [
+        "Check the account name and issuer, then enter why the link is being removed in [[Reason]].",
+        "Complete [[Confirm it is you]] if shown, then select [[Remove link]]. The person's sessions started through the provider end."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use the subject the provider issues for this application. Linking the wrong subject lets someone else enter the selected account.",
+    "Ask another superuser to manage your own link.",
+    "You can remove a link even if the provider is off or the account is no longer eligible. Local sessions can continue.",
+    "A link gives the person another way to sign in. The person's account settings, roles and local confirmations continue to apply."
+  ],
+  "sections": [
+    {
+      "title": "Access and status",
+      "paragraphs": [
+        "An active superuser with admin console access opens Staff single sign-on from another person's account. Linking requires an active staff account with a laboratory role and a configured provider. Client portal, machine, system and locked demonstration accounts cannot use a link. You can remove an existing link after the account becomes ineligible or the provider is disabled.",
+        "The page shows the account's username and full name if set, whether it has a link, and the issuer of the existing link or configured provider. Check these details against the identity provider's record. The page tells you whether a sign-in uses the laboratory's usual second-factor checks or the deployment trusts the provider to satisfy them. It says when an existing link cannot be used."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Subject", "description": "Required when linking. Copy the exact subject (sub) for this person and application from the issuer shown. Use 1 to 255 printable ASCII characters, including at least one character other than a space. Case and spaces matter. A name or email match gives no access. Only one active link is allowed per account and per issuer and subject pair. The page clears the subject after an error and never displays the stored value."},
+        {"label": "Reason", "description": "Required for a link or removal, up to 1,000 characters. The audit history keeps it. Leave out the subject, sign-in details and patient information."},
+        {"label": "Confirm it is you", "description": "Confirm this change with the local credentials requested. Your password and, when set up, your authenticator or recovery code are checked. A recent confirmation in the same browser can count for five minutes. The same confirmation applies after sign-in through a trusted provider."},
+        {"label": "Link account", "description": "Creates the link and returns to the account with a success message. The provider's exact issuer and subject must both match when the person signs in. Use Remove link before adding a replacement."},
+        {"label": "Remove link", "description": "Ends the link and the account's open sessions started through a provider. Their browsers return to the sign-in page on the next request. Unsaved work can be lost. Local sign-in and sessions stay available under the usual account rules. Returns to the account with a success message."},
+        {"label": "Back to the account", "description": "Returns to the account without saving. The breadcrumbs also lead back to the account, user list, Accounts section or administration home."}
+      ]
+    },
+    {
+      "title": "Errors and history",
+      "paragraphs": [
+        "If the account, link or provider settings change while you have the page open, the old form cannot save. Review the account and reopen Staff single sign-on before trying again. If a field is refused, correct the errors and enter the subject again when linking.",
+        "The audit history records the change, actor and reason. Removing a link retains its history. The sign-in history records a completed sign-in and shows when a session ends due to link removal. These histories omit the subject and provider credentials."
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "accounts/staff_admin.py",
+    "accounts/staff_identities.py",
+    "accounts/confirmation.py",
+    "accounts/models.py",
+    "accounts/tests/test_staff_admin.py",
+    "accounts/sessions.py",
+    "accounts/oidc.py",
+    "templates/admin/accounts/user/staff_identity.html",
+    "templates/admin/includes/confirm_identity.html"
+  ]
+}

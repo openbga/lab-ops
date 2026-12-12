@@ -66,7 +66,7 @@
         "Each sign-out from this page is recorded in the audit history with the sessions ended, without their browsers or addresses, in the sign-in log, and in your Sign-in history as Signed out from another session. A change being saved from the session you sign out at that moment finishes first; one it starts afterwards is refused and that browser is signed out.",
         "If your own session ended while this page was open (it was signed out from another browser, or passed a limit), a sign-out sent from it is refused and you go to the sign-in page.",
         "A session that passes a session limit while it is being signed out is recorded as ended by that limit.",
-        "Signing out ends sessions only. It does not change your password, your second factor or your access."
+        "Signing out ends sessions only. You can still sign in using your usual options. Removing a staff single sign-on link ends sessions started through the provider. Sign-in history shows when a session ended for that reason."
       ]
     }
   ],
@@ -74,6 +74,7 @@
     "accounts/session_views.py",
     "accounts/session_list.py",
     "accounts/sessions.py",
+    "accounts/staff_identities.py",
     "accounts/models.py",
     "templates/accounts/sessions.html",
     "templates/includes/user_menu.html",

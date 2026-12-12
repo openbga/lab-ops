@@ -797,6 +797,41 @@ required account holding an unverified address could otherwise never enrol (an a
 address record was never refused).
 [Required second factor](../accounts/enrolment.py)
 
+## Staff single sign-on
+
+Staff single sign-on is enabled by a complete configuration for one OpenID Connect provider.
+The POST from the local sign-in page initiates authorization code sign-in with PKCE S256 and
+binds the state and nonce to the initiating browser session. The short-lived state is consumed
+on callback. The return destination is checked as a local sign-in destination. The callback
+validates the token's signature against the discovered signing keys and checks its issuer,
+audience, expiry and nonce before reading the subject. Provider failures, canceled sign-ins and
+missing links all return to the local sign-in page with the same general failure. The callback
+uses the issuer and subject to look up an existing account. Account provisioning and profile
+changes stay in the application.
+[Sign-in endpoints](../accounts/staff_sso_views.py) and [provider code](../accounts/oidc.py)
+
+`StaffIdentity` stores the exact issuer and subject linked to an account. Partial unique
+constraints permit one active link per account and per issuer/subject pair. The PostgreSQL
+history trigger permits only the first removal on a link and keeps removed rows. No account is
+eligible for provider sign-in without an active staff account with a laboratory role, and
+portal, machine, system and locked demonstration accounts are ineligible. Superusers confirm
+their own identity before linking or removing another account's link and give a reason. The
+service checks the page's link state again and writes the change and audit event in one
+transaction. Removing the link ends open provider sessions for the account in that transaction.
+[Staff identity links](../accounts/staff_identities.py)
+
+The callback hands a matched account to the existing allauth sign-in flow. It passes the link's
+internal ID and a digest of the provider configuration so session creation can recheck the link,
+eligibility and provider configuration under
+the session-ending and account/access locks, including when local MFA delays completion. A link
+removal therefore either prevents the session from starting or ends it. With trust off, local
+MFA checks and required enrollment apply. With trust on, a provider sign-in satisfies the local
+second factor for that session. Confirmations and signing have separate local proofs, and a
+password marked as compromised must still be replaced. The completed session uses a distinct
+`SignInFactor` for staff single sign-on and for its local or trusted second factor, where
+applicable. Provider tokens, raw subjects and claims stay out of sign-in and audit records.
+[Staff sign-in completion](../accounts/staff_login.py) and [sessions](../accounts/sessions.py)
+
 ## Sessions
 
 Each sign-in is an `AccountSession` row, created by Django's `user_logged_in` signal once every

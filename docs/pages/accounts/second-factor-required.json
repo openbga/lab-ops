@@ -33,7 +33,7 @@
       "title": "Why you are here",
       "paragraphs": [
         "An administrator of your laboratory chose which accounts must have a second sign-in factor on Security settings: every staff account, staff with chosen roles, staff who can view patient information, accounts that can open the admin console, or client portal accounts. Why it is needed names the parts that cover your account as it stands now.",
-        "Whether the rule covers your account is decided when you sign in. A session it did not cover then is not held, whatever is saved later, until you sign in again; a session it covered comes here whenever your account has no app while the rule covers it."
+        "Whether the rule covers your account is decided when you sign in. A session it did not cover then is not held, whatever is saved later, until you sign in again; a session it covered comes here whenever your account has no app while the rule covers it. A staff provider sign-in satisfies this session requirement if the deployment trusts the provider's second factor."
       ]
     },
     {
@@ -64,6 +64,7 @@
   "sources": [
     "accounts/enrolment.py",
     "accounts/sessions.py",
+    "accounts/staff_login.py",
     "core/second_factor.py",
     "templates/accounts/second_factor_required.html",
     "templates/mfa/recovery_codes/index.html",

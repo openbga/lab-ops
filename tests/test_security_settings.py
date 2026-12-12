@@ -189,6 +189,30 @@ def test_a_session_that_ends_with_the_browser_follows_remember_me_at_sign_in(mak
     assert remembered.session.get_expire_at_browser_close() is False
 
 
+def test_staff_sign_in_shows_policy_without_provider_details(settings):
+    settings.STAFF_OIDC_ISSUER = ""
+    settings.STAFF_OIDC_CLIENT_ID = ""
+    settings.STAFF_OIDC_CLIENT_SECRET = ""
+    settings.STAFF_OIDC_TRUST_SECOND_FACTOR = False
+    assert fact("staff-sso").value == "Off"
+
+    settings.PUBLIC_URL = "https://office.example.invalid"
+    settings.STAFF_OIDC_ISSUER = "https://provider.example.invalid"
+    assert fact("staff-sso").value == "Incomplete setup"
+    settings.STAFF_OIDC_CLIENT_ID = "example-organization"
+    settings.STAFF_OIDC_CLIENT_SECRET = "synthetic-local-value"
+    item = fact("staff-sso")
+    assert item.value == "Configured" and item.source == "deployment"
+    assert "local second-factor rule" in item.note
+    assert "example-organization" not in repr(item)
+    assert "provider.example.invalid" not in repr(item)
+    assert settings.STAFF_OIDC_CLIENT_SECRET not in repr(item)
+    settings.STAFF_OIDC_TRUST_SECOND_FACTOR = True
+    assert "accepts this provider" in fact("staff-sso").note
+    with override_settings(ACCOUNT_ADAPTER="allauth.account.adapter.DefaultAccountAdapter"):
+        assert_changed("staff-sso", "ACCOUNT_ADAPTER")
+
+
 def test_sign_in_by_code_follows_the_setting():
     with override_settings(**SENDS_NOTHING):
         assert fact("sign-in-code").value == "Off"

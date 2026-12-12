@@ -61,7 +61,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "e01c440badbb4b730efcba20a669a1017bb5832a98163f28781059a5ba6d9127"
+RELEASE_SETTINGS_SHA256 = "276860882d1828a673757c78a005c5d1f72120ab7c0d778399b58aa11f4822ac"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -474,6 +474,38 @@ def _delivery():
     return "Whether the code reaches the address depends on this deployment's email backend."
 
 
+def _staff_sign_in():
+    from accounts.oidc import provider
+
+    configured = provider()
+    if configured is None:
+        started = any(
+            (
+                settings.STAFF_OIDC_ISSUER,
+                settings.STAFF_OIDC_CLIENT_ID,
+                settings.STAFF_OIDC_CLIENT_SECRET,
+                settings.STAFF_OIDC_TRUST_SECOND_FACTOR,
+            )
+        )
+        value = "Incomplete setup" if started else "Off"
+        note = (
+            "Local sign-in remains available. The deployment sets up the OpenID Connect provider."
+        )
+    else:
+        value = "Configured"
+        second = (
+            "The laboratory accepts this provider's sign-in as a second factor."
+            if configured.trust_second_factor
+            else "The local second-factor rule also applies to these sign-ins."
+        )
+        note = (
+            f"Only linked staff accounts can use the provider. {second} "
+            "Local sign-in and identity confirmation for changes remain separate. "
+            "These settings do not show whether the provider is reachable."
+        )
+    return Fact("staff-sso", "Staff single sign-on", value, "deployment", note, "STAFF_OIDC_ISSUER")
+
+
 def _sign_in_code():
     if not account_settings.LOGIN_BY_CODE_ENABLED:
         return Fact(
@@ -534,7 +566,8 @@ def _second_factor(staff_with, staff, portal_with, portal):
         "recovery codes, at its next sign-in and opens nothing else first. A session the rule did "
         "not cover at sign-in is not interrupted; one it covered is sent back to setting one up "
         "whenever its account has none while the rule covers it. Other accounts' holders can add "
-        "one. Shared demonstration accounts cannot add one. " + counted,
+        "one. Trusted staff single sign-on satisfies the rule for that sign-in. "
+        "Shared demonstration accounts cannot add one. " + counted,
     )
 
 
@@ -691,6 +724,12 @@ def _sign_in(facts):
                 "for the network address they came from; the reset also clears those counted for "
                 "the account's email addresses.",
             ),
+        ),
+        _fact(
+            "staff-sso",
+            "Staff single sign-on",
+            ["ACCOUNT_ADAPTER", "MFA_SUPPORTED_TYPES", "MIDDLEWARE"],
+            _staff_sign_in,
         ),
         _fact(
             "sign-in-code",

@@ -110,6 +110,10 @@ With the controlled documents module on, **Can approve procedures**, **Can appro
 For [Lab eVal](docs/product.md#lab-eval), grant **Can approve software validation plans**
 and **Can sign software releases for quality** to the appropriate staff. Neither comes with a role.
 
+For optional staff sign-in through your laboratory's OpenID Connect provider, register the
+deployment and link existing staff accounts. Local sign-in remains available, including for
+the first administrator and client portal users. [Staff single sign-on](docs/operations.md#staff-single-sign-on)
+
 Under **Setup > Regions and laboratories**, select a laboratory to open its profile. The
 original laboratory supplies the contact details and logo on the client portal. Configure teams
 and choose ticket categories. For a regional desk, add regions and performing laboratories, then

@@ -243,6 +243,14 @@ PUBLIC_URL = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
 WEBHOOK_DESTINATIONS = os.environ.get("WEBHOOK_DESTINATIONS", "{}")
 WEBHOOK_SIGNING_KEYS = os.environ.get("WEBHOOK_SIGNING_KEYS", "{}")
 
+# Staff single sign-on is optional. Keep local authentication available independently.
+STAFF_OIDC_ISSUER = os.environ.get("STAFF_OIDC_ISSUER", "")
+STAFF_OIDC_CLIENT_ID = os.environ.get("STAFF_OIDC_CLIENT_ID", "")
+STAFF_OIDC_CLIENT_SECRET = os.environ.get("STAFF_OIDC_CLIENT_SECRET", "")
+STAFF_OIDC_TRUST_SECOND_FACTOR = (
+    os.environ.get("STAFF_OIDC_TRUST_SECOND_FACTOR", "").strip().lower() == "true"
+)
+
 # A sealed public demonstration accepts no assistant until its operator opts in by ID.
 ASSISTANT_DEMO_CLIENTS = tuple(
     value.strip()

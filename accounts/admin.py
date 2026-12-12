@@ -26,9 +26,9 @@ rules:
   marks it, with a reason (accounts.compromised.mark_compromised), audited: its sessions end and
   the person must choose a new password before anything else.
 - Every save here that changes an account or a role (adding either, their pages, an account's
-  password page, Mark as compromised, removing an authenticator) asks the superuser to confirm it
-  is them, unless they did in the last few minutes (accounts.confirmation). Ending sessions does
-  not ask.
+  password page, Mark as compromised, changing a staff sign-in link, removing an authenticator)
+  asks the superuser to confirm it is them, unless they did in the last few minutes
+  (accounts.confirmation). Ending sessions does not ask.
 - An account's page shows its latest deactivation record (accounts.deactivation): when, by whom,
   why and what the account held then; Deactivate shows what an active account holds and deactivates
   it with a reason, recorded. Clearing Active on the account's page deactivates it too, and is
@@ -66,7 +66,9 @@ from django.forms.models import model_to_dict
 from django.http import Http404, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
+from django.utils.decorators import method_decorator
 from django.utils.html import format_html
+from django.views.decorators.debug import sensitive_post_parameters
 
 from core.audit import record_event
 from core.ids import whole_number
@@ -879,10 +881,14 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         "date_joined",
         "open_sessions",
         "compromised_password",
+        "staff_identity",
         "deactivation",
     )
     fieldsets = (
-        (None, {"fields": ("username", "password", "compromised_password", "drawn")}),
+        (
+            None,
+            {"fields": ("username", "password", "compromised_password", "staff_identity", "drawn")},
+        ),
         ("Personal info", {"fields": ("first_name", "last_name", "email")}),
         (
             "Client access",
@@ -1105,6 +1111,14 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         url = reverse("admin:accounts_user_sessions", args=[user.pk])
         return format_html('{} <a href="{}">End sessions</a>', text, url)
 
+    @admin.display(description="Single sign-on")
+    def staff_identity(self, user):
+        from . import staff_admin
+
+        if user.pk is None:
+            return "—"
+        return staff_admin.status(user, own=user.pk == getattr(user, "_vr_admin_viewer", None))
+
     @admin.display(description="Compromised password")
     def compromised_password(self, user):
         """Whether the password is marked as compromised now, and the way to mark it."""
@@ -1170,7 +1184,7 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
     def get_object(self, request, object_id, from_field=None):
         user = super().get_object(request, object_id, from_field)
         if user is not None:
-            # Who is looking, for the Compromised password field (one's own cannot be marked).
+            # The viewer cannot mark their own password or change their own sign-in link.
             user._vr_admin_viewer = request.user.pk
             user._vr_deactivation_viewer = request.user
             user._vr_reader_zone = reader_zone(request)
@@ -1184,6 +1198,11 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
                 name="accounts_user_sessions",
             ),
             path(
+                "<id>/staff-identity/",
+                self.admin_site.admin_view(self.staff_identity_view),
+                name="accounts_user_staff_identity",
+            ),
+            path(
                 "<id>/compromised/",
                 self.admin_site.admin_view(self.mark_compromised_view),
                 name="accounts_user_compromised",
@@ -1195,6 +1214,19 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
             ),
             *super().get_urls(),
         ]
+
+    @method_decorator(sensitive_post_parameters())
+    def staff_identity_view(self, request, id):
+        from . import staff_admin
+
+        if not self._allowed(request):
+            raise PermissionDenied
+        user = self.get_object(request, unquote(id))
+        if user is None:
+            raise Http404("No such account.")
+        if user.pk == request.user.pk or not self.has_change_permission(request, user):
+            raise PermissionDenied
+        return staff_admin.edit(request, self, user)
 
     def mark_compromised_view(self, request, id):
         """Mark the account's password as compromised, with a reason. Decided and recorded by the

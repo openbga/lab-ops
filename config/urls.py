@@ -6,7 +6,7 @@ from django.shortcuts import redirect, resolve_url
 from django.urls import include, path
 from django.views.decorators.cache import never_cache
 
-from accounts import compromised, enrolment, session_views, time_zone
+from accounts import compromised, enrolment, session_views, staff_sso_views, time_zone
 from core import (
     announcement_views,
     change_reason_views,
@@ -190,6 +190,8 @@ urlpatterns = [
     # allauth's pages that change the person's sign-in factors, at its paths and names, with the
     # audit event and the email notice in the change's transaction (accounts.mfa_views).
     path("accounts/2fa/", include("accounts.mfa_urls")),
+    path("accounts/staff/sign-in/", staff_sso_views.begin, name="staff_sso_begin"),
+    path("accounts/staff/callback/", staff_sso_views.callback, name="staff_sso_callback"),
     path("accounts/", include("allauth.urls")),
     path("admin/", admin.site.urls),
     path("clients/", include("clients.urls")),

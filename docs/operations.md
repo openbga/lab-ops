@@ -312,6 +312,54 @@ whose session starts ended because its account was deactivated while it was unde
 as `signout.deactivated` once that commits (a refusal before any session starts adds no line);
 its other lines are unchanged.
 
+## Staff single sign-on
+
+Staff single sign-on is optional and starts off. Upgrade with the normal `migrate --noinput`
+step and replace all web and worker processes before enabling the provider. Migration
+`accounts.0021_staff_identity` adds the link records and
+their history protection. It creates no links for existing accounts. Removing a link preserves
+its history, so the migration cannot be reversed after the first link has been recorded.
+
+The deployment operator registers one confidential OpenID Connect client per deployment. The
+provider must offer discovery and signing keys, authorization code sign-in with S256 PKCE,
+`client_secret_basic` for token exchange, and ID tokens signed with RS256. Use HTTPS URLs with DNS
+names on port 443 for the provider. Server-side endpoints on hosts other than the issuer need
+publicly routable addresses. The provider must issue an ID token whose sole audience is this
+deployment's client ID. The application requests the `openid` scope.
+
+| Setting | What to supply |
+| --- | --- |
+| `PUBLIC_URL` | The application's public HTTPS origin, such as `https://lab.example`. Register exactly `https://lab.example/accounts/staff/callback/` as the redirect URI for this example. |
+| `STAFF_OIDC_ISSUER` | The provider's exact issuer URL, including any path and trailing slash. Use the issuer published in the provider's discovery document. |
+| `STAFF_OIDC_CLIENT_ID` | The client ID assigned by the provider for this deployment. |
+| `STAFF_OIDC_CLIENT_SECRET` | The registered client's secret from the deployment's secret store. |
+| `STAFF_OIDC_TRUST_SECOND_FACTOR` | Defaults to `false`. Set `true` only when the laboratory has established that the provider requires its second factor for everyone allowed to use this client. This makes completed provider sign-ins satisfy the application's sign-in second-factor requirement. |
+
+Restart the web service after changing the settings. With a valid configuration, **Staff single
+sign-on** appears on the sign-in page. If required settings are missing or invalid, the button is
+hidden. If the provider is unavailable, access is denied there, or a user has no eligible link,
+the application returns to **Sign in** with a generic message. Users can try again or sign in
+locally. **Security settings** shows whether staff single sign-on is off, incompletely set up or
+configured, and the second-factor policy. Keep the first administrator's local sign-in and any
+local authenticator it requires available for a provider outage. Client portal sign-in stays
+local.
+
+The identity provider's administrator supplies the stable subject the provider issues to this
+client for the intended staff member. The application's superuser verifies that the subject and
+issuer belong to the correct person before linking. Only the exact issuer and subject can match
+that link. An email or name match has no effect. Changing the issuer or moving to a provider
+client that gives different subjects requires new links. To retire the provider, remove the
+links to end the associated OpenBGA Lab Ops sessions, then clear the provider settings. Manage
+the identity provider's access and sessions there as well. [Link and remove staff accounts](workflows.md#staff-single-sign-on)
+
+Link changes record their actor, time and reason in account audit history. Successful staff
+single sign-ons record what the session proved, including any local authenticator or recovery
+code, or that the provider was trusted for the second factor. Keep the callback query string
+out of platform and proxy logs. The application keeps provider subjects in the protected link
+records and omits them, tokens, provider claims and authorization codes from audit and sign-in
+history. Include the link records when backing up PostgreSQL and keep the provider secret with
+the other deployment secrets.
+
 ## Upgrade for regions and performing laboratories
 
 Apply the migrations and replace web and scheduled-job workers before configuring the new rules

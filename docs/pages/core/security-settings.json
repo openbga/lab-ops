@@ -108,7 +108,7 @@
       "title": "Second sign-in factor",
       "paragraphs": [
         "Which accounts the laboratory requires to have a second sign-in factor (an authenticator app, with recovery codes), as the rule stands when the page opens. Nothing is required until the rule is first saved. Edit opens the rule's form; after saving or cancelling you return to this page. Saving it asks you to confirm it is you, as for the session limits.",
-        "Whether the rule covers an account is decided when it signs in. An account it covers without an authenticator app is sent to Set up a second sign-in factor after signing in and opens nothing else first. A session the rule did not cover at sign-in is not interrupted; a session it covered is sent to set one up whenever its account has none while the rule still covers it. Recovery codes alone do not count."
+        "Whether the rule covers an account is decided when it signs in. An account it covers without an authenticator app is sent to Set up a second sign-in factor and opens nothing else until then, unless the deployment trusts its staff provider sign-in as the second factor. A session the rule did not cover at sign-in is not interrupted. Other covered sessions are sent to set one up whenever the account has none while the rule still covers it. Recovery codes alone do not count as setup."
       ],
       "items": [
         {
@@ -268,12 +268,17 @@
     {
       "title": "Groups of settings",
       "paragraphs": [
-        "Sign-in: how accounts are created, the password rule (15 characters, or 8 for accounts the second-factor rule covers, which it names as the rule stands now), the second sign-in factor (Optional, or whom the rule above requires it of) with the number of active staff and client portal accounts that have one, what changing the second factor asks for, what Changing access and security settings asks for (the person's password, and their second factor where they have one, again before saving a change to an account or a role in the admin console, or to the session limits, the second-factor rule, the confirmation before revealing patient information or the signing policy here, unless they gave them in that browser in the last 5 minutes; ending an account's sessions does not ask), the limit on failed sign-ins (counted in the database, so every server process counts the same attempts), sign-in with an emailed code, where sign-ins are recorded, and the sign-in history the database keeps for each account (what it holds, that no entry can be changed or deleted, that each person reads their own, and that staff who can review access and audit records read every account's in Audit review).",
+        "Sign-in covers how accounts are created, the password rule (15 characters, or 8 for accounts the second-factor rule covers now), who needs a second factor, how many active accounts have one, confirmation for account and security changes, the failed sign-in limit (shared across deployment processes), sign-in with an emailed code or a staff provider, and where sign-ins are recorded. Sign-in history keeps entries for each account and prevents editing or deletion. Each person reads their own, and staff who can review access and audit records read every account's in Audit review.",
+        "Changing access and security settings requires the person's password and any enrolled second factor again before saves to accounts, roles, staff single sign-on links, session limits, the second-factor rule, confirmation before revealing patient information or signing policy. A recent confirmation in that browser counts for five minutes. Ending an account's sessions does not ask.",
         "Sessions: sign-out after a period without activity and the longest session (both from Session limits above), what closing the browser does, what deactivating an account and setting a new password do to its sessions, that each person sees where they are signed in and signs out the others (with where the recorded address comes from behind a proxy), that a superuser ends a person's sessions from the admin console with a reason, what marking a password as compromised does and who marks one, that the browser keeps no copy of the pages, and how the session cookie is sent.",
         "Patient information: how many active staff accounts can view patient information, Can review access and audit records (how many active staff accounts with a laboratory role hold it, and what its holders read and export in Audit review), Activity review interval (Every so many days, or Not set: holders of that capability set it on Audit review's Reviews tab, where they record and sign each review), how many active ticket form fields are marked as holding patient information, Confirmation before a reveal (from Revealing patient information above: Asked once in each session or Not asked, with what it asks), Can use emergency access (how many active staff accounts with a laboratory role hold it, that emergency access is off while nobody holds it, and what a holder can do with it for 60 minutes after giving a reason: open one restricted ticket they cannot otherwise open, to read it without changing it, and, without the permission to view patient information, reveal the patient information on one ticket), how person-level links and the client portal show it, and where it is kept out of.",
         "Connection shows whether assistant access is on and who last switched it, whether HTTPS is required and which content security policy is in force. An administrator controls allowed assistants and permissions under Assistant access."
       ],
       "items": [
+        {
+          "label": "Staff single sign-on",
+          "description": "Off, Incomplete setup or Configured. The deployment operator configures the provider and decides whether it satisfies the second-factor check for staff sign-ins through it. The setting takes effect for sign-in only. Confirming sensitive changes and signing still follow their own rules. The page shows no client ID, subject or secret."
+        },
         {
           "label": "Setting",
           "description": "What the row is about."
@@ -311,6 +316,7 @@
     "config/urls.py",
     "core/security_settings_views.py",
     "core/security_settings.py",
+    "accounts/oidc.py",
     "core/protection.py",
     "accounts/protection.py",
     "links/protection.py",

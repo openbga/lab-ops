@@ -20,13 +20,13 @@
       "steps": [
         "A deactivated account cannot sign in until it is made active again; you can set a new password for it on its password page either way.",
         "With an authenticator app: they sign in with their password and a code, and choose a new password.",
-        "Without one: if email is on and the account has an address, they use Forgot your password? (or an emailed sign-in code, where offered); or you set a new password on its password page."
+        "They can also use staff single sign-on if linked, or use an emailed sign-in code or password reset where offered. You can also set a new password on the account's password page."
       ]
     }
   ],
   "good_to_know": [
     "The page says whether the person will get an email notice of the mark with what to do next. Tell them yourself either way.",
-    "A sign-in with the marked password alone is signed out at once. Without an authenticator app the person uses Forgot your password?, an emailed sign-in code, or a password you set.",
+    "A sign-in with the marked password alone is signed out at once. Staff single sign-on can reach Choose a new password for a linked account.",
     "Any new password lifts the mark, and the marked password cannot be chosen again.",
     "The reason is kept in the audit history and is not shown to the person. Do not put patient information in it.",
     "Marking asks you to confirm it is you (your password, a code, or both, as the page asks), unless you confirmed in this browser in the last 5 minutes. Your reason stays if it is refused."
@@ -111,7 +111,7 @@
     {
       "title": "Rules and records",
       "paragraphs": [
-        "While the mark is open, the password alone no longer signs the account in: a sign-in that gives only the password is signed out at once with a notice. A sign-in that also gives an authenticator code (or a recovery code), or a code emailed to the account's address where the laboratory sends email, reaches only Choose a new password until a new password is saved there.",
+        "While the mark is open, a sign-in using only the password is signed out at once with a notice. Staff single sign-on, an emailed sign-in code, or a password with an authenticator or recovery code reaches only Choose a new password after any required authenticator setup. The account must save a new password to go on.",
         "Any new password lifts the mark: one the person saves on Choose a new password, one set through an emailed reset link, or one you set on the account's password page. The marked password is refused as the new one, then and later. Signing in again with the old password after an upgrade of how passwords are stored does not lift it.",
         "The mark is kept after it is lifted, with when it was made, by whom, the reason and when it was lifted. A copy of the stored form of the marked password is kept with it so that it can be refused; it is never shown, logged or put in the audit history. The account's page shows whether the password is marked now. A password can be marked again after a new one is chosen.",
         "Each session the mark ends appears in the person's own Sign-in history as Signed out, Password marked as compromised, and each later sign-in with the password alone as Sign-in refused, Password marked as compromised. The reason is not shown there.",
@@ -128,6 +128,7 @@
     "accounts/compromised.py",
     "accounts/models.py",
     "accounts/sessions.py",
+    "accounts/staff_login.py",
     "templates/admin/accounts/user/mark_compromised.html",
     "accounts/tests/test_compromised_password.py",
     "accounts/deactivation.py",

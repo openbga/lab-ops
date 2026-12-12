@@ -8,6 +8,7 @@ from conftest import demo_password
 from django.contrib.auth.models import Group
 from django.urls import reverse
 from helpers import make_user
+from test_staff_sso import configure_provider
 
 from accounts.models import User
 from core.models import Lab
@@ -15,7 +16,8 @@ from core.models import Lab
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
-def test_django_administration_accessibility(page, view):
+def test_django_administration_accessibility(page, view, settings):
+    configure_provider(settings)
     lab = Lab.objects.create(name="Example Reference Laboratory")
     laboratory_admin, _ = Group.objects.get_or_create(name="admin")
     password = demo_password()
@@ -42,6 +44,7 @@ def test_django_administration_accessibility(page, view):
         "admin:accounts_user_deactivate": account.pk,
         "admin:accounts_user_history": account.pk,
         "admin:accounts_user_sessions": account.pk,
+        "admin:accounts_user_staff_identity": account.pk,
         "admin:auth_group_change": laboratory_admin.pk,
         "admin:auth_group_history": laboratory_admin.pk,
         "admin:auth_user_password_change": account.pk,

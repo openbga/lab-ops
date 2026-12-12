@@ -1,0 +1,55 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static admin_urls %}
+{% comment %}
+Staff single sign-on (accounts.staff_admin.edit). An account's link can only be added or removed.
+Only the issuer and policy are passed to the page. The provider's subject is never drawn again.
+{% endcomment %}
+{% block title %}{% if form.errors %}{% translate "Error:" %} {% endif %}{{ block.super }}{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">{% endblock %}
+{% block bodyclass %}{{ block.super }} {{ opts.app_label }}-{{ opts.model_name }} change-form{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+<a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+&rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+&rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+&rsaquo; <a href="{{ back }}">{{ original|truncatewords:"18" }}</a>
+&rsaquo; Staff single sign-on
+</div>
+{% endblock %}
+{% block content %}<div id="content-main" class="vr-staff-identity">
+<form method="post" novalidate>{% csrf_token %}
+{% if form.errors %}
+<p class="errornote">Correct the errors below.{% if not linked %} Enter the subject again.{% endif %}</p>
+{{ form.non_field_errors }}
+{% endif %}
+{{ form.drawn }}
+<p><strong>{{ original.get_username }}</strong>{% if original.get_full_name %} ({{ original.get_full_name }}){% endif %} {% if linked %}is linked to{% else %}has no link to{% endif %} the issuer <strong>{{ issuer }}</strong>.</p>
+{% if not available %}
+<p>This link cannot be used to sign in now.</p>
+{% elif trusted %}
+<p>The laboratory accepts this provider’s sign-in as a second factor. Lab Ops skips its own second-factor check for this sign-in.</p>
+{% else %}
+<p>The laboratory’s usual second-factor checks apply to sign-ins through this provider.</p>
+{% endif %}
+{% if linked %}
+<p>Removing the link ends this account’s single sign-on sessions. Unsaved work may be lost. Local sign-in and local sessions stay unchanged.</p>
+{% else %}
+<p>Verify the person, account and issuer before linking. Whoever signs in with that subject at this issuer gains access to this account.</p>
+{% endif %}
+<fieldset class="module aligned">
+{% for field in form.change_fields %}
+<div class="form-row{% if field.errors %} errors{% endif %} field-{{ field.name }}">
+  {{ field.errors }}
+  <div class="flex-container">{{ field.label_tag }} {{ field }}</div>
+  <div class="help" id="{{ field.auto_id }}_helptext"><p>{{ field.help_text }}</p></div>
+</div>
+{% endfor %}
+</fieldset>
+{% include "admin/includes/confirm_identity.html" with form=form %}
+<div class="submit-row">
+  <button type="submit" class="button default">{% if linked %}Remove link{% else %}Link account{% endif %}</button>
+  <a href="{{ back }}">Back to the account</a>
+</div>
+</form>
+</div>
+{% endblock %}
