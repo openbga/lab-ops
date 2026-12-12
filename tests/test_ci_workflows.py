@@ -112,3 +112,45 @@ def test_only_manual_runs_start_the_full_suites():
         steps = full["jobs"][name]["steps"]
         commands = "\n".join(step.get("run", "") for step in steps)
         assert commands.index("collectstatic") < commands.index("pytest")
+
+
+@pytest.mark.parametrize(
+    ("ids", "success"),
+    [("42", True), ("", False), ("41", False), ("41\n42", False)],
+)
+def test_pages_waits_for_the_current_upload(tmp_path, ids, success):
+    pages = workflow("pages.yml")
+    assert set(pages["jobs"]) == {"deploy"}
+    job = pages["jobs"]["deploy"]
+    assert job["permissions"]["actions"] == "read"
+    assert job["env"]["PAGES_ARTIFACT"] == "github-pages-${{ github.run_attempt }}"
+    upload, wait, deploy = job["steps"][-3:]
+    assert upload["id"] == "upload"
+    assert upload["with"]["name"] == deploy["with"]["artifact_name"] == "${{ env.PAGES_ARTIFACT }}"
+    assert wait["env"]["ARTIFACT_ID"] == "${{ steps.upload.outputs.artifact_id }}"
+
+    # Simulate a listing that is empty on the first call, without network access or real delays.
+    commands = """
+    sleep() { :; }
+    gh() {
+        [ "$2" = "repos/org/repo/actions/runs/7/artifacts?name=github-pages-2" ] || return 1
+        if [ -e queried ]; then printf '%s' "$IDS"; else touch queried; fi
+    }
+    """
+    result = subprocess.run(
+        ["bash", "-e", "-c", commands + wait["run"]],
+        cwd=tmp_path,
+        env=dict(
+            os.environ,
+            GITHUB_REPOSITORY="org/repo",
+            GITHUB_RUN_ID="7",
+            PAGES_ARTIFACT="github-pages-2",
+            ARTIFACT_ID="42",
+            IDS=ids,
+        ),
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    assert result.returncode == (0 if success else 1), result.stderr
+    assert ("::error::" in result.stdout) != success
