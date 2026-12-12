@@ -7,6 +7,7 @@ import pytest
 from conftest import NARROW
 from django.urls import reverse
 from helpers import field, sign_in
+from labeval_dialogs import labeval_surfaces
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
 from test_emergency_access import hidden_patient_row
@@ -807,6 +808,57 @@ def setup_and_link_surfaces(client):
     }
 
 
+def routing_surfaces(ticket, team):
+    """Use a demonstration rule and table, with an additional placement and region grant."""
+    from accounts.models import User
+    from decision_tables.models import DecisionTable
+    from locations.models import Region
+    from region_access.services import add_grant
+    from routing import placement
+    from routing.models import Rule
+
+    admin = User.objects.get(username="demo_admin")
+    region = Region.objects.create(name="Example North")
+    grant = add_grant(
+        actor=admin,
+        user_id=User.objects.get(username="demo_technical").pk,
+        region_id=region.pk,
+        reason="Cover the example region.",
+    )
+    placed = placement.save(
+        actor=admin,
+        definition=placement.Definition(
+            name="Northern intake", team=str(team.pk), region=str(region.pk)
+        ),
+        reason="Place tickets from the example region.",
+    )
+    rule = Rule.objects.filter(placement=False, retired=False).first()
+    table = DecisionTable.objects.get(name="Pickup teams and priorities")
+    return {
+        "desk:request-country": reverse("desk:request-country", args=[ticket.pk]),
+        "locations:region-create": reverse("locations:region-create"),
+        "locations:region-edit": reverse("locations:region-edit", args=[region.pk]),
+        "locations:laboratory-create": reverse("locations:laboratory-create"),
+        "locations:laboratory-edit": reverse(
+            "locations:laboratory-edit", args=[team.laboratory_id]
+        ),
+        "region_access:policy-edit": reverse("region_access:policy-edit"),
+        "region_access:grant-add": reverse("region_access:grant-add"),
+        "region_access:grant-edit": reverse("region_access:grant-edit", args=[grant.pk]),
+        "region_access:grant-remove": reverse("region_access:grant-remove", args=[grant.pk]),
+        "routing:rule-create": reverse("routing:rule-create"),
+        "routing:rule-change": reverse("routing:rule-change", args=[rule.pk]),
+        "routing:rule-move": reverse("routing:rule-move", args=[rule.pk]),
+        "routing:rule-retire": reverse("routing:rule-retire", args=[rule.pk]),
+        "routing:placement-create": reverse("routing:placement-create"),
+        "routing:placement-change": reverse("routing:placement-change", args=[placed.pk]),
+        "routing:placement-retire": reverse("routing:placement-retire", args=[placed.pk]),
+        "routing:placement-import": reverse("routing:placement-import"),
+        "decision_tables:table-create": reverse("decision_tables:table-create"),
+        "decision_tables:table-import": reverse("decision_tables:table-import", args=[table.pk]),
+    }
+
+
 def audit_review_surfaces():
     """Form surfaces of the audit review records, on the review the demonstration seed signed."""
     from audit_review.models import Review
@@ -1127,6 +1179,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "teams:team-create": reverse("teams:team-create"),
         "teams:team-edit": reverse("teams:team-edit", args=[team.pk]),
         **setup_and_link_surfaces(client),
+        **routing_surfaces(desk_request, team),
         **nonconformance_surfaces(),
         **capa_surfaces(),
         **audit_review_surfaces(),
@@ -1134,7 +1187,10 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         **documents_surfaces(),
         **internal_audit_surfaces(),
     }
-    assert set(paths) == set(FORM_SURFACES), "A form route was added or removed: update this test."
+    by_role = labeval_surfaces()
+    assert set(by_role) <= {"demo_admin", "demo_technical", "demo_supervisor"}
+    covered = set(paths).union(*by_role.values())
+    assert covered == set(FORM_SURFACES), "A form route was added or removed: update this test."
     dialog = page.locator("#vr-form-dialog")
 
     def open_and_cancel(surfaces):
@@ -1164,6 +1220,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     agent_only = {
         name: paths[name] for name in ("desk:request-emergency", "desk:request-emergency-open")
     }
+    open_and_cancel(by_role.get("demo_admin", {}))
     open_and_cancel(
         {
             name: path
@@ -1188,6 +1245,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     page.context.clear_cookies()
     sign_in(page, "demo_supervisor", demo.password)
     open_and_cancel(reviewer_only)
+    open_and_cancel(by_role.get("demo_supervisor", {}))
     # Internal audits are planned and run by the supervisor, who leads each demonstration audit.
     open_and_cancel(audit_staff_only)
     # The manager named on the reported audit acknowledges its report.
@@ -1201,4 +1259,5 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     page.context.clear_cookies()
     sign_in(page, "demo_technical", demo.password)
     open_and_cancel(approver_only)
+    open_and_cancel(by_role.get("demo_technical", {}))
     assert page.console_errors == []

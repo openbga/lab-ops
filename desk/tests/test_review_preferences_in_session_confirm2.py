@@ -118,9 +118,9 @@ def test_discarded_dashboard_shell_cannot_acknowledge_the_catalog(
     response = client.get(reverse("dashboard"))
     assert rendered == [True] and response.status_code == 500
     assert b"vr-topbar-btn vr-whats-new" not in response.content
-    # Adapted (D4, documented bound in docs/architecture.md): a page that fails after drawing
-    # the top bar keeps the first mark it recorded, unless ATOMIC_REQUESTS rolls it back.
-    assert _marks(agent).exists() == (not atomic_request)
+    # The dashboard now draws its shell inside the same reading as its totals. A
+    # failed render discards the mark with or without request-wide transactions.
+    assert not _marks(agent).exists()
 
 
 @pytest.mark.parametrize(
