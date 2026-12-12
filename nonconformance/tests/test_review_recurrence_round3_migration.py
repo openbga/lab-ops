@@ -183,10 +183,12 @@ def test_reversal_sees_the_rollback_of_the_only_new_watch_and_period(ctx):
                 set_days(ctx, 4)
                 close(ctx)
                 assert RecurrenceWatch.objects.filter(capa=ctx.capa).exists()
+                # The closing service needs the current schema. This reversal must
+                # unapply later migrations before it reaches the caller's locks.
                 pid, migration = submit(pool, reverse_or_reason)
-                assert wait_until_finished_or_blocked(pid, migration) == "blocked"
+                assert wait_until_finished_or_blocked(pid, migration, timeout=120) == "blocked"
                 transaction.set_rollback(True)
-            assert migration.result(timeout=20) is None
+            assert migration.result(timeout=120) is None
         assert RecurrenceWatch._meta.db_table not in connection.introspection.table_names()
     finally:
         MigrationExecutor(connection).migrate(leaves)
@@ -256,10 +258,13 @@ def test_forward_migration_preserves_the_last_0009_settings_edit(ctx, commit):
         with ThreadPoolExecutor(1) as pool:
             with transaction.atomic():
                 previous_settings.objects.filter(pk=1).update(risk_levels=["Revised"], revision=3)
-                pid, future = submit(pool, lambda: MigrationExecutor(connection).migrate(leaves))
+                # Only 0010 is racing the edit. Restore subsequent schema changes
+                # outside the worker's bounded wait.
+                pid, future = submit(pool, at_0010)
                 assert wait_until_finished_or_blocked(pid, future) == "blocked"
                 transaction.set_rollback(not commit)
             future.result(timeout=20)
+        MigrationExecutor(connection).migrate(leaves)
         migrated = CapaSettings.objects.get()
         assert migrated.recurrence_watch_days is None and not RecurrenceWatch.objects.exists()
         assert (migrated.revision, migrated.risk_levels) == (

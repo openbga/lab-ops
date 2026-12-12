@@ -10,7 +10,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
 
 from nonconformance import trends
-from nonconformance.models import Nonconformance, Trend, TrendCount, TrendRule, compared
+from nonconformance.models import Trend, TrendCount, TrendRule, compared
 from nonconformance.tests.test_trends import make_rule, many
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.usefixtures("module_on")]
@@ -128,18 +128,19 @@ def test_released_schema_upgrades_existing_areas_before_first_rule_is_written(le
     previous = [("nonconformance", "0008_capa_planned_check")]
     latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
     try:
-        MigrationExecutor(connection).migrate(previous)
+        apps = MigrationExecutor(connection).migrate(previous).apps
+        PreviousRecord = apps.get_model("nonconformance", "Nonconformance")
         assert TrendRule._meta.db_table not in connection.introspection.table_names()
         # Written straight to the table: the older schema has no recurrence watch tables, which
         # the services now read.
         first, second = (
-            Nonconformance.objects.create(
+            PreviousRecord.objects.create(
                 title="Synthetic record title",
                 description="Synthetic description.",
                 source="internal",
                 severity="minor",
                 area=area,
-                raised_by=tech,
+                raised_by_id=tech.pk,
             )
             for area in ("Ｒeceiving   East", "receiving east")
         )
@@ -154,4 +155,4 @@ def test_released_schema_upgrades_existing_areas_before_first_rule_is_written(le
     rule.refresh_from_db()
     assert compared(rule.name) == compared("Reception rule")
     assert trend.rule_revision == 1 and trend.group_area == first.area
-    assert set(trends.counted_records(trend)) == {first, second}
+    assert {record.pk for record in trends.counted_records(trend)} == {first.pk, second.pk}

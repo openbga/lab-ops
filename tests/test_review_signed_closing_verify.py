@@ -606,10 +606,12 @@ def test_capa_closing_and_changes_touching_a_nonconformance(ctx, edit, close_fir
 
 
 def two_plans(world):
+    """Use the same intake supervisor for both plans. The lead approves and links them,
+    leaving admin and lead2 independent for closing."""
     plan.to_checked(world)
     other = copy(world)
     other.capa = capa_services.raise_capa(
-        actor=world.lead,
+        actor=world.capa.raised_by,
         title="Review the second instrument",
         problem="Compare both shifts.",
         origin="trend",
@@ -626,7 +628,7 @@ def test_two_capas_sharing_nonconformances_can_both_sign(ctx):
     for case, links in ((left, (second, first)), (right, (first, second))):
         for linked in links:
             plan.link_nc(case, linked)
-    a, fa = closing_operation(left.capa, ctx.lead)
+    a, fa = closing_operation(left.capa, ctx.admin)
     b, fb = closing_operation(right.capa, ctx.lead2)
     answers = overlap_at_statement(a, b, first._meta.db_table)
     assert all(isinstance(answer, Capa) for answer in answers)
@@ -645,7 +647,7 @@ def test_nc_with_two_capas_closes_consistently_against_either(ctx, selected, nc_
     for case in (right, left):
         plan.link_nc(case, nc)
     case = left if selected == "lower" else right
-    cc, capa_facts = closing_operation(case.capa, ctx.lead)
+    cc, capa_facts = closing_operation(case.capa, ctx.admin)
     cn, nc_facts = closing_operation(nc, ctx.lead2)
     first, second = (cn, cc) if nc_first else (cc, cn)
     done, refused = overlap_at_statement(first, second, Capa._meta.db_table)
@@ -654,7 +656,7 @@ def test_nc_with_two_capas_closes_consistently_against_either(ctx, selected, nc_
     winner, winning_facts = (nc, nc_facts) if nc_first else (case.capa, capa_facts)
     verify_signed(winner, winning_facts)
     # Re-reading makes the loser eligible to sign the winner's new status.
-    loser, signer = (case.capa, ctx.lead) if nc_first else (nc, ctx.lead2)
+    loser, signer = (case.capa, ctx.admin) if nc_first else (nc, ctx.lead2)
     retry, refreshed = closing_operation(loser, signer)
     retry()
     verify_signed(loser, refreshed)

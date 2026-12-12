@@ -814,10 +814,11 @@ def test_migration_preserves_existing_open_and_ended_sessions():
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
     previous = [("accounts", "0004_session_browser_address")]
+    # Create the account before rolling back the columns used by the current manager.
+    account = User.objects.create_user("migration-review")
     executor.migrate(previous)
     try:
         then = executor.loader.project_state(previous).apps.get_model("accounts", "AccountSession")
-        account = User.objects.create_user("migration-review")
         opened = then.objects.create(user_id=account.pk)
         store = import_module(settings.SESSION_ENGINE).SessionStore()
         store[AUTH_SESSION_KEY] = str(account.pk)

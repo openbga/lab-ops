@@ -652,11 +652,14 @@ def test_0003_round_trip_keeps_a_preexisting_ticket_link_and_quality_file(
             RecordFileBlob,
             AuditEvent,
         )
-        return [list(model.objects.order_by("pk").values()) for model in models]
+        # Read exactly the columns that existed on 0002 on both sides of the upgrade.
+        return [
+            list(earlier.get_model(model._meta.label).objects.order_by("pk").values())
+            for model in models
+        ]
 
     try:
-        MigrationExecutor(connection).migrate(old)
-        assert installed_guard() == (False, False)
+        # Prepare the records before downgrading. Current write services read newer columns.
         system, _ = ExternalSystem.objects.get_or_create(
             key="migration-prior-system", defaults={"name": "Reference system before upgrade"}
         )
@@ -669,6 +672,16 @@ def test_0003_round_trip_keeps_a_preexisting_ticket_link_and_quality_file(
         )
         stored_file = add_files(agent, owned)[0]
         assert bytes(stored_file.blob.data)
+        earlier = MigrationExecutor(connection).migrate(old).apps
+        assert installed_guard() == (False, False)
+        assert (
+            earlier.get_model("nonconformance", "RecordFile")
+            .objects.filter(pk=stored_file.pk)
+            .exists()
+        )
+        assert (
+            earlier.get_model("links", "LinkAttachment").objects.filter(pk=attachment.pk).exists()
+        )
         before = earlier_records()
         MigrationExecutor(connection).migrate(leaves)
         assert installed_guard() == (True, True)

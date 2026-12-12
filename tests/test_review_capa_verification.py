@@ -533,8 +533,7 @@ def upgrade_done_plan(ctx):
         executor = MigrationExecutor(connection)
         leaves = executor.loader.graph.leaf_nodes()
         try:
-            executor.migrate(previous)
-            old = executor.loader.project_state(previous).apps
+            old = executor.migrate(previous).apps
             actions = old.get_model("nonconformance", "CapaAction").objects
             capas = old.get_model("nonconformance", "Capa").objects
             stamp = timezone.now()
@@ -563,9 +562,8 @@ def upgrade_done_plan(ctx):
             prior_capa = capas.filter(pk=ctx.capa.pk).values().get()
         finally:
             MigrationExecutor(connection).migrate(leaves)
-        unplanned = {"check_plan", "check_from"}
-        assert {k: v for k, v in service_cases.row(ctx.capa).items() if k not in unplanned} == (
-            prior_capa
+        assert service_cases.row(ctx.capa) == dict(
+            prior_capa, check_plan="", check_from=None, laboratory_id=None
         )
         assert (
             CapaAction.objects.filter(pk=ctx.action.pk).values(*prior_action).get() == prior_action
@@ -640,9 +638,22 @@ def test_each_new_record_independently_prevents_reversal_of_0005(ctx, record):
     if record == "extension":
         saved = verification_cases.ask(ctx)
     else:
-        service_cases.finish(ctx)
-        result = "not_verified" if record == "returned" else "verified"
-        saved = service_cases.verify(ctx, result=result, note="Checked the courier log.")
+        # Recreate a verification from before 0013. A current verification would
+        # sign the decision and stop the reversal before it reached 0005.
+        saved = service_cases.finish(ctx)
+        if record == "verified":
+            saved.state = "verified"
+            saved.verified_by = ctx.agent
+            saved.verified_at = timezone.now()
+            saved.verification_note = "Checked the courier log."
+        else:
+            saved.state = "open"
+            saved.returned_finish_note = saved.finish_note
+            saved.finished_by, saved.finished_at, saved.finish_note = None, None, ""
+            saved.returned_by = ctx.agent
+            saved.returned_at = timezone.now()
+            saved.return_reason = "The courier log is incomplete."
+        saved.save()
     Capa.objects.filter(pk=ctx.capa.pk).update(check_plan="", check_from=None)  # as above
     values = service_cases.row(saved)
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()

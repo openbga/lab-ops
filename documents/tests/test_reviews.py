@@ -1000,11 +1000,14 @@ def test_reversing_the_migration_is_refused_while_a_review_or_a_period_exists(
             review(director, document, version)
         with pytest.raises(DatabaseError, match="cannot be reversed"):
             migrate("documents", "0001")
-        assert Document.objects.get(pk=document.pk).number == "SOP-CHEM-012"
+        # Later migrations have already reversed when the review guard refuses.
+        kept_fields = Document.objects.values_list("number", "review_months")
+        number, months = kept_fields.get(pk=document.pk)
+        assert number == "SOP-CHEM-012"
         if kept == "review":
-            assert Review.objects.count() == 1
+            assert Review.objects.filter(document_id=document.pk).count() == 1
         else:
-            assert Document.objects.get(pk=document.pk).review_months == 12
+            assert months == 12
     finally:
         migrate()
 

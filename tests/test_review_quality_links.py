@@ -1188,24 +1188,26 @@ def test_upgrade_from_0002_preserves_file_contents_and_existing_quality_history(
     # Write the file before downgrading. The current service reads all the record's
     # children, including links whose tables do not yet exist at 0002.
     file = add_files(agent, owned)[0]
-    try:
-        MigrationExecutor(connection).migrate([("nonconformance", "0002_files")])
-        assert ExternalLink._meta.db_table not in connection.introspection.table_names()
-        original = (
-            Nonconformance.objects.values().get(pk=owned.pk),
+
+    def original_values():
+        return (
+            previous.objects.values().get(pk=owned.pk),
             RecordFile.objects.values().get(pk=file.pk),
             bytes(RecordFileBlob.objects.get(file_id=file.pk).data),
             list(AuditEvent.objects.order_by("pk").values()),
         )
+
+    try:
+        old = MigrationExecutor(connection).migrate([("nonconformance", "0002_files")])
+        assert ExternalLink._meta.db_table not in connection.introspection.table_names()
+        # Compare every field that existed before performing laboratories were recorded.
+        previous = old.apps.get_model("nonconformance", "Nonconformance")
+        original = original_values()
         assert original[2] and original[3]
     finally:
         MigrationExecutor(connection).migrate(leaves)
-    assert (
-        Nonconformance.objects.values().get(pk=owned.pk),
-        RecordFile.objects.values().get(pk=file.pk),
-        bytes(RecordFileBlob.objects.get(file_id=file.pk).data),
-        list(AuditEvent.objects.order_by("pk").values()),
-    ) == original
+    assert original_values() == original
+    assert Nonconformance.objects.get(pk=owned.pk).laboratory_id is None
     assert not ExternalLink.objects.exists() and not Relation.objects.exists()
     system = ExternalSystem.objects.get_or_create(key="review", defaults={"name": "Review"})[0]
     assert link(agent, owned, system=system).nonconformance_id == owned.pk
