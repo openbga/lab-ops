@@ -500,8 +500,8 @@ switched on again. History elsewhere keeps what it recorded: a ticket's timeline
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
 nonconformance and corrective action (including CAPA, quality indicators and proficiency testing),
-controlled documents, training records, internal audits, Privacy records and Lab eVal for software
-validation.
+controlled documents, training records, internal audits, management reviews, Privacy records and
+Lab eVal for software validation.
 
 ### Privacy records
 
@@ -1435,6 +1435,24 @@ rate, target or judgement, and links the responses past their date to the findin
 them. Which figures a review needs is the laboratory's decision; the choice of these figures is
 this product's.
 
+### Management reviews
+
+Use **Management reviews** under **Quality** to record the meeting date, period covered,
+participants, minutes, decisions and follow-up actions. Supervisors and administrators with access
+to every region manage the register. With **Region access** on, they need a current
+**Every region** grant. They can assign an action to any active human staff member.
+Assignees can read their current assignments and complete open actions. An assignment gives
+access to the action details and its originating review number. The meeting and the histories of its
+review and actions require management access.
+
+The review shows live counts across the deployment for both dates of the period and the days
+between them. The counts reflect current source records. They include authorized ticket and
+service figures, exclude restricted tickets and add figures for enabled quality modules.
+The saved meeting record and its history contain the entered text and dates. Only eligible
+supervisors and administrators can correct the meeting or action details, correct a completion
+outcome or withdraw an open action. Each correction or withdrawal requires a reason and is
+attributed in history.
+
 ### Lab eVal
 
 Staff can read the software register while the module is on. A supervisor sets the risk
@@ -1850,6 +1868,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Quality indicators | Earliest completed period awaiting review for each indicator, due on the last day of the following month. Eligible staff see their own or their selected team's assignments and all outstanding reviews in Oversight. |
 | Internal audits | Planned audit starts and open finding response deadlines. A planned audit becomes overdue after its planned end. |
 | External assessments | Open finding deadlines in the owner's My work, eligible team views and supervisors' Oversight, while Internal audits is on. |
+| Management reviews | Open action deadlines in the owner's My work and in team views and Oversight for supervisors and administrators with access to every region. |
 | Controlled documents | Document reviews in the module's due or overdue window and requests to read effective versions. Reading uses the day asked. |
 | Training and Lab eVal | Training expiry or repeat dates, current competency assessment repeat dates for active staff, and periodic reviews of active software. |
 | Audit and access reviews | Activity reviews with an interval and a prior signature, and scheduled reviews of staff or all portal accounts for eligible reviewers. |

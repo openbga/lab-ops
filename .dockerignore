@@ -35,6 +35,7 @@
 !documents/**/*.py
 !training/**/*.py
 !internal_audits/**/*.py
+!management_reviews/**/*.py
 !labeval/**/*.py
 !assistants/**/*.py
 !inbound/**/*.py

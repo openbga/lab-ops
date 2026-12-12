@@ -88,6 +88,13 @@
       ]
     },
     {
+      "title": "Management review actions",
+      "paragraphs": [
+        "Choose Management review action under Work type to show open actions while Management reviews is on. Follow the action number to read the work or record its outcome. An action becomes overdue the day after its due date in the deployment time zone.",
+        "My work shows your assignments. Supervisors and administrators with access to every region can also see actions assigned to their selected team or all open actions in Oversight. Completing or withdrawing an action removes it from Due."
+      ]
+    },
+    {
       "title": "Certificate, licence or accreditation",
       "paragraphs": [
         "Valid until is the last valid day. Due includes past expiries and entries ending over the next 90 days. Undated entries stay on the laboratory's profile.",
@@ -169,6 +176,7 @@
     "due/common.py",
     "due/people.py",
     "due/quality.py",
+    "management_reviews/selectors.py",
     "due/indicators.py",
     "due/tickets.py",
     "due/templates/due/work.html",

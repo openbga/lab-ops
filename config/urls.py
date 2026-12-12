@@ -224,6 +224,7 @@ urlpatterns = [
     path("documents/", include("documents.urls")),
     path("training/", include("training.urls")),
     path("audits/", include("internal_audits.urls")),
+    path("management-reviews/", include("management_reviews.urls")),
     path("validation/", include("labeval.urls")),
     path("privacy/", include("privacy.urls")),
     path("audit-review/", include("audit_review.urls")),

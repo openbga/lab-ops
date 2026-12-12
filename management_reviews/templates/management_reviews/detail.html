@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  {% if overdue %}<li>{% status label=overdue|stringformat:"s"|add:" overdue" tone="danger" %}</li>{% endif %}
+  <li class="vr-break-anywhere">{{ review.title }}</li>
+  <li>Held on <time datetime="{{ review.held_on|date:'Y-m-d' }}">{{ review.held_on|date:"Y-m-d" }}</time></li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% include "includes/record_history_link.html" with history_family="management_review" history_pk=review.pk only %}
+<a class="btn btn-outline-secondary" href="{% url 'management_reviews:edit' review.pk %}">Correct review</a>
+<a class="btn btn-primary" href="{% url 'management_reviews:action-add' review.pk %}">{% icon name="plus-lg" %}Add action</a>
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Meeting" %}
+    <dl class="vr-facts">
+      {% fact label="Period covered" wide=True %}<time datetime="{{ review.starts_on|date:'Y-m-d' }}">{{ review.starts_on|date:"Y-m-d" }}</time> to <time datetime="{{ review.ends_on|date:'Y-m-d' }}">{{ review.ends_on|date:"Y-m-d" }}</time>{% endfact %}
+      {% fact label="Participants" class="vr-break-anywhere" wide=True value=review.participants|linebreaksbr %}
+    </dl>
+    <dl class="vr-facts">
+      {% fact label="Minutes" class="vr-break-anywhere" wide=True value=review.minutes|linebreaksbr %}
+      {% fact label="Decisions" class="vr-break-anywhere" wide=True value=review.decisions|linebreaksbr %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+  {% panel title="Follow-up actions" count=actions|length table=True class="mb-3" %}
+    {% list_results items=actions empty_title="No follow-up actions yet" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table vr-table-compact" aria-label="Follow-up actions">
+        <thead>
+          <tr>
+            <th scope="col">Number</th>
+            <th scope="col">Status</th>
+            <th scope="col">Description</th>
+            <th scope="col">Due date</th>
+            <th scope="col">Owner</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for action in actions %}
+          <tr>
+            {% include "management_reviews/action_cells.html" with action=action today=today only %}
+            <td class="vr-wrap"><span class="vr-break-anywhere">{{ action.owner|person }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% panel title="Live counts" flush=True class="mb-3" %}
+    {% panel_section %}
+      <p>Calculated <time datetime="{% reader_time as_of 'c' %}">{% reader_time as_of "Y-m-d H:i T" %}</time> for <time datetime="{{ review.starts_on|date:'Y-m-d' }}">{{ review.starts_on|date:"Y-m-d" }}</time> to <time datetime="{{ review.ends_on|date:'Y-m-d' }}">{{ review.ends_on|date:"Y-m-d" }}</time>. Counts use records you can see in enabled modules. They refresh each time you open this page and are never saved with the meeting.</p>
+      <p><a href="{{ report_url }}">Service by client for {{ review.ends_on|date:"F Y" }}</a></p>
+    {% endpanel_section %}
+    {% for section in sections %}
+    {% panel_section rule=True %}
+      <h3 class="vr-section-title">{{ section.title }}</h3>
+      <dl class="vr-facts">
+        {% for row in section.rows %}{% fact label=row.label value=row.value %}{% endfor %}
+      </dl>
+      {% if section.note %}<p class="vr-muted">{{ section.note }}</p>{% endif %}
+    {% endpanel_section %}
+    {% endfor %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% history_panel events=events %}{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=review.number %}{% endblock %}

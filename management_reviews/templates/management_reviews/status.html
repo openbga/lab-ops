@@ -1,0 +1,4 @@
+{% load ui %}
+{% if action.completed_at %}{% status label=action.status tone="success" plain=plain %}
+{% elif action.withdrawn_at %}{% status label=action.status tone="neutral" plain=plain %}
+{% else %}{% status label=action.status tone="progress" plain=plain %}{% endif %}

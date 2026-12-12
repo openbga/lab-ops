@@ -66,6 +66,10 @@
           "description": "The indicator definition, each manual value and each review have separate histories. Open Record history beside the relevant record on the indicator page. Calculated monthly figures come from the current source records. These histories cover saved details, notes and decisions."
         },
         {
+          "label": "Management review and action",
+          "description": "Each review and action has its own attributed history. Only supervisors and administrators with access to every region can open or export it while Management reviews is on. Meeting history covers saved meeting fields. Live counts reflect current source records and appear on the review."
+        },
+        {
           "label": "History is incomplete",
           "description": "Some earlier events have only the values or reason available in the original audit entry. Some details may also be unavailable within a numbered revision. Comparisons use available numbered revisions and cannot fill in older gaps."
         },
@@ -130,6 +134,7 @@
     "internal_audits/record_history.py",
     "nonconformance/record_history.py",
     "nonconformance/proficiency_history.py",
-    "nonconformance/indicator_history.py"
+    "nonconformance/indicator_history.py",
+    "management_reviews/history.py"
   ]
 }

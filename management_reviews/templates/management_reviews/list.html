@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% block page_actions %}
+<a class="btn btn-primary" href="{% url 'management_reviews:create' %}">{% icon name="plus-lg" %}New management review</a>
+{% endblock %}
+{% block content %}
+{% section_tabs "management-reviews" %}
+{% url 'management_reviews:create' as create_url %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter reviews" grid="management_reviews.reviews" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="reviews" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No management reviews yet" action_url=create_url action_label="New management review" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="management_reviews.reviews" data-vr-grid-version="1" aria-label="Reviews">
+      <thead>
+        <tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Title" asc="title" desc="-title" col="title" %}
+          {% sort_header label="Held on" asc="held_on" desc="-held_on" col="held_on" first="desc" %}
+          {% sort_header label="Period start" asc="starts_on" desc="-starts_on" col="starts_on" priority="low" %}
+          {% sort_header label="Period end" asc="ends_on" desc="-ends_on" col="ends_on" priority="low" %}
+          {% sort_header label="Open actions" asc="open_actions" desc="-open_actions" col="open_actions" first="desc" class="text-end" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for review in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'management_reviews:detail' review.pk %}">{{ review.number }}</a></th>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ review.title }}</span></td>
+          <td><time datetime="{{ review.held_on|date:'Y-m-d' }}">{{ review.held_on|date:"Y-m-d" }}</time></td>
+          <td><time datetime="{{ review.starts_on|date:'Y-m-d' }}">{{ review.starts_on|date:"Y-m-d" }}</time></td>
+          <td><time datetime="{{ review.ends_on|date:'Y-m-d' }}">{{ review.ends_on|date:"Y-m-d" }}</time></td>
+          <td class="text-end">{{ review.open_count }}{% if review.overdue_count %} {% status label=review.overdue_count|stringformat:"s"|add:" overdue" tone="danger" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

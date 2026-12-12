@@ -1,0 +1,63 @@
+{
+  "id": "management-reviews-action-form",
+  "routes": ["management_reviews:action-add", "management_reviews:action-edit"],
+  "title": "Add action or Edit action",
+  "purpose": "Assign follow-up from a management review or correct an open action.",
+  "summary": "Describe the follow-up work, choose its owner and set the deadline. To correct an open action, give a reason for the change.",
+  "tasks": [
+    {
+      "title": "Assign a follow-up",
+      "steps": [
+        "Enter a [[Description]] for the assignee.",
+        "Choose an [[Owner]] and set the [[Due date]].",
+        "Select [[Add action]]."
+      ]
+    },
+    {
+      "title": "Correct or reassign an open action",
+      "steps": [
+        "From the action, select [[Edit action]].",
+        "Change the relevant fields and enter a [[Reason]].",
+        "Select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Choose any active staff member. They get access to the action and its originating review number.",
+    "The due date can be in the past for a meeting already held. It must be on or after the meeting date.",
+    "After reassignment, access through the assignment passes to the new owner."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Description", "description": "Required, up to 2,000 characters. Describe what the owner needs to do."},
+        {"label": "Owner", "description": "Required. Search for and select an active human staff member."},
+        {"label": "Due date", "description": "Required. Enter a date on or after the originating meeting date."},
+        {"label": "Insert a saved reason", "description": "When available, select a saved phrase to fill Reason. Review the wording before saving."},
+        {"label": "Reason", "description": "Up to 2,000 characters. Required on Edit action. Explain the correction or reassignment for Record history."}
+      ]
+    },
+    {
+      "title": "Actions and rules",
+      "items": [
+        {"label": "Add action", "description": "Saves the follow-up as Open, assigns its MRA number and opens its details."},
+        {"label": "Save changes", "description": "Saves the correction and returns to the action. Change at least one field before saving. The previous revision remains in Record history."},
+        {"label": "Cancel", "description": "Closes the form without saving your changes."}
+      ],
+      "paragraphs": [
+        "Only supervisors and administrators with access to every region can add or edit actions while Management reviews is on. Only an open action can be edited.",
+        "If the record has changed since the form opened, reload the meeting or action and check its current details before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "management_reviews/urls.py",
+    "management_reviews/views.py",
+    "management_reviews/forms.py",
+    "management_reviews/models.py",
+    "management_reviews/services.py",
+    "management_reviews/templates/management_reviews/form.html",
+    "core/change_reasons.py"
+  ]
+}

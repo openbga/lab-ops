@@ -10,6 +10,7 @@ from django.urls import reverse
 from internal_audits import selectors as audits
 from internal_audits.models import Audit, AuditStatus, ExternalFinding, Finding
 from labeval.history import scheduled_reviews
+from management_reviews import selectors as meetings
 from nonconformance import capa_selectors, proficiency
 from nonconformance.models import (
     ActionStatus,
@@ -36,6 +37,21 @@ def sources(scope):
     if scope.modules.get("internal_audits"):
         yield from _audits(scope)
         yield _external_findings(scope)
+    if scope.modules.get("management_reviews"):
+        if (not scope.team and not scope.supervising) or meetings.can_manage(scope.user):
+            actions = meetings.scoped_actions(scope.user).filter(
+                completed_at=None, withdrawn_at=None
+            )
+            if not scope.supervising:
+                actions = actions.filter(owner_id__in=scope.owners)
+            yield Source(
+                key="management-action",
+                label="Management review action",
+                rows=actions,
+                day="due_on",
+                reference=register_number("MRA-", "pk"),
+                url=lambda obj, target: reverse("management_reviews:action-detail", args=[target]),
+            )
     if scope.modules.get("labeval"):
         reviews = scheduled_reviews()
         if not scope.supervising:

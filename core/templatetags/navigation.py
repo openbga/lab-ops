@@ -386,6 +386,23 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "management-reviews",
+        "Management reviews",
+        "management_reviews:list",
+        "journal-text",
+        (
+            "management_reviews:my-actions",
+            "management_reviews:detail",
+            "management_reviews:create",
+            "management_reviews:edit",
+            "management_reviews:action-add",
+            "management_reviews:action-detail",
+            "management_reviews:action-edit",
+            "management_reviews:action-complete",
+            "management_reviews:action-withdraw",
+        ),
+    ),
+    NavItem(
         "lab-eval",
         "Lab eVal",
         "labeval:system-list",
@@ -802,6 +819,7 @@ STAFF_SECTIONS = (
             "training",
             "internal-audits",
             "external-assessments",
+            "management-reviews",
             "lab-eval",
         ),
     ),
@@ -857,6 +875,7 @@ STAFF_MENU_ROLES = {
     # Every staff role reads internal audits, while the module is on
     "internal-audits": ROLES,
     "external-assessments": ROLES,
+    "management-reviews": ROLES,
     "lab-eval": ROLES,
     # Oversight: any staff role, with the capability below (CAPABILITY_ITEMS)
     "audit-review": ROLES,
@@ -899,6 +918,7 @@ MODULE_ITEMS = {
     "training": "training",
     "internal-audits": "internal_audits",
     "external-assessments": "internal_audits",
+    "management-reviews": "management_reviews",
     "lab-eval": "labeval",
     "privacy-requests": "privacy",
     "disclosures": "privacy",
@@ -1052,6 +1072,13 @@ SECTION_TABS = {
             Tab("To read", "documents:to-read"),
         ),
     ),
+    "management-reviews": TabSet(
+        "Management review lists",
+        (
+            Tab("Reviews", "management_reviews:list"),
+            Tab("My actions", "management_reviews:my-actions"),
+        ),
+    ),
     "quality": TabSet(
         "Quality lists",
         (
@@ -1077,6 +1104,7 @@ SHARED_ROUTES = {
         "external-assessments",
         "proficiency",
         "indicators",
+        "management-reviews",
         "lab-eval",
         "requests",
         "request-forms",

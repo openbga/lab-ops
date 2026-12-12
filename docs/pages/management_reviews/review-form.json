@@ -1,0 +1,67 @@
+{
+  "id": "management-reviews-review-form",
+  "routes": ["management_reviews:create", "management_reviews:edit"],
+  "title": "New management review or Correct review",
+  "purpose": "Record a meeting or correct its saved minutes, decisions and details.",
+  "summary": "Record the meeting date, period covered, participants, minutes and decisions. To correct a recorded meeting, explain what prompted the change.",
+  "tasks": [
+    {
+      "title": "Record a meeting",
+      "steps": [
+        "Enter a [[Title]], the date in [[Held on]] and the dates of the period covered.",
+        "Enter [[Participants]], [[Minutes]] and [[Decisions]].",
+        "Select [[Create review]]."
+      ]
+    },
+    {
+      "title": "Correct a recorded review",
+      "steps": [
+        "From the review, select [[Correct review]].",
+        "Update the affected fields and enter a [[Reason]].",
+        "Select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use the date the meeting occurred. The period must end on or before that date.",
+    "If you correct the meeting date, every recorded action's due date must still fall on or after the meeting.",
+    "Add follow-up actions from the review after you save it."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Title", "description": "Required. Give the meeting a recognizable name in up to 160 characters."},
+        {"label": "Held on", "description": "Required. Enter the meeting date, today or earlier in the deployment time zone."},
+        {"label": "Period start", "description": "Required. The first date covered by the review, on or before Period end."},
+        {"label": "Period end", "description": "Required. The last date covered by the review, on or before Held on."},
+        {"label": "Participants", "description": "Required. Record who took part in up to 2,000 characters."},
+        {"label": "Minutes", "description": "Required. Record the discussion in up to 12,000 characters."},
+        {"label": "Decisions", "description": "Required. Record what the meeting decided in up to 8,000 characters."},
+        {"label": "Insert a saved reason", "description": "When available, select a saved phrase to fill Reason. Review the wording before saving."},
+        {"label": "Reason", "description": "Up to 2,000 characters. Required when correcting an existing review. Explain the change for Record history."}
+      ]
+    },
+    {
+      "title": "Actions and rules",
+      "items": [
+        {"label": "Create review", "description": "Saves the meeting, assigns its MR number and opens the review."},
+        {"label": "Save changes", "description": "Saves the correction and returns to the review. Change at least one field before saving. The previous saved review remains in Record history."},
+        {"label": "Cancel", "description": "Closes the form without saving your changes."}
+      ],
+      "paragraphs": [
+        "The module must be on. Only supervisors and administrators with access to every region can open the form or save it.",
+        "If a newer revision was saved while you worked, reload the review and check its current details before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "management_reviews/urls.py",
+    "management_reviews/views.py",
+    "management_reviews/forms.py",
+    "management_reviews/models.py",
+    "management_reviews/services.py",
+    "management_reviews/templates/management_reviews/form.html",
+    "core/change_reasons.py"
+  ]
+}
