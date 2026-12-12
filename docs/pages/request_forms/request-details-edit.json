@@ -5,26 +5,28 @@
   ],
   "title": "Form details of a ticket",
   "purpose": "Fill in or correct the answers recorded on a ticket form. A change keeps the earlier value, with who changed it and why.",
-  "summary": "Fill in missing ticket details or correct a recorded answer. Give a reason when you replace or clear an answer. You can read earlier values and their corrections below the form.",
+  "summary": "Fill in missing details or correct answers on an open ticket. Explain each change. Use Record history to compare earlier answers and download a copy without patient information.",
   "tasks": [
     {
       "title": "Fill in a missing detail",
       "steps": [
-        "Find the field that is empty, enter the value and select [[Save form details]].",
-        "A reason is not needed when you fill an empty field."
+        "Find the empty field and enter the value.",
+        "Choose or type a [[Reason for change]]. For patient information, select a [[Reason for a patient-information change]].",
+        "Select [[Save form details]]."
       ]
     },
     {
       "title": "Correct a detail",
       "steps": [
-        "Change the value and write why in [[Reason for change]].",
+        "Change the answer and choose or type a [[Reason for change]].",
         "Select [[Save form details]]. The old value moves to [[Earlier values]]."
       ]
     },
     {
       "title": "See what was changed before",
       "steps": [
-        "Read [[Earlier values]] under the form: each old value with who entered it, who replaced it, when and why."
+        "Select [[Record history]] to compare two revisions or download a copy. It excludes patient information.",
+        "Read [[Earlier values]] below this form to see who replaced a value and why."
       ]
     },
     {
@@ -65,15 +67,19 @@
         },
         {
           "label": "Reason for a patient-information change",
-          "description": "Shown when you may change a patient information field. Required when you replace or clear a patient information value: choose Typing error, Corrected from the source record, The client gave a correction, Belongs to another person or Not needed on this ticket. The audit history keeps only this choice. It applies only to patient information values that actually change; when none changes it is dropped."
+          "description": "Shown when you may change a patient information field. Required when you add, replace or clear patient information. Choose Typing error, Corrected from the source record, The client gave a correction, Belongs to another person or Not needed on this ticket. The audit history keeps only this choice. It applies only to patient information values that actually change; when none changes it is dropped."
         },
         {
           "label": "Reason for change",
-          "description": "Required when you change or clear an ordinary value that already has one, a recorded No included. Not required when you fill an empty field. Kept with each value it changed and shown beside the earlier value; the audit history names the fields, not this text. Do not write patient information here."
+          "description": "Required when you add, replace or clear an ordinary answer, including a recorded No. Choose a suggestion from the laboratory’s list or type your own reason, up to 2,000 characters. Staff see the wording as saved for each answer. The audit log identifies the fields without copying the text. Keep patient information out of this field. If you also change patient information, give the separate reason for that change."
         },
         {
           "label": "Note on the patient-information change",
           "description": "Shown with the reason list. Optional, up to 1000 characters. Kept with the patient information value it changed and shown under Earlier values only to staff who hold Can view patient information or have emergency access in force on the ticket; never in the audit history or the timeline. Dropped when no patient information value changes."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens the form’s history. Staff with ordinary access to the ticket can compare two revisions and use Printable history or Download CSV. The page and both copies omit answers marked as patient information at capture or now, their notes and changes to those answers alone. A save that changes several ordinary answers counts as one revision. Revision numbers count the changes you can see, so marking a field as patient information can change the numbering. A field keeps its first recorded label and code for comparison. An older change without a reason makes the history incomplete. If a field is later marked as patient information, the history also withholds any reason shared with other answers in that change. Opening the history and exporting it are recorded."
         }
       ]
     },
@@ -93,7 +99,7 @@
       "items": [
         {
           "label": "Save form details",
-          "description": "Records each changed answer and its author. The timeline names the fields that changed. The audit event records their names and any reason selected from the list. On success you return to the ticket and see how many values were saved. Nothing changed means every submitted answer matched the one shown. A missing reason is flagged on the form. If the form definition changed, the page reopens with current fields and values and discards what you typed. Definition changes include field labels, patient-information marks, audiences, types, choices, required settings, catalogs, catalog items and category settings. This also covers an item the ticket still holds from a former catalog. An administrator changing the approval steps or form tasks can also require you to reload."
+          "description": "Records each changed answer and its author. The timeline names the fields that changed. The audit event records their names and any patient information reason code. On success you return to the ticket and see how many values were saved. Nothing changed means every submitted answer matched the one shown. A missing reason is flagged on the form. If the form definition changed, the page reopens with current fields and values and discards what you typed. Definition changes include field labels, patient-information marks, audiences, types, choices, required settings, catalogs, catalog items and category settings. This also covers an item the ticket still holds from a former catalog. An administrator changing the approval steps or form tasks can also require you to reload."
         },
         {
           "label": "Cancel",
@@ -142,6 +148,10 @@
     "approvals/eligibility.py",
     "approvals/work.py",
     "approvals/templates/approvals/_work.html",
-    "ticket_tasks/services.py"
+    "ticket_tasks/services.py",
+    "request_forms/record_history.py",
+    "core/change_reasons.py",
+    "core/record_history_views.py",
+    "request_forms/tests/test_record_history.py"
   ]
 }

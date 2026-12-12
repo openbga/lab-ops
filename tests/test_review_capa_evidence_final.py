@@ -242,6 +242,7 @@ def test_drawn_rows_keep_their_checksum_after_the_live_evidence_changes(
         {
             **latest,
             "result": "verified",
+            "note": "Checked the updated dispatch record.",
             **signing_data(ctx.agent, PASSWORD),
         },
     )

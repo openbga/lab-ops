@@ -181,6 +181,7 @@ def many(w, tech):
     third_world = other_world(w, "Cold room CAPA")
     prepare(third_world, ("Cold room", "audit"))
     capa_services.set_owner(
+        reason="Assign someone to investigate.",
         actor=w.lead,
         capa=cur(third_world),
         expected_revision=cur(third_world).revision,
@@ -369,6 +370,7 @@ SETTINGS = "nonconformance:capa-settings"
 
 def post_settings(client, **over):
     data = {
+        "reason": "Use the revised risk procedure.",
         "expected_revision": capa_services.current_settings().revision,
         "risk_levels": "",
         "root_cause_methods": "",

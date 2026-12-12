@@ -12,6 +12,7 @@
 {% endpage_meta %}
 {% endblock %}
 {% block page_actions %}
+  {% include 'includes/record_history_link.html' with history_family='eval' history_pk=system.pk only %}
   <a class="btn btn-outline-secondary" href="{% url 'labeval:plan-list' system.pk version.pk %}">Validation plans</a>
   {% if can_confirm %}
     <a class="btn btn-outline-secondary" href="{% url 'labeval:release-sign' system.pk version.pk %}">Sign decision</a>

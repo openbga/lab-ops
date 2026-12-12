@@ -33,6 +33,7 @@ def test_fallback_item_links_fit_and_save_the_correct_row(page, demo, theme):
         expect(page.get_by_role("heading", name=f"{action} item 2")).to_be_visible()
         if action == "Edit":
             field(page, "Area").fill("Synthetic night shift")
+            field(page, "Reason for the change").fill("Clarify the area covered.")
             page.get_by_role("button", name="Save item", exact=True).click()
         else:
             field(page, "Reason").fill("Moved to the new programme.")

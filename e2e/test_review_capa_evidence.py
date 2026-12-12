@@ -44,8 +44,19 @@ def finish(capa, action):
 
 
 def ready_to_close(capa, action):
-    change(capa_services.verify_action, capa, action=action, result="verified")
-    change(capa_services.change_status, capa, status="effectiveness_check")
+    change(
+        capa_services.verify_action,
+        capa,
+        note="The evidence confirms completion.",
+        action=action,
+        result="verified",
+    )
+    change(
+        capa_services.change_status,
+        capa,
+        reason="Move to the next stage of the investigation.",
+        status="effectiveness_check",
+    )
     change(capa_services.record_effectiveness, capa, result="effective", note="Checks passed.")
 
 
@@ -57,6 +68,7 @@ def test_orders_with_distinct_numbering_schemes_remain_distinguishable(page, pla
         change(
             capa_services.link_evidence_record,
             plan,
+            reason="Include the supporting record.",
             action=action,
             system=system,
             record_type="order",

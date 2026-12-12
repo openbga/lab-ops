@@ -84,6 +84,7 @@ SETTINGS = "nonconformance:capa-settings"
 
 def post_settings(client, **over):
     data = {
+        "reason": "Use the revised risk procedure.",
         "expected_revision": capa_services.current_settings().revision,
         "risk_levels": "",
         "root_cause_methods": "",
@@ -314,7 +315,11 @@ def test_changing_the_owner_waits_for_a_holder_of_the_watches_lock(ctx):
     outcome = blocked_by(
         lambda: recurrence.hold_watches(exclusive=False),
         lambda: capa_services.set_owner(
-            actor=ctx.lead, capa=cur(ctx), expected_revision=cur(ctx).revision, owner=ctx.tech
+            reason="Assign someone to investigate.",
+            actor=ctx.lead,
+            capa=cur(ctx),
+            expected_revision=cur(ctx).revision,
+            owner=ctx.tech,
         ),
     )
     assert outcome == (True, "done")
@@ -350,7 +355,11 @@ def test_the_notice_goes_to_the_owner_as_it_stands_not_the_former_one(ctx):
     nc = raise_nc(ctx.lead, area="Elsewhere")  # raised while the watch runs
     reopen(ctx)
     capa_services.set_owner(
-        actor=ctx.lead, capa=cur(ctx), expected_revision=cur(ctx).revision, owner=ctx.tech
+        reason="Assign someone to investigate.",
+        actor=ctx.lead,
+        capa=cur(ctx),
+        expected_revision=cur(ctx).revision,
+        owner=ctx.tech,
     )
     Notice.objects.all().delete()
     correct(ctx, nc, area=AREA)

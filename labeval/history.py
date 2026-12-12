@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 
+from core import history as record_history
 from core import modules, signoffs
 from core.models import SignOffMeaning
 from core.signing import signing_attempt
@@ -61,11 +62,13 @@ def _work(actor, pk, revision, *, manager=False, link=False):
             raise Http404 from None
     system = lock_system(pk, revision)
     require_worker(actor, system)
+    record_history.track("eval", system)
     return actor, system
 
 
 @transaction.atomic
-def add_change(*, actor, pk, revision, changes, effect, supplier_release=False):
+@record_history.change
+def add_change(*, actor, pk, revision, changes, effect, supplier_release=False, reason=""):
     actor, system = _work(actor, pk, revision)
     if type(supplier_release) is not bool:
         raise ValidationError("Indicate whether the supplier applied the release.")
@@ -80,6 +83,7 @@ def add_change(*, actor, pk, revision, changes, effect, supplier_release=False):
         actor,
         system,
         "labeval.change_recorded",
+        reason=text(reason, "reason"),
         after={"notice_id": notice.pk, "supplier_release": supplier_release},
     )
     return notice
@@ -93,6 +97,7 @@ def _pending(system, change_pk):
 
 
 @transaction.atomic
+@record_history.change
 def waive_change(*, actor, pk, revision, change_pk, reason):
     actor, system = _work(actor, pk, revision)
     notice = _pending(system, change_pk)
@@ -110,6 +115,7 @@ def waive_change(*, actor, pk, revision, change_pk, reason):
 
 
 @transaction.atomic
+@record_history.change
 def validate_change(*, actor, pk, revision, change_pk, reason, **details):
     from .release import approved_decision
 
@@ -121,7 +127,7 @@ def validate_change(*, actor, pk, revision, change_pk, reason, **details):
         raise ValidationError(NO_RELEASE)
     approved_decision(previous)
     source = require_approved_plan(previous)
-    version = _create_version(actor, system, changes=notice.changes, **details)
+    version = _create_version(actor, system, changes=notice.changes, reason=reason, **details)
     plan = clone_plan(actor, version, source, reason=reason)
     ChangeDecision.objects.create(notice=notice, version=version, reason=reason, created_by=actor)
     event(
@@ -140,6 +146,7 @@ def validate_change(*, actor, pk, revision, change_pk, reason, **details):
 
 
 @transaction.atomic
+@record_history.change(reason_field="note")
 def link_record(*, actor, pk, revision, number, note):
     actor, system = _work(actor, pk, revision, link=True)
     record = (
@@ -162,12 +169,14 @@ def link_record(*, actor, pk, revision, number, note):
         actor,
         system,
         "labeval.nonconformance_linked",
+        reason=link.note,
         after={"link_id": link.pk, "number": link.number},
     )
     return link
 
 
 @transaction.atomic
+@record_history.change
 def unlink_record(*, actor, pk, revision, link_pk, reason):
     actor, system = _work(actor, pk, revision, link=True)
     link = get_object_or_404(system.links, pk=link_pk)
@@ -185,6 +194,7 @@ def unlink_record(*, actor, pk, revision, link_pk, reason):
 
 
 @transaction.atomic
+@record_history.change
 def set_interval(*, actor, pk, revision, review_months, reason):
     actor, system = _work(actor, pk, revision, manager=True)
     if review_months is not None and (
@@ -251,6 +261,7 @@ def review_schedule(user, *, today=None, due="", mine=False):
 
 
 @transaction.atomic
+@record_history.change
 def retire_system(*, actor, pk, revision, reason, records_location):
     actor, system = _work(actor, pk, revision, manager=True)
     system.retirement_reason = text(reason, "reason")
@@ -400,6 +411,7 @@ def _review_contributors(system, facts):
 
 @signing_attempt
 @transaction.atomic
+@record_history.change(reason_field="conclusion")
 def sign_review(
     *, actor, pk, revision, conclusion, shown, proof=None, password_hash=None, request_ref=""
 ):
@@ -413,6 +425,7 @@ def sign_review(
         raise ValidationError(CHANGED)
     if proof is None:
         check_internal_password(actor, password_hash)
+    conclusion = text(conclusion, "conclusion")
     signature = signoffs.sign(
         signer=actor,
         proof=proof,
@@ -422,7 +435,7 @@ def sign_review(
         record_type=REVIEW_RECORD,
         record_id=system.pk,
         meaning=SignOffMeaning.REVIEWED,
-        facts={**facts, "conclusion": text(conclusion, "conclusion")},
+        facts={**facts, "conclusion": conclusion},
         request_ref=request_ref,
     )
     review = SystemReview.objects.create(
@@ -432,6 +445,7 @@ def sign_review(
         actor,
         system,
         "labeval.review_signed",
+        reason=conclusion,
         after={
             "review_id": review.pk,
             "sign_off": signature.pk,

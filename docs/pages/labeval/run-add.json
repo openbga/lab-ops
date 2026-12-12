@@ -12,7 +12,7 @@
       "steps": [
         "Describe what you found in [[Actual result]].",
         "Choose the [[Outcome]].",
-        "Select [[Record run]]."
+        "Give a [[Reason]] for the run and select [[Record run]]."
       ]
     },
     {
@@ -59,6 +59,10 @@
           "description": "Optional. Choose one or more files within the count and size limits shown. Use PDF, PNG, JPEG, GIF, WebP, TIFF, plain text (.txt), CSV, Word (.docx) or Excel (.xlsx). The application inspects content and stores a SHA-256 checksum. A rejected file prevents saving the entire entry. After an error choose files again or confirm leaving them out."
         },
         {
+          "label": "Reason",
+          "description": "Why you ran the test, such as a planned check or a retest. Choose a suggested reason or type your own."
+        },
+        {
           "label": "Record run",
           "description": "Save your account, the current time, result and files together, then return to the test. Every submission creates a new result. An open failure appears on the coverage page."
         },
@@ -81,6 +85,7 @@
     "labeval/exceptions.py",
     "attachments/forms.py",
     "attachments/inspection.py",
-    "labeval/templates/labeval/testing_form.html"
+    "labeval/templates/labeval/testing_form.html",
+    "core/change_reasons.py"
   ]
 }

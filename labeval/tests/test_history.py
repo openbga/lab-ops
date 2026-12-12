@@ -17,13 +17,15 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
+from core import history as record_history
 from core import signoffs
-from core.models import AuditEvent, LabModule, SigningPolicy
-from labeval import exceptions, history, packages, testing
+from core.audit import record_event
+from core.models import AuditEvent, LabModule, RecordRevision, SigningPolicy
+from labeval import exceptions, history, packages, register, testing
 from labeval.models import ChangeDecision
 from labeval.register_forms import version_initial
 from nonconformance.services import raise_nonconformance
-from tests.signing_helpers import signing_data
+from tests.signing_helpers import history_fields, signing_data
 
 from .history_setup import args, released
 from .testing_setup import approve
@@ -51,7 +53,7 @@ def change(system, **extra):
         changes="Revised display",
         effect="Order of days",
         supplier_release=True,
-        **extra,
+        **({"reason": "Assess effects of the layout change."} | extra),
     )
 
 
@@ -123,7 +125,11 @@ def test_review_includes_later_decisions_and_removals_even_if_module_off(system)
     notice = change(system)
     draft = start(system, change(system))
     issue = exceptions.raise_exception(
-        **args(system), version_pk=draft.version_id, happened="Cutoff", effect="Footer"
+        **args(system),
+        version_pk=draft.version_id,
+        happened="Cutoff",
+        effect="Footer",
+        reason="Follow the cutoff as a separate exception.",
     )
     LabModule.objects.filter(key="nonconformance").update(is_enabled=False)
     with pytest.raises(Http404):
@@ -366,7 +372,11 @@ def test_review_signing_requires_current_policy_and_independent_work(system, cli
     reviewer.save(update_fields=["password"])
     client.force_login(reviewer)
     page = url("review-sign", system)
-    fields = client.get(page).context["form"].initial | {"conclusion": "Continue use"}
+    shown = client.get(page).context["form"]
+    fields = shown.initial | {
+        "conclusion": "Continue use",
+        "history_boundary": history_fields(reviewer, "eval", system.pk)["history_boundary"],
+    }
     old_form = client.post(page, fields | {"confirm_password": password})
     assert "confirm_username" in old_form.context["form"].errors
     assert password.encode() not in old_form.content
@@ -387,3 +397,149 @@ def test_review_signing_requires_current_policy_and_independent_work(system, cli
     assert signature.policy_revision == 1
     assert signature.signed_by == reviewer and signature.meaning == "reviewed"
     assert history.signed_review(review)["conclusion"] == "Continue use"
+
+
+def test_system_revisions_show_field_changes_and_signatures_without_rewriting_packages(
+    system, client
+):
+    owner = system.owner
+    version = system.approved
+    decision = version.decisions.get()
+    before = record_history.read_history(owner, "eval", system.pk, kinds=("eval_release",))
+    assert [s.id for s in before.signatures if s.kind == "eval_release"] == sorted(
+        (decision.owner_sign_off_id, decision.quality_sign_off_id)
+    )
+    assert all(s.intact for s in before.signatures)
+    assert before.signed_boundary and not before.since
+    assert not before.incomplete
+
+    n = before.revisions[-1].number
+    history.set_interval(**args(system), review_months=6, reason="Check twice a year.")
+    retire(system)
+    result = record_history.read_history(owner, "eval", system.pk, kinds=("eval_release",))
+    assert [entry.number for entry in result.since] == [n + 1, n + 2]
+    assert result.since[0].reason == "Check twice a year."
+    assert result.since[0].event_ids == (
+        str(AuditEvent.objects.get(action="labeval.review_interval_changed").pk),
+    )
+    fields = {change.field: (change.before, change.after) for change in result.compare(n, n + 2)}
+    assert fields["Review interval (months)"] == ("", "6")
+    assert fields[f"Version {version.pk} · Status"] == ("Approved for use", "Retired")
+    assert fields["Records location"] == ("", "Read-only scheduling archive")
+
+    reader = person("history_exporter", "technical")
+    client.force_login(reader)
+    response = client.post(reverse("record_history:csv", args=["eval", system.pk]))
+    assert response.status_code == 200
+    csv = b"".join(response.streaming_content)
+    assert b"Check twice a year." in csv
+    assert b"private-name.txt" not in csv
+    event = AuditEvent.objects.get(action="record_history.exported")
+    assert event.actor == reader and event.after["sha256"] == hashlib.sha256(csv).hexdigest()
+    assert record_history.read_history(reader, "eval", system.pk).boundary == result.boundary
+
+    archive = client.get(url("package-archive", system, version))
+    data = b"".join(archive.streaming_content)
+    with ZipFile(BytesIO(data)) as bundle:
+        for signature in (decision.owner_sign_off, decision.quality_sign_off):
+            assert bundle.read(f"signatures/{signature.pk}.json") == signature.content.encode()
+    assert record_history.read_history(reader, "eval", system.pk).boundary == result.boundary
+
+
+def test_existing_system_requires_reason_and_append_with_the_action(system):
+    old = record_history.read_history(system.owner, "eval", system.pk)
+    with pytest.raises(ValidationError) as error:
+        change(system, reason=" ")
+    assert "reason" in error.value.message_dict
+    assert not system.notices.exists()
+    assert record_history.read_history(system.owner, "eval", system.pk).boundary == old.boundary
+
+    notice = change(system, reason="Compare date headings.")
+    result = record_history.read_history(system.owner, "eval", system.pk)
+    entry = result.revisions[-1]
+    assert entry.number == old.revisions[-1].number + 1
+    assert entry.reason == "Compare date headings."
+    assert entry.reason == AuditEvent.objects.get(pk=entry.event_ids[0]).reason
+    assert (
+        next(
+            c for c in entry.changes if c.field == f"Change notice {notice.pk} · Effect on use"
+        ).after
+        == "Order of days"
+    )
+
+
+def test_risk_history_follows_current_register_access(system, client):
+    level = system.approved.risk_level
+    register.retire_risk_level(
+        actor=system.owner, pk=level.pk, reason="Use the revised definitions."
+    )
+    reader = person("risk_reader", "technical")
+    detail = reverse("record_history:detail", args=["eval-risk", level.pk])
+    client.force_login(reader)
+    assert detail.encode() in client.get(url("risk-list")).content
+    assert b"Use the revised definitions." in client.get(detail).content
+    past = record_history.read_history(reader, "eval-risk", level.pk)
+    status = next(c for c in past.compare(1, 2) if c.field == "Status")
+    assert (status.before, status.after) == ("Active", "Retired")
+    assert RecordRevision.objects.filter(family="eval-risk", record_id=level.pk).count() == 2
+
+    reader.groups.clear()
+    with pytest.raises(PermissionDenied):
+        record_history.read_history(reader, "eval-risk", level.pk)
+    assert client.get(detail).status_code == 403
+    client.force_login(system.owner)
+    LabModule.objects.filter(key="labeval").update(is_enabled=False)
+    assert client.get(detail).status_code == 404
+
+
+def test_legacy_requirement_change_shows_only_the_values_recorded(system):
+    owner = system.owner
+    plan = system.approved.plans.get()
+    requirement = plan.requirements.get()
+    with transaction.atomic():
+        event = record_event(
+            actor=owner,
+            action="labeval.requirement_edited",
+            obj=system,
+            before={
+                "plan_id": plan.pk,
+                "requirement": {"id": requirement.pk, "description": "List weekdays"},
+            },
+            after={
+                "plan_id": plan.pk,
+                "requirement": {
+                    "id": requirement.pk,
+                    "description": "Include weekends",
+                    "unrelated": "Discard this key",
+                },
+            },
+            reason="The duty rota spans all seven days.",
+        )
+    past = record_history.read_history(owner, "eval", system.pk, kinds=("eval_plan",))
+    earlier = next(entry for entry in past.entries if entry.event_ids == (str(event.pk),))
+    assert earlier.number is None and earlier.partial and past.incomplete
+    assert earlier in past.since
+    assert earlier.reason == event.reason
+    assert earlier.changes == (
+        record_history.Change(
+            f"Requirement {requirement.pk} · Description", "List weekdays", "Include weekends"
+        ),
+    )
+
+
+def test_owner_history_keeps_account_identity_when_a_username_is_reused(system):
+    owner = system.owner
+    old_name = owner.username
+    old = record_history.read_history(owner, "eval", system.pk)
+    owner.username = "renamed_owner"
+    owner.save(update_fields=["username"])
+    assert record_history.read_history(owner, "eval", system.pk).boundary == old.boundary
+
+    replacement = person("replacement_owner", "technical")
+    replacement.username = old_name
+    replacement.save(update_fields=["username"])
+    register.change_owner(**args(system), owner=replacement, reason="Transfer the duty schedule.")
+    past = record_history.read_history(owner, "eval", system.pk)
+    change = next(c for c in past.revisions[-1].changes if c.field == "Owner")
+    assert change.before == f"{old_name} · Account {owner.pk}"
+    assert change.after == f"{old_name} · Account {replacement.pk}"

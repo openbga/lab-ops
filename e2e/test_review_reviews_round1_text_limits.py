@@ -6,6 +6,7 @@ import pytest
 from django.urls import reverse
 from helpers import field, sign_in
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from documents.models import Document, Review
 
@@ -26,7 +27,8 @@ def test_two_thousand_characters_with_a_line_break_can_be_saved(
         page.goto(reverse("documents:version-review", args=[document.pk, version.pk]))
         page.get_by_label("Revision needed", exact=True).check()
         textarea = field(page, "Note")
-        field(page, "Your password").fill(demo.password)
+        field(page, "Reason").fill("Record the periodic review.")
+        fill_signature(page, "demo_technical", demo.password)
         button_name = "Sign review"
     else:
         sign_in(page, "demo_supervisor", demo.password)

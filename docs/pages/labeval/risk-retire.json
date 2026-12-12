@@ -43,7 +43,7 @@
         },
         {
           "label": "Reason",
-          "description": "Required, up to 2,000 characters. The reason appears in the history of the scale."
+          "description": "Required, up to 2,000 characters. The reason appears in the history of the scale. Choose a suggested reason or type your own."
         },
         {
           "label": "Retire risk level",
@@ -63,6 +63,7 @@
     "labeval/register.py",
     "labeval/common.py",
     "labeval/models/register.py",
-    "labeval/templates/labeval/register_form.html"
+    "labeval/templates/labeval/register_form.html",
+    "core/change_reasons.py"
   ]
 }

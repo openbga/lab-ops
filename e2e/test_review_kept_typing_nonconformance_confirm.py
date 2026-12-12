@@ -28,14 +28,14 @@ def returned_status(page, demo):
     sign_in(page, prior.OWNER, demo.password)
     page.goto(address)
     page.locator("#vr-form-content").get_by_role("radio").first.check()
-    field(page, "Reason (optional)").fill(prior.DRAFT)
+    field(page, "Reason").fill(prior.DRAFT)
     page.wait_for_load_state("networkidle")  # the page's own status request answered first
     expire_row()
     with page.expect_response(lambda response: response.status == 401):
         page.get_by_role("button", name="Change status").click()
     assert wait_for_sign_in(page) == address
     sign_in(page, prior.OWNER, demo.password, visit=False)
-    expect(field(page, "Reason (optional)")).to_have_value(prior.DRAFT)
+    expect(field(page, "Reason")).to_have_value(prior.DRAFT)
     return address
 
 
@@ -43,7 +43,7 @@ def returned_status(page, demo):
 def test_discard_reaches_the_first_text_field_after_retry(page, returned_status, failures):
     address = returned_status
     trigger = discard(page)
-    reason = field(page, "Reason (optional)")
+    reason = field(page, "Reason")
     for _ in range(failures):
         page.route("**" + address, lambda route: route.abort("failed"), times=1)
         trigger.click()
@@ -81,7 +81,7 @@ def test_timed_out_discard_retries_through_session_expiry(page, returned_status)
     assert requests and page.evaluate("window.sawDialogTimeout")
     # The retry uses the live application's ordinary request timeout and real 401.
     page.locator("#vr-form-dialog").evaluate("el => el.removeAttribute('hx-request')")
-    reason = field(page, "Reason (optional)")
+    reason = field(page, "Reason")
     reason.fill("A revision considered after the timeout.")
     page.get_by_role("button", name="Try again").click()
     page.wait_for_load_state("networkidle")  # the page's own status request answered first
@@ -112,7 +112,7 @@ def test_recovery_from_a_failed_save_never_replays_an_earlier_discard(
         lambda response: response.status == 503 and response.request.method == "POST"
     ):
         save.click()
-    reason = field(page, "Reason (optional)")
+    reason = field(page, "Reason")
     expect(reason).to_have_value(prior.DRAFT)
     expect(page.locator("#vr-form-error")).to_contain_text("Your input was kept")
     expect(save).to_be_enabled()

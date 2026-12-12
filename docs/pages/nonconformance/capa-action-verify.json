@@ -10,9 +10,10 @@
     {
       "title": "Verify a done action",
       "steps": [
+        "Review [[Changes since the last signature]] before you sign.",
         "On the CAPA, in the Plan table, select [[Verify]] on an action that is Done, to verify.",
         "Compare [[What was done]] and [[Evidence]] with [[What will show it is done]], for example by downloading a file or opening the record it names.",
-        "Choose [[Verified: it was done as planned]], say what you checked if you like, and enter your signing details. Select [[Record verification]]."
+        "Choose [[Verified: it was done as planned]], say what you checked, and enter your signing details. Select [[Record verification]]."
       ]
     },
     {
@@ -78,7 +79,7 @@
         },
         {
           "label": "What was checked, or why it is not verified",
-          "description": "Up to 2,000 characters. Optional when verified: what you checked, shown under the verification on the CAPA. Required when not verified (Why it is not verified is required.): what is missing, shown to its person on the CAPA and kept with the change in the history as its reason."
+          "description": "Required, up to 2,000 characters. Say what you checked or what is missing. The person responsible sees the explanation. This entry also gives the reason in history. You can insert a saved reason and edit it."
         },
         {
           "label": "Your username",
@@ -146,6 +147,15 @@
           "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last verified signature for this action. If no earlier signed revision can be verified, review all available history. Older entries may lack details. If history changes, review it again before signing."
+        }
+      ]
     }
   ],
   "sources": [
@@ -162,6 +172,9 @@
     "templates/includes/kept_notice.html",
     "nonconformance/templates/nonconformance/includes/capa_evidence.html",
     "core/signing.py",
-    "core/signing_forms.py"
+    "core/signing_forms.py",
+    "core/change_reasons.py",
+    "templates/includes/signing_history.html",
+    "nonconformance/record_history.py"
   ]
 }

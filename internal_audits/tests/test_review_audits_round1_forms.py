@@ -9,7 +9,7 @@ from core.models import SignOff
 from internal_audits import services
 from internal_audits.models import Answer, AuditStatus, Finding
 from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign, tomorrow
-from internal_audits.tests.test_pages import hidden_fields, main, record, url
+from internal_audits.tests.test_pages import form_inputs, main, record, url
 from teams.models import Team
 
 pytestmark = pytest.mark.django_db
@@ -24,7 +24,7 @@ def browser(person):
 def open_form(client, address):
     page = client.get(address)
     assert page.status_code == 200
-    return hidden_fields(page)
+    return form_inputs(page)
 
 
 def submit(client, address, **values):
@@ -37,11 +37,16 @@ def submit(client, address, **values):
 def ongoing(make_audit, sup, aud):
     audit = make_audit(auditors=[aud])
     for person in (sup, aud):
-        go(services.state_independence, person, audit)
+        go(
+            services.state_independence,
+            person,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
     services.save_settings(
         actor=sup, expected_revision=0, action_classes="Major", other_classes="Observation"
     )
-    return go(services.start, sup, audit)
+    return go(services.start, sup, audit, reason="The audit team is ready to begin.")
 
 
 @pytest.fixture
@@ -55,13 +60,20 @@ def linked(ongoing, sup):
         title="Synthetic receiving record",
         description="The label check needs a second review.",
         severity="minor",
+        reason="Investigate the finding.",
     )
     return finding, nc, services.live_links(finding).get()
 
 
 @pytest.mark.parametrize("route", ["question-answer", "question-edit"])
 def test_removed_question_keeps_the_other_browsers_typing(ongoing, sup, aud, route):
-    (question,) = go(services.add_questions, sup, ongoing, questions="Check the label?")
+    (question,) = go(
+        services.add_questions,
+        sup,
+        ongoing,
+        questions="Check the label?",
+        reason="Cover the planned checks.",
+    )
     first, second = browser(aud), browser(sup)
     address = url(route, ongoing.pk, question.pk)
     drawn = open_form(first, address)
@@ -108,7 +120,7 @@ def test_new_finding_keeps_or_rechecks_action_requirement_chosen_on_the_form(ong
     response = auditor.post(
         address,
         {
-            **hidden_fields(page),
+            **form_inputs(page),
             "statement": "Three example records lack a second check.",
             "finding_class": "1:Major",
             "requirement": "SOP-REVIEW-2",
@@ -130,7 +142,13 @@ def test_new_finding_keeps_or_rechecks_action_requirement_chosen_on_the_form(ong
 def test_answer_open_before_plan_change_keeps_note_and_saves_nothing(
     ongoing, sup, aud, plan_change
 ):
-    (question,) = go(services.add_questions, sup, ongoing, questions="Check the example sheet?")
+    (question,) = go(
+        services.add_questions,
+        sup,
+        ongoing,
+        questions="Check the example sheet?",
+        reason="Cover the planned checks.",
+    )
     first, second = browser(aud), browser(sup)
     address = url("question-answer", ongoing.pk, question.pk)
     drawn = open_form(first, address)
@@ -156,8 +174,21 @@ def test_answer_open_before_plan_change_keeps_note_and_saves_nothing(
 def test_report_open_before_a_change_requests_review_and_keeps_the_summary(
     ongoing, sup, aud, manager, team, changed
 ):
-    (question,) = go(services.add_questions, sup, ongoing, questions="Check the example sheet?")
-    go(services.answer_question, aud, ongoing, question=question, answer=Answer.CONFORMING)
+    (question,) = go(
+        services.add_questions,
+        sup,
+        ongoing,
+        questions="Check the example sheet?",
+        reason="Cover the planned checks.",
+    )
+    go(
+        services.answer_question,
+        aud,
+        ongoing,
+        question=question,
+        answer=Answer.CONFORMING,
+        reason="Record the outcome of the inspection.",
+    )
     first, second = browser(sup), browser(aud)
     address = url("report-prepare", ongoing.pk)
     drawn = open_form(first, address)
@@ -266,6 +297,7 @@ def test_audit_detail_omits_links_to_a_switched_off_module(ongoing, sup, admin, 
             title="Test receiving record",
             description="A second check.",
             severity="minor",
+            reason="Investigate the finding.",
         )
         target = reverse("nonconformance:detail", args=[other.pk])
     else:
@@ -276,6 +308,7 @@ def test_audit_detail_omits_links_to_a_switched_off_module(ongoing, sup, admin, 
             finding=finding,
             title="Test receiving plan",
             problem="A second check.",
+            reason="Plan corrective action.",
         )
         target = reverse("nonconformance:capa-detail", args=[other.pk])
     client = browser(sup)

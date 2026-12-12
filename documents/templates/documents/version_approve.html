@@ -30,7 +30,7 @@ None), submit_label, cancel_url, crumbs.
       {% if director %}{% fact label="Laboratory director" %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}
     </dl>
   </fieldset>
-  {% if returning %}{{ form.reason.as_field_group }}{% endif %}
+  {{ form.reason.as_field_group }}
   {% if not unavailable %}<fieldset class="vr-form-section">
     <legend>Sign-off</legend>
     {% if returning %}

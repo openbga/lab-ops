@@ -27,6 +27,7 @@ def add_order(capa, action, system, scheme, number, label):
     change(
         capa_services.link_evidence_record,
         capa,
+        reason="Include the supporting record.",
         action=action,
         system=system,
         record_type="order",

@@ -57,7 +57,11 @@ def audience_plan(ctx):
 
 def audience_forms(plan):
     return (
-        ("capa-action-verify", plan.to_verify, {"result": "verified"}),
+        (
+            "capa-action-verify",
+            plan.to_verify,
+            {"result": "verified", "note": "Checked the courier sheet."},
+        ),
         (
             "capa-action-extend",
             plan.to_extend,
@@ -66,7 +70,11 @@ def audience_forms(plan):
                 "reason": "Allow the courier time to reply.",
             },
         ),
-        ("capa-extension-decide", plan.requested, {"decision": "granted"}),
+        (
+            "capa-extension-decide",
+            plan.requested,
+            {"decision": "granted", "note": "Courier delayed."},
+        ),
     )
 
 
@@ -215,7 +223,10 @@ def test_decision_form_redirects_and_preserves_a_resolved_request(
         assert response.status_code == 302
         assert response.url == reverse("nonconformance:capa-detail", args=[plan.capa.pk])
     revision = service_cases.rev(plan)
-    response = client.post(address, {"expected_revision": revision, "decision": "granted"})
+    response = client.post(
+        address,
+        {"note": "Allow time for delivery.", "expected_revision": revision, "decision": "granted"},
+    )
     assert response.status_code == 200
     assert capa_services.DECIDED in response.context["form"].non_field_errors()
     assert service_cases.fresh(plan.requested).state == resolution
@@ -302,8 +313,15 @@ def _close_plan(http, plan):
     independent = Client()
     independent.force_login(plan.agent)
     for action in (plan.to_verify, plan.to_extend, plan.to_decide):
-        _save_form(independent, _address(plan, "action-verify", action), result="verified")
-    _save_form(http, _address(plan, "status"), status="effectiveness_check")
+        _save_form(
+            independent,
+            _address(plan, "action-verify", action),
+            result="verified",
+            note="Checked the courier log.",
+        )
+    _save_form(
+        http, _address(plan, "status"), status="effectiveness_check", reason="All actions verified."
+    )
     _save_form(http, _address(plan, "effectiveness"), result="effective", note="Sheet reviewed.")
     closer = Client()
     closer.force_login(plan.admin)
@@ -351,8 +369,13 @@ def test_three_forms_keep_their_input_after_another_session_changes_the_capa(
             _save_form(other, _address(plan, "action-done", plan.to_verify), note="Checked again.")
         if change == "became_action_owner":
             _change_action(other, plan, plan.to_verify, plan.admin)
-            _save_form(other, _address(plan, "submit"))
-            _save_form(client, _address(plan, "approve"), confirm_password=nc_fixtures.PASSWORD)
+            _save_form(other, _address(plan, "submit"), note="Ready for review.")
+            _save_form(
+                client,
+                _address(plan, "approve"),
+                confirm_password=nc_fixtures.PASSWORD,
+                reason="The plan addresses the issue.",
+            )
             _save_form(other, _address(plan, "action-done", plan.to_verify), note="Done again.")
     elif change in {"finished", "lapsed"}:
         target = plan.to_decide if change == "lapsed" else plan.to_extend
@@ -417,7 +440,7 @@ def test_session_limit_restores_the_fields_and_original_revision(
     other.force_login(make_user("cover-supervisor", "supervisor"))
     # Each form is now unavailable on a fresh GET.
     if form_index == 0:
-        _save_form(other, address, result="verified")
+        _save_form(other, address, result="verified", note="Checked the courier log.")
     elif form_index == 1:
         _save_form(other, address, **fields)
     else:
@@ -429,7 +452,12 @@ def test_session_limit_restores_the_fields_and_original_revision(
     assert restored.context["kept"]["changed"] == "changed"
     before = service_cases.rev(plan), AuditEvent.objects.count()
     _assert_stale(client, address, controls, fields)
-    assert (service_cases.rev(plan), AuditEvent.objects.count()) == before
+    assert service_cases.rev(plan) == before[0]
+    if form_index == 0:
+        assert AuditEvent.objects.count() == before[1] + 1
+        assert AuditEvent.objects.get(action="signing.refused").actor == plan.admin
+    else:
+        assert AuditEvent.objects.count() == before[1]
 
 
 @pytest.mark.parametrize(
@@ -843,6 +871,7 @@ def test_returning_a_done_action_prevents_advancement_under_concurrency(ctx, adv
     def move():
         if advance == "effectiveness":
             return capa_services.change_status(
+                reason="Move to the next stage of the investigation.",
                 actor=ctx.agent,
                 capa=ctx.capa,
                 expected_revision=revision,
@@ -878,7 +907,11 @@ def test_link_from_nonconformance_and_verification_serialize_on_the_capa(ctx):
     addressed, linked = _run_together(
         lambda: verification_cases.verify_as(ctx, ctx.lead2, revision=revision),
         lambda: capa_services.link_from_nonconformance(
-            actor=ctx.lead, nc=nc, expected_revision=nc.revision, capa=ctx.capa
+            reason="The plan addresses this incident.",
+            actor=ctx.lead,
+            nc=nc,
+            expected_revision=nc.revision,
+            capa=ctx.capa,
         ),
     )
     assert linked.nonconformance_id == nc.pk
@@ -944,7 +977,7 @@ def test_extension_events_keep_only_dates_states_ids_and_the_separate_reason(ctx
     assert asked.reason == why and asked.actor == ctx.tech
     if outcome == "lapsed":
         service_cases.finish(ctx)
-        actor, reason = ctx.tech, ""
+        actor, reason = ctx.tech, "Done and checked."
     else:
         verification_cases.decide(ctx, extension, decision=outcome, note=reply)
         actor, reason = ctx.lead, reply
@@ -994,7 +1027,9 @@ def test_old_owner_form_keeps_the_draft_after_the_capa_changes_hands(client, aud
     for addr, original, fields in drawn:
         _assert_stale(client, addr, original, fields)
         assert client.get(addr).status_code == 403
-    assert (service_cases.rev(plan), AuditEvent.objects.count()) == before
+    assert service_cases.rev(plan) == before[0]
+    assert AuditEvent.objects.count() == before[1] + 1
+    assert AuditEvent.objects.get(action="signing.refused").actor == plan.agent
 
 
 def test_grant_rechecks_the_requested_date_after_the_decision_form_was_opened(
@@ -1541,7 +1576,13 @@ def test_round2_missing_choice_keeps_the_note_and_a_corrected_form_saves(
     assert refused.status_code == 200 and list(refused.context["form"].errors[choice]) == [message]
     fields = PostedControls(refused).values
     assert fields["note"] == note and fields["expected_revision"] == original["expected_revision"]
-    assert (service_cases.rev(case), AuditEvent.objects.count()) == before
+    assert service_cases.rev(case) == before[0]
+    if choice == "result":
+        assert AuditEvent.objects.count() == before[1] + 1
+        assert AuditEvent.objects.get(action="signing.refused").actor == case.admin
+        fields.update(confirm_username=case.admin.username, confirm_password=nc_fixtures.PASSWORD)
+    else:
+        assert AuditEvent.objects.count() == before[1]
     saved = client.post(address, {**fields, choice: value})
     assert saved.status_code == 302 and saved.url == _address(case, "detail")
     current = service_cases.fresh(target)

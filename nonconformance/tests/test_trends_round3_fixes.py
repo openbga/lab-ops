@@ -58,7 +58,12 @@ def test_every_page_naming_a_trend_keeps_its_groups_spaces(lead, tech, client):
         page = client.get(reverse(f"nonconformance:{route}", args=[trend.pk]))
         assert verbatim in page.content.decode(), route
     capa = trends.open_capa(
-        actor=lead, trend=trend, expected_revision=1, title="Receiving", problem="Synthetic."
+        reason="Follow up on the repeated incidents.",
+        actor=lead,
+        trend=trend,
+        expected_revision=1,
+        title="Receiving",
+        problem="Synthetic.",
     )
     page = client.get(reverse("nonconformance:capa-detail", args=[capa.pk]))
     assert verbatim in page.content.decode()

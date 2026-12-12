@@ -50,7 +50,12 @@ def account_admin(make_user):
 
 
 def signature(browser, url, opened, password=PASSWORD):
-    return browser.post(url, signed_submission(opened, password))
+    return browser.post(
+        url,
+        signed_submission(
+            opened, password, reason="Reviewed the document and its current version."
+        ),
+    )
 
 
 def test_two_browsers_acknowledge_once_and_an_open_management_form_still_works(
@@ -94,7 +99,11 @@ def test_open_acknowledgement_refuses_changed_facts_before_charging_a_password_a
         response = account_change(manager, tech, first_name="Avery", confirm_password=PASSWORD)
     elif change == "title":
         edit = url("edit", doc.pk)
-        payload = page_data(manager.get(edit).context["form"], title="Revised copy")
+        payload = page_data(
+            manager.get(edit).context["form"],
+            title="Revised copy",
+            reason="Clarify which copy is in effect.",
+        )
         response = manager.post(edit, payload)
     elif change == "retire":
         retire = url("retire", doc.pk)
@@ -156,10 +165,18 @@ def test_assign_and_remove_keep_input_after_another_browser_changes_the_document
     first, second = browser(lead), browser(admin)
     assign_url = url("reading-assign", doc.pk)
     remove_url = url("reading-remove", doc.pk, assignment.pk)
-    pending = page_data(first.get(assign_url).context["form"], person=agent.pk)
+    pending = page_data(
+        first.get(assign_url).context["form"],
+        person=agent.pk,
+        reason="The new assignee needs the documented procedure.",
+    )
     reason = "End this training rotation."
     remove = page_data(first.get(remove_url).context["form"], reason=reason)
-    other = page_data(second.get(assign_url).context["form"], person=admin.pk)
+    other = page_data(
+        second.get(assign_url).context["form"],
+        person=admin.pk,
+        reason="The administrator needs the documented procedure.",
+    )
     assert second.post(assign_url, other).status_code == 302
     for address, payload, field in [
         (assign_url, pending, "person"),
@@ -225,6 +242,7 @@ def test_acknowledgement_rereads_the_signers_name_after_waiting_for_the_request(
                 version_id=version.pk,
                 password_hash=tech.password,
                 shown_digest=digest,
+                reason="Read the version before using it.",
             )
         return refused.value.messages
 
@@ -267,6 +285,7 @@ def test_crossing_the_retirement_midnight_rolls_back_the_signature_and_event(
             version_id=version.pk,
             password_hash=tech.password,
             shown_digest=digest,
+            reason="Read the version before using it.",
         )
     assert fresh(request).sign_off_id is None
     assert not SignOff.objects.filter(record_type=reading.SIGNED_RECORD).exists()

@@ -11,7 +11,7 @@
       "title": "Choose the owner",
       "steps": [
         "On the CAPA open [[More]] and select [[Choose owner]], or [[Change owner]] once it has one.",
-        "Pick the person in [[Owner]], add a reason in [[Reason (optional)]] if it helps, and save."
+        "Pick the person in [[Owner]], give the [[Reason]], and save."
       ]
     },
     {
@@ -25,7 +25,7 @@
     "The owner works the CAPA with the supervisors: its details, investigation, links, plan and status.",
     "The owner cannot close the CAPA, even as a supervisor. Another supervisor closes it.",
     "The owner must be an active staff account. An owner can be changed but not removed.",
-    "The change, and your reason if you give one, are kept in the CAPA's history."
+    "The change, and your reason, are kept in the CAPA's history."
   ],
   "sections": [
     {
@@ -49,12 +49,12 @@
           "description": "Required. Starts with the current owner. Lists active staff accounts; the person must be an active account with a staff role, otherwise: Choose an active staff member as the owner. Choosing the current owner again is refused: This person already owns it."
         },
         {
-          "label": "Reason (optional)",
-          "description": "Up to 4,000 characters. Kept with the change in the history."
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why this person should own the CAPA. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Choose owner or Change owner",
-          "description": "Saves the owner and confirms Owner saved. The history records Owner changed with the owner before and after, and the reason when given."
+          "description": "Saves the owner and confirms Owner saved. The history records Owner changed with the owner before and after, and the reason."
         },
         {
           "label": "Cancel",
@@ -71,7 +71,7 @@
         },
         {
           "label": "Signed out by a time limit",
-          "description": "When a time limit signs you out while Reason (optional) holds some text, what you typed and chose here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. An owner chosen with no reason typed is not kept. It keeps the version of the CAPA it was typed against: if the CAPA changed since, saving is refused with your typing on the form. A person chosen comes back while their account is active and not a client portal account; whether it still has a staff role is checked when you save."
+          "description": "When a time limit signs you out while Reason holds some text, what you typed and chose here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. An owner chosen with no reason typed is not kept. It keeps the version of the CAPA it was typed against: if the CAPA changed since, saving is refused with your typing on the form. A person chosen comes back while their account is active and not a client portal account; whether it still has a staff role is checked when you save."
         }
       ]
     }
@@ -87,6 +87,8 @@
     "nonconformance/templates/nonconformance/capa_detail.html",
     "nonconformance/tests/test_capa_services.py",
     "core/forms.py",
-    "accounts/kept.py"
+    "accounts/kept.py",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

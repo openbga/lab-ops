@@ -45,6 +45,7 @@ def ready_capa(demo: Lab):
         actor=admin, title=CAPA_TITLE, problem="Synthetic problem.", origin="trend", owner=owner
     )
     capa = service.record_investigation(
+        reason="Record the findings of the review.",
         actor=admin,
         capa=capa,
         expected_revision=capa.revision,
@@ -55,6 +56,7 @@ def ready_capa(demo: Lab):
         root_cause_method="",
     )
     service.add_action(
+        reason="Address the cause found in the review.",
         actor=admin,
         capa=capa,
         expected_revision=fresh(capa).revision,
@@ -65,6 +67,7 @@ def ready_capa(demo: Lab):
         done_when="Synthetic evidence.",
     )
     service.plan_check(
+        reason="Confirm the planned actions will work.",
         actor=admin,
         capa=fresh(capa),
         expected_revision=fresh(capa).revision,
@@ -72,9 +75,13 @@ def ready_capa(demo: Lab):
         check_from=timezone.localdate(),
     )
     capa = service.submit_plan(
-        actor=admin, capa=fresh(capa), expected_revision=fresh(capa).revision
+        note="The proposed plan is ready for review.",
+        actor=admin,
+        capa=fresh(capa),
+        expected_revision=fresh(capa).revision,
     )
     service.approve_plan(
+        reason="The proposed actions address the cause.",
         actor=User.objects.get(username="demo_supervisor"),
         capa=capa,
         expected_revision=fresh(capa).revision,
@@ -90,6 +97,7 @@ def ready_capa(demo: Lab):
         note="Synthetic: printer changes are logged.",
     )
     service.verify_action(
+        note="The evidence confirms completion.",
         actor=owner,
         capa=fresh(capa),
         expected_revision=fresh(capa).revision,
@@ -97,6 +105,7 @@ def ready_capa(demo: Lab):
         result="verified",
     )
     service.change_status(
+        reason="Move to the next stage of the investigation.",
         actor=admin,
         capa=fresh(capa),
         expected_revision=fresh(capa).revision,
@@ -131,9 +140,14 @@ def ready_nc(demo: Lab):
         severity="minor",
     )
     nc = services.change_status(
-        actor=owner, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=owner,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=owner,
         nc=nc,
         expected_revision=nc.revision,

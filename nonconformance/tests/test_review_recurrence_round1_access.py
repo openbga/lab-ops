@@ -121,6 +121,7 @@ def post_data(name, case, opened):
     if name == "capa-settings":
         current = capa_services.current_settings()
         return {
+            "reason": "Use the revised risk procedure.",
             "risk_levels": "\n".join(current.risk_levels),
             "root_cause_methods": "\n".join(current.root_cause_methods),
             "recurrence_watch_days": "12",

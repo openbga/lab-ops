@@ -63,9 +63,15 @@ def decision_fields(browser, action, reached, existing=None):
     fields = {"expected_revision": drawn_revision(page)}
     if action == "open":
         form = page.context["form"]
-        fields.update(title=form["title"].value(), problem=form["problem"].value())
+        fields.update(
+            title=form["title"].value(),
+            problem=form["problem"].value(),
+            reason="Investigate repeated incidents.",
+        )
     elif action == "link":
-        fields.update(decision="link", number=existing.number)
+        fields.update(
+            decision="link", number=existing.number, note="The existing plan covers this pattern."
+        )
     else:
         fields.update(decision="no_capa", note="Synthetic closure reason")
     return fields
@@ -394,6 +400,7 @@ def test_capa_form_drawn_during_another_decision_keeps_its_original_revision(
     refused = reader.post(
         open_url,
         {
+            "reason": "Address the recurring problem.",
             "expected_revision": drawn_revision(page),
             "title": form["title"].value(),
             "problem": form["problem"].value(),

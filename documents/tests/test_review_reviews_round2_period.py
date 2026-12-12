@@ -158,6 +158,7 @@ def test_legacy_period_submission_skips_only_the_version_check(replacement, lead
                 title="Synthetic procedure, revised title",
                 owner_team=document.owner_team,
                 expected_revision=document.revision,
+                reason="Correct the details of the synthetic document.",
             )
     with at(before_midnight() + timedelta(seconds=4)):
         result = setter.post(url, payload)

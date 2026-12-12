@@ -1034,6 +1034,33 @@ then takes the advisory lock `(19567, 0)` and the row, checks the role as the ac
 the revision the form showed, and commits the change with its audit event
 (`lab.dashboard_settings_changed`). [Dashboards](../core/dashboards.py)
 
+## Record history
+
+[History adapters](../core/history.py) explicitly register the records and fields available to the
+shared reader. Each adapter checks the current account, enabled module and record scope. A reader
+receives the authorized projection before a diff, comparison or export is made. An adapter can
+also hide events whose linked records are out of scope. Ticket form history uses its existing
+[immutable answer rows and audit events](../request_forms/record_history.py) as the source.
+It checks ordinary staff access and omits fields marked as patient information at capture or now.
+
+The domain service tracks the record under its existing write lock and commits the mutation, its
+attributed audit events, any sign-offs and the new `RecordRevision` together. The revision indexes
+those event and signature IDs and stores the actor's display name, the reason and the before and
+after differences of allowlisted fields. A change without an event or a required reason fails the
+transaction. A reason is stored as text. Edits to a saved suggestion cannot revise that history.
+PostgreSQL refuses updates or deletions of `RecordRevision` rows. Existing records keep any
+available legacy events, with only the values recorded in those events that the reader may see.
+The first indexed edit takes its baseline under the record lock so comparisons can replay from
+known values. The page reports incomplete history where the available data has gaps.
+
+Signing forms on covered records bind an opaque history marker to the record the signer reviewed.
+The preview starts after the latest applicable verified signature with a recorded revision. The
+service rechecks the marker with the record locked before signing, in addition to the workflow's
+existing signature checks. An export rechecks the same read permissions, verifies the available
+signatures and commits a separate `record_history.exported` audit event containing the format and
+SHA-256 of the rendered output before serving the file. Export events leave the signing marker
+and revision sequence unchanged. [History views](../core/record_history_views.py)
+
 ## Sign-offs and controlled documents
 
 `core.signoffs.sign` writes one person's signature on one record. The record type and id bind it
@@ -1506,10 +1533,9 @@ Changes to a programme go through `internal_audits.programme_services`, with its
 its docstring states: the acting account, the module's switch, the programme, the signer's account
 (an approval), then its items; a change to an item locks the programme first, so the programme's
 `revision` is the stale-edit check of every form on its page. Each change records an
-`audit_programme.*` audit event on the programme with the values before and after, and the
-programme's history shows coded values from them (statuses, item numbers, revisions) and the
-reason typed, never the stored text of the programme or its items. An
-approval signs `approval_facts` through `core.signoffs` (record type `internal_audits.programme`)
+`audit_programme.*` audit event on the programme. The original timeline shows the coded event
+values and reason. The shared record history also shows the authorized text and field values
+from indexed revisions. An approval signs `approval_facts` through `core.signoffs` (record type `internal_audits.programme`)
 as the report does, with the digest of what the page showed (the signer read again for each
 drawing of the page), and sets `approved_in` on the items it includes first. A revision's page draws
 what was signed from the sign-off, and one whose sign-off is not intact, not Approved, not of this
@@ -2429,7 +2455,9 @@ with any older instances still serving traffic. Publish subsequent schema change
 migrations. For the signing upgrade, drain old writers before reopening the service under the
 new policy. Schema compatibility lets an old worker write using its old signing rules. It does
 not enforce the new rules. Follow the [signing upgrade procedure](operations.md#upgrade-for-electronic-signatures)
-before serving production traffic. A code rollback does not reverse a migration.
+before serving production traffic. The [record history upgrade](operations.md#upgrade-for-record-history)
+also needs old writers drained so each covered change commits a revision. A code rollback does
+not reverse a migration.
 
 `/health/` checks the process and `/ready/` checks database readiness. The normal deployment and
 the resettable demonstration have separate Blueprints. Only the demonstration enables the reset

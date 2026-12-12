@@ -26,8 +26,13 @@ def start_audit(make_audit, sup):
 
     def start(**values):
         audit = make_audit(**values)
-        go(services.state_independence, sup, audit)
-        return go(services.start, sup, audit)
+        go(
+            services.state_independence,
+            sup,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+        return go(services.start, sup, audit, reason="The audit team is ready to begin.")
 
     return start
 
@@ -134,6 +139,7 @@ def test_overdue_changes_at_laboratory_midnight_while_caller_is_still_on_yesterd
                 requirement=finding.requirement,
                 evidence=finding.evidence,
                 respond_by=due,
+                reason="Clarify the evidence collected.",
             )
             assert updated.respond_by == due
 

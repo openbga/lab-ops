@@ -1,6 +1,7 @@
 from django import forms
 
 from attachments.forms import AttachmentsField
+from core.change_reasons import reason_field
 from core.forms import StyledForm
 
 from .models import Requirement, ValidationTest
@@ -25,6 +26,7 @@ class TestForm(StyledForm, forms.Form):
     steps = NoteField(label="Steps", required=False)
     expected = NoteField(label="Expected results", required=False)
     scope = NoteField(label="What you examine", required=False)
+    reason = reason_field(help_text="Explain why this test is needed.")
 
     def __init__(self, *args, plan, source=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -58,10 +60,13 @@ class RunForm(StyledForm, forms.Form):
         help_text="Attach screenshots, exports or output from your tools. "
         "Save logs as plain text (.txt).",
     )
+    reason = reason_field(
+        help_text="Explain why you ran this test, such as a planned check or retest."
+    )
 
 
 class CorrectionForm(RunForm):
-    reason = NoteField(
+    reason = reason_field(
         label="Reason for correction",
         help_text="Explain what was wrong with this entry. Record a retest as a new run.",
     )

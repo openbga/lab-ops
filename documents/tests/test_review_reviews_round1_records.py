@@ -118,7 +118,10 @@ def test_successful_browser_changes_correlate_with_the_audit_and_access_log(
     assert event.after["checksum"] == hashlib.sha256(row.sign_off.content.encode()).hexdigest()
     payloads = json.dumps(list(events.values("before", "after", "reason")))
     assert note not in payloads and PASSWORD not in payloads
-    assert reason not in str(event.after) and event.reason == ""
+    assert (
+        reason not in str(event.after)
+        and event.reason == "Checked the recorded facts and supporting evidence."
+    )
     log_lines = [r.getMessage() for r in caplog.records if r.name == "lab_ops.request"]
     assert sum("method=POST" in line and "status=302" in line for line in log_lines) == 2
     for value in (reason, note, PASSWORD):
@@ -144,6 +147,7 @@ def test_signed_note_and_name_remain_readable_after_profile_and_title_change(
         expected_revision=fresh(document).revision,
         title="Updated procedure title",
         owner_team=document.owner_team,
+        reason="Correct the details of the synthetic document.",
     )
     client.force_login(tech)
     response = client.get(detail_url(document))

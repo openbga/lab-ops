@@ -24,6 +24,7 @@ from django.utils import timezone
 from accounts.roles import ROLE_LABELS, ROLES, effective_roles
 
 from . import signing, signing_policy
+from .history import _signature
 from .models import SignOff, SignOffMeaning
 
 
@@ -103,7 +104,7 @@ def sign(
         signed_at=signed_at,
         **evidence,
     )
-    return SignOff.objects.create(
+    signature = SignOff.objects.create(
         record_type=record_type,
         record_id=record_id,
         meaning=meaning,
@@ -117,6 +118,8 @@ def sign(
         request_ref=(request_ref or "")[:32],
         **evidence,
     )
+    _signature(signature)
+    return signature
 
 
 def signed(sign_off):

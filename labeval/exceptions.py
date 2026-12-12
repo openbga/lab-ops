@@ -4,6 +4,8 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 
+from core import history
+
 from .common import event, lock_actor, lock_system, lock_version, require_worker, text
 from .models import (
     ExceptionResolution,
@@ -112,11 +114,13 @@ def lock_work(actor, pk, revision, version_pk):
     version = lock_version(system, version_pk)
     if version.status != SoftwareVersion.Status.VALIDATING:
         raise ValidationError("Only a version under validation can change.")
+    history.track("eval", system)
     return actor, version
 
 
 @transaction.atomic
-def raise_exception(*, actor, pk, revision, version_pk, happened, effect, failure=None):
+@history.change
+def raise_exception(*, actor, pk, revision, version_pk, happened, effect, failure=None, reason=""):
     actor, version = lock_work(actor, pk, revision, version_pk)
     if failure is not None:
         failure = (
@@ -137,12 +141,14 @@ def raise_exception(*, actor, pk, revision, version_pk, happened, effect, failur
         actor,
         version.system,
         "labeval.exception_added",
+        reason=text(reason, "reason"),
         after={"version": version.pk, **issue_facts(issue)},
     )
     return issue
 
 
 @transaction.atomic
+@history.change
 def resolve_exception(
     *,
     actor,
@@ -194,6 +200,6 @@ def resolve_exception(
         version.system,
         "labeval.exception_resolved",
         after={"version": version.pk, "exception": issue.pk, **_resolution_facts(result)},
-        reason=reason,
+        reason=correction if corrected else reason,
     )
     return result

@@ -37,6 +37,7 @@ def add_file(nc, name="synthetic-note.txt"):
 
     nc.refresh_from_db()
     services.add_files(
+        reason="Support the investigation with evidence.",
         actor=nc.owner,
         nc=nc,
         expected_revision=nc.revision,
@@ -71,6 +72,7 @@ def test_the_owner_adds_a_file_and_downloads_it(page: Page, demo: Lab, view: Vie
     assert not RecordFile.objects.filter(original_name="synthetic-log.txt").exists()
     dialog.locator("input[type=file]").set_input_files(chosen)
     field(dialog, "Description").fill(DESCRIPTION)
+    dialog.locator("[name=reason]").fill("Record the supporting evidence.")
     dialog.get_by_role("button", name="Add files", exact=True).click()
     expect(page.get_by_text("Saved to the record's files.")).to_be_visible()
     row = file_row(page, "synthetic-log.txt")
@@ -179,6 +181,7 @@ def test_a_form_open_before_a_change_is_refused_as_stale(page: Page, demo: Lab):
     )
     field(dialog, "Description").fill(DESCRIPTION)
     Nonconformance.objects.filter(pk=nc.pk).update(revision=nc.revision + 1)
+    dialog.locator("[name=reason]").fill("Record the supporting evidence.")
     dialog.get_by_role("button", name="Add files", exact=True).click()
     expect(dialog).to_contain_text("This nonconformance changed after you opened it")
     expect(field(dialog, "Description")).to_have_value(DESCRIPTION)

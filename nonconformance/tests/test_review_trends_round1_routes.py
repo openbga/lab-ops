@@ -89,6 +89,7 @@ def post_data(name, records):
         },
         "trend-rule-retire": {"expected_revision": records["rule"].revision, "reason": reason},
         "trend-capa": {
+            "reason": "Address the recurring problem.",
             "expected_revision": records["trend"].revision,
             "title": "Receiving training",
             "problem": "Review receipt training.",
@@ -241,7 +242,12 @@ def test_number_in_address_selects_the_intended_records(client, records, lead, l
         assert client.get(url("trend-rule-edit", rows)).context["rule"].pk == rows["rule"].pk
     reply = client.post(
         url("trend-decision", other),
-        {"expected_revision": trend.revision, "decision": "link", "number": second_capa.number},
+        {
+            "note": "The plan covers this case.",
+            "expected_revision": trend.revision,
+            "decision": "link",
+            "number": second_capa.number,
+        },
     )
     assert reply.status_code == 302
     trend.refresh_from_db()

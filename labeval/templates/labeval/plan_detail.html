@@ -10,6 +10,7 @@
 {% endpage_meta %}
 {% endblock %}
 {% block page_actions %}
+  {% include 'includes/record_history_link.html' with history_family='eval' history_pk=version.system_id only %}
   {% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'labeval:plan-edit' version.system_id version.pk plan.pk %}">Edit approach</a>{% endif %}
   {% if intact %}<a class="btn btn-primary" href="{% url 'labeval:coverage' version.system_id version.pk plan.pk %}">Coverage</a>
   {% elif can_approve %}

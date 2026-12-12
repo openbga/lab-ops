@@ -60,7 +60,9 @@ def tomorrow():
     return TODAY() + timedelta(days=1)
 
 
-def plan(c, actor=None, what=CHECK_WHAT, day=None, reason="", revision=None):
+def plan(
+    c, actor=None, what=CHECK_WHAT, day=None, reason="Confirm the changes hold.", revision=None
+):
     return capa_services.plan_check(
         actor=actor or c.agent,
         capa=cur(c),
@@ -187,6 +189,7 @@ def test_what_will_be_checked_is_required(ctx, what):
 def test_the_day_is_required(ctx):
     with pytest.raises(ValidationError) as caught:
         capa_services.plan_check(
+            reason="Confirm the planned actions will work.",
             actor=ctx.agent,
             capa=cur(ctx),
             expected_revision=rev(ctx),
@@ -205,12 +208,14 @@ def test_a_day_not_after_a_failed_check_is_refused(ctx):
     assert plan(ctx, what=LATER, day=tomorrow(), reason=REASON).check_from == tomorrow()
 
 
-def test_a_reason_is_required_only_with_an_approved_revision(ctx):
-    plan(ctx)  # none approved yet: no reason
+def test_a_reason_is_required_before_and_after_an_approved_revision(ctx):
+    with pytest.raises(ValidationError, match="reason"):
+        plan(ctx, reason="")
+    plan(ctx)
     plan(ctx, what=LATER)
     to_implementing(ctx)
     with pytest.raises(ValidationError) as caught:
-        plan(ctx, what="Another sample of labels.")
+        plan(ctx, what="Another sample of labels.", reason="")
     assert "reason" in caught.value.message_dict
     assert plan(ctx, what="Another sample of labels.", reason=REASON).plan_changed
 
@@ -283,6 +288,7 @@ def test_the_form_is_for_those_who_work_the_capa(client, ctx):
             expected_revision=rev(ctx),
             check_plan=CHECK_WHAT,
             check_from=TODAY().isoformat(),
+            reason="Confirm the controls work.",
         )
         assert response.status_code in ((302,) if code == 200 else (code,)), name
         Capa.objects.filter(pk=ctx.capa.pk).update(check_plan="", check_from=None)
@@ -318,6 +324,7 @@ def test_the_form_plans_the_check_and_the_page_shows_it(client, ctx):
         expected_revision=rev(ctx),
         check_plan=CHECK_WHAT,
         check_from=tomorrow().isoformat(),
+        reason="Allow time for the changes.",
     )
     assert response.status_code == 302
     page = client.get(reverse("nonconformance:capa-detail", args=[ctx.capa.pk])).content.decode()
@@ -325,10 +332,10 @@ def test_the_form_plans_the_check_and_the_page_shows_it(client, ctx):
     assert "Change planned check" in page and "What will be checked" in page
 
 
-def test_the_form_asks_for_a_reason_only_once_a_revision_is_approved(client, ctx):
+def test_the_form_asks_for_a_reason_even_before_a_revision_is_approved(client, ctx):
     client.force_login(ctx.agent)
     url = reverse("nonconformance:capa-check-plan", args=[ctx.capa.pk])
-    assert "reason" not in client.get(url).context["form"].fields
+    assert client.get(url).context["form"].fields["reason"].required
     to_implementing(ctx)
     assert "reason" in client.get(url).context["form"].fields
 
@@ -341,7 +348,12 @@ def test_a_plan_is_not_sent_without_its_check(ctx):
     ctx.action = add(ctx)
     before = AuditEvent.objects.count()
     with pytest.raises(ValidationError, match="Plan the effectiveness check first"):
-        capa_services.submit_plan(actor=ctx.agent, capa=cur(ctx), expected_revision=rev(ctx))
+        capa_services.submit_plan(
+            note="The proposed plan is ready for review.",
+            actor=ctx.agent,
+            capa=cur(ctx),
+            expected_revision=rev(ctx),
+        )
     assert cur(ctx).status == CapaStatus.OPEN and AuditEvent.objects.count() == before
     assert capa_services.submit_refusal(cur(ctx), 1) == capa_services.CHECK_NOT_PLANNED
     plan(ctx)

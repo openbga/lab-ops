@@ -79,9 +79,10 @@ supply an isolated restored database.
    ```
 4. For a revision with shared signing, run `python manage.py check_signatures` on the restore
    and record the result. Investigate any discrepancy or incomplete scan before relying on it.
-5. Compare non-internal triggers against the original database and verify the restore
-   serves `/ready/`. Sign in, open a known ticket and download an attachment using an
-   account entitled to read it. Record the result of the drill.
+5. For a revision with record history, run `python manage.py check_history` on the restore
+   and record the result. Compare non-internal triggers against the original database.
+6. Verify the restore serves `/ready/`. Sign in, open a known ticket and download an
+   attachment using an account entitled to read it. Record the result of the drill.
 
 ## Recover production
 
@@ -142,6 +143,22 @@ The signing migrations protect stored evidence on reversal. In particular,
 `audit_review.0009` refuses reversal when linked reviews exist, and `core.0017` refuses reversal
 once there is a version 2 sign-off, a saved policy or a positive signing-failure count.
 The document, CAPA and software release migrations also guard new decision history on reversal.
+
+## Upgrade for record history
+
+1. Take a [database backup](#take-a-backup). Stop routing traffic to the old application and
+   drain in-flight writes. Pause the scheduled job runner. Old workers can still make changes
+   using the earlier audit format on the expanded schema.
+2. Run `python manage.py migrate` once with the new image. Run
+   `python manage.py check_history` against the migrated database. Resolve any [reported
+   problems](#verify-history-protection) before resuming writes.
+3. Start the web application and job runner on the new revision. Check `/ready/` and
+   **Setup > Security settings > History protection**. Open **Record history** on a known quality
+   record with an account entitled to read it.
+
+The migrations add revision storage and saved reasons. Older events retain the data available
+at the time, so older records can show incomplete history. Migration `core.0018` refuses reversal
+once a record revision exists. Use a forward fix to keep recording revisions during recovery.
 
 ## Marking a password as compromised during an upgrade
 
@@ -366,6 +383,20 @@ shows which group and row to investigate. Preserve the affected records and comp
 a protected backup. If a scan stops early, investigate the reported timeout or database error
 and run it again. A full scan with discrepancies still completes the scheduled job, so consult
 the reported discrepancy count as well as the job status.
+
+## Verify history protection
+
+Run `python manage.py check_history` against the database used by the web application.
+Administrators see the same live result in **Setup > Security settings > History protection**.
+The check reads the PostgreSQL catalogue and verifies the expected triggers are on the relevant
+tables, enabled for application writes and configured for the expected events and timing. It
+includes triggers for modules that are switched off. The command exits with an error when a
+trigger is missing, disabled or has unexpected events or timing, or when it cannot read the
+catalogue.
+
+Use the reported table and trigger names to investigate the schema against the deployed release.
+The check reports the current protections. Verifying the contents of earlier records requires
+evidence such as a separately protected backup.
 
 ## Logs
 

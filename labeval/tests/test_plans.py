@@ -21,7 +21,7 @@ from core import signoffs
 from core.models import AuditEvent, LabModule, SigningPolicy, SignOff
 from labeval import plans, register
 from labeval.models import Requirement, ValidationEvidence, ValidationEvidenceBlob, ValidationPlan
-from tests.signing_helpers import signing_data
+from tests.signing_helpers import history_fields, signing_data
 
 pytestmark = pytest.mark.django_db
 PASSWORD = secrets.token_urlsafe(24)
@@ -74,11 +74,18 @@ def args(version, plan=None, actor=None):
 
 @pytest.fixture
 def draft(version):
-    return plans.start_plan(**args(version), approach="Check date boundaries")
+    return plans.start_plan(
+        **args(version), approach="Check date boundaries", reason="Plan checks at week boundaries."
+    )
 
 
 def add(plan, **changes):
-    values = dict(description="Include Monday", method="test", risk_level=plan.version.risk_level)
+    values = dict(
+        description="Include Monday",
+        method="test",
+        risk_level=plan.version.risk_level,
+        reason="Monday schedules are part of intended use.",
+    )
     return plans.add_requirement(**args(plan.version, plan), **(values | changes))
 
 
@@ -87,6 +94,7 @@ def signature(plan, user):
         **args(plan.version, plan, user),
         password_hash=user.password,
         shown=plans.signing_key(user, plan),
+        reason="The plan accounts for the required calendar dates.",
     )
 
 
@@ -159,9 +167,16 @@ def test_approver_sees_and_signs_the_exact_record(client, draft, approver):
         draft.version.configuration,
     ):
         assert fact.encode() in form.content
-    fields = form.context["form"].initial
+    fields = form.context["form"].initial | history_fields(
+        approver, "eval", draft.version.system_id
+    )
     bad = client.post(page, fields | signing_data(approver, secrets.token_urlsafe(18)))
     assert "confirm_password" in bad.context["form"].errors
+    assert not SignOff.objects.exists()
+    changed = client.post(
+        page, fields | signing_data(approver, PASSWORD) | {"history_boundary": "0" * 64}
+    )
+    assert "history_boundary" in changed.context["form"].errors
     assert not SignOff.objects.exists()
     user = approver
     user.first_name = "Updated"
@@ -170,7 +185,9 @@ def test_approver_sees_and_signs_the_exact_record(client, draft, approver):
     assert plans.PLAN_CHANGED.encode() in stale.content
     assert PASSWORD.encode() not in stale.content
     assert not SignOff.objects.exists()
-    fields = client.get(page).context["form"].initial
+    fields = client.get(page).context["form"].initial | history_fields(
+        approver, "eval", draft.version.system_id
+    )
     result = client.post(page, fields | signing_data(approver, PASSWORD))
     assert result.url == url("plan-detail", draft)
     signed = plans.require_approved_plan(draft.version)
@@ -379,6 +396,7 @@ def test_concurrent_requirement_and_approval_cannot_both_commit(draft, approver)
             dict(
                 **edit,
                 description="Include Tuesday",
+                reason="Check a second date before approval.",
                 method="test",
                 risk_level=draft.version.risk_level,
             ),

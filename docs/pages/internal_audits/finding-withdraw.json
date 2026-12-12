@@ -41,8 +41,12 @@
       ],
       "items": [
         {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
           "label": "Reason",
-          "description": "Required, up to 4,000 characters. Kept with the change in the audit's history."
+          "description": "Required, up to 4,000 characters. Kept with the change in the audit's history. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Withdraw finding",
@@ -99,6 +103,7 @@
     "nonconformance/views.py",
     "accounts/kept.py",
     "core/form_surfaces.py",
-    "internal_audits/templates/internal_audits/includes/report_facts.html"
+    "internal_audits/templates/internal_audits/includes/report_facts.html",
+    "core/change_reasons.py"
   ]
 }

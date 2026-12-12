@@ -25,6 +25,7 @@ def _evaluation_surfaces(owner, approver):
         **_system_work(system, owner),
         changes="Updated export layout",
         effect="The count and item code appear in different columns.",
+        reason="Assess the change to staff’s export.",
     )
     plan = history.validate_change(
         **_system_work(system, owner),
@@ -38,6 +39,7 @@ def _evaluation_surfaces(owner, approver):
         plan_pk=plan.pk,
         password_hash=approver.password,
         shown=plans.signing_key(approver, plan),
+        reason="The copied check still covers the export total.",
     )
     test = testing.add_test(
         **_version_work(version, owner),
@@ -47,6 +49,7 @@ def _evaluation_surfaces(owner, approver):
         steps="Export a synthetic order with two requests for the same item.",
         expected="One row shows the combined count.",
         requirements=[plan.requirements.get()],
+        reason="Check the total under the changed layout.",
     )
     run = testing.record_run(
         **_version_work(version, owner),
@@ -54,14 +57,18 @@ def _evaluation_surfaces(owner, approver):
         test_pk=test.pk,
         passed=True,
         actual="The item appeared once with the expected count.",
+        reason="Record the result of the planned order summary check.",
     )
     issue = exceptions.raise_exception(
         **_version_work(version, owner),
         happened="The print preview clipped the title.",
         effect="The heading needs review before use.",
+        reason="Assess whether the print issue needs a use limit.",
     )
     item = release.add_item(
-        **_version_work(version, owner), question="Has staff guidance been updated?"
+        **_version_work(version, owner),
+        question="Has staff guidance been updated?",
+        reason="Staff need to know the changed column positions.",
     )
     # Keep the exception and readiness item open for their own forms.
     decision = release.sign_release(
@@ -104,6 +111,7 @@ def labeval_surfaces() -> dict[str, dict[str, str]]:
         **_system_work(released, owner),
         changes="New page header",
         effect="The export shows the week number in the header.",
+        reason="Review the header before the next rota cycle.",
     )
     nonconformance = raise_nonconformance(
         actor=admin,

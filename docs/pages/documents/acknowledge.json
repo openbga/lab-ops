@@ -12,6 +12,7 @@
       "steps": [
         "Download the version with the link at the top of the form and read it.",
         "Check [[What you sign]]: the document, the version, the file and its checksum.",
+        "Give a [[Reason]] before you submit.",
         "Enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]] and select [[Sign acknowledgement]]."
       ]
     },
@@ -71,6 +72,14 @@
         {
           "label": "Asked from",
           "description": "The first day you were asked to read this version. Shown for reference; not part of what you sign."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Choose a laboratory reason or type why you are recording this acknowledgement. The reason stays in your reading history."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the history of your reading request before signing. The form shows when you were asked to read this version. If that history changes while the form is open, review it again before submitting."
         }
       ]
     },
@@ -154,6 +163,9 @@
     "core/signing.py",
     "core/signing_forms.py",
     "core/signing_policy.py",
-    "templates/includes/signing_fields.html"
+    "templates/includes/signing_fields.html",
+    "core/change_reasons.py",
+    "documents/record_history.py",
+    "templates/includes/signing_history.html"
   ]
 }

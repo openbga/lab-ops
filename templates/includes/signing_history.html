@@ -1,0 +1,23 @@
+{% load ui %}
+{% comment %}
+Inside a signing form, pass signing_history=form.signing_history explicitly. The form owns the
+hidden boundary field and the signing service rechecks it under the record lock.
+{% endcomment %}
+{% if signing_history %}
+<fieldset class="vr-form-section">
+  <legend>Changes since the last signature</legend>
+  {% if signing_history.signed_boundary %}
+    {% with signature=signing_history.signed_boundary %}
+      <p class="vr-form-note vr-break-anywhere">Last signature for this action · {{ signature.meaning }} · {{ signature.name }} ({{ signature.username }}) · <time datetime="{% reader_time signature.at "c" %}">{% reader_time signature.at "Y-m-d H:i:s T" %}</time></p>
+    {% endwith %}
+  {% else %}
+    <p class="vr-form-note">There is no verified revision linked to a previous signature for this action. All available changes are shown.</p>
+  {% endif %}
+  {% if signing_history.incomplete %}{% notice tone="warning" label="History is incomplete" %}Some changes or earlier values may be unavailable.{% endnotice %}{% endif %}
+  {% history_panel events=signing_history.since embedded=True empty_title="No recorded changes to review" %}
+    {% for entry in signing_history.since %}
+      {% include "core/record_history_timeline_entry.html" with entry=entry only %}
+    {% endfor %}
+  {% endhistory_panel %}
+</fieldset>
+{% endif %}

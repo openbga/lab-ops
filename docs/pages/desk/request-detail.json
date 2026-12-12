@@ -188,6 +188,10 @@
           "description": "Shown when the ticket was raised with a ticket form: the form's name and each value under the label it had then, noting values not shown to the client, corrected values and fields no longer on the form, and the required fields still needed. Patient information shows as recorded; with Can view patient information, or emergency access to the patient information in force on this ticket (opening a restricted ticket with emergency access is not enough), select Reveal to see one value, which is recorded as a change event (kept with the form's answers, not listed in the ticket's audit history) and on Who opened it. Reveal on an answer corrected or cleared since the page was drawn answers Not found, with no record of a reveal. Where the laboratory asks for it, the first reveal in a session sends you to confirm it is you first. Edit form details fills or corrects values with a reason; it is hidden on a closed ticket, whose form details can no longer change, and on a restricted ticket you opened with emergency access."
         },
         {
+          "label": "Record history",
+          "description": "Under Form details, staff with ordinary access can compare the ticket form’s answers and download a printable or CSV copy, even after the ticket closes. The history and copies omit patient information and its corrections. Each opening and export is recorded. Access through a task, approval or emergency opening alone does not include this history."
+        },
+        {
           "label": "First response / Resolution",
           "description": "Each service clock with a target shows its status and the target in business hours or minutes. Due gives its deadline, Met gives the time the response or resolution was recorded, and Paused since gives the start of the pause. The ticket heading names any overdue clock. An approval wait pauses the resolution clock only if the service target says so. Each approval has its own deadline when a target is set."
         }
@@ -549,6 +553,10 @@
     "links/templatetags/record_links.py",
     "request_forms/selectors.py",
     "request_forms/templates/request_forms/_details.html",
+    "request_forms/templates/request_forms/_detail_actions.html",
+    "request_forms/record_history.py",
+    "core/record_history_views.py",
+    "request_forms/tests/test_record_history.py",
     "request_forms/templatetags/request_forms.py",
     "service_levels/templates/service_levels/_request_clock.html",
     "service_levels/templatetags/clocks.py",

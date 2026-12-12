@@ -12,7 +12,7 @@
       "steps": [
         "In the Examined panel select [[Add a record in another system]].",
         "Choose the [[System]] and [[Record type]], and type the [[Identifier]] as that system writes it, such as ACC-000301.",
-        "Say what you looked at in [[Note (optional)]] and select [[Add record]]."
+        "Say what you looked at in [[Note (optional)]], give a [[Reason]] and select [[Add record]]."
       ]
     },
     {
@@ -69,6 +69,14 @@
         {
           "label": "Note (optional)",
           "description": "Up to 1,000 characters: what was looked at, such as The chain of custody and the report date. Part of the signed report, and shown on the audit's page. Do not enter patient names or identifiers."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why you examined the record in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Add record",
@@ -138,6 +146,7 @@
     "accounts/kept.py",
     "core/form_surfaces.py",
     "links/models.py",
-    "links/services.py"
+    "links/services.py",
+    "core/change_reasons.py"
   ]
 }

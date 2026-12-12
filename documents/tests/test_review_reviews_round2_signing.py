@@ -37,6 +37,7 @@ class HiddenInputs(HTMLParser):
                 "shown_digest",
                 "expected_revision",
                 "signing_policy_revision",
+                "history_boundary",
             }:
                 self.fields[field["name"]] = field["value"]
 
@@ -57,7 +58,13 @@ def signing(request, module_on, lead, team, director, pdf, client):
 def form_payload(response, action, password=PASSWORD):
     assert response.status_code == 200
     data = HiddenInputs(response).fields
-    assert set(data) == {"expected_revision", "shown_digest", "signing_policy_revision"}
+    assert set(data) == {
+        "expected_revision",
+        "shown_digest",
+        "signing_policy_revision",
+        "history_boundary",
+    }
+    data["reason"] = "Reviewed the version and its recorded facts."
     data["confirm_username"] = response.wsgi_request.user.username
     data["confirm_password"] = password
     if action == "review":
@@ -126,6 +133,7 @@ def test_title_edit_and_name_change_redraw_the_document_and_advance_both_hidden_
         title="Revised synthetic title",
         owner_team=doc.owner_team,
         expected_revision=int(original["expected_revision"]),
+        reason="Correct the details of the synthetic document.",
     )
     set_name(director, "Renée")
     refused = client.post(url, original)
@@ -207,6 +215,7 @@ def test_signing_waiting_for_document_recognizes_a_completed_name_correction(
             "document": document,
             "shown_digest": form["shown_digest"],
             "expected_revision": int(form["expected_revision"]),
+            "reason": form["reason"],
             "password_hash": director.password,
         }
         try:

@@ -158,9 +158,14 @@ class CapaKind(Kind):
             verify(world)
         world.nc = make_nc(world)
         world.link = capa_services.link_nonconformance(
-            actor=world.agent, capa=cur(world), expected_revision=cur(world).revision, nc=world.nc
+            reason="The plan addresses this incident.",
+            actor=world.agent,
+            capa=cur(world),
+            expected_revision=cur(world).revision,
+            nc=world.nc,
         )
         capa_services.change_status(
+            reason="Move to the next stage of the investigation.",
             actor=world.agent,
             capa=cur(world),
             expected_revision=cur(world).revision,
@@ -196,6 +201,7 @@ class CapaKind(Kind):
         record = self.record()
         if record.status != CapaStatus.EFFECTIVENESS_CHECK:
             capa_services.change_status(
+                reason="Move to the next stage of the investigation.",
                 actor=self.owner,
                 capa=record,
                 expected_revision=record.revision,
@@ -207,7 +213,11 @@ class CapaKind(Kind):
     def set_owner(self, owner):
         record = self.record()
         capa_services.set_owner(
-            actor=self.other, capa=record, expected_revision=record.revision, owner=owner
+            reason="Assign someone to investigate.",
+            actor=self.other,
+            capa=record,
+            expected_revision=record.revision,
+            owner=owner,
         )
 
     def bump(self):
@@ -261,6 +271,7 @@ class NcKind(Kind):
         )
         self.nc_pk = nc.pk
         action = services.add_action(
+            reason="Address the cause found in the review.",
             actor=world.lead,
             nc=nc,
             expected_revision=nc.revision,
@@ -278,10 +289,17 @@ class NcKind(Kind):
             note="Phone added on 2 December.",
         )
         nc = fresh(nc)
-        services.link_ticket(actor=world.lead, nc=nc, expected_revision=nc.revision, request=ticket)
+        services.link_ticket(
+            reason="The ticket reports the same incident.",
+            actor=world.lead,
+            nc=nc,
+            expected_revision=nc.revision,
+            request=ticket,
+        )
         nc = fresh(nc)
         system = ExternalSystem.objects.get(key="lis")
         self.external = services.link_record(
+            reason="Include the record reviewed.",
             actor=world.lead,
             nc=nc,
             expected_revision=nc.revision,
@@ -293,9 +311,14 @@ class NcKind(Kind):
         )
         nc = fresh(nc)
         nc = services.change_status(
-            actor=world.agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+            reason="Move to the next stage of the investigation.",
+            actor=world.agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            status=Status.VERIFICATION,
         )
         nc = services.record_impact(
+            reason="Document the results review.",
             actor=world.agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -341,6 +364,7 @@ class NcKind(Kind):
         record = self.record()
         if record.status != Status.VERIFICATION:
             services.change_status(
+                reason="Move to the next stage of the investigation.",
                 actor=self.owner,
                 nc=record,
                 expected_revision=record.revision,
@@ -359,7 +383,11 @@ class NcKind(Kind):
     def set_owner(self, owner):
         record = self.record()
         services.set_owner(
-            actor=self.other, nc=record, expected_revision=record.revision, owner=owner
+            reason="Assign someone to investigate.",
+            actor=self.other,
+            nc=record,
+            expected_revision=record.revision,
+            owner=owner,
         )
 
     def bump(self):

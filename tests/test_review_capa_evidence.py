@@ -74,6 +74,7 @@ def test_download_with_accented_punctuation_in_original_name(client, world):
     response = client.post(
         evidence.route_url(world, "add"),
         {
+            "reason": "Preserve the supporting evidence.",
             "expected_revision": plan.rev(world),
             "description": "Shift observations for review",
             "files": SimpleUploadedFile(original, contents, content_type="text/plain"),
@@ -126,6 +127,7 @@ def test_refused_upload_and_missing_file_bytes_in_request_log(client, world):
         refused = client.post(
             evidence.route_url(world, "add"),
             {
+                "reason": "Preserve the supporting evidence.",
                 "expected_revision": plan.rev(world),
                 "description": description,
                 "files": SimpleUploadedFile(name, contents, content_type="application/pdf"),
@@ -401,11 +403,15 @@ def test_signed_evidence_file_shape_requires_a_readable_sha256(unreadable_digest
     facts = {"files": [file], "records": []}
     assert signing._shaped(facts, signing.EVIDENCE)
     assert not signing._shaped(
-        {**facts, "files": [{**file, "sha256": unreadable_digest}]}, signing.EVIDENCE
+        {
+            **facts,
+            "files": [{**file, "sha256": unreadable_digest}],
+        },
+        signing.EVIDENCE,
     )
 
 
-def test_a_second_closing_records_a_later_withdrawal_and_keeps_the_first_signature(ctx):
+def test_a_second_closing_records_a_later_withdrawal_and_keeps_the_first_signature(ctx, lis):
     evidence.closable(ctx)
     stored = CapaEvidenceFile.objects.get(action=ctx.action)
     plan.close(ctx)
@@ -723,7 +729,12 @@ def test_reusing_evidence_on_another_record_takes_turns_with_signing(
 
         def share():
             return services.link_record(
-                actor=ctx.agent, nc=nc, expected_revision=nc.revision, role="reviewed", **values
+                reason="Include the record reviewed.",
+                actor=ctx.agent,
+                nc=nc,
+                expected_revision=nc.revision,
+                role="reviewed",
+                **values,
             )
 
     def sign():
@@ -763,7 +774,13 @@ def test_capa_owner_reassigned_while_evidence_form_is_open(world):
     )
     description = "Morning handover completed."
     saved = contributor.post(
-        add_url, {**hidden(opened), "description": description, "files": [evidence.upload()]}
+        add_url,
+        {
+            "reason": "Preserve the supporting evidence.",
+            **hidden(opened),
+            "description": description,
+            "files": [evidence.upload()],
+        },
     )
     assert saved.status_code == 200
     assert capa_services.STALE in saved.context["form"].non_field_errors()
@@ -815,8 +832,8 @@ def test_evidence_audit_values_keep_reasons_in_the_reason_column(world):
     evidence.unlink(world, row, reason=remove_reason)
     evidence.withdraw(world, file, reason=withdraw_reason)
     actions = {
-        "capa_action.evidence_added": "",
-        "capa_action.record_linked": "",
+        "capa_action.evidence_added": "Document the completed work.",
+        "capa_action.record_linked": "Include the supporting record.",
         "capa_action.record_unlinked": remove_reason,
         "capa_action.evidence_withdrawn": withdraw_reason,
     }

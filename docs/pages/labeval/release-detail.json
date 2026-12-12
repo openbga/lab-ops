@@ -29,6 +29,13 @@
         "Select [[Sign decision]] to propose an outcome or [[Confirm decision]] to add the second signature to a proposal.",
         "Check [[Decision history]] for both signatures."
       ]
+    },
+    {
+      "title": "Find changes before a release",
+      "steps": [
+        "Choose [[Record history]].",
+        "Read changes to tests, exceptions, readiness and earlier decisions."
+      ]
     }
   ],
   "good_to_know": [
@@ -114,6 +121,10 @@
         {
           "label": "Decision history",
           "description": "Oldest first. Each entry gives the outcome, reason and limits, signing capacity, signer’s name, username and roles, time with its time zone, meaning and checksum. Not approved records Rejected. Older signatures for that outcome show Reviewed. Incomplete entries have only one signature. If a signature cannot be verified, ask the administrator to check the record."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens the system history, including its tests, results, exceptions, readiness answers and signatures. Choose two numbered revisions to compare their fields."
         }
       ]
     },
@@ -146,6 +157,8 @@
     "core/signoffs.py",
     "accounts/roles.py",
     "core/signing.py",
-    "core/signing_policy.py"
+    "core/signing_policy.py",
+    "labeval/record_history.py",
+    "templates/includes/record_history_link.html"
   ]
 }

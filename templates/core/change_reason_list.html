@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url "security-settings" as security_url %}{% breadcrumbs section="Security settings" section_url=security_url %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Staff can insert a saved reason and adapt it to the change they are making.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary" href="{% url 'change-reason-create' %}">{% icon name="plus-lg" %}New saved reason</a>
+{% endblock %}
+{% block content %}
+{% url "change-reason-create" as create_url %}
+{% panel title="Saved reasons" heading_id="saved-reasons-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter saved reasons" q=q placeholder=placeholder inline=inline grid="core.reasons" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="saved reasons" filtered=active invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above." no_results_title="No reasons match these filters" no_results_body="Change or clear the filters." empty_title="No saved reasons yet" empty_body="Add common wording for staff to insert when they change a quality record. Staff can always type a reason." action_url=create_url action_label="New saved reason" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="core.reasons" data-vr-grid-version="1" aria-labelledby="saved-reasons-heading">
+      <thead><tr>
+        {% sort_header label="Wording" asc="text" desc="-text" col="text" locked=True %}
+        {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+        <th scope="col" class="text-end" data-vr-col="actions" data-vr-col-label="Actions" data-vr-col-locked><span class="visually-hidden">Actions</span></th>
+      </tr></thead>
+      <tbody>
+        {% for entry in page_obj %}
+        <tr>
+          <th scope="row" class="vr-wrap"><a class="vr-row-link" href="{% url 'change-reason-edit' entry.pk %}">{{ entry.text }}</a></th>
+          <td>{% if entry.active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
+          <td class="text-end vr-nowrap">{% include "includes/record_history_link.html" with history_family="change-reason" history_pk=entry.pk small=True only %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

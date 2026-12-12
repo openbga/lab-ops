@@ -61,6 +61,7 @@ def restored_for_closing(record, actor, is_capa):
         actor=actor, **{key: record}, expected_revision=record.revision, reason="Check again."
     )
     record = service.change_status(
+        reason="Move to the next stage of the investigation.",
         actor=actor,
         **{key: record},
         expected_revision=record.revision,
@@ -179,18 +180,27 @@ def removed_action(ready_capa):
         capa.refresh_from_db()
         return operation(actor=actor, capa=capa, expected_revision=capa.revision, **values)
 
-    change(capa_services.change_status, status="implementing")
+    change(
+        capa_services.change_status,
+        reason="Move to the next stage of the investigation.",
+        status="implementing",
+    )
     first_due = timezone.localdate() + timedelta(days=35)
     action = change(
         capa_services.add_action,
+        reason="Address the cause found in the review.",
         kind="preventive",
         description="Review the synthetic spare label stock.",
         done_when="The spare label stock register has been reconciled.",
         due_on=first_due,
         owner=person,
     )
-    change(capa_services.submit_plan)
-    change(capa_services.approve_plan, actor=supervisor)
+    change(capa_services.submit_plan, note="The proposed plan is ready for review.")
+    change(
+        capa_services.approve_plan,
+        reason="The proposed actions address the cause.",
+        actor=supervisor,
+    )
     request = change(
         capa_services.ask_extension,
         actor=person,
@@ -198,11 +208,24 @@ def removed_action(ready_capa):
         new_due_on=first_due + timedelta(days=12),
         reason="The replacement is due later.",
     )
-    change(capa_services.decide_extension, extension=request, decision="granted")
+    change(
+        capa_services.decide_extension,
+        note="Allow time to complete the action.",
+        extension=request,
+        decision="granted",
+    )
     change(capa_services.remove_action, action=action, reason="The spare stock was retired.")
-    change(capa_services.submit_plan)
-    change(capa_services.approve_plan, actor=supervisor)
-    change(capa_services.change_status, status="effectiveness_check")
+    change(capa_services.submit_plan, note="The proposed plan is ready for review.")
+    change(
+        capa_services.approve_plan,
+        reason="The proposed actions address the cause.",
+        actor=supervisor,
+    )
+    change(
+        capa_services.change_status,
+        reason="Move to the next stage of the investigation.",
+        status="effectiveness_check",
+    )
     change(capa_services.record_effectiveness, result="effective", note="Check complete.")
     return action
 
@@ -270,6 +293,7 @@ def test_long_linked_record_titles_fit_the_phone_in_the_preview_and_saved_closin
         severity="minor",
     )
     services.add_relation(
+        reason="Both incidents concern the same process.",
         actor=actor,
         nc=ready_nc,
         expected_revision=ready_nc.revision,
@@ -277,6 +301,7 @@ def test_long_linked_record_titles_fit_the_phone_in_the_preview_and_saved_closin
         relation="related",
     )
     capa_services.link_nonconformance(
+        reason="The plan addresses this incident.",
         actor=User.objects.get(username="demo_admin"),
         capa=ready_capa,
         expected_revision=ready_capa.revision,

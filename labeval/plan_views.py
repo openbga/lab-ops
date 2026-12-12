@@ -209,8 +209,6 @@ def _draft_form(request, keys, form_type, service, title, submit, success):
     if posted:
         version, plan, item = _records(request.user, **keys, posted=True)
         kwargs = {}
-        if form_type is PlanForm:
-            kwargs["revising"] = version.plans.exists()
         if form_type is RequirementForm:
             kwargs.update(item=item, editing="requirement_pk" in keys)
         form = form_type(request.POST, request.FILES, **kwargs)
@@ -231,7 +229,6 @@ def _draft_form(request, keys, form_type, service, title, submit, success):
         kwargs = {}
         if form_type is PlanForm:
             latest = plan or plans.latest_plan(version)
-            kwargs["revising"] = bool(latest)
             if latest:
                 initial["approach"] = latest.approach
                 if not plan:
@@ -346,7 +343,9 @@ def plan_approve(request, **keys):
     form = None
     if request.method == "POST":
         version, plan, _ = _records(request.user, **keys, signing=True)
-        form = PlanApprovalForm(request.POST, request=request)
+        form = PlanApprovalForm(request.POST, request=request).bind_history(
+            "eval", version.system_id
+        )
         if form.check_record(
             blocked=_blocked(version, plan, signing=True),
             revision=version.system.revision,
@@ -360,6 +359,7 @@ def plan_approve(request, **keys):
                     **keys,
                     revision=data["expected_revision"],
                     shown=data["shown_digest"],
+                    reason=data["reason"],
                     proof=form.proof,
                     request_ref=getattr(request, "request_id", ""),
                 )
@@ -377,12 +377,12 @@ def plan_approve(request, **keys):
             "shown_digest": plans.signing_key(user, plan),
         }
         if form is None:
-            form = PlanApprovalForm(request=request, initial=initial)
+            form = PlanApprovalForm(request=request, initial=initial).bind_history(
+                "eval", version.system_id
+            )
         else:
             # A refusal redraws the whole plan and requires a fresh password.
-            form.data = form.data.copy()
-            for name, value in initial.items():
-                form.data[name] = value
+            form.refresh_record(version.system_id, initial)
         title = "Approve plan"
         return render(
             request,

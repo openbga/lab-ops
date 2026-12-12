@@ -160,16 +160,19 @@ def enabled_for(request, key):
     return states_for(request)[key]
 
 
-def _module_key_for(path, root=None):
-    """The module whose view `path` (or `path` with a slash) is, from the full address list of
-    `root`; no database read."""
+def _module_match(path, root=None):
+    """Return the owning switch and whether the view is shared across modules."""
     for candidate in (path, path if path.endswith("/") else path + "/"):
         try:
             match = resolve(candidate, root)
         except Resolver404:
             continue
-        return getattr(match.func, "module_key", None)
-    return None
+        if match.namespace == "record_history":
+            from .history import owner_module
+
+            return owner_module(match.kwargs["family"]), True
+        return getattr(match.func, "module_key", None), False
+    return None, False
 
 
 _URLCONFS = {}
@@ -234,7 +237,7 @@ class ModuleAddressMiddleware:
 
     def __call__(self, request):
         root = getattr(request, "urlconf", None) or settings.ROOT_URLCONF
-        key = _module_key_for(request.path_info, root)
+        key, shared = _module_match(request.path_info, root)
         if key is None:
             return self.get_response(request)
         states = states_for(request)
@@ -242,6 +245,10 @@ class ModuleAddressMiddleware:
         try:
             disabled = [module for module, on in states.items() if not on]
             if not states[key]:
+                # History uses one shared URLconf. The module URLconf can be omitted,
+                # but that cannot hide a single family's history within the shared one.
+                if shared:
+                    raise ModuleOff
                 request.urlconf = _urlconf_without(disabled, root)
                 return self.get_response(request)
             response = self.get_response(request)

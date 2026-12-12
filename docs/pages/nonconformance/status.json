@@ -10,7 +10,7 @@
     {
       "title": "Move the record on",
       "steps": [
-        "Choose the stage under [[New status]], optionally add [[Reason (optional)]], and select [[Change status]]."
+        "Choose the stage under [[New status]], give the [[Reason]], and select [[Change status]]."
       ]
     },
     {
@@ -46,8 +46,8 @@
           "description": "Required. The open stages other than the current one: Open, Investigating, Corrective action, Verification. In Verification the field notes Leaving Verification clears the effectiveness check; the history keeps it."
         },
         {
-          "label": "Reason (optional)",
-          "description": "Kept with the change in the record's history."
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why the investigation is moving to this stage. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Change status",
@@ -85,6 +85,8 @@
     "nonconformance/models.py",
     "nonconformance/templates/nonconformance/action_form.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

@@ -1,0 +1,44 @@
+{% load static ui %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self'; font-src 'self'; img-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="{% static 'img/mark.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-5.3.8/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <title>{{ history.title }} · Record history</title>
+</head>
+<body class="vr-main vr-break-anywhere">
+<header>
+  <p>OpenBGA Lab Ops · {{ history.label }} · Record {{ history.pk }}</p>
+  <h1>{{ history.title }}</h1>
+  <p>Exported <time datetime="{% reader_time exported_at "c" %}">{% reader_time exported_at "Y-m-d H:i:s T" %}</time> by {{ exported_by }}.</p>
+  {% if scope_note %}<p>{{ scope_note }}</p>{% endif %}
+  {% if history.incomplete %}<p><strong>History is incomplete.</strong> Some changes or earlier values may be unavailable.</p>{% endif %}
+</header>
+<main>
+  <h2>Current values</h2>
+  {% if history.current %}
+    <dl class="vr-facts">
+      {% for change in history.current %}
+        {% fact label=change.field wide=True %}{% include "core/record_history_value.html" with value=change.after only %}{% endfact %}
+      {% endfor %}
+    </dl>
+  {% else %}<p>No current field values available.</p>{% endif %}
+  <h2>Signatures</h2>
+  {% for signature, revision, kind in signature_rows %}
+    <h3>Signature {{ signature.id }} · {{ signature.meaning }} · {{ signature.name }}</h3>
+    <p>{{ signature.username }}{% if signature.roles %} · {{ signature.roles }}{% endif %} · <time datetime="{% reader_time signature.at "c" %}">{% reader_time signature.at "Y-m-d H:i:s T" %}</time>{% if kind %} · {{ kind }}{% endif %}</p>
+    <p>{% if revision %}Revision {{ revision }}{% else %}Revision unavailable{% endif %} · Verified · SHA-256 {{ signature.checksum }}</p>
+  {% empty %}<p>No signatures recorded.</p>{% endfor %}
+  <h2>History</h2>
+  {% for entry in history.entries %}
+    <h3>{% if entry.number %}Revision {{ entry.number }}{% else %}Earlier event{% endif %} · {{ entry.action }}</h3>
+    <p>Changed by {{ entry.actor }} · <time datetime="{% reader_time entry.at "c" %}">{% reader_time entry.at "Y-m-d H:i:s T" %}</time>{% if entry.partial %} · Some details are unavailable.{% endif %}</p>
+    {% if entry.reason %}<p>Reason · {{ entry.reason|linebreaksbr }}</p>{% endif %}
+    {% include "core/record_history_entry_details.html" with entry=entry show_entry_ids=True only %}
+  {% empty %}<p>No recorded changes yet.</p>{% endfor %}
+</main>
+</body>
+</html>

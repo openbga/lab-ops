@@ -33,7 +33,11 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 def transfer(world, revision):
     return capa_services.set_owner(
-        actor=world.lead2, capa=world.capa, expected_revision=revision, owner=world.helper
+        reason="Assign someone to investigate.",
+        actor=world.lead2,
+        capa=world.capa,
+        expected_revision=revision,
+        owner=world.helper,
     )
 
 

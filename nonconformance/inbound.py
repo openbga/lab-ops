@@ -10,6 +10,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.http import Http404
 from django.utils import timezone
 
+from core import history
 from inbound.models import Scope
 from links.services import quality_reference
 
@@ -23,6 +24,7 @@ def _attach(call, nc, reference, scope):
     return services._attach_record(call.actor, nc, link, LinkRole.INVOLVED)
 
 
+@history.change
 def open_record(call, *, title, description, source, severity, area, raised_by, reference):
     call.require(Scope.NC_OPEN)
     if call.replay:
@@ -87,11 +89,16 @@ def read_record(call, number):
     }
 
 
+@history.change(
+    automatic_reason="The connected system identified another involved record.",
+    propagate_reason=True,
+)
 def link_record(call, number, reference):
     nc = _locked_record(call, number, Scope.NC_LINK)
     if call.replay:
         return None
     if nc.is_closed:
         raise ValidationError(services.CLOSED)
+    history.track("nc", nc)
     _attach(call, nc, reference, Scope.NC_LINK)
     return nc

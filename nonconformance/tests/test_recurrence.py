@@ -81,6 +81,7 @@ def at(moment):
 def set_days(c, days, actor=None):
     current = capa_services.current_settings()
     return capa_services.save_settings(
+        reason="Align the lists with the revised procedure.",
         actor=actor or c.lead,
         expected_revision=current.revision,
         risk_levels=current.risk_levels and "\n".join(current.risk_levels) or "",
@@ -103,7 +104,11 @@ def raise_nc(actor, *, area=AREA, source="internal", title="Synthetic record tit
 
 def link(c, nc):
     return capa_services.link_nonconformance(
-        actor=c.lead, capa=cur(c), expected_revision=rev(c), nc=nc
+        reason="The plan addresses this incident.",
+        actor=c.lead,
+        capa=cur(c),
+        expected_revision=rev(c),
+        nc=nc,
     )
 
 
@@ -217,6 +222,7 @@ def test_a_stale_settings_revision_is_refused(ctx):  # noqa: F811
     set_days(ctx, 10)
     with pytest.raises(ValidationError, match="changed after you opened"):
         capa_services.save_settings(
+            reason="Align the lists with the revised procedure.",
             actor=ctx.lead,
             expected_revision=1,
             risk_levels="",
@@ -232,6 +238,7 @@ def test_an_unchanged_period_is_refused(ctx):  # noqa: F811
         set_days(ctx, 10)
     with pytest.raises(ValidationError, match="Change at least one entry"):
         capa_services.save_settings(
+            reason="Align the lists with the revised procedure.",
             actor=ctx.lead,
             expected_revision=capa_services.current_settings().revision,
             risk_levels="",
@@ -242,6 +249,7 @@ def test_an_unchanged_period_is_refused(ctx):  # noqa: F811
 def test_omitting_the_period_keeps_it_and_changes_the_lists(ctx):  # noqa: F811
     set_days(ctx, 45)
     saved = capa_services.save_settings(
+        reason="Align the lists with the revised procedure.",
         actor=ctx.lead,
         expected_revision=capa_services.current_settings().revision,
         risk_levels="Low\nHigh",
@@ -857,7 +865,11 @@ def test_other_staff_and_accounts_cannot_decide(marked, who):
 def test_the_owner_after_a_change_of_owner_no_longer_decides(marked):
     reopen(marked)
     capa_services.set_owner(
-        actor=marked.lead, capa=cur(marked), expected_revision=rev(marked), owner=marked.tech
+        reason="Assign someone to investigate.",
+        actor=marked.lead,
+        capa=cur(marked),
+        expected_revision=rev(marked),
+        owner=marked.tech,
     )
     with pytest.raises(PermissionDenied):
         decide(marked, marked.agent)
@@ -1015,7 +1027,11 @@ def test_a_notice_for_a_replaced_owner_is_dropped(marked):
     [notice] = notices()
     reopen(marked)
     capa_services.set_owner(
-        actor=marked.lead, capa=cur(marked), expected_revision=rev(marked), owner=marked.tech
+        reason="Assign someone to investigate.",
+        actor=marked.lead,
+        capa=cur(marked),
+        expected_revision=rev(marked),
+        owner=marked.tech,
     )
     assert recurrence.prepare_recurrence_notice(notice) is None
 

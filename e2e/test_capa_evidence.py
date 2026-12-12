@@ -51,6 +51,7 @@ def plan(demo: Lab):
         actor=admin, title=TITLE, problem="Synthetic problem.", origin="trend", owner=owner
     )
     capa = service.record_investigation(
+        reason="Record the findings of the review.",
         actor=admin,
         capa=capa,
         expected_revision=capa.revision,
@@ -61,6 +62,7 @@ def plan(demo: Lab):
         root_cause_method="",
     )
     service.add_action(
+        reason="Address the cause found in the review.",
         actor=admin,
         capa=capa,
         expected_revision=fresh(capa).revision,
@@ -71,6 +73,7 @@ def plan(demo: Lab):
         done_when="Synthetic evidence.",
     )
     service.plan_check(
+        reason="Confirm the planned actions will work.",
         actor=admin,
         capa=fresh(capa),
         expected_revision=fresh(capa).revision,
@@ -78,9 +81,13 @@ def plan(demo: Lab):
         check_from=timezone.localdate(),
     )
     capa = service.submit_plan(
-        actor=admin, capa=fresh(capa), expected_revision=fresh(capa).revision
+        note="The proposed plan is ready for review.",
+        actor=admin,
+        capa=fresh(capa),
+        expected_revision=fresh(capa).revision,
     )
     service.approve_plan(
+        reason="The proposed actions address the cause.",
         actor=User.objects.get(username="demo_supervisor"),
         capa=capa,
         expected_revision=fresh(capa).revision,
@@ -103,6 +110,7 @@ def add_file(plan, name=FILE_NAME, description=FILE_DESCRIPTION):
 
     plan.refresh_from_db()
     service.add_evidence_files(
+        reason="Document the completed work.",
         actor=User.objects.get(username="demo_technical"),
         capa=plan,
         expected_revision=plan.revision,
@@ -122,6 +130,7 @@ def add_record(plan, identifier=RECORD_ID, label=RECORD_LABEL):
 
     plan.refresh_from_db()
     service.link_evidence_record(
+        reason="Include the supporting record.",
         actor=User.objects.get(username="demo_technical"),
         capa=plan,
         expected_revision=plan.revision,
@@ -174,6 +183,7 @@ def test_the_person_adds_evidence_the_owner_reads_it_downloads_it_and_verifies(
     assert not CapaEvidenceFile.objects.filter(action__capa=plan).exists()
     dialog.locator("input[type=file]").set_input_files(chosen)
     field(dialog, "Description").fill(FILE_DESCRIPTION)
+    dialog.locator("[name=reason]").fill("Record the supporting evidence.")
     dialog.get_by_role("button", name="Add files", exact=True).click()
     expect(page.get_by_text("Saved to the action's evidence.")).to_be_visible()
     row = evidence_row(page)
@@ -193,6 +203,7 @@ def test_the_person_adds_evidence_the_owner_reads_it_downloads_it_and_verifies(
     pick(field(dialog, "Record type"), label="Order")
     field(dialog, "Identifier").fill(RECORD_ID)
     field(dialog, "Label").fill(RECORD_LABEL)
+    dialog.locator("[name=reason]").fill("This record supports the investigation.")
     dialog.get_by_role("button", name="Link record", exact=True).click()
     expect(page.get_by_text("Record linked to the action's evidence.")).to_be_visible()
     row = evidence_row(page)
@@ -415,6 +426,16 @@ def test_the_add_files_form_is_completed_and_submitted_with_the_keyboard(
     page.keyboard.press("Tab")
     expect(field(dialog, "Description")).to_be_focused()
     page.keyboard.type(FILE_DESCRIPTION)
+    page.keyboard.press("Tab")
+    picker = dialog.get_by_role("combobox", name="Insert a saved reason")
+    expect(picker).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(field(dialog, "Reason")).to_be_focused()
+    page.keyboard.type("Keep the inspection log with the action.")
+    page.keyboard.press("Shift+Tab")
+    expect(picker).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(field(dialog, "Description")).to_be_focused()
     page.keyboard.press("Enter")
     expect(page.get_by_text("Saved to the action's evidence.")).to_be_visible()
     assert (

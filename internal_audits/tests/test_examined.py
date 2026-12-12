@@ -34,7 +34,16 @@ def examined_events(audit):
 
 
 def add(actor, audit, kind="ticket", number="", note=NOTE, **extra):
-    return go(services.add_examined, actor, audit, kind=kind, number=number, note=note, **extra)
+    return go(
+        services.add_examined,
+        actor,
+        audit,
+        kind=kind,
+        number=number,
+        note=note,
+        **extra,
+        reason="Support the audit conclusions.",
+    )
 
 
 def record_args(lis, **changes):
@@ -82,7 +91,13 @@ class TestWhoAndWhen:
             add(aud, running, "quality", nc.number),
             add(aud, running, "quality", capa.number),
             add(aud, running, "document", document.number),
-            go(services.link_examined_record, aud, running, **record_args(lis)),
+            go(
+                services.link_examined_record,
+                aud,
+                running,
+                **record_args(lis),
+                reason="Cite the external evidence.",
+            ),
         ]
         assert [row.kind for row in rows] == [
             ExaminedKind.TICKET,
@@ -125,8 +140,13 @@ class TestWhoAndWhen:
 
     def test_an_auditor_without_a_statement_is_refused(self, make_audit, aud, sup, make_ticket):
         audit = make_audit(auditors=[aud])
-        go(services.state_independence, sup, audit)
-        audit = go(services.start, sup, audit)
+        go(
+            services.state_independence,
+            sup,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+        audit = go(services.start, sup, audit, reason="The audit team is ready to begin.")
         error = refused(ValidationError, add, aud, audit, "ticket", make_ticket().number)
         assert services.NOT_STATED in error.messages
         assert not ExaminedRecord.objects.exists()
@@ -199,6 +219,7 @@ class TestWhoAndWhen:
             aud,
             running,
             **record_args(lis, note="SECRETNOTE-THREE", display_label="SECRETLABEL"),
+            reason="Cite the external evidence.",
         )
         for event in examined_events(running):
             text = f"{event.before} {event.after} {event.reason}"
@@ -424,7 +445,13 @@ class TestRecordsInOtherSystems:
     def test_an_existing_link_is_reused_and_a_second_listing_refused(self, running, aud, lis):
         from links.models import ExternalRecordLink
 
-        first = go(services.link_examined_record, aud, running, **record_args(lis))
+        first = go(
+            services.link_examined_record,
+            aud,
+            running,
+            **record_args(lis),
+            reason="Cite the external evidence.",
+        )
         count = ExternalRecordLink.objects.count()
         error = refused(
             ValidationError,
@@ -437,7 +464,13 @@ class TestRecordsInOtherSystems:
         assert "identifier" in error.message_dict
         assert ExternalRecordLink.objects.count() == count
         go(services.remove_examined, aud, running, examined=first, reason="Listed by mistake.")
-        again = go(services.link_examined_record, aud, running, **record_args(lis))
+        again = go(
+            services.link_examined_record,
+            aud,
+            running,
+            **record_args(lis),
+            reason="Cite the external evidence.",
+        )
         assert again.link_id == first.link_id and again.pk != first.pk
         assert ExternalRecordLink.objects.count() == count
         assert again.link.display_label == "Order ORD-TEST-000101"
@@ -465,7 +498,13 @@ class TestRecordsInOtherSystems:
 
         from links.models import ExternalRecordLink
 
-        row = go(services.link_examined_record, aud, running, **record_args(lis))
+        row = go(
+            services.link_examined_record,
+            aud,
+            running,
+            **record_args(lis),
+            reason="Cite the external evidence.",
+        )
         with pytest.raises(DatabaseError, match="keeps its record type"):
             with transaction.atomic():
                 ExternalRecordLink.objects.filter(pk=row.link_id).update(record_type="sample")
@@ -549,8 +588,13 @@ class TestRemoval:
 
     def test_a_row_of_another_audit_is_not_found(self, running, aud, sup, listed, make_audit):
         other = make_audit()
-        go(services.state_independence, sup, other)
-        other = go(services.start, sup, other)
+        go(
+            services.state_independence,
+            sup,
+            other,
+            reason="The work selected is outside my responsibilities.",
+        )
+        other = go(services.start, sup, other, reason="The audit team is ready to begin.")
         refused(Http404, go, services.remove_examined, sup, other, examined=listed, reason="No.")
         refused(Http404, go, services.remove_examined, sup, other, examined=10**9, reason="No.")
 

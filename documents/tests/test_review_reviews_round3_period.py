@@ -186,6 +186,7 @@ def test_redrawn_period_form_offers_only_actions_available_to_the_current_role(
         expected_revision=document.revision,
         title="Revised synthetic method",
         owner_team=team,
+        reason="Correct the details of the synthetic document.",
     )
     editor.groups.remove(editor.groups.get(name="supervisor"))
 

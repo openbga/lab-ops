@@ -30,6 +30,7 @@
   <fieldset class="vr-form-section">
     <legend>Sign-off</legend>
     <p class="vr-form-note">Review the version, requirements and evidence above. By signing, you approve revision {{ plan.number }} of this plan for testing as {{ signer.get_full_name|default:signer.username }} ({{ signer.username }}), {{ roles }}. Your signature, time and a checksum of this record are permanent. The laboratory decides separately whether to release this version for use.</p>
+    {% field field=form.reason %}
     {% include "includes/signing_fields.html" with form=form only %}
   </fieldset>
   {% endif %}

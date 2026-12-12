@@ -84,7 +84,7 @@ def populated_capa(ctx):
     plan.finish(ctx, note="Repeated after shift change.")
     plan.verify(ctx, note="The two results agree.")
     plan.finish(ctx, action=ordinary)
-    plan.verify(ctx, action=ordinary)
+    plan.verify(ctx, action=ordinary, note="Checked the retained log.")
     plan.link_nc(ctx)
     plan.status(ctx, CapaStatus.EFFECTIVENESS_CHECK)
     record = plan.check(ctx)
@@ -94,7 +94,10 @@ def populated_capa(ctx):
     assert by_id[active.pk]["verified"]["note"] == "The two results agree."
     assert by_id[active.pk]["done"]["note"] == "Repeated after shift change."
     assert by_id[removed.pk]["removed"]["reason"] and by_id[removed.pk]["extended"]["times"] == 1
-    assert by_id[ordinary.pk]["extended"] is None and by_id[ordinary.pk]["verified"]["note"] == ""
+    assert (
+        by_id[ordinary.pk]["extended"] is None
+        and by_id[ordinary.pk]["verified"]["note"] == "Checked the retained log."
+    )
     assert facts["nonconformances"] and facts["capa"]["risk_level"] == "High"
     return record
 
@@ -117,6 +120,7 @@ def initialized_nc(ctx, scenario):
             reason="Identify the affected section.",
         )
         nc = services.record_investigation(
+            reason="Record the findings of the review.",
             actor=ctx.agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -127,6 +131,7 @@ def initialized_nc(ctx, scenario):
         for done in (True, False):
             nc = fresh(nc)
             action = services.add_action(
+                reason="Address the cause found in the review.",
                 actor=ctx.agent,
                 nc=nc,
                 expected_revision=nc.revision,
@@ -155,6 +160,7 @@ def initialized_nc(ctx, scenario):
         plan.link_nc(ctx, nc)
         nc = fresh(nc)
         capa_services.open_from_nonconformance(
+            reason="Follow-up is needed to prevent recurrence.",
             actor=ctx.lead,
             nc=nc,
             expected_revision=nc.revision,
@@ -166,7 +172,11 @@ def initialized_nc(ctx, scenario):
         plan.no_capa(ctx, nc)
     nc = fresh(nc)
     nc = services.change_status(
-        actor=ctx.agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=ctx.agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     impact, notice = {
         "told and linked": ("affected", "told"),
@@ -175,6 +185,7 @@ def initialized_nc(ctx, scenario):
         "no review text": ("not_applicable", ""),
     }[scenario]
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=ctx.agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -314,6 +325,7 @@ def test_genuine_closings_survive_both_signings_and_reopening(
             else:
                 if record.status != Status.VERIFICATION:
                     record = services.change_status(
+                        reason="Move to the next stage of the investigation.",
                         actor=ctx.agent,
                         nc=record,
                         expected_revision=record.revision,

@@ -63,6 +63,7 @@ def test_moved_classes_name_their_recorded_rules_in_the_keyboard_menu(
         expect(submitted).to_have_value(services.class_choice(original_name, original_rule))
         evidence = f"Retained evidence for finding {finding.number}."
         field(dialog, "Evidence").fill(evidence)
+        field(dialog, "Reason").fill("Clarify the evidence collected.")
         dialog.get_by_role("button", name="Save finding", exact=True).click()
         expect(dialog).to_be_hidden()
         finding.refresh_from_db()
@@ -136,6 +137,7 @@ def test_named_manager_removes_withdrawn_link_after_the_module_is_restored(page,
         finding=finding,
         title="Review the shift log",
         problem="Two entries refer to the same review.",
+        reason="Plan corrective action.",
     )
     link = FindingLink.objects.get(finding=finding, capa=capa)
     sign_in(page, lead.username, demo.password)

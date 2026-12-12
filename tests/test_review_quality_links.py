@@ -41,6 +41,7 @@ from nonconformance.tests.conftest import plain_ticket as plain_ticket
 from nonconformance.tests.conftest import portal as portal
 from nonconformance.tests.conftest import quick_password_hasher as quick_password_hasher
 from nonconformance.tests.conftest import tech as tech
+from nonconformance.tests.test_capa_pages import hidden_fields
 from nonconformance.tests.test_files import add as add_files
 from nonconformance.tests.test_kept_typing import (
     CHANGED,
@@ -109,11 +110,20 @@ def sign_in_as(client, request, audience):
 
 def record_input(system, identifier, **fields):
     return {
+        "reason": "Link the supporting records.",
         "system": system.pk,
         "record_type": "order",
         "identifier": identifier,
         "role": "involved",
         **fields,
+    }
+
+
+def relation_input(other):
+    return {
+        "other": other.number,
+        "relation": "related",
+        "reason": "Both incidents concern the same process.",
     }
 
 
@@ -128,7 +138,7 @@ def test_four_quality_forms_by_account(
     third = raise_record(lead, title="Replacement label stock")
     routes = [
         (nc_url("record-link", owned.pk), record_input(lis, "SYN-ADDITIONAL-ORDER")),
-        (nc_url("relation-add", owned.pk), {"other": third.number, "relation": "related"}),
+        (nc_url("relation-add", owned.pk), relation_input(third)),
         (nc_url("record-unlink", owned.pk, row.pk), {"reason": "Wrong order."}),
         (nc_url("relation-remove", owned.pk, pair.pk), {"reason": "Different issue."}),
     ]
@@ -215,7 +225,7 @@ def test_owner_session_after_account_change(client, owned, second, agent, lead, 
     addresses = [
         (nc_url("record-link", owned.pk), record_input(lis, "SYN-REVIEW-CHANGE")),
         (nc_url("record-unlink", owned.pk, row.pk), {"reason": "Wrong sample."}),
-        (nc_url("relation-add", owned.pk), {"other": other.number, "relation": "related"}),
+        (nc_url("relation-add", owned.pk), relation_input(other)),
         (nc_url("relation-remove", owned.pk, pair.pk), {"reason": "Wrong pair."}),
     ]
     for address, _ in addresses:
@@ -365,6 +375,7 @@ def quality_action_form(action, nc, other, actor, system):
     """An address with its live removal target, if any, plus what the operator types."""
     if action == "record-link":
         return nc_url(action, nc.pk), {
+            "reason": "Review the affected lot.",
             "system": str(system.pk),
             "record_type": "lot",
             "identifier": "LOT-REVIEW-28",
@@ -374,7 +385,7 @@ def quality_action_form(action, nc, other, actor, system):
             "role": "affected",
         }
     if action == "relation-add":
-        return nc_url(action, nc.pk), {"other": other.number, "relation": "related"}
+        return nc_url(action, nc.pk), relation_input(other)
     row = link(actor, nc) if action == "record-unlink" else relate(actor, nc, other)
     return nc_url(action, nc.pk, row.pk), {"reason": "Matched the wrong receipt."}
 
@@ -385,8 +396,11 @@ def quality_post_drawn(client, address, values):
     revision = drawn_revision(response)
     assert revision is not None
     if address.endswith("/close/"):
-        # Closing is a signature: the form carries the checksum of what the page shows.
-        values = {"shown_digest": response.context["form"]["shown_digest"].value(), **values}
+        values = {
+            **hidden_fields(response),
+            "confirm_username": response.wsgi_request.user.username,
+            **values,
+        }
     saved = client.post(address, {**values, "expected_revision": revision})
     assert saved.status_code == 302, saved.context["form"].errors if saved.context else saved
     return saved
@@ -420,6 +434,7 @@ def intervene_on_quality_record(transition, nc, new_owner, system, operator, rem
                 "system": system.pk,
                 "record_type": "lot",
                 "identifier": "LOT-REVIEW-INTERVENING",
+                "reason": "Include the lot just reviewed.",
                 "role": "reviewed",
             },
         )
@@ -544,7 +559,13 @@ def test_mistyped_partner_on_an_old_form_tells_the_operator_to_reload(
     other = "NC-999999" if target == "unknown" else owned.number
     before = audit_state()
     refused = owner_client.post(
-        address, {"other": other, "relation": "related", "expected_revision": revision}
+        address,
+        {
+            "reason": "These incidents concern the same process.",
+            "other": other,
+            "relation": "related",
+            "expected_revision": revision,
+        },
     )
     assert refused.status_code == 200
     assert drawn_revision(refused) == revision < fresh(owned).revision
@@ -678,7 +699,12 @@ def while_uncommitted(first, second):
 
 def relation_from(actor, record, other):
     return services.add_relation(
-        actor=actor, nc=record, expected_revision=record.revision, other=other, relation="related"
+        reason="Both incidents concern the same process.",
+        actor=actor,
+        nc=record,
+        expected_revision=record.revision,
+        other=other,
+        relation="related",
     )
 
 
@@ -716,9 +742,14 @@ def test_relation_removal_and_closing_either_record_serialize(
     row = relation_from(agent, origin, other)
     target = fresh(origin if which == "origin" else other)
     target = services.change_status(
-        actor=lead, nc=target, expected_revision=target.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=lead,
+        nc=target,
+        expected_revision=target.revision,
+        status=Status.VERIFICATION,
     )
     target = services.record_impact(
+        reason="Document the results review.",
         actor=lead,
         nc=target,
         expected_revision=target.revision,
@@ -803,6 +834,7 @@ def test_simultaneous_ticket_and_quality_links_share_the_first_label(
 
     def quality_link():
         return services.link_record(
+            reason="Include the record reviewed.",
             actor=agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -833,9 +865,14 @@ def test_pair_waits_for_other_record_changing_its_links(
     def change_other():
         if kind == "ticket":
             return services.link_ticket(
-                actor=tech, nc=other, expected_revision=other.revision, request=plain_ticket
+                reason="The ticket reports the same incident.",
+                actor=tech,
+                nc=other,
+                expected_revision=other.revision,
+                request=plain_ticket,
             )
         return services.link_record(
+            reason="Include the record reviewed.",
             actor=tech,
             nc=other,
             expected_revision=other.revision,
@@ -872,6 +909,7 @@ def test_long_existing_ticket_identifier_reuses_its_short_label_without_retyping
     response = client.post(
         url,
         {
+            "reason": "Link the supporting records.",
             "expected_revision": form["expected_revision"].value(),
             "system": race_system.pk,
             "record_type": "order",
@@ -892,6 +930,7 @@ def test_shared_label_correction_reaches_both_records_and_preserves_case_exact_s
     identifier = "ORD-%_77"
     for nc in race_pair:
         services.link_record(
+            reason="Include the record reviewed.",
             actor=lead,
             nc=nc,
             expected_revision=nc.revision,
@@ -994,12 +1033,17 @@ def test_record_events_and_both_histories_survive_removal_and_label_correction(
             object_type="nonconformance.nonconformance", object_id=str(nc.pk)
         )
         expected = {
-            "relation_added": ({}, related_values, tech, ""),
+            "relation_added": (
+                {},
+                related_values,
+                tech,
+                "Both incidents concern the same process.",
+            ),
             "relation_removed": (related_values, {}, tech, "Investigations distinguished"),
         }
         if nc == owned:
             expected.update(
-                record_linked=({}, external_values, agent, ""),
+                record_linked=({}, external_values, agent, "Include the record reviewed."),
                 record_unlinked=(external_values, {}, agent, "Entry reconciled"),
             )
         for action, state in expected.items():
@@ -1141,10 +1185,12 @@ def test_populated_0003_refuses_reversal_and_retains_each_history(
 @pytest.mark.django_db(transaction=True)
 def test_upgrade_from_0002_preserves_file_contents_and_existing_quality_history(owned, agent):
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    # Write the file before downgrading. The current service reads all the record's
+    # children, including links whose tables do not yet exist at 0002.
+    file = add_files(agent, owned)[0]
     try:
         MigrationExecutor(connection).migrate([("nonconformance", "0002_files")])
         assert ExternalLink._meta.db_table not in connection.introspection.table_names()
-        file = add_files(agent, owned)[0]
         original = (
             Nonconformance.objects.values().get(pk=owned.pk),
             RecordFile.objects.values().get(pk=file.pk),
@@ -1236,7 +1282,13 @@ def test_recurrence_refusal_agrees_with_the_raised_dates_in_the_demo(client, mon
     add = nc_url("relation-add", origin.pk)
     revision = drawn_revision(client.get(add))
     response = client.post(
-        add, {"expected_revision": revision, "relation": "recurrence_of", "other": other.number}
+        add,
+        {
+            "reason": "These incidents concern the same process.",
+            "expected_revision": revision,
+            "relation": "recurrence_of",
+            "other": other.number,
+        },
     )
     # Number order decides the refusal. Any additional claim about calendar order must be true.
     assert response.status_code == 200
@@ -1305,7 +1357,12 @@ def test_missing_and_retired_form_targets_by_account(
         ),
         (
             nc_url("relation-add", missing_record),
-            {"relation": "related", "other": second.number, "expected_revision": 1},
+            {
+                "reason": "These incidents concern the same process.",
+                "relation": "related",
+                "other": second.number,
+                "expected_revision": 1,
+            },
         ),
     ):
         assert client.get(address).status_code == expected

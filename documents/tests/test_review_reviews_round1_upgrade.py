@@ -16,7 +16,7 @@ from core.models import AuditEvent, Lab, SignOff
 from documents import selectors, services
 from documents.models import Document, Review, Version
 
-from .conftest import PASSWORD
+from .conftest import PASSWORD, signed_submission
 from .test_reviews import fresh, in_effect, new_document, review, set_period, submit, upload
 
 PREVIOUS = [("documents", "0001_initial")]
@@ -182,8 +182,8 @@ def test_shared_signing_form_preserves_approval_wording_and_signature(
     assert form.password.help_text == (
         "Signing asks for your password each time. An approval cannot be changed or taken back."
     )
-    payload = {"expected_revision": form["expected_revision"].value()}
-    blank = client.post(url, payload)
+    payload = signed_submission(drawn, reason="Checked the draft version and its file.")
+    blank = client.post(url, {**payload, "confirm_password": ""})
     assert blank.context["form"].errors["confirm_password"] == [
         "Enter your password to sign this approval."
     ]

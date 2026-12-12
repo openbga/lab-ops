@@ -59,13 +59,18 @@ def _version_work(version, actor):
 
 
 def _draft_plan(version, owner, *, approach, requirement):
-    plan = plans.start_plan(**_version_work(version, owner), approach=approach)
+    plan = plans.start_plan(
+        **_version_work(version, owner),
+        approach=approach,
+        reason="Set out the checks for this example version.",
+    )
     item = plans.add_requirement(
         **_version_work(version, owner),
         plan_pk=plan.pk,
         description=requirement,
         risk_level=version.risk_level,
         method=Requirement.Method.TEST,
+        reason="Record the behavior the example software must preserve.",
     )
     return plan, item
 
@@ -108,6 +113,7 @@ def _seed_approved(
             plan_pk=plan.pk,
             password_hash=supervisor.password,
             shown=plans.signing_key(supervisor, plan),
+            reason="The proposed check covers the intended use in this example.",
         )
     with happened_at(approved_at - timedelta(days=1)):
         check = testing.add_test(
@@ -115,6 +121,7 @@ def _seed_approved(
             plan_pk=plan.pk,
             kind=ValidationTest.Kind.SCRIPTED,
             requirements=[item],
+            reason="Exercise the planned check using fictional records.",
             **test_details,
         )
         testing.record_run(
@@ -123,6 +130,7 @@ def _seed_approved(
             test_pk=check.pk,
             passed=True,
             actual=f"Simulated result: {actual}",
+            reason="Record the result of the example script.",
         )
     with happened_at(approved_at):
         decision = release.sign_release(

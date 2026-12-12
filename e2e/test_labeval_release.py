@@ -41,10 +41,16 @@ def test_exceptions_and_release(page: Page, view: View):
         kind="exploratory",
         scope="Print a week",
         requirements=list(plan.requirements.all()),
+        reason="Check the printable duties across all seven days.",
     )
     system.refresh_from_db()
     failed = testing.record_run(
-        **keys, revision=system.revision, test_pk=test.pk, actual="Five days", passed=False
+        **keys,
+        revision=system.revision,
+        test_pk=test.pk,
+        actual="Five days",
+        passed=False,
+        reason="Record the missing weekends in the first check.",
     )
     url = reverse("labeval:release-detail", args=[system.pk, plan.version_id])
     page.set_viewport_size({"width": 360 if view.phone else 1280, "height": 800})
@@ -68,6 +74,7 @@ def test_exceptions_and_release(page: Page, view: View):
     expect(field(dialog, "Effect on use")).to_be_focused()
     expect(field(dialog, "What happened")).to_have_value("Weekend columns omitted")
     field(dialog, "Effect on use").fill("Weekend schedules unavailable")
+    field(dialog, "Reason").fill("Track the missing columns through the release decision.")
     dialog.get_by_role("button", name="Add exception").click()
     expect(page.get_by_text("Exception recorded.")).to_be_visible()
 
@@ -80,10 +87,12 @@ def test_exceptions_and_release(page: Page, view: View):
     expect(page.get_by_text("Exception resolved.")).to_be_visible()
     page.get_by_role("link", name="Add readiness item").first.click()
     field(dialog, "Readiness item").fill("Team briefed?")
+    field(dialog, "Reason").fill("Staff must know the weekday limit.")
     field(dialog, "Readiness item").press("Enter")
     expect(page.get_by_text("Readiness item added.")).to_be_visible()
     page.get_by_role("link", name="Record answer").first.click()
     field(dialog, "Answer").fill("All five staff attended")
+    field(dialog, "Reason").fill("Confirm the briefing before approving weekday use.")
     dialog.get_by_role("button", name="Record answer").click()
     expect(page.get_by_text("Readiness answer recorded.")).to_be_visible()
     fits(page)
@@ -93,8 +102,8 @@ def test_exceptions_and_release(page: Page, view: View):
         "el => getComputedStyle(el).display !== 'flex' || el.childElementCount === 1"
     )
     page.get_by_role("link", name="Sign decision").first.click()
-    expect(dialog.get_by_text("Weekend columns omitted", exact=True)).to_be_visible()
-    expect(dialog.get_by_text("All five staff attended", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Weekend columns omitted", exact=True).first).to_be_visible()
+    expect(dialog.get_by_text("All five staff attended", exact=True).first).to_be_visible()
     dialog.get_by_label("Approved with limits").check()
     field(dialog, "Reason for the decision").fill("Ready for weekday use")
     field(dialog, "Limits on use").fill("Weekdays only")
@@ -109,6 +118,8 @@ def test_exceptions_and_release(page: Page, view: View):
     page.get_by_role("link", name="Confirm decision").first.click()
     expect(dialog.get_by_text("Ready for weekday use", exact=True)).to_be_visible()
     expect(dialog.get_by_text("Weekdays only", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Changes since the last signature", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("No recorded changes to review", exact=True)).to_be_visible()
     fill_signature(page, quality.username, password)
     field(dialog, "Your password").press("Enter")
     expect(page.get_by_text("Decision signed by both roles. Approved with limits.")).to_be_visible()

@@ -146,6 +146,7 @@ STAFF_NAV = (
         (
             "nonconformance:action-list",
             "nonconformance:summary",
+            "record_history:detail",
             "nonconformance:create",
             "nonconformance:detail",
             "nonconformance:edit",
@@ -536,6 +537,9 @@ STAFF_NAV = (
             "second-factor-edit",
             "reveal-confirmation-edit",
             "signing-policy-edit",
+            "change-reason-list",
+            "change-reason-create",
+            "change-reason-edit",
         ),
     ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
@@ -775,7 +779,16 @@ SECTION_TABS = {
 # declared under its usual item above; its view may name one of the alternatives listed here as
 # "nav_item" in the template context (a contact page that belongs to another item, say).
 # Any other value is ignored.
-SHARED_ROUTES = {}
+SHARED_ROUTES = {
+    "record_history:detail": {
+        "documents",
+        "internal-audits",
+        "lab-eval",
+        "requests",
+        "request-forms",
+        "security-settings",
+    }
+}
 
 ITEMS = {item.key: item for item in STAFF_NAV + PORTAL_NAV}
 

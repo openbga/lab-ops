@@ -17,8 +17,13 @@ def test_second_read_of_signing_facts_reflects_committed_directory_name(
 ):
     audit = make_audit(auditors=[aud])
     for auditor in (sup, aud):
-        go(services.state_independence, auditor, audit)
-    go(services.start, sup, audit)
+        go(
+            services.state_independence,
+            auditor,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
     if stage == "acknowledgement":
         prepare_and_sign(sup, audit, summary="Review complete.")
     subject = fresh(audit)

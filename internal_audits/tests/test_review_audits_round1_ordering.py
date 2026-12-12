@@ -24,6 +24,7 @@ def test_staff_change_waits_for_authorized_checklist_edit(make_audit, aud, admin
             audit=audit,
             expected_revision=audit.revision,
             questions="Did the two operators initial the record?",
+            reason="Cover the planned checks.",
         )
 
     def update_staff():

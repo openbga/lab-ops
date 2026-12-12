@@ -56,6 +56,8 @@ FORM_SURFACES = {
     "session-limits-edit": "lg",
     "second-factor-edit": "lg",
     "signing-policy-edit": "lg",
+    "change-reason-create": "lg",
+    "change-reason-edit": "lg",
     "reveal-confirmation-edit": "lg",
     # Controlled documents (optional module)
     "documents:create": "lg",

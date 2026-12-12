@@ -24,11 +24,13 @@ def test_architecture_claim_on_a_class_moved_after_the_form_opened(
         aud,
         ongoing,
         **finding_data(finding_class=original_class, respond_by=tomorrow()),
+        reason="Document the inspection evidence.",
     )
     writer, supervisor = browser(aud), browser(sup)
     address = url("finding-edit", ongoing.pk, finding.pk)
     opened = writer.get(address)
     fields = PostedControls(opened).values
+    fields["reason"] = "Record the inspection findings."
     selected = choice(opened, "Needs corrective action", "Major")
     assert services.parse_choice(selected) == ("Major", True)
     fields.update(finding_class=selected, evidence="Synthetic receipt 17 was checked again.")
