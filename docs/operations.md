@@ -425,6 +425,21 @@ Credential files and earlier copies stay in PostgreSQL. Include them in capacity
 and limit access to backups. Check assignments before recording credentials or enabling
 Due emails. Once personnel records exist the migration refuses reversal.
 
+## Upgrade for staff declarations
+
+Take a [database backup](#take-a-backup) and drain old web and scheduled workers.
+Run `python manage.py migrate` and `python manage.py check_history` before restarting
+the workers. **Training records** keeps its setting. The upgrade assigns no declarations
+and sends no reminders.
+
+Review named supervisors before assigning declarations. An administrator can review a
+disclosure when the person has no named supervisor. Arrange for a second reviewer if
+the only administrator needs to disclose an interest. A person cannot review their own
+disclosure. Only the assigned person receives Due reminders for a declaration.
+
+Protect backups and exports as personnel records. They can contain the exact signed
+wording, disclosures and review notes. The migration refuses reversal once declarations exist.
+
 ## Upgrade for change control
 
 Take a [database backup](#take-a-backup) and drain web and scheduled workers. Run
@@ -805,7 +820,8 @@ The demo service desk agent also has a Dispatch desk assessment with a six-month
 and a current Dispatch handoff authorization. The example supervisor manages the technical
 staff member's dispatch certificate, which expires in 25 days. Under **Change control**
 the supervisor can review a draft callback schedule and an approved planned deviation for
-temporary cover.
+temporary cover. Under **Staff declarations**, the technical staff member has a dispatch
+statement to sign and the supervisor can review a disclosed outside commitment.
 On an existing demo, rerunning `seed_demo` preserves
 the laboratory's Training records setting.
 

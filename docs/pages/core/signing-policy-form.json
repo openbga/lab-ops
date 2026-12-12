@@ -36,7 +36,7 @@
   ],
   "good_to_know": [
     "A signer enters their username and password at every signing. An app code at signing is required where the policy asks for one.",
-    "Audit reviews and access reviews are created when the reviewer signs. There is no separate author, so these reviews have no independent signer setting.",
+    "Staff declarations and audit and access reviews have fixed signing roles. Only the assigned staff member can sign their declaration.",
     "Failed signing attempts are counted for each account, separately from failed sign-ins.",
     "If someone saves the policy after you opened the form, your submission is refused and your entries stay. Reload and compare the current policy before saving again.",
     "To save the policy you confirm it is you, unless you confirmed in this browser in the last 5 minutes."
@@ -78,7 +78,7 @@
         },
         {
           "label": "Require an independent signer for",
-          "description": "Tick a step to require a signer who did not contribute to the work they sign. The application determines who contributed from the records used by that step. The rest of that step's eligibility rules also apply. Proficiency testing uses its own fixed assignments. The assigned analyst confirms participation and a different assigned director reviews it. The initial policy requires an independent signer for document approval or return, CAPA plan approval or return, CAPA closing, CAPA action verification or return, and the internal audit report."
+          "description": "Tick a step to require a signer who did not contribute to the work they sign. The application determines who contributed from the records used by that step. The rest of that step's eligibility rules also apply. Each staff declaration is signed by its assigned person. Audit and access reviews are signed by the reviewer who creates them. Proficiency testing uses its own fixed assignments. The assigned analyst confirms participation and a different assigned director reviews it. The initial policy requires an independent signer for document approval or return, CAPA plan approval or return, CAPA closing, CAPA action verification or return, and the internal audit report."
         }
       ]
     },

@@ -18,6 +18,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Assign recurring staff declarations and review disclosed interests (2026-12-12, Training)
+
+  Administrators and named supervisors can assign a statement to one or more staff members and choose when it needs signing again. Staff can disclose an interest or sign an early update with a reason. A different manager reviews each disclosure. Earlier responses remain available to the person, their current named supervisor and administrators. Due sends reminders only to the signer.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migration before restarting workers. Training records keeps its current setting. Check named supervisors before assigning declarations. Backups and history exports can contain private responses and review notes.
+
+  </details>
+
 - **Added:** Compare monthly service by client organization (2026-12-12, Desk reports)
 
   Service by client shows each organization’s ticket openings, first responses, resolution targets and complaints in one monthly table. Staff with access to Desk reports can download the full table as CSV.

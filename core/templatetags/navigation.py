@@ -340,6 +340,19 @@ STAFF_NAV = (
             "training:personnel:detail",
         ),
     ),
+    NavItem(
+        "staff-declarations",
+        "Staff declarations",
+        "training:declarations:list",
+        "pencil-square",
+        (
+            "training:declarations:assign",
+            "training:declarations:detail",
+            "training:declarations:sign",
+            "training:declarations:review",
+            "training:declarations:stop",
+        ),
+    ),
     # Quality (optional module "internal_audits", core.modules)
     NavItem(
         "internal-audits",
@@ -839,6 +852,7 @@ STAFF_SECTIONS = (
             "documents",
             "change-control",
             "training",
+            "staff-declarations",
             "internal-audits",
             "external-assessments",
             "management-reviews",
@@ -895,6 +909,7 @@ STAFF_MENU_ROLES = {
     "documents": ROLES,
     "change-control": ("supervisor",),
     "training": ROLES,
+    "staff-declarations": ROLES,
     # Every staff role reads internal audits, while the module is on
     "internal-audits": ROLES,
     "external-assessments": ROLES,
@@ -940,6 +955,7 @@ MODULE_ITEMS = {
     "documents": "documents",
     "change-control": "documents",
     "training": "training",
+    "staff-declarations": "training",
     "internal-audits": "internal_audits",
     "external-assessments": "internal_audits",
     "management-reviews": "management_reviews",
@@ -1125,6 +1141,7 @@ SHARED_ROUTES = {
     "record_history:detail": {
         "change-control",
         "training",
+        "staff-declarations",
         "documents",
         "internal-audits",
         "external-assessments",

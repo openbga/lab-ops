@@ -75,6 +75,8 @@ class Source:
     today: object = None
     date_label: str = "Due"
     native_reminders: bool = False
+    # When set, only this assignee gets notices and the item has no escalation.
+    reminder_owner: str | None = None
 
 
 def register_number(prefix, field):

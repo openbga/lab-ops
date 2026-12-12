@@ -12,6 +12,7 @@ from core.modules import is_enabled
 from documents.models import DocumentType, Version
 from documents.selectors import in_effect
 from documents.services import approvable_types, laboratory_today, may_manage
+from training.declarations.models import DeclarationAssignment
 from training.policies import MODULE, reader
 from training.selectors import ACTIVE, people
 
@@ -52,7 +53,7 @@ def can_admin(actor):
     return admin_scope(actor).exists()
 
 
-def _scope(actor, field, *, manage=False):
+def personnel_scope(actor, field, *, manage=False):
     # Include the role, module and assignment in the query that returns the
     # records, including when a caller evaluates a queryset after a change.
     staff = _staff(actor)
@@ -67,23 +68,24 @@ def _scope(actor, field, *, manage=False):
 
 def historical_people(actor):
     """Keep former staff with personnel history in the right managers' People lists."""
-    return _scope(actor, "pk", manage=True) & (
+    return personnel_scope(actor, "pk", manage=True) & (
         Exists(PersonnelFile.objects.filter(person_id=OuterRef("pk")))
         | Exists(Credential.objects.filter(person_id=OuterRef("pk")))
+        | Exists(DeclarationAssignment.objects.filter(person_id=OuterRef("pk")))
     )
 
 
 def can_view(actor, person):
-    return User.objects.filter(_scope(actor, "pk"), pk=person.pk).exists()
+    return User.objects.filter(personnel_scope(actor, "pk"), pk=person.pk).exists()
 
 
 def can_manage(actor, person):
-    return User.objects.filter(_scope(actor, "pk", manage=True), pk=person.pk).exists()
+    return User.objects.filter(personnel_scope(actor, "pk", manage=True), pk=person.pk).exists()
 
 
 def require_person(actor, person_id, *, manage=False):
     candidates = people(actor)
-    if not User.objects.filter(_scope(actor, "pk", manage=manage), pk=person_id).exists():
+    if not User.objects.filter(personnel_scope(actor, "pk", manage=manage), pk=person_id).exists():
         raise PermissionDenied
     person = candidates.filter(pk=person_id).first()
     if person is None:
@@ -98,18 +100,18 @@ def personnel_file(person):
 
 def audit_subjects(actor):
     """People whose personnel history the reviewer can read, including former staff."""
-    return User.objects.filter(_scope(actor, "pk"))
+    return User.objects.filter(personnel_scope(actor, "pk"))
 
 
 def scoped_credentials(actor):
     """Due covers active staff only. The personnel record retains former staff's history."""
-    return Credential.objects.filter(_scope(actor, "person_id"), person__in=active_staff())
+    return Credential.objects.filter(personnel_scope(actor, "person_id"), person__in=active_staff())
 
 
 def visible_credentials(actor, person_id):
     require_person(actor, person_id)
     return (
-        Credential.objects.filter(_scope(actor, "person_id"), person_id=person_id)
+        Credential.objects.filter(personnel_scope(actor, "person_id"), person_id=person_id)
         .select_related("evidence", "withdrawn_by")
         .defer("evidence__data")
         .order_by("-issued_on", "-pk")

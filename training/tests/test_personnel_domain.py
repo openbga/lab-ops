@@ -355,6 +355,7 @@ def test_writes_wait_for_account_access_and_recheck_roles(admin, tech, lead, rol
 @pytest.mark.django_db(transaction=True)
 def test_migration_cannot_discard_personnel_history(admin, tech):
     item = add(admin, tech)
-    with pytest.raises(DatabaseError, match="Cannot reverse training 0003"):
+    # Keep later training migrations installed when reversal reaches this guard.
+    with pytest.raises(DatabaseError, match="Cannot reverse training 0003"), transaction.atomic():
         MigrationExecutor(connection).migrate([("training", "0002_competence")])
     assert Credential.objects.get() == item

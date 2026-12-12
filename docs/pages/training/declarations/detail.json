@@ -1,0 +1,62 @@
+{
+  "id": "training-declarations-detail",
+  "routes": ["training:declarations:detail"],
+  "title": "Staff declaration",
+  "purpose": "Read the assigned statement, signing schedule, responses and reviews.",
+  "summary": "Read the assigned statement and its responses. Sign your own declaration or, if you manage the assignment, review a disclosure or stop the schedule.",
+  "tasks": [
+    {"title": "Sign your declaration", "steps": [
+      "Read the statement and check the due date.",
+      "Select [[Sign declaration]] and record whether you have an interest to disclose."
+    ]},
+    {"title": "Review an interest", "steps": [
+      "Select [[Review interest]] at the top for the oldest pending response, or find another pending response under [[Signed responses]].",
+      "Read the disclosure and enter a review note."
+    ]},
+    {"title": "Stop future signing", "steps": [
+      "Select [[Stop assignment]] and give the reason."
+    ]},
+    {"title": "Read an earlier change", "steps": [
+      "Select [[Record history]] to read, compare or export earlier revisions and signatures."
+    ]}
+  ],
+  "good_to_know": [
+    "Only the assigned person can sign. If they have signed already, they need a reason to sign again before the next due date.",
+    "An interest disclosed in an earlier response stays open for review after a later signature or a stop.",
+    "The wording and interval stay with the assignment. Stop it and issue a new assignment to change either one.",
+    "Access to this declaration and its history follows who currently supervises the assigned person."
+  ],
+  "sections": [
+    {"title": "Assignment", "items": [
+      {"label": "Title and declaration number", "description": "The laboratory's title and the permanent Lab Ops number, such as DEC-000123. Return to Staff declarations to find other assignments."},
+      {"label": "Staff member", "description": "The person assigned to sign."},
+      {"label": "Statement", "description": "The exact wording the laboratory assigned for this person to sign."},
+      {"label": "Status", "description": "Awaiting signature until the person first signs, Signed after a response, or Stopped after the assignment has ended."},
+      {"label": "First due date, Next due and Repeat interval", "description": "The first due date is set at assignment. Once the person signs, Next due adds the interval in calendar months to the signing day. If that day does not exist in the resulting month, the date falls on that month’s last day. Next due appears only on active assignments for active staff."},
+      {"label": "Assigned by and Assigned at", "description": "The account that assigned the declaration and when it was assigned."},
+      {"label": "Stopped by, Stopped at and Reason for stopping", "description": "For a stopped assignment, who ended it, when and why."}
+    ]},
+    {"title": "Signed responses", "paragraphs": [
+      "Each signature adds a response. Responses appear newest first, ten per page. Use the page controls to see earlier responses. No signatures yet means the person has yet to sign."
+    ], "items": [
+      {"label": "Signature", "description": "The recorded acknowledgement shows the signer's name, username and signing time. Does not match what was signed flags a response that could not be verified."},
+      {"label": "Schedule at signing", "description": "Due shows the deadline when the person signed. Next due shows the next date calculated when they signed."},
+      {"label": "Response", "description": "The response number and the person's answer. Interest disclosed includes the details they entered. Reason for signing early shows why they signed again before the due date, if given."},
+      {"label": "Review", "description": "Awaiting review marks a disclosure that needs a review. A completed review shows the reviewer, time and note. No review needed means the person disclosed no interest in that response."}
+    ]},
+    {"title": "Actions", "items": [
+      {"label": "Sign declaration", "description": "The active staff member assigned to an open declaration can sign it. Signing again before the next due date requires a reason and creates an additional response."},
+      {"label": "Review interest", "description": "The assigned person's current named supervisor or an administrator other than the signer can review each disclosed interest once. Available for earlier responses and stopped assignments, including records for former staff. Use the header action for the first outstanding review or the row action for another available response."},
+      {"label": "Stop assignment", "description": "The current named supervisor or an administrator can stop an assignment with a reason, including for former staff. The action ends future signing and keeps responses and outstanding reviews."},
+      {"label": "Record history", "description": "Read the attributed changes and signatures. Compare revisions or export the values you can currently read. The assigned person, their current named supervisor and administrators retain access while Training records is on."}
+    ]}
+  ],
+  "sources": [
+    "training/declarations/urls.py",
+    "training/declarations/views.py",
+    "training/declarations/models.py",
+    "training/declarations/selectors.py",
+    "training/declarations/history.py",
+    "training/templates/training/declarations/detail.html"
+  ]
+}

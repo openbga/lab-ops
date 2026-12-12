@@ -1294,6 +1294,31 @@ assignment or withdraw a credential.
 Choose **Personnel credential** under **Work type** in **Due** to check recorded end dates.
 Withdrawn credentials and credentials without an end date stay on the person's page.
 
+### Staff declarations
+
+With **Training records** on, staff open **Staff declarations** under **Quality**. The
+laboratory supplies the wording for confidentiality, impartiality, interests and data integrity
+and sets when each declaration is due again. A named supervisor or administrator can assign the
+same statement to several active staff members at once. Each person gets their own assignment.
+
+Only the assigned person can sign while their staff account is active. The first signature
+can be recorded as soon as the assignment is made. Each signature records the exact statement
+and the person's explicit answer about whether they have an interest to disclose. A yes
+answer requires details. The next due date runs from the day they sign, in whole calendar months
+using the laboratory's interval. Signing again before the next due date requires a reason and
+keeps all earlier responses. Active assignments for active staff appear in **Due**.
+
+Each disclosed interest awaits one review by the person's current named supervisor or an
+administrator other than the signer. The review keeps who reviewed it, when and their note.
+A later signature leaves earlier reviews and any interests still awaiting review in place.
+A named supervisor or administrator stops an assignment with a reason and issues a new one
+to change the wording or interval. Authorized managers can still stop assignments and review
+individual disclosures for former staff.
+
+An assignment, its responses, reviews, history and exports are available only to the assigned
+person while active, their current named supervisor and administrators. Stopped assignments
+remain available to those readers, and their outstanding reviews can still be recorded.
+
 ### External assessments
 
 With **Internal audits** on, **External assessments** records inspections and accreditation
@@ -1924,6 +1949,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Controlled documents | Document reviews in the module's due or overdue window and requests to read effective versions. Reading uses the day asked. |
 | Training and Lab eVal | Training expiry or repeat dates, current competency assessment repeat dates for active staff, and periodic reviews of active software. |
 | Personnel credentials | Last valid day for open credentials with end dates for active staff. My work includes your credentials and those of staff you directly supervise. Team views follow authorized records of members of the selected team. Administrators see all dated open credentials for active staff in Oversight. |
+| Staff declarations | Next signing dates on active assignments for active staff, including the first deadline. My work includes your assignments and those of your direct reports. Team views follow authorized assignments for team members. Oversight shows direct reports to supervisors and all active assignments to administrators. Review work stays in Staff declarations. |
 | Audit and access reviews | Activity reviews with an interval and a prior signature, and scheduled reviews of staff or all portal accounts for eligible reviewers. |
 | Privacy requests | Deadlines on requests that still await notification and that the reader can access with the patient-information capability. |
 | Certificates, licences and accreditations | Expired or ending within 90 days. Owners see their entries. Team views follow the owner. Administrators and supervisor Oversight see all entries. |
@@ -1937,9 +1963,10 @@ off. The laboratory sets how many days ahead to send the first reminder (0 to 36
 to repeat while overdue (1 to 365 days). Enter both intervals or leave both blank. Each change
 takes a reason and is recorded. The scheduled job uses the personal list to remind staff who
 accept email notices and have an address. It records one overdue notice per item and deadline for
-an eligible supervisor with access. The email gives the laboratory name and a sign-in link to
-**Due**. Delivery checks current access and whether the reminder still applies. Ticket approvals
-keep their own reminder schedule.
+an eligible supervisor with access when the work type allows escalation. Staff declaration
+reminders go only to the assigned person. The email gives the laboratory name and a sign-in link
+to **Due**. Delivery checks current access and whether the reminder still applies. Ticket
+approvals keep their own reminder schedule.
 
 ## Security settings and contacts
 

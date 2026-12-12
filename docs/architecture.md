@@ -2702,6 +2702,23 @@ references that omit personnel details.
 [Record history](../training/personnel/history.py)
 [Evidence downloads](../training/personnel/evidence.py)
 
+### Staff declarations
+
+Declarations share the personnel scope and Training switch. Current scope applies to every
+route into the record, including comparisons and exports. A manager can create one assignment
+per selected person in one transaction. Services recheck account eligibility, the module switch,
+the named supervisor and the assignment revision before saving changes with their audit events.
+
+Each assignment fixes the wording and interval. A response binds the signed content, the
+signer's identity and the dates to a receipt. Responses and reviews are append-only. A later
+response or stopping the assignment preserves the need to review an earlier disclosure.
+The next signing date appears in Due for eligible active assignments. The register holds
+private review work, and general audit rows use record references without declaration text.
+
+[Declaration services](../training/declarations/services.py)
+[Signing](../training/declarations/signing.py)
+[Record history](../training/declarations/history.py)
+
 ## User experience
 
 Django forms and template components provide the same labels, error feedback and keyboard

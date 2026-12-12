@@ -310,6 +310,7 @@ COMMON_MENU = {
     "proficiency",
     "documents",
     "training",
+    "staff-declarations",
     "internal-audits",
     "external-assessments",
     "management-reviews",

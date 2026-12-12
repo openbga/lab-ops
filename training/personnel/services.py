@@ -25,11 +25,13 @@ from . import evidence, selectors
 from .models import Credential, CredentialKind, PersonnelFile
 
 
-def _hold(actor, person_id, *, supervisor_id=None, manage=True, active=True, admin=False):
+def hold_people(actor, person_ids, *, supervisor_id=None, manage=True, active=True, admin=False):
+    """Hold personnel access to the selected people in a single, consistent lock order."""
     # Take access gates in order. The person row serializes first assignments
     # when there is no personnel file yet. All later changes and downloads
     # lock the assignment before the credential and check its current owner.
-    share_access([getattr(actor, "pk", None), person_id, supervisor_id])
+    person_ids = sorted(set(person_ids))
+    share_access([getattr(actor, "pk", None), *person_ids, supervisor_id])
     current = hold_actor(actor)
     if current is None or is_system_account(current):
         raise PermissionDenied
@@ -37,19 +39,33 @@ def _hold(actor, person_id, *, supervisor_id=None, manage=True, active=True, adm
     if not roles.intersection(ROLES) or (admin and "admin" not in roles):
         raise PermissionDenied
     lock_enabled(MODULE)
-    person = User.objects.select_for_update(no_key=True).filter(pk=person_id).first()
-    if person is None:
+    people = list(
+        User.objects.select_for_update(no_key=True).filter(pk__in=person_ids).order_by("pk")
+    )
+    if len(people) != len(person_ids):
         raise Http404
-    record = PersonnelFile.objects.select_for_update().filter(person=person).first()
-    if not (
-        "admin" in roles
-        or (not manage and current.pk == person_id)
-        or ("supervisor" in roles and record and record.supervisor_id == current.pk)
-    ):
-        raise PermissionDenied
-    if active and (is_system_account(person) or not held_roles(person).intersection(ROLES)):
-        raise ValidationError("This staff member is no longer eligible for new records.")
-    return current, person, record
+    records = {
+        row.person_id: row
+        for row in PersonnelFile.objects.select_for_update()
+        .filter(person_id__in=person_ids)
+        .order_by("person_id")
+    }
+    for person in people:
+        record = records.get(person.pk)
+        if not (
+            "admin" in roles
+            or (not manage and current.pk == person.pk)
+            or ("supervisor" in roles and record and record.supervisor_id == current.pk)
+        ):
+            raise PermissionDenied
+        if active and (is_system_account(person) or not held_roles(person).intersection(ROLES)):
+            raise ValidationError("This staff member is no longer eligible for new records.")
+    return current, people, records
+
+
+def _hold(actor, person_id, **options):
+    current, people, records = hold_people(actor, [person_id], **options)
+    return current, people[0], records.get(person_id)
 
 
 def hold_reader(*, actor, person_id):

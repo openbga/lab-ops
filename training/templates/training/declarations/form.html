@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=page_title destructive=destructive no_submit=blocked no_required_note=blocked %}
+  {% if blocked %}{% notice tone="warning" label="Action unavailable" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  {% if not assignment %}
+    {% include "includes/grouped_fields.html" with form=form only %}
+  {% elif form.has_interest %}
+    {% if preview %}
+      {% with facts=preview.facts %}
+        <fieldset class="vr-form-section" data-vr-review-first>
+          <legend>What you sign</legend>
+          <dl class="vr-facts">
+            {% fact label="Declaration" wide=True %}{{ facts.number }} · <span class="vr-verbatim">{{ facts.title }}</span> · Revision {{ facts.revision }}{% endfact %}
+            {% fact label="Statement" class="vr-verbatim" value=facts.statement wide=True %}
+            {% fact label="First due date" %}<time datetime="{{ facts.first_due_on }}">{{ facts.first_due_on }}</time>{% endfact %}
+            {% fact label="Repeat interval" %}{{ facts.repeat_months }} month{{ facts.repeat_months|pluralize }}{% endfact %}
+            {% fact label="Current due date" %}<time datetime="{{ facts.due_on }}">{{ facts.due_on }}</time>{% endfact %}
+            {% fact label="Signing date" %}<time datetime="{{ facts.signed_on }}">{{ facts.signed_on }}</time>{% endfact %}
+            {% fact label="Next due if signed today" wide=True %}<time datetime="{{ facts.next_due_on }}">{{ facts.next_due_on }}</time>{% endfact %}
+          </dl>
+        </fieldset>
+      {% endwith %}
+    {% endif %}
+    <fieldset class="vr-form-section"{% if blocked %} disabled{% endif %}>
+      <legend>Your response</legend>
+      {% field field=form.has_interest %}
+      {% field field=form.disclosure %}
+      {% if form.reason %}{% field field=form.reason %}{% endif %}
+    </fieldset>
+    {% if preview %}
+      <fieldset class="vr-form-section">
+        <legend>Sign-off</legend>
+        <dl class="vr-facts">
+          {% fact label="Signing as" wide=True %}<span class="vr-verbatim">{{ preview.facts.person.name }} ({{ preview.facts.person.username }})</span> · {{ preview.facts.person.roles }}{% endfact %}
+          {% fact label="Meaning" value=preview.meaning %}
+        </dl>
+        <p class="vr-form-note">{{ preview.facts.intent }}</p>
+        {% include "includes/signing_fields.html" with form=form only %}
+      </fieldset>
+    {% endif %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% else %}
+    <fieldset class="vr-form-section"{% if response %} data-vr-review-first{% endif %}>
+      <legend>{% if response %}Disclosed interest{% else %}Assignment{% endif %}</legend>
+      <dl class="vr-facts">
+        {% fact label="Declaration" wide=True %}{{ assignment.number }} · <span class="vr-verbatim">{{ assignment.title }}</span>{% endfact %}
+        {% fact label="Staff member" value=staff_member wide=True %}
+        {% if response %}
+          {% fact label="Response" value=response.pk %}
+          {% fact label="Signed at" %}<time datetime="{% reader_time response.sign_off.signed_at 'c' %}">{% reader_time response.sign_off.signed_at 'Y-m-d H:i:s T' %}</time>{% endfact %}
+          {% fact label="Interest details" value=response.disclosure class="vr-verbatim" wide=True %}
+          {% if response.reason %}{% fact label="Reason for signing early" value=response.reason class="vr-verbatim" wide=True %}{% endif %}
+          {% fact label="Statement" value=assignment.statement class="vr-verbatim" wide=True %}
+        {% endif %}
+      </dl>
+    </fieldset>
+    <fieldset class="vr-form-section">
+      <legend>{% if response %}Review{% else %}Stop future signatures{% endif %}</legend>
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+  {% endif %}
+{% endform_page %}
+{% endblock %}

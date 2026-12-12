@@ -1,0 +1,40 @@
+{
+  "id": "training-declarations-stop",
+  "routes": ["training:declarations:stop"],
+  "title": "Stop assignment",
+  "purpose": "End future signing on a declaration while keeping its responses and reviews.",
+  "summary": "Stop this assignment to end its signing schedule. Its history and any interests still awaiting review stay on record.",
+  "tasks": [
+    {"title": "End future signing", "steps": [
+      "Check the declaration and the assigned person.",
+      "Enter the [[Reason for stopping]] and select [[Stop assignment]]."
+    ]},
+    {"title": "Return without stopping", "steps": [
+      "Select [[Cancel]] to return to the declaration."
+    ]}
+  ],
+  "good_to_know": [
+    "The assigned person's current named supervisor or an administrator can stop an assignment, including for a former staff member.",
+    "Stopping is final and removes the assignment from Due.",
+    "Signatures and reviews remain readable to authorized staff. Any interests still awaiting review stay open."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Declaration and Staff member", "description": "Check the declaration and the person whose schedule you are ending."},
+      {"label": "Reason for stopping", "description": "Required, up to 2,000 characters. Explain why you are ending this assignment. If saved reasons are available, you can insert one and edit it."},
+      {"label": "Stop assignment", "description": "Record the reason, your account and the time. Change the assignment status to Stopped and return to the declaration. Its signing work leaves Due."},
+      {"label": "Cancel", "description": "Return to the declaration without saving."}
+    ]},
+    {"title": "Access and validation", "paragraphs": [
+      "Training records must be on. Action unavailable explains why a blocked submission cannot proceed. Saving checks your current access and whether the assignment has already changed. If saving is refused, check the current declaration before trying again."
+    ]}
+  ],
+  "sources": [
+    "training/declarations/urls.py",
+    "training/declarations/views.py",
+    "training/declarations/forms.py",
+    "training/declarations/services.py",
+    "training/templates/training/declarations/form.html",
+    "core/change_reasons.py"
+  ]
+}

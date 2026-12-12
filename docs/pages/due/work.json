@@ -34,7 +34,7 @@
     "Each module controls what you can see and do. A record can appear in one view and be absent from another.",
     "A record can appear more than once when it has several items of work, such as two tasks on one ticket.",
     "Read the words beside the date. An audit start or a document request date carries a different meaning from a deadline.",
-    "Personnel credentials appear in My work for you and the people you directly supervise. Use Work type to show only those dates.",
+    "My work includes personnel credential dates and staff declaration deadlines for you and the people you directly supervise.",
     "Open Due again to see the current list after an assignment, date, or status changes."
   ],
   "sections": [
@@ -132,6 +132,14 @@
       ]
     },
     {
+      "title": "Staff declarations",
+      "paragraphs": [
+        "With Training records on, choose Staff declaration under Work type. Open the number to see the assignment. Due shows the next signing date and marks it overdue the following day in the laboratory time zone.",
+        "My work shows your assignments and those of people you directly supervise. Team views show eligible assignments for members of the selected team. Administrators see all active assignments for current staff in Oversight.",
+        "Signing sets the next date using the laboratory's repeat interval. Authorized readers can find stopped assignments and assignments for former staff in Staff declarations. Reviews of disclosed interests take place there."
+      ]
+    },
+    {
       "title": "Filters and table controls",
       "items": [
         {
@@ -183,12 +191,15 @@
     "due/sources.py",
     "due/common.py",
     "due/people.py",
+    "training/declarations/selectors.py",
+    "training/declarations/signing.py",
     "training/personnel/selectors.py",
     "due/quality.py",
     "management_reviews/selectors.py",
     "due/indicators.py",
     "due/tickets.py",
     "due/templates/due/work.html",
+    "due/tests/test_declarations.py",
     "due/tests/test_pages.py",
     "due/tests/test_quality.py"
   ]
