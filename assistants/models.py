@@ -21,6 +21,8 @@ class DeskAction(models.TextChoices):
     NOTE = "add_internal_note", "Add an internal note"
     TAKE = "take_ticket", "Take a ticket"
     REPLY = "portal_reply", "Reply to a ticket you raised"
+    LOG = "log_ticket", "Log a ticket"
+    RAISE = "portal_raise_ticket", "Raise a ticket from the service menu"
 
 
 class Disclosure(models.TextChoices):

@@ -61,7 +61,9 @@
         {"label": "Changes in your name", "description": "After approval, the assistant can perform each selected action as you without a new confirmation for each call. To stop it, end the connection in Assistant connections."},
         {"label": "Add an internal note", "description": "Staff only. Posts a note that staff with access to the ticket can read, including on a closed ticket."},
         {"label": "Take a ticket", "description": "Staff only. Assigns a non-closed ticket to you, even if someone else has it now. You must be an active member of the ticket's current team."},
-        {"label": "Reply to a ticket you raised", "description": "Portal accounts only, with current portal access. Sends a reply the laboratory and others with access to the ticket can read. Use the portal when the status is Waiting for you or Resolved. A reply there returns the ticket to the laboratory."}
+        {"label": "Log a ticket", "description": "Staff only. See available categories and their routing choices. If you also allow Client organizations look-ups, the assistant can see site IDs. The assistant can open a ticket for a client organization with a staff-only note. Portal users with access to the ticket can see its subject."},
+        {"label": "Reply to a ticket you raised", "description": "Portal accounts only, with current portal access. Sends a reply the laboratory and others with access to the ticket can read. Use the portal when the status is Waiting for you or Resolved. A reply there returns the ticket to the laboratory."},
+        {"label": "Raise a ticket from the service menu", "description": "Portal accounts only, with current portal access. See fields without a patient mark and their answer choices for offered service forms, and the sites you can use. The assistant can send a form and its answers to the laboratory. People with ticket access can read the opening message. Complete a form in the portal if a patient-marked answer is required."}
       ]
     },
     {

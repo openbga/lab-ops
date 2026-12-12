@@ -8,10 +8,12 @@ from django.db import DatabaseError, connection, transaction
 from django.utils import timezone
 
 from assistants import base
-from assistants.models import Activity, Connection, Credential, DeskAction
+from assistants.models import ActionReceipt, Activity, Connection, Credential, DeskAction
 from assistants.tests.test_policy import account, connect, update
+from assistants.tests.test_ticket_tools import desk as desk
 from core.models import AccessKind, AccessRecord
 from core.security_settings import in_force
+from desk.models import EntryKind
 
 pytestmark = pytest.mark.django_db
 
@@ -105,4 +107,48 @@ def test_reversal_protects_action_settings_and_even_ended_approvals():
         update(owner, actions=[])
         assert Connection.objects.get(pk=approval.pk).ended_at
         with pytest.raises(DatabaseError, match="Cannot remove assistant"), transaction.atomic():
+            cursor.execute(reverse)
+
+
+@pytest.mark.parametrize("action", [DeskAction.LOG, DeskAction.RAISE])
+def test_intake_reversal_preserves_existing_actions_and_protects_intake_grants(action):
+    reverse = import_module("assistants.migrations.0004_intake_actions").REVERSE
+    owner = account("manager", "admin")
+    update(owner, is_enabled=True, roles=["admin"], groups=["tickets"], actions=[DeskAction.TAKE])
+    connect(owner, tools=[DeskAction.TAKE])
+    with connection.cursor() as cursor:
+        with transaction.atomic():
+            cursor.execute(reverse)
+        update(owner, actions=[DeskAction.TAKE, action])
+        with pytest.raises(DatabaseError, match="ticket intake"), transaction.atomic():
+            cursor.execute(reverse)
+        approval = connect(owner, tools=[action])
+        update(owner, actions=[DeskAction.TAKE])
+        assert Connection.objects.get(pk=approval.pk).ended_at
+        with pytest.raises(DatabaseError, match="ticket intake"), transaction.atomic():
+            cursor.execute(reverse)
+
+
+def test_intake_reversal_checks_receipts_independently_of_policy_and_grants(desk):
+    reverse = import_module("assistants.migrations.0004_intake_actions").REVERSE
+    ticket = desk.ticket(1)
+    approval = connect(desk.staff, tools=[DeskAction.NOTE])
+
+    def receipt(action, digit):
+        entry = ticket.entries.create(author=desk.staff, kind=EntryKind.NOTE, body="Intake note")
+        ActionReceipt.objects.create(
+            connection=approval,
+            operation=action,
+            key_digest=digit * 64,
+            request_digest=digit * 64,
+            ticket=ticket,
+            revision=ticket.revision,
+            entry=entry,
+        )
+
+    with connection.cursor() as cursor:
+        receipt(DeskAction.NOTE, "1")
+        cursor.execute(reverse)
+        receipt(DeskAction.LOG, "2")
+        with pytest.raises(DatabaseError, match="ticket intake"), transaction.atomic():
             cursor.execute(reverse)

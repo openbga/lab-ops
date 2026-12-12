@@ -1885,11 +1885,12 @@ portal accounts. The laboratory chooses available look-ups and each optional tic
 Every call needs the connection grant and current access to the record. An administrator or the
 person who connected the assistant can end its access. The application calls no AI model.
 
-Ticket actions start off. Staff can separately approve adding an internal note and taking a
-ticket themselves. A portal account can approve replying on a ticket it raised while it still
-has portal access. A reply that would reopen the ticket must be sent in the portal. Ticket entries
-credit the account and show the assistant's name. The portal shows that attribution on replies
-its readers can see.
+Ticket actions start off and each needs its own approval. Staff can approve logging a ticket
+for a client organization, adding an internal note or taking a ticket themselves. A portal
+account with current access can approve raising a ticket from an eligible service form or
+replying on a ticket it raised. Use the portal for forms that require patient information and
+for replies that would reopen a ticket. Ticket entries credit the account and show the
+assistant's name, including on the first note or portal message.
 
 Patient information starts off and needs a separate agreement statement, registration,
 staff capability and personal approval. Each permitted read returns one value and leaves

@@ -45,6 +45,25 @@ class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
             "If a reply would reopen the ticket, you must use the portal."
         ),
     )
+    log_ticket = forms.BooleanField(
+        label=DeskAction.LOG.label,
+        required=False,
+        help_text=(
+            "See available ticket categories and their routing choices. If this connection "
+            "includes client organization look-ups, the assistant can also see site IDs. Open "
+            "a ticket for a client organization with a staff-only first note. Portal users "
+            "with access to the ticket can see its subject."
+        ),
+    )
+    portal_raise_ticket = forms.BooleanField(
+        label=DeskAction.RAISE.label,
+        required=False,
+        help_text=(
+            "See form IDs in your service menu, fields without a patient mark and their answer "
+            "choices, and available sites. Send a new ticket and its answers to the laboratory. "
+            "People with access to the ticket can read its first message."
+        ),
+    )
 
     def __init__(self, *args, offer, **kwargs):
         super().__init__(*args, **kwargs)

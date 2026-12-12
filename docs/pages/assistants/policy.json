@@ -48,7 +48,8 @@
     ]},
     {"title":"Look-ups and actions","items":[
       {"label":"Look-up or action and Audience","description":"Each row shows the tool name and the kind of account it serves. The person's own page permissions and module availability can narrow the list. Restricted tickets are always excluded."},
-      {"label":"Status and Fields returned","description":"An operation that is off shows no fields. One that is on lists the fields it can return under these settings. Each ticket action returns the ticket number, revision and link. Each connection can use only what its owner approved. Ticket actions and patient access require separate approvals. Patient values are requested one at a time."},
+      {"label":"Status and Fields returned","description":"An operation that is off shows no fields. One that is on lists the fields it can return under these settings. Each ticket action returns the ticket number, revision and link. Ticket actions and patient access require separate approvals. Patient values are requested one at a time."},
+      {"label":"Look-ups included with an action","description":"Approval for Log a ticket includes available categories and their routing choices. Approval for Raise a ticket from the service menu includes form fields without a patient mark, their answer choices and available sites. These look-ups require approval for the named action. Site IDs for staff also require the Client organizations look-up group."},
       {"label":"History","description":"Up to 20 recent changes to access and registrations, with the administrator, time and reason. Empty until the first change."}
     ]}
   ],

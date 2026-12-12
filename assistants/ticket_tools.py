@@ -13,7 +13,7 @@ from django.db.models.functions import Concat, Trim
 
 from clients.portal import current_access
 from desk.date_filters import between_dates
-from desk.models import EntryKind, Status
+from desk.models import Channel, EntryKind, Status
 from desk.portal_scope import portal_requests
 from desk.selectors import staff_requests
 from desk.visibility import client_visible
@@ -25,9 +25,9 @@ from request_forms.selectors import portal_menu
 from service_levels.selectors import CLOCK_STATES, annotate_clock_state
 from taxonomy.choices import Priority
 
-from . import desk_actions
+from . import desk_actions, portal_intake, staff_intake
 from .models import DeskAction, Disclosure, Group
-from .schema import Context, Field, Result, Tool, Unavailable
+from .schema import Context, Field, Result, Tool, Unavailable, offsets, page, rows
 
 
 def staff_tickets(user):
@@ -75,13 +75,8 @@ def _tickets(context: Context, portal: bool, *, detail=False):
     return annotate_clock_state(records.only(*fields)).annotate(assigned=Q(assignee__isnull=False))
 
 
-def _page(query, offset, limit):
-    rows = list(query[offset : offset + limit + 1])
-    return rows[:limit], offset + limit if len(rows) > limit else None
-
-
 def _related(data, args, name, query, render):
-    rows, following = _page(query, args.get(f"{name}_offset", 0), 50)
+    rows, following = page(query, args.get(f"{name}_offset", 0), 50)
     data[name] = [render(row) for row in rows]
     if following is not None:
         data[f"{name}_next_offset"] = following
@@ -169,7 +164,7 @@ def _search_tickets(context: Context, args: dict, *, portal: bool) -> Result:
                 # Match the visible name without returning staff identifiers.
                 full_name = Trim(Concat("assignee__first_name", Value(" "), "assignee__last_name"))
                 records = records.alias(assigned_name=full_name).filter(assigned_name__iexact=name)
-    rows, following = _page(records.order_by("-updated_at", "-pk"), args["offset"], args["limit"])
+    rows, following = page(records.order_by("-updated_at", "-pk"), args["offset"], args["limit"])
     return Result([_ticket_row(context, row, portal) for row in rows], next_offset=following)
 
 
@@ -309,7 +304,7 @@ def _search_clients(context: Context, args: dict) -> Result:
     if "query" in args:
         term = args["query"]
         records = records.filter(Q(name__icontains=term) | Q(account_number__icontains=term))
-    rows, following = _page(records.order_by("name", "pk"), args["offset"], args["limit"])
+    rows, following = page(records.order_by("name", "pk"), args["offset"], args["limit"])
     return Result([_client_row(context, row) for row in rows], next_offset=following)
 
 
@@ -330,6 +325,8 @@ def _get_client(context: Context, args: dict) -> Result:
 
     def site(row):
         item = {"url": data["url"], "name": row.name, "code": row.code, "active": row.is_active}
+        if DeskAction.LOG in context.tools:
+            item["site_id"] = row.pk
         if Disclosure.CONTACTS in context.classes:
             item["phone"] = row.phone
         if Disclosure.TEXT in context.classes:
@@ -367,10 +364,12 @@ def _service_menu(context: Context, args: dict) -> Result:
         .only(*fields)
     )
     offset, limit = args["offset"], args["limit"]
-    forms, following = _page(templates, offset, limit)
+    forms, following = page(templates, offset, limit)
     rows = []
     for form in forms:
         row = {"url": context.url("portal_forms:raise", form.key), "service": form.portal_label}
+        if DeskAction.RAISE in context.tools:
+            row["service_key"] = form.key
         if Disclosure.TEXT in context.classes:
             row["description"] = form.description
         rows.append(row)
@@ -395,25 +394,6 @@ CONTACTS = Disclosure.CONTACTS
 
 def _string(description, length):
     return {"type": "string", "description": description, "minLength": 1, "maxLength": length}
-
-
-def _offsets(*names):
-    return {
-        f"{name}_offset": {
-            "type": "integer",
-            "description": f"Skip this many {name}.",
-            "minimum": 0,
-            "maximum": 2147483647,
-        }
-        for name in names
-    }
-
-
-def _rows(name, label, disclosure, children):
-    return {
-        name: Field(label, disclosure, "object", many=True, children=children),
-        f"{name}_next_offset": Field(f"Next page of {name}", disclosure, "integer"),
-    }
 
 
 _NUMBER = {"number": _string("Exact ticket number, including REQ-.", 20)}
@@ -475,7 +455,7 @@ _LINK = {
     "type": Field("Record type", LINKS),
     "label": Field("Reference label", LINKS),
 }
-_STAFF_LINKS = _rows(
+_STAFF_LINKS = rows(
     "links",
     "External references",
     LINKS,
@@ -494,7 +474,7 @@ _CONTACT = {
 _DETAILS = {
     "revision": Field("Ticket revision", FACTS, "integer"),
     "client_reference": Field("Reference given by the client", TEXT),
-    **_rows(
+    **rows(
         "answers",
         "Form answers",
         TEXT,
@@ -509,7 +489,7 @@ _STAFF_DETAILS = {
     **_STAFF_TICKET,
     **_DETAILS,
     **_STAFF_LINKS,
-    **_rows(
+    **rows(
         "entries",
         "Replies and internal notes",
         TEXT,
@@ -538,8 +518,8 @@ _STAFF_DETAILS = {
 _PORTAL_DETAILS = {
     **_PORTAL_TICKET,
     **_DETAILS,
-    **_rows("entries", "Replies", TEXT, _ENTRY),
-    **_rows("links", "Shared references", LINKS, _LINK),
+    **rows("entries", "Replies", TEXT, _ENTRY),
+    **rows("links", "Shared references", LINKS, _LINK),
 }
 _CLIENT = {
     "url": Field("Organization page", FACTS),
@@ -551,12 +531,15 @@ _CLIENT = {
 _CLIENT_DETAILS = {
     **_CLIENT,
     **_STAFF_LINKS,
-    **_rows(
+    **rows(
         "sites",
         "Sites",
         FACTS,
         {
             "url": Field("Organization page", FACTS),
+            "site_id": Field(
+                "Site ID for logging a ticket", FACTS, "integer", requires_action=DeskAction.LOG
+            ),
             "name": Field("Site name", FACTS),
             "code": Field("Site code", FACTS),
             "active": Field("Active", FACTS, "boolean"),
@@ -564,7 +547,7 @@ _CLIENT_DETAILS = {
             "instructions": Field("Internal instructions", TEXT),
         },
     ),
-    **_rows(
+    **rows(
         "contacts",
         "Contacts",
         CONTACTS,
@@ -579,12 +562,47 @@ _CLIENT_DETAILS = {
     "email": Field("General email", CONTACTS),
     "notes": Field("Internal notes", TEXT),
 }
-_OPEN = {**_NUMBER, **_offsets("entries", "answers", "links")}
+_OPEN = {**_NUMBER, **offsets("entries", "answers", "links")}
 _ORDER = "Most recently updated first, then newest ticket first."
 _DETAIL_ORDER = "Entries and links are oldest first. Answers follow the form order."
 
 
-def _action(name, description, handler, *, portal=False):
+def _identifier(description):
+    return {
+        "type": "integer",
+        "description": description,
+        "minimum": 1,
+        "maximum": 9223372036854775807,
+    }
+
+
+def _action(name, description, handler, *, required, optional=None, portal=False):
+    arguments = {
+        **required,
+        "idempotency_key": {
+            "type": "string",
+            "description": "Choose a unique key per change. Retry with the same key and arguments. "
+            "Use ASCII letters, digits, dots, underscores, colons or hyphens.",
+            "minLength": 16,
+            "maxLength": 128,
+            "not": {"pattern": "[^a-zA-Z0-9._:-]"},
+        },
+    }
+    return Tool(
+        name.value,
+        name.label,
+        description,
+        Group.TICKETS,
+        "portal" if portal else "staff",
+        {**arguments, **(optional or {})},
+        {"number": _TICKET["number"], "revision": _DETAILS["revision"], "url": _TICKET["url"]},
+        handler,
+        required=tuple(arguments),
+        action=True,
+    )
+
+
+def _change_ticket(name, description, handler, *, portal=False):
     detail = "portal_get_ticket" if portal else "get_ticket"
     arguments = {
         "number": {
@@ -597,14 +615,6 @@ def _action(name, description, handler, *, portal=False):
             "minimum": 1,
             "maximum": 2147483647,
         },
-        "idempotency_key": {
-            "type": "string",
-            "description": "Choose a unique key per change. Retry with the same key and arguments. "
-            "Use ASCII letters, digits, dots, underscores, colons or hyphens.",
-            "minLength": 16,
-            "maxLength": 128,
-            "not": {"pattern": "[^a-zA-Z0-9._:-]"},
-        },
     }
     if name != DeskAction.TAKE:
         audience = "the laboratory and client" if portal else "staff only"
@@ -612,39 +622,113 @@ def _action(name, description, handler, *, portal=False):
             **_string(f"Message for {audience}. Omit patient information.", 10000),
             "pattern": r"\S",
         }
-    return Tool(
-        name.value,
-        name.label,
-        description,
-        Group.TICKETS,
-        "portal" if portal else "staff",
-        arguments,
-        {"number": _TICKET["number"], "revision": _DETAILS["revision"], "url": _TICKET["url"]},
-        handler,
-        required=tuple(arguments),
-        action=True,
-    )
+    return _action(name, description, handler, required=arguments, portal=portal)
+
+
+_ANSWERS = {
+    "type": "object",
+    "description": "Use field keys and values from portal_get_service. Send numbers as decimal "
+    "strings and item quantities as integers keyed by item ID. Omit patient information.",
+    "propertyNames": {"minLength": 1, "maxLength": 60},
+    "additionalProperties": {
+        "oneOf": [
+            {"type": "string", "maxLength": 4000},
+            {"type": "boolean"},
+            {
+                "type": "array",
+                "items": {"type": "string", "maxLength": 120},
+                "maxItems": 40,
+                "uniqueItems": True,
+            },
+            {
+                "type": "object",
+                "propertyNames": {"pattern": "^[1-9][0-9]{0,18}$"},
+                "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": kinds.MAX_ITEM_QUANTITY,
+                },
+            },
+        ]
+    },
+}
 
 
 TOOLS = (
-    _action(
+    _change_ticket(
         DeskAction.NOTE,
         "Append a permanent staff-only note to one unrestricted ticket, even if closed.",
         desk_actions.add_internal_note,
     ),
-    _action(
+    _change_ticket(
         DeskAction.TAKE,
         "Assign one unrestricted ticket to yourself, replacing any previous assignee. "
         "You must belong to its team. Closed tickets cannot be reassigned.",
         desk_actions.take_ticket,
     ),
-    _action(
+    _change_ticket(
         DeskAction.REPLY,
         "Send a client-visible reply to the laboratory on one unrestricted ticket you raised. "
         "It must be open or waiting on a third party. Use the portal if a reply would reopen it.",
         desk_actions.portal_reply,
         portal=True,
     ),
+    _action(
+        DeskAction.LOG,
+        "Log a ticket for an active client organization with an internal note. "
+        "The subject can be visible to clients. Omit patient information.",
+        staff_intake.log_ticket,
+        required={
+            "client_id": _identifier("Active client organization ID."),
+            "channel": {
+                "type": "string",
+                "enum": [c for c in Channel.values if c != Channel.PORTAL],
+            },
+            "category": _string("Category key from ticket_categories.", 60),
+            "category_terms": _string("Routing and visibility token for that category.", 52),
+            "subject": {**_string("Ticket subject.", 120), "pattern": r"\S"},
+            "body": {**_string("Internal note for staff only.", 10000), "pattern": r"\S"},
+        },
+        optional={"site_id": _identifier("Active site ID for that organization.")},
+    ),
+    _action(
+        DeskAction.RAISE,
+        "Send a service request to the laboratory using a featured portal form. "
+        "The subject, message and answers can be visible to other portal readers. "
+        "Omit patient information.",
+        portal_intake.portal_raise_ticket,
+        required={
+            "service_key": _string("Service key from portal_service_menu.", 60),
+            "expected_definition": _string("Current form token from portal_get_service.", 64),
+            "answers": _ANSWERS,
+        },
+        optional={
+            "site_id": _identifier("Site ID from portal_get_service. Include when required."),
+            "subject": _string("Ticket subject.", 120),
+            "body": _string("Message for the laboratory.", 10000),
+        },
+        portal=True,
+    ),
+    Tool(
+        "ticket_categories",
+        "Find categories for logging a ticket",
+        "List available categories with their default routing and visibility tokens.",
+        Group.TICKETS,
+        "staff",
+        {},
+        {
+            "category": Field("Category key", FACTS),
+            "name": Field("Category name", FACTS),
+            "category_terms": Field("Routing and visibility token", FACTS),
+            "complaint": Field("Complaint", FACTS, "boolean"),
+            "team": Field("Default team", FACTS, nullable=True),
+            "priority": Field("Default priority", FACTS),
+        },
+        staff_intake.ticket_categories,
+        many=True,
+        requires_action=DeskAction.LOG,
+    ),
+    portal_intake.SERVICE,
     Tool(
         "search_tickets",
         "Find tickets",
@@ -686,13 +770,8 @@ TOOLS = (
         Group.CLIENTS,
         "staff",
         {
-            "client_id": {
-                "type": "integer",
-                "description": "Organization ID from search_clients.",
-                "minimum": 1,
-                "maximum": 9223372036854775807,
-            },
-            **_offsets("sites", "contacts", "links"),
+            "client_id": _identifier("Organization ID from search_clients."),
+            **offsets("sites", "contacts", "links"),
         },
         _CLIENT_DETAILS,
         _get_client,
@@ -730,6 +809,9 @@ TOOLS = (
         {
             "url": Field("Service form page", FACTS),
             "service": Field("Service name", FACTS),
+            "service_key": Field(
+                "Service key for raising a ticket", FACTS, requires_action=DeskAction.RAISE
+            ),
             "description": Field("Menu description", TEXT),
         },
         _service_menu,

@@ -30,7 +30,12 @@ def rows(request):
         )
 
     return make("first", "Alpha reader"), make(
-        "second", "Beta reader", DeskAction.NOTE, DeskAction.TAKE
+        "second",
+        "Beta reader",
+        DeskAction.NOTE,
+        DeskAction.TAKE,
+        DeskAction.LOG,
+        "ticket_categories",
     )
 
 
@@ -67,8 +72,9 @@ def test_admin_needs_both_confirmation_and_reason(client, rows):
     url = path("end", other)
     confirmation = client.get(url)
     assert other.user.username in confirmation.text
-    for action in (DeskAction.NOTE, DeskAction.TAKE):
+    for action in (DeskAction.NOTE, DeskAction.TAKE, DeskAction.LOG):
         assert action.label in page.text and action.label in confirmation.text
+    assert "ticket_categories" not in page.text and "ticket_categories" not in confirmation.text
     assert "Enter your password" in client.post(url, {"reason": "Review"}).text
     assert "This field is required" in client.post(url, {"confirm_password": PASSWORD}).text
     assert not Activity.objects.exists()
