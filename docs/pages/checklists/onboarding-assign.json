@@ -1,0 +1,85 @@
+{
+  "id": "checklists-onboarding-assign",
+  "routes": [
+    "checklists:onboarding-assign"
+  ],
+  "title": "Change assignment",
+  "purpose": "Move a pending onboarding step to another person or date.",
+  "summary": "Change who is responsible for this step or when it is due. Give a reason so staff can see why it changed.",
+  "tasks": [
+    {
+      "title": "Move a step to another person",
+      "steps": [
+        "Choose the new person in [[Assigned to]].",
+        "Enter the [[Reason for change]] and select [[Save assignment]]."
+      ]
+    },
+    {
+      "title": "Move a step to another date",
+      "steps": [
+        "Update the [[Due date]].",
+        "Enter the [[Reason for change]] and select [[Save assignment]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only pending steps on an open checklist can change assignment.",
+    "A new assignee needs current access to the client organization.",
+    "The earlier assignment and reason stay in Record history.",
+    "If this moves a person's last assignment on the checklist, they may lose access to the checklist and its history."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Account managers, client services staff and administrators with current access to the client organization can use this action while Checklists is on.",
+        "Existing work can be reassigned for inactive clients."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Assigned to",
+          "description": "Required. The current assignee is selected at first if still eligible. Choose an active staff member who can currently open this organization. Search by name or username."
+        },
+        {
+          "label": "Due date",
+          "description": "Required. Starts with the step's current date."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required. Explain the change to the assignee, date or both. Up to 2,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "paragraphs": [
+        "If another person saves a change while the form is open, return to the record and check the latest details before trying again.",
+        "The form shows the checklist and the number and name of the step you are changing.",
+        "Change the staff member or date before saving. Action unavailable appears if the checklist closed or the step already has a result."
+      ],
+      "items": [
+        {
+          "label": "Save assignment",
+          "description": "Saves the assignee and date, keeps the previous assignment in history and returns to the checklist."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the checklist without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/onboarding/views.py",
+    "checklists/templates/checklists/onboarding/form.html",
+    "checklists/onboarding/selectors.py",
+    "checklists/onboarding/forms.py",
+    "checklists/onboarding/services.py",
+    "templates/includes/form_page.html",
+    "templates/includes/form_actions.html"
+  ]
+}

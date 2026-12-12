@@ -6,9 +6,14 @@ from core.modules import module_view
 
 from . import views
 from .followup_views import followup_urls
+from .onboarding import views as onboarding
 
 app_name = "checklists"
 page = module_view(app_name)
+
+client = "onboarding/clients/<int:pk>/"
+run = "onboarding/<int:pk>/"
+step = run + "steps/<int:step_pk>/"
 
 urlpatterns = [
     path("", page(views.register), name="list"),
@@ -21,4 +26,11 @@ urlpatterns = [
     path("<int:pk>/sign/", page(views.sign), name="sign"),
     path("<int:pk>/cancel/", page(views.cancel), name="cancel"),
     *followup_urls,
+    path(client, page(onboarding.register), name="onboarding-list"),
+    path(client + "start/", page(onboarding.start), name="onboarding-start"),
+    path(run, page(onboarding.detail), name="onboarding-detail"),
+    path(step + "assign/", page(onboarding.assign), name="onboarding-assign"),
+    path(step + "record/", page(onboarding.record), name="onboarding-record"),
+    path(run + "finish/", page(onboarding.finish), name="onboarding-finish"),
+    path(run + "cancel/", page(onboarding.cancel), name="onboarding-cancel"),
 ]

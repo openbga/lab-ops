@@ -1593,6 +1593,31 @@ Staff open the form and supply the details. The new record follows its own acces
 The link appears only to eligible readers, and correcting a result preserves any link on the
 earlier entry. [Workflow](workflows.md#recurring-checklists)
 
+### Client onboarding checklists
+
+With Checklists on, account managers, client services staff and administrators can start a
+checklist from an active client organization they can open. Choose **Account setup** or **Account
+change** and write the steps the laboratory needs. Each checklist has a fixed title and order
+of steps. A client organization can have several checklists.
+
+Choose an active staff member with current access to the organization and set a due date for
+the steps. A manager can change the assignee or date of a pending step with a reason. Staff
+with current access to the organization and at least one assigned step can read the checklist
+and its history. They can record or correct their own steps. Managers can record or correct
+any step for organizations they can open. Pending assignments appear as **Onboarding step**
+in **Due**.
+
+Record **Done** or **Not applicable**. An inapplicable step needs a comment. Corrections need
+a reason and keep the earlier result in **Record history**. Once every step has a result, a
+manager can finish the checklist. A manager can also cancel an open checklist with a reason.
+Finished and cancelled checklists and their history stay readable to eligible staff.
+
+An inactive organization keeps its checklists. Managers and assignees can continue existing
+work under the same access rules. Starting a checklist requires an active organization.
+Finishing records the manager and time without a signature. The checklist records the
+laboratory's work. Staff carry out portal account changes or other work in the relevant
+workspace. [Workflow](workflows.md#client-onboarding-checklists)
+
 ## Dashboards
 
 Staff land on **My work** unless they have the supervisor role, including through the
@@ -1985,6 +2010,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Personnel credentials | Last valid day for open credentials with end dates for active staff. My work includes your credentials and those of staff you directly supervise. Team views follow authorized records of members of the selected team. Administrators see all dated open credentials for active staff in Oversight. |
 | Staff declarations | Next signing dates on active assignments for active staff, including the first deadline. My work includes your assignments and those of your direct reports. Team views follow authorized assignments for team members. Oversight shows direct reports to supervisors and all active assignments to administrators. Review work stays in Staff declarations. |
 | Checklist runs | Due dates for open runs. My work includes runs assigned to you or your active teams. Team views include authorized runs assigned to the team or its members. Supervisors and administrators with access to every region can use Oversight for all open runs. |
+| Onboarding steps | Due dates for pending steps on open client checklists. My work includes your assignments and team views show eligible assignments for team members. Supervisors with a client management role see pending steps in Oversight for organizations they can open. |
 | Audit and access reviews | Activity reviews with an interval and a prior signature, and scheduled reviews of staff or all portal accounts for eligible reviewers. |
 | Privacy requests | Deadlines on requests that still await notification and that the reader can access with the patient-information capability. |
 | Certificates, licences and accreditations | Expired or ending within 90 days. Owners see their entries. Team views follow the owner. Administrators and supervisor Oversight see all entries. |
@@ -1998,8 +2024,8 @@ off. The laboratory sets how many days ahead to send the first reminder (0 to 36
 to repeat while overdue (1 to 365 days). Enter both intervals or leave both blank. Each change
 takes a reason and is recorded. The scheduled job uses the personal list to remind staff who
 accept email notices and have an address. It records one overdue notice per item and deadline for
-an eligible supervisor with access when the work type allows escalation. Staff declaration
-reminders go only to the assigned person. The email gives the laboratory name and a sign-in link
+an eligible supervisor with access when the work type allows escalation. Onboarding step
+and staff declaration reminders go only to the assigned person. The email gives the laboratory name and a sign-in link
 to **Due**. Delivery checks current access and whether the reminder still applies. Ticket
 approvals keep their own reminder schedule.
 

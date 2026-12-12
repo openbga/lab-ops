@@ -1,0 +1,144 @@
+{
+  "id": "checklists-onboarding-list",
+  "routes": [
+    "checklists:onboarding-list"
+  ],
+  "title": "Onboarding",
+  "purpose": "Find client onboarding checklists for this organization.",
+  "summary": "Find work for this client's account setup or changes. Open a checklist to see its steps and results.",
+  "tasks": [
+    {
+      "title": "Find a checklist",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter all or part of its number or title in [[Search]].",
+        "Select [[Apply]], then select the checklist number."
+      ]
+    },
+    {
+      "title": "Review finished work",
+      "steps": [
+        "Choose [[Finished]] in [[Status]] and select [[Apply]].",
+        "Open a checklist and select [[Record history]] to see its saved changes."
+      ]
+    },
+    {
+      "title": "Start work for this client",
+      "steps": [
+        "If available, select [[Start checklist]].",
+        "Enter the steps and choose a staff member and date."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The list shows one client organization. Other organizations have their own Onboarding section.",
+    "Finished and cancelled checklists stay in the list for people who can open them.",
+    "If you lose your last assignment or access to the organization, a checklist can disappear from the list."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "With Checklists on, account managers, client services staff and administrators can read all checklists for client organizations they can open. Other active staff can open a checklist if they can open the organization and still have at least one assigned step. Leaving your last assignment removes this additional access."
+      ]
+    },
+    {
+      "title": "Search and navigation",
+      "items": [
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search, filters and Sort by."
+        },
+        {
+          "label": "Search",
+          "description": "Finds all or part of a checklist number or title within this client's visible checklists."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses is the default. Choose Open, Finished or Cancelled to narrow the list."
+        },
+        {
+          "label": "Purpose",
+          "description": "All purposes is the default. Choose Account setup or Account change to narrow the list."
+        },
+        {
+          "label": "Apply and Clear all",
+          "description": "Apply uses the current search and filters and returns to page one. Clear all removes them. Select an active filter chip to remove that filter alone."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization name above the list returns to its page."
+        },
+        {
+          "label": "Start checklist",
+          "description": "Opens the setup form for account managers, client services staff and administrators. The button is disabled for an inactive client, and the Inactive client notice explains that you can still work existing checklists."
+        }
+      ]
+    },
+    {
+      "title": "Checklists",
+      "paragraphs": [
+        "No onboarding checklists to show means there are no visible checklists. If the filters find no results, check the spelling or clear the filters. Correct any highlighted filter before applying it again."
+      ],
+      "items": [
+        {
+          "label": "Number",
+          "description": "The checklist identifier. Select it to open the record."
+        },
+        {
+          "label": "Status",
+          "description": "Open checklists can still be worked. Finished checklists have all results recorded. A manager stops a checklist by cancelling it with a reason."
+        },
+        {
+          "label": "Title",
+          "description": "The checklist name entered when it started."
+        },
+        {
+          "label": "Purpose",
+          "description": "Account setup or Account change, chosen when the checklist started."
+        },
+        {
+          "label": "Started",
+          "description": "When the checklist was created."
+        },
+        {
+          "label": "Next due date",
+          "description": "The earliest due date among pending steps on an open checklist. A dash appears if there is no pending date. A label shows when the date is overdue, today or within the next 30 days."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "The newest checklists appear first unless you choose another sort."
+      ],
+      "items": [
+        {
+          "label": "Column heading",
+          "description": "Select a heading to sort. Select it again to reverse the order."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to display. Number stays visible."
+        },
+        {
+          "label": "Rows per page and Show",
+          "description": "Choose 25, 50 or 100 and select Show. The page controls keep your search and filters."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/onboarding/views.py",
+    "checklists/templates/checklists/onboarding/list.html",
+    "checklists/onboarding/selectors.py",
+    "checklists/onboarding/forms.py",
+    "core/grids.py",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/pagination.html",
+    "templates/includes/list_results.html",
+    "templates/includes/due_pill.html"
+  ]
+}

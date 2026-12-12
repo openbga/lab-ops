@@ -1,5 +1,5 @@
 {% load ui %}
-{% if state == "Active" or state == "Signed" or state == "Done" %}
+{% if state == "Active" or state == "Signed" or state == "Done" or state == "Finished" %}
   {% status label=state tone="success" plain=plain %}
 {% elif state == "Open" %}
   {% status label=state tone="progress" plain=plain %}

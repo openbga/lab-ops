@@ -1,0 +1,88 @@
+{
+  "id": "checklists-onboarding-record",
+  "routes": [
+    "checklists:onboarding-record"
+  ],
+  "title": "Record result",
+  "purpose": "Record or correct the result of an onboarding step.",
+  "summary": "Record what happened on this step. If you are correcting an earlier result, explain the change.",
+  "tasks": [
+    {
+      "title": "Enter the first result",
+      "steps": [
+        "Choose [[Done]] or [[Not applicable]].",
+        "Explain an inapplicable step in [[Comment]].",
+        "Select [[Save result]]."
+      ]
+    },
+    {
+      "title": "Correct an earlier result",
+      "steps": [
+        "Change the result, the comment or both.",
+        "Enter the [[Reason for correction]] and select [[Save correction]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You need a comment each time you save Not applicable.",
+    "A correction keeps the earlier result and adds your reason in Record history.",
+    "A checklist that is finished or cancelled no longer accepts results or corrections."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "While Checklists is on and the checklist is open, the step's current assignee with access to the client organization can record or correct its result. Account managers, client services staff and administrators can work any step for an organization they can open."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Result",
+          "description": "Required. Select Done for completed work or Not applicable when the step does not apply."
+        },
+        {
+          "label": "Comment",
+          "description": "Required for Not applicable and optional for Done. Up to 2,000 characters."
+        },
+        {
+          "label": "Reason for correction",
+          "description": "Required when correcting an earlier entry. Explain what prompted the correction in up to 2,000 characters. This reason is saved separately from the comment."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "paragraphs": [
+        "If another person saves a change while the form is open, return to the record and check the latest details before trying again.",
+        "The form shows the checklist and the number and name of the step. A correction starts with the saved result and comment.",
+        "Change the result or comment before saving a correction. Action unavailable appears when the checklist is closed."
+      ],
+      "items": [
+        {
+          "label": "Save result",
+          "description": "Saves the first result with the person and time, then returns to the checklist."
+        },
+        {
+          "label": "Save correction",
+          "description": "Saves a change to the outcome or comment with a reason, keeps the prior result and returns to the checklist."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the checklist without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/onboarding/views.py",
+    "checklists/templates/checklists/onboarding/form.html",
+    "checklists/onboarding/selectors.py",
+    "checklists/onboarding/forms.py",
+    "checklists/onboarding/services.py",
+    "templates/includes/form_page.html",
+    "templates/includes/form_actions.html"
+  ]
+}

@@ -6,7 +6,7 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 from django.template.loader import render_to_string
 from django.test import RequestFactory
-from django.urls import URLResolver, get_resolver, resolve
+from django.urls import URLResolver, get_resolver, resolve, reverse
 
 from core.page_docs import (
     FRIENDLY_FIELDS,
@@ -253,6 +253,52 @@ def test_help_follows_authorized_page_and_form_fragments(client, staff):
     portal = client.get("/portal/")
     assert portal.status_code == 200
     assert portal.context["page_documentation"]["id"] == document_for_route("portal:home")["id"]
+
+
+@pytest.mark.django_db
+def test_onboarding_help_follows_the_client_checklist_and_result_dialog(client, staff):
+    from django.utils import timezone
+
+    from checklists.onboarding import services
+    from checklists.onboarding.models import Purpose
+    from clients.models import Client
+    from core.models import LabModule
+
+    switch = LabModule.objects.create(key="checklists", is_enabled=True, revision=1)
+    manager = staff("onboarding-docs-manager", "account_manager")
+    organization = Client.objects.create(name="Synthetic onboarding client")
+    run = services.start(
+        actor=manager,
+        client=organization,
+        expected_revision=organization.revision,
+        title="Set up dispatch",
+        purpose=Purpose.SETUP,
+        labels=["Confirm the courier schedule"],
+        assignee=manager,
+        due_on=timezone.localdate(),
+    )
+    step = run.steps.get()
+    client.force_login(manager)
+    for page, args in (
+        ("list", [organization.pk]),
+        ("detail", [run.pk]),
+        ("record", [run.pk, step.pk]),
+    ):
+        url = reverse(f"checklists:onboarding-{page}", args=args)
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.context["page_documentation"]["id"] == f"checklists-onboarding-{page}"
+
+    result_url = reverse("checklists:onboarding-record", args=[run.pk, step.pk])
+    fragment = client.get(result_url, HTTP_X_VR_FORM="1")
+    assert fragment.status_code == 200
+    assert b"data-vr-documentation-source" in fragment.content
+    assert b"checklists-onboarding-record" in fragment.content
+
+    LabModule.objects.filter(pk=switch.pk).update(is_enabled=False)
+    unavailable = client.get(result_url)
+    assert unavailable.status_code == 404
+    assert b'data-vr-documentation-id="checklists-onboarding-record"' not in unavailable.content
 
 
 @pytest.mark.django_db

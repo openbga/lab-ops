@@ -253,6 +253,11 @@ FORM_SURFACES = {
     "attachments:withdraw": "lg",
     # Optional modules
     "lab-module": "lg",
+    "checklists:onboarding-start": "lg",
+    "checklists:onboarding-assign": "lg",
+    "checklists:onboarding-record": "lg",
+    "checklists:onboarding-finish": "lg",
+    "checklists:onboarding-cancel": "lg",
     "checklists:create": "lg",
     "checklists:retire": "lg",
     "checklists:result": "lg",

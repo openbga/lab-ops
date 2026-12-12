@@ -1,0 +1,70 @@
+{
+  "id": "checklists-onboarding-cancel",
+  "routes": [
+    "checklists:onboarding-cancel"
+  ],
+  "title": "Cancel checklist",
+  "purpose": "Stop a client onboarding checklist and keep its record.",
+  "summary": "Stop an open checklist with a reason. The record keeps the steps and any results already saved.",
+  "tasks": [
+    {
+      "title": "Stop the checklist",
+      "steps": [
+        "Enter the [[Reason for cancelling]].",
+        "Select [[Cancel checklist]] to stop the work."
+      ]
+    },
+    {
+      "title": "Return without stopping the work",
+      "steps": [
+        "Select [[Cancel]] to return to the checklist and keep it open."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A manager can stop an open checklist even if steps are pending.",
+    "Cancellation keeps the existing results and assignments for current readers.",
+    "The checklist and Record history keep the reason for stopping the work."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Account managers, client services staff and administrators with current access to the client organization can use this action while Checklists is on.",
+        "The checklist must be open. A manager can cancel existing work for an inactive organization."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "If another person saves a change while the form is open, return to the record and check the latest details before trying again.",
+        "The form identifies the client and checklist you are cancelling.",
+        "Action unavailable appears if the checklist is already closed."
+      ],
+      "items": [
+        {
+          "label": "Reason for cancelling",
+          "description": "Required. Explain why the work stopped. Up to 2,000 characters."
+        },
+        {
+          "label": "Cancel checklist",
+          "description": "Closes the checklist as Cancelled and returns to it. It records the manager, time and reason. Step assignments and results become read-only."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leaves the form without cancelling the checklist."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/onboarding/views.py",
+    "checklists/templates/checklists/onboarding/form.html",
+    "checklists/onboarding/selectors.py",
+    "checklists/onboarding/forms.py",
+    "checklists/onboarding/services.py",
+    "templates/includes/form_page.html",
+    "templates/includes/form_actions.html"
+  ]
+}

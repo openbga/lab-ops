@@ -132,6 +132,13 @@
       ]
     },
     {
+      "title": "Client onboarding",
+      "paragraphs": [
+        "Choose Onboarding step to see steps that still need a result. The number identifies the checklist and the step. Open it to review the assignment. Recording a result or cancelling the checklist removes the step from Due.",
+        "My work shows your steps. Team views show assignments to team members on checklists you can open. Supervisors who also manage clients can use Oversight for open steps on organizations they can see."
+      ]
+    },
+    {
       "title": "Checklist runs",
       "paragraphs": [
         "When Checklists is on, choose Checklist run under Work type. My work shows open runs assigned to you or an active team you belong to. Team views show the selected team's runs and any runs for individual members that you can open.",
@@ -204,6 +211,7 @@
     "due/quality.py",
     "management_reviews/selectors.py",
     "checklists/selectors.py",
+    "checklists/onboarding/selectors.py",
     "due/indicators.py",
     "due/tickets.py",
     "due/templates/due/work.html",

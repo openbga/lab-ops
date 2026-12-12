@@ -32,7 +32,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
 | `management_reviews` | Optional meeting minutes, decisions, assigned follow-up and live counts across enabled modules |
-| `checklists` | Optional recurring checklist schedules, dated runs, result history, sign-offs and linked follow-up |
+| `checklists` | Optional recurring checklist schedules, dated runs, result history, sign-offs and linked follow-up, plus client onboarding runs with dated step assignments and attributed results |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews and their schedules, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -1156,6 +1156,31 @@ own module and visibility rules. General audit events use references without che
 
 [Checklist services](../checklists/services.py) [Run generation](../checklists/schedule.py)
 [Run signing](../checklists/signing.py) [Follow-up](../checklists/followups.py)
+
+### Client onboarding checklists
+
+Client onboarding uses the Checklists switch and the staff client directory's current
+organization scope. Client managers can read and manage runs in that scope. Other active
+staff must also have a current assignment on the run to read it and can only record or correct
+their own steps. The run, its record history and exports, and the assigned work in Due all
+use current access. A run contains a client organization reference and its own administrative
+steps. Portal accounts and machine callers have no access.
+
+A manager starts the run explicitly for an active client organization. The title, purpose
+and ordered step definitions are fixed at creation. Each step has a date, an active assignee
+with current organization access at assignment, and an optional result until closure. Managers can
+change pending assignments. Finishing requires all results, and cancellation requires a
+reason. Closed runs retain their recorded state. Deactivating the client blocks new runs.
+
+Writes recheck the module, current access and the expected revision under locks. Creation
+uses the client revision and subsequent changes use the run revision. A transaction records
+the new state with its attributable audit event and history snapshot. Corrections and
+reassignment keep the earlier values and the stated reason. Initial definitions and
+closed records are protected by database invariants.
+
+[Onboarding selectors](../checklists/onboarding/selectors.py)
+[Onboarding services](../checklists/onboarding/services.py)
+[Onboarding history](../checklists/onboarding/history.py)
 
 ## Ticket queues and split view
 

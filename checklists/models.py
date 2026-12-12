@@ -4,6 +4,9 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from .onboarding.models import OnboardingRun as OnboardingRun
+from .onboarding.models import OnboardingStep as OnboardingStep
+
 
 class Frequency(models.TextChoices):
     DAILY = "daily", "Daily"

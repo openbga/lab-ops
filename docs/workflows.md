@@ -950,6 +950,30 @@ To change future work, retire the template with a reason and create a replacemen
 finish runs already created. An eligible supervisor or administrator can use **Cancel run**
 with a reason on an open run.
 
+### Client onboarding checklists
+
+1. With **Checklists** on, open an active client organization. Under **Onboarding**, select
+   **Start checklist**. Account managers, client services staff and administrators who can
+   open the organization can start a checklist.
+2. Give it a **Title** such as `Set up dispatch`. Choose **Account setup** or **Account
+   change** in **Purpose**. In **Steps**, enter one step per line, for example
+   `Confirm the courier schedule`, `Review portal accounts` and
+   `Confirm the agreement review`.
+3. Choose **Assigned to** and a **Due date** for the steps, then select **Start checklist**.
+   A manager can use **Change assignment** on a pending step to change its assignee or
+   date. Enter the **Reason for change** and select **Save assignment**.
+4. An assignee can open the checklist from the organization or find a pending **Onboarding
+   step** in **Due**. Select **Record result** beside your step and choose **Done** or
+   **Not applicable**. Explain an inapplicable step in **Comment** and select **Save result**.
+   Use **Correct result** with a reason to revise a saved result while the checklist is open.
+5. A manager selects **Finish checklist** once all steps have results. To stop an open
+   checklist, select **Cancel checklist** and give a reason. Use **Record history** to see
+   earlier assignments and results, who changed them and when.
+
+If a client organization becomes inactive, staff can still work its existing checklists.
+**Due** follows the step's current assignment and the reader's current access to the
+organization.
+
 ### Record a proficiency testing event
 
 1. As a supervisor or administrator, open **Proficiency testing** under **Quality** and select
