@@ -829,8 +829,12 @@ def test_deactivation_then_emergency_migrations_in_both_directions_preserve_earl
             step != before
         )
         assert permission.exists() == (step == access_step)
-        assert ServiceRequest.objects.get(pk=ticket.pk).number == ticket.number
-        assert FieldValue.objects.get(pk=answer.pk).value == answer.value
+        # Ask only for the original fields. This schema predates the duplicate ticket link.
+        assert (
+            ServiceRequest.objects.values_list("number", flat=True).get(pk=ticket.pk)
+            == ticket.number
+        )
+        assert FieldValue.objects.values_list("value", flat=True).get(pk=answer.pk) == answer.value
         # The user table at 0011 predates machine accounts. Query just the grant.
         assert User.objects.filter(pk=user_id, user_permissions=patient).exists()
 
