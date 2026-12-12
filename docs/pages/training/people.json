@@ -4,8 +4,8 @@
     "training:people"
   ],
   "title": "People",
-  "purpose": "Find a member of staff and open their combined history of training and signed document acknowledgements.",
-  "summary": "Find a person to check their training and document acknowledgements. Only supervisors and the admin role can open this list.",
+  "purpose": "Find a staff member and open their training history and any personnel details you can access.",
+  "summary": "Find a person to check their training and any personnel details you can access. Only supervisors and administrators can open this list.",
   "tasks": [
     {
       "title": "Open a person’s history",
@@ -26,7 +26,8 @@
   "good_to_know": [
     "Former staff can still appear here if they have training, assessments, task authorizations or visible acknowledgements.",
     "When two people have the same name, use Username to tell their accounts apart.",
-    "Account status describes whether the account is active. Training and review status are on the person’s history."
+    "Account status describes whether the account is active. Training and review status are on the person’s history.",
+    "You can read a person's credentials and position description if you are their named supervisor or an administrator."
   ],
   "sections": [
     {
@@ -44,7 +45,7 @@
         },
         {
           "label": "Name",
-          "description": "Open the person’s training history. The name uses the account’s current display name, or its username if no name is set. The list starts in last-name order, using the username when a last name is absent."
+          "description": "Open the person’s training history and any personnel details you can access. The name uses the account’s current display name or username. The list starts in last-name order, using the username when a last name is absent."
         },
         {
           "label": "Username",
@@ -67,7 +68,8 @@
     {
       "title": "Whom you can find",
       "paragraphs": [
-        "Active staff with a laboratory role are listed, as are people with recorded training, competency assessments, task authorizations or signed acknowledgements while Controlled documents is on. No people yet means none of those accounts are visible."
+        "Active staff with a laboratory role are listed, as are people with training, competency assessments, task authorizations or signed acknowledgements while Controlled documents is on.",
+        "Administrators and the person's current named supervisor can also find a former staff member with a saved personnel record or credential. No people yet means there are no accounts to show."
       ]
     }
   ],
@@ -77,6 +79,7 @@
     "training/policies.py",
     "training/selectors.py",
     "training/templates/training/people.html",
-    "training/tests/test_pages.py"
+    "training/tests/test_pages.py",
+    "training/personnel/selectors.py"
   ]
 }

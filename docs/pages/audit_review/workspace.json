@@ -55,6 +55,13 @@
   ],
   "sections": [
     {
+      "title": "Personnel records",
+      "paragraphs": [
+        "Changes to personnel records and downloads of credential files appear only while you can read that person's records in Training. Position changes also require Controlled documents.",
+        "Only administrators who can review personnel records can see earlier searches for personnel actions. Workspace use hides earlier totals when they could include personnel records you cannot read."
+      ]
+    },
+    {
       "title": "Audit review tabs",
       "items": [
         {

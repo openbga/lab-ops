@@ -31,6 +31,7 @@ from .forms import (
     TrainingForm,
 )
 from .models import MAX_ATTENDEES
+from .personnel.views import person_context
 from .policies import MODULE, may_manage
 
 TITLE = "Training"
@@ -163,6 +164,7 @@ def _person_page(request, user, person_id, title=None):
         {
             "page_title": title,
             "person": person,
+            **person_context(request, user, person),
             "crumbs": crumbs,
             "page_obj": Paginator(items, grid.per_page).get_page(grid.page_number),
             "filter_form": filter_form,

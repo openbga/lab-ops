@@ -29,6 +29,7 @@ NON_PAGE_ROUTES = {
     "labeval:run-evidence": "Binary evidence recorded with a software test result",
     "labeval:requirement-evidence": "Binary evidence accepted for a software requirement",
     "attachments:download": "Binary file download from a ticket entry's file list",
+    "training:personnel:file": "Binary evidence download from a personnel credential",
     "documents:version-file": "Binary file download of a controlled document's version",
     "documents:master-list": "CSV download of the controlled documents' master list",
     "documents:version-reading-export": "CSV download of who has read a document's version",

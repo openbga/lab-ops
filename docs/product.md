@@ -1242,6 +1242,31 @@ each task. Staff access in Lab Ops follows their account roles and grants.
 Supervisors and the admin role can view records for current and former staff. Other staff can
 read their own assessment and authorization histories.
 
+### Personnel records
+
+With **Training records** on, most staff open **Training** to see their own personnel record.
+Supervisors and administrators open **People** from the Training register and select a person.
+The person's page brings together training, recent competency assessments and task
+authorizations, and the personnel fields the reader can access.
+
+| Record | Who can read it | Who can change it |
+| --- | --- | --- |
+| Named supervisor | The person, their current named active supervisor and administrators. | Administrators name, replace or clear a supervisor with a reason. Naming someone gives them access to this person's personnel record. |
+| Position description | The same readers, when Controlled documents is on and they can read the linked version. | Administrators and the named supervisor can link an approved version in effect or clear the link, with a reason. |
+| Credentials and evidence | The person, their current named active supervisor and administrators. | Administrators and the named supervisor can add, correct or withdraw a credential. |
+
+A credential records its type, name, issuer, issue date and, if supplied, the issuer's number,
+last valid day and one evidence file. A correction or withdrawal takes a reason. The record
+keeps previous revisions and files for authorized readers. A supervisor change ends the
+previous supervisor's access unless another current role allows it.
+
+New assignments, new credentials and credential corrections require an active staff member.
+For former staff, authorized readers can still open the record and managers can clear an
+assignment or withdraw a credential.
+
+Choose **Personnel credential** under **Work type** in **Due** to check recorded end dates.
+Withdrawn credentials and credentials without an end date stay on the person's page.
+
 ### External assessments
 
 With **Internal audits** on, **External assessments** records inspections and accreditation
@@ -1871,6 +1896,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Management reviews | Open action deadlines in the owner's My work and in team views and Oversight for supervisors and administrators with access to every region. |
 | Controlled documents | Document reviews in the module's due or overdue window and requests to read effective versions. Reading uses the day asked. |
 | Training and Lab eVal | Training expiry or repeat dates, current competency assessment repeat dates for active staff, and periodic reviews of active software. |
+| Personnel credentials | Last valid day for open credentials with end dates for active staff. My work includes your credentials and those of staff you directly supervise. Team views follow authorized records of members of the selected team. Administrators see all dated open credentials for active staff in Oversight. |
 | Audit and access reviews | Activity reviews with an interval and a prior signature, and scheduled reviews of staff or all portal accounts for eligible reviewers. |
 | Privacy requests | Deadlines on requests that still await notification and that the reader can access with the patient-information capability. |
 | Certificates, licences and accreditations | Expired or ending within 90 days. Owners see their entries. Team views follow the owner. Administrators and supervisor Oversight see all entries. |

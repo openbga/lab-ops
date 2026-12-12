@@ -1,0 +1,46 @@
+{
+  "id": "training-personnel-position",
+  "routes": ["training:personnel:position"],
+  "title": "Edit position description",
+  "purpose": "Link the person’s position description to a version of a controlled document.",
+  "summary": "Choose the approved document version that describes the position, or clear the current link. The named supervisor and administrators can make this change.",
+  "tasks": [
+    {"title": "Link the position description", "steps": [
+      "Find and choose an approved version in [[Document version]].",
+      "Explain the link in [[Reason]].",
+      "Select [[Save position description]]."
+    ]},
+    {"title": "Clear the position description", "steps": [
+      "Clear the choice in [[Document version]].",
+      "Explain the change in [[Reason]] and select [[Save position description]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Choose an approved version already in effect that you can read. Instructions for clients are excluded.",
+    "The link points to the version you choose. When a revision takes effect, update the link if the position description should use it.",
+    "Former staff can keep a saved link. You can clear their link from this form."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Staff member and Current assignment", "description": "Check the person named on the form. Current assignment shows the saved version when you can read it."},
+      {"label": "Document version", "description": "Search the approved versions in effect that are available to you. The choice saves that exact version. Leave the field empty to clear the link."},
+      {"label": "Reason", "description": "Required, up to 2,000 characters. Explain why you are linking, replacing or clearing the version. If saved reasons are available, you can insert one and edit it."},
+      {"label": "Save position description", "description": "Save the link and return to the person’s training history. Record history keeps changes to versions you can read."},
+      {"label": "Cancel", "description": "Return to the person’s training history without saving."}
+    ]},
+    {"title": "Access and validation", "paragraphs": [
+      "Training records and Controlled documents must both be on. Saving checks access to the person and the version, and that the selected version is still in effect.",
+      "Choose a different version or clear an existing link to save a change. Cannot save explains a blocked change. If someone changed the record while you were editing, check the current record before trying again."
+    ]}
+  ],
+  "sources": [
+    "training/personnel/urls.py",
+    "training/personnel/views.py",
+    "training/personnel/forms.py",
+    "training/personnel/services.py",
+    "training/personnel/selectors.py",
+    "core/change_reasons.py",
+    "core/lookups.py",
+    "training/templates/training/personnel/form.html"
+  ]
+}

@@ -37,6 +37,7 @@ SERVICES = (
     "nonconformance.recurrence",
     "nonconformance.services",
     "nonconformance.trends",
+    "training.personnel.services",
 )
 # Work already inside the caller's transaction and locks.
 SCHEDULED_OR_NESTED = {
@@ -102,13 +103,23 @@ def test_new_quality_mutations_are_reviewed_for_history():
     root = Path(__file__).resolve().parents[1]
     exports_and_seeds = {"labeval.packages", "labeval.seed"}
     unregistered = set()
-    for app in ("documents", "internal_audits", "nonconformance", "labeval", "management_reviews"):
-        for path in (root / app).glob("*.py"):
+    for app in (
+        "documents",
+        "internal_audits",
+        "nonconformance",
+        "labeval",
+        "management_reviews",
+        "training.personnel",
+    ):
+        for path in root.joinpath(*app.split(".")).glob("*.py"):
             name = f"{app}.{path.stem}"
             if name in SERVICES or name in exports_and_seeds:
                 continue
             for function in ast.parse(path.read_text()).body:
                 if not isinstance(function, ast.FunctionDef):
+                    continue
+                # The download logs access without changing a credential.
+                if name == "training.personnel.evidence" and function.name == "download":
                     continue
                 decorators = {ast.unparse(d) for d in function.decorator_list}
                 if decorators & {"transaction.atomic", "acting_change"}:

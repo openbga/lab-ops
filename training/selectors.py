@@ -37,11 +37,14 @@ def staff(user, *, revision=None):
 
 
 def people(user):
+    from .personnel.selectors import historical_people
+
     current = reader(user)
     if not may_manage(current):
         return _accounts().filter(pk=current.pk)
     eligible = (
         ACTIVE
+        | historical_people(current)
         | Exists(Attendance.objects.filter(person=OuterRef("pk")))
         | Exists(AssessmentRecord.objects.filter(person=OuterRef("pk")))
         | Exists(AuthorizationRecord.objects.filter(person=OuterRef("pk")))

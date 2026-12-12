@@ -1,0 +1,41 @@
+{
+  "id": "training-personnel-withdraw",
+  "routes": ["training:personnel:withdraw"],
+  "title": "Withdraw credential",
+  "purpose": "Close a recorded credential and keep its details and evidence.",
+  "summary": "Withdraw a credential to remove its date from Due. The record and evidence remain available to readers with access.",
+  "tasks": [
+    {"title": "Withdraw the credential", "steps": [
+      "Check the credential and person named on the form.",
+      "Enter the [[Withdrawal reason]] and select [[Withdraw credential]]."
+    ]},
+    {"title": "Return without withdrawing", "steps": [
+      "Select [[Cancel]] to return to the credential."
+    ]}
+  ],
+  "good_to_know": [
+    "The named supervisor or an administrator can withdraw a credential, including for a former staff member.",
+    "Withdrawing is final. Its history keeps who recorded the withdrawal, when and why.",
+    "A withdrawn credential and its evidence remain on the person’s record."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Staff member, Credential and Current file", "description": "Check the person, the credential name and number and, if present, the attached file before withdrawing."},
+      {"label": "Withdrawal reason", "description": "Required, up to 2,000 characters. Explain why you are closing the credential, including if it was recorded in error. If saved reasons are available, you can insert one and edit it."},
+      {"label": "Withdraw credential", "description": "Save the reason, your name and the time, and return to the credential. The status becomes Withdrawn and its end date leaves Due."},
+      {"label": "Cancel", "description": "Return to the credential without changing it."}
+    ]},
+    {"title": "Access and validation", "paragraphs": [
+      "Training records must be on. Saving checks your access and whether the credential is still open. Cannot save explains a blocked change. If someone has already saved a correction or withdrawal, check the current record before trying again."
+    ]}
+  ],
+  "sources": [
+    "training/personnel/urls.py",
+    "training/personnel/views.py",
+    "training/personnel/forms.py",
+    "training/personnel/models.py",
+    "training/personnel/services.py",
+    "core/change_reasons.py",
+    "training/templates/training/personnel/form.html"
+  ]
+}

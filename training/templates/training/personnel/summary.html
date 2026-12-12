@@ -1,0 +1,69 @@
+{% load ui %}
+{% panel title="Personnel" heading_id="personnel-heading" class="mb-3" %}
+  {% fill actions %}
+    {% if personnel.history_id %}{% include "includes/record_history_link.html" with history_family="personnel_file" history_pk=personnel.history_id small=True only %}{% endif %}
+    {% if personnel.admin %}
+      {% if personnel.eligible or personnel.supervisor %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'training:personnel:supervisor' person.pk %}">Edit supervisor</a>
+      {% endif %}
+    {% endif %}
+    {% if personnel.manage and personnel.documents %}
+      {% if personnel.eligible or personnel.position %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'training:personnel:position' person.pk %}">Edit position description</a>
+      {% endif %}
+    {% endif %}
+  {% endfill %}
+  {% if personnel.manage and not personnel.eligible %}{% notice id="ineligible" label="Staff member unavailable" tone="warning" %}{{ personnel.ineligible }}{% endnotice %}{% endif %}
+  <dl class="vr-facts">
+    {% fact label="Staff member" %}{{ person.get_full_name|default:person.username }}{% if person.get_full_name %} ({{ person.username }}){% endif %}{% endfact %}
+    {% fact label="Supervisor" empty="Not assigned" %}
+      {{ personnel.supervisor }}
+      {% if personnel.supervisor_unavailable %}{% status label="No longer eligible" tone="warning" plain=True %}{% endif %}
+    {% endfact %}
+    {% if personnel.documents %}
+      {% fact label="Position description" empty="No visible assignment" wide=True %}
+        {% if personnel.position %}
+          <a href="{% url 'documents:detail' personnel.position.document_id %}">{{ personnel.position_label }}</a>
+          · <a href="{% url 'documents:version-file' personnel.position.document_id personnel.position.pk %}">Download version {{ personnel.position.label }}</a>
+          {% if personnel.retired %}{% status label="No longer in effect" tone="warning" plain=True %}{% endif %}
+        {% endif %}
+      {% endfact %}
+    {% endif %}
+  </dl>
+{% endpanel %}
+{% panel title="Credentials" heading_id="credentials-heading" count=personnel.credentials.paginator.count table=True class="mb-3" %}
+  {% fill actions %}
+    {% if personnel.manage %}
+      {% if personnel.eligible %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'training:personnel:create' person.pk %}">Add credential</a>
+      {% else %}
+        <button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="ineligible">Add credential</button>
+      {% endif %}
+    {% endif %}
+  {% endfill %}
+  {% list_results items=personnel.credentials paginate=False empty_title="No credentials yet" empty_body="Licences, certifications, degrees and other credentials appear here." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table vr-table-compact" aria-label="Credentials">
+        <thead><tr>
+          <th scope="col">Name</th>
+          <th scope="col">Status</th>
+          <th scope="col">Type</th>
+          <th scope="col">Issuer</th>
+          <th scope="col">Valid until</th>
+        </tr></thead>
+        <tbody>
+          {% for credential in personnel.credentials %}
+            <tr>
+              <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'training:personnel:detail' person.pk credential.pk %}">{{ credential.name }}</a></th>
+              <td>{% include "training/personnel/status.html" with credential=credential today=personnel.today plain=True only %}</td>
+              <td>{{ credential.get_kind_display }}</td>
+              <td class="vr-wrap vr-break-anywhere">{{ credential.issuer }}</td>
+              <td>{% if credential.valid_until %}<span><time class="vr-nowrap" datetime="{{ credential.valid_until|date:'Y-m-d' }}">{{ credential.valid_until|date:"Y-m-d" }}</time> {% if not credential.withdrawn_at and credential.valid_until >= personnel.today %}{% due_pill due=credential.valid_until today=personnel.today plain=True %}{% endif %}</span>{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if personnel.credentials.has_other_pages %}{% pagination page_obj=personnel.credentials noun="credentials" page_parameter="credentials" fixed_size=True anchor="credentials-heading" %}{% endif %}
+  {% endlist_results %}
+{% endpanel %}

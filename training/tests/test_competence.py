@@ -390,6 +390,11 @@ def test_changes_wait_for_staff_access_and_recheck_it(lead, tech, monkeypatch, r
 @pytest.mark.parametrize("create", [assess, grant])
 def test_migration_refuses_to_remove_stored_history(lead, tech, create):
     item = create(lead, tech)
-    with pytest.raises(DatabaseError, match="Cannot reverse training 0002"):
-        MigrationExecutor(connection).migrate([("training", "0001_initial")])
+    latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    try:
+        with pytest.raises(DatabaseError, match="Cannot reverse training 0002"):
+            MigrationExecutor(connection).migrate([("training", "0001_initial")])
+    finally:
+        # Empty later migrations may have reversed before reaching the populated table.
+        MigrationExecutor(connection).migrate(latest)
     assert type(item).objects.get() == item

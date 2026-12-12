@@ -1,0 +1,53 @@
+{
+  "id": "training-personnel-credential-detail",
+  "routes": ["training:personnel:detail"],
+  "title": "Credential",
+  "purpose": "Read a credential’s details, evidence and history.",
+  "summary": "Check what was issued, who issued it and when it ends. The person, their named supervisor and administrators can read the details and evidence.",
+  "tasks": [
+    {"title": "Read the recorded evidence", "steps": [
+      "Select [[Download file]] if there is a current file.",
+      "Look under [[Evidence history]] for earlier files."
+    ]},
+    {"title": "Correct or withdraw a credential", "steps": [
+      "If you manage the record, select [[Correct credential]] to edit the details or evidence, or [[Withdraw credential]] to close the record."
+    ]},
+    {"title": "See what changed", "steps": [
+      "Select [[Record history]] to read earlier revisions and see who changed them and why."
+    ]}
+  ],
+  "good_to_know": [
+    "Valid until is the last valid day. Expired credentials remain readable and can appear in Due.",
+    "Each download checks your access again and records who requested it.",
+    "A withdrawn credential keeps its evidence and history."
+  ],
+  "sections": [
+    {"title": "Credential details", "items": [
+      {"label": "Name and record number", "description": "The recorded credential name is the page title. The Lab Ops number identifies this record, for example CRD-000123. Choose the person in the breadcrumb to return to their training history."},
+      {"label": "Status", "description": "Recorded through the last valid day, or indefinitely when no end date is entered. Expired after the last valid day. Withdrawn once a supervisor or administrator has closed it."},
+      {"label": "Type and Issuer", "description": "The credential’s category and issuing organization."},
+      {"label": "Credential number", "description": "The issuer’s number, or Not recorded."},
+      {"label": "Issued on and Valid until", "description": "The recorded issue date and last valid day. A label by an upcoming date shows how soon the credential expires. No end date appears if the last valid day is blank."},
+      {"label": "Current revision", "description": "The number of the latest saved version of this record."},
+      {"label": "Withdrawn by, Withdrawn at and Withdrawal reason", "description": "For a withdrawn credential, shows who recorded the withdrawal, the time and the reason given."}
+    ]},
+    {"title": "Evidence", "items": [
+      {"label": "Evidence file", "description": "Shows the current file number, format and size, or No file attached. Select Download file to save a copy under a name assigned by Lab Ops."},
+      {"label": "Evidence history", "description": "Appears once a file has been saved, newest files first. File shows the number and format. Status is Attached for the current file or Earlier for a previous file. Uploaded by, Uploaded at and Size identify who added it, when and how large it is. Select the file to download it."}
+    ]},
+    {"title": "Actions", "items": [
+      {"label": "Correct credential", "description": "The named supervisor and administrators can correct an open credential for an active staff member. A correction takes a reason and keeps the earlier revision. Staff member unavailable explains why this action is disabled for former staff."},
+      {"label": "Withdraw credential", "description": "The named supervisor and administrators can withdraw an open credential with a reason. This also removes it from Due."},
+      {"label": "Record history", "description": "Open the authorized values and attributed changes. Read the reasons and compare or export revisions there."}
+    ]}
+  ],
+  "sources": [
+    "training/personnel/urls.py",
+    "training/personnel/views.py",
+    "training/personnel/models.py",
+    "training/personnel/selectors.py",
+    "training/personnel/evidence.py",
+    "training/personnel/history.py",
+    "training/templates/training/personnel/detail.html"
+  ]
+}

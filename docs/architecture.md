@@ -28,7 +28,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `ticket_mail` | Optional ticket mailbox policy, signed inbound provider boundary, threading, held email review and contact delivery through the existing outbox |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
-| `training` | Optional staff training records with immutable session revisions and independent reviews, personal history with document acknowledgements when enabled, and append-only competency assessments and task authorizations |
+| `training` | Optional staff training, competency assessments, task authorizations and private personnel credentials and position descriptions |
 | `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
 | `management_reviews` | Optional meeting minutes, decisions, assigned follow-up and live counts across enabled modules |
@@ -2661,6 +2661,27 @@ Subsequent evaluation corrections keep that link.
 
 [Register services](../nonconformance/proficiency.py) and
 [record history](../nonconformance/proficiency_history.py).
+
+### Personnel records
+
+Personnel reads, writes, file downloads, history and Due share the Training module gate
+and check the person's current access. Active human staff can read their own records.
+Administrators can read any personnel record. Supervisors can read the records of staff
+assigned to them while they hold the supervisor role. Existing training and competency
+visibility follows its own policy. The Controlled documents switch and per-version access
+also govern whether a position link is visible in the record and its history.
+
+Only administrators change supervisor assignments. Administrators and the assigned supervisor
+maintain credentials and position descriptions. Mutations recheck current access and revisions
+and save the change with its attributed history in one transaction. Earlier credential evidence
+remains stored when the current file changes. Downloads scope the file to its credential and
+person, verify the stored digest and record access. General change and access records use
+references that omit personnel details.
+
+[Personnel services](../training/personnel/services.py)
+[Access and selectors](../training/personnel/selectors.py)
+[Record history](../training/personnel/history.py)
+[Evidence downloads](../training/personnel/evidence.py)
 
 ## User experience
 

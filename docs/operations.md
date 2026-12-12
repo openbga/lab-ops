@@ -414,6 +414,17 @@ for reviewers. An assignment gives access to that action alone.
 Once there are meetings or follow-up actions, use a forward fix. The migration guards
 against dropping these records during reversal.
 
+## Upgrade for personnel records
+
+Take a [database backup](#take-a-backup) and drain old web and scheduled workers.
+Apply `python manage.py migrate` and run `python manage.py check_history` before restarting
+the workers. Training keeps its existing setting. No supervisor is assigned by the upgrade.
+An administrator can name a supervisor on each person's Training page.
+
+Credential files and earlier copies stay in PostgreSQL. Include them in capacity estimates
+and limit access to backups. Check assignments before recording credentials or enabling
+Due emails. Once personnel records exist the migration refuses reversal.
+
 ## Upgrade for staff team access
 
 Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.
@@ -778,7 +789,9 @@ migrations. A laboratory initialized with `setup_lab` is ineligible.
 
 A fresh demo and each reset turn on Training records and create two synthetic training sessions.
 The demo service desk agent also has a Dispatch desk assessment with a six-month repeat interval
-and a current Dispatch handoff authorization. On an existing demo, rerunning `seed_demo` preserves
+and a current Dispatch handoff authorization. The example supervisor manages the technical
+staff member's dispatch certificate, which expires in 25 days.
+On an existing demo, rerunning `seed_demo` preserves
 the laboratory's Training records setting.
 
 `render.demo.yaml` defines an optional paid cron job for an existing demonstration web

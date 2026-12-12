@@ -5,7 +5,8 @@
   <a class="btn btn-outline-secondary" href="{% url 'training:competence:list' %}?person={{ person.pk }}">Competency and task authorization</a>
 {% endblock %}
 {% block content %}
-{% panel title=page_title table=True hidden_title=True %}
+{% if personnel %}{% include "training/personnel/summary.html" with personnel=personnel person=person only %}{% endif %}
+{% panel title="Training and acknowledgements" heading_id="training-heading" table=True hidden_title=hide_training_title class="mb-3" %}
   {% grid_toolbar label="Filter training history" grid="training.person" %}
   {% list_results items=page_obj noun="entries" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No training history yet" empty_body="Completed training and document acknowledgements appear here." %}
     <div class="vr-table-wrap">
@@ -40,4 +41,5 @@
     </div>
   {% endlist_results %}
 {% endpanel %}
+{% if personnel %}{% include "training/personnel/competence.html" with personnel=personnel person=person only %}{% endif %}
 {% endblock %}

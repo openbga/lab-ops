@@ -82,8 +82,8 @@ NOUNS = {
     Source.USES: "uses",
 }
 INTROS = {
-    Source.CHANGES: "Every change recorded in the change history: who made it, to which record "
-    "and when. What changed is on the record's own history.",
+    Source.CHANGES: "Who changed each record you can review and when. "
+    "Open the record's own history to see what changed.",
     Source.ACCESS: "Every sensitive read: a ticket, its history or form details opened, a file "
     "downloaded, a patient-marked answer or a person-level key shown or sent to an assistant.",
     Source.SIGN_INS: "Every account's sign-ins, sign-outs and failed or refused attempts.",
@@ -98,7 +98,7 @@ SCOPED_INTROS = {
     Source.ASSISTANTS: "Assistant connections and requests. Ticket and organization "
     "records appear only while you can read them.",
     Source.CHANGES: "Changes to tickets and client organizations appear here only while you can "
-    "read those records. Other changes, including settings, remain visible.",
+    "read those records. Personnel changes follow your current access to each person.",
     Source.ACCESS: "Sensitive reads of tickets you can read now. If a ticket moves out of your "
     "scope, its earlier reads leave this list and its exports.",
     Source.USES: "Workspace activity excludes filters and records outside your current access. "
