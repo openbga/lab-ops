@@ -138,15 +138,9 @@ def _automatic(headers, sender, return_path):
     )
 
 
-def _routing(fields):
-    raw = fields.get("headers", "")
-    envelope = fields.get("envelope", "")
-    if (
-        "email" in fields
-        or len(raw.encode()) > TEXT_LIMIT
-        or _UNSAFE.search(raw)
-        or len(envelope) > 4096
-    ):
+def routing_headers(raw, *, return_path=None):
+    """Read the original header spelling before any MIME repair or decoding."""
+    if len(raw.encode()) > TEXT_LIMIT or _UNSAFE.search(raw):
         raise ValueError
     headers = HeaderParser().parsestr(raw)
     if (
@@ -158,6 +152,30 @@ def _routing(fields):
         )
     ):
         raise ValueError
+    sender = address(headers.get("From"))
+    message_ids = _ids(headers, "Message-ID")
+    if _automatic(headers, sender, return_path):
+        return headers, ParsedMail(
+            sender=sender,
+            message_id=message_ids[0] if len(message_ids) == 1 else "",
+            issue="automatic",
+        )
+    recipient = address(headers.get("To"))
+    if not sender or not recipient or len(message_ids) != 1:
+        raise ValueError
+    return headers, ParsedMail(
+        sender=sender,
+        recipient=recipient,
+        message_id=message_ids[0],
+        in_reply_to=_ids(headers, "In-Reply-To"),
+        references=_ids(headers, "References"),
+    )
+
+
+def _routing(fields):
+    envelope = fields.get("envelope", "")
+    if "email" in fields or len(envelope) > 4096:
+        raise ValueError
     envelope = json.loads(envelope, object_pairs_hook=_unique)
     if (
         not isinstance(envelope, dict)
@@ -165,25 +183,15 @@ def _routing(fields):
         or len(envelope["to"]) != 1
     ):
         raise ValueError
-    sender = address(headers.get("From"))
-    recipient = address(envelope["to"][0], bare=True)
     return_path = envelope.get("from")
-    message_ids = _ids(headers, "Message-ID")
-    if _automatic(headers, sender, return_path):
-        return ParsedMail(
-            sender=sender,
-            message_id=message_ids[0] if len(message_ids) == 1 else "",
-            issue="automatic",
-        )
-    if (
-        not sender
-        or not recipient
-        or recipient != address(headers.get("To"))
-        or recipient != address(fields.get("to"))
+    headers, message = routing_headers(fields.get("headers", ""), return_path=return_path)
+    if message.issue:
+        return message
+    if not (
+        message.recipient == address(envelope["to"][0], bare=True) == address(fields.get("to"))
     ):
         raise ValueError
-    if len(message_ids) != 1:
-        raise ValueError
+    sender = message.sender
     domain = sender.partition("@")[2]
     verified = (
         sender == address(fields.get("from")) == address(return_path, bare=True)
@@ -195,14 +203,7 @@ def _routing(fields):
         )
         is not None
     )
-    return ParsedMail(
-        sender=sender,
-        recipient=recipient,
-        message_id=message_ids[0],
-        in_reply_to=_ids(headers, "In-Reply-To"),
-        references=_ids(headers, "References"),
-        verified=verified,
-    )
+    return replace(message, verified=verified)
 
 
 def _files(fields, uploads):
@@ -225,6 +226,18 @@ def _files(fields, uploads):
     return tuple(inspection.inspect_upload(upload) for upload in uploads.values())
 
 
+def valid_text(subject, body):
+    return not (
+        len(subject) > 998
+        or _UNSAFE.search(subject)
+        or "\n" in subject
+        or "\r" in subject
+        or len(body.encode()) > TEXT_LIMIT
+        or not body.strip()
+        or _UNSAFE.search(body)
+    )
+
+
 def parse(fields, uploads):
     """Parse unique fields from an authenticated POST. Never retain a partial batch."""
     try:
@@ -235,15 +248,7 @@ def parse(fields, uploads):
         return message
     subject = fields.get("subject", "")
     body = fields.get("text", "")
-    if (
-        len(subject) > 998
-        or _UNSAFE.search(subject)
-        or "\n" in subject
-        or "\r" in subject
-        or len(body.encode()) > TEXT_LIMIT
-        or not body.strip()
-        or _UNSAFE.search(body)
-    ):
+    if not valid_text(subject, body):
         return replace(message, issue="invalid_body")
     try:
         files = _files(fields, uploads)

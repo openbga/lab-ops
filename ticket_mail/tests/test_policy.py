@@ -48,6 +48,7 @@ def test_enable_and_change_record_current_choices_and_keep_one_machine(admin, ca
     assert changed.before == events.get(after__revision=1).after
     assert changed.after == {
         "enabled": True,
+        "inbound_route": "webhook",
         "revision": 2,
         "category_id": category.pk,
         "text_categories": [category.pk],
@@ -113,7 +114,11 @@ def test_disabled_settings_reject_new_ineligible_choices(admin, category, group)
     assert policy.active().revision == 1
 
 
-def test_demo_cannot_activate_even_with_a_valid_route(admin, category):
+@pytest.mark.parametrize("polling", [False, True])
+def test_demo_cannot_activate_even_with_a_valid_route(admin, category, settings, polling):
+    if polling:
+        _configure_polling(settings)
+        settings.SENDGRID_PARSE_PUBLIC_KEY = ""
     lab = Lab.objects.create(name="Synthetic demonstration")
     record_event(
         actor=admin, action=demo.SEAL_ACTION, obj=lab, after={"seal": demo.seal_for(lab, admin)}
@@ -144,3 +149,70 @@ def test_concurrent_first_saves_create_one_machine_and_one_event(admin, category
     assert sorted(_race(attempt)) == [0, 1]
     assert User.objects.filter(is_machine=True).get() == policy.active().actor
     assert AuditEvent.objects.filter(action="ticket_mail.configured").count() == 1
+
+
+def _configure_polling(settings):
+    settings.TICKET_MAIL_POP3_HOST = "mail.example.invalid"
+    settings.TICKET_MAIL_POP3_PORT = 995
+    settings.TICKET_MAIL_POP3_USERNAME = "example-inbox"
+    settings.TICKET_MAIL_POP3_PASSWORD = "synthetic-passphrase"
+    settings.TICKET_MAIL_POP3_CA_FILE = ""
+
+
+def test_routes_are_exclusive_even_if_one_is_incomplete(admin, settings, category):
+    assert policy.inbound_route() == "webhook"
+    settings.TICKET_MAIL_POP3_USERNAME = "partial"
+    assert not policy.available()
+    _configure_polling(settings)
+    assert not policy.inbound_route()
+    with pytest.raises(ValidationError, match="enabled"):
+        save(admin, category)
+    settings.SENDGRID_PARSE_PUBLIC_KEY = ""
+    assert policy.inbound_route() == "pop3"
+    settings.TICKET_MAIL_ADDRESS = "desk+other@intake.example.invalid"
+    assert not policy.available()
+
+
+def test_route_change_requires_review_and_does_not_enable_both_inputs(
+    admin, settings, category, client
+):
+    first = save(admin, category)
+    webhook = settings.SENDGRID_PARSE_PUBLIC_KEY
+    _configure_polling(settings)
+    settings.SENDGRID_PARSE_PUBLIC_KEY = ""
+    assert policy.available() and policy.route_changed(first) and policy.active() is None
+    approved = save(admin, category, first.revision)
+    assert policy.active() == approved
+    assert client.post("/api/v1/mail/receive/", secure=True).status_code == 404
+    event = AuditEvent.objects.get(action="ticket_mail.configured", after__revision=2)
+    assert event.before["inbound_route"] == "webhook" and event.after["inbound_route"] == "pop3"
+    assert approved.polling_mailbox not in str(event.after)
+    stamp = policy.route_stamp()
+    settings.TICKET_MAIL_POP3_PASSWORD = "new-synthetic-passphrase"
+    settings.TICKET_MAIL_POP3_CA_FILE = "/synthetic/private-ca.pem"
+    assert policy.active() == approved and policy.route_stamp() == stamp
+    settings.TICKET_MAIL_POP3_HOST = settings.TICKET_MAIL_POP3_USERNAME = ""
+    settings.TICKET_MAIL_POP3_PASSWORD = settings.TICKET_MAIL_POP3_CA_FILE = ""
+    settings.SENDGRID_PARSE_PUBLIC_KEY = webhook
+    assert policy.route_changed(approved) and policy.active() is None
+    assert not save(admin, category, approved.revision).polling_mailbox
+
+
+@pytest.mark.parametrize(
+    ("setting", "new"),
+    [
+        ("TICKET_MAIL_ADDRESS", "another@intake.example.invalid"),
+        ("TICKET_MAIL_POP3_HOST", "backup.example.invalid"),
+        ("TICKET_MAIL_POP3_USERNAME", "another-inbox"),
+        ("TICKET_MAIL_POP3_PORT", 5995),
+    ],
+)
+def test_new_polling_target_pauses_intake(admin, settings, category, setting, new):
+    _configure_polling(settings)
+    settings.SENDGRID_PARSE_PUBLIC_KEY = ""
+    approved = save(admin, category)
+    previous = policy.route_stamp()
+    setattr(settings, setting, new)
+    assert policy.available() and policy.route_stamp() != previous
+    assert policy.route_changed(approved) and policy.active() is None and policy.hold() is None
+    assert not save(admin, category, approved.revision, enabled=False).polling_mailbox

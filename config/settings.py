@@ -235,6 +235,14 @@ EMAIL_BACKEND = os.environ.get(
 STARTUP_EMAIL_BACKEND = EMAIL_BACKEND
 TICKET_MAIL_ADDRESS = os.environ.get("TICKET_MAIL_ADDRESS", "").strip()
 SENDGRID_PARSE_PUBLIC_KEY = os.environ.get("SENDGRID_PARSE_PUBLIC_KEY", "").strip()
+TICKET_MAIL_POP3_HOST = os.environ.get("TICKET_MAIL_POP3_HOST", "").strip()
+try:
+    TICKET_MAIL_POP3_PORT = int(os.environ.get("TICKET_MAIL_POP3_PORT", "995"))
+except ValueError:
+    TICKET_MAIL_POP3_PORT = 0  # An invalid port disables polling.
+TICKET_MAIL_POP3_USERNAME = os.environ.get("TICKET_MAIL_POP3_USERNAME", "")
+TICKET_MAIL_POP3_PASSWORD = os.environ.get("TICKET_MAIL_POP3_PASSWORD", "")
+TICKET_MAIL_POP3_CA_FILE = os.environ.get("TICKET_MAIL_POP3_CA_FILE", "").strip()
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
