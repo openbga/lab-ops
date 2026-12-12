@@ -58,6 +58,7 @@ testpaths = [
     "approvals/tests",
     "ticket_tasks/tests",
     "assistants/tests",
+    "inbound/tests",
 ]
 markers = [
     "confirmation: runs Confirm it is you (accounts.confirmation) for real instead of as confirmed",

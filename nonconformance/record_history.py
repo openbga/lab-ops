@@ -191,6 +191,13 @@ def _fields(record):
             _add(fields, row, f"File {row.pk}")
         for row in record.external_links.all():
             _add(fields, row, f"External record {row.pk}")
+        # Keep the original link distinguishable after removal. The supplied name is
+        # unverified, so attribution stays with the connected system's account.
+        origin = m.ExternalOrigin.objects.filter(
+            nonconformance=record, reference__nonconformance=record
+        )
+        if reference_id := origin.values_list("reference_id", flat=True).first():
+            fields["Original external record ID"] = reference_id
         for row in m.Relation.objects.filter(Q(earlier=record) | Q(later=record)):
             _add(fields, row, f"Relation {row.pk}")
         for row in m.NonconformanceCapaDecision.objects.filter(nonconformance=record):

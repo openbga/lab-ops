@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_header_class %}text-break{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if blocked %}{% notice label="Action unavailable" tone="warning" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+{% if form.has_ineligible_grants %}{% notice label="Ineligible grants" tone="warning" %}Some saved grants no longer meet the current eligibility rules. They are absent from this form and will be removed when you save.{% endnotice %}{% endif %}
+{% if intro %}
+<p>{{ intro }}</p>
+{% endif %}
+{% if token_id or no_required_note %}
+{% panel title="External system" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="System" value=system.name %}
+    {% if token_id %}{% fact label="Token ID" class="text-break" %}<code>{{ token_id }}</code>{% endfact %}{% endif %}
+  </dl>
+{% endpanel %}
+{% endif %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive no_required_note=no_required_note no_submit=blocked %}
+  {% if grouped %}{% include "includes/grouped_fields.html" with form=form only %}{% endif %}
+{% endform_page %}
+{% endblock %}

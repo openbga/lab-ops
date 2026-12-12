@@ -7,6 +7,7 @@ from django.urls import reverse
 from core.models import LabModule
 from nonconformance import capa_services, recurrence
 from nonconformance.models import CapaSettings, PossibleRecurrence, RecurrenceWatch
+from nonconformance.tests.pages import assert_counted_panel
 from nonconformance.tests.test_capa_services import ctx, helper  # noqa: F401
 from nonconformance.tests.test_recurrence import (
     AREA,
@@ -277,7 +278,7 @@ def test_the_capa_page_shows_the_watch_and_the_marks(client, marked):
     client.force_login(marked.lead)
     response = client.get(reverse("nonconformance:capa-detail", args=[marked.capa.pk]))
     page = main(response)
-    assert "Recurrence watch (1)" in page
+    assert_counted_panel(response, "recurrence-heading", "Recurrence watch", 1)
     assert "Watching" in page and f"from closing {marked.closing.number}" in page
     assert marked.nc_marked.number in page and "Waiting for a decision" in page
     assert AREA in page and "Found internally" in page
@@ -343,11 +344,12 @@ def test_the_capa_page_history_names_the_watch_and_the_marks(client, marked):
 def test_the_nonconformance_page_shows_the_panel_only_when_marked(client, marked):
     client.force_login(marked.tech)
     unmarked = raise_nc(marked.tech, area="Elsewhere")
-    assert "Possible recurrence (" not in main(
-        client.get(reverse("nonconformance:detail", args=[unmarked.pk]))
-    )
-    page = main(client.get(reverse("nonconformance:detail", args=[marked.nc_marked.pk])))
-    assert "Possible recurrence (1)" in page
+    response = client.get(reverse("nonconformance:detail", args=[unmarked.pk]))
+    assert 'href="#recurrence-heading"' not in response.content.decode()
+    assert 'id="recurrence-heading"' not in main(response)
+    response = client.get(reverse("nonconformance:detail", args=[marked.nc_marked.pk]))
+    assert_counted_panel(response, "recurrence-heading", "Possible recurrence", 1)
+    page = main(response)
     assert marked.capa.number in page and marked.capa.title in page
     assert "Waiting for a decision" in page and "Marked as a possible recurrence" in page
     assert reverse("nonconformance:capa-detail", args=[marked.capa.pk]) in page

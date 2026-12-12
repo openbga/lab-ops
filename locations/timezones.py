@@ -76,6 +76,8 @@ def display_time(moment, zone, fmt="Y-m-d H:i"):
             return moment
         local = timezone.localtime(parsed, ZoneInfo(zone))
         return f"{local.isoformat(sep=' ')} {local.tzname()}"
+    # Without a reader preference, use the active zone for both the text and ISO
+    # offset. The dashboard activates the deployment zone and a watch its closing zone.
     local = timezone.localtime(moment, ZoneInfo(zone) if zone else None)
     if fmt == "c":
         return local.isoformat()

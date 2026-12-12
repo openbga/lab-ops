@@ -625,9 +625,8 @@ def test_populated_lab_survives_contact_migration(already_sealed):
     executor = MigrationExecutor(connection)
     leaves = executor.loader.graph.leaf_nodes()
     assert connection.settings_dict["NAME"].startswith("test_")
-    executor.migrate([previous])
     try:
-        apps = executor.loader.project_state([previous]).apps
+        apps = executor.migrate([previous]).apps
         old_lab = apps.get_model("core", "Lab").objects.create(name="Synthetic Existing Lab")
         actor = apps.get_model("accounts", "User").objects.create(
             username="migration-editor", email="migration-editor@example.invalid"
@@ -647,16 +646,18 @@ def test_populated_lab_survives_contact_migration(already_sealed):
                 object_id=str(old_lab.pk),
                 after={"seal": demo.seal_for(old_lab, actor)},
             )
-        MigrationExecutor(connection).migrate([candidate])
-        assert Lab.objects.get(pk=old_lab.pk).name == old_lab.name
-        # Read as the 0004 schema has it: later migrations add columns (core 0009's request_ref).
-        assert AuditEvent.objects.only("after").get(pk=old_event.pk).after == old_event.after
-        assert not LabContact.objects.exists()
-        assert demo.is_sealed(Lab.objects.get()) is already_sealed
-        assert LabContact._meta.db_table in demo.business_tables()
-        assert LabContact._meta.db_table not in demo.nonempty_tables()
-        LabContact.objects.create(kind="security", name="Synthetic Existing Office")
-        assert LabContact._meta.db_table in demo.nonempty_tables()
+        upgraded = MigrationExecutor(connection).migrate([candidate]).apps
+        lab = upgraded.get_model("core", "Lab").objects.get()
+        event = upgraded.get_model("core", "AuditEvent").objects.get(pk=old_event.pk)
+        contact = upgraded.get_model("core", "LabContact")
+        assert (lab.pk, lab.name) == (old_lab.pk, old_lab.name)
+        assert event.after == old_event.after
+        assert not contact.objects.exists()
+        assert demo.is_sealed(lab) is already_sealed
+        assert contact._meta.db_table in demo.business_tables()
+        assert contact._meta.db_table not in demo.nonempty_tables()
+        contact.objects.create(kind="security", name="Synthetic Existing Office")
+        assert contact._meta.db_table in demo.nonempty_tables()
     finally:
         MigrationExecutor(connection).migrate(leaves)
 

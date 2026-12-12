@@ -234,6 +234,15 @@ records. The guide covers changing the origin, ending a connection and recoverin
 interrupted token renewal. Review the list of approved services and their permissions
 whenever the laboratory changes what it shares.
 
+## Inbound API
+
+Apply the release's database migrations before connecting systems. Serve `/api/v1/` over HTTPS.
+If TLS terminates at a reverse proxy, have it set `X-Forwarded-Proto` from the actual connection
+and replace any client-supplied value. Keep authorization headers, idempotency keys, query
+strings and bodies out of proxy logs. Use `X-Request-ID` to match calls with request logs and
+audit activity. Run the scheduled jobs for `remove_snapshots` to delete expired ticket-link
+snapshot values. [Connection setup and API limits](inbound-api.md)
+
 ## Access records
 
 The `core` migration 0009 adds the table `core_accessrecord`, a trigger that refuses to change or

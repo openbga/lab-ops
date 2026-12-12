@@ -82,6 +82,7 @@ last part ships, then move it to Built in that same change.
 | Quality records: CAPA actions, evidence and closing | An action is marked done with what was done and what shows it. The CAPA's owner, or a supervisor who is neither the action's person nor whoever marked it done, then verifies it or returns it with a reason. More time for an open action is asked for with a reason and a new date, without a new approval of the plan. A supervisor who did not ask and is not the action's person grants or refuses it. The first due date and every extension are kept and counted. Evidence on an action, open or waiting for verification, is added by its person, the CAPA's owner or a supervisor. It can be files, inspected and given a checksum, never changed or deleted, and withdrawn by a supervisor with a reason, with each download recorded and listed for supervisors. It can also be records in the laboratory's systems, linked as typed references and removed with a reason, never a patient, participant or donor. Evidence shows on the Mark done and Verify forms and is signed with the closing. Effectiveness check: the check is planned with the plan, with what will be checked and the first day it can be done, and approved and signed with it. A plan is sent and approved only with its check planned. The check is recorded as effective or not effective once every action is verified or removed, and not before that day. Not effective returns the CAPA to Implementing for a new revision of its plan, whose next check is planned on a later day. Every check is kept and never changed. A closing signs the planned check and the checks before the one it closes on. A supervisor who is not the owner signs the closing. Reopening takes a reason, and every signed closing is kept. Lists show open, mine and overdue CAPAs, and open, mine, overdue and to-verify actions and requests for more time. Verifying an action signs it with the meaning Verified. Returning one signs it with the meaning Rejected |
 | Quality records: trends, recurrence and the quality summary | Trend rules on nonconformances are written by a supervisor. A rule names the sources counted, all together or by area, source or both, over a period of laboratory days that includes today, at or above a threshold. A scheduled job counts them, and a rule is counted again whenever it is saved. Each record is counted once per rule, and one trend per rule and group waits at a time. What a rule counts is fixed once written. Its name, period and threshold can change, and the rule is retired with a reason, never deleted. Each trend reached (`TRD-000123`) keeps the rule as it stood and the records it counted. Staff need enough eligible tickets in scope to see a ticket or complaint trend. Eligible supervisors receive notices with the trend number. A supervisor records its CAPA decision once: a CAPA opened for the trend, a CAPA that is not closed linked, or no CAPA with the reason. A recurrence watch follows each signed CAPA closing, for a period of 1 to 730 days that a supervisor sets (none by default), over the areas and sources of the nonconformances linked to the CAPA. It is signed with the closing and ended by a reopening. A nonconformance raised during the watch with one of those areas and sources, or corrected to one, is marked on both records as a possible recurrence and listed under Recurrences. Its CAPA's owner is told by an email notice with no content. The CAPA's owner or a supervisor records once, with a note, whether it is a recurrence. Watches and marks are never deleted. A quality summary of the last twelve months for management review is read by every staff role. It shows nonconformances raised by month and source and by area; CAPAs opened and signed closings by month, with the median and longest days from opening to each closing and the effectiveness checks recorded, effective or not, and by what they were opened for and by the area of their linked nonconformances; the actions of approved plans by the month they fall due, done on time, done late, overdue or not yet due, and how many were given more time; and requests for more time by the month asked, granted, refused, lapsed or waiting. Counts only, with no target. Supervisors can also count complaints or tickets in chosen categories, by client organization or category. Restricted tickets never count. Trends below threshold leave the decision queue. A recount withdraws a pending trend with too few eligible tickets |
 | Lab eVal | Staff can follow the software register, intended use, risk-rated requirements, signed plans, test results and corrections, evidence, exceptions and release decisions. The owner and quality signer sign the same release record. Each approved version has a printable record and an archive. Changes, periodic reviews with linked nonconformances, and retirement remain in the system history. The module starts off. |
+| [Inbound API](inbound-api.md) | Administrators with access to every region connect a system and issue scoped, expiring tokens. A system can open nonconformances, read statuses and add references. When the module is off its API is hidden. A system can also attach typed references and temporary values to eligible tickets and read permitted order and pickup fields. Grants are explicit. Restricted tickets and patient-marked answers are excluded. Person references need separate permission and are never returned. Audit review shows recorded calls. The laboratory can rotate tokens and revoke them with a reason |
 | [Assistant access](assistant-access.md) | A laboratory can allow selected assistants to read a limited set of records with the signed-in person’s permission. The connection can be ended by the person or an administrator. Patient information has separate controls. Reviewers can trace each call. |
 | [Ticket approvals and tasks](product.md#ticket-approvals-and-tasks) | A form can ask for up to three decisions in order, using conditions, named people, teams or an approver table. Staff see their decisions and tasks, deadlines and reminders. The client sees only the overall result. Administrators can start from twelve tracking presets. |
 | Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It sends service target notices to the people currently responsible, evaluates timed ticket rules and closes resolved tickets after any configured period. An administrators' page shows the jobs' last runs and the notices that need attention. Ordinary jobs and timed ticket rules use separate non-sign-in accounts. The public demonstration has no scheduler and keeps email off |
@@ -97,9 +98,9 @@ The maintainers prioritized quality records ([open decision](#open-decisions) 1)
    review summary. Findings can open or join a CAPA.
 3. Document control is built, including review periods, the master list and read acknowledgement.
    Each version records whether people need to read it again.
-4. Record history and its review before signing build on the shared signatures.
-5. Add an inbound API for other OpenBGA products to open and follow quality records and read
-   supply orders and pickups.
+4. Shared signatures and record history are built. Staff can compare revisions before signing.
+5. The inbound API is built for opening and following quality records, attaching references and
+   reading supply orders and pickups.
 
 CAPA began with files and linked records for evidence, verification and audit findings. Building
 signatures fourth brings CAPA closings, audit reports and acknowledgements up to date in one pass.
@@ -232,96 +233,6 @@ A small set of desk actions remains in Later.
 
 ## Next
 
-### Inbound API, part 1: tokens and nonconformances
-
-- **Delivers:** a versioned JSON API over HTTPS for systems the laboratory connects, the OpenBGA
-  products first. Calls are limited per token and in size. With the nonconformance module off, its
-  calls answer as not found and keep nothing.
-- **Connected systems and tokens:** an administrator registers each connected system, as an external
-  system of kind OpenBGA product or other, and issues it tokens. Each token is shown once and stored
-  only as a digest, with its scopes and an expiry of at most 366 days. It is revoked with a reason.
-  Two can be valid at a time, so one can replace the other without a gap. A token's calls act as an
-  account of the system's own, which holds no role and no staff capability.
-- **Scope to open:** a system opens a nonconformance with a title, what happened, a source, a
-  proposed severity, an area, a reference to its own record (record type, identifier and address)
-  and the name of the person who raised it there, as text. The record arrives Open for a supervisor
-  to choose its owner, like one raised by staff, and shows which system and record it came from. The
-  answer gives its number, status and the address of its page in Lab Ops.
-- **Scope to read:** the system reads back, for records it opened or that carry its reference, the
-  number, status, whether reported results were affected, the CAPAs linked with their numbers and
-  statuses, the closing date, the effectiveness result and the address of the record's page. Staff
-  of the calling product follow that address after signing in to Lab Ops. The API never returns the
-  record's other text, its people, files or tickets.
-- **Scope to link:** the system adds a reference to another of its records, such as an impact
-  assessment, which the CAPAs linked to that nonconformance show.
-- **Safe retries:** each call that changes something carries an idempotency key. The same key with
-  the same body returns the first answer, and the same key with another body is refused.
-- **Audit trail:** each call that changes something writes a change event naming the system, the
-  token by its identifier (never its secret), the key and the request identifier. Each read writes an
-  access record, append-only, with the token, the scope, the record and the result, never what was
-  returned. Both are listed in the audit review workspace.
-- **Checking what a token may do:** any valid token can read what it may do at that moment: its
-  scopes, its expiry, and whether each module its scopes cover is switched on. A caller can then
-  tell a module switched off from a wrong address or a record not found. This read is recorded like
-  the others.
-- **Refused:** a field the API does not list, a person-level link and a patient-marked value.
-- **Basis:** 45 CFR §164.312(b) (audit controls), §164.312(d) (person or entity authentication),
-  §164.502(b) and §164.514(d) (minimum necessary); OWASP API Security Top 10 (2023), API1 to API5
-  (authorization checked for each object, each property and each function on every call;
-  authentication; limits on resource use); RFC 6750 §5.3 (bearer tokens sent over TLS only, never in
-  a page address, and limited in scope and audience; it advises lifetimes of an hour or less, which
-  these tokens exceed, so each is scoped to one system, expires, and is revoked or replaced by the
-  administrator); the Internet-Draft draft-ietf-httpapi-idempotency-key-header-09, not yet a
-  standard (one key for one request body; a key reused with another body refused).
-- **Depends on:** nothing unbuilt, and nothing in the other products. The API works with no system
-  connected, and Lab Ops calls no other product in this part.
-- **Expected caller:** OpenBGA QM LIMS, which is expected to open a nonconformance from an
-  out-of-specification investigation or an impact assessment, with a token the laboratory's Lab Ops
-  administrator issues. It keeps the number it gets back in that record's quality reference and
-  shows the status it reads. Where Lab Ops is not installed or does not answer, it keeps its
-  reference as text and tries again with the same key. Which product keeps deviations and CAPA for
-  work done in QM LIMS is [open decision](#open-decisions) 12.
-- **Leaves out:** calls from Lab Ops to other products and notices of changes, which are outbound
-  webhooks; opening or changing CAPAs through the API; single sign-on between products; and patient
-  information in either direction ([open decision](#open-decisions) 5).
-
-### Inbound API, part 2: ticket links
-
-- **Delivers:** with a links scope, a system creates or updates typed links to its records on
-  tickets, one at a time and in bulk, and finds the tickets that carry a link to one of its records.
-  It can also send optional snapshots of fields the administrator allows, which expire. A laboratory
-  system can then push the links staff now enter by hand. Each call is recorded as in part 1.
-- **What is refused:** tickets in restricted categories are never found, returned or linked, and
-  patient-marked values are refused. Person-level links are accepted only from a system the
-  administrator allows to send them ([open decision](#open-decisions) 5). They are masked like those
-  staff enter, and never returned.
-- **Depends on:** inbound API, part 1.
-- **Leaves out:** reading from a laboratory system on demand, and HL7 or file parsing.
-
-### Inbound API, part 3: supply orders and pickups
-
-- **Delivers:** with an orders scope, a system reads the supply orders and pickups, meaning tickets
-  in the categories the administrator lists for it, of the client organizations whose account codes
-  it gives. It reads them by ticket number or by its own reference, and lists those changed since a
-  given time. An organization is matched only by the account code the laboratory gives it in both
-  products, and a code that matches none is refused.
-- **What it reads:** the ticket number and status, the organization's account code, the site, the
-  items with their catalog codes and quantities, and the answers to the fields the administrator
-  lists for it. In the presets those fields are the deliver-by date the client asked for, shipped on
-  and tracking number of a bottle kit order, and the ready time, container count, courier and picked
-  up at of a pickup. It never reads internal notes, other staff-only fields, patient-marked values,
-  contacts' details or the conversation, and never a ticket in a restricted category.
-- **Links:** with a link scope, the system attaches a reference to its own record, such as a
-  chain-of-custody form or a sample receipt, to the ticket as a typed link that staff see.
-- **Basis:** 45 CFR §164.502(b) (minimum necessary); OWASP API Security Top 10 (2023), API3 (only
-  the properties a caller needs returned).
-- **Depends on:** inbound API, part 1, and nothing in the other products.
-- **Expected caller:** OpenBGA Environmental LIMS, which is expected to read a client's orders and
-  pickups and link its chain-of-custody and sample receipt records to them. Where Lab Ops is not
-  installed or does not answer, its receipt works as it does today, with the order number typed by
-  hand. Which product takes bottle kit orders is [open decision](#open-decisions) 13.
-- **Leaves out:** opening or changing orders and pickups through the API, fulfilment status beyond
-  the ticket's status, which comes with the fuller supply orders, and stock.
 
 ### Training records
 
@@ -829,7 +740,7 @@ A small set of desk actions remains in Later.
   laboratory registers. They are sent through the outbox with retries and carry the ticket number
   and the event, with no ticket content. A connected system also gets a notice when a nonconformance
   it opened, or a CAPA linked to it, changes status, so that OpenBGA QM LIMS need not ask again.
-- **Depends on:** scheduled jobs and the notification outbox; inbound API, part 1.
+- **Depends on:** scheduled jobs and the notification outbox; the [inbound API](inbound-api.md).
 - **Leaves out:** payloads with conversation text or patient information.
 
 ### Single sign-on for staff

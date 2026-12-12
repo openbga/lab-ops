@@ -100,6 +100,18 @@ NON_PAGE_ROUTES = {
     "assistants:protected",
     "assistants:authorization-server",
     "assistants:disconnect",
+    # Machine-only inbound API
+    "inbound:capabilities",
+    "inbound:nc-open",
+    "inbound:nc-read",
+    "inbound:nc-link",
+    "inbound:ticket-link",
+    "inbound:ticket-link-batch",
+    "inbound:ticket-link-find",
+    "inbound:order-list",
+    "inbound:order-reference",
+    "inbound:order-detail",
+    "audit_review:inbound-export",
     # Controlled documents: a version's file, the master list and who has read a version (CSV)
     "documents:version-file",
     "documents:master-list",

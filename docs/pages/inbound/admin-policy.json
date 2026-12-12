@@ -1,0 +1,48 @@
+{
+  "id": "inbound-admin-policy",
+  "routes": ["inbound_admin:policy"],
+  "title": "Edit access policy",
+  "purpose": "Choose which tickets, form fields and optional link data a connected system may use.",
+  "summary": "Set ticket grants, the fields shared for orders and pickups, and what a system may send with a link. Saving applies the policy to every token for this system.",
+  "tasks": [
+    {"title": "Grant access to particular tickets", "steps": [
+      "Choose the [[Client organizations]], their [[Client sites]] and the [[Ticket categories]] needed by this system.",
+      "Enter a [[Reason]] and select [[Save changes]]."
+    ]},
+    {"title": "Share selected order and pickup fields", "steps": [
+      "Choose the [[Order and pickup categories]] from the ticket categories you already selected.",
+      "Choose the [[Order and pickup fields]], enter a [[Reason]] and save."
+    ]},
+    {"title": "Allow link snapshots", "steps": [
+      "Enter permitted [[Snapshot keys]] and choose the [[Snapshot lifetime]].",
+      "Record your [[Reason]] and select [[Save changes]]."
+    ]}
+  ],
+  "good_to_know": [
+    "All three ticket grants must match. An empty list grants no access in that dimension.",
+    "Site and category options must be active. Tickets without a site and tickets in restricted categories are excluded even when their organization is selected.",
+    "Patient-marked answers and most staff-only answers cannot be shared.",
+    "If another administrator changes this connection, return to the connection, review its current policy and reopen the form before saving."
+  ],
+  "sections": [
+    {"title": "Ticket access", "items": [
+      {"label": "Client organizations", "description": "Optional list of active client organizations. Search by name or account code. Order and pickup callers identify their organization by its account code."},
+      {"label": "Client sites", "description": "Optional list of active sites of selected organizations. Search by organization, account code, site name or site code."},
+      {"label": "Ticket categories", "description": "Optional list of active, unrestricted ticket categories. Category groups cannot be selected. Search by group, category name or key."},
+      {"label": "Allow person links", "description": "Off for a new connection. Turn on only to allow this system to send masked person links to eligible tickets. The API never returns a person link."}
+    ]},
+    {"title": "Supply orders and pickups", "items": [
+      {"label": "Order and pickup categories", "description": "Optional list from the selected ticket categories. It narrows access for the orders scope."},
+      {"label": "Order and pickup fields", "description": "Optional list of eligible active fields from the chosen order and pickup categories. Choose fields by form name, label or key. The API may return client-visible fields and the pickup form's courier field when explicitly chosen. Patient-marked fields and section headings are excluded."}
+    ]},
+    {"title": "Link snapshots and saving", "items": [
+      {"label": "Snapshot keys", "description": "Optional. One key per line, up to 20 distinct keys. Each key uses 1–40 letters, digits, hyphens or underscores. Keys are case-sensitive. A blank list accepts no snapshot fields."},
+      {"label": "Snapshot lifetime", "description": "Required, 1–30 days. A new connection starts at seven days. The setting applies when a system sends a snapshot value."},
+      {"label": "Reason", "description": "Required, up to 500 characters. Kept with the change in the connection history."},
+      {"label": "Ineligible grants", "description": "Saved selections that are no longer eligible are omitted from the form. Saving removes these grants."},
+      {"label": "Save changes", "description": "Saves at least one setting change with an audit entry. Invalid selections keep the form open with the affected field marked. A policy changed while the form was open must be reviewed before trying again."},
+      {"label": "Cancel", "description": "Returns to the connection without saving changes."}
+    ]}
+  ],
+  "sources": ["inbound/admin_forms.py", "inbound/admin_lookups.py", "inbound/admin_views.py", "inbound/services.py", "inbound/templates/inbound/admin/form.html"]
+}

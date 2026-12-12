@@ -159,6 +159,9 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     from clients.models import Client as Organization
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
+    from request_forms.models import FieldKind, RequestTemplate, TemplateField
+    from taxonomy.models import RequestCategory
+    from teams.models import Team, TeamMembership
 
     lab = Organization.objects.create(name="Laboratory directory")
     reader = User.objects.create_user("directory-reviewer", email="reader@example.invalid")
@@ -174,6 +177,15 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     portal = User.objects.create_user(
         "directory-portal", email="portal@example.invalid", client=lab
     )
+    admin = User.objects.create_user("directory-rule-admin")
+    admin.groups.add(Group.objects.get_or_create(name="admin")[0])
+    approval_group = RequestCategory.objects.create(key="directory-approvals", name="Approvals")
+    approval_category = RequestCategory.objects.create(
+        parent=approval_group, key="directory-check", name="Review"
+    )
+    approval_form = RequestTemplate.objects.create(
+        category=approval_category, key="directory-approval", name="Directory approval"
+    )
     prefix = "Confirmation"
     labels = [f"{prefix} {n:02}" for n in range(21)]
     organizations = Organization.objects.bulk_create([Organization(name=label) for label in labels])
@@ -188,37 +200,72 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
         ]
     )
     role.user_set.add(*people)
+    team = Team.objects.create(slug="directory-team", name="Directory team")
+    TeamMembership.objects.bulk_create(
+        [TeamMembership(team=team, user=person) for person in people]
+    )
+    categories = RequestCategory.objects.bulk_create(
+        [
+            RequestCategory(parent=approval_group, key=f"directory-category-{n:02}", name=label)
+            for n, label in enumerate(labels)
+        ]
+    )
+    fields = TemplateField.objects.bulk_create(
+        [
+            TemplateField(
+                template=approval_form,
+                key=f"directory-field-{n:02}",
+                label=label,
+                kind=FieldKind.SHORT_TEXT,
+                position=n,
+            )
+            for n, label in enumerate(labels)
+        ]
+    )
     directories = {
-        "clients": organizations,
-        "active-clients": organizations,
-        "desk-contacts": contacts,
-        "portal-contacts": contacts,
-        "desk-sites": sites,
-        "role-holders": people,
-        "staff": people,
-        "review-accounts": people,
+        "clients": (reader, organizations),
+        "active-clients": (reader, organizations),
+        "desk-contacts": (reader, contacts),
+        "portal-contacts": (portal, contacts),
+        "desk-sites": (reader, sites),
+        "role-holders": (reader, people),
+        "staff": (reader, people),
+        "review-accounts": (reader, people),
+        "rule-sites": (admin, sites),
+        "rule-assignees": (admin, people),
+        "approval-staff": (admin, people),
+        "inbound-clients": (admin, organizations),
+        "inbound-sites": (admin, sites),
+        "inbound-categories": (admin, categories),
+        "inbound-order-fields": (admin, fields),
     }
 
-    def options(address, page_number):
-        response = client.get(address, {"q": prefix, "page": page_number})
+    lookup_params = {"approval-staff": {"template": approval_form.pk}}
+
+    def options(name, page_number):
+        address = reverse("lookup", args=[name])
+        response = client.get(
+            address, {"q": prefix, "page": page_number, **lookup_params.get(name, {})}
+        )
         assert response.status_code == 200, address
         return response.json()
 
-    assert set(directories) == set(LOOKUPS)
-    for name, choices in directories.items():
-        client.force_login(portal if name == "portal-contacts" else reader)
-        address = reverse("lookup", args=[name])
+    for name, (actor, choices) in directories.items():
+        client.force_login(actor)
 
-        first = options(address, "1")
+        first = options(name, "1")
         assert len(first["results"]) == 20 and first["more"], name
-        assert options(address, "first-page") == first, name
-        last = options(address, "2")
+        assert options(name, "first-page") == first, name
+        last = options(name, "2")
         assert not last["more"], name
         assert [r["value"] for r in first["results"] + last["results"]] == [
             str(row.pk) for row in choices
         ], name
         for missing in ("0", "-1", "3"):
-            assert options(address, missing) == {"results": [], "more": False}, (name, missing)
+            assert options(name, missing) == {"results": [], "more": False}, (name, missing)
+
+    # Resolving the lookup URL imports the URLconf and registers its form lookups.
+    assert set(directories) == set(LOOKUPS)
 
 
 @pytest.mark.django_db

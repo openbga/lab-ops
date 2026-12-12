@@ -7,7 +7,7 @@ from django.utils import timezone
 
 
 class Source(models.TextChoices):
-    """What a workspace use is about: the tabs of the audit review workspace, five lists
+    """What a workspace use is about: the tabs of the audit review workspace, six lists
     (audit_review.sources), the summary by person (audit_review.people) and the review records,
     and the three tabs of Access review (audit_review.access_report and access_reviews)."""
 
@@ -15,6 +15,7 @@ class Source(models.TextChoices):
     ACCESS = "access", "Access records"
     SIGN_INS = "sign_ins", "Sign-ins"
     ASSISTANTS = "assistants", "Assistants"
+    INBOUND = "inbound", "Inbound API"
     # Counts by person over a period (audit_review.people), not a list of records.
     PEOPLE = "people", "People"
     USES = "uses", "Workspace use"
@@ -99,6 +100,7 @@ EXAMINED = (
     Source.ACCESS,
     Source.SIGN_INS,
     Source.ASSISTANTS,
+    Source.INBOUND,
     Source.PEOPLE,
     Source.USES,
 )

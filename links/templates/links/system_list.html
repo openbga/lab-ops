@@ -6,7 +6,7 @@ filter_form, q, sort, per_page, active_filters and the toolbar context. Admin on
 no page of their own: the name opens the edit form.
 {% endcomment %}
 {% block page_intro %}<p class="vr-page-intro">The laboratory's other systems that tickets and organizations link to.</p>{% endblock %}
-{% block page_actions %}<a class="btn btn-primary" href="{% url 'links:system-create' %}">{% icon name="plus-lg" %}New external system</a>{% endblock %}
+{% block page_actions %}{% if manage_inbound %}<a class="btn btn-outline-secondary" href="{% url 'inbound_admin:index' %}">Inbound API</a>{% endif %}<a class="btn btn-primary" href="{% url 'links:system-create' %}">{% icon name="plus-lg" %}New external system</a>{% endblock %}
 {% block content %}
 {% url 'links:system-create' as create_url %}
 {% panel title="External systems" table=True hidden_title=True %}
@@ -25,7 +25,7 @@ no page of their own: the name opens the edit form.
       <tbody>
         {% for system in page_obj %}
         <tr>
-          <th scope="row"><a class="vr-row-link" href="{% url 'links:system-edit' system.pk %}">{{ system.name }}</a> <span class="vr-muted small vr-id">{{ system.key }}</span></th>
+          <th scope="row">{% if manage_inbound or not system.inbound_connection %}<a class="vr-row-link" href="{% url 'links:system-edit' system.pk %}">{{ system.name }}</a>{% else %}{{ system.name }}{% endif %} <span class="vr-muted small vr-id">{{ system.key }}</span></th>
           <td>{{ system.get_kind_display }}</td>
           <td class="text-break">{{ system.base_url|default:"—" }}</td>
           <td>{% if system.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>

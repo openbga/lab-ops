@@ -50,7 +50,7 @@
   "good_to_know": [
     "Only a reply that has not been withdrawn is visible to the client. Notes, logged contacts and events never are. Entries cannot be edited or deleted.",
     "If a notice says Nobody in the portal sees this ticket, a reply is recorded but reaches nobody. Call the client and log the contact instead.",
-    "If someone changed the ticket after you opened it, a change from this page or its link pages is refused as stale. Reload and try again. Edit form details checks only its own fields.",
+    "Changes to a ticket, including updates from a linked system, can make this page or its link pages stale. Reload and try again. Edit form details checks only its own fields.",
     "A complaint closes only after a supervisor who did not record the decision, and was never assigned the ticket, has reviewed it.",
     "A closed ticket cannot be reopened or reassigned; only internal notes can be added. Raise a new ticket for anything more."
   ],
@@ -348,6 +348,14 @@
           "description": "Links an external record, such as an order or report, to this ticket. Available until the ticket is closed."
         },
         {
+          "label": "Links from a connected system",
+          "description": "A connected system can add its own links to an open or resolved ticket within its access. The links start hidden from the client. The system can change the role of an existing link on this ticket. The shared label and address stay the same. A person-level link requires separate approval for that system and stays masked like one entered by staff."
+        },
+        {
+          "label": "Snapshot",
+          "description": "Expand a snapshot under Links to see the fields sent with a linked record. Received and Expires tell you how old the information is and when it stops appearing. The page shows only fields the administrator still allows, while the system is active and the ticket remains in its scope. A refresh replaces the previous snapshot and changes the ticket revision. Removing the link hides the snapshot. Person-level links never have snapshots. Clients never see snapshots, even when you show the link."
+        },
+        {
           "label": "Find by patient key",
           "description": "Opens the exact-key search for staff with permission to view patient information. Not offered to staff who reveal under emergency access to the patient information."
         },
@@ -537,6 +545,9 @@
     "desk/views.py",
     "desk/visibility.py",
     "docs/product.md",
+    "inbound/tickets.py",
+    "inbound/snapshots.py",
+    "links/services.py",
     "links/templates/links/_request_links.html",
     "links/templates/links/request_links_panel.html",
     "links/templatetags/record_links.py",

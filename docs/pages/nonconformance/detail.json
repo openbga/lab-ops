@@ -49,7 +49,7 @@
   "good_to_know": [
     "Every staff role can read this page, its linked records included, and download its files. A supervisor chooses the owner; the owner or a supervisor works the record.",
     "Closing needs Verification, the decision on reported results, no open actions, an Effective or No corrective action needed check, the CAPA decision, and a supervisor who is not the owner.",
-    "A file is never changed or deleted: a supervisor can withdraw one with a reason, also on a closed record. A removed link leaves its list but stays in the history with its reason.",
+    "A supervisor can withdraw files with a reason. Removing a linked record keeps its history. If a connected system opened the nonconformance, [[Original record]] stays in Details.",
     "Leaving Verification clears the effectiveness check. Reopening clears the closing note and the check; the history keeps both, and each signed closing stays under Closing.",
     "If the record changed after you opened a form, also by a link from another nonconformance, your save is refused and your input kept. Reload the record and review it first."
   ],
@@ -150,7 +150,15 @@
         },
         {
           "label": "Raised",
-          "description": "When the record was raised and by whom."
+          "description": "When the record was raised and by whom. For a connected system, this shows its Lab Ops account. A new record from that system starts Open with its proposed severity and waits for a supervisor to choose the owner."
+        },
+        {
+          "label": "Original record",
+          "description": "When a connected system opened this nonconformance, its system, record type, identifier scheme if used and identifier appear here. Select the identifier to open the link details. This stays visible even after removal, marked link removed."
+        },
+        {
+          "label": "Raised there by",
+          "description": "The name the connected system supplied when it opened this record. Lab Ops keeps the original text and does not verify the person's identity."
         },
         {
           "label": "Owner",
@@ -219,7 +227,8 @@
     {
       "title": "Linked records",
       "paragraphs": [
-        "Records in the laboratory's other systems that this nonconformance concerns or that were reviewed for it, such as orders, samples, accessions, reports and lots, oldest first, with their count in the heading. Only current links are listed; a removed one stays in History and on the link's own page. Every staff role sees them. With none, No linked records, followed by Link the orders, samples, reports or lots it concerns or that were reviewed. for those who work the record, or Its owner or a supervisor links records while it is open. for everyone else. A nonconformance never carries a patient, research participant or donor link."
+        "Records in the laboratory's other systems that this nonconformance concerns or that were reviewed for it, such as orders, samples, accessions, reports and lots, oldest first, with their count in the heading. Only current links are listed; a removed one stays in History and on the link's own page. Every staff role sees them. With none, No linked records, followed by Link the orders, samples, reports or lots it concerns or that were reviewed. for those who work the record, or Its owner or a supervisor links records while it is open. for everyone else. A nonconformance never carries a patient, research participant or donor link.",
+        "A connected system with permission can read the number, page address, status, impact decision, closing date, effectiveness result and linked CAPA numbers and statuses if it opened this record or has a current link here. With separate permission, it can add its own records while this one is open. These links are marked Involved. Linked CAPAs show current references separately from action evidence."
       ],
       "items": [
         {
@@ -615,6 +624,9 @@
     "templates/includes/context_nav.html",
     "static/js/sidebar.js",
     "templates/includes/record_history_link.html",
-    "nonconformance/record_history.py"
+    "nonconformance/record_history.py",
+    "nonconformance/migrations/0013_external_origin.py",
+    "inbound/quality.py",
+    "nonconformance/inbound.py"
   ]
 }

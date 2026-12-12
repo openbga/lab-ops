@@ -346,6 +346,7 @@ STAFF_NAV = (
             "audit_review:access",
             "audit_review:sign-ins",
             "audit_review:assistants",
+            "audit_review:inbound",
             "audit_review:people",
             "audit_review:uses",
             "audit_review:reviews",
@@ -462,6 +463,12 @@ STAFF_NAV = (
         (
             "links:system-create",
             "links:system-edit",
+            "inbound_admin:index",
+            "inbound_admin:connect",
+            "inbound_admin:detail",
+            "inbound_admin:policy",
+            "inbound_admin:issue",
+            "inbound_admin:revoke",
         ),
     ),
     # Ticket forms
@@ -732,6 +739,7 @@ SECTION_TABS = {
             Tab("Access records", "audit_review:access"),
             Tab("Sign-ins", "audit_review:sign-ins"),
             Tab("Assistants", "audit_review:assistants"),
+            Tab("Inbound API", "audit_review:inbound"),
             Tab("People", "audit_review:people"),
             Tab("Workspace use", "audit_review:uses"),
             Tab("Reviews", "audit_review:reviews"),

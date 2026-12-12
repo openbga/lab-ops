@@ -12,6 +12,8 @@ from clients.models import Client
 from core.forms import StyledForm
 from core.ids import whole_number
 from core.lookups import RemoteSelect
+from inbound.models import Activity as InboundActivity
+from links.models import ExternalSystem
 
 from . import hours
 from .models import Source
@@ -22,10 +24,11 @@ ACTION_LABELS = {
     Source.ACCESS: ("What", "Any kind of read"),
     Source.SIGN_INS: ("Event", "Any event"),
     Source.ASSISTANTS: ("Event", "Any event"),
+    Source.INBOUND: ("Scope", "Any scope"),
     Source.USES: ("What", "Any use"),
 }
 # The filters shown in the toolbar's row; the rest are behind More filters.
-INLINE = ("person", "organization", "action")
+INLINE = ("person", "system", "organization", "action")
 
 
 class PersonField(forms.ModelChoiceField):
@@ -52,6 +55,11 @@ class ReviewFilter(StyledForm, forms.Form):
         queryset=get_user_model().objects.all(),
         widget=RemoteSelect("review-accounts"),
         empty_label="Anyone",
+    )
+    system = forms.ModelChoiceField(
+        required=False,
+        queryset=ExternalSystem.objects.filter(inbound_connection__isnull=False),
+        empty_label="Any system",
     )
     organization = forms.ModelChoiceField(
         required=False,
@@ -102,6 +110,8 @@ class ReviewFilter(StyledForm, forms.Form):
         for name in list(self.fields):
             if name not in FILTERS[source]:
                 del self.fields[name]
+        if source == Source.INBOUND:
+            self.fields["outcome"].choices = [("", "Any outcome"), *InboundActivity.Outcome.choices]
         label, empty = ACTION_LABELS[source]
         self.fields["action"].label = label
         self.fields["action"].choices = [("", empty), *action_choices(source, scope)]
@@ -111,7 +121,12 @@ class ReviewFilter(StyledForm, forms.Form):
         if not raw:
             return None
         number = whole_number(raw.upper().removeprefix("REQ-").lstrip("0"))
-        ticket = self.scope.tickets.filter(pk=number).first() if number and self.scope else None
+        ticket = None
+        if number and self.scope:
+            tickets = (
+                self.scope.inbound_tickets if self.source == Source.INBOUND else self.scope.tickets
+            )
+            ticket = tickets.filter(pk=number).first()
         if ticket is None:
             raise forms.ValidationError("No ticket has this number.")
         return ticket

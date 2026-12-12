@@ -34,13 +34,14 @@
     "A record already linked from a ticket or another nonconformance is the same link. It keeps its label and address: what you type in those two fields is checked but not used.",
     "The identifier is kept as you type it. It is not checked against the other system.",
     "If no external system takes new links, this form does not open. An administrator sets systems up under External systems.",
-    "Linking changes the record: a form opened on it before is refused as stale and must be reloaded."
+    "If you link a connected system's record, that system may have permission to read progress or add its own references. Check the [[System]] and [[Identifier]] first."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Opens from Link a record under Linked records on the record, as a dialog or a full page. Only the owner or a supervisor (the admin role included) may open it; anyone else is refused. On a closed record it is not offered, and opening it returns to the record with This nonconformance is closed. A supervisor can reopen it. While no external system is active, opening it returns to the record with No external system takes new links. An administrator sets them up under External systems. The one exception to both is typing kept from before a time limit signed you out, against a version of the record that has changed since: it comes back on the form once so that you can copy it, and saving it is refused. While the optional nonconformance module is off it answers Not found."
+        "Opens from Link a record under Linked records on the record, as a dialog or a full page. Only the owner or a supervisor (the admin role included) may open it; anyone else is refused. On a closed record it is not offered, and opening it returns to the record with This nonconformance is closed. A supervisor can reopen it. While no external system is active, opening it returns to the record with No external system takes new links. An administrator sets them up under External systems. The one exception to both is typing kept from before a time limit signed you out, against a version of the record that has changed since: it comes back on the form once so that you can copy it, and saving it is refused. While the optional nonconformance module is off it answers Not found.",
+        "A connected system with read permission can see status, impact decision, effectiveness result, closing date, the nonconformance number and page address, and current CAPA numbers and statuses while its reference is linked. With link permission it can add its own records while this nonconformance is open. A system that opened the nonconformance keeps that access after link removal."
       ]
     },
     {
@@ -143,6 +144,8 @@
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
     "core/change_reasons.py",
-    "nonconformance/record_history.py"
+    "nonconformance/record_history.py",
+    "inbound/quality.py",
+    "nonconformance/inbound.py"
   ]
 }

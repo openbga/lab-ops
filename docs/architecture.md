@@ -237,6 +237,14 @@ The audit review reads call outcomes from the assistant activity records. A tick
 also uses the ticket access history. A patient disclosure requires its own approval and
 access record. Request and response bodies stay out of the activity record.
 
+## Inbound API
+
+The `inbound` app authenticates machine tokens independently of browser sessions. Each connected
+external system has an account for attribution and a policy shared by its tokens. Transport holds
+the current token, policy and applicable module authorization through the domain transaction.
+Successful writes commit with an append-only receipt and activity. Activity review checks the
+reviewer's current access to every target. [Inbound API reference](inbound-api.md)
+
 ## Audit review workspace
 
 `audit_review` reads `AuditEvent`, `AccessRecord` and `SignInEvent`. Its lists write only its own

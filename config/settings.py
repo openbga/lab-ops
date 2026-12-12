@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "internal_audits",
     "labeval",
     "assistants",
+    "inbound",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew
@@ -70,6 +71,7 @@ MIDDLEWARE = [
     "accounts.sessions.NoStoreMiddleware",
     "core.security_headers.SecurityHeadersMiddleware",
     "core.request_logging.RequestLogMiddleware",
+    "inbound.middleware.ApiBoundaryMiddleware",
     "core.request_limits.RequestBodyLimitMiddleware",
     # Writes the access records the answer carries (a ticket opened, a file downloaded, a
     # patient-marked answer shown) before it is sent; a failed write fails the answer

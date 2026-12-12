@@ -2,7 +2,7 @@
 The Links section of a staff request page (L2 to L4), rendered by {% request_links request user %}
 (links/templatetags/record_links.py) into the template links/_request_links.html.
 Context: service_request, current and removed (links.access.LinkRow, already masked for the
-reader), may_see_person (the reader holds view_patient_information), person_search (Find by patient
+reader), snapshots (unexpired staff fields allowed on current links), may_see_person (the reader holds view_patient_information), person_search (Find by patient
 key is offered: may_see_person, not on a restricted ticket opened by emergency access), client_reference,
 reference_linked, add_url, is_staff, can_change (staff, the request not closed and not a restricted
 ticket opened by emergency access), link_pages (rows link to their link pages: not on a restricted
@@ -65,6 +65,18 @@ label and Reveal, without a link to the link page or actions; removed ones stay 
       </tbody>
     </table></div>
   {% endlist_results %}
+  {% for label, system, received, expires, fields in snapshots %}
+  {% panel_section rule=True %}
+    <details>
+      <summary>Snapshot of {{ label }} from {{ system }}</summary>
+      <dl class="vr-facts">
+        {% fact label="Received" %}<time datetime="{% reader_time received "c" %}">{% reader_time received %}</time>{% endfact %}
+        {% fact label="Expires" %}<time datetime="{% reader_time expires "c" %}">{% reader_time expires %}</time>{% endfact %}
+        {% for key, value in fields %}{% fact label=key value=value wide=True %}{% endfor %}
+      </dl>
+    </details>
+  {% endpanel_section %}
+  {% endfor %}
   {% if removed %}
   {% panel_section rule=True %}
     <details>

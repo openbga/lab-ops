@@ -376,6 +376,26 @@ class ExternalLink(models.Model):
         return f"Linked record {self.pk}"
 
 
+class ExternalOrigin(models.Model):
+    """The first reference and the name supplied by the system that opened the record.
+
+    The reference remains in history even if a supervisor later removes it from current links.
+    """
+
+    nonconformance = models.OneToOneField(
+        Nonconformance, on_delete=models.PROTECT, related_name="external_origin"
+    )
+    reference = models.OneToOneField(ExternalLink, on_delete=models.PROTECT, related_name="+")
+    raised_by_name = models.CharField(max_length=120)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(raised_by_name=""), name="nonconformance_origin_name"
+            ),
+        ]
+
+
 class RelationKind(models.TextChoices):
     RELATED = "related", "Related"
     RECURRENCE = "recurrence", "Recurrence"

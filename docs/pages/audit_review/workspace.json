@@ -8,8 +8,8 @@
     "audit_review:uses"
   ],
   "title": "Audit review",
-  "purpose": "Review changes, sensitive reads, sign-ins and assistant activity, then export the matching rows.",
-  "summary": "Review changes, sensitive reads, sign-ins and assistant activity. Open People for counts by account and Reviews for signed review records.",
+  "purpose": "Review changes, sensitive reads, sign-ins, assistant activity and inbound API calls, then export the matching rows.",
+  "summary": "Review changes, sensitive reads, sign-ins and assistant activity. Open Inbound API for connected system calls, People for counts by account and Reviews for signed review records.",
   "tasks": [
     {
       "title": "Review what one person did",
@@ -74,12 +74,16 @@
           "description": "Connection approvals and refusals, authorization exchanges, renewals, ended connections and requests, including failures. The history remains available when assistant access is off. No arguments, searches, answers or credentials appear here."
         },
         {
+          "label": "Inbound API",
+          "description": "Calls made by connected systems, with the system, public token ID, operation, outcome, record numbers and request ID. Changes made by connected systems follow the same target access in Changes. Policy and token management changes show a summary in Changes."
+        },
+        {
           "label": "People",
           "description": "People counts sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown, patient information sent to assistants and changes made. Open a count to see the records behind it. Outside business hours opens People for that person with only activity outside the selected hours."
         },
         {
           "label": "Workspace use",
-          "description": "Each page of the five lists, of People and of Reviews that someone opened, each review opened and each export, and the same for the Accounts, Unused accounts, Reviews and Emergency access tabs of [[Access review]], with who, when, which tab, the filters (for a review, its number), how many rows matched and the request ID. On the Reviews tab of Access review, each access review opened reads as Access review AC-000001, and each time its record form is drawn as Accounts: Staff accounts; Record an access review, with the grants listed as the rows. On the Emergency access tab, the status chosen reads as, for example, Status: In force, and each use opened as Emergency access EA-000001. Opening this tab is recorded too."
+          "description": "Each page of the six lists, of People and of Reviews that someone opened, each review opened and each export, and the same for the Accounts, Unused accounts, Reviews and Emergency access tabs of [[Access review]], with who, when, which tab, the filters (for a review, its number), how many rows matched and the request ID. On the Reviews tab of Access review, each access review opened reads as Access review AC-000001, and each time its record form is drawn as Accounts: Staff accounts; Record an access review, with the grants listed as the rows. On the Emergency access tab, the status chosen reads as, for example, Status: In force, and each use opened as Emergency access EA-000001. Opening this tab is recorded too."
         },
         {
           "label": "Reviews",
@@ -148,7 +152,7 @@
         },
         {
           "label": "Filters and Rows",
-          "description": "On Workspace use: the filters the use applied, with names as they stand now (or that a filter was not accepted), including a business calendar, and for People the business hours, the activity and the sort; the page number after the first, and how many rows (or people) matched. With region access on, a use that names a ticket, organization, emergency use or signed access review outside your current scope is omitted. Earlier counts could include other readers’ records, so Rows says Not shown except for Sign-ins and audit Reviews."
+          "description": "On Workspace use: the filters the use applied, with names as they stand now (or that a filter was not accepted), including a business calendar, and for People the business hours, the activity and the sort; the page number after the first, and how many rows (or people) matched. With region access on, a use that names a ticket, organization, emergency use or signed access review outside your current scope is omitted. Earlier counts could include other readers’ records, so Rows says Not shown except for Sign-ins and audit Reviews. Counts for Inbound API always say Not shown. An Inbound API use that names a ticket you cannot read is omitted."
         },
         {
           "label": "Request ID",
@@ -211,7 +215,7 @@
         "Staff with a laboratory role who hold the capability Can review access and audit records, given to the person or to a role group in the admin console. No role has it otherwise, the admin role included, and superuser status is not enough. Client portal accounts never hold it. Everyone else is refused, and nothing is recorded for them.",
         "When region access is on, you see a nonconformance's ticket link or removal only if you can open the ticket. Ticket and complaint trends and their CAPA links appear in Changes only while enough unrestricted tickets in your scope reach the original threshold.",
         "With region access on, Changes, Access records and Assistants include tickets and organizations only while you can read them. This includes changes to their parts, even in an export opened from an earlier page. A restricted ticket still needs the usual team or supervisor access. Sign-ins still shows events for every account. Assistants also excludes activity for portal accounts whose organization you cannot read. You cannot select these accounts in Person on Assistants. Workspace use hides earlier assistant filters naming them.",
-        "The five lists and People are read-only: they change nothing they show. Reviews is where reviews are recorded and signed. With region access off, the lists show a ticket's number and organization whatever its category; opening the ticket still needs access to it. Your account, its role and capability and the rows are read together, at one moment, when the page opens.",
+        "The six lists and People are read-only: they change nothing they show. Reviews is where reviews are recorded and signed. With region access off, the lists show a ticket's number and organization whatever its category; opening the ticket still needs access to it. Inbound API activity always follows your current access to its targets. Your account, its role and capability and the rows are read together, at one moment, when the page opens.",
         "Each page shown and each export is recorded with the page or file, before it is sent: if the record cannot be written, nothing is shown or exported. A refused request, a filter that sends you back, and a page that fails record nothing. These records, like the change history, access records and sign-in history, are never changed or deleted."
       ]
     }

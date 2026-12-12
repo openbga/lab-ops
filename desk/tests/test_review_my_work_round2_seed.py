@@ -25,6 +25,8 @@ ORDINARY_ROWS = {
     "capa-actions",
     "to-read",
     "findings-overdue",
+    "my-overdue-software-reviews",
+    "my-upcoming-software-reviews",
     "waiting-on-client",
 }
 

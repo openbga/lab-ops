@@ -41,6 +41,7 @@ from nonconformance.tests.conftest import plain_ticket as plain_ticket
 from nonconformance.tests.conftest import portal as portal
 from nonconformance.tests.conftest import quick_password_hasher as quick_password_hasher
 from nonconformance.tests.conftest import tech as tech
+from nonconformance.tests.test_capa_pages import hidden_fields
 from nonconformance.tests.test_files import add as add_files
 from nonconformance.tests.test_kept_typing import (
     CHANGED,
@@ -118,6 +119,14 @@ def record_input(system, identifier, **fields):
     }
 
 
+def relation_input(other):
+    return {
+        "other": other.number,
+        "relation": "related",
+        "reason": "Both incidents concern the same process.",
+    }
+
+
 @pytest.mark.parametrize("audience", AUDIENCE)
 @pytest.mark.parametrize("enabled", [True, False], ids=["on", "off"])
 def test_four_quality_forms_by_account(
@@ -129,7 +138,7 @@ def test_four_quality_forms_by_account(
     third = raise_record(lead, title="Replacement label stock")
     routes = [
         (nc_url("record-link", owned.pk), record_input(lis, "SYN-ADDITIONAL-ORDER")),
-        (nc_url("relation-add", owned.pk), {"other": third.number, "relation": "related"}),
+        (nc_url("relation-add", owned.pk), relation_input(third)),
         (nc_url("record-unlink", owned.pk, row.pk), {"reason": "Wrong order."}),
         (nc_url("relation-remove", owned.pk, pair.pk), {"reason": "Different issue."}),
     ]
@@ -216,7 +225,7 @@ def test_owner_session_after_account_change(client, owned, second, agent, lead, 
     addresses = [
         (nc_url("record-link", owned.pk), record_input(lis, "SYN-REVIEW-CHANGE")),
         (nc_url("record-unlink", owned.pk, row.pk), {"reason": "Wrong sample."}),
-        (nc_url("relation-add", owned.pk), {"other": other.number, "relation": "related"}),
+        (nc_url("relation-add", owned.pk), relation_input(other)),
         (nc_url("relation-remove", owned.pk, pair.pk), {"reason": "Wrong pair."}),
     ]
     for address, _ in addresses:
@@ -366,6 +375,7 @@ def quality_action_form(action, nc, other, actor, system):
     """An address with its live removal target, if any, plus what the operator types."""
     if action == "record-link":
         return nc_url(action, nc.pk), {
+            "reason": "Review the affected lot.",
             "system": str(system.pk),
             "record_type": "lot",
             "identifier": "LOT-REVIEW-28",
@@ -375,7 +385,7 @@ def quality_action_form(action, nc, other, actor, system):
             "role": "affected",
         }
     if action == "relation-add":
-        return nc_url(action, nc.pk), {"other": other.number, "relation": "related"}
+        return nc_url(action, nc.pk), relation_input(other)
     row = link(actor, nc) if action == "record-unlink" else relate(actor, nc, other)
     return nc_url(action, nc.pk, row.pk), {"reason": "Matched the wrong receipt."}
 
@@ -386,8 +396,11 @@ def quality_post_drawn(client, address, values):
     revision = drawn_revision(response)
     assert revision is not None
     if address.endswith("/close/"):
-        # Closing is a signature: the form carries the checksum of what the page shows.
-        values = {"shown_digest": response.context["form"]["shown_digest"].value(), **values}
+        values = {
+            **hidden_fields(response),
+            "confirm_username": response.wsgi_request.user.username,
+            **values,
+        }
     saved = client.post(address, {**values, "expected_revision": revision})
     assert saved.status_code == 302, saved.context["form"].errors if saved.context else saved
     return saved
@@ -421,6 +434,7 @@ def intervene_on_quality_record(transition, nc, new_owner, system, operator, rem
                 "system": system.pk,
                 "record_type": "lot",
                 "identifier": "LOT-REVIEW-INTERVENING",
+                "reason": "Include the lot just reviewed.",
                 "role": "reviewed",
             },
         )
@@ -1019,12 +1033,17 @@ def test_record_events_and_both_histories_survive_removal_and_label_correction(
             object_type="nonconformance.nonconformance", object_id=str(nc.pk)
         )
         expected = {
-            "relation_added": ({}, related_values, tech, ""),
+            "relation_added": (
+                {},
+                related_values,
+                tech,
+                "Both incidents concern the same process.",
+            ),
             "relation_removed": (related_values, {}, tech, "Investigations distinguished"),
         }
         if nc == owned:
             expected.update(
-                record_linked=({}, external_values, agent, ""),
+                record_linked=({}, external_values, agent, "Include the record reviewed."),
                 record_unlinked=(external_values, {}, agent, "Entry reconciled"),
             )
         for action, state in expected.items():
@@ -1166,10 +1185,12 @@ def test_populated_0003_refuses_reversal_and_retains_each_history(
 @pytest.mark.django_db(transaction=True)
 def test_upgrade_from_0002_preserves_file_contents_and_existing_quality_history(owned, agent):
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    # Write the file before downgrading. The current service reads all the record's
+    # children, including links whose tables do not yet exist at 0002.
+    file = add_files(agent, owned)[0]
     try:
         MigrationExecutor(connection).migrate([("nonconformance", "0002_files")])
         assert ExternalLink._meta.db_table not in connection.introspection.table_names()
-        file = add_files(agent, owned)[0]
         original = (
             Nonconformance.objects.values().get(pk=owned.pk),
             RecordFile.objects.values().get(pk=file.pk),

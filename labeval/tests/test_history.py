@@ -219,19 +219,20 @@ def test_package_archive_and_print_audited_after_retirement(system, client):
     retired = retire(system)
     reader = person("reader", "technical")
     client.force_login(reader)
-    for route in ("package-archive", "package-print"):
+    for route, output_format in (("package-archive", "zip"), ("package-print", "html")):
         response = client.get(url(route, system, version))
         assert response.status_code == 200
         assert "attachment" in response["Content-Disposition"]
         assert "no-store" in response["Cache-Control"]
         data = b"".join(response.streaming_content)
         event = AuditEvent.objects.get(
-            action="labeval.package_exported",
-            after__format="zip" if route == "package-archive" else "html",
+            action="labeval.package_exported", request_ref=response["X-Request-ID"]
         )
-        assert event.actor == reader and event.after["sha256"] == hashlib.sha256(data).hexdigest()
+        assert event.actor == reader
+        assert event.after["format"] == output_format
+        assert event.after["sha256"] == hashlib.sha256(data).hexdigest()
         assert event.after["files"] == 2
-        if route == "package-archive":
+        if output_format == "zip":
             with ZipFile(BytesIO(data)) as bundle:
                 manifest = bundle.read("SHA256SUMS").decode().splitlines()
                 assert len(manifest) == len(bundle.namelist()) - 1
