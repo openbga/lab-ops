@@ -26,7 +26,7 @@ from nonconformance.tests.test_recurrence import (
 )
 from nonconformance.tests.test_recurrence_round1_fixes import raw_reopen
 from nonconformance.tests.test_review_recurrence_round1_concurrency import complaint_nc, submit
-from nonconformance.tests.test_review_recurrence_round1_upgrade import PREVIOUS
+from nonconformance.tests.test_review_recurrence_round1_upgrade import PREVIOUS, at_0010
 
 ctx = capa.ctx
 helper = capa.helper
@@ -103,13 +103,6 @@ def test_raise_during_a_previous_release_reopening(ctx, complaint, source, commi
     assert [m.watch_id for m in marks_of(record)] == ([] if commit else [watch.pk])
 
 
-def without_later_apps():
-    """Unapply the internal audits app, whose migrations depend on nonconformance's, before a race:
-    reversing to 0009 would otherwise also reverse its migrations (and their trigger on external
-    record links) inside the race, which these tests are not about."""
-    MigrationExecutor(connection).migrate([("internal_audits", None)])
-
-
 def test_reversal_with_an_in_flight_previous_release_reopening(ctx):
     prepare(ctx, (AREA, "internal"))
     close(ctx)
@@ -124,7 +117,7 @@ def test_reversal_with_an_in_flight_previous_release_reopening(ctx):
             errors["migration"] = exc.__cause__.sqlstate
 
     try:
-        without_later_apps()
+        at_0010()
         with ThreadPoolExecutor(1) as pool:
             try:
                 with transaction.atomic():
@@ -160,7 +153,7 @@ def test_a_closing_with_no_period_and_its_eligible_schema_reversal_can_both_comm
             errors["migration"] = exc.__cause__.sqlstate
 
     try:
-        without_later_apps()
+        at_0010()
         with ThreadPoolExecutor(1) as pool:
 
             def reverse_after_capa_lock(*args, **kwargs):
