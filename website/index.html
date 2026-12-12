@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="OpenBGA Lab Ops is a free, open-source client service desk for US laboratories. Staff track questions, complaints, pickups and supply orders from intake to resolution, and clients follow their tickets in a portal.">
+  <meta name="description" content="OpenBGA Lab Ops is a free, open-source laboratory client portal and service desk. Clients track sample pickup requests, supply orders and replies from the lab.">
   <meta name="theme-color" content="#eee8ed" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1e171e" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
-  <title>OpenBGA Lab Ops · Free, open-source client service desk for laboratories</title>
+  <title>OpenBGA Lab Ops · Free, open-source laboratory client portal</title>
   <link rel="canonical" href="https://openbga.github.io/lab-ops/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenBGA Lab Ops">
-  <meta property="og:title" content="OpenBGA Lab Ops: a client service desk for laboratories">
-  <meta property="og:description" content="A free, open-source client service desk and client portal for US laboratories.">
+  <meta property="og:title" content="OpenBGA Lab Ops · Free, open-source laboratory client portal">
+  <meta property="og:description" content="Clients request sample pickups and order supplies through the portal. Laboratory staff assign tickets and reply from the service desk.">
   <meta property="og:url" content="https://openbga.github.io/lab-ops/">
   <meta property="og:image" content="https://openbga.github.io/lab-ops/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "OpenBGA Lab Ops",
-      "description": "Free, open-source client service desk and client portal for US laboratories: questions, complaints, pickups and supply orders tracked from intake to resolution.",
+      "description": "OpenBGA Lab Ops is a free, open-source laboratory client portal and service desk. Clients track sample pickup requests, supply orders and replies from the lab.",
       "url": "https://openbga.github.io/lab-ops/",
       "applicationCategory": "BusinessApplication",
       "applicationSubCategory": "Laboratory client service desk",
@@ -68,9 +68,9 @@
       <div class="wrap">
         <div class="hero-inner">
           <div class="hero-description">
-            <h1 id="intro-title">A client service desk<br>for laboratories.</h1>
-            <p>OpenBGA Lab Ops is a free, open-source client service desk for US laboratories.</p>
-            <p>Staff track questions, complaints, pickups and supply orders from intake to resolution. Clients open tickets, reply to the laboratory and follow the work in their own portal.</p>
+            <h1 id="intro-title">A laboratory client portal for pickup requests and supply orders</h1>
+            <p>OpenBGA Lab Ops is a free, open-source client portal and service desk for US laboratories.</p>
+            <p>Clients can request a sample pickup, order supplies or ask about a delayed result. Staff assign each ticket to a team and reply through the portal. Clients can follow the conversation until the team resolves the request.</p>
             <div class="actions">
               <a class="button" href="https://openbga-lab-ops.onrender.com/">Try the public demo</a>
               <a class="button button-quiet" href="#start">Run it yourself</a>
@@ -101,14 +101,14 @@
     <section class="section" id="workflow" aria-labelledby="workflow-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="workflow-title">How a ticket moves<br>from call to closure.</h2>
-          <p>One ticket carries the whole exchange: who asked, who answered, what was decided and when.</p>
+          <h2 id="workflow-title">How a sample pickup request works</h2>
+          <p>A clinic has two coolers ready for collection. The clinic and the laboratory follow the same ticket from the first request to the final reply.</p>
         </div>
         <ol class="workflow">
-          <li><h3>Receive</h3><p>A call, email, fax, visit or portal request becomes a ticket with a permanent number.</p></li>
-          <li><h3>Route</h3><p>The category proposes a team and a priority. Staff take a ticket or assign it to a teammate.</p></li>
-          <li><h3>Answer</h3><p>Reply to the client, keep an internal note or log a call. Service clocks follow the laboratory's business hours.</p></li>
-          <li><h3>Resolve</h3><p>Record a resolution, then close. A complaint closes only after an independent supervisor's review.</p></li>
+          <li><h3>Request</h3><p>The clinic selects <strong>Request a pickup</strong> in the portal and enters the cooler count, ready time and pickup contact.</p></li>
+          <li><h3>Assign</h3><p>The pickup ticket goes to the responsible team. A staff member takes it or assigns it to a teammate.</p></li>
+          <li><h3>Confirm</h3><p>Staff reply with the pickup time. The clinic can add directions on the ticket. Internal notes stay with the laboratory.</p></li>
+          <li><h3>Resolve</h3><p>Once the courier collects the coolers, staff record the outcome. The clinic sees the resolved status in the portal.</p></li>
         </ol>
         <div class="support planned">
           <div>
@@ -342,7 +342,7 @@
           </div>
           <div class="support-paid">
             <h3>Are you looking for support?</h3>
-            <p>BGASoft, the laboratory software company behind OpenBGA, offers paid support and services to organizations that run this software.</p>
+            <p>You can host OpenBGA Lab Ops yourself without a licence fee. BGASoft offers optional <a href="https://bgasoft.com/openbga/#hosting">paid hosting and support plans</a>.</p>
             <p>Contact <a href="https://bgasoft.com">bgasoft.com</a>.</p>
           </div>
         </div>
@@ -359,7 +359,7 @@
       <div class="start-inner">
         <div>
           <h2 id="start-title">Try the demo<br>or run it yourself.</h2>
-          <p>The <a href="https://openbga-lab-ops.onrender.com/">public demo</a> has example records for a reference laboratory. Its sign-in page lists shared accounts and a password, and it resets daily.</p>
+          <p><a href="https://openbga-lab-ops.onrender.com/">Track a sample pickup request in the demo</a>. Sign in as <code>demo_client</code> and choose <strong>Request a pickup</strong>. The sign-in page lists the shared accounts and password. The demo resets daily.</p>
           <p>To run it on your own machine with Docker Compose, use the commands here. The trial listens only on your machine and is for evaluation. Use synthetic data in both.</p>
           <ul class="next-steps">
             <li><a href="https://github.com/openbga/lab-ops/blob/main/README.md#local-development">Develop locally without Docker<svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-arrow-right"></use></svg></a></li>
