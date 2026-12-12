@@ -35,6 +35,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The scan status under each file is its status now. Each row still records a successful download and its original time. Held files cannot be downloaded now."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Only supervisors (the admin role included) open this page, from Who downloaded its files under Files on the record, shown once the record has at least one file. Other staff are refused. While the optional nonconformance module is off it answers Not found."
@@ -87,6 +93,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "nonconformance/urls.py",
     "nonconformance/views.py",
     "nonconformance/selectors.py",

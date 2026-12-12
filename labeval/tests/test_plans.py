@@ -12,10 +12,13 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError, connection, transaction
 from django.http import Http404
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import VALIDATION_PLAN_CAPABILITY
+from attachments import scan_job
 from attachments.inspection import inspect_bytes
+from attachments.models import ScanRequest
 from clients.models import Client
 from core import signoffs
 from core.models import AuditEvent, LabModule, SigningPolicy, SignOff
@@ -271,6 +274,29 @@ def test_new_revision_keeps_previous_evidence_and_requires_a_new_approval(draft,
     assert ValidationEvidence.objects.count() == 1
     assert plans.approve_plan(**signature(second, approver)).sign_off_id != signed.sign_off_id
     assert SignOff.objects.count() == 2
+
+
+def test_held_requirement_blocks_file_and_plan_approval(
+    client, draft, approver, settings, monkeypatch
+):
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    item = add(draft, method="supplier", rationale="Standard layout", evidence=FILE)
+    assert ScanRequest.objects.filter(
+        source="labeval.validationevidence", object_id=item.evidence_id
+    ).exists()
+    read = url("requirement-evidence", draft, item.pk)
+    client.force_login(approver)
+    for page in ("plan-detail", "plan-approve"):
+        response = client.get(url(page, draft))
+        assert b"Awaiting scan" in response.content and read.encode() not in response.content
+    assert client.get(read).status_code == 403
+    with pytest.raises(ValidationError, match="Awaiting scan"):
+        plans.approve_plan(**signature(draft, approver))
+    assert not SignOff.objects.exists()
+    monkeypatch.setattr("attachments.clamd.scan", lambda data: True)
+    scan_job.run(timezone.now())
+    assert client.get(read).content == FILE.data
+    assert plans.approve_plan(**signature(draft, approver)).is_approved
 
 
 def test_authorized_evidence_only_and_module_switch(client, draft, approver):

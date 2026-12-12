@@ -5,7 +5,7 @@
   ],
   "title": "Changes and reviews",
   "purpose": "Assess software changes, review continued use and retrieve release evidence.",
-  "summary": "Check the review schedule and trace a software change from notice to decision. Each approved version has a report and an archive you can take outside Lab eVal.",
+  "summary": "Check the review schedule and trace a software change from notice to decision. Approved versions have a printable report. Download an archive when all original evidence is available.",
   "tasks": [
     {
       "title": "Assess a change",
@@ -25,7 +25,7 @@
       "title": "Take a copy of a release",
       "steps": [
         "Find the version under [[Evidence packages]]. Check the record number and approval date.",
-        "Choose [[Printable HTML]] to read or print the report, or [[Download ZIP]] for the report, signatures and files."
+        "Choose [[Printable HTML]] to read or print the report, or [[Download ZIP]] when all original evidence is available."
       ]
     },
     {
@@ -44,12 +44,18 @@
     }
   ],
   "good_to_know": [
-    "Every export is recorded. Scan downloaded evidence before opening it.",
+    "Every export is recorded. Printable HTML shows current scan status alongside earlier signed evidence details.",
     "A supplier release can need assessment even if your laboratory could not delay it.",
     "A new release leaves the existing review schedule in place.",
     "Retirement preserves the history, signed reviews and packages."
   ],
   "sections": [
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Earlier decisions and their evidence details stay on record. The printable package shows current scan status alongside signed checksums. The archive requires all originals to be available."
+      ]
+    },
     {
       "title": "Access",
       "paragraphs": [
@@ -101,7 +107,7 @@
         },
         {
           "label": "Evidence packages",
-          "description": "Includes every version approved for use, with its record number, approval date and any retirement date. The version opens its release decision. Every staff role can export. A missing approval, invalid signature or incorrect file checksum stops the download."
+          "description": "Includes every version approved for use, with its record number, approval date and any retirement date. The version opens its release decision. Every staff role can export. A missing approval, invalid signature or incorrect file checksum stops the export. A scan hold blocks the archive."
         },
         {
           "label": "Printable HTML",
@@ -123,6 +129,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "labeval/history_urls.py",
     "labeval/history_views.py",
     "labeval/history.py",

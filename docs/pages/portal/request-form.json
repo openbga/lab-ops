@@ -59,7 +59,7 @@
         },
         {
           "label": "Files",
-          "description": "Optional. Photos, scans and documents for the laboratory: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together. On a phone you can take a photo or pick one from your library. Each file is checked, and an image may have at most 100 pages or frames. After a validation error, Files lists the previous selection. Choose the files again, or check the box to leave out the ones you omit. Files are not scanned for viruses."
+          "description": "Optional. Photos, scans and documents for the laboratory: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together. On a phone you can take a photo or pick one from your library. Each file is checked, and an image may have at most 100 pages or frames. After a validation error, Files lists the previous selection. Choose the files again, or check the box to leave out the ones you omit. With scanning on, files stay unavailable until they pass a scan."
         },
         {
           "label": "Your reference",
@@ -105,6 +105,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "attachments/forms.py",
     "templates/django/forms/widgets/attachment_files.html",
     "clients/portal.py",

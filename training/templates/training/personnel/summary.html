@@ -1,4 +1,4 @@
-{% load ui %}
+{% load file_scans ui %}
 {% panel title="Personnel" heading_id="personnel-heading" class="mb-3" %}
   {% fill actions %}
     {% if personnel.history_id %}{% include "includes/record_history_link.html" with history_family="personnel_file" history_pk=personnel.history_id small=True only %}{% endif %}
@@ -24,7 +24,9 @@
       {% fact label="Position description" empty="No visible assignment" wide=True %}
         {% if personnel.position %}
           <a href="{% url 'documents:detail' personnel.position.document_id %}">{{ personnel.position_label }}</a>
-          · <a href="{% url 'documents:version-file' personnel.position.document_id personnel.position.pk %}">Download version {{ personnel.position.label }}</a>
+          {% file_scan personnel.position as scan %}
+          {% if scan.available %} · <a href="{% url 'documents:version-file' personnel.position.document_id personnel.position.pk %}">Download version {{ personnel.position.label }}</a>{% endif %}
+          · {% scan_label scan %}
           {% if personnel.retired %}{% status label="No longer in effect" tone="warning" plain=True %}{% endif %}
         {% endif %}
       {% endfact %}

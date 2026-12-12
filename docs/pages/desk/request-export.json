@@ -82,7 +82,7 @@
         },
         {
           "label": "Files",
-          "description": "The list shows attachment names, types, sizes, attachment times, scan and withdrawal status. The ZIP contains the files you may download. Only supervisors and administrators can receive withdrawn file contents."
+          "description": "The list shows the files you can see with their type, size, attachment time, scan and withdrawal status. Awaiting scan and Quarantined files are listed with a note that they are excluded from the ZIP. Only supervisors and administrators can receive available withdrawn originals."
         },
         {
           "label": "Audit history",

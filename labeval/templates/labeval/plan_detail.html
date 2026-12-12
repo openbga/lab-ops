@@ -14,7 +14,7 @@
   {% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'labeval:plan-edit' version.system_id version.pk plan.pk %}">Edit approach</a>{% endif %}
   {% if intact %}<a class="btn btn-primary" href="{% url 'labeval:coverage' version.system_id version.pk plan.pk %}">Coverage</a>
   {% elif can_approve %}
-    {% if items %}<a class="btn btn-primary" href="{% url 'labeval:plan-approve' version.system_id version.pk plan.pk %}">Approve plan</a>
+    {% if items and not evidence_hold %}<a class="btn btn-primary" href="{% url 'labeval:plan-approve' version.system_id version.pk plan.pk %}">Approve plan</a>
     {% else %}<button type="button" class="btn btn-primary" disabled aria-describedby="needs-requirement">Approve plan</button>{% endif %}
   {% endif %}
 {% endblock %}
@@ -24,7 +24,7 @@
 {% elif not current %}
   {% notice tone="info" label="Earlier revision" %}Open <a href="{% url 'labeval:plan-list' version.system_id version.pk %}">Validation plans</a> for the latest revision.{% endnotice %}
 {% elif not plan.is_approved and version.status == "validating" %}
-  {% notice label="Testing waits for approval" tone="info" %}{% if not items %}<span id="needs-requirement">Add at least one requirement before approval.</span>{% else %}A validation plan approver must sign this revision before testing can begin.{% endif %}{% endnotice %}
+  {% notice label="Testing waits for approval" tone="info" %}{% if not items or evidence_hold %}<span id="needs-requirement">{{ evidence_hold|default:"Add at least one requirement before approval." }}</span>{% else %}A validation plan approver must sign this revision before testing can begin.{% endif %}{% endnotice %}
 {% endif %}
 {% if can_edit and not has_risk %}{% notice label="No active risk levels" tone="warning" %}A supervisor needs to add a <a href="{% url 'labeval:risk-list' %}">risk level</a> before you can add or edit a requirement.{% endnotice %}{% endif %}
 {% record_layout %}

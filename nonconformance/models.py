@@ -509,8 +509,7 @@ class RecordFile(models.Model):
     short description; inspected from its bytes and given a checksum as a ticket's files are
     (attachments.inspection). Never changed or deleted: a supervisor may withdraw it once, with a
     reason (migration 0002's trigger allows only that). The bytes are in RecordFileBlob, a separate
-    table, so no query on files or records loads them by accident; only the download reads them,
-    one file at a time."""
+    table read for scans and authorized downloads."""
 
     nonconformance = models.ForeignKey(
         Nonconformance, on_delete=models.PROTECT, related_name="files"
@@ -522,6 +521,7 @@ class RecordFile(models.Model):
     content_type = models.CharField(max_length=100)
     size = models.PositiveIntegerField()
     sha256 = models.CharField(max_length=64)
+    # Historical value at upload. Use attachments.scanning for current availability.
     scan_status = models.CharField(
         max_length=20, choices=ScanStatus.choices, default=ScanStatus.NOT_SCANNED
     )
@@ -1061,7 +1061,7 @@ class CapaEvidenceFile(models.Model):
     """A file kept on a CAPA action as evidence that it was done. Inspected from its bytes and
     given a checksum as a nonconformance's files are (RecordFile); never changed or deleted: a
     supervisor may withdraw it once, with a reason (migration 0007's trigger allows only that).
-    Its bytes are in CapaEvidenceFileBlob, read only by the download."""
+    Its bytes are in CapaEvidenceFileBlob, read for scans and authorized downloads."""
 
     action = models.ForeignKey(CapaAction, on_delete=models.PROTECT, related_name="evidence_files")
     description = models.CharField(max_length=200)
@@ -1071,6 +1071,7 @@ class CapaEvidenceFile(models.Model):
     content_type = models.CharField(max_length=100)
     size = models.PositiveIntegerField()
     sha256 = models.CharField(max_length=64)
+    # Historical value at upload. Use attachments.scanning for current availability.
     scan_status = models.CharField(
         max_length=20, choices=ScanStatus.choices, default=ScanStatus.NOT_SCANNED
     )

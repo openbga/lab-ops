@@ -537,8 +537,4 @@ class AuditFilesForm(FilesForm):
 
 
 class WithdrawAuditFileForm(WithdrawFileForm):
-    reason = reason_field(
-        max_length=4000,
-        help_text="Kept with the file, which stays listed as Withdrawn. Only a supervisor can "
-        "still download it.",
-    )
+    pass

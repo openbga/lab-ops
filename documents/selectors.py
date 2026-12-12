@@ -27,6 +27,7 @@ from django.db.models.functions import Coalesce, Greatest, TruncDate
 from django.utils import timezone
 
 from accounts.roles import ROLES, require_role
+from attachments import scanning
 from core.modules import require_enabled
 
 from . import services
@@ -216,4 +217,5 @@ def file_bytes(version):
     data = VersionFile.objects.filter(version=version).values_list("data", flat=True).first()
     if data is None:
         raise Version.DoesNotExist
+    scanning.require_available(version, data)
     return data

@@ -309,6 +309,12 @@
           "description": "The most recent 20 changes are listed from oldest to newest within that set. Each entry gives the administrator, the time and the reason. It shows the previous and new values for the security and privacy contacts, session limits, the second-factor rule, the confirmation before revealing patient information, or the signing policy. The original performing laboratory's profile also lists these contact changes."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Attachment scanning is Off when no socket is set, Configured when a local socket path is set, or Check configuration when the setting is invalid. The deployment operator sets the path. Check Scan attachments on Scheduled jobs for the last run. Pending and quarantined files already queued stay held if scanning is turned off."
+      ]
     }
   ],
   "sources": [

@@ -127,7 +127,7 @@ def history_detail(request, pk):
                 ),
                 "links": system.links.select_related("created_by", "removal__created_by"),
                 "reviews": reviews,
-                "versions": system.versions.filter(approved_on__isnull=False),
+                "versions": packages.package_versions(system),
             },
         )
 

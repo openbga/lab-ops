@@ -46,6 +46,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The signed evidence package keeps the recorded checksums. The print view shows live scan status alongside those facts. The archive requires all original files to be available and pass the integrity checks."
+      ]
+    },
+    {
       "title": "Who can act",
       "paragraphs": [
         "Every staff role can read the record with Lab eVal on. The system owner or a supervisor can add exceptions and readiness items, resolve exceptions and answer items while this version is under validation.",
@@ -139,6 +145,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "labeval/release_urls.py",
     "labeval/release_views.py",
     "labeval/release.py",

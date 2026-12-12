@@ -756,6 +756,47 @@ The application rejects declared bodies larger than `MAX_REQUEST_BODY_BYTES` (12
 by default). Configure a body-size limit at the reverse proxy to cover requests without
 a declared length. Attachment type, count and file-size checks also apply in the application.
 
+## Attachment scanning
+
+File scanning starts off, including on the public demonstration. To turn it on, run a local
+ClamAV daemon (`clamd`) and keep its signatures current. Lab Ops streams stored file bytes
+through a Unix socket. The scanner needs no database or upload-directory access. Configure
+the daemon's `LocalSocket` and give the job runner permission to connect. Set the daemon's
+`StreamMaxLength` to accommodate the deployment's largest permitted file and review the
+daemon's scan limits. [ClamAV scanning documentation](https://docs.clamav.net/manual/Usage/Scanning.html)
+
+1. Back up the database and apply migrations before starting the web and job processes on the
+   new release. Set `ATTACHMENT_SCANNER_SOCKET` to the same absolute local Unix socket path
+   in both services' environments. The socket must be reachable in the job runner's filesystem
+   namespace, including when it runs in a container.
+2. Start both services with the new settings. As soon as scanning is on, new files and previous
+   uploads without a result are held. The scheduled job queues previous uploads in batches and
+   checks queued files. Plan for downloads to be temporarily unavailable while it catches up.
+   Each run registers up to 32 earlier files and starts at most 32 checks, with a 30-second
+   limit on starting additional checks.
+3. Run [Scheduled jobs](#scheduled-jobs) regularly. To run the scan job once, use
+   `python manage.py run_scheduled_jobs --job scan_attachments`. The daemon exchange has
+   a 10-second deadline per file. Upload a harmless synthetic text file, confirm it starts
+   **Awaiting scan**, then check for **Scanned (clean)** and try downloading as an authorized
+   reader. Check **Setup > Scheduled jobs > Scan attachments** for the result of the run.
+
+| What you see | What to check or do |
+| --- | --- |
+| **Awaiting scan** persists | Check the last job run, the local daemon and its signature updates, the socket configuration and permissions, and the scanner's limits. A timeout, connection failure or incomplete reply leaves the file held. Once the scanner works again, the next run retries. |
+| **Quarantined** | The file row shows whether the scanner detected a threat or the file did not match its stored details. Follow the laboratory's incident or data recovery procedure as appropriate. The application's usual withdrawal and correction actions remain available. Obtain a replacement through the approved workflow if needed. There is no manual release. |
+| **Not scanned** | Scanning is off and the file has no scan request. Existing permissions and file checks apply. |
+| Scanning is turned off | Clear `ATTACHMENT_SCANNER_SOCKET` in both services and restart them. Earlier scan results and queued requests are kept. Quarantined files and files already queued stay held. Files still waiting to be queued return to **Not scanned**. Re-enabling scanning resumes the queue and brings untracked uploads into scope. |
+| A database is restored | Start the web and runner with matching scanner settings. Confirm the scanner is reachable, open a known synthetic record and check the next scan job. File data and recorded results are included in the database backup. |
+
+**Security settings** shows whether attachment scanning is configured. This status reflects the
+setting. **Scheduled jobs** shows the actual outcome. Administrators with **Every region**
+can see how many files the last run cleared or quarantined and how many queued requests remain
+when the run succeeds. A scanner error marks the job failed even if some checks completed. Completed
+checks stay in audit history. Job output and scan events carry no filenames, file contents,
+socket paths or scanner messages. Use a forward fix when recovering an upgrade. The migration
+cannot be reversed once a file has been queued.
+Treat retained quarantined files and backups under the laboratory's storage and incident policies.
+
 ## HTTPS policy
 
 With `DEBUG=false`, HTTP redirects to HTTPS and cookies are secure. The default
@@ -841,7 +882,7 @@ to use. [US eCFR, 45 CFR §164.312(e)](https://www.ecfr.gov/current/title-45/sub
 | Symptom | What to check or do |
 | --- | --- |
 | No ticket or reply appears | Confirm the provider's webhook status and check **Held email**. A `204` means the POST was handled and can represent a ticket write, a hold, an ignored automatic message or a duplicate. A `404` can mean the channel is disabled or unavailable. A `401` means the signature check failed. Verify the Parse policy, public key, unmodified request bytes and server time. A `413` means the payload exceeded the request limit. A `503` means the attempt could not finish and can be retried. Use the exact URL. SendGrid retries 5xx responses and discards undeliverable messages after three days. [Twilio Inbound Parse delivery behavior](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/inbound-email). |
-| The message is held for sender verification | Confirm the sender through an independent, approved method using existing contact information. Only a message with one matching active contact, readable plain text, acceptable files and its original destination still available can be released. Opening a message is recorded. Choose **Release held email** or **Dismiss held email** and give a reason. The release checks the contact, site, ticket or category and files again. Neither decision emails the sender. |
+| The message is held for sender verification | Confirm the sender through an independent, approved method using existing contact information. Only a message with one matching active contact, readable plain text, available files and its original destination still available can be released. Review shows each retained file's scan status. A pending scan can finish on a later run. A quarantined file blocks release and you can dismiss the message. Opening a message is recorded. Choose **Release held email** or **Dismiss held email** and give a reason. Release checks the contact, site, ticket or category and files again. Neither decision emails the sender. |
 | The message is unreadable or the reply cannot be matched | Unusable plain text, unsafe or oversized files and unknown or conflicting reply references can prevent delivery. There is no HTML fallback. Held files cannot be opened or downloaded from the review page. Unreleasable messages can only be dismissed. Ask the contact through an approved channel to use valid plain text with a new Message-ID, reply to a current notice or use the portal. Never treat a failed reply as a fresh request unless the client is starting separate work. |
 | The staff reply was not delivered | Verify the SMTP configuration and check the notice status in **Scheduled jobs**. The matching portal notice waits while the contact send is pending. If the contact send fails or no longer applies, an eligible portal account can still receive its ordinary notice. A sent status means SMTP accepted the message. Its final delivery depends on the mail systems. SMTP can accept a message before Lab Ops records the outcome, so a retry can deliver a second copy. |
 | The route needs to be stopped | Clear **Enable ticket email** in **Ticket email** and save with a reason. The application stops intake, held review and contact dispatch while disabled. Held data and earlier decisions remain in the database. Reconcile expected messages through the laboratory's approved channel. Check the provider and pending outbox before enabling the route again. |
@@ -866,7 +907,8 @@ service target notices, checks timed ticket rules (`ticket_rule_timers`) and app
 prepares dated work notices (`due_reminders`), closes resolved tickets
 after the period an administrator sets, counts active trend rules when the nonconformance
 module is on, sends and retries registered webhooks (`send_webhooks`), removes typing kept
-across a sign-out after 24 hours, checks stored signatures,
+across a sign-out after 24 hours, [scans attachments](#attachment-scanning)
+(`scan_attachments`) when configured, checks stored signatures,
 and verifies and extends the chain of audit seals.
 `due_reminders`, `count_trends` and `queue_client_notices` run before `send_notices` so their
 emails can go out in the same run. **Queue client notices** prepares email for client notices

@@ -23,7 +23,9 @@ from django.utils import timezone
 from django.utils.html import escape
 
 from accounts import confirmation
+from attachments import scanning
 from attachments.inspection import inspect_bytes
+from attachments.models import ScanRequest
 from core import access, signoffs
 from core.models import AuditEvent, LabModule, SignOffMeaning
 from links import services as link_services
@@ -1176,6 +1178,37 @@ def test_a_form_drawn_from_an_earlier_revision_is_shown_again_with_the_input_kep
     assert (counts(), row_state(world)) == before
 
 
+def test_scan_state_controls_evidence_links_without_changing_signed_facts(client, world, settings):
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    clean, held = add_files(world, files=[log_file(), log_file("other.txt", b"other")])
+    digest = capa_services.evidence_digest(world.action)
+    clean_url = route_url(world, "download", stored=clean)
+    held_url = route_url(world, "download", stored=held)
+    client.force_login(world.tech)
+    args = [world.capa.pk, world.action.pk]
+    done = main(client.get(reverse("nonconformance:capa-action-done", args=args)))
+    assert (
+        "Awaiting scan" in done
+        and f'href="{clean_url}"' not in done
+        and f'href="{held_url}"' not in done
+    )
+    assert client.get(clean_url).status_code == 403
+    finished(world)
+    requests = ScanRequest.objects.filter(source=CapaEvidenceFile._meta.label_lower)
+    scanning.complete(requests.get(object_id=clean.pk))
+    scanning.complete(requests.get(object_id=held.pk), reason="detected")
+    assert capa_services.evidence_digest(world.action) == digest
+    page = detail(client, world, "lead")
+    form = main(client.get(reverse("nonconformance:capa-action-verify", args=args)))
+    for html in page, form:
+        assert "Scanned (clean)" in html and f'href="{clean_url}"' in html
+        assert "Quarantined" in html and "The scanner detected a threat." in html
+        assert "other.txt" in html and f'href="{held_url}"' not in html
+    assert client.get(held_url).status_code == 403
+    assert client.get(clean_url).content == LOG
+    assert CapaEvidenceDownload.objects.get().file_id == clean.pk
+
+
 def test_the_mark_done_form_shows_the_actions_evidence(client, world):
     [stored] = add_files(world)
     link_record(world)
@@ -1520,7 +1553,13 @@ def test_an_action_without_evidence_signs_empty_lists(ctx, lis):  # noqa: F811
     assert capa_selectors.closings(cur(ctx))[0].intact
 
 
-def test_the_closing_page_and_the_stored_closing_show_the_evidence(client, ctx, lis):  # noqa: F811
+def test_the_closing_page_and_the_stored_closing_show_the_evidence(
+    client,
+    ctx,
+    lis,
+    settings,  # noqa: F811
+):
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
     closable(ctx)
     withdraw(ctx, CapaEvidenceFile.objects.get(action=ctx.second), ctx.lead)
     client.force_login(ctx.lead2)
@@ -1532,6 +1571,7 @@ def test_the_closing_page_and_the_stored_closing_show_the_evidence(client, ctx, 
     stored = CapaEvidenceFile.objects.get(action=ctx.action)
     assert stored.sha256 in html and "SHA-256" in html
     assert "withdrawn" in html
+    assert "Current scan (outside the signature) · Awaiting scan" in html
     assert drawn.context["facts"] == capa_services.closing_facts(cur(ctx))
     response = client.post(
         url,
@@ -1543,9 +1583,13 @@ def test_the_closing_page_and_the_stored_closing_show_the_evidence(client, ctx, 
         },
     )
     assert response.status_code == 302
+    queue = ScanRequest.objects.get(source=CapaEvidenceFile._meta.label_lower, object_id=stored.pk)
+    scanning.complete(queue, reason="detected")
     assert signed_record(ctx)["actions"] == drawn.context["facts"]["actions"]
     html = page_of(client.get(reverse("nonconformance:capa-detail", args=[ctx.capa.pk])))
     closing = html[html.index("What was signed") :]
+    assert "Current scan (outside the signature) · Quarantined" in closing
+    assert "The scanner detected a threat." in closing
     for expected in (NAME, DESCRIPTION, "second-sheet.txt", LABEL, "Pickup 43", stored.sha256):
         assert expected in closing
     assert all(

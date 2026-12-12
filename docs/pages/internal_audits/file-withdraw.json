@@ -29,6 +29,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "You can withdraw an Awaiting scan or Quarantined file. The file metadata, scan status and withdrawal stay on record. Held originals remain unavailable."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
@@ -87,6 +93,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "internal_audits/urls.py",
     "internal_audits/views.py",
     "internal_audits/forms.py",

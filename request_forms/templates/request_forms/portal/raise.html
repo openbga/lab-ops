@@ -1,5 +1,5 @@
 {% extends "layouts/portal.html" %}
-{% load ui %}
+{% load ui file_scans %}
 {% comment %}
 Raise a request with one request form in the client portal (F5). Context: template (a form offered
 to this account: request_forms.selectors.portal_templates), form (request_forms.forms.PortalRaiseForm:
@@ -16,7 +16,7 @@ never on it. The send button ends the one-column form.
 {% if template.instructions %}{% notice tone="info" label="Before you send" %}{{ template.instructions|linebreaksbr }}{% endnotice %}{% endif %}
 {% if instruction %}
 {% notice tone="info" label="Client instruction" %}
-  <p><a href="{% url 'portal:instruction-file' instruction.document_id %}">Download {{ instruction.title }}</a> ({{ instruction.number }}, version {{ instruction.label }})</p>
+  <p>{% if instruction.scan.available %}<a href="{% url 'portal:instruction-file' instruction.document_id %}">Download {{ instruction.title }}</a>{% else %}{{ instruction.title }}{% endif %} ({{ instruction.number }}, version {{ instruction.label }}) · {% scan_label instruction.scan %}</p>
   <p><a href="{% url 'portal:instructions' %}">Browse instructions</a></p>
 {% endnotice %}
 {% endif %}

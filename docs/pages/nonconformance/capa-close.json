@@ -199,9 +199,16 @@
           "description": "Review the changes since the last verified signature for this action. If no earlier signed revision can be verified, review all available history. Older entries may lack details. If history changes, review it again before signing."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The file list shows current scan status alongside the recorded file details. Signing or acknowledging keeps the same required checks. The scan status does not change the signed details."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "nonconformance/urls.py",
     "nonconformance/capa_views.py",
     "nonconformance/views.py",

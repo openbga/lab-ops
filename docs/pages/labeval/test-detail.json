@@ -37,6 +37,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Test results keep file details and show their current scan status. You can still record a correction when a file is held."
+      ]
+    },
+    {
       "title": "Access and timing",
       "paragraphs": [
         "Staff can read approved plans while Lab eVal is on. Clients cannot open these records.",
@@ -60,7 +66,7 @@
         },
         {
           "label": "Evidence",
-          "description": "Select the original filename beside the size and SHA-256 checksum. Downloads use a generated filename. Files are checked for type but have no virus scan. Only files on this result are available. The download fails if the file is missing or differs from its checksum."
+          "description": "Each file on this result shows its original filename, size, SHA-256 checksum and scan status. An available file downloads under a generated name. If it is missing or differs from its checksum, download is refused."
         },
         {
           "label": "Record run",
@@ -82,6 +88,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "labeval/testing_urls.py",
     "labeval/testing_views.py",
     "labeval/testing.py",

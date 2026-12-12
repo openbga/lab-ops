@@ -1,12 +1,11 @@
 """Optional, immutable credential evidence, including files replaced or removed."""
 
-import hashlib
-
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import Http404
 
-from attachments.downloads import file_response
+from attachments import scanning
+from attachments.downloads import checked_file_response
 from attachments.services import check_batch
 from core.audit import record_event
 
@@ -33,7 +32,7 @@ def _replace(*, actor, credential, files, remove_file=False):
         raise ValidationError({"files": exc.messages}) from exc
     if current and current.sha256 == upload.sha256:
         return current
-    return CredentialFile.objects.create(
+    item = CredentialFile.objects.create(
         credential=credential,
         uploaded_by=actor,
         extension=upload.extension,
@@ -42,6 +41,8 @@ def _replace(*, actor, credential, files, remove_file=False):
         sha256=upload.sha256,
         data=upload.data,
     )
+    scanning.register(item)
+    return item
 
 
 @transaction.atomic
@@ -55,16 +56,10 @@ def download(*, actor, person_id, credential_id, file_id):
         .filter(pk=file_id, credential_id=credential_id, credential__person_id=person_id)
         .first()
     )
-    if (
-        item is None
-        or len(item.data) != item.size
-        or hashlib.sha256(item.data).hexdigest() != item.sha256
-    ):
+    if item is None:
         raise Http404("No such file.")
-    response = file_response(
-        item.data,
-        content_type=item.content_type,
-        size=item.size,
+    response = checked_file_response(
+        item,
         filename=f"credential-{item.credential_id}-file-{item.pk}.{item.extension}",
     )
     record_event(actor=actor, action="training.credential_file_downloaded", obj=item)

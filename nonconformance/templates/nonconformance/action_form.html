@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui nonconformance desk %}
+{% load file_scans ui nonconformance desk %}
 {% comment %}
 One action on a nonconformance (edit details, owner, status, investigation, impact, actions,
 linked tickets, effectiveness, close, reopen): a short form in the shared form dialog
@@ -40,7 +40,8 @@ revision, so its save is refused as changed since with the typing kept.
     {% fact label="CAPA decision" empty="Not recorded" %}{% if capa_decision %}{{ capa_decision.get_decision_display }}{% endif %}{% endfact %}
   </dl>{% endif %}
   {% if record_file %}<dl class="vr-facts">
-    {% fact label="File" %}<span class="vr-break-anywhere">{{ record_file.original_name }}</span>{% endfact %}
+    {% file_scan record_file as scan %}
+    {% fact label="File" %}<span class="vr-break-anywhere">{{ record_file.original_name }}</span> <span class="vr-muted small">{% scan_label scan %}</span>{% endfact %}
     {% fact label="Description" wide=True %}<span class="vr-break-anywhere">{{ record_file.description }}</span>{% endfact %}
     {% fact label="Added" %}<time datetime="{% reader_time record_file.added_at "c" %}">{% reader_time record_file.added_at %}</time> by {{ record_file.added_by|person }}{% endfact %}
   </dl>{% endif %}

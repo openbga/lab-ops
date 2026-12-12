@@ -147,7 +147,8 @@ administrators also receive the scoped audit history. Each export covers one tic
 
 **Download ZIP** packages the same readable record and its stylesheet with permitted original
 attachments and a SHA-256 checksum list. Only supervisors and administrators can receive
-withdrawn attachments in the ZIP. The printable record and ZIP both name who exported the
+withdrawn attachments in the ZIP. Both formats show scan status. The ZIP leaves out files
+awaiting scan or quarantined, including withdrawn files. Both formats name who exported the
 ticket and when. The application records each completed export and the sensitive reads it made.
 
 **Include patient information** starts unchecked. Staff with **Can view patient information**
@@ -239,7 +240,26 @@ A staff reply appears in the client conversation. Internal notes and logs of cal
 outside contacts stay with staff. The application records which capacity the author acted in.
 Entries keep their original text. A supervisor can withdraw a reply or a file from client view
 with a reason. A file inherits the visibility of its entry and the ticket. A client can
-download a file only while the file and its parent reply are both visible.
+download an available file only while the file and its parent reply are both visible.
+
+### Attachment scanning
+
+The deployment can enable scanning for uploaded ticket files, retained mail attachments,
+nonconformance and CAPA evidence, internal audit files, controlled document versions, Lab eVal
+evidence, agreements, personnel credentials, laboratory certificate evidence and logos.
+A new file is held as **Awaiting scan** until checked. Turning on scanning also holds older
+uploads without a result while the scheduled job catches up.
+
+**Scanned (clean)** means the configured scanner completed the check without a detection.
+The reader still needs ordinary access. **Quarantined** means the scanner detected a threat or
+the file did not match its recorded size or checksum. The reason is shown where the file record
+is visible. Pending and quarantined originals cannot be downloaded, displayed or included as
+originals in exports, even by a supervisor. Withdrawal and correction follow their usual
+permission rules. The scan preserves existing record history and signed facts.
+
+When scanning is off, files without a request are labeled **Not scanned**. The usual
+format and access checks apply. Turning scanning off keeps queued and quarantined files held.
+See [Attachment scanning setup and recovery](operations.md#attachment-scanning).
 
 ### Following tickets and mentioning colleagues
 
@@ -663,10 +683,10 @@ The owner or a supervisor adds files to a record that is not closed, such as pho
 logs or reports that show what happened or what was done: several at a time within the attachment
 limits (by default 5 files and 10 MB together), with one description of at most 200 characters
 for the files chosen. Each file is checked from its bytes as a ticket's files are, and kept with
-its SHA-256 checksum, marked Not scanned. A file is never changed or deleted. A supervisor can
+its SHA-256 checksum. The file list shows its [scan status](#attachment-scanning). A supervisor can
 withdraw one with a reason, on an open or a closed record: it stays listed as withdrawn, with who
-withdrew it, when and why, and only supervisors can still download it. Every staff role downloads
-the other files, under a name made from the record's number and the file's number, never the
+withdrew it, when and why. Only supervisors can download an available withdrawn file. Every staff
+role downloads the other available files, under a name made from the record's number and the file's number, never the
 file's own name. Adding or withdrawing a file is a change to the record: it is refused when the
 record changed after the form was opened, and the history shows File added or File withdrawn with
 the file's name, and the reason for a withdrawal. Its change event's values keep the file's size,
@@ -2046,7 +2066,9 @@ and the portal account still has access.
 **Held email** is available to supervisors who can view patient information and have access
 to every region. They can release a message held for sender verification only after checking
 the sender independently, with the original contact, ticket or intake category, and site
-still eligible. Files must pass inspection again. Other holds can only be dismissed. Both
+still eligible. All retained files must be available and pass inspection again. The files added to
+the ticket enter its scan queue when scanning is enabled. A supervisor can still dismiss a message with
+files awaiting scan or quarantined. Other holds can only be dismissed. Both
 decisions require a reason and leave a record. See [Ticket email setup and recovery](operations.md#ticket-email).
 
 ## Notifications

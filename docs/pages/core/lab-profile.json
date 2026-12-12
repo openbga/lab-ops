@@ -117,7 +117,7 @@
       "items": [
         {
           "label": "Preview, Size and Type",
-          "description": "The current logo, scaled to fit, with its size in pixels and its file type (PNG or JPEG). An empty profile logo panel says No logo."
+          "description": "The logo image appears when available, scaled to fit. The panel shows its dimensions and type (PNG or JPEG). When held it shows scan status and any reason. An empty profile logo panel says No logo."
         },
         {
           "label": "Upload logo / Replace logo",
@@ -235,9 +235,16 @@
           "description": "When a replacement or removal appears among the latest 20 changes, staff can download the previous file. Downloads are recorded. Older files stay stored after the change leaves this panel."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "A pending or quarantined logo keeps its details, with the image held. Certificate evidence shows scan status for the current file and earlier evidence in profile history. You can download an available copy if you have access."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "config/urls.py",
     "core/lab_profile_views.py",
     "core/lab_profile.py",

@@ -10,9 +10,12 @@ from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, connection, connections, transaction
 from django.http import Http404
+from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import SOFTWARE_RELEASE_CAPABILITY
+from attachments import scan_job
+from attachments.inspection import inspect_bytes
 from core import signoffs
 from core.models import AuditEvent, LabModule, SigningPolicy, SignOff
 from labeval import exceptions, plans, register, release, testing
@@ -433,6 +436,31 @@ def url(plan, name, *extra):
     from django.urls import reverse
 
     return reverse(f"labeval:{name}", args=[plan.version.system_id, plan.version_id, *extra])
+
+
+def test_run_hold_prevents_release_and_download_but_preserves_corrections(
+    plan, client, settings, monkeypatch
+):
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    test = script(plan)
+    first = run(test, files=[inspect_bytes("columns.txt", b"Seven days")])
+    evidence = first.evidence.get()
+    client.force_login(plan.version.system.owner)
+    download = url(plan, "run-evidence", plan.pk, test.pk, first.pk, evidence.pk)
+    assert client.get(download).status_code == 403
+    with pytest.raises(ValidationError, match="Awaiting scan"):
+        start(plan)
+    monkeypatch.setattr("attachments.clamd.scan", lambda data: False)
+    scan_job.run(timezone.now())
+    corrected = run(test, corrects=first, reason="Correct the day count.")
+    assert corrected.corrects_id == first.pk
+    page = client.get(url(plan, "test-detail", plan.pk, test.pk)).content
+    assert download.encode() not in page and b"Quarantined" in page
+    assert client.get(download).status_code == 403
+    assert b"Withdraw this version" in client.get(url(plan, "release-detail")).content
+    with pytest.raises(ValidationError, match="threat"):
+        start(plan)
+    assert not ReleaseDecision.objects.exists()
 
 
 def test_release_pages_expose_open_work_and_no_mutations_to_readers(plan, quality, client):

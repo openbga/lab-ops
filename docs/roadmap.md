@@ -79,6 +79,7 @@ last part ships, then move it to Built in that same change.
 | [Client instructions library](product.md#client-instructions-library) | While Controlled documents is on, signed-in portal accounts at active client organizations can download the approved versions in effect of documents marked **Instruction for clients**. This type has its own approval permission. An administrator can link an instruction from a ticket form, and the download follows the document as new versions take effect. |
 | Notifications | Standard email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app, key or recovery codes. They also get a notice when they add or remove an app or key, rename a key or generate recovery codes. Each names what changed, when and the security contact from the original performing laboratory's profile, and carries no code, network address or ticket content |
 | Ticket email | An optional channel sends staff replies to a ticket's recorded contact through the SMTP outbox. The message is a sign-in notice by default. The laboratory can allow plain-text replies in eligible categories. Signed SendGrid Inbound Parse mail can open a ticket or append a reply for a verified contact. Authorized supervisors review held mail. Activation requires deployment settings and a laboratory decision. The public demonstration has no mail route. [Ticket email setup](operations.md#ticket-email) |
+| [Attachment scanning](operations.md#attachment-scanning) | A local ClamAV service can check stored uploads. Files await a scan before release. Quarantined files stay unavailable and show a reason. Unchecked uploads show Not scanned when the service is off, including on the demonstration. |
 | Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The deployment's security and privacy contacts are on the original performing laboratory's profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
 | Tamper-evident audit records | A scheduled job seals changes, access records, sign-in history and sign-offs in linked batches. Security settings shows the latest scheduled result. An operator can check for changes and gaps against a signed checkpoint kept outside the database |
 | Encryption of sign-in secrets and patient information | A deployment key protects stored authenticator and recovery-code data, pending authenticator setup secrets, person-level link keys, and all stored ticket form answers and their correction notes. Exact person-key search uses a keyed digest. Security settings reports whether a key is configured. The [operations guide](operations.md#activate-field-encryption-at-rest) covers activation, rotation and recovery |
@@ -272,19 +273,6 @@ Ticket actions require separate approval for each change the assistant may make.
 
 ## Next
 
-### Attachment scanning
-
-- **Delivers:** a connection to a malware scanner the deployment runs. A file is held until scanned,
-  and a file that fails is quarantined with a reason. The "not scanned" state stays visible where no
-  scanner is set.
-- **Basis:** 45 CFR §164.308(a)(5)(ii)(B) (protection from malicious software, addressable).
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** removing content from files, and scanning by an outside service. Also a scanner on
-  the public demonstration, which is new spending for the maintainers to approve: build and test
-  against a scanner in the test environment.
-
-## Later
-
 ### Retention schedule and review list
 
 - **Delivers:** a retention period the laboratory sets for each class of record (tickets, files,
@@ -297,6 +285,8 @@ Ticket actions require separate approval for each change the assistant may make.
 - **Depends on:** nothing unbuilt.
 - **Leaves out:** disposal, anonymization and archives outside the database. Whether the application
   ever disposes of records is [open decision](#open-decisions) 6.
+
+## Later
 
 ### Inbound email by mailbox polling
 
@@ -469,6 +459,7 @@ rules, accreditation and contracts that apply to it.
 | For the rules: Aiken, Widom and Hellerstein, [Behavior of Database Production Rules: Termination, Confluence, and Observable Determinism](https://dl.acm.org/doi/10.1145/130283.130296), ACM SIGMOD 1992; Huang, Chaki, Bouguettaya and Lam, [A Survey on Conflict Detection in IoT-based Smart Homes](https://arxiv.org/abs/2310.04447) (2023) | 2026-12-11 | Research, not rules. The first gives conservative methods to check that a set of rules ends, reaches one final state and acts in one order; the second sorts the conflicts between trigger-action rules and how they are detected. Both read in their abstracts only |
 | For the rules: hit policies of decision tables in the Object Management Group's [Decision Model and Notation](https://www.omg.org/spec/DMN) | 2026-12-11 | Read in two published summaries, not in the specification. Unique means at most one row matches and an overlap is an error; First takes the first row that matches, so the order of rows decides |
 | For the rules: package index and repository pages of open-source rule and expression libraries for Python | 2026-12-11 | Read for licence, last release and whether each has nested condition groups and decision tables that refuse overlapping rows. None of those read had both, so the items plan an evaluator of the product's own. Not named here; the research notes list them |
+| US [45 CFR §164.308(a)(5)(ii)(B)](https://www.law.cornell.edu/cfr/text/45/164.308), [ClamAV scanning](https://docs.clamav.net/manual/Usage/Scanning.html) and the [ClamD protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html) | 2026-12-12 | Protection from malicious software is an addressable implementation specification. The deployment can stream stored files to its own scanner. The laboratory manages its scan limits, signature updates and response to quarantined files. |
 | [Web Authentication Level 3](https://www.w3.org/TR/webauthn-3/), [django-allauth WebAuthn](https://docs.allauth.org/en/latest/mfa/webauthn.html) and [MFA settings](https://docs.allauth.org/en/latest/mfa/configuration.html) | 2026-12-12 | A person can choose a key for a second step or enroll a passkey for sign-in with user verification. The application keeps account creation with the laboratory. |
 | [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html), [Discovery](https://openid.net/specs/openid-connect-discovery-1_0.html), [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html), [RFC 7636](https://www.rfc-editor.org/rfc/rfc7636.html) and the [PyJWT API](https://pyjwt.readthedocs.io/en/stable/api.html) | 2026-12-12 | Staff sign-in uses the authorization code flow with PKCE. The application verifies the ID token before looking up the linked issuer and subject. |
 | The [Standard Webhooks specification](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md), [RFC 2104](https://www.rfc-editor.org/rfc/rfc2104.html) and the [OWASP guidance on approved destinations](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) | 2026-12-12 | Each attempt signs a stable identifier, a fresh timestamp and the exact payload. The deployment supplies each HTTPS destination. Delivery follows no redirects. |

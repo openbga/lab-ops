@@ -10,7 +10,7 @@
   ],
   "good_to_know": [
     "Releasing adds the message to the matched ticket or creates a new ticket for the matched contact.",
-    "If the original destination or contact is no longer eligible, the release is refused.",
+    "Every retained file must be available. A pending scan can finish later. Quarantine blocks release.",
     "A decision already recorded by another supervisor cannot be replaced."
   ],
   "sections": [
@@ -18,7 +18,7 @@
       {"label": "Email", "description": "The identifier of the message you are deciding on."},
       {"label": "I independently verified the sender and message", "description": "Required. Confirm that you used a trusted contact method already recorded for the client organization."},
       {"label": "Reason", "description": "Required, up to 2,000 characters. Record how you verified the message, leaving out personal information."},
-      {"label": "Release held email", "description": "Requires a supervisor with access to all regions and the patient information grant, while ticket email is active. The application checks current eligibility, records your decision and returns to the queue. This action sends no reply to the sender."},
+      {"label": "Release held email", "description": "Requires a supervisor with access to all regions and the patient information grant, while ticket email is active. The application checks current eligibility and each file's availability and integrity, records your decision and returns to the queue. When scanning is on, the posted ticket files enter the scan queue. This action sends no reply to the sender."},
       {"label": "Cancel", "description": "Leaves without making a decision. If another supervisor already decided, Cancel returns to the held queue."}
     ]}
   ],

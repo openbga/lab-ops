@@ -16,8 +16,8 @@
         <td class="vr-wrap"><span class="vr-break-anywhere">{{ item.rationale|default:"—"|linebreaksbr }}</span></td>
         <td class="vr-wrap">
           {% if item.evidence_id %}
-            <div><a href="{% url 'labeval:requirement-evidence' version.system_id version.pk plan.pk item.pk %}" download><span class="vr-break-anywhere">{{ item.evidence.original_name }}</span></a>
-            <div class="vr-muted vr-break-anywhere">{{ item.evidence.size }} bytes · {{ item.evidence.content_type }} · Not scanned</div>
+            <div>{% include "labeval/requirement_file.html" with item=item version=version only %}
+            <div class="vr-muted vr-break-anywhere">{{ item.evidence.size }} bytes · {{ item.evidence.content_type }}</div>
             <div class="vr-muted vr-break-anywhere">SHA-256 {{ item.evidence.sha256 }}</div></div>
           {% else %}—{% endif %}
         </td>

@@ -1,7 +1,9 @@
+{% load file_scans %}
 {% for evidence in run.evidence.all %}
+  {% file_scan evidence as scan %}
   <div class="vr-break-anywhere">
-    <a href="{% url 'labeval:run-evidence' system.pk version.pk plan.pk test.pk run.pk evidence.pk %}" download>{{ evidence.original_name }}</a>
-    · {{ evidence.size|filesizeformat }} · Not scanned · SHA-256 {{ evidence.sha256 }}
+    {% if scan.available %}<a href="{% url 'labeval:run-evidence' system.pk version.pk plan.pk test.pk run.pk evidence.pk %}" download>{{ evidence.original_name }}</a>{% else %}{{ evidence.original_name }}{% endif %}
+    · {{ evidence.size|filesizeformat }} · {% scan_label scan %} · SHA-256 {{ evidence.sha256 }}
   </div>
 {% endfor %}
 {% if can_work and not run.correction %}

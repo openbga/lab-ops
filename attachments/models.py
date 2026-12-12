@@ -1,9 +1,9 @@
-"""Files attached to request entries.
+"""Files attached to request entries and scan history for all retained files.
 
 An attachment belongs to one entry and is added with it, in the same transaction; it is never
 edited or deleted. A supervisor can withdraw it with a reason (a database trigger allows only
 that). The bytes live in AttachmentBlob, a separate table, so no query on attachments, entries or
-requests can load them by accident; only the download view reads a blob, one at a time.
+requests can load them by accident. Downloads, exports and scans read one blob at a time.
 """
 
 from django.conf import settings
@@ -14,6 +14,8 @@ from .limits import CEILING_BYTES
 
 
 class ScanStatus(models.TextChoices):
+    """Immutable upload-time field on older models. Read current status via scanning.state."""
+
     NOT_SCANNED = "not_scanned", "Not scanned"
 
 
@@ -82,3 +84,51 @@ class AttachmentBlob(models.Model):
 
     def __str__(self):
         return f"Bytes of attachment {self.attachment_id}"
+
+
+class ScanRequest(models.Model):
+    """One queue entry per stored file. The source is the owning model's label."""
+
+    source = models.CharField(max_length=100)
+    object_id = models.PositiveBigIntegerField()
+    size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    requested_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["source", "object_id"], name="file_scan_once"),
+            models.CheckConstraint(
+                condition=Q(
+                    source__regex=r"^[a-z_]+\.[a-z_]+$",
+                    object_id__gt=0,
+                    sha256__regex=r"^[0-9a-f]{64}$",
+                ),
+                name="file_scan_identity",
+            ),
+        ]
+
+
+class ScanReason(models.TextChoices):
+    CLEAN = "", "Scanned (clean)"
+    DETECTED = "detected", "The scanner detected a threat."
+    INTEGRITY = "integrity", "The file did not match its stored details."
+
+
+class ScanResult(models.Model):
+    """A request stays pending until a single definitive result is recorded."""
+
+    request = models.OneToOneField(
+        ScanRequest, primary_key=True, on_delete=models.PROTECT, related_name="result"
+    )
+    reason = models.CharField(max_length=16, choices=ScanReason.choices, blank=True)
+    completed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(reason__in=ScanReason.values), name="file_scan_reason"
+            ),
+        ]

@@ -44,6 +44,7 @@ from nonconformance.views import (
     _closing_response,
     _drawn_in_reading,
     _errors,
+    _file_scans,
     _form_response,
     _posted_earlier,
     _rank,
@@ -1653,7 +1654,10 @@ def prepare_report(request, pk):
         allowed=services.is_lead(user, audit) and services.can_conduct(user),
         refusal=services.PREPARER,
         unavailable=services.report_refusal(audit),
-        extra={"facts": facts},
+        extra={
+            "facts": facts,
+            "file_scans": _file_scans(selectors.audit_files(audit)),
+        },
     )
 
 
@@ -1704,6 +1708,7 @@ def audit_report(request, pk):
         template="internal_audits/sign.html",
         context=lambda state: {
             "audit": state.record,
+            "file_scans": _file_scans(selectors.audit_files(state.record)),
             "page_title": "Sign report",
             "submit_label": "Sign report",
             "meaning": "Approved",
@@ -1757,6 +1762,7 @@ def audit_acknowledge(request, pk):
         template="internal_audits/sign.html",
         context=lambda state: {
             "audit": state.record,
+            "file_scans": _file_scans(selectors.audit_files(state.record)),
             "page_title": "Acknowledge report",
             "submit_label": "Acknowledge report",
             "meaning": "Acknowledged",

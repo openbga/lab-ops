@@ -103,6 +103,7 @@ from .views import (
     _closing_response,
     _drawn_in_reading,
     _errors,
+    _file_scans,
     _form_response,
     _nc_number,
     _no_systems,
@@ -770,6 +771,7 @@ def _detail_page(request, pk):
             "open_count": len(open_actions),
             "extensions": extensions,
             "evidenced": evidenced,
+            "file_scans": _file_scans(file for action in actions for file in action.attached_files),
             "evidence_count": evidence_count,
             "has_evidence_files": any(action.attached_files for action in actions),
             "no_systems": _no_systems(),
@@ -1245,6 +1247,7 @@ def capa_close(request, pk):
             "page_title": title,
             "capa": state.record,
             "submit_label": "Sign and close",
+            "file_scans": _file_scans(capa_selectors.evidence_files(state.record)),
             "crumbs": _crumbs(state.record, title),
         },
     )

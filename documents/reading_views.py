@@ -15,7 +15,7 @@ import io
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Prefetch
 from django.forms.utils import ErrorDict
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect
@@ -25,6 +25,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from accounts import confirmation
+from attachments import scanning
 from core import signing
 from core.concurrency import one_reading, reading_account
 from core.grids import active_filters
@@ -100,9 +101,16 @@ def to_read_query(user, today):
     requests."""
     selectors.staff_documents(user)  # 404 while the module is off, 403 for non-staff
     return {
-        "queryset": reading.with_standing(
-            ReadingRequest.objects.filter(person=user)
-        ).select_related("version__document__laboratory", "sign_off"),
+        "queryset": reading.with_standing(ReadingRequest.objects.filter(person=user))
+        .select_related("sign_off")
+        .prefetch_related(
+            Prefetch(
+                "version",
+                queryset=scanning.with_scan_state(
+                    Version.objects.select_related("document__laboratory")
+                ),
+            )
+        ),
         "form_class": ToReadFilter,
         "search_fields": ("version__document__number", "version__document__title"),
         "filter_fields": {},

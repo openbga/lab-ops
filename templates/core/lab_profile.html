@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load file_scans ui %}
 {% comment %}
 The selected performing laboratory's profile. The shell uses lab for the organization.
 Every staff role can read the profile. Only administrators see the actions.
@@ -40,15 +40,17 @@ Every staff role can read the profile. Only administrators see the actions.
         {% fact label="Email" empty="Not recorded" %}{% if laboratory.email %}<a href="mailto:{{ laboratory.email }}">{{ laboratory.email }}</a>{% endif %}{% endfact %}
         {% fact label="Website" value=laboratory.website empty="Not recorded" wide=True %}
       </dl>
-      {% fill footer %}{% if initial_laboratory %}<p class="vr-muted small mb-0">Clients see this laboratory’s address, phone, email and logo on their portal home.</p>{% endif %}{% endfill %}
+      {% fill footer %}{% if initial_laboratory %}<p class="vr-muted small mb-0">Clients see this laboratory’s address, phone, email and any available logo on their portal home.</p>{% endif %}{% endfill %}
     {% endpanel %}
   {% endfill %}
   {% fill aside %}
     {% panel title="Logo" heading_id="logo-heading" %}
         {% fill actions %}{% if can_manage %}{% if logo %}<button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#remove-logo">Remove<span class="visually-hidden"> logo</span></button>{% endif %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-logo-edit' laboratory.pk %}">{% if logo %}Replace logo{% else %}Upload logo{% endif %}</a>{% endif %}{% endfill %}
         {% if logo %}
-        <img class="vr-lab-logo" src="{% url 'lab-logo-image' logo.sha256 %}" alt="Laboratory logo" width="{{ logo.width }}" height="{{ logo.height }}">
+        {% file_scan logo as scan %}
+        {% if scan.available %}<img class="vr-lab-logo" src="{% url 'lab-logo-image' logo.sha256 %}" alt="Laboratory logo" width="{{ logo.width }}" height="{{ logo.height }}">{% endif %}
         <dl class="vr-facts">
+          {% fact label="Scan status" wide=True %}{% scan_label scan %}{% endfact %}
           {% fact label="Size" class="vr-nowrap" %}{{ logo.width }} × {{ logo.height }} pixels{% endfact %}
           {% fact label="Type" %}{% if logo.content_type == "image/png" %}PNG{% elif logo.content_type == "image/jpeg" %}JPEG{% else %}{{ logo.content_type }}{% endif %}{% endfact %}
         </dl>
@@ -95,7 +97,12 @@ Every staff role can read the profile. Only administrators see the actions.
           <td class="vr-nowrap">{% if c.valid_from %}<time datetime="{{ c.valid_from|date:'Y-m-d' }}">{{ c.valid_from|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap">{% if c.valid_until %}<time datetime="{{ c.valid_until|date:'Y-m-d' }}">{{ c.valid_until|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% status label=c.state_label tone=c.state_tone plain=True %}</td>
-          <td class="text-wrap">{% if c.evidence_id %}<a href="{% url 'lab-certificate-file' laboratory.pk c.evidence_id %}">Download evidence<span class="visually-hidden"> for {{ c }}</span></a>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td class="text-wrap">
+            {% if c.evidence_id %}
+              {% file_scan c.evidence as scan %}
+              {% if scan.available %}<a href="{% url 'lab-certificate-file' laboratory.pk c.evidence_id %}">Download evidence<span class="visually-hidden"> for {{ c }}</span></a> · {% endif %}{% scan_label scan %}
+            {% else %}<span class="vr-muted">—</span>{% endif %}
+          </td>
           {% if can_manage %}<td class="text-end vr-nowrap"><a class="btn btn-sm btn-outline-danger" href="{% url 'lab-certificate-remove' laboratory.pk c.pk %}">Remove<span class="visually-hidden"> certificate {{ c }}</span></a></td>{% endif %}
         </tr>
         {% endfor %}

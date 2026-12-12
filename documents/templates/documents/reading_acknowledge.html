@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui desk %}
+{% load ui desk file_scans %}
 {% comment %}
 Acknowledge a version (documents.reading_views.acknowledge), for the person asked to read it: a
 form in the shared form dialog, a full page without script. It shows exactly what the signature
@@ -15,7 +15,8 @@ submit_label, cancel_url, crumbs.
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable %}
-  {% if not unavailable %}<p class="vr-form-note">Read the file before you sign: <a href="{% url 'documents:version-file' document.pk version.pk %}">download version {{ version.label }}</a>.</p>{% endif %}
+  {% file_scan version as scan %}
+  {% if scan.available and not unavailable %}<p class="vr-form-note">Read the file before you sign: <a href="{% url 'documents:version-file' document.pk version.pk %}">download version {{ version.label }}</a>.</p>{% endif %}
   <fieldset class="vr-form-section">
     <legend>What you sign</legend>
     <dl class="vr-facts">
@@ -24,7 +25,7 @@ submit_label, cancel_url, crumbs.
       {% fact label="Type" value=document.get_doc_type_display %}
       {% fact label="Version" value=version.label %}
       {% if show_facts %}{% fact label="Effective from" %}{% if version.effective_from %}<time datetime="{{ version.effective_from|date:'Y-m-d' }}">{{ version.effective_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
-      {% fact label="File" %}<span class="vr-break-anywhere">{{ version.original_name }}</span>{% endfact %}
+      {% fact label="File" %}<span class="vr-break-anywhere">{{ version.original_name }}</span> · {% scan_label scan %}{% endfact %}
       {% fact label="File size" %}{{ version.size|stringformat:"d" }} bytes{% endfact %}
       {% fact label="File type" value=version.content_type %}
       {% fact label="File checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ version.sha256 }}</span>{% endfact %}

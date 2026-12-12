@@ -31,6 +31,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The plan's evidence files must be available to sign. Select each available evidence file to download it for review."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Only staff with Can approve software validation plans can sign. An administrator or supervisor also needs this grant.",
@@ -55,7 +61,7 @@
         },
         {
           "label": "Evidence file",
-          "description": "Select each filename to download it. Check the byte count, type and SHA-256 checksum against the file you reviewed. Files have no virus scan."
+          "description": "Download each available file for review. The byte count, type and SHA-256 checksum identify that file. When a file is awaiting scan or quarantined, the file stays listed and the plan cannot be signed."
         },
         {
           "label": "Reason",
@@ -96,6 +102,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "labeval/plan_urls.py",
     "labeval/plan_views.py",
     "labeval/plans.py",

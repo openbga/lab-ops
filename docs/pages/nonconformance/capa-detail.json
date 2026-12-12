@@ -60,6 +60,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Awaiting scan means the check is pending. Scanned (clean) means the scanner completed without a detection. Quarantined shows a reason and blocks access to the file. Not scanned means scanning is off and there is no scan request. File status does not grant access. The Evidence list keeps file metadata while the file is held. Existing action verification and closure rules apply."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every CAPA while the optional nonconformance module is on. While it is off, this page answers Not found and the CAPA is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again. A portal account or an account without a staff role gets none of the module's pages.",
@@ -391,7 +397,7 @@
         },
         {
           "label": "Files",
-          "description": "Each file added to the action, oldest first: its name, a download for every staff role (a withdrawn file only for supervisors; others see its name without a link), its size, the description, and when and by whom it was added. A withdrawn file is labelled Withdrawn, with when, by whom and why. None when there are none. Downloads are named from the CAPA's number and the file's number, such as CAPA-000123-evidence-7.pdf."
+          "description": "Each file added to the action, oldest first, with its name, size, description, current scan status and who added it and when. A withdrawn row keeps its reason. Staff can download available files, with withdrawn originals available only to supervisors."
         },
         {
           "label": "Withdraw",
@@ -667,6 +673,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "region_access/scope.py",
     "desk/selectors.py",
     "nonconformance/urls.py",

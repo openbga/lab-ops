@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui file_scans %}
 {% comment %}
 One request form (F1): what it files under, how it shows in the portal, and its fields in order.
 Context: template (RequestTemplate with category and category.parent), fields (TemplateField with
@@ -49,7 +49,7 @@ the edit form.
       {% fact label="Client instruction" wide=True %}
         {% if instruction %}
           <a href="{% url 'documents:detail' instruction.pk %}">{{ instruction.number }} · {{ instruction.title }}</a>
-          {% if not published_instruction %}<div class="vr-muted">No version is available in the portal.</div>{% endif %}
+          {% if published_instruction %}<div>Version {{ published_instruction.label }} · {% scan_label published_instruction.scan %}</div>{% else %}<div class="vr-muted">No version is available in the portal.</div>{% endif %}
         {% else %}None{% endif %}
       {% endfact %}
       {% endif %}

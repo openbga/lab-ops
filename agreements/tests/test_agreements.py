@@ -11,12 +11,15 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, connection, transaction
 from django.http import Http404
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import User
 from agreements import evidence, selectors, services, suppliers
 from agreements.history import FAMILY
 from agreements.models import Agreement, AgreementFile, Outcome, Review
+from attachments import scan_job
 from attachments.inspection import inspect_bytes
+from attachments.models import ScanRequest
 from clients.models import Client
 from core import history
 from core.models import AuditEvent, RecordRevision
@@ -156,13 +159,40 @@ def test_inspected_files_are_rechecked_versioned_and_audited(
     assert REASON not in audit and agreement.title not in audit
 
 
+def test_scans_apply_to_current_files_and_pinned_reviews(
+    client, terms, manager, tech, replacement, settings, monkeypatch
+):
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    original = inspect_bytes("terms.txt", b"First edition")
+    record = services.create(**(terms | {"files": [original]}))
+    first = reverse("agreements:download", args=[record.pk, record.files.get().pk])
+    detail = reverse("agreements:detail", args=[record.pk])
+    client.force_login(tech)
+    for page in (detail, reverse("agreements:review", args=[record.pk])):
+        text = client.get(page).content.decode()
+        assert "Awaiting scan" in text and first not in text
+    assert client.get(first).status_code == 403
+    record = _review(tech, record)
+    record = _edit(manager, record, files=[replacement])
+    current = reverse("agreements:download", args=[record.pk, record.files.first().pk])
+    assert ScanRequest.objects.filter(source="agreements.agreementfile").count() == 2
+    monkeypatch.setattr("attachments.clamd.scan", lambda data: data == replacement.data)
+    scan_job.run(timezone.now())
+    text = client.get(detail).content.decode()
+    assert "The scanner detected a threat." in text and first not in text
+    assert "Scanned (clean)" in text and current in text
+    assert client.get(first).status_code == 403
+    assert not AuditEvent.objects.filter(action=DOWNLOAD).exists()
+    assert client.get(current).content == replacement.data
+
+
 def test_no_download_for_a_mismatched_record_failed_audit_or_digest(agreement, terms, tech):
     item = agreement.files.get()
     other = services.create(**terms)
     with pytest.raises(Http404):
         _download(tech, other, item)
-    with patch("agreements.evidence.hashlib") as digest:
-        digest.sha256.return_value.hexdigest.return_value = "0" * 64
+    with patch("attachments.scanning.sha256") as digest:
+        digest.return_value.hexdigest.return_value = "0" * 64
         with pytest.raises(Http404):
             _download(tech, agreement, item)
     with patch("agreements.evidence.record_event", side_effect=RuntimeError("audit failed")):

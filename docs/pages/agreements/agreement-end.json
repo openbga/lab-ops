@@ -25,7 +25,7 @@
   "good_to_know": [
     "The term's end date and the End recommended review outcome are separate from ending the record.",
     "Ending a client agreement removes its review work from [[Due]].",
-    "You can still open an ended agreement or download its earlier files while you have the necessary access."
+    "You can still open an ended agreement or download available earlier files while you have access."
   ],
   "sections": [
     {
@@ -55,9 +55,16 @@
           "description": "The form is read-only when the agreement has ended. If the agreement changed since you opened the form, check the latest record before opening it again."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The current file shows its scan status. A held file does not prevent ending an eligible agreement."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "agreements/urls.py",
     "agreements/selectors.py",
     "agreements/models.py",

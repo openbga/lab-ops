@@ -71,9 +71,16 @@
           "description": "Return without adding a record."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "When scanning is on, newly attached evidence is held until checked. Its status appears on the saved test result."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "labeval/testing_urls.py",
     "labeval/testing_views.py",
     "labeval/testing.py",

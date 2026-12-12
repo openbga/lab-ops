@@ -12,6 +12,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import BinaryField, Func, IntegerField
 
 from accounts.roles import has_role
+from attachments import scanning
 from core import modules, signoffs
 from core.concurrency import one_reading, reading_account
 
@@ -26,6 +27,7 @@ class Instruction:
     title: str
     label: str
     effective_from: date
+    scan: scanning.ScanState
 
 
 def portal_reader(user):
@@ -57,7 +59,7 @@ def _published(document_id=None):
             digest=Func("file__data", function="sha256", output_field=BinaryField()),
         )
     )
-    for version in current:
+    for version in scanning.with_scan_state(current):
         if (
             version.file_size != version.size
             or version.digest.hex() != version.sha256
@@ -81,6 +83,7 @@ def _published(document_id=None):
                 title,
                 version.label,
                 version.effective_from,
+                scanning.state(version),
             ),
         )
 

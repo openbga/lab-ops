@@ -28,6 +28,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "You can withdraw an Awaiting scan or Quarantined file. The file metadata, scan status and withdrawal stay on record. Held originals remain unavailable."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Opens from Withdraw beside a file under Files on the record, as a dialog or a full page. Only a supervisor (the admin role included) may open it, on an open or a closed record; anyone else is refused. A file that is not on this record answers Not found. Opened for a file already withdrawn, it returns to the record with This file was already withdrawn. While the optional nonconformance module is off it answers Not found."
@@ -77,6 +83,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "nonconformance/urls.py",
     "nonconformance/views.py",
     "nonconformance/forms.py",

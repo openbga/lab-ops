@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_safe
 
 from accounts.roles import require_role, require_staff
+from attachments import scanning
 from core import modules
 from core.concurrency import one_reading, reading_account
 from core.grids import GridRequest, active_filters, shown
@@ -107,8 +108,10 @@ def certificates(request):
             grid = GridRequest.parse(request.GET, columns, "until")
         except ValueError as exc:
             return HttpResponseBadRequest(str(exc))
-        rows = list_rows(request.GET, **certificate_list_query(user, today)).select_related(
-            "laboratory"
+        rows = (
+            list_rows(request.GET, **certificate_list_query(user, today))
+            .select_related("laboratory", "evidence")
+            .defer("evidence__data")
         )
         if form.is_valid():
             shown(request, grid)
@@ -116,6 +119,7 @@ def certificates(request):
         ordering = ("-" if grid.sort.startswith("-") else "") + field
         rows = rows.order_by(ordering, "laboratory__name", "authority", "pk")
         page = Paginator(rows, grid.per_page).get_page(grid.page_number)
+        scanning.preload(row.evidence for row in page if row.evidence_id)
         for row in page:
             row.state = certificate_state(row, today)
             row.state_label, row.state_tone = CERTIFICATE_STATES[row.state]

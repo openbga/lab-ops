@@ -32,6 +32,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "With scanning on, the file is held until it passes a scan. Check the scan status on the record after saving."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Opens from Add files on an action's row under Evidence on the CAPA, as a dialog or a full page. The action's own person, the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused (Its own person, the CAPA's owner or a supervisor adds or removes its evidence.). It is offered only on a CAPA that is not closed, for an action that is Open or Done, to verify. Opened otherwise, it returns to the CAPA with the reason: This CAPA is closed. A supervisor can reopen it., or Evidence is added to an open action, or to one marked done and waiting for verification. The one exception is typing kept from before a time limit signed you out, which comes back on the form once so that you can copy it; saving it is refused. While the optional nonconformance module is off it answers Not found."
@@ -58,7 +64,7 @@
         },
         {
           "label": "Files",
-          "description": "Required: at least one file. The same types and limits as a nonconformance's files: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's Add photos or files box states the limits in force. Each file is checked by its content for the type its extension names and refused, with its name in the message, when it is empty, too large, of a type not accepted or not a valid file of that type. Files are not scanned for viruses."
+          "description": "Required: at least one file. The same types and limits as a nonconformance's files: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's Add photos or files box states the limits in force. Each file is checked by its content for the type its extension names and refused, with its name in the message, when it is empty, too large, of a type not accepted or not a valid file of that type. With scanning on, files stay unavailable until they pass a scan."
         },
         {
           "label": "Description",
@@ -114,6 +120,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "nonconformance/urls.py",
     "nonconformance/capa_views.py",
     "nonconformance/capa_forms.py",

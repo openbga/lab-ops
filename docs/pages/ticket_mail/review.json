@@ -10,17 +10,17 @@
   ],
   "good_to_know": [
     "The displayed sender is the address claimed by the email. Verify it independently before releasing.",
-    "The message is shown as plain text. Attachments are unavailable here.",
-    "If [[Release unavailable]] appears, you can only dismiss the message."
+    "The message is shown as plain text. Each retained file shows its scan status.",
+    "If a file is awaiting scan, wait for the check or dismiss the message. A quarantined file blocks release."
   ],
   "sections": [
     {"title": "Message", "items": [
       {"label": "Held, Email and Received", "description": "The message is awaiting a decision. Its identifier and receipt time identify it in the queue."},
       {"label": "Reason held", "description": "The application's reason for holding this email at receipt."},
-      {"label": "Sender shown in the email, Subject and Body", "description": "The sender address claimed by the email and the retained subject and plain text. Some parts may be unavailable. Links and markup in the message render as text. Attachments are not shown or offered for download."}
+      {"label": "Sender shown in the email, Subject and Body", "description": "The sender address claimed by the email and the retained subject and plain text. Some parts may be unavailable. Links and markup in the message render as text. Each retained attachment appears as File 1, File 2 and so on, with its scan status and any quarantine reason. Attachments cannot be opened here."}
     ]},
     {"title": "Decisions and access", "items": [
-      {"label": "Release held email", "description": "Opens the release form when the sender needed independent verification and the email had one eligible destination. The application rechecks that destination on submission."},
+      {"label": "Release held email", "description": "Opens the release form when the sender needed independent verification and the email had one eligible destination. All retained files must be available. The application rechecks the destination and files on submission. You can still dismiss the message when a file is held."},
       {"label": "Dismiss held email", "description": "Opens the dismissal form. Dismissal keeps a decision with a reason and removes the message from the queue."},
       {"label": "Held email", "description": "Returns to the list. A different supervisor may finish a decision in the meantime. Once decided the message can no longer be opened from the queue."}
     ]}

@@ -40,6 +40,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Evidence can be saved while scanning is enabled. Check its scan status on the plan. A held file stays unavailable to download."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "On an active system, the owner with a laboratory role, supervisors and administrators can work on the draft for a version under validation. Approved plans are permanent. Lab eVal must be on."
@@ -70,7 +76,7 @@
         },
         {
           "label": "Evidence file",
-          "description": "One file required for Supplier evidence or Earlier validation. Leave this empty for the other methods. Keep real patient information out of files, filenames and notes. The picker shows size limits. Accepted formats include PDF, images, plain text, CSV, DOCX and XLSX. Files are checked for format and size and receive a checksum. There is no virus scan."
+          "description": "One file required for Supplier evidence or Earlier validation. Leave this empty for the other methods. Keep real patient information out of files, filenames and notes. The picker shows size limits. Accepted formats include PDF, images, plain text, CSV, DOCX and XLSX. Files are checked for format and size and receive a checksum. The plan shows the scan status once the file has been saved."
         },
         {
           "label": "Current file",
@@ -96,6 +102,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "labeval/plan_urls.py",
     "labeval/plan_views.py",
     "labeval/plans.py",

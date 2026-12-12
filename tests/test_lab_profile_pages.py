@@ -12,7 +12,9 @@ from django.utils import timezone
 from PIL import Image
 
 from accounts.models import User
-from attachments.inspection import inspect_upload
+from attachments import scan_job, scanning
+from attachments.inspection import inspect_bytes, inspect_upload
+from attachments.models import ScanRequest
 from clients.models import Client
 from core import lab_profile
 from core.models import AuditEvent, Lab, LabCertificate, LabContact, LabLogo
@@ -163,6 +165,76 @@ def test_a_portal_account_fetches_only_the_current_logo(client, lab, admin, port
     assert client.get(reverse("lab-logo-image", args=["0" * 64])).status_code == 404
     lab_profile.remove_logo(actor=admin)
     assert client.get(current).status_code == 404  # no current logo: nothing to fetch
+
+
+def test_held_logo_is_hidden_on_staff_and_portal_pages(client, lab, admin, portal_user, settings):
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    lab_profile.set_logo(actor=admin, uploaded=image_file())
+    logo = LabLogo.objects.get()
+    image = reverse("lab-logo-image", args=[logo.sha256])
+    request = ScanRequest.objects.get(source="core.lablogo", object_id=logo.pk)
+    pages = [(admin, reverse("lab-profile", args=[lab.pk])), (portal_user, reverse("portal:home"))]
+
+    def assert_held(label):
+        for user, page in pages:
+            client.force_login(user)
+            text = client.get(page).content.decode()
+            assert label in text and image not in text
+            assert client.get(image).status_code == 403
+
+    assert_held("Awaiting scan")
+    scanning.complete(request, reason="detected")
+    # Reusing the image after a removal cannot clear a hold.
+    lab_profile.remove_logo(actor=admin)
+    lab_profile.set_logo(actor=admin, uploaded=image_file())
+    settings.ATTACHMENT_SCANNER_SOCKET = ""
+    assert_held("The scanner detected a threat.")
+
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    lab_profile.set_logo(actor=admin, uploaded=image_file(size=(90, 90)))
+    current = LabLogo.objects.exclude(pk=logo.pk).get()
+    scanning.complete(ScanRequest.objects.get(source="core.lablogo", object_id=current.pk))
+    new_image = reverse("lab-logo-image", args=[current.sha256])
+    for user, page in pages:
+        client.force_login(user)
+        text = client.get(page).content.decode()
+        assert new_image in text and "Scanned (clean)" in text
+        assert client.get(new_image).status_code == 200
+        assert client.get(image).status_code == (403 if user == admin else 404)
+
+
+def test_certificate_scans_follow_earlier_evidence(client, lab, admin, settings, monkeypatch):
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    row, _ = lab_profile.save_certificate(
+        actor=admin,
+        instance=LabCertificate(authority="Example issuer", number="EX-SCAN"),
+        files=[inspect_bytes("first.txt", b"Original copy")],
+    )
+    first = reverse("lab-certificate-file", args=[lab.pk, row.evidence_id])
+    profile = reverse("lab-profile", args=[lab.pk])
+    edit = reverse("lab-certificate-edit", args=[lab.pk, row.pk])
+    client.force_login(admin)
+    for page in (profile, edit, reverse("locations:certificates")):
+        text = client.get(page).content.decode()
+        assert first not in text and "Awaiting scan" in text
+    assert client.get(first).status_code == 403
+    row, _ = lab_profile.save_certificate(
+        actor=admin,
+        instance=row,
+        reason="Reissued.",
+        files=[inspect_bytes("new.txt", b"Reissued")],
+    )
+    current = reverse("lab-certificate-file", args=[lab.pk, row.evidence_id])
+    assert ScanRequest.objects.filter(source="core.labcertificatefile").count() == 2
+    monkeypatch.setattr("attachments.clamd.scan", lambda data: data == b"Reissued")
+    scan_job.run(timezone.now())
+    lab_profile.remove_certificate(actor=admin, pk=row.pk, reason="Removed from listing.")
+    text = client.get(profile).content.decode()
+    assert first not in text and "The scanner detected a threat." in text
+    assert current in text and "Scanned (clean)" in text
+    assert client.get(first).status_code == 403
+    assert not AuditEvent.objects.filter(action="lab.certificate_file_downloaded").exists()
+    assert client.get(current).content == b"Reissued"
 
 
 def test_forms_save_through_the_service_and_refuse_a_stale_edit(client, lab, admin):
@@ -357,7 +429,7 @@ def test_image_route_serves_the_stored_bytes(client, lab, admin, staff):
     assert response.status_code == 200 and response.content == data
     assert response["Content-Type"] == "image/jpeg"
     assert response["X-Content-Type-Options"] == "nosniff"
-    assert "private" in response["Cache-Control"] and "immutable" in response["Cache-Control"]
+    assert "private" in response["Cache-Control"] and "no-store" in response["Cache-Control"]
     assert client.get(reverse("lab-logo-image", args=["0" * 64])).status_code == 404
     assert client.get(reverse("lab-logo-image", args=["not-a-hash"])).status_code == 404
 

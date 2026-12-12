@@ -133,6 +133,7 @@ def plan_detail(request, pk, version_pk, plan_pk):
                 "items": plan.requirements.all(),
                 "intact": plans.approval_holds(plan),
                 "current": current,
+                "evidence_hold": plan_evidence.requirement_hold(plan.requirements.all()),
                 "can_edit": draft and may_work(user, version.system),
                 "can_approve": draft and plans.may_approve(user),
                 "has_risk": RiskLevel.objects.filter(is_active=True).exists(),
@@ -188,11 +189,12 @@ def _records(
 def _blocked(version, plan, *, signing=False):
     if not _open(version):
         return plans.NOT_VALIDATING
-    if plan and plan.is_approved:
-        return plans.NEEDS_DRAFT
-    if signing and not plan.requirements.all():
-        return plans.NEEDS_REQUIREMENT
-    return ""
+    if signing:
+        hold = plan_evidence.requirement_hold(plan.requirements.all())
+        if plan.is_approved:
+            return plans.NEEDS_DRAFT
+        return hold if plan.requirements.all() else plans.NEEDS_REQUIREMENT
+    return plans.NEEDS_DRAFT if plan and plan.is_approved else ""
 
 
 def _form_errors(form, exc):

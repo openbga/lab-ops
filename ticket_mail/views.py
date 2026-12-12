@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
+from attachments import scanning
 from core.concurrency import one_reading, reading_account
 from core.lists import list_response
 
@@ -168,6 +169,12 @@ def held(request):
         )
 
 
+def _file_scans(item):
+    """Reviewers see only numbered scan results, never the filenames or bytes."""
+    files = item.files.only("pk", "message_id").order_by("pk")
+    return [scanning.state(file) for file in scanning.with_scan_state(files)]
+
+
 @private_page
 @login_required
 @require_safe
@@ -178,12 +185,15 @@ def message(request, pk):
     except HeldMessage.DoesNotExist as exc:
         raise Http404 from exc
     reading_account(request)
+    scans = _file_scans(item)
     return render(
         request,
         "ticket_mail/review.html",
         {
             "page_title": REVIEW_TITLE,
             "item": item,
+            "scans": scans,
+            "files_held": any(not scan.available for scan in scans),
             "hold_reason": HOLD_REASONS.get(item.receipt.reason, "Other reason"),
         },
     )
@@ -222,7 +232,10 @@ def decide(request, pk, release):
             item = pending.filter(pk=pk).first()
             if item is None and not form.non_field_errors():
                 form.add_error(None, "This email is no longer in the review queue.")
-        can_submit = item is not None and (not release or item.can_release)
+        scans = _file_scans(item) if release and item is not None else []
+        can_submit = item is not None and (
+            not release or (item.can_release and all(scan.available for scan in scans))
+        )
         held_url = reverse("ticket_mail:held")
         review_url = reverse("ticket_mail:review", args=[pk]) if item else None
         crumbs = [(HELD_TITLE, held_url)]
@@ -238,6 +251,7 @@ def decide(request, pk, release):
                 "form": form,
                 "pk": pk,
                 "release": release,
+                "scans": scans,
                 "can_submit": can_submit,
                 "no_submit": not can_submit,
                 "destructive": not release,

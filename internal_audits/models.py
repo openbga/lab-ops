@@ -614,7 +614,7 @@ class AuditFile(models.Model):
     description; inspected from its bytes and given a checksum as a nonconformance's files are
     (attachments.inspection). Never changed or deleted: a supervisor may withdraw it once, with a
     reason, at any time (migration 0002's trigger allows only that). Its bytes are in
-    AuditFileBlob, read only by the download."""
+    AuditFileBlob, read for scans and authorized downloads."""
 
     audit = models.ForeignKey(Audit, on_delete=models.PROTECT, related_name="files")
     description = models.CharField(max_length=200)
@@ -624,6 +624,7 @@ class AuditFile(models.Model):
     content_type = models.CharField(max_length=100)
     size = models.PositiveIntegerField()
     sha256 = models.CharField(max_length=64)
+    # Historical value at upload. Use attachments.scanning for current availability.
     scan_status = models.CharField(
         max_length=20, choices=ScanStatus.choices, default=ScanStatus.NOT_SCANNED
     )

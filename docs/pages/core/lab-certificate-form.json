@@ -107,9 +107,16 @@
           "description": "Use Remove in the Certificates table on the selected laboratory's profile."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The current file's status appears when evidence is held. An administrator can still update certificate details or provide a replacement."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "config/urls.py",
     "core/lab_profile_views.py",
     "core/lab_profile_forms.py",

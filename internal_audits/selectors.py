@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Count, Exists, OuterRef, Q
 
 from accounts.roles import AUDIT_CAPABILITY, ROLES, direct_grants, require_role
+from attachments import scanning
 from core.modules import require_enabled
 from desk.permissions import SUPERVISOR_ROLES
 
@@ -181,7 +182,7 @@ def audit_files(audit):
     staff_audits."""
     from .models import AuditFile
 
-    return (
+    return scanning.with_scan_state(
         AuditFile.objects.filter(audit=audit)
         .select_related("added_by", "withdrawn_by")
         .order_by("added_at", "pk")
@@ -220,9 +221,11 @@ def file_bytes(audit_file):
     from .models import AuditFile, AuditFileBlob
 
     try:
-        return AuditFileBlob.objects.values_list("data", flat=True).get(file=audit_file)
+        data = AuditFileBlob.objects.values_list("data", flat=True).get(file=audit_file)
     except ObjectDoesNotExist as error:
         raise AuditFile.DoesNotExist from error
+    scanning.require_available(audit_file, data)
+    return data
 
 
 def newest_download(audit):
@@ -253,6 +256,7 @@ def downloads_page(audit, number, upto):
     )
     page = Paginator(records, DOWNLOADS_PAGE_SIZE).get_page(number)
     rows = list(page.object_list)
+    scanning.preload(row.file for row in rows)
     accounts = get_user_model().objects.in_bulk({row.account_id for row in rows})
     for row in rows:
         row.person = accounts.get(row.account_id)

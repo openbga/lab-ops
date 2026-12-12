@@ -38,6 +38,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Check the scan status of each file already attached to the action. Held originals remain unavailable when you mark the action done."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Opens from Mark done on an open action in the Plan table of the CAPA, also one returned as not verified, as a button or in the action's Actions menu, as a dialog or a full page. The action's own person, the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused (Its own person, the CAPA's owner or a supervisor marks it done.). It is not offered on a closed CAPA (This CAPA is closed. A supervisor can reopen it.) or for an action that is not open (Only an open action is marked done.): opening it then returns to the CAPA with the reason. While the optional nonconformance module is off it answers Not found."
@@ -64,7 +70,7 @@
         },
         {
           "label": "Evidence",
-          "description": "The action's evidence so far: its files, oldest first, each a download unless withdrawn (then labelled Withdrawn, without a link), with its size and description, then the records in other systems linked to it now, with their type, system, identifier scheme when there is one, and identifier. None yet. when it has none. It is read in the same reading as the form."
+          "description": "Files and linked records already attached to the action. Files show their size, description and current scan status. A pending, quarantined or withdrawn file has no download link here. The CAPA keeps the evidence details for review."
         },
         {
           "label": "What was done",
@@ -107,6 +113,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "nonconformance/urls.py",
     "nonconformance/capa_views.py",
     "nonconformance/capa_forms.py",

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui desk %}
+{% load ui desk file_scans %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% if system.is_retired %}{% status label="Retired" tone="neutral" %}{% elif approved.limits %}{% status label="Approved with limits" tone="warning" %}{% elif approved %}{% status label="Approved for use" tone="success" %}{% else %}{% status label="No approved version" tone="warning" %}{% endif %}</li>
@@ -113,7 +113,10 @@
               <td><time datetime="{{ version.approved_on|date:'Y-m-d' }}">{{ version.approved_on|date:"Y-m-d" }}</time></td>
               <td>{% if version.retired_on %}<time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
               <td><a href="{% url 'labeval:package-print' system.pk version.pk %}">Printable HTML<span class="visually-hidden"> for {{ version.label }}</span></a></td>
-              <td><a href="{% url 'labeval:package-archive' system.pk version.pk %}">Download ZIP<span class="visually-hidden"> for {{ version.label }}</span></a></td>
+              <td class="vr-wrap">
+                {% if version.archive_available %}<a href="{% url 'labeval:package-archive' system.pk version.pk %}">Download ZIP<span class="visually-hidden"> for {{ version.label }}</span></a>{% else %}<span>ZIP unavailable.</span>{% endif %}
+                <div>{% for scan in version.file_scans %}{% if not forloop.first %}<br>{% endif %}{% scan_label scan %}{% endfor %}</div>
+              </td>
             </tr>
           {% endfor %}
           </tbody>

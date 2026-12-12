@@ -154,3 +154,13 @@ def test_zip_refuses_missing_or_unverified_files(agent, category, extension, con
         with pytest.raises(ExportUnavailable, match="An attachment could not be verified") as error:
             record_files.write_archive(BytesIO(), actor, ticket, b"Record", files)
         assert attachment.original_name not in str(error.value)
+
+
+def test_zip_rechecks_scan_when_writing_an_original(agent, category, settings):
+    ticket = _ticket(agent, category, inspect_bytes("sample.txt", b"Example note."))
+    with _locked(agent, ticket) as (ticket, actor):
+        files = record_files.file_list(actor, ticket)
+        assert files[0].permitted
+        settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+        with pytest.raises(ExportUnavailable, match="An attachment could not be verified"):
+            record_files.write_archive(BytesIO(), actor, ticket, b"Record", files)

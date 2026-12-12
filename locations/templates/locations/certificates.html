@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load file_scans ui %}
 {% block breadcrumbs %}{% url "locations:overview" as overview_url %}{% breadcrumbs section="Regions and laboratories" section_url=overview_url %}{% endblock %}
 {% block page_intro %}<p class="vr-page-intro">Review the certificates, licences and accreditations recorded by performing laboratories.</p>{% endblock %}
 {% block content %}
@@ -32,7 +32,12 @@
             <td>{% if c.valid_from %}<time datetime="{{ c.valid_from|date:'Y-m-d' }}">{{ c.valid_from|date:"j M Y" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
             <td>{% if c.valid_until %}<time datetime="{{ c.valid_until|date:'Y-m-d' }}">{{ c.valid_until|date:"j M Y" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
             <td>{% status label=c.state_label tone=c.state_tone plain=True %}</td>
-            <td class="text-wrap">{% if c.evidence_id %}<a href="{% url 'lab-certificate-file' c.laboratory_id c.evidence_id %}">Download evidence<span class="visually-hidden"> for {{ c }} at {{ c.laboratory.name }}</span></a>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+            <td class="text-wrap">
+              {% if c.evidence_id %}
+                {% file_scan c.evidence as scan %}
+                {% if scan.available %}<a href="{% url 'lab-certificate-file' c.laboratory_id c.evidence_id %}">Download evidence<span class="visually-hidden"> for {{ c }} at {{ c.laboratory.name }}</span></a> · {% endif %}{% scan_label scan %}
+              {% else %}<span class="vr-muted">—</span>{% endif %}
+            </td>
           </tr>
         {% endfor %}
         </tbody>

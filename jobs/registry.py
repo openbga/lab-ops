@@ -102,6 +102,12 @@ JOBS = (
         "accounts.kept.remove_expired",
     ),
     Job(
+        "scan_attachments",
+        "Scan attachments",
+        "Checks held uploads with the configured local scanner, including earlier files.",
+        "attachments.scan_job.run",
+    ),
+    Job(
         "check_signatures",
         "Check signature integrity",
         "Checks stored signatures and historical review checksums, including in disabled modules.",

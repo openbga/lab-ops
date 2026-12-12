@@ -20,6 +20,7 @@ from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.roles import require_role, require_staff, roles_and_capabilities
+from attachments import scanning
 from clients.permissions import MANAGE_ROLES as CLIENT_ROLES
 from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
@@ -42,7 +43,7 @@ from .lab_profile_forms import (
     ModuleSwitchForm,
 )
 from .lists import list_rows, toolbar_context
-from .models import Lab, LabCertificate, LabContact
+from .models import Lab, LabCertificate, LabCertificateFile, LabContact
 
 CERTIFICATE_ACTIONS = (
     "lab.certificate_added",
@@ -81,6 +82,7 @@ def _saved(request, laboratory_id, changed, message):
 
 def _history(laboratory_id):
     events = service.history(HISTORY_LIMIT, laboratory_id=laboratory_id)
+    previous = {}
     for event in events:
         if event.action in CERTIFICATE_ACTIONS:
             values = event.after or event.before or {}
@@ -89,10 +91,17 @@ def _history(laboratory_id):
             )
             previous_evidence = (event.before or {}).get("evidence")
             if previous_evidence and previous_evidence != (event.after or {}).get("evidence"):
-                event.previous_evidence_id = previous_evidence
-                event.history_extra = "core/_certificate_history_evidence.html"
+                previous[event] = previous_evidence
         elif event.action == CONTACT_ACTION:
             event.detail = contact_label(event)
+    if previous:
+        files = scanning.with_scan_state(
+            LabCertificateFile.objects.filter(laboratory_id=laboratory_id)
+        ).in_bulk(previous.values())
+        for event, pk in previous.items():
+            if pk in files:
+                event.previous_evidence = files[pk]
+                event.history_extra = "core/_certificate_history_evidence.html"
     return events
 
 
@@ -156,6 +165,7 @@ def lab_profile(request, laboratory_id):
             if lab
             else []
         )
+        scanning.preload(row.evidence for row in certificates if row.evidence_id)
         for row in certificates:
             row.state_label, row.state_tone = service.CERTIFICATE_STATES[row.state]
         context = {
@@ -178,7 +188,7 @@ def lab_profile(request, laboratory_id):
             if lab
             else [],
             "lab": lab,
-            "logo": service.logo_facts(laboratory),
+            "logo": service.display_logo(laboratory),
             "certificates": certificates,
             "total": len(certificates),
             "filter_form": form,
@@ -347,7 +357,7 @@ def _form_page(
     submit_label,
     multipart=False,
     notes=(),
-    evidence_url=None,
+    evidence=None,
     destructive=False,
 ):
     return render(
@@ -360,7 +370,7 @@ def _form_page(
             "submit_label": submit_label,
             "multipart": multipart,
             "notes": notes,
-            "evidence_url": evidence_url,
+            "evidence": evidence,
             "destructive": destructive,
         },
     )
@@ -430,7 +440,7 @@ def lab_logo_edit(request, laboratory_id):
         submit_label="Replace logo" if replacing else "Upload logo",
         multipart=True,
         notes=(
-            "Clients see this logo on their portal home. Earlier logos stay on file."
+            "The portal shows the logo when available. Earlier logos stay on file."
             if laboratory_id == INITIAL_LABORATORY_ID
             else "Earlier logos stay on file.",
         ),
@@ -473,10 +483,8 @@ def lab_logo_image(request, sha256):
     data, content_type = found
     response = HttpResponse(data, content_type=content_type)
     response["X-Content-Type-Options"] = "nosniff"
-    # Content-addressed: the bytes behind a hash never change. An image, not a page: it keeps
-    # this caching when the answers to a signed-in session are marked no-store (accounts.sessions).
-    response["Cache-Control"] = "private, max-age=31536000, immutable"
-    response.vr_cacheable = True
+    # Scan status and the portal's current logo may change independently of the hash.
+    add_never_cache_headers(response)
     return response
 
 
@@ -490,11 +498,6 @@ def lab_certificate_edit(request, laboratory_id, pk=None):
     )
     title = f"Edit {instance}" if instance else "Add certificate"
     form = None
-    evidence_url = (
-        reverse("lab-certificate-file", args=[laboratory_id, instance.evidence_id])
-        if instance and instance.evidence_id
-        else None
-    )
     if _lab() is not None:
         form = LabCertificateForm(
             request.POST if request.method == "POST" else None,
@@ -529,7 +532,7 @@ def lab_certificate_edit(request, laboratory_id, pk=None):
         submit_label="Save changes" if instance else "Add certificate",
         multipart=True,
         notes=("Enter the details as issued by the authority.",),
-        evidence_url=evidence_url,
+        evidence=instance.evidence if instance else None,
     )
 
 

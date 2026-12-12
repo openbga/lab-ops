@@ -1,5 +1,6 @@
 """Portable validation records. Export the signed release, including superseded evidence."""
 
+from collections import defaultdict
 from hashlib import file_digest, sha256
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -10,13 +11,39 @@ from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from attachments import scanning
 from attachments.inspection import KINDS
 from core import signoffs
 from core.audit import record_event
 
 from . import release
 from .common import lock_actor, lock_version
-from .models import Requirement, SoftwareSystem
+from .models import Requirement, SoftwareSystem, TestRun, ValidationEvidence
+
+
+def package_versions(system):
+    """Check all retained evidence, including corrected results, without loading blobs."""
+    versions = list(system.versions.filter(approved_on__isnull=False))
+    requirements = Requirement.objects.filter(
+        plan__version__in=versions, evidence__isnull=False
+    ).values_list("plan__version_id", "evidence_id")
+    runs = TestRun.objects.filter(
+        test__plan__version__in=versions, evidence__isnull=False
+    ).values_list("test__plan__version_id", "evidence__pk")
+    by_file = defaultdict(set)
+    for version_id, file_id in requirements.union(runs):
+        by_file[file_id].add(version_id)
+    scans = defaultdict(list)
+    files = ValidationEvidence.objects.filter(pk__in=by_file).only("pk")
+    for file in scanning.with_scan_state(files):
+        scan = scanning.state(file)
+        for version_id in by_file[file.pk]:
+            if scan not in scans[version_id]:
+                scans[version_id].append(scan)
+    for version in versions:
+        version.file_scans = scans[version.pk]
+        version.archive_available = all(scan.available for scan in version.file_scans)
+    return versions
 
 
 def _signatures(version, record):
@@ -78,11 +105,11 @@ def _write(version, decision, output, archive=None):
         archive.writestr(path, data)
         manifest.append(f"{sha256(data).hexdigest()}  {path}\n")
 
-    for file, data in release.checked_files(record):
+    for file, data in release.checked_files(record, report_only=archive is None):
         if file.extension not in KINDS or KINDS[file.extension].content_type != file.content_type:
             raise ValidationError("The evidence file type could not be verified.")
         path = f"files/{file.download_name}"
-        evidence.append((file.pk, path, file.size, file.sha256))
+        evidence.append((file.pk, path, file.size, file.sha256, scanning.state(file)))
         if archive:
             add(path, data)
     report = render_to_string(

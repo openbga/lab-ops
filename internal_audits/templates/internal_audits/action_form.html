@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load attachment_files ui internal_audits desk %}
+{% load file_scans attachment_files ui internal_audits desk %}
 {% comment %}
 One action on an internal audit (name another manager, the statement of independence, start, the
 checklist's questions and answers, findings, the records answering a finding, closing a finding):
@@ -41,7 +41,8 @@ reason, unless what a session limit kept of it was typed against an earlier revi
     {% fact label="Added" %}<time datetime="{% reader_time examined.added_at "c" %}">{% reader_time examined.added_at %}</time> by {{ examined.added_by|person }}{% endfact %}
   </dl>{% endif %}
   {% if audit_file %}<dl class="vr-facts">
-    {% fact label="File" wide=True %}<span class="vr-break-anywhere">{{ audit_file.original_name }}</span> <span class="vr-muted small">{{ audit_file.size|file_size }}</span>{% endfact %}
+    {% file_scan audit_file as scan %}
+    {% fact label="File" wide=True %}<span class="vr-break-anywhere">{{ audit_file.original_name }}</span> <span class="vr-muted small">{{ audit_file.size|file_size }}</span> <span class="vr-muted small">{% scan_label scan %}</span>{% endfact %}
     {% fact label="Description" wide=True %}<span class="vr-break-anywhere">{{ audit_file.description }}</span>{% endfact %}
     {% fact label="Added" %}<time datetime="{% reader_time audit_file.added_at "c" %}">{% reader_time audit_file.added_at %}</time> by {{ audit_file.added_by|person }}{% endfact %}
   </dl>{% endif %}

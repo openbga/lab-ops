@@ -29,6 +29,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "When a client instruction is awaiting scan or quarantined, the form shows its title and scan status. The download appears when the file is available."
+      ]
+    },
+    {
       "title": "What the preview shows",
       "items": [
         {
@@ -37,7 +43,7 @@
         },
         {
           "label": "Client instruction",
-          "description": "Shows the title as signed, document number and version of any linked instruction currently available to clients on this form. The preview identifies the file. Open the controlled document in the staff workspace to download it."
+          "description": "Shows a linked instruction's signed title, document number, version and scan status when the instruction is in effect. The preview identifies the instruction. Open the client form or library to download an available copy."
         },
         {
           "label": "Fields",
@@ -55,6 +61,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "request_forms/urls.py",
     "request_forms/views.py",
     "request_forms/selectors.py",

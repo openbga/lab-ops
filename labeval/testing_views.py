@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_safe
 
+from attachments import scanning
 from core.concurrency import one_reading, reading_account
 
 from . import exceptions, plan_evidence, plans, testing
@@ -59,6 +60,7 @@ def coverage(request, pk, version_pk, plan_pk):
         context = _context(request, pk, version_pk, plan_pk)
         plan = context["plan"]
         summary = testing.coverage(plan)
+        plan_evidence.requirement_hold(summary.requirements)
         failures = defaultdict(list)
         linked = defaultdict(list)
         for run in summary.failures:
@@ -101,6 +103,7 @@ def test_detail(request, pk, version_pk, plan_pk, test_pk):
         context = _context(request, pk, version_pk, plan_pk, test_pk)
         test = context["test"]
         runs = list(test.runs.select_related("ran_by", "correction").prefetch_related("evidence"))
+        scanning.preload(file for run in runs for file in run.evidence.all())
         resolved = set(exceptions.resolved_failure_ids(context["plan"]))
         failures = []
         for run in runs:

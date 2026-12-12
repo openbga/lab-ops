@@ -69,9 +69,16 @@
           "description": "The version was sent, approved or withdrawn meanwhile."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The file's scan status stays visible while it is in review. You can submit a held version. Approval still requires an available file."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "documents/urls.py",
     "documents/views.py",
     "documents/forms.py",

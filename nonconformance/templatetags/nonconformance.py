@@ -185,3 +185,11 @@ def proficiency_tone(event):
     if event.acceptable is None:
         return "progress"
     return "success" if event.acceptable else "danger"
+
+
+@register.simple_tag
+def current_file_scan(scans, file_id):
+    """Keep the current scan separate from a signed file's original facts."""
+    if scans and (scan := scans.get(file_id)):
+        return f"Current scan (outside the signature) · {scan.description}"
+    return ""

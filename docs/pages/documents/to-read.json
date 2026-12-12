@@ -38,6 +38,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Reading still shows as due when a listed file is held. You can acknowledge it when the file is available and you have read it."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "The second tab of Controlled documents, beside Documents. Every staff role opens it while the optional controlled documents module is on; it answers Not found while the module is off. Accounts without a staff role and client portal accounts cannot open it. Each person sees only their own reading requests."
@@ -73,7 +79,7 @@
       "items": [
         {
           "label": "Number",
-          "description": "The document's number. While a version waits for you it opens Acknowledge version; once acknowledged or lapsed it opens the document's page."
+          "description": "The document number opens Acknowledge version when the file is available and waiting for you to read. If the file is held, the number opens the document. Acknowledged and lapsed requests also open the document."
         },
         {
           "label": "Title",
@@ -93,7 +99,7 @@
         },
         {
           "label": "Status",
-          "description": "To read; Acknowledged with the date and time you signed; or Lapsed with No longer in effect from and the day the version stopped being in effect."
+          "description": "To read, Acknowledged with the date and time you signed, or Lapsed with the day the version stopped being in effect. A waiting row with a held file also shows its scan status."
         }
       ]
     },
@@ -145,6 +151,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "due/people.py",
     "due/reminders.py",
     "documents/urls.py",

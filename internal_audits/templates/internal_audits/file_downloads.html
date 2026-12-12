@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui desk %}
+{% load file_scans ui desk %}
 {% comment %}
 Who downloaded an audit's files (internal_audits.views.file_downloads), for supervisors: each
 download of one of its files (internal_audits.models.AuditFileDownload), newest first, a fixed 25
@@ -27,7 +27,7 @@ account or None), record_url, crumbs. Read-only.
         <tr>
           <th scope="row" class="vr-nowrap"><time datetime="{% reader_time row.occurred_at "c" %}">{% reader_time row.occurred_at "Y-m-d H:i:s" %}</time></th>
           <td class="vr-wrap"><span class="vr-break-anywhere">{% if row.person %}{{ row.person|person }}<span class="d-block vr-muted small">{{ row.person.username }}</span>{% else %}<span class="vr-muted">Account no longer there</span>{% endif %}</span></td>
-          <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.file.original_name }}</span>{% if row.file.withdrawn_at %}<span class="d-block vr-muted small">Withdrawn</span>{% endif %}</td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.file.original_name }}</span>{% file_scan row.file as scan %}<span class="d-block vr-muted small">Now · {% scan_label scan %}</span>{% if row.file.withdrawn_at %}<span class="d-block vr-muted small">Withdrawn</span>{% endif %}</td>
           <td class="vr-wrap">{% if row.request_ref %}<code class="vr-request-id">{{ row.request_ref }}</code>{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
         </tr>
         {% endfor %}

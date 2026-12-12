@@ -46,6 +46,8 @@ TRIGGERS = {
     ("assistants_credential", "assistant_credential_once"): BEFORE | UPDATE,
     ("attachments_attachment", "attachments_immutable"): BEFORE_CHANGE,
     ("attachments_attachmentblob", "attachments_blob_immutable"): BEFORE_CHANGE,
+    ("attachments_scanrequest", "attachments_scan_request_immutable"): BEFORE_CHANGE,
+    ("attachments_scanresult", "attachments_scan_result_immutable"): BEFORE_CHANGE,
     ("audit_review_accessreview", "access_review_immutable"): BEFORE_CHANGE,
     ("audit_review_accessreviewitem", "access_review_item_immutable"): BEFORE_CHANGE,
     ("audit_review_review", "review_immutable"): BEFORE_CHANGE,

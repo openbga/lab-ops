@@ -490,9 +490,8 @@ def test_logo_static_and_signed_in_partial_keep_their_expected_cache_policy(admi
     browser = signed_in(admin)
     lab_profile.set_logo(actor=admin, uploaded=image_file())
     logo = browser.get(reverse("lab-logo-image", args=[LabLogo.objects.get().sha256]))
-    assert (
-        logo.status_code == 200 and logo["Cache-Control"] == "private, max-age=31536000, immutable"
-    )
+    # Adapted for attachment scanning. The same logo URL can become unavailable.
+    assert logo.status_code == 200 and "no-store" in logo["Cache-Control"]
     asset = browser.get(static("js/app.js"))
     assert (
         asset.status_code == 200

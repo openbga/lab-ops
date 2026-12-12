@@ -32,6 +32,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "With scanning on, the file is held until it passes a scan. Check the scan status on the record after saving."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Only supervisors and the admin role may open this form; other staff roles are refused. It opens from Upload a version on the document's page, as a dialog or a full page. It is offered only while the document is not retired and has no version on its way; opened otherwise, it returns to the document with the reason. While the optional controlled documents module is off it answers Not found."
@@ -50,7 +56,7 @@
         },
         {
           "label": "File",
-          "description": "Required. Use Choose a file to attach a single PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx) file, up to 10 MB unless the deployment sets another limit. The file is checked by its content, and refused when it is empty, too large or not what its name says. Files are not scanned for viruses. Readers see the file's own name; it downloads under a name made from the document's number."
+          "description": "Required. Use Choose a file to attach a single PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx) file, up to 10 MB unless the deployment sets another limit. The file is checked by its content, and refused when it is empty, too large or not what its name says. With scanning on, files stay unavailable until they pass a scan. Readers see the file's own name; it downloads under a name made from the document's number."
         },
         {
           "label": "Version",
@@ -109,6 +115,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "documents/urls.py",
     "documents/views.py",
     "documents/forms.py",

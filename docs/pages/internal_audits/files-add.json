@@ -31,6 +31,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "With scanning on, the file is held until it passes a scan. Check the scan status on the record after saving."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
@@ -45,7 +51,7 @@
       "items": [
         {
           "label": "Files",
-          "description": "Required: at least one file. The types and limits are those of a nonconformance's files: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's box states how many files and how much together the deployment accepts. Each file is checked by its content for the type its extension names and refused, with its name in the message, when it is empty, too large, of a type not accepted or not a valid file of that type. Files are not scanned for viruses."
+          "description": "Required: at least one file. The types and limits are those of a nonconformance's files: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's box states how many files and how much together the deployment accepts. Each file is checked by its content for the type its extension names and refused, with its name in the message, when it is empty, too large, of a type not accepted or not a valid file of that type. With scanning on, files stay unavailable until they pass a scan."
         },
         {
           "label": "Description",
@@ -61,7 +67,7 @@
         },
         {
           "label": "Add files",
-          "description": "Checks each file again, stores it with its size, its type as decided from its content, its SHA-256 checksum and Not scanned, confirms Files added to what was examined. and returns to the audit. The history records File added with the file's name, once for each file."
+          "description": "Checks each file again, stores it with its size, its type as decided from its content, its SHA-256 checksum with its current scan status, confirms Files added to what was examined. and returns to the audit. The history records File added with the file's name, once for each file."
         },
         {
           "label": "Cancel",
@@ -108,6 +114,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "internal_audits/urls.py",
     "internal_audits/views.py",
     "internal_audits/forms.py",

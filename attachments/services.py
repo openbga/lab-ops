@@ -5,7 +5,8 @@ call the desk services and store the files in the same transaction, so an entry 
 commit together or not at all. The audit payload of an attachment holds its id, entry, size,
 type and checksum: never its name or content.
 
-Who may read a file is decided here once (`readable_attachment`) and used by the download view.
+Both downloads and ZIP exports check the reader's access in `readable_attachment` and
+verify the scan and original in `file_bytes`.
 """
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
@@ -21,6 +22,7 @@ from desk.portal_scope import portal_requests
 from desk.selectors import openable_requests
 from desk.visibility import is_client_visible
 
+from . import scanning
 from .inspection import Inspected, inspect_bytes
 from .limits import human_size, max_entry_bytes, max_files
 from .models import Attachment, AttachmentBlob
@@ -89,6 +91,7 @@ def _attach(actor, entry, files):
             uploaded_by=actor,
         )
         AttachmentBlob.objects.create(attachment=attachment, data=item.data)
+        scanning.register(attachment)
         record_event(
             actor=actor, action="attachment.added", obj=attachment, after=_audit_payload(attachment)
         )
@@ -142,7 +145,7 @@ def create_request_with_files(*, actor, files=(), **request_arguments):
 @acting_change
 def withdraw_attachment(*, actor, attachment_id, reason):
     """A supervisor withdraws a file with a reason. Clients no longer reach it; staff see it
-    labelled; only supervisors can still download it."""
+    labelled. Only supervisors can download it if available."""
     require_staff(actor)
     if not is_supervisor(actor):
         raise PermissionDenied("Only a supervisor can withdraw a file.")
@@ -185,7 +188,7 @@ def withdraw_attachment(*, actor, attachment_id, reason):
 
 
 def readable_attachment(user, attachment_id):
-    """The attachment `user` may download, or ObjectDoesNotExist (the view's 404).
+    """Check the reader's scope before file_bytes checks the scan and integrity.
 
     Staff: the request is in openable_requests (restricted categories; a restricted ticket the
     person opened with emergency access counts, desk.emergency). A withdrawn file only for a
@@ -213,8 +216,10 @@ def readable_attachment(user, attachment_id):
 
 
 def file_bytes(attachment):
-    """The bytes of one attachment the caller has already authorized."""
+    """Verify the original and its scan after the caller has authorized the reader."""
     try:
-        return AttachmentBlob.objects.values_list("data", flat=True).get(attachment=attachment)
+        data = AttachmentBlob.objects.values_list("data", flat=True).get(attachment=attachment)
     except ObjectDoesNotExist as error:
         raise Attachment.DoesNotExist from error
+    scanning.require_available(attachment, data)
+    return data

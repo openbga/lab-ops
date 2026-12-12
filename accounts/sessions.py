@@ -44,8 +44,7 @@ tab), is answered the same way.
 Every answer to a signed-in session, or to one that ended or signed in during the request, is
 marked not to be stored (no-store) by NoStoreMiddleware, the outermost layer, so the browser keeps
 no copy of a page to show after sign-out, whichever layer drew the answer (a redirect added on
-the way out, an error page). A response may opt out with `response.vr_cacheable = True` (the
-laboratory's logo, which is not a page).
+the way out, an error page). Static assets keep their caching.
 """
 
 import contextlib
@@ -1230,9 +1229,7 @@ class NoStoreMiddleware:
         from whitenoise.middleware import WhiteNoiseFileResponse
 
         response = self.get_response(request)
-        if getattr(response, "vr_cacheable", False) or (
-            isinstance(response, WhiteNoiseFileResponse) and response.status_code in (200, 206, 304)
-        ):
+        if isinstance(response, WhiteNoiseFileResponse) and response.status_code in (200, 206, 304):
             return response
         decided = hasattr(request, "vr_signed_in")
         if (decided and request.vr_signed_in) or (not decided and _has_session_cookie(request)):

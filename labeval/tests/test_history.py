@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
+from attachments import scan_job
 from core import history as record_history
 from core import signoffs
 from core.audit import record_event
@@ -267,6 +268,36 @@ def test_package_archive_and_print_audited_after_retirement(system, client):
     assert "Version 2.0 · ZIP · Evidence files checked 2" in page
     system.refresh_from_db()
     assert system.revision == retired.revision
+
+
+def test_unavailable_superseded_file_blocks_zip_but_keeps_signed_report(
+    system, client, settings, monkeypatch
+):
+    version = system.approved
+    signature = version.decisions.get().owner_sign_off
+    client.force_login(system.owner)
+    archive = url("package-archive", system, version)
+    report = url("package-print", system, version)
+    history_page = url("history", system)
+    initial = client.get(history_page).content
+    assert archive.encode() in initial and b"Not scanned" in initial
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    assert client.get(archive).status_code == 403
+    monkeypatch.setattr("attachments.clamd.scan", lambda data: data != b"five")
+    scan_job.run(timezone.now())
+    page = client.get(history_page).content
+    assert b"ZIP unavailable" in page and b"Quarantined" in page and b"Scanned (clean)" in page
+    assert archive.encode() not in page and report.encode() in page
+    assert client.get(archive).status_code == 403
+    assert not AuditEvent.objects.filter(action="labeval.package_exported").exists()
+    data = b"".join(client.get(report).streaming_content)
+    assert b"Quarantined" in data and b"The scanner detected a threat." in data
+    assert hashlib.sha256(b"five").hexdigest()[:32].encode() in data
+    assert b"private-name" not in data
+    event = AuditEvent.objects.get(action="labeval.package_exported")
+    assert event.after["format"] == "html" and event.after["files"] == 2
+    signature.refresh_from_db()
+    assert signoffs.intact(signature)
 
 
 def test_no_partial_or_unauthorized_exports(system, monkeypatch):

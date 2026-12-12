@@ -11,6 +11,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from accounts.roles import ROLES, has_role, require_staff
+from attachments import scanning
 from core.modules import enabled_for, is_enabled, require_enabled
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
@@ -184,7 +185,7 @@ WITHDRAWN_FILE = "This file was withdrawn; only a supervisor can download it."
 def files(nc):
     """The record's files, withdrawn ones included, oldest first. The caller has read the record
     through staff_nonconformances."""
-    return (
+    return scanning.with_scan_state(
         # The bytes are in another table (RecordFileBlob): nothing here loads them.
         RecordFile.objects.filter(nonconformance=nc)
         .select_related("added_by", "withdrawn_by")
@@ -214,9 +215,11 @@ def readable_file(user, nc_id, file_id):
 def file_bytes(record_file):
     """The bytes of one file the caller has already authorized."""
     try:
-        return RecordFileBlob.objects.values_list("data", flat=True).get(file=record_file)
+        data = RecordFileBlob.objects.values_list("data", flat=True).get(file=record_file)
     except ObjectDoesNotExist as error:
         raise RecordFile.DoesNotExist from error
+    scanning.require_available(record_file, data)
+    return data
 
 
 DOWNLOADS_PAGE_SIZE = 25
@@ -244,6 +247,7 @@ def downloads_page(nc, number, upto):
     )
     page = Paginator(records, DOWNLOADS_PAGE_SIZE).get_page(number)
     rows = list(page.object_list)
+    scanning.preload(row.file for row in rows)
     accounts = User.objects.in_bulk({row.account_id for row in rows})
     for row in rows:
         row.person = accounts.get(row.account_id)

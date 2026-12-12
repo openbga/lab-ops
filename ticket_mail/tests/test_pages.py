@@ -2,10 +2,14 @@
 
 import pytest
 from django.contrib.auth.models import Permission
+from django.db import connection
 from django.test import Client as Browser
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from attachments import scanning
 from attachments.inspection import inspect_bytes
+from attachments.models import ScanRequest
 from core.models import AuditEvent, Lab
 from desk.tests.conftest import plain_static_storage  # noqa: F401
 from region_access.models import RegionPolicy
@@ -281,3 +285,58 @@ def test_disable_after_restriction_keeps_only_eligible_selections(
     saved = Mailbox.objects.get()
     assert not saved.enabled and saved.category is None
     assert list(saved.text_categories.all()) == [other]
+
+
+@pytest.mark.parametrize("quarantine", [False, True])
+def test_release_requires_every_retained_file_but_dismissal_does_not(
+    client, supervisor, message, settings, quarantine
+):
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    item = intake.receive(
+        ParsedMail(
+            sender=message.sender,
+            recipient=TO,
+            message_id="<synthetic-review@clinic.example.invalid>",
+            subject=SUBJECT,
+            body=BODY,
+            files=(
+                inspect_bytes(FILE, b"Private synthetic attachment"),
+                inspect_bytes("second.txt", b"Another synthetic attachment"),
+            ),
+        ),
+        raw_digest="2" * 64,
+    ).heldmessage
+    first, second = ScanRequest.objects.filter(source="ticket_mail.heldfile").order_by("object_id")
+    scanning.complete(first)
+    client.force_login(supervisor)
+    detail = _url("review", item)
+    release = _url("release", item)
+    data = {"verified": "on", "reason": "Synthetic independent verification."}
+    with CaptureQueriesContext(connection) as queries:
+        page = client.get(detail)
+    reads = [q["sql"] for q in queries if 'FROM "ticket_mail_heldfile"' in q["sql"]]
+    assert len(reads) == 1 and '"content"' not in reads[0] and '"name"' not in reads[0]
+    assert b"File 1" in page.content and b"Scanned (clean)" in page.content
+    assert b"File 2" in page.content and b"Awaiting scan" in page.content
+    _absent(page, FILE, "second.txt", release)
+    assert b"Awaiting scan" in client.get(release).content
+    refused = client.post(release, data)
+    assert b"A file is unavailable" in refused.content
+    assert not refused.context["can_submit"]
+    assert refused.context["form"]["reason"].value() == data["reason"]
+    assert not Review.objects.exists()
+
+    scanning.complete(second, reason="detected" if quarantine else "")
+    if quarantine:
+        settings.ATTACHMENT_SCANNER_SOCKET = ""
+        assert b"Quarantined. The scanner detected a threat." in client.get(detail).content
+        refused = client.post(release, data)
+        assert not refused.context["can_submit"] and b"Quarantined" in refused.content
+        assert client.post(_url("dismiss", item), {"reason": "Duplicate."}).status_code == 302
+        assert Review.objects.get().ticket is None
+    else:
+        assert release.encode() in client.get(detail).content
+        assert client.post(release, data).status_code == 302
+        delivered = Review.objects.get().ticket
+        assert delivered.attachments.count() == 2
+        assert ScanRequest.objects.filter(source="attachments.attachment").count() == 2

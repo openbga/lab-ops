@@ -56,6 +56,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Awaiting scan means the check is pending. Scanned (clean) means the scanner completed without a detection. Quarantined shows a reason and blocks access to the file. Not scanned means scanning is off and there is no scan request. File status does not grant access. The usual withdrawal controls remain available."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every nonconformance while the optional nonconformance module is on. While it is off, this page answers Not found and the record is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again.",
@@ -419,7 +425,7 @@
         },
         {
           "label": "File",
-          "description": "The file's name as it was added, its size and Not scanned. Select the name to download the file. It is never opened in the application, and it downloads under a name made from the record's number and the file's number, such as NC-000123-file-7.pdf. Not scanned means no virus scanner has checked the file. Its type was checked from its content (an image must decode, every page or frame of it, a PDF must have a document structure, a Word or Excel file must be a valid package without macros), but it can still carry harmful content. Open it only with up-to-date software."
+          "description": "The file's name as added, size and current scan status. Select the name of an available file to download it under a name generated from the record and file numbers. Only supervisors can download an available withdrawn file."
         },
         {
           "label": "Withdrawn",
@@ -654,6 +660,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "teams/access.py",
     "nonconformance/tests/test_ticket_trends.py",
     "region_access/scope.py",

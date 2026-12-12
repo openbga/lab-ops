@@ -46,13 +46,19 @@
     }
   ],
   "good_to_know": [
-    "Every staff role reads this page and downloads the version in effect. Drafts, older versions, the Reading panel and the history are for supervisors and the type's approvers.",
+    "Every staff role reads this page and can download an available version in effect. Drafts, older versions, the Reading panel and the history are for supervisors and the type's approvers.",
     "A version is in effect once it is approved and its effective date has come, and its next review follows from the dates too. Nothing has to run on the day.",
     "A document has one version on its way at a time. Withdraw it, or let it take effect, before uploading another or retiring the document.",
     "An approval cannot be changed or taken back, and nothing here is deleted. A withdrawn version stays listed with its reason.",
     "If someone changed the document after you opened a form, your save is refused and your input kept. Read the page as it now stands, then try again."
   ],
   "sections": [
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "A held version keeps its record and approval history. It can still be submitted, returned or withdrawn where permitted. Approval, scheduling, periodic review, download and a reading acknowledgement require an available file."
+      ]
+    },
     {
       "title": "Access",
       "paragraphs": [
@@ -404,7 +410,7 @@
         },
         {
           "label": "Effective",
-          "description": "In effect today. Every staff role reads and downloads it."
+          "description": "In effect today. Every staff role sees its details and can download it when available."
         },
         {
           "label": "Retired",
@@ -451,6 +457,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "due/people.py",
     "due/reminders.py",
     "documents/urls.py",

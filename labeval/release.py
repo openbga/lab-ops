@@ -7,17 +7,19 @@ another one. Rejected and incomplete decisions remain in the history.
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import BinaryField, Func, IntegerField
 from django.shortcuts import get_object_or_404
 from django.utils.crypto import constant_time_compare
 
 from accounts.acting import share_access
 from accounts.roles import ROLES, SOFTWARE_RELEASE_CAPABILITY, has_capability, has_role
+from attachments import scanning
 from core import history, signoffs
 from core.models import SignOffMeaning
 from core.signing import signing_attempt
 from documents.services import day_of, digest_shown
 
-from . import exceptions, plans, testing
+from . import exceptions, plan_evidence, plans, testing
 from .common import (
     check_internal_password,
     entry_contributors,
@@ -36,7 +38,6 @@ from .models import (
     SoftwareVersion,
     ValidationEvidence,
 )
-from .plan_evidence import evidence_bytes
 
 Capacity = ReleaseDecision.Capacity
 Outcome = ReleaseDecision.Outcome
@@ -320,21 +321,40 @@ def confirmation_record(version, facts, decision, capacity):
     return record
 
 
-def checked_files(facts):
-    """Stream each distinct file from an authorized release snapshot once, checking its bytes."""
+def file_ids(facts):
     ids = set()
     for plan in facts["plans"]:
         ids.update(r["evidence"]["id"] for r in plan["requirements"] if r["evidence"])
         for test in plan["testing"]["tests"]:
             for run in test["runs"]:
                 ids.update(e["id"] for e in run["evidence"])
-    for file in (
-        ValidationEvidence.objects.filter(pk__in=ids).select_related("blob").iterator(chunk_size=1)
-    ):
-        yield file, evidence_bytes(file)
+    return ids
+
+
+def checked_files(facts, *, report_only=False):
+    """Stream each distinct file from an authorized release snapshot once, checking its bytes."""
+    ids = file_ids(facts)
+    files = scanning.with_scan_state(ValidationEvidence.objects.filter(pk__in=ids))
+    if report_only:
+        # Preserve the report's integrity check without bringing held bytes into the report.
+        files = files.annotate(
+            file_size=Func("blob__data", function="octet_length", output_field=IntegerField()),
+            digest=Func("blob__data", function="sha256", output_field=BinaryField()),
+        )
+    else:
+        files = files.select_related("blob")
+    for file in files.iterator(chunk_size=1):
+        if report_only:
+            if file.file_size is None:
+                raise ValidationError(plan_evidence.MISSING)
+            if file.file_size != file.size or file.digest.hex() != file.sha256:
+                raise ValidationError(plan_evidence.MISMATCH)
+            yield file, None
+        else:
+            yield file, plan_evidence.evidence_bytes(file)
         ids.remove(file.pk)
     if ids:
-        raise ValidationError("An evidence file is missing.")
+        raise ValidationError(plan_evidence.MISSING)
 
 
 def _activate(version, limits, on):
@@ -418,8 +438,11 @@ def sign_release(
     if decision is None:
         decision = _start(version, facts, outcome, reason, limits)
         record = _decision_facts(decision, facts, capacity)
-    for _ in checked_files(facts):
-        pass
+    try:
+        for _ in checked_files(facts):
+            pass
+    except scanning.FileHeld as exc:
+        raise ValidationError(f"Evidence unavailable. {exc}") from exc
     actor.refresh_from_db()
     if capacity not in capacities(actor, system):
         raise PermissionDenied

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load file_scans ui %}
 {% comment %}
 Laboratory profile forms (admin role): contact details, logo upload, certificate add, edit or removal.
 Context: page_title, submit_label, form (grouped(); None when no laboratory is set up), multipart
 (a logo or evidence upload), notes (sentences shown above the fields). Saving returns to the
-profile. evidence_url links to the current file in an edit form; destructive is true for removal.
+profile. evidence is the current file in an edit form; destructive is true for removal.
 {% endcomment %}
 {% block breadcrumbs %}
 {% url 'locations:overview' as overview_url %}
@@ -17,7 +17,12 @@ profile. evidence_url links to the current file in an edit form; destructive is 
 {% form_page form=form multipart=multipart cancel_url=cancel_url submit_label=submit_label destructive=destructive note="Changes are audited with before and after values." %}
   <p class="vr-form-note">For {{ laboratory.name }}</p>
   {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
-  {% if evidence_url %}<p class="vr-form-note"><a href="{{ evidence_url }}">Download current evidence</a></p>{% endif %}
+  {% if evidence %}
+    {% file_scan evidence as scan %}
+    <p class="vr-form-note">
+      {% if scan.available %}<a href="{% url 'lab-certificate-file' laboratory.pk evidence.pk %}">Download current evidence</a>{% else %}Current evidence{% endif %} · {% scan_label scan %}
+    </p>
+  {% endif %}
   {% form_sections form=form %}
 {% endform_page %}
 {% else %}

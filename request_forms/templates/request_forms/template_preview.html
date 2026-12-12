@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui file_scans %}
 {% comment %}
 Preview of a request form as a client sees it in the portal (F1): its instructions and the client
 fields, in order, with nothing filled. It cannot be sent. Context: template, values_form (a
@@ -16,7 +16,7 @@ description and urgent fields, are not shown.
   {% if template.instructions %}<p>{{ template.instructions|linebreaksbr }}</p>{% endif %}
   {% if instruction %}
   {% notice tone="info" label="Client instruction" %}
-    Clients can download {{ instruction.title }} ({{ instruction.number }}, version {{ instruction.label }}) from this form.
+    {% if instruction.scan.available %}Clients can download {{ instruction.title }} ({{ instruction.number }}, version {{ instruction.label }}) from this form.{% else %}Clients cannot download {{ instruction.title }} ({{ instruction.number }}, version {{ instruction.label }}).{% endif %} {% scan_label instruction.scan %}
   {% endnotice %}
   {% endif %}
   {% if values_form.fields %}

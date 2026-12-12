@@ -21,7 +21,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `decision_tables` | Versioned CSV lookups, overlap checks and indexed matching |
 | `service_levels` and `links` | Business calendars and ticket clocks, and references to records in external systems |
 | `request_forms` | Form definitions, offerings, catalogs and captured values |
-| `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
+| `attachments` | Upload inspection, scan requests and results, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `webhooks` | Outbound subscriptions, queued record events and their delivery attempts |
@@ -878,8 +878,8 @@ on as a signed-out visitor and its sign-in returns to it; a form, a dialog or a 
 answered at once, the sign-in set to return to the page the person was on, and so is any such
 request a view sends to sign in and back to its own address while the browser is not signed in.
 `NoStoreMiddleware`, the outermost layer, marks every answer to a signed-in session, and to a
-request with a session cookie answered before that was known, `no-store`, except static files and
-a response that opts out (`vr_cacheable`, the laboratory's logo).
+request with a session cookie answered before that was known, `no-store`, except static files.
+The laboratory's logo response also uses `no-store` so each fetch checks current availability.
 
 A change that holds its acting account (`accounts.acting.hold_actor`) also holds the request's
 session row `FOR SHARE` and is refused (`SessionEnded`, not a permission refusal, answered like a session found ended) once
@@ -2234,8 +2234,9 @@ The ordinary projection omits patient-marked answers at capture or now, protecte
 history and full person-level keys. An explicit request, the patient-information capability and
 the existing reveal confirmation policy are required for the current protected values.
 The export uses the normal reveal services and records access to the protected answers and keys
-supplied. ZIP entries use generated paths and verified attachment bytes. Failure to verify an
-eligible attachment blocks the ZIP.
+supplied. Both formats retain authorized file metadata and current scan status. The ZIP omits
+originals for files awaiting scan or quarantined. Included originals use generated paths and
+verified attachment bytes. Failure to verify an eligible attachment blocks the ZIP.
 
 A successful export audit event records who made it, the format, the ticket revision, counts,
 the patient-information choice and a checksum of the full output. Ticket history stays
@@ -2435,10 +2436,26 @@ sandboxing content security policy, `Cache-Control: private, no-store` and
 origin. [Attachment inspection](../attachments/inspection.py), [file access](../attachments/services.py)
 and [the download answer](../attachments/downloads.py)
 
+### Attachment scanning
+
+Scan requests and final results are append-only PostgreSQL records tied to the owning file
+metadata row. The request captures a size and SHA-256 checksum. New uploads register in the
+same transaction as the application record when scanning is enabled. Earlier uploads without a
+request are held as soon as scanning is enabled. The scheduled job registers them and processes
+queued requests in bounded batches. It checks the stored bytes against the request before
+sending them over the local socket. A definitive result and its audit event are committed
+together. Scanner errors leave the request pending. Turning scanning off never removes requests
+or results.
+
+List and history views read scan status from metadata. Byte-serving routes recheck the current
+hold and the size and checksum after applying ordinary access rules. Successful downloads
+record access only after the file checks pass. Scan results are separate from signed snapshots
+and earlier audit facts. [Scan access rules](../attachments/scanning.py),
+[scan job](../attachments/scan_job.py) and [scanner setup](operations.md#attachment-scanning).
+
 A nonconformance's file (`nonconformance.models.RecordFile`) keeps its description, its own name
 for display, the inspected facts, who added it and when, and its withdrawal (when, by whom and why,
-set together, once). Its bytes are in `RecordFileBlob`, a table of their own, read only by the
-download, one file at a time. `nonconformance.services.add_files` and `withdraw_file` hold the
+set together, once). Its bytes are in `RecordFileBlob`, a table of their own, read one file at a time for a scan or download. `nonconformance.services.add_files` and `withdraw_file` hold the
 module's switch and lock the record as the module's other changes do, compare the revision the form
 posted, record `nonconformance.file_added` or `nonconformance.file_withdrawn` on the record with the
 file's id, size, type and checksum in its values (never its name, description or content; a

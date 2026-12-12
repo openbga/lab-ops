@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui desk %}
+{% load file_scans ui desk %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}
   {% page_meta %}
@@ -38,8 +38,9 @@
           {% fact label="Valid until" empty="No end date" %}{% if credential.valid_until %}<time datetime="{{ credential.valid_until|date:'Y-m-d' }}">{{ credential.valid_until|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
           {% fact label="Evidence file" empty="No file attached" wide=True %}
             {% if credential.evidence_id %}
-              <a href="{% url 'training:personnel:file' person.pk credential.pk credential.evidence_id %}">Download file</a>
-              · File {{ credential.evidence_id }} · {{ credential.evidence.extension|upper }} · {{ credential.evidence.size|filesizeformat }}
+              {% file_scan credential.evidence as scan %}
+              {% if scan.available %}<a href="{% url 'training:personnel:file' person.pk credential.pk credential.evidence_id %}">Download file</a> · {% endif %}
+              File {{ credential.evidence_id }} · {{ credential.evidence.extension|upper }} · {{ credential.evidence.size|filesizeformat }} · {% scan_label scan %}
             {% endif %}
           {% endfact %}
           {% if credential.withdrawn_at %}
@@ -64,8 +65,11 @@
             <tbody>
               {% for file in files %}
                 <tr>
-                  <th scope="row"><a class="vr-row-link" href="{% url 'training:personnel:file' person.pk credential.pk file.pk %}" aria-label="Download File {{ file.pk }} · {{ file.extension|upper }}">File {{ file.pk }} · {{ file.extension|upper }}</a></th>
-                  <td>{% if file.pk == credential.evidence_id %}Attached{% else %}Earlier{% endif %}</td>
+                  {% file_scan file as scan %}
+                  <th scope="row">
+                    {% if scan.available %}<a class="vr-row-link" href="{% url 'training:personnel:file' person.pk credential.pk file.pk %}" aria-label="Download File {{ file.pk }} · {{ file.extension|upper }}">File {{ file.pk }} · {{ file.extension|upper }}</a>{% else %}File {{ file.pk }} · {{ file.extension|upper }}{% endif %}
+                  </th>
+                  <td class="vr-wrap">{% if file.pk == credential.evidence_id %}Attached{% else %}Earlier{% endif %} · {% scan_label scan %}</td>
                   <td class="vr-wrap vr-break-anywhere">{{ file.uploaded_by|person }}</td>
                   <td><time datetime="{% reader_time file.uploaded_at 'c' %}">{% reader_time file.uploaded_at %}</time></td>
                   <td class="text-end vr-nowrap">{{ file.size|filesizeformat }}</td>

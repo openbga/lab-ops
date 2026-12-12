@@ -1,5 +1,5 @@
 {% extends "layouts/portal.html" %}
-{% load announcements request_forms ui %}
+{% load announcements file_scans request_forms ui %}
 {% comment %}
 Client portal home (clients.portal.home). The ticket queues are declared in desk.portal_dashboard
 and contain only tickets this account can open. The organization, contacts, and access notice
@@ -137,9 +137,13 @@ to the account's fixed audience and current access.
       </div>
       <div class="col-lg-5">
         <h3 class="h6">Your laboratory</h3>
-        {% if logo %}<img class="vr-lab-logo" src="{% url 'lab-logo-image' logo.sha256 %}" alt="{{ laboratory.name }} logo" width="{{ logo.width }}" height="{{ logo.height }}">{% endif %}
+        {% if logo %}
+          {% file_scan logo as logo_scan %}
+          {% if logo_scan.available %}<img class="vr-lab-logo" src="{% url 'lab-logo-image' logo.sha256 %}" alt="{{ laboratory.name }} logo" width="{{ logo.width }}" height="{{ logo.height }}">{% endif %}
+        {% endif %}
         <dl class="vr-facts">
           {% fact label="Laboratory" value=laboratory.name %}
+          {% if logo %}{% fact label="Logo scan" wide=True %}{% scan_label logo_scan %}{% endfact %}{% endif %}
           {% fact label="Phone" class="vr-nowrap" %}{% if laboratory.phone %}<a href="tel:{{ laboratory.phone|cut:' ' }}">{{ laboratory.phone }}</a>{% endif %}{% endfact %}
           {% fact label="Email" %}{% if laboratory.email %}<a href="mailto:{{ laboratory.email }}">{{ laboratory.email }}</a>{% endif %}{% endfact %}
           {% fact label="Address" wide=True empty="Not recorded" %}{% for line in laboratory.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}

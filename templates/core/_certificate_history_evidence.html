@@ -1,1 +1,3 @@
-<a href="{% url 'lab-certificate-file' laboratory.pk event.previous_evidence_id %}">Download earlier evidence<span class="visually-hidden"> for {{ event.detail }}</span></a>
+{% load file_scans %}
+{% file_scan event.previous_evidence as scan %}
+{% if scan.available %}<a href="{% url 'lab-certificate-file' laboratory.pk event.previous_evidence.pk %}">Download earlier evidence<span class="visually-hidden"> for {{ event.detail }}</span></a>{% else %}Earlier evidence{% endif %} · {% scan_label scan %}

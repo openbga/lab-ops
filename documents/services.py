@@ -56,6 +56,7 @@ from django.utils import timezone
 
 from accounts.acting import hold_actor
 from accounts.roles import ROLES, has_capability, has_role
+from attachments import scanning
 from attachments.inspection import Inspected, inspect_bytes
 from core import history, signing_policy, signoffs
 from core.audit import record_event
@@ -544,6 +545,7 @@ def add_version(
         created_by=current,
     )
     VersionFile.objects.create(version=version, data=upload.data)
+    scanning.register(version)
     _advance(document)
     record_event(
         actor=current,
@@ -701,6 +703,15 @@ def return_version(
     )
 
 
+def file_refusal(version):
+    """A held version can be withdrawn or returned but cannot be used."""
+    try:
+        scanning.require_available(version)
+    except scanning.FileHeld as exc:
+        return str(exc)
+    return ""
+
+
 def _decide_version(
     actor,
     document,
@@ -732,6 +743,8 @@ def _decide_version(
             if returning
             else "Only a version in review is approved."
         )
+    if not returning and (refusal := file_refusal(version)):
+        raise ValidationError(refusal)
     facts = signed_facts(document, version)
     _check_shown(shown_digest, facts, signer, proof=proof)
     reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
@@ -850,6 +863,8 @@ def schedule_version(*, actor, document, version_id, effective_from, expected_re
     version = _version(document, version_id)
     if version.state != VersionState.APPROVED or version.effective_from is not None:
         raise ValidationError("Only an approved version without an effective date takes one.")
+    if refusal := file_refusal(version):
+        raise ValidationError(refusal)
     check_day(effective_from, "effective_from", today)
     reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     replaced = unretired_version(document)
@@ -969,7 +984,7 @@ def review_refusal(document, version, today):
         return REVIEW_RETIRED
     if version.status(today) != "effective":
         return REVIEW_NOT_IN_EFFECT
-    return ""
+    return file_refusal(version)
 
 
 def review_facts(document, version, outcome, note):

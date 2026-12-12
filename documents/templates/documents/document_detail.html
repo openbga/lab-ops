@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui desk %}
+{% load ui desk file_scans %}
 {% comment %}
 One controlled document (docs/ui-standards.md section 6), drawn from one reading of the database
 (documents.views.document_detail), so the forms it opens post the revision of what it shows.
@@ -8,7 +8,7 @@ Supervisors, and holders of the capability that approves the document's type, al
 version on its way with its next step, every version and the history.
 Context: document, today, retired (retired by today), retiring (a retirement day still to come),
 current (the version in effect, or None), current_sign_off, on_way (the version on its way, for
-those who read every version; with can_submit, can_approve, can_withdraw, can_schedule),
+those who read every version; with can_submit, can_approve, can_return, can_withdraw, can_schedule),
 on_way_sign_off, versions (every version, newest first, for the same readers, each with sign_off:
 its approval or None, with signed_document: the number and title it was signed under when they
 differ from the document's now), reads_every, can_manage, can_add_version, can_retire, approver_capability (the
@@ -46,7 +46,7 @@ the server checks every change again.
 {% elif on_way.can_schedule %}<a class="btn btn-primary" href="{% url 'documents:version-schedule' document.pk on_way.pk %}">Set effective date</a>
 {% elif on_way.can_submit %}<a class="btn btn-primary" href="{% url 'documents:version-submit' document.pk on_way.pk %}">Send for approval</a>
 {% elif can_add_version %}<a class="btn btn-primary" href="{% url 'documents:version-add' document.pk %}">{% icon name="plus-lg" %}Upload a version</a>
-{% elif own_request.status == "waiting" %}<a class="btn btn-primary" href="{% url 'documents:acknowledge' document.pk current.pk %}">Read and acknowledge</a>{% endif %}
+{% elif own_request.status == "waiting" and current_scan.available %}<a class="btn btn-primary" href="{% url 'documents:acknowledge' document.pk current.pk %}">Read and acknowledge</a>{% endif %}
 {% endblock %}
 {% block content %}
 {% if retired %}{% notice tone="neutral" label="Retired" %}This document was retired on <time datetime="{{ document.retired_on|date:'Y-m-d' }}">{{ document.retired_on|date:"Y-m-d" }}</time>. It has no version in effect and takes no new version.{% endnotice %}
@@ -54,7 +54,7 @@ the server checks every change again.
 {% elif not current %}{% notice tone="warning" label="No version in effect" %}{% if on_way %}Version {{ on_way.label }} is {{ on_way.status_label|lower }}.{% else %}No version of this document is in effect yet.{% endif %}{% if not reads_every %} Ask a supervisor if you need it.{% endif %}{% endnotice %}{% endif %}
 {% if document.review_code == "revision_needed" and last_review %}{% notice tone="warning" label="Revision needed" %}The review of version {{ current.label }} on <time datetime="{{ last_review.reviewed_on|date:'Y-m-d' }}">{{ last_review.reviewed_on|date:"Y-m-d" }}</time> found a revision needed: {{ last_review.note }}{% if on_way %} Version {{ on_way.label }} is on its way.{% elif can_add_version %} Upload the revised version as a draft.{% endif %}{% endnotice %}
 {% elif document.review_code == "overdue" %}{% notice tone="warning" label="Review overdue" %}The review of version {{ current.label }} fell due on <time datetime="{{ document.next_review|date:'Y-m-d' }}">{{ document.next_review|date:"Y-m-d" }}</time>.{% if can_review %} Review it with Review version below.{% else %} A holder of {{ approver_capability }} reviews it.{% endif %}{% endnotice %}{% endif %}
-{% if own_request.status == "waiting" %}{% notice tone="info" label="To read" %}You are asked to read version {{ current.label }} from <time datetime="{{ own_request.asked_on|date:'Y-m-d' }}">{{ own_request.asked_on|date:"Y-m-d" }}</time>. <a href="{% url 'documents:acknowledge' document.pk current.pk %}">Read and acknowledge version {{ current.label }}</a>{% endnotice %}{% endif %}
+{% if own_request.status == "waiting" and current_scan.available %}{% notice tone="info" label="To read" %}You are asked to read version {{ current.label }} from <time datetime="{{ own_request.asked_on|date:'Y-m-d' }}">{{ own_request.asked_on|date:"Y-m-d" }}</time>. <a href="{% url 'documents:acknowledge' document.pk current.pk %}">Read and acknowledge version {{ current.label }}</a>{% endnotice %}{% endif %}
 {% if on_way.can_approve %}{% notice tone="info" label="Waiting for approval" %}Version {{ on_way.label }} waits for approval by a holder of {{ approver_capability }}, such as you.{% endnotice %}{% endif %}
 {% record_layout %}
   {% fill lead %}
@@ -64,12 +64,12 @@ the server checks every change again.
       {% fact label="Version" value=current.label %}
       {% fact label="Effective from" %}<time datetime="{{ current.effective_from|date:'Y-m-d' }}">{{ current.effective_from|date:"Y-m-d" }}</time>{% if current.retired_on %}, retired from <time datetime="{{ current.retired_on|date:'Y-m-d' }}">{{ current.retired_on|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
       {% fact label="Approved" %}{% if current_sign_off %}<span class="vr-break-anywhere">{{ current_sign_off.signer_name }}</span>{% if current_sign_off.signer_roles %} ({{ current_sign_off.signer_roles }}){% endif %}, <time datetime="{% reader_time current_sign_off.signed_at "c" %}">{% reader_time current_sign_off.signed_at %}</time>{% if current_sign_off.signed_document %}<br><span class="vr-muted small">Signed as <span class="vr-break-anywhere">{{ current_sign_off.signed_document }}</span></span>{% endif %}{% if not current_sign_off.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}{% endif %}{% endfact %}
-      {% fact label="File" %}<span class="vr-break-anywhere">{{ current.original_name }}</span><br><span class="vr-muted small">{{ current.extension|upper }}, {{ current.size|filesizeformat }}</span>{% endfact %}
+      {% fact label="File" %}<span class="vr-break-anywhere">{{ current.original_name }}</span><br><span class="vr-muted small">{{ current.extension|upper }}, {{ current.size|filesizeformat }}</span> · {% scan_label current_scan %}{% endfact %}
       {% fact label="Change summary" wide=True value=current.change_summary|linebreaksbr %}
       {% fact label="Reading" wide=True value=current.reading_label %}
       {% if own_request.status == "acknowledged" %}{% fact label="You acknowledged it" %}<span class="vr-break-anywhere">{{ own_request.sign_off.signer_name }}</span>, <time datetime="{% reader_time own_request.acknowledged_at "c" %}">{% reader_time own_request.acknowledged_at %}</time>{% endfact %}{% endif %}
     </dl>
-    <p><a class="btn btn-outline-secondary" href="{% url 'documents:version-file' document.pk current.pk %}">{% icon name="download" %}Download version {{ current.label }}</a></p>
+    {% if current_scan.available %}<p><a class="btn btn-outline-secondary" href="{% url 'documents:version-file' document.pk current.pk %}">{% icon name="download" %}Download version {{ current.label }}</a></p>{% endif %}
     {% else %}
     {% empty_state kind="empty" title="No version in effect" body="A version is in effect once it is approved and its effective date has come." action_url=None clear_url=None %}
     {% endif %}
@@ -174,21 +174,22 @@ the server checks every change again.
   {% endpanel %}
 
   {% panel title="Version on its way" heading_id="on-way-heading" class="mb-3" %}
-    {% fill actions %}{% if on_way.can_approve %}<a class="btn btn-sm btn-outline-danger" href="{% url 'documents:version-return' document.pk on_way.pk %}">Return version</a>{% endif %}{% if on_way.can_withdraw %}<a class="btn btn-sm btn-outline-danger" href="{% url 'documents:version-withdraw' document.pk on_way.pk %}">Withdraw version</a>{% endif %}{% endfill %}
+    {% fill actions %}{% if on_way.can_return %}<a class="btn btn-sm btn-outline-danger" href="{% url 'documents:version-return' document.pk on_way.pk %}">Return version</a>{% endif %}{% if on_way.can_withdraw %}<a class="btn btn-sm btn-outline-danger" href="{% url 'documents:version-withdraw' document.pk on_way.pk %}">Withdraw version</a>{% endif %}{% endfill %}
     {% if on_way %}
+    {% file_scan on_way as next_scan %}
     <dl class="vr-facts">
       {% fact label="Version" value=on_way.label %}
       {% fact label="Status" %}{% status label=on_way.status_label tone=on_way.status_tone plain=True %}{% if on_way.status_code == "scheduled" %} from <time datetime="{{ on_way.effective_from|date:'Y-m-d' }}">{{ on_way.effective_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
       {% fact label="Uploaded" %}<time datetime="{% reader_time on_way.created_at "c" %}">{% reader_time on_way.created_at %}</time> by {{ on_way.created_by|person }}{% endfact %}
       {% if on_way.submitted_at %}{% fact label="Sent for approval" %}<time datetime="{% reader_time on_way.submitted_at "c" %}">{% reader_time on_way.submitted_at %}</time> by {{ on_way.submitted_by|person }}{% endfact %}{% endif %}
       {% if on_way_sign_off %}{% fact label="Approved" %}<span class="vr-break-anywhere">{{ on_way_sign_off.signer_name }}</span>{% if on_way_sign_off.signer_roles %} ({{ on_way_sign_off.signer_roles }}){% endif %}, <time datetime="{% reader_time on_way_sign_off.signed_at "c" %}">{% reader_time on_way_sign_off.signed_at %}</time>{% if on_way_sign_off.signed_document %}<br><span class="vr-muted small">Signed as <span class="vr-break-anywhere">{{ on_way_sign_off.signed_document }}</span></span>{% endif %}{% if not on_way_sign_off.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}{% endfact %}{% endif %}
-      {% fact label="File" %}<span class="vr-break-anywhere">{{ on_way.original_name }}</span><br><span class="vr-muted small">{{ on_way.extension|upper }}, {{ on_way.size|filesizeformat }}</span>{% endfact %}
+      {% fact label="File" %}<span class="vr-break-anywhere">{{ on_way.original_name }}</span><br><span class="vr-muted small">{{ on_way.extension|upper }}, {{ on_way.size|filesizeformat }}</span> · {% scan_label next_scan %}{% endfact %}
       {% fact label="Change summary" wide=True value=on_way.change_summary|linebreaksbr %}
       {% fact label="Reading" wide=True value=on_way.reading_label %}
     </dl>
-    <p><a class="btn btn-outline-secondary" href="{% url 'documents:version-file' document.pk on_way.pk %}">{% icon name="download" %}Download version {{ on_way.label }}</a></p>
-    {% if on_way.decision_refusal %}<p class="vr-form-note">{{ on_way.decision_refusal }}</p>{% elif on_way.status_code == "in_review" and not on_way.can_approve %}<p class="vr-form-note">Waiting for approval by a holder of {{ approver_capability }}.</p>{% endif %}
-    {% if on_way.status_code == "approved" and not on_way.can_schedule %}<p class="vr-form-note">Approved. A supervisor sets the day it takes effect.</p>{% endif %}
+    {% if next_scan.available %}<p><a class="btn btn-outline-secondary" href="{% url 'documents:version-file' document.pk on_way.pk %}">{% icon name="download" %}Download version {{ on_way.label }}</a></p>{% endif %}
+    {% if on_way.decision_refusal %}<p class="vr-form-note">{{ on_way.decision_refusal }}</p>{% elif on_way.status_code == "in_review" and next_scan.available and not on_way.can_approve %}<p class="vr-form-note">Waiting for approval by a holder of {{ approver_capability }}.</p>{% endif %}
+    {% if on_way.status_code == "approved" and next_scan.available and not on_way.can_schedule %}<p class="vr-form-note">Approved. A supervisor sets the day it takes effect.</p>{% endif %}
     {% if can_manage and document.retired_on is None %}<p class="vr-form-note" id="on-way-blocks">{% if on_way.status_code == "scheduled" %}Upload a version and Retire document are available from <time datetime="{{ on_way.effective_from|date:'Y-m-d' }}">{{ on_way.effective_from|date:"Y-m-d" }}</time>, when this version takes effect.{% else %}Upload a version and Retire document are available once this version is withdrawn or takes effect.{% endif %}</p>{% endif %}
     {% else %}
     {% empty_state kind="empty" title="No version on its way" body="A new version is uploaded as a draft, sent for approval, approved and given an effective date." action_url=None clear_url=None %}
@@ -215,7 +216,8 @@ the server checks every change again.
             <td class="vr-nowrap">{% if version.effective_from %}<span><time datetime="{{ version.effective_from|date:'Y-m-d' }}">{{ version.effective_from|date:"Y-m-d" }}</time>{% if version.retired_on %} to <time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time>{% endif %}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
             <td class="vr-wrap">{% if version.sign_off %}<span>{{ version.sign_off.get_meaning_display }} by <span class="vr-break-anywhere">{{ version.sign_off.signer_name }}</span>{% if version.sign_off.signer_roles %} ({{ version.sign_off.signer_roles }}){% endif %}, <span class="vr-nowrap"><time datetime="{% reader_time version.sign_off.signed_at "c" %}">{% reader_time version.sign_off.signed_at %}</time></span>{% if version.sign_off.signed_document %}<br><span class="vr-muted small">Signed as <span class="vr-break-anywhere">{{ version.sign_off.signed_document }}</span></span>{% endif %}{% if not version.sign_off.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
             <td class="vr-wrap">{{ version.change_summary|linebreaksbr }}</td>
-            <td class="text-end vr-nowrap"><a href="{% url 'documents:version-file' document.pk version.pk %}">Download<span class="visually-hidden"> version {{ version.label }}</span></a></td>
+            {% file_scan version as scan %}
+            <td class="text-end vr-wrap">{% if scan.available %}<a href="{% url 'documents:version-file' document.pk version.pk %}">Download<span class="visually-hidden"> version {{ version.label }}</span></a>{% endif %}<div>{% scan_label scan %}</div></td>
           </tr>
           {% endfor %}
         </tbody>

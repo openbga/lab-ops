@@ -315,6 +315,8 @@ CONTENT_SECURITY_POLICY = os.environ.get("CONTENT_SECURITY_POLICY", DEFAULT_CONT
 MAX_REQUEST_BODY_BYTES = int(os.environ.get("MAX_REQUEST_BODY_BYTES", str(12 * 1024 * 1024)))
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+# Empty leaves uploads explicitly unscanned. Only the scheduled job needs socket access.
+ATTACHMENT_SCANNER_SOCKET = os.environ.get("ATTACHMENT_SCANNER_SOCKET", "")
 
 FORM_RENDERER = "django.forms.renderers.TemplatesSetting"
 
