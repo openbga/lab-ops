@@ -40,7 +40,10 @@ def test_account_manager_keeps_sites_contacts_and_portal_access(
     field(page, "Site code").fill("EAST")
     page.get_by_role("button", name="Add site").click()
     expect(page.get_by_text("Site saved.")).to_be_visible()
-    expect(page.get_by_role("link", name="East reservoir")).to_be_visible()
+    expect(page.get_by_role("link", name="East reservoir", exact=True)).to_be_visible()
+    expect(
+        page.get_by_role("link", name="Standing pickups for East reservoir", exact=True)
+    ).to_be_visible()
 
     # The field sampler now also serves the new site.
     page.get_by_role("link", name="Synthetic Field Sampler").click()
