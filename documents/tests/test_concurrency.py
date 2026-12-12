@@ -58,7 +58,11 @@ def in_review(module_on, lead, team, pdf):
     )
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     return fresh(document), fresh(version)
 
@@ -77,6 +81,7 @@ def test_two_approvals_at_once_sign_once(in_review, director, make_user):
                 document=document,
                 version_id=version.pk,
                 expected_revision=document.revision,
+                reason="Checked the draft and its file.",
             )
 
         return work
@@ -102,6 +107,7 @@ def test_an_approval_and_a_withdrawal_at_once_make_one_change(in_review, directo
             document=document,
             version_id=version.pk,
             expected_revision=document.revision,
+            reason="Checked the draft and its file.",
         )
 
     def withdraw():
@@ -171,6 +177,7 @@ def test_an_approval_after_its_capability_is_removed_is_refused(in_review, direc
             document=document,
             version_id=version.pk,
             expected_revision=document.revision,
+            reason="Checked the draft and its file.",
         )
 
     with ThreadPoolExecutor(2) as pool:

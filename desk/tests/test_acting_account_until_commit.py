@@ -5,8 +5,8 @@ These are the acceptance cases of the roadmap item "Review follow-up: the acting
 commit, and the import's link order", from the third verification of the assignment lock order
 (V3-02 to V3-04). The V3-03 and V3-04 tests are the reviewer's, unchanged.
 
-The V3-02 tests keep the reviewer's setup: a change whose commit waits (for an organization, a
-closed ticket, a form field, or its own account) while the account it acts for loses access.
+The V3-02 tests exercise changes whose commits wait for a laboratory, a closed ticket,
+a form field or the acting account while someone tries to revoke that account's access.
 Their outcome follows the design. A change holds its account's rows from before its first lock,
 so an account change made while the change waits now waits for the change, and the change is
 saved first, by an account that still had its access. An account change already under way when
@@ -24,9 +24,11 @@ from desk import services
 from desk.models import EntryKind, RequestEntry, ServiceRequest, Status
 from links import services as link_services
 from links.models import ExternalRecordLink, ExternalSystem, LinkAttachment
+from locations.models import PerformingLaboratory
 from request_forms import definition
 from request_forms import services as form_services
 from request_forms.models import FieldKind, FieldValue, RequestTemplate
+from teams.models import ensure_default_team
 
 from .test_contract import new_request, set_status
 from .test_review_assignment_lock_order_verify3 import (
@@ -170,20 +172,21 @@ def _access_taken(case, clerk, portal):
 
 
 @pytest.mark.parametrize("case", ACCOUNT_CHANGES)
-def test_an_account_change_waits_for_a_creation_whose_commit_waits_for_the_organization(
+def test_an_account_change_waits_for_ticket_creation_through_commit(
     case, clerk, colleague, two_site_portal, clinic, category, lis
 ):
-    """A ticket for an organization is written while a colleague adds a link to that
-    organization: add_link holds the organization FOR UPDATE and waits for the external system,
-    which another session holds. The creation's COMMIT waits, because the new row's foreign key
-    to the organization is checked there. Meanwhile the clerk is deactivated or loses their only
-    staff role, or the portal account is deactivated or loses its grant of the chosen site.
+    """A colleague adds a link while a ticket is being created. The link holds the organization
+    FOR UPDATE while waiting for the external system. Intake takes FOR SHARE to read the
+    organization's country. Once the link is saved, the creation waits again at COMMIT for
+    the deferred foreign key to the performing laboratory. Meanwhile someone tries to deactivate
+    the clerk or portal account, remove the clerk's only role or revoke the portal site's grant.
 
     The creation holds its account's rows from before its first lock (accounts.acting), so the
     account change waits for the creation. The ticket is saved by an account that still had its
     access when it committed, and the account change takes effect after it."""
     create, change = _creation_and_account_change(case, clerk, two_site_portal, category, clinic)
     created = _created_events()
+    laboratory_id = ensure_default_team().laboratory_id
     holder = Held(lambda: ExternalSystem.objects.select_for_update().get(pk=lis.pk))
     org_link = Session(
         lambda: link_services.add_link(
@@ -203,17 +206,28 @@ def test_an_account_change_waits_for_a_creation_whose_commit_waits_for_the_organ
         account_change = Session(change).start()
         account_state = account_change.waiting_or_ended()
         behind_creation = _blocked_by(account_change.pid, creation.pid)
+        laboratory = Held(
+            lambda: PerformingLaboratory.objects.select_for_update().get(pk=laboratory_id)
+        )
     finally:
         assert holder.release() == "done"
-    org_link.join()
+    try:
+        org_link.join()
+        commit_state = creation.waiting_or_ended()
+        behind_laboratory = _blocked_by(creation.pid, laboratory.session.pid)
+        commit_statement = _statement(creation.pid)
+        behind_commit = _blocked_by(account_change.pid, creation.pid)
+    finally:
+        assert laboratory.release() == "done"
     creation.join()
     account_change.join()
     assert org_link_state == "waiting", org_link_state  # for the system
     assert org_link.outcome == "done", repr(org_link.error)
-    # The reviewer's race: the creation waits in its COMMIT, behind the organization's lock.
-    assert (creation_state, behind_org_link, statement) == ("waiting", True, "COMMIT")
-    # The account change waits for the creation, which then commits first.
+    assert (creation_state, behind_org_link) == ("waiting", True)
+    assert '"clients_client"' in statement and statement.endswith("FOR SHARE"), statement
     assert (account_state, behind_creation) == ("waiting", True)
+    assert (commit_state, behind_laboratory, commit_statement) == ("waiting", True, "COMMIT")
+    assert behind_commit
     assert creation.outcome == "done", repr(creation.error)
     assert account_change.outcome == "done", repr(account_change.error)
     assert ServiceRequest.objects.filter(subject=SUBJECT).count() == 1

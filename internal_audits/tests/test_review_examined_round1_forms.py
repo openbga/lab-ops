@@ -7,7 +7,7 @@ from desk import services as desk_services
 from internal_audits import services
 from internal_audits.models import ExaminedRecord
 from internal_audits.tests.conftest import fresh, go
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 
 pytestmark = pytest.mark.django_db
 
@@ -17,7 +17,14 @@ def test_unavailable_record_response_retains_only_the_removal_reason(
 ):
     """Exercise the error renderer with a public ticket and a stubbed missing-record result."""
     ticket = make_ticket(subject="Synthetic equipment request")
-    row = go(services.add_examined, aud, running, kind="ticket", number=ticket.number)
+    row = go(
+        services.add_examined,
+        aud,
+        running,
+        kind="ticket",
+        number=ticket.number,
+        reason="Support the audit conclusions.",
+    )
     client.force_login(aud)
     address = url("examined-remove", running.pk, row.pk)
     page = client.get(address)
@@ -27,7 +34,7 @@ def test_unavailable_record_response_retains_only_the_removal_reason(
 
     monkeypatch.setattr(services, "remove_examined", unavailable)
     reason = "Correction from the morning round."
-    answer = client.post(address, {**hidden_fields(page), "reason": reason})
+    answer = client.post(address, {**form_inputs(page), "reason": reason})
     assert answer.status_code == 200
     assert services.EXAMINED_GONE in main(answer)
     assert answer.context["form"]["reason"].value() == reason
@@ -49,7 +56,7 @@ def test_auditor_add_form_uses_current_ticket_category(
     other = make_ticket(restricted=not starts_restricted)
     client.force_login(aud)
     address = url("examined-add", running.pk)
-    form = hidden_fields(client.get(address))
+    form = form_inputs(client.get(address))
     desk_services.update_properties(
         actor=sup,
         request=ticket,
@@ -91,7 +98,14 @@ def test_ticket_reassignment_waits_until_the_examined_row_commits(
         )
 
     with transaction.atomic():
-        row = go(services.add_examined, aud, running, kind="ticket", number=ticket.number)
+        row = go(
+            services.add_examined,
+            aud,
+            running,
+            kind="ticket",
+            number=ticket.number,
+            reason="Support the audit conclusions.",
+        )
         worker = Session(reassign).start()
         waiting = worker.waiting_or_ended()
         before_commit = fresh(ticket).team_id
@@ -130,7 +144,14 @@ def test_examining_does_not_add_a_backlink_to_numbered_record_pages(
     ]
     client.force_login(tech)
     for kind, target, route in targets:
-        go(services.add_examined, aud, running, kind=kind, number=target.number)
+        go(
+            services.add_examined,
+            aud,
+            running,
+            kind=kind,
+            number=target.number,
+            reason="Support the audit conclusions.",
+        )
         page = client.get(reverse(route, args=[target.pk]))
         assert page.status_code == 200
         assert running.number not in main(page)

@@ -153,6 +153,7 @@ def _version(
             actor=manager,
             document=document,
             version_id=version.pk,
+            reason="The draft is ready for the laboratory approver.",
             expected_revision=document.revision,
         )
     if approved is None:
@@ -163,6 +164,7 @@ def _version(
             actor=approver,
             document=document,
             version_id=version.pk,
+            reason="Checked the document and its change summary.",
             expected_revision=document.revision,
         )
     if effective is None:
@@ -174,6 +176,7 @@ def _version(
             document=document,
             version_id=version.pk,
             effective_from=effective,
+            reason="Set the date the laboratory starts using this version.",
             expected_revision=document.revision,
         )
     return version
@@ -202,6 +205,7 @@ def _review(approver, document, version, outcome, note, day):
             version_id=version.pk,
             outcome=outcome,
             note=note,
+            reason="Complete the periodic review of the version in use.",
             expected_revision=document.revision,
         )
 
@@ -213,7 +217,11 @@ def _assign(manager, document, team, day):
     with _on(day, hour=9):
         document = _fresh(document)
         reading.assign(
-            actor=manager, document=document, expected_revision=document.revision, team=team
+            actor=manager,
+            document=document,
+            expected_revision=document.revision,
+            team=team,
+            reason="The team uses this procedure in its work.",
         )
 
 
@@ -223,7 +231,11 @@ def _assign_role(manager, document, role, day):
     with _on(day, hour=11):
         document = _fresh(document)
         reading.assign(
-            actor=manager, document=document, expected_revision=document.revision, role=role
+            actor=manager,
+            document=document,
+            expected_revision=document.revision,
+            role=role,
+            reason="This role uses the instructions in the manual.",
         )
 
 
@@ -233,7 +245,12 @@ def _acknowledge(username, document, version, day):
     if person is None or not reading.own_request(person, version):
         return
     with _on(day, hour=13):
-        reading.acknowledge(actor=person, document=document, version_id=version.pk)
+        reading.acknowledge(
+            actor=person,
+            document=document,
+            version_id=version.pk,
+            reason="Read the version before using the procedure.",
+        )
 
 
 def _document(manager, team, number, title, doc_type, day):

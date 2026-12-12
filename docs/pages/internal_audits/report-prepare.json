@@ -12,7 +12,7 @@
       "steps": [
         "On the audit select [[Prepare report]].",
         "Check the plan, checklist, evidence and findings under [[Audit for review]].",
-        "Write the [[Summary and conclusions]] and select [[Save report]]."
+        "Write the [[Summary and conclusions]], give a [[Reason]] and select [[Save report]]."
       ]
     },
     {
@@ -84,12 +84,16 @@
           "description": "Required, up to 4,000 characters. Describe what you found and what you concluded about the work audited. The previous summary appears when you prepare the report again."
         },
         {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
           "label": "Reason",
-          "description": "Required every time you prepare the report again. Explain why you edited or reviewed it again, even if the summary stays the same."
+          "description": "Required each time you prepare the report, including the first. Explain why it is ready for review or why you prepared it again, even if the summary stays the same. Up to 4,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Save report",
-          "description": "Saves the summary for the current audit revision. The history records Report prepared with your name and any reason. The report awaits approval on the audit page. A supervisor who did no work on the audit signs the report. The named manager cannot sign. If an administrator turns off independence for audit reports with a reason, supervisors who worked on it and the lead auditor can sign. The lead must still be a supervisor or hold Can conduct internal audits."
+          "description": "Saves the summary for the current audit revision. The history records Report prepared with your name and the reason. The report awaits approval on the audit page. A supervisor who did no work on the audit signs the report. The named manager cannot sign. If an administrator turns off independence for audit reports with a reason, supervisors who worked on it and the lead auditor can sign. The lead must still be a supervisor or hold Can conduct internal audits."
         },
         {
           "label": "Cancel",
@@ -125,6 +129,7 @@
     "accounts/confirmation.py",
     "internal_audits/templates/internal_audits/includes/examined_record.html",
     "internal_audits/migrations/0002_examined.py",
-    "desk/selectors.py"
+    "desk/selectors.py",
+    "core/change_reasons.py"
   ]
 }

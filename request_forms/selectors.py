@@ -182,6 +182,7 @@ class FormDetails:
     rows: list
     missing: list = field(default_factory=list)  # labels of required fields with no value
     can_edit: bool = False
+    can_view_history: bool = False
 
 
 def _patient(row):
@@ -260,12 +261,14 @@ def staff_values(service_request, user, *, defn=None, current=None, opened=False
             template_field.kind, getattr(values.get(template_field.pk), "value", None)
         )
     ]
+    ordinary_access = not opened and not work_only
     return FormDetails(
         template_label=filled.template_name,
         rows=rows,
         missing=missing,
         # A closed request's form values are frozen, as its links are.
-        can_edit=not _closed(service_request) and not opened and not work_only,
+        can_edit=ordinary_access and not _closed(service_request),
+        can_view_history=ordinary_access,
     )
 
 

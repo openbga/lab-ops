@@ -5,6 +5,7 @@ from django import forms
 from accounts.confirmation import ConfirmIdentity
 
 from . import signing_policy
+from .change_reasons import reason_field
 from .lab_profile_forms import GroupedForm
 
 POLICY_LABELS = {
@@ -47,12 +48,7 @@ class SigningPolicyForm(ConfirmIdentity, GroupedForm, forms.Form):
         help_text="For each selected step, the person signing must be someone who did not do "
         "the work they are signing.",
     )
-    reason = forms.CharField(
-        label="Reason",
-        max_length=2000,
-        help_text="Kept with the change in the history on Security settings.",
-        widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
-    )
+    reason = reason_field(help_text="Kept with the change in the history on Security settings.")
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0)
     groups = (
         ("Signing details and limits", ["require_totp", "failure_limit", "refusal_minutes"]),

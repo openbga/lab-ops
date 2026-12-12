@@ -15,7 +15,7 @@ from internal_audits import services
 from internal_audits.models import ExaminedRecord
 from internal_audits.tests.conftest import fresh, go
 from internal_audits.tests.test_examined import add, record_args
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 from nonconformance import capa_services
 from nonconformance import services as nc_services
 from teams import services as team_services
@@ -45,7 +45,13 @@ def inactive(make_user):
     ],
 )
 def test_external_record_page_access(client, request, running, lis, aud, audience, status):
-    row = go(services.link_examined_record, aud, running, **record_args(lis))
+    row = go(
+        services.link_examined_record,
+        aud,
+        running,
+        **record_args(lis),
+        reason="Cite the external evidence.",
+    )
     if audience != "anonymous":
         client.force_login(request.getfixturevalue(audience))
     address = reverse("link_records:link-detail", args=[row.link_id])
@@ -97,7 +103,7 @@ def test_add_form_explains_target_module_switched_off(client, running, aud, admi
     switch_off(admin, key)
     response = client.post(
         address,
-        {**hidden_fields(drawn), "kind": kind, "number": target.number, "note": "Synthetic note"},
+        {**form_inputs(drawn), "kind": kind, "number": target.number, "note": "Synthetic note"},
     )
     assert response.status_code == 200
     assert not ExaminedRecord.objects.filter(audit=running).exists()
@@ -115,11 +121,11 @@ def test_remove_form_respects_target_module_switched_off(
     client.force_login(aud)
     drawn = client.get(address)
     switch_off(admin, key)
-    response = client.post(address, {**hidden_fields(drawn), "reason": "Synthetic correction."})
+    response = client.post(address, {**form_inputs(drawn), "reason": "Synthetic correction."})
     assert response.status_code == 200
     assert "module is not in use" in main(response)
     assert fresh(row).removed_at is None
-    assert fresh(running).revision == int(hidden_fields(drawn)["expected_revision"])
+    assert fresh(running).revision == int(form_inputs(drawn)["expected_revision"])
 
 
 def test_internal_audits_switch_between_add_page_and_save(client, running, aud, admin, make_ticket):
@@ -129,7 +135,7 @@ def test_internal_audits_switch_between_add_page_and_save(client, running, aud, 
     drawn = client.get(address)
     switch_off(admin, "internal_audits")
     response = client.post(
-        address, {**hidden_fields(drawn), "kind": "ticket", "number": ticket.number}
+        address, {**form_inputs(drawn), "kind": "ticket", "number": ticket.number}
     )
     assert response.status_code == 404
     assert not ExaminedRecord.objects.filter(audit=running).exists()
@@ -137,9 +143,20 @@ def test_internal_audits_switch_between_add_page_and_save(client, running, aud, 
 
 def test_statement_and_current_grant_control_the_panel_actions(client, make_audit, aud, sup, lis):
     audit = make_audit(auditors=[aud])
-    go(services.state_independence, sup, audit)
-    go(services.start, sup, audit)
-    row = go(services.link_examined_record, sup, audit, **record_args(lis))
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
+    row = go(
+        services.link_examined_record,
+        sup,
+        audit,
+        **record_args(lis),
+        reason="Cite the external evidence.",
+    )
     address = url("detail", audit.pk)
     actions = [
         url("examined-add", audit.pk),
@@ -156,7 +173,12 @@ def test_statement_and_current_grant_control_the_panel_actions(client, make_audi
         return [link for link in actions if f'href="{link}"' in main(page)]
 
     assert recording_links() == []
-    go(services.state_independence, aud, audit)
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
     assert recording_links() == actions
     CapabilityEnd.objects.create(
         user=aud,
@@ -217,7 +239,7 @@ def test_removing_an_auditor_between_form_and_save_preserves_their_typing(
     response = editor.post(
         address,
         {
-            **hidden_fields(drawn),
+            **form_inputs(drawn),
             "kind": "ticket",
             "number": ticket.number,
             "note": "Typed before rotation.",

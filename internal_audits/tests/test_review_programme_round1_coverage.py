@@ -162,7 +162,12 @@ def test_closed_and_reported_take_precedence_over_running_and_unstarted(
     reported = begin(reported, at, [aud], sup, report=make_ticket)
     client.force_login(tech)
     assert detail(client, programme).context["live_rows"][0].windows[0].label == "Audited"
-    assert go(services.acknowledge, manager, reported).status == "closed"
+    assert (
+        go(
+            services.acknowledge, manager, reported, reason="I have reviewed the approved report."
+        ).status
+        == "closed"
+    )
     row = detail(client, programme).context["live_rows"][0]
     assert row.windows[0].label == "Audited"
     assert {audit.status for audit in row.windows[0].audits} == {"closed", "in_progress", "planned"}

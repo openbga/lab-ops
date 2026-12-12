@@ -44,12 +44,22 @@ def test_kept_typing_from_an_older_form_keeps_the_period_and_its_revision(
         bad = {**PostedControls(page).values, "risk_levels": "Routine\nROUTINE"}
         page = client.post(url, bad)
         assert "Each risk level is listed once" in page.text
-    original = keep_page(client, ctx.lead, page, {"risk_levels": "Routine\nHigh"})
+    original = keep_page(
+        client,
+        ctx.lead,
+        page,
+        {"risk_levels": "Routine\nHigh", "reason": "Adopt the new risk levels."},
+    )
     if changed:
         colleague = Client()
         colleague.force_login(ctx.lead2)
         other = PostedControls(colleague.get(url)).values
-        assert colleague.post(url, {**other, "recurrence_watch_days": "60"}).status_code == 302
+        assert (
+            colleague.post(
+                url, {**other, "recurrence_watch_days": "60", "reason": "Extend monitoring."}
+            ).status_code
+            == 302
+        )
     restored = PostedControls(client.get(url)).values
     assert restored["expected_revision"] == original["expected_revision"]
     expected_period = "60" if changed and stage == "previous-form" else "30"
@@ -76,7 +86,12 @@ def test_invalid_stale_form_explains_both_refusals(client, ctx, older):
     colleague = Client()
     colleague.force_login(ctx.lead2)
     winner = PostedControls(colleague.get(url)).values
-    assert colleague.post(url, {**winner, "recurrence_watch_days": "25"}).status_code == 302
+    assert (
+        colleague.post(
+            url, {**winner, "recurrence_watch_days": "25", "reason": "Extend monitoring."}
+        ).status_code
+        == 302
+    )
     name, invalid = ("risk_levels", "R" * 4001) if older else ("recurrence_watch_days", "731")
     refused = client.post(url, {**data, name: invalid})
     assert refused.status_code == 200 and name in refused.context["form"].errors
@@ -96,7 +111,9 @@ def test_retry_preserves_an_explicit_period_even_after_a_session_limit(client, c
     data = PostedControls(client.get(url)).values
     page = client.post(url, {**data, "risk_levels": "Low\nLow", "recurrence_watch_days": days})
     assert PostedControls(page).values["recurrence_watch_days"] == days
-    keep_page(client, ctx.lead, page, {"risk_levels": "Low\nHigh"})
+    keep_page(
+        client, ctx.lead, page, {"risk_levels": "Low\nHigh", "reason": "Revise the risk levels."}
+    )
     restored = PostedControls(client.get(url)).values
     assert restored["recurrence_watch_days"] == days
     assert client.post(url, restored).status_code == 302
@@ -126,10 +143,15 @@ def test_missing_period_and_revision_survive_the_wait_for_another_save(ctx, comm
     other_values = PostedControls(colleague.get(url)).values
     with ThreadPoolExecutor(1) as pool:
         with transaction.atomic():
-            saved = colleague.post(url, {**other_values, "recurrence_watch_days": "40"})
+            saved = colleague.post(
+                url, {**other_values, "recurrence_watch_days": "40", "reason": "Extend monitoring."}
+            )
             assert saved.status_code == 302
             pid, posting = submit(
-                pool, lambda: older.post(url, {**old_values, "risk_levels": "New list"})
+                pool,
+                lambda: older.post(
+                    url, {**old_values, "risk_levels": "New list", "reason": "Revise risk levels."}
+                ),
             )
             wait_for_watch_lock(pid, posting, "ExclusiveLock")
             transaction.set_rollback(not commit)

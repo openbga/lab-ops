@@ -59,6 +59,7 @@ def test_restored_displayed_name_accepts_the_original_decision(
             "version_id": version.pk,
             "shown_digest": shown["shown_digest"],
             "expected_revision": expected_revision,
+            "reason": shown["reason"],
             "password_hash": director.password,
         }
         if action == "approve":

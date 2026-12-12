@@ -97,7 +97,11 @@ def to_verification(nc, actor):
     nc = fresh(nc)
     for status in (Status.INVESTIGATING, Status.CORRECTIVE_ACTION, Status.VERIFICATION):
         services.change_status(
-            actor=actor, nc=nc, expected_revision=nc.revision, status=status, reason=""
+            actor=actor,
+            nc=nc,
+            expected_revision=nc.revision,
+            status=status,
+            reason="Advance the investigation.",
         )
         nc = fresh(nc)
     return nc
@@ -121,6 +125,7 @@ def record(module_on, lead, agent):
 def action(record, agent, tech):
     nc = fresh(record)
     services.add_action(
+        reason="Address the cause found in the review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -134,7 +139,13 @@ def action(record, agent, tech):
 @pytest.fixture
 def link(record, agent, plain_ticket):
     nc = fresh(record)
-    services.link_ticket(actor=agent, nc=nc, expected_revision=nc.revision, request=plain_ticket)
+    services.link_ticket(
+        reason="The ticket reports the same incident.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        request=plain_ticket,
+    )
     return fresh(record).ticket_links.get()
 
 
@@ -179,6 +190,7 @@ def test_effectiveness_close_and_reopen_are_marked(client, record, agent, lead, 
     page = client.get(url("effectiveness", nc.pk))
     assert kept._read(marker(page)[0])["k"] == f"nc-{nc.pk}-effectiveness"
     services.record_impact(
+        reason="Document the results review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -255,7 +267,11 @@ def test_a_record_changed_after_the_typing_refuses_the_save_and_keeps_the_typing
     typed = {"containment": "", "root_cause": "A worn print head.", "similar_cases": ""}
     browser, data = kept_then_signed_in(agent, url("investigation", nc.pk), typed)
     services.change_status(
-        actor=lead, nc=nc, expected_revision=nc.revision, status=Status.INVESTIGATING, reason=""
+        actor=lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.INVESTIGATING,
+        reason="Advance the investigation.",
     )
     current = fresh(nc)
     assert current.revision > data["v"]
@@ -310,7 +326,13 @@ def test_a_reader_no_longer_allowed_gets_typing_from_before_back(record, agent, 
     nc = fresh(record)
     typed = {"containment": "Labels reprinted.", "root_cause": "", "similar_cases": ""}
     browser, data = kept_then_signed_in(agent, url("investigation", nc.pk), typed)
-    services.set_owner(actor=lead, nc=nc, expected_revision=nc.revision, owner=lead2)
+    services.set_owner(
+        reason="Assign someone to investigate.",
+        actor=lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        owner=lead2,
+    )
     page = browser.get(url("investigation", nc.pk))
     assert page.status_code == 200 and "Labels reprinted." in page.content.decode()
     assert CHANGED in page.content.decode()
@@ -486,6 +508,7 @@ def test_a_form_posted_after_the_session_ended_keeps_the_posted_revision(record,
     posted = browser.post(
         url("investigation", nc.pk),
         {
+            "reason": "Record what the investigation established.",
             "expected_revision": nc.revision,
             "containment": "",
             "root_cause": "Worn print head.",
@@ -504,19 +527,35 @@ def test_a_refused_save_is_marked_with_the_revision_it_posted(record, agent, lea
     nc = fresh(record)
     old = nc.revision
     services.change_status(
-        actor=lead, nc=nc, expected_revision=nc.revision, status=Status.INVESTIGATING, reason=""
+        actor=lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.INVESTIGATING,
+        reason="Advance the investigation.",
     )
     browser = browser_for(agent)
     refused = browser.post(
         url("investigation", nc.pk),
-        {"expected_revision": old, "containment": "", "root_cause": "Worn.", "similar_cases": ""},
+        {
+            "reason": "Record what the investigation established.",
+            "expected_revision": old,
+            "containment": "",
+            "root_cause": "Worn.",
+            "similar_cases": "",
+        },
     )
     assert refused.status_code == 200 and html.escape(STALE) in refused.content.decode()
     assert kept._read(marker(refused)[0])["v"] == old
     # A revision that is no number marks nothing: what a save is checked against is not known.
     garbled = browser.post(
         url("investigation", nc.pk),
-        {"expected_revision": "x", "containment": "", "root_cause": "Worn.", "similar_cases": ""},
+        {
+            "reason": "Record what the investigation established.",
+            "expected_revision": "x",
+            "containment": "",
+            "root_cause": "Worn.",
+            "similar_cases": "",
+        },
     )
     assert garbled.status_code == 200 and marker(garbled) is None
 

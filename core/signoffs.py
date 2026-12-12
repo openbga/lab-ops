@@ -24,6 +24,7 @@ from django.utils import timezone
 from accounts.roles import ROLE_LABELS, ROLES, effective_roles
 
 from . import signing, signing_policy
+from .history import _signature
 from .models import SignOff, SignOffMeaning
 
 
@@ -103,7 +104,7 @@ def sign(
         signed_at=signed_at,
         **evidence,
     )
-    return SignOff.objects.create(
+    signature = SignOff.objects.create(
         record_type=record_type,
         record_id=record_id,
         meaning=meaning,
@@ -117,6 +118,8 @@ def sign(
         request_ref=(request_ref or "")[:32],
         **evidence,
     )
+    _signature(signature)
+    return signature
 
 
 def signed(sign_off):
@@ -159,14 +162,19 @@ def _evidence_matches(row, document):
     )
 
 
-def intact(sign_off):
+def intact(sign_off, *, strict_decode=False):
     """Whether the sign-off as stored still matches its checksum, and its columns match the
-    content that was signed (signer, meaning, time and record)."""
+    content that was signed (signer, meaning, time and record). A closing reader that logs
+    unexpected decoding failures itself can request that a depth error reach it."""
     if checksum_of(sign_off.content) != sign_off.checksum:
         return False
     try:
         content = signed(sign_off)
-    except ValueError, RecursionError:
+    except RecursionError:
+        if strict_decode:
+            raise
+        return False
+    except ValueError:
         return False
     if not isinstance(content, dict) or not isinstance(content.get("signer"), dict):
         return False  # well-formed JSON of another shape is not a sign-off as written

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=blocked %}
+  {% if blocked %}{% notice label="Cannot review" tone="warning" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  <dl class="vr-facts">
+    {% fact label="Record" value=number %}
+    {% fact label="Current revision" value=record.number %}
+    {% fact label="Topic or document" value=record.topic|default:record.document_label wide=True %}
+    {% fact label="Completed on" %}<time datetime="{{ record.completed_on|date:'Y-m-d' }}">{{ record.completed_on|date:"Y-m-d" }}</time>{% endfact %}
+    {% fact label="Trainer" value=record.trainer %}
+    {% fact label="Attendees" wide=True %}{% for attendee in record.attendees.all %}{{ attendee.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endfact %}
+  </dl>
+  <fieldset class="vr-form-section">
+    {{ form.note.as_field_group }}
+    {{ form.expected_revision }}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

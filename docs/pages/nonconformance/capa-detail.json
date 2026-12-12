@@ -598,6 +598,15 @@
           "description": "By default a supervisor who prepared the plan cannot approve or reject it. A person who supplied evidence cannot verify that work by default. The default also requires an independent supervisor to close the CAPA. Only a supervisor other than the owner may close it, whatever the signing policy."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Record history",
+          "description": "Compare revisions field by field, check who made each change and why, and print or export the history with any signatures. Earlier entries may be incomplete. Each export is recorded. This includes actions and evidence. Links to trends and their reasons depend on your current access."
+        }
+      ]
     }
   ],
   "sources": [
@@ -639,6 +648,8 @@
     "templates/layouts/document.html",
     "templates/includes/context_nav.html",
     "static/js/sidebar.js",
+    "templates/includes/record_history_link.html",
+    "nonconformance/record_history.py",
     "inbound/quality.py",
     "nonconformance/inbound.py"
   ]

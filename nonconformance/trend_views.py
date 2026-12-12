@@ -308,7 +308,12 @@ def trend_decision(request, pk):
                 request, trend, "number", "No CAPA with that number.", trends.TREND_STALE
             )
         trends.link_capa(
-            actor=user, trend=trend, expected_revision=revision, reading=data["reading"], capa=capa
+            actor=user,
+            trend=trend,
+            expected_revision=revision,
+            reading=data["reading"],
+            capa=capa,
+            reason=data["note"],
         )
         return None
 

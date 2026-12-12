@@ -673,3 +673,52 @@ class SignOff(models.Model):
 
     def __str__(self):
         return f"{self.get_meaning_display()} by account {self.signed_by_id}"
+
+
+class RecordRevision(models.Model):
+    """One aggregate change under the owning service's lock.
+
+    Event IDs preserve emission order, independent of UUID order or timestamp ties.
+    A baseline precedes the first indexed edit of an older record or a gap. A missing
+    baseline on the first revision denotes creation. Delta values are [before, after]
+    pairs of display strings, with JSON null reserved for absent fields.
+    """
+
+    id = models.BigAutoField(primary_key=True)
+    family = models.CharField(max_length=40)
+    record_id = models.PositiveBigIntegerField()
+    number = models.PositiveBigIntegerField()
+    event_ids = ArrayField(models.UUIDField())
+    signature_ids = ArrayField(models.PositiveBigIntegerField(), default=list)
+    actor_name = models.TextField()
+    reason = models.TextField(blank=True)
+    baseline = models.JSONField(null=True)
+    delta = models.JSONField()
+    fingerprint = models.CharField(max_length=64)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["family", "record_id", "number"], name="record_revision_number"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(number__gt=0, event_ids__len__gt=0),
+                name="record_revision_event",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(number=1, baseline__isnull=True) | models.Q(reason__regex=r"\S"),
+                name="record_revision_reason",
+            ),
+        ]
+
+
+class ChangeReason(models.Model):
+    """Reusable wording. Retiring a choice never rewrites an earlier decision."""
+
+    text = models.CharField(max_length=200, unique=True)
+    active = models.BooleanField(default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    def __str__(self):
+        return self.text

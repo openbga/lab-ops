@@ -1,0 +1,110 @@
+{
+  "id": "core-record-history",
+  "routes": ["record_history:detail"],
+  "title": "Record history",
+  "purpose": "Read attributed changes, compare saved revisions, and export a record with its signatures.",
+  "summary": "See who changed a record, when and why. Compare saved revisions, check signatures, or export the values and history you can read.",
+  "tasks": [
+    {
+      "title": "Read a change",
+      "steps": [
+        "From the record, select [[Record history]]. Look in [[More]] if the action is there.",
+        "Under [[History]], find the change and read its before and after values, person, time and reason."
+      ]
+    },
+    {
+      "title": "Compare two revisions",
+      "steps": [
+        "Choose an [[Earlier revision]] and a [[Later revision]].",
+        "Select [[Compare]] and read both values for each field under [[Revision comparison]]."
+      ]
+    },
+    {
+      "title": "Keep a copy of a record and its history",
+      "steps": [
+        "Select [[Printable history]] and use your browser's print command for a printable copy.",
+        "For a spreadsheet, select [[Download CSV]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The numbered revisions are kept as they were saved. A correction adds a new revision.",
+    "Earlier events can have only part of the information needed to show what changed.",
+    "The page and exports show the fields you have permission to read. Ticket form history shows non-patient answers and their corrections.",
+    "Each export is recorded. A signature that cannot be verified blocks export."
+  ],
+  "sections": [
+    {
+      "title": "Record and changes",
+      "items": [
+        {
+          "label": "Record link",
+          "description": "The record name in the breadcrumb returns to the record or its settings page. Access follows the current rules for that record."
+        },
+        {
+          "label": "Current values",
+          "description": "Expand this section to read the currently available fields. This section may contain values even when no numbered revisions exist."
+        },
+        {
+          "label": "History",
+          "description": "Revisions and earlier events appear oldest first. A numbered revision groups events made as one change. Each entry shows its action, person, time, reason when available, before and after values and audit event identifiers. Related signatures appear in the entry."
+        },
+        {
+          "label": "History is incomplete",
+          "description": "Some earlier events have only the values or reason available in the original audit entry. Some details may also be unavailable within a numbered revision. Comparisons use available numbered revisions and cannot fill in older gaps."
+        },
+        {
+          "label": "Blank and Not recorded",
+          "description": "Blank is a saved empty value. Not recorded means a field has no value in that entry or revision. A new field may have no earlier value."
+        }
+      ]
+    },
+    {
+      "title": "Compare revisions",
+      "items": [
+        {
+          "label": "Earlier revision and Later revision",
+          "description": "Select two numbered revisions in chronological order. The choices initially show the last two numbered revisions. Comparison is available once the record has two revisions."
+        },
+        {
+          "label": "Compare",
+          "description": "Shows the full available field values from both selected revisions, including values that stayed the same. A selection error appears below the field that needs to change. Comparing revisions does not add an entry to history."
+        }
+      ]
+    },
+    {
+      "title": "Signatures and copies",
+      "items": [
+        {
+          "label": "Signatures",
+          "description": "Shows the name, username, roles, meaning and zoned time saved at signing, along with the signature identifier, signing action if available and checksum. The page identifies the linked revision when available and flags verification failures."
+        },
+        {
+          "label": "Printable history",
+          "description": "Opens a self-contained reading of the current fields, available history and signatures for the browser's print command. The print view includes the time of export and the account that produced it."
+        },
+        {
+          "label": "Download CSV",
+          "description": "Downloads the authorized current fields, available history and verified signatures as UTF-8 CSV. Row type identifies the record, current fields, revisions, earlier events, field changes and signatures. Revision numbers and audit event identifiers link changes to their entries. Recorded columns distinguish saved blanks from unavailable values. An apostrophe protects text a spreadsheet might interpret as a formula."
+        },
+        {
+          "label": "Export records",
+          "description": "The application rechecks access and verifies the available linked signatures before creating a copy. A failed or missing linked signature blocks export. Older events can still be exported when they have gaps in their original information. Each successful export records who requested it, its format and its checksum."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/record_history_forms.py",
+    "core/record_history_views.py",
+    "core/record_history_urls.py",
+    "core/history.py",
+    "templates/core/record_history.html",
+    "templates/core/record_history_print.html",
+    "templates/core/record_history_entry_details.html",
+    "templates/core/record_history_timeline_entry.html",
+    "templates/core/record_history_value.html",
+    "templates/includes/record_history_link.html",
+    "tests/test_record_history_views.py"
+  ]
+}

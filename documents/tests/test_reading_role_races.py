@@ -42,7 +42,11 @@ def setup(module_on, lead, director, team, pdf):
 def assign_role(actor, document, role):
     current = fresh(document)
     return reading.assign(
-        actor=actor, document=current, expected_revision=current.revision, role=role
+        actor=actor,
+        document=current,
+        expected_revision=current.revision,
+        role=role,
+        reason="The assignee uses this document in their work.",
     )
 
 
@@ -82,6 +86,7 @@ def test_a_role_given_while_a_version_is_given_its_date_is_asked_to_read_it(
             version_id=v2.pk,
             effective_from=today + timedelta(days=3),
             expected_revision=current.revision,
+            reason="Release the approved document for use.",
         )
 
     with paused_audience(2):
@@ -124,7 +129,11 @@ def test_the_account_page_giving_a_role_waits_for_a_writer_asking_that_person(
             current = fresh(document)
             if "role" in kwargs:
                 reading.assign(
-                    actor=lead, document=current, expected_revision=current.revision, **kwargs
+                    actor=lead,
+                    document=current,
+                    expected_revision=current.revision,
+                    reason="The assigned role uses this procedure.",
+                    **kwargs,
                 )
             else:
                 assign(lead, document, **kwargs)

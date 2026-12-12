@@ -11,7 +11,7 @@
       "title": "Sign the report",
       "steps": [
         "On the audit select [[Sign report]].",
-        "Read [[What you sign]], including the saved [[Summary and conclusions]].",
+        "Read [[What you sign]], including the saved [[Summary and conclusions]]. Review [[Changes since the last signature]] and give a [[Reason]].",
         "Enter [[Your username]] and [[Your password]]. If asked, enter a fresh [[Authenticator code]].",
         "Select [[Sign report]]."
       ]
@@ -87,6 +87,18 @@
         {
           "label": "Summary and conclusions",
           "description": "The lead auditor’s saved text. Only the lead can revise it, by preparing the report again."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why you approve the report in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last verified report approval. When no such revision can be verified, you see all available changes. Older changes may have missing values. If the history changes before you sign, reopen the form and review it again."
         },
         {
           "label": "Your username",
@@ -179,6 +191,9 @@
     "core/signing.py",
     "core/signing_forms.py",
     "core/signing_policy.py",
-    "templates/includes/signing_fields.html"
+    "templates/includes/signing_fields.html",
+    "templates/includes/signing_history.html",
+    "internal_audits/record_history.py",
+    "core/change_reasons.py"
   ]
 }

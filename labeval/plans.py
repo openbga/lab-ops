@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.crypto import constant_time_compare
 
 from accounts.roles import VALIDATION_PLAN_CAPABILITY, has_capability
-from core import signoffs
+from core import history, signoffs
 from core.models import AuditEvent, SignOffMeaning
 from core.signing import signing_attempt
 from documents.services import digest_shown
@@ -109,6 +109,7 @@ def _lock_work(actor, pk, revision, version_pk, *, signing=False):
     version = lock_version(system, version_pk)
     if version.status != SoftwareVersion.Status.VALIDATING:
         raise ValidationError(NOT_VALIDATING)
+    history.track("eval", system)
     return actor, version
 
 
@@ -175,12 +176,13 @@ def clone_plan(actor, version, source, *, reason):
 
 
 @transaction.atomic
+@history.change
 def start_plan(*, actor, pk, revision, version_pk, approach="", reason=""):
     actor, version = _lock_work(actor, pk, revision, version_pk)
     previous = latest_plan(version)
     if previous and not approval_holds(previous):
         raise ValidationError("The latest plan needs approval before a new revision can start.")
-    reason = text(reason, "reason", required=bool(previous))
+    reason = text(reason, "reason")
     plan = _copy(
         actor,
         version,
@@ -196,6 +198,7 @@ def start_plan(*, actor, pk, revision, version_pk, approach="", reason=""):
 
 
 @transaction.atomic
+@history.change
 def edit_plan(*, actor, pk, revision, version_pk, plan_pk, approach, reason):
     actor, version = _lock_work(actor, pk, revision, version_pk)
     plan = _draft(version, plan_pk)
@@ -242,16 +245,24 @@ def _facts(item):
 
 
 @transaction.atomic
-def add_requirement(*, actor, pk, revision, version_pk, plan_pk, **fields):
+@history.change
+def add_requirement(*, actor, pk, revision, version_pk, plan_pk, reason="", **fields):
     actor, version = _lock_work(actor, pk, revision, version_pk)
     plan = _draft(version, plan_pk)
     item = Requirement(plan=plan)
     _populate(item, actor=actor, **fields)
-    event(actor, version.system, "labeval.requirement_added", after=_facts(item))
+    event(
+        actor,
+        version.system,
+        "labeval.requirement_added",
+        after=_facts(item),
+        reason=text(reason, "reason"),
+    )
     return item
 
 
 @transaction.atomic
+@history.change
 def edit_requirement(*, actor, pk, revision, version_pk, plan_pk, requirement_pk, reason, **fields):
     actor, version = _lock_work(actor, pk, revision, version_pk)
     plan = _draft(version, plan_pk)
@@ -272,6 +283,7 @@ def edit_requirement(*, actor, pk, revision, version_pk, plan_pk, requirement_pk
 
 
 @transaction.atomic
+@history.change
 def remove_requirement(*, actor, pk, revision, version_pk, plan_pk, requirement_pk, reason):
     actor, version = _lock_work(actor, pk, revision, version_pk)
     plan = _draft(version, plan_pk)
@@ -350,6 +362,7 @@ def contributors(version, plan_ids):
 
 @signing_attempt
 @transaction.atomic
+@history.change
 def approve_plan(
     *,
     actor,
@@ -358,6 +371,7 @@ def approve_plan(
     version_pk,
     plan_pk,
     shown,
+    reason="",
     proof=None,
     password_hash=None,
     request_ref="",
@@ -391,6 +405,7 @@ def approve_plan(
         actor,
         version.system,
         "labeval.plan_approved",
+        reason=text(reason, "reason"),
         after={
             "plan_id": plan.pk,
             "number": plan.number,

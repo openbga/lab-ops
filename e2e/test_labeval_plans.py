@@ -48,6 +48,7 @@ def test_planning_through_approval(page: Page, view: View):
     dialog = page.locator("#vr-form-dialog")
     page.get_by_role("link", name="New validation plan").first.press("Enter")
     field(dialog, "Testing approach").fill("Use supplier checks of unchanged functions.")
+    field(dialog, "Reason").fill("Assess the delivery summary before use.")
     dialog.get_by_role("button", name="Create plan").click()
     expect(page.get_by_role("button", name="Approve plan").first).to_be_disabled()
     page.get_by_role("link", name="Add requirement").click()
@@ -58,6 +59,7 @@ def test_planning_through_approval(page: Page, view: View):
     expect(dialog.get_by_text("Attach the evidence you are relying on.").last).to_be_visible()
     expect(field(dialog, "Requirement")).to_have_value("Count deliveries by route.")
     field(dialog, "Reason or test notes").fill("Matches the unchanged export format.")
+    field(dialog, "Reason").fill("Verify the totals on each delivery route.")
     dialog.locator("input[type=file]").set_input_files(
         {"name": "summary.txt", "mimeType": "text/plain", "buffer": b"Example summary"}
     )
@@ -68,6 +70,8 @@ def test_planning_through_approval(page: Page, view: View):
     page.get_by_role("link", name="Approve plan", exact=True).first.press("Enter")
     expect(dialog.get_by_role("link", name="summary.txt")).to_be_visible()
     fits(page, dialog)
+    expect(dialog.get_by_text("Changes since the last signature", exact=True)).to_be_visible()
+    field(dialog, "Reason").fill("The check covers the unchanged route totals.")
     fill_signature(page, user.username, password)
     dialog.get_by_role("button", name="Sign approval").click()
     expect(page.get_by_text("Validation plan approved.", exact=True)).to_be_visible()

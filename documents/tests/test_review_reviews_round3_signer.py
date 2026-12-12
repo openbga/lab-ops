@@ -90,6 +90,7 @@ def test_name_committed_during_version_lock_wait_is_current_at_signing(signing, 
             version_id=version.pk,
             expected_revision=int(submitted["expected_revision"]),
             shown_digest=submitted["shown_digest"],
+            reason=submitted["reason"],
             password_hash=director.password,
         )
         try:
@@ -159,6 +160,7 @@ def test_legacy_approval_checks_revision_before_password(
         title="Updated review title",
         owner_team=document.owner_team,
         expected_revision=revision,
+        reason="Correct the details of the synthetic document.",
     )
     refused = client.post(url, legacy)
     assert refused.status_code == 200

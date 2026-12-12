@@ -12,7 +12,7 @@ from internal_audits import services
 from internal_audits.forms import RECORDED_NO_ACTION, recorded_label
 from internal_audits.models import Finding
 from internal_audits.tests.conftest import fresh, go, tomorrow
-from internal_audits.tests.test_pages import hidden_fields, url
+from internal_audits.tests.test_pages import form_inputs, url
 from internal_audits.tests.test_review_audits_round1_forms import browser
 from internal_audits.tests.test_review_audits_round1_forms import submit as submit_page
 from internal_audits.tests.test_review_audits_round1_rules import finding_data, save_classes
@@ -27,8 +27,13 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def running(make_audit, aud):
     audit = make_audit(lead=aud)
-    go(services.state_independence, aud, audit)
-    return go(services.start, aud, audit)
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    return go(services.start, aud, audit, reason="The audit team is ready to begin.")
 
 
 def record(aud, audit, choice):
@@ -41,6 +46,7 @@ def record(aud, audit, choice):
         audit,
         class_rule=rule,
         **finding_data(finding_class=name, respond_by=tomorrow()),
+        reason="Document the inspection evidence.",
     )
 
 
@@ -71,7 +77,7 @@ def test_form_explains_a_selected_class_moving_lists(running, sup, aud, now_acti
         **finding_data(finding_class=choice, respond_by=tomorrow().isoformat()),
         "evidence": "Example sheet 72 is missing the date.",
     }
-    response = auditor.post(address, {**hidden_fields(drawn), **typed})
+    response = auditor.post(address, {**form_inputs(drawn), **typed})
 
     assert response.status_code == 200
     form = response.context["form"]
@@ -108,6 +114,7 @@ def test_plain_class_names_passed_by_service_callers_are_kept_whole(
         aud,
         running,
         **finding_data(finding_class=literal, respond_by=tomorrow()),
+        reason="Document the inspection evidence.",
     )
     assert (finding.finding_class, finding.needs_action) == (literal, True)
 
@@ -129,7 +136,7 @@ def test_page_choice_preserves_every_character_in_the_name(running, aud, sup, na
     result = auditor.post(
         address,
         {
-            **hidden_fields(page),
+            **form_inputs(page),
             **finding_data(finding_class=value, respond_by=tomorrow().isoformat()),
         },
     )
@@ -157,7 +164,7 @@ def test_edit_can_keep_a_retired_rule_or_explicitly_choose_the_current_rule(runn
     response = auditor.post(
         address,
         {
-            **hidden_fields(page),
+            **form_inputs(page),
             **updated,
             "finding_class": kept[0],
             "respond_by": "",
@@ -168,7 +175,7 @@ def test_edit_can_keep_a_retired_rule_or_explicitly_choose_the_current_rule(runn
     response = auditor.post(
         address,
         {
-            **hidden_fields(page),
+            **form_inputs(page),
             **updated,
             "finding_class": live[0],
             "respond_by": "",

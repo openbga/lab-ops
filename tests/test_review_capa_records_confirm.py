@@ -81,7 +81,11 @@ def test_the_status_help_describes_the_choices_in_a_restored_stale_form(client, 
         client, agent, client.get(url), {"status": "investigating", "reason": reason}
     )
     capa_services.change_status(
-        actor=lead, capa=capa, expected_revision=capa.revision, status="investigating"
+        reason="Move to the next stage of the investigation.",
+        actor=lead,
+        capa=capa,
+        expected_revision=capa.revision,
+        status="investigating",
     )
     restored = client.get(url)
     fields = displayed_fields(restored)
@@ -104,7 +108,12 @@ def test_the_waiting_plan_notice_allows_for_an_open_action_being_finished(
     capa, action = pages.approved(capa, agent, lead)
     pages.add(capa, agent, description="Check the next shift.")
     plan_check_for(agent, capa)
-    capa_services.submit_plan(actor=agent, capa=capa, expected_revision=cases.fresh(capa).revision)
+    capa_services.submit_plan(
+        note="The proposed plan is ready for review.",
+        actor=agent,
+        capa=capa,
+        expected_revision=cases.fresh(capa).revision,
+    )
     client.force_login(lead)
     detail = reverse("nonconformance:capa-detail", args=[capa.pk])
     before = pages.main(client.get(detail))
@@ -138,7 +147,10 @@ def test_the_product_rule_for_stale_links_accounts_for_both_record_versions(
         origin=capa.origin,
         reason="Specify shift.",
     )
-    linked = client.post(decision_url, {**drawn, "number": capa.number, "decision": "link"})
+    linked = client.post(
+        decision_url,
+        {**drawn, "note": "The plan covers this case.", "number": capa.number, "decision": "link"},
+    )
     assert linked.status_code == 302
     link = CapaLink.objects.get(capa=capa, nonconformance=nc)
     url = reverse("nonconformance:capa-unlink", args=[capa.pk, link.pk])
@@ -175,6 +187,7 @@ def test_the_release_note_describes_what_reset_does_to_saved_capa_lists(monkeypa
     original = CapaSettings.objects.get()
     lead = User.objects.get(username="demo_supervisor")
     capa_services.save_settings(
+        reason="Align the lists with the revised procedure.",
         actor=lead,
         expected_revision=original.revision,
         risk_levels="Routine",
@@ -275,7 +288,13 @@ def test_two_supervisors_with_the_same_name_sign_only_their_own_reading(
     first_fields, second_fields = pages.hidden_fields(first), pages.hidden_fields(second)
     assert first_fields["shown_digest"] != second_fields["shown_digest"]
     refused = other.post(
-        url, {**first_fields, "confirm_username": lead2.username, "confirm_password": "mistyped"}
+        url,
+        {
+            "reason": "I reviewed the proposed actions.",
+            **first_fields,
+            "confirm_username": lead2.username,
+            "confirm_password": "mistyped",
+        },
     )
     assert refused.context["refused"] == capa_services.SIGNED_CHANGED
     assert_signing_refusal(lead2)
@@ -284,6 +303,7 @@ def test_two_supervisors_with_the_same_name_sign_only_their_own_reading(
     signed = other.post(
         url,
         {
+            "reason": "I reviewed the proposed actions.",
             **pages.hidden_fields(refused),
             "confirm_username": lead2.username,
             "confirm_password": PASSWORD,
@@ -291,7 +311,13 @@ def test_two_supervisors_with_the_same_name_sign_only_their_own_reading(
     )
     assert signed.status_code == 302
     stale = client.post(
-        url, {**first_fields, "confirm_username": lead.username, "confirm_password": "mistyped"}
+        url,
+        {
+            "reason": "I reviewed the proposed actions.",
+            **first_fields,
+            "confirm_username": lead.username,
+            "confirm_password": "mistyped",
+        },
     )
     assert stale.context["refused"] == capa_services.STALE
     assert_signing_refusal(lead)
@@ -304,7 +330,13 @@ def test_wrong_password_error_retries_from_the_displayed_reading(client, capa, a
     url, shown = previous.waiting_form(client, capa, agent, lead)
     fields = pages.hidden_fields(shown)
     wrong = client.post(
-        url, {**fields, "confirm_username": lead.username, "confirm_password": "mistyped"}
+        url,
+        {
+            "reason": "I reviewed the proposed actions.",
+            **fields,
+            "confirm_username": lead.username,
+            "confirm_password": "mistyped",
+        },
     )
     assert "Incorrect password." in pages.main(wrong)
     assert_signing_refusal(lead, failures=1)
@@ -312,6 +344,7 @@ def test_wrong_password_error_retries_from_the_displayed_reading(client, capa, a
     retry = client.post(
         url,
         {
+            "reason": "I reviewed the proposed actions.",
             **pages.hidden_fields(wrong),
             "confirm_username": lead.username,
             "confirm_password": PASSWORD,
@@ -358,7 +391,13 @@ def test_account_change_during_password_check_uses_the_current_signer(
     with monkeypatch.context() as patch:
         patch.setattr(capa_forms.ApprovePlanForm, "check_signing", concurrent_change)
         posted = client.post(
-            url, {**fields, "confirm_username": lead.username, "confirm_password": PASSWORD}
+            url,
+            {
+                "reason": "I reviewed the proposed actions.",
+                **fields,
+                "confirm_username": lead.username,
+                "confirm_password": PASSWORD,
+            },
         )
 
     if change == "add-role":
@@ -372,6 +411,7 @@ def test_account_change_during_password_check_uses_the_current_signer(
         retry = client.post(
             url,
             {
+                "reason": "I reviewed the proposed actions.",
                 **displayed_fields(posted),
                 "confirm_username": lead.username,
                 "confirm_password": PASSWORD,
@@ -397,6 +437,7 @@ def test_seed_keeps_custom_lists_and_uses_only_offered_example_values(module_on,
     monkeypatch.setenv("DEMO_PASSWORD", SHARED)
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
     capa_services.save_settings(
+        reason="Align the lists with the revised procedure.",
         actor=lead,
         expected_revision=capa_services.current_settings().revision,
         risk_levels="Medium\nRoutine",
@@ -451,6 +492,7 @@ def test_unavailable_approval_refuses_the_stale_post_before_its_password(client,
     url, shown = previous.waiting_form(client, capa, agent, lead)
     current = cases.fresh(capa)
     capa_services.record_investigation(
+        reason="Record the findings of the review.",
         actor=agent,
         capa=capa,
         expected_revision=current.revision,
@@ -463,6 +505,7 @@ def test_unavailable_approval_refuses_the_stale_post_before_its_password(client,
     refused = client.post(
         url,
         {
+            "reason": "I reviewed the proposed actions.",
             **pages.hidden_fields(shown),
             "confirm_username": lead.username,
             "confirm_password": "mistyped",
@@ -506,6 +549,7 @@ def test_two_supervisors_confirming_together_create_one_signed_revision(
             result = http.post(
                 url,
                 {
+                    "reason": "I reviewed the proposed actions.",
                     **fields,
                     "confirm_username": (lead if http is client else lead2).username,
                     "confirm_password": PASSWORD,
@@ -540,7 +584,12 @@ def test_stale_status_choice_survives_a_second_timeout_even_if_the_plan_now_wait
     pages.investigate(capa, lead)
     pages.add(capa, lead)
     plan_check_for(lead, capa)
-    capa_services.submit_plan(actor=lead, capa=capa, expected_revision=cases.fresh(capa).revision)
+    capa_services.submit_plan(
+        note="The proposed plan is ready for review.",
+        actor=lead,
+        capa=capa,
+        expected_revision=cases.fresh(capa).revision,
+    )
     first = client.get(url)
     assert displayed_fields(first)["status"] == "investigating"
     drafts.keep_page(client, agent, first, {})

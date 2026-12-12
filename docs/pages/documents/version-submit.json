@@ -10,7 +10,7 @@
     {
       "title": "Send the draft",
       "steps": [
-        "Check the version and the change summary shown, then select [[Send for approval]]."
+        "Check the version and change summary, give a [[Reason]], and select [[Send for approval]]."
       ]
     },
     {
@@ -37,7 +37,7 @@
       "items": [
         {
           "label": "Document, Version, Status, Uploaded and Change summary",
-          "description": "The version you send, as it stands: its label, Draft, when and by whom it was uploaded, and what changed. There is nothing to fill in."
+          "description": "The version you send, as it stands: its label, Draft, when and by whom it was uploaded, and what changed."
         },
         {
           "label": "Send for approval",
@@ -46,6 +46,10 @@
         {
           "label": "Cancel",
           "description": "Returns to the document; the version stays a draft."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Choose a laboratory reason or type why the draft is ready for approval. The reason stays in Record history."
         }
       ]
     },
@@ -69,6 +73,8 @@
     "documents/forms.py",
     "documents/services.py",
     "documents/migrations/0001_initial.py",
-    "documents/templates/documents/version_action.html"
+    "documents/templates/documents/version_action.html",
+    "core/change_reasons.py",
+    "documents/record_history.py"
   ]
 }

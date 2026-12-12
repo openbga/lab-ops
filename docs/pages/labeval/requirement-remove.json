@@ -44,7 +44,7 @@
         },
         {
           "label": "Reason",
-          "description": "Required, up to 2,000 characters. Explain why this draft no longer needs the requirement."
+          "description": "Required, up to 2,000 characters. Explain why this draft no longer needs the requirement. Choose a suggested reason or type your own."
         },
         {
           "label": "Remove requirement",
@@ -66,6 +66,7 @@
     "labeval/tests/test_plans.py",
     "labeval/templates/labeval/plan_form.html",
     "labeval/plan_forms.py",
-    "labeval/register_forms.py"
+    "labeval/register_forms.py",
+    "core/change_reasons.py"
   ]
 }

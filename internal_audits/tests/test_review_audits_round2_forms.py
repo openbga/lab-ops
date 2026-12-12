@@ -10,7 +10,7 @@ from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import Answer, AuditStatus
 from internal_audits.tests.conftest import fresh, go, prepare_and_sign
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 from internal_audits.tests.test_review_audits_round1_forms import (
     browser,
     submit,
@@ -54,7 +54,13 @@ def original(request, route, ongoing, sup, aud, manager):
             {"reason": "Replaced by the follow-up on the next day."},
             LINK_REMOVED,
         )
-    (question,) = go(services.add_questions, sup, ongoing, questions="Inspect the rota?")
+    (question,) = go(
+        services.add_questions,
+        sup,
+        ongoing,
+        questions="Inspect the rota?",
+        reason="Cover the planned checks.",
+    )
     typed = {
         "question-edit": {"text": "Inspect the weekend rota?", "reference": "TEST-2"},
         "question-answer": {"answer": Answer.OBSERVATION, "note": "One shift changed."},
@@ -85,7 +91,7 @@ def test_previously_open_form_names_what_was_removed_on_submit(original, ongoing
     assert page.status_code == 200
     submit(colleague, original.removal_address, **original.removal_fields)
     revision, events = fresh(ongoing).revision, history(ongoing)
-    response = writer.post(original.address, {**hidden_fields(page), **original.typed})
+    response = writer.post(original.address, {**form_inputs(page), **original.typed})
     assert response.status_code == 200
     assert fresh(ongoing).revision == revision and history(ongoing) == events
     visible = PostedControls(response).values
@@ -106,8 +112,15 @@ def test_fresh_navigation_to_removed_item_returns_to_the_audit_with_reason(
         prepare_and_sign(sup, ongoing, summary="Review complete.")
     if state == "closed":
         for finding in services.live_findings(ongoing):
-            go(services.close_finding, sup, ongoing, finding=finding, note="Rechecked the rota.")
-        go(services.acknowledge, manager, ongoing)
+            go(
+                services.close_finding,
+                sup,
+                ongoing,
+                finding=finding,
+                note="Rechecked the rota.",
+                reason="The correction has been checked.",
+            )
+        go(services.acknowledge, manager, ongoing, reason="I have reviewed the approved report.")
         assert fresh(ongoing).status == AuditStatus.CLOSED
     revision, events = fresh(ongoing).revision, history(ongoing)
     for method in ("head", "get"):
@@ -149,7 +162,7 @@ def test_session_copy_returns_once_with_its_original_revision_after_removal(orig
 @pytest.mark.parametrize("route", ROUTES)
 def test_added_question_leaves_another_items_form_stale_and_reopenable(original, ongoing, sup):
     writer, colleague = browser(original.person), browser(sup)
-    fields = hidden_fields(writer.get(original.address))
+    fields = form_inputs(writer.get(original.address))
     submit(colleague, url("questions-add", ongoing.pk), questions="Check the other rota?")
     revision, events = fresh(ongoing).revision, history(ongoing)
     refused = writer.post(original.address, {**fields, **original.typed})
@@ -164,7 +177,7 @@ def test_link_removed_and_relinked_has_its_own_remove_form(ongoing, linked, mana
     finding, nc, old_link = linked
     manager_browser, colleague = browser(manager), browser(sup)
     old_address = url("finding-unlink", ongoing.pk, finding.pk, old_link.pk)
-    fields = hidden_fields(manager_browser.get(old_address))
+    fields = form_inputs(manager_browser.get(old_address))
     submit(colleague, old_address, reason="The initial link needs review.")
     submit(colleague, url("finding-link", ongoing.pk, finding.pk), number=nc.number)
     new_link = services.live_links(finding).get()

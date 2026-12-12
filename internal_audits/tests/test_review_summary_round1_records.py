@@ -60,8 +60,13 @@ def summary_records(make_audit, sup, aud):
             planned_from=day,
             planned_to=day,
         )
-        go(services.state_independence, sup, audit)
-        go(services.start, sup, audit)
+        go(
+            services.state_independence,
+            sup,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+        go(services.start, sup, audit, reason="The audit team is ready to begin.")
         go(
             services.record_finding,
             sup,
@@ -71,6 +76,7 @@ def summary_records(make_audit, sup, aud):
             requirement=PRIVATE + "requirement",
             evidence=PRIVATE + "evidence",
             respond_by=day,
+            reason="Document the inspection evidence.",
         )
         prepare_and_sign(sup, audit, summary=PRIVATE + "conclusion")
     programme.refresh_from_db()

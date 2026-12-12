@@ -2,6 +2,7 @@
 
 from django import forms
 
+from core.change_reasons import reason_field
 from core.forms import GroupedForm, SearchFilter, StaffChoiceField, StyledForm
 from core.lookups import RemoteSelect, role_holders
 
@@ -98,7 +99,7 @@ class SystemForm(VersionForm):
 class AddVersionForm(VersionForm):
     changes = NoteField(
         label="What changed",
-        help_text="Compare with the last approval or explain why you replaced a proposal.",
+        help_text="Explain what changed and why this version needs evaluation.",
     )
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
@@ -115,12 +116,12 @@ def version_initial(version):
 
 class OwnerForm(StyledForm, forms.Form):
     owner = owner_field()
-    reason = NoteField(help_text="Explain why this person is taking over.")
+    reason = reason_field(help_text="Explain why this person is taking over.")
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
 
 class WithdrawForm(StyledForm, forms.Form):
-    reason = NoteField(
+    reason = reason_field(
         help_text="The proposal stays on file. Why are you stopping work on this version?"
     )
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
@@ -138,6 +139,6 @@ class RiskForm(StyledForm, forms.Form):
 
 
 class RetireRiskForm(StyledForm, forms.Form):
-    reason = NoteField(
+    reason = reason_field(
         help_text="Existing records keep this level. Explain why staff should stop choosing it."
     )

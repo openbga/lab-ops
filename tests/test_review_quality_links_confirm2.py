@@ -55,6 +55,7 @@ def test_release_note_qualifies_the_blank_label_rule_for_person_level_tickets(
         return client.post(
             route,
             {
+                "reason": "Link the supporting records.",
                 "system": lis.pk,
                 "record_type": "donor",
                 "identifier": key,
@@ -431,6 +432,7 @@ def attach_long_order(owned, agent, race_system, plain_ticket, clinic):
     def attach(carrier, label=""):
         if carrier == "quality":
             return services.link_record(
+                reason="Include the record reviewed.",
                 **fields,
                 nc=owned,
                 expected_revision=owned.revision,
@@ -504,6 +506,7 @@ def draw_carrier_form(client, carrier, ticket, clinic, record, system, identifie
             "expected_revision": client.get(url).context["form"]["expected_revision"].value()
         }
     return url, {
+        "reason": "Link the supporting records.",
         "system": system.pk,
         "record_type": "order",
         "identifier": identifier,

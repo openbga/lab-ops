@@ -4,7 +4,8 @@ refusals the views show on these forms."""
 
 from django import forms
 
-from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
+from core.change_reasons import reason_field
+from core.forms import SearchFilter, StaffChoiceField, StyledForm
 
 from .forms import (
     SHOW_ALL,
@@ -44,10 +45,6 @@ NUMBER_ATTRS = {"autocomplete": "off", "spellcheck": "false"}
 SHOW_VERIFY_MINE, SHOW_DECIDE_MINE = "verify-mine", "decide-mine"
 SHOW_TO_VERIFY, SHOW_EXTENSION = "verify", "extension"
 DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
-
-
-def _reason(label="Reason", help_text=REASON_HELP, required=True):
-    return _text(label, rows=2, help_text=help_text, required=required)
 
 
 # ------------------------------------------------------------------------------ list filters
@@ -136,6 +133,9 @@ class OpenFromNonconformanceForm(RevisionForm):
         empty_label="No owner yet",
         help_text="The person who works the CAPA. Leave it empty to choose later.",
     )
+    reason = reason_field(
+        max_length=4000,
+    )
 
     def __init__(self, *args, can_choose_owner=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -144,8 +144,9 @@ class OpenFromNonconformanceForm(RevisionForm):
 
 
 class CapaDetailsForm(CapaFields, RevisionForm):
-    reason = _reason(
-        help_text="Why the details are corrected. Kept with the change in the history."
+    reason = reason_field(
+        max_length=4000,
+        help_text="Why the details are corrected. Kept with the change in the history.",
     )
 
 
@@ -153,12 +154,16 @@ class CapaOwnerForm(RevisionForm):
     kept_fetched = ("owner",)
 
     owner = StaffChoiceField(label="Owner", empty_label="Choose a person")
-    reason = _reason("Reason (optional)", required=False)
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 class CapaStatusForm(RevisionForm):
     status = forms.ChoiceField(label="New status", widget=forms.RadioSelect)
-    reason = _reason("Reason (optional)", required=False)
+    reason = reason_field(
+        max_length=4000,
+    )
 
     def __init__(self, *args, choices, **kwargs):
         """`choices` are the moves the page offers from the CAPA's status as it reads it. A posted
@@ -202,6 +207,9 @@ class InvestigationForm(RevisionForm):
         label="Method",
         help_text="How the root cause was found, from the laboratory's list (CAPA lists).",
     )
+    reason = reason_field(
+        max_length=4000,
+    )
 
     def __init__(self, *args, levels, methods, current_level="", current_method="", **kwargs):
         """The choices are the laboratory's lists as they stand, with the value the CAPA holds
@@ -239,20 +247,14 @@ class CapaActionForm(RevisionForm):
         max_length=1000,
         help_text="The record, result or check that will show the action is complete.",
     )
-    reason = _reason()
-
-    def __init__(self, *args, editing=False, approved=False, **kwargs):
-        super().__init__(*args, **kwargs)
-        if not editing:
-            del self.fields["reason"]
-        elif not approved:
-            self.fields["reason"].required = False
-            self.fields["reason"].label = "Reason (optional)"
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 class FinishCapaActionForm(RevisionForm):
-    note = _text(
-        "What was done",
+    note = reason_field(
+        label="What was done",
         max_length=2000,
         help_text="What was done and what shows it: the record, result or check, with its "
         "number or reference.",
@@ -260,6 +262,7 @@ class FinishCapaActionForm(RevisionForm):
 
 
 class VerifyCapaActionForm(SignedRevisionForm):
+    history_family = "capa"
     signing_kind = "capa_verification"
     result = forms.ChoiceField(
         label="Result",
@@ -270,12 +273,10 @@ class VerifyCapaActionForm(SignedRevisionForm):
         widget=forms.RadioSelect,
         error_messages={"required": "Choose whether it is verified."},
     )
-    note = _text(
-        "What was checked, or why it is not verified",
+    note = reason_field(
+        label="What was checked, or why it is not verified",
         max_length=2000,
-        required=False,
-        help_text="Optional when verified. When not verified, say what is missing: its person "
-        "reads it.",
+        help_text="Explain this decision. If returning the action, say what is missing.",
     )
     # capa_services.evidence_digest of the evidence the form shows.
     shown_evidence = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
@@ -293,7 +294,9 @@ class AskExtensionForm(RevisionForm):
         widget=DATE_WIDGET,
         help_text="After its due date, and today or later.",
     )
-    reason = _reason(help_text="Why more time is needed. The supervisor who decides reads it.")
+    reason = reason_field(
+        max_length=4000, help_text="Why more time is needed. The supervisor who decides reads it."
+    )
 
 
 class DecideExtensionForm(RevisionForm):
@@ -306,17 +309,13 @@ class DecideExtensionForm(RevisionForm):
         widget=forms.RadioSelect,
         error_messages={"required": "Choose whether to grant it."},
     )
-    note = _text(
-        "Note",
-        max_length=2000,
-        required=False,
-        rows=2,
-        help_text="Optional when granting. When refusing, give the reason: whoever asked reads it.",
-    )
+    note = reason_field(help_text="Why the requested extension should be granted or refused.")
 
 
 class ReasonForm(RevisionForm):
-    reason = _reason()
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 # ------------------------------------------------------------------------------ evidence
@@ -358,7 +357,7 @@ class UnlinkForm(ReasonForm):
 
 
 class SubmitPlanForm(RevisionForm):
-    note = _reason("Note (optional)", required=False, help_text="Kept with the change.")
+    note = reason_field(max_length=4000)
 
 
 class LinkNonconformanceForm(RevisionForm):
@@ -367,6 +366,9 @@ class LinkNonconformanceForm(RevisionForm):
         max_length=40,
         help_text="For example NC-000123. It may be closed.",
         widget=forms.TextInput(attrs=NUMBER_ATTRS),
+    )
+    reason = reason_field(
+        max_length=4000,
     )
 
 
@@ -381,13 +383,6 @@ class CapaDecisionForm(RevisionForm):
         choices=[(NOT_NEEDED, "No CAPA is needed"), (LINK, "A CAPA is needed: link an open CAPA")],
         widget=forms.RadioSelect,
     )
-    note = _text(
-        "Why no CAPA is needed",
-        required=False,
-        max_length=2000,
-        help_text="Required when no CAPA is needed. For example: a one-off error, corrected, "
-        "with no sign of a wider cause.",
-    )
     number = forms.CharField(
         required=False,
         label="CAPA number",
@@ -395,20 +390,23 @@ class CapaDecisionForm(RevisionForm):
         help_text="For example CAPA-000012. To open a new one, use Start a CAPA instead.",
         widget=forms.TextInput(attrs=NUMBER_ATTRS),
     )
+    note = reason_field(help_text="Why no CAPA is needed or why this CAPA applies.")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.data.get(self.add_prefix("decision")) == self.NOT_NEEDED:
+            self.fields["note"].error_messages["required"] = "Say why no CAPA is needed."
 
     def clean(self):
         data = super().clean()
         decision = data.get("decision")
-        if decision == self.NOT_NEEDED and not (data.get("note") or "").strip():
-            self.add_error("note", "Say why no CAPA is needed.")
         if decision == self.LINK and not (data.get("number") or "").strip():
             self.add_error("number", "Enter the CAPA's number.")
         return data
 
 
 class PlanCheckForm(RevisionForm):
-    """Plan the effectiveness check, or change it (capa_services.plan_check). The reason is asked
-    for once the plan has an approved revision."""
+    """Plan or change the effectiveness check with a reason."""
 
     check_plan = TextAreaField(
         label="What will be checked",
@@ -423,44 +421,44 @@ class PlanCheckForm(RevisionForm):
         help_text="The first day the check can be recorded: leave enough time for the actions to "
         "show their effect. A new day is today or later; a day already planned may stay.",
     )
-    reason = TextAreaField(
-        label="Reason",
+    reason = reason_field(
         max_length=4000,
-        help_text=REASON_HELP,
-        widget=forms.Textarea(attrs={"rows": 2}),
     )
-
-    def __init__(self, *args, approved=False, **kwargs):
-        super().__init__(*args, **kwargs)
-        if not approved:
-            del self.fields["reason"]
 
 
 class EffectivenessForm(RevisionForm):
     result = forms.ChoiceField(
         label="Result", choices=CapaEffectiveness.choices, widget=forms.RadioSelect
     )
-    note = _text("What was checked", help_text="What was checked and what it showed.")
+    note = reason_field(
+        label="What was checked", max_length=4000, help_text="What was checked and what it showed."
+    )
 
 
 class CloseForm(NonconformanceCloseForm):
     """Close the CAPA and sign the closing (capa_services.close), as forms.CloseForm."""
 
+    history_family = "capa"
     signing_kind = "capa_closing"
-    note = _text("Closing note", help_text="Why the CAPA can close.")
+    note = reason_field(label="Closing note", max_length=4000, help_text="Why the CAPA can close.")
 
 
 class ApprovePlanForm(SignedRevisionForm):
+    history_family = "capa"
     signing_kind = "capa_plan"
     password_help = (
         "An approval cannot be changed or taken back. A later change needs a new approval."
     )
     password_required = "Enter your password to sign this approval."
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 class RejectPlanForm(SignedRevisionForm):
+    history_family = "capa"
     signing_kind = "capa_plan"
-    note = _reason()
+    note = reason_field(max_length=4000)
 
 
 class SettingsForm(StyledForm, forms.Form):
@@ -494,3 +492,4 @@ class SettingsForm(StyledForm, forms.Form):
             "invalid": "Enter a whole number of days, or leave it empty.",
         },
     )
+    reason = reason_field(max_length=4000, required=False)

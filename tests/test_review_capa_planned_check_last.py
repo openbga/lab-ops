@@ -75,6 +75,7 @@ def test_plan_text_limit_counts_each_line_break_once(ctx, client, surface, endin
         assert drawn.status_code == 200
         assert int(drawn.context["form"]["check_plan"].field.widget.attrs["maxlength"]) == 2000
         data = {
+            "reason": "Confirm the planned actions will work.",
             **pages.hidden_fields(drawn),
             "check_plan": submitted,
             "check_from": day.isoformat(),
@@ -167,6 +168,7 @@ def test_expired_native_post_restores_a_limit_length_crlf_plan_for_the_dialog(ct
     day = timezone.localdate().isoformat()
     revision = drawn_revision(drawn)
     data = {
+        "reason": "Confirm the planned actions will work.",
         **pages.hidden_fields(drawn),
         kept.FIELD: marker(drawn)[0],
         "check_plan": expected.replace("\n", "\r\n"),
@@ -185,7 +187,10 @@ def test_expired_native_post_restores_a_limit_length_crlf_plan_for_the_dialog(ct
     client.force_login(ctx.agent)
     restored = client.get(address)
     assert drawn_revision(restored) == revision
-    values = {name: restored.context["form"][name].value() for name in ("check_plan", "check_from")}
+    values = {
+        name: restored.context["form"][name].value()
+        for name in ("check_plan", "check_from", "reason")
+    }
     assert (values["check_plan"].replace("\r\n", "\n"), values["check_from"]) == (expected, day)
     result = surfaces.send_form(client, address, "dialog", values, drawn=restored)
     surfaces.assert_saved(result, "dialog")
@@ -202,6 +207,7 @@ def sign_plan_and_closing(ctx, client, expected, day, number):
     signed = client.post(
         approval_url,
         {
+            "reason": "I reviewed the proposed actions.",
             **pages.hidden_fields(drawn),
             "confirm_username": drawn.wsgi_request.user.username,
             "confirm_password": PASSWORD,

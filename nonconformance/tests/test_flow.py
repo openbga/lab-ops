@@ -47,13 +47,28 @@ def test_a_record_from_complaint_to_closing(module_on, agent, lead, lead2, compl
 
     with pytest.raises(PermissionDenied):  # the agent is not the owner and not a supervisor
         services.change_status(
-            actor=agent, nc=nc, expected_revision=nc.revision, status=Status.INVESTIGATING
+            reason="Move to the next stage of the investigation.",
+            actor=agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            status=Status.INVESTIGATING,
         )
-    nc = services.set_owner(actor=lead, nc=nc, expected_revision=nc.revision, owner=agent)
+    nc = services.set_owner(
+        reason="Assign someone to investigate.",
+        actor=lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        owner=agent,
+    )
     nc = services.change_status(
-        actor=agent, nc=nc, expected_revision=nc.revision, status=Status.INVESTIGATING
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.INVESTIGATING,
     )
     nc = services.record_investigation(
+        reason="Record the findings of the review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -61,6 +76,7 @@ def test_a_record_from_complaint_to_closing(module_on, agent, lead, lead2, compl
         root_cause="Courier pickup moved later in the day.",
     )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -72,6 +88,7 @@ def test_a_record_from_complaint_to_closing(module_on, agent, lead, lead2, compl
         client_told_by=agent,
     )
     action = services.add_action(
+        reason="Address the cause found in the review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -81,7 +98,11 @@ def test_a_record_from_complaint_to_closing(module_on, agent, lead, lead2, compl
     )
     nc = fresh(nc)
     nc = services.change_status(
-        actor=agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     with pytest.raises(ValidationError):  # an open action blocks "effective"
         services.record_effectiveness(

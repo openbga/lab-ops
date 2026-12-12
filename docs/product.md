@@ -255,6 +255,39 @@ independence and gives a reason for each change. The policy adds to each workflo
 rules. Those rules still apply when a kind's independence setting is turned off. Audit reviews
 and access reviews are signed as they are created and have no separate preparer.
 
+## Record history
+
+Open **Record history** to see the values you can read, what changed at each save, who changed it,
+when and why. Choose two numbered revisions to compare the available fields side by side.
+Corrections add a revision and keep the earlier saves. The history marks gaps where older events
+have only part of the information or where details of a change are unavailable to the reader.
+
+History covers nonconformances and CAPAs, their actions and related trend records, internal audits
+and programmes, controlled documents and individual reading requests, Lab eVal and covered
+settings. Controlled document history is available to staff who can read every version of that
+document. They and the person asked to read a version can see the history of that reading request.
+
+A change to a covered quality record after creation requires a reason. When a form already asks
+why, that explanation can serve as the reason. Administrators offer reusable wording under
+**Setup > Security settings > Saved reasons**. Staff can insert and edit a suggestion or type their
+own reason. Editing or retiring a suggestion preserves the wording previously saved with each
+change.
+
+Ticket form history draws on the stored answers and their corrections. Only staff with ordinary
+access to the ticket can open or export it. Patient-marked fields, including their earlier values,
+are excluded. A correction solely to protected answers does not appear, and a shared reason is
+hidden if a field involved in the change is later marked as patient information.
+
+Signing forms for covered quality decisions show the available changes since the latest
+applicable verified signature tied to a revision. If no such signature exists, the form shows
+the available history. A change to what the signer reviewed requires a fresh reading before
+signing.
+
+**Printable history** and **Download CSV** include the current values, available history and
+signatures the reader may see. The application rechecks access, verifies the signatures and
+records each export with who made it, its format and a checksum. A missing linked signature or
+one that fails verification blocks export.
+
 ## Ticket approvals and tasks
 
 An administrator can add up to three approval steps to a ticket form and try them with
@@ -298,8 +331,8 @@ link or action, and its addresses do not exist. Its records are kept and reappea
 switched on again. History elsewhere keeps what it recorded: a ticket's timeline and a complaint's
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
-nonconformance and corrective action (with CAPA), controlled documents, internal audits and
-Lab eVal for software validation.
+nonconformance and corrective action (with CAPA), controlled documents, training records,
+internal audits and Lab eVal for software validation.
 
 ### Nonconformance and corrective action
 
@@ -863,6 +896,33 @@ stands when it is read, one after another, so a document retired or a version ac
 same moment can leave a request that shows as Lapsed, or one the acknowledgement would have
 excused.
 
+### Training records
+
+In **Training**, a supervisor (including the admin role) records a completed session with a topic,
+a controlled document version, or both. Each session has a completion date, method, trainer and
+one or more staff attendees. With Controlled documents on, a supervisor can select a version
+that was in effect on the completion date. The laboratory can record an expiry date or a repeat
+interval in whole months. When it records an interval, Training calculates the next date from
+the day the session took place. Both fields are optional.
+
+| Type | Additional information |
+| --- | --- |
+| General | Optional session summary. |
+| Bloodborne pathogens | Session summary, trainer qualifications and each attendee's job title. |
+| Hazardous materials shipping | Description or location of the training materials, trainer address and a statement that each listed attendee was trained and tested. |
+| Privacy or Security awareness | Session summary. |
+
+A supervisor outside the attendee list can review each revision once, with a required note.
+The review keeps who reviewed and when. A correction takes a reason and keeps the earlier
+details, attendee list and review in history. The new revision awaits its own review. If
+Controlled documents is off, a linked version appears as **Controlled document** without a
+link. A supervisor can correct or review that record when Controlled documents is on again.
+
+Supervisors can browse the register and open the history of any staff member, including former
+staff with records. Other staff see only their own completed training and review status. With
+Controlled documents on, their history also shows their document acknowledgements. Recording,
+reviewing or repeating training is independent of other work in Lab Ops.
+
 ### Internal audits
 
 The internal audits module records audits of the laboratory's own work against its requirements.
@@ -878,7 +938,7 @@ name another manager with a reason.
 
 | Status | What happens |
 | --- | --- |
-| Planned | Audit staff write the plan and the checklist. Each auditor makes their statement. The lead auditor starts the audit. |
+| Planned | Audit staff write the plan and the checklist and give a reason when changing the plan after its first save. Each auditor makes their statement. The lead auditor starts the audit. |
 | In progress | The auditors who have made their statement answer the checklist, list what they examined, add files and record findings. The plan can still change, with a reason. |
 | Reported | An eligible signer has approved the prepared report. The plan, the auditors, the checklist, what was examined, the files and the findings no longer change, except that a supervisor can withdraw a file. Findings are followed up and closed, and the manager named acknowledges the report. |
 | Closed | The report is acknowledged and every finding is closed. Nothing changes any more, except that a supervisor can withdraw a file. |
@@ -977,17 +1037,18 @@ and how results are reported. Its items are the areas, processes and requirement
 numbered in the programme, with how many audits of it fall due in the period (1 to 12), what that
 frequency takes into account (importance and risk, changes affecting it, results of previous
 audits, nonconformances and incidents, complaints, external assessments) and the reason for it. The
-product sets no default frequency. Every staff role reads every programme. Audit staff write it and
-change it; an item is removed with a reason, kept as removed, and never deleted.
+product sets no default frequency. Every staff role reads every programme. Audit staff give a
+reason when they change the programme or an existing item, even before the first approval. Adding
+an item uses its reason for the frequency as the reason for the addition. Editing an item requires
+its own change reason. A removed item stays on record with the reason it was removed.
 
 A supervisor, including an administrator, signs the programme with the meaning Approved. The
 signature covers its details and every item, with those new in this revision
 marked, and the items removed with their reasons. Each approval is a numbered revision, kept with
 what it signed and readable on its own page. A programme is a Draft until its first approval, and
-Approved after one; any change to its details or items after an approval makes it Changed since
-approval until a supervisor approves it again, and a change to the details or to an approved item
-then needs a reason. Approval is refused while the programme has no item or nothing has changed
-since the last approval.
+Approved after one. Any change to its details or items after an approval makes it Changed since
+approval until a supervisor approves it again. Approval is refused while the programme has no
+item or nothing has changed since the last approval.
 
 An audit's plan names the items it is planned from: items an approval has included, not removed,
 of programmes whose period has not ended. An item the plan already names stays on it if it is
@@ -1323,8 +1384,10 @@ how many active staff and portal accounts have a second factor, how many form fi
 information, and the HTTPS and content security policy settings. The Electronic signatures panel
 shows the active signing policy and lets an administrator edit it with a reason. Signature integrity
 shows the latest full scheduled check and warns of a newer incomplete check. When region access is
-on, these results require Every region. The page follows deployment settings read from the
-environment and names any setting that the deployment has changed in `config/settings.py`. Administrators set the session limits on this page, separately
+on, these results require Every region. **History protection** checks the live database schema
+for the expected history triggers, including those for modules switched off. The page follows
+deployment settings read from the environment and names any setting that the deployment has changed
+in `config/settings.py`. Administrators set the session limits on this page, separately
 for staff and for client portal accounts: after how long without activity a session is signed out
 (5 to 60 minutes) and how long a session may last at most (1 to 24 hours), starting at 30 minutes
 and 12 hours. Each change needs a reason and is kept in the page's history with the values before

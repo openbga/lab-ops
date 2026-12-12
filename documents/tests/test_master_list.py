@@ -123,6 +123,7 @@ def world(module_on, today, lead, team, hematology, approver_one, approver_two, 
                 version_id=version.pk,
                 effective_from=from_day,
                 expected_revision=fresh(document).revision,
+                reason="Release the approved document for use.",
             )
         return fresh(version)
 
@@ -393,6 +394,7 @@ def test_approved_on_is_the_laboratorys_day_of_the_signing(
             version_id=version.pk,
             effective_from=yesterday,
             expected_revision=fresh(document).revision,
+            reason="Release the approved document for use.",
         )
     row = rows_of(signed_in_lead.get(export_url()))[0]
     assert row["Approved on"] == iso(yesterday)
@@ -560,6 +562,7 @@ def test_text_a_spreadsheet_would_read_as_a_formula_gets_an_apostrophe(
             version_id=version.pk,
             effective_from=timezone.localdate(),
             expected_revision=fresh(document).revision,
+            reason="Release the approved document for use.",
         )
     rows = {row["Number"]: row for row in rows_of(signed_in_lead.get(export_url()))}
     assert rows["SOP-FORM-001"]["Title"] == "'+cmd"
@@ -755,6 +758,7 @@ def test_an_unreviewed_document_with_a_review_of_an_earlier_version_shows_none(
             version_id=version.pk,
             effective_from=today,
             expected_revision=fresh(document).revision,
+            reason="Release the approved document for use.",
         )
     row = {r["Number"]: r for r in rows_of(signed_in_lead.get(export_url()))}["SOP-A-001"]
     assert row["Version in effect"] == "2"

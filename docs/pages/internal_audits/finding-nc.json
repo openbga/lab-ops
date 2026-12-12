@@ -12,7 +12,7 @@
       "steps": [
         "Under the finding select [[Raise a nonconformance]].",
         "Check the [[Title]] and [[What happened]], filled in from the finding, and choose the [[Severity]].",
-        "Select [[Raise nonconformance]]. The new nonconformance opens."
+        "Give a [[Reason]] and select [[Raise nonconformance]]. The new nonconformance opens."
       ]
     },
     {
@@ -60,6 +60,14 @@
         {
           "label": "Owner",
           "description": "Shown to supervisors only. Optional: No owner yet leaves it to be chosen on the nonconformance."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why the finding needs an investigation in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Raise nonconformance",
@@ -117,6 +125,7 @@
     "accounts/kept.py",
     "core/form_surfaces.py",
     "nonconformance/services.py",
-    "nonconformance/models.py"
+    "nonconformance/models.py",
+    "core/change_reasons.py"
   ]
 }

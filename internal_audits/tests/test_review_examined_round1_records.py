@@ -93,7 +93,13 @@ def test_corrected_external_record_note_keeps_both_listings_in_order(
     lead_client = Client()
     lead_client.force_login(sup)
     client.force_login(aud)
-    first = go(services.link_examined_record, aud, running, **record_args(lis, note="First note."))
+    first = go(
+        services.link_examined_record,
+        aud,
+        running,
+        **record_args(lis, note="First note."),
+        reason="Cite the external evidence.",
+    )
     address = url("examined-remove", running.pk, first.pk)
     earlier = open_form(client, aud, "examined-remove", running.pk, first.pk)
     lead_drawn = open_form(lead_client, sup, "examined-remove", running.pk, first.pk)
@@ -109,6 +115,7 @@ def test_corrected_external_record_note_keeps_both_listings_in_order(
         aud,
         running,
         **record_args(lis, note="Corrected note.", display_label="Alternative label"),
+        reason="Cite the external evidence.",
     )
     assert first.link_id == second.link_id
     assert second.link.display_label == first.link.display_label

@@ -12,7 +12,8 @@
       "steps": [
         "Read [[What you sign]]. Check the system, version, intended use and configuration.",
         "Follow each plan under [[Coverage]]. Review the requirements, results and files.",
-        "Check [[Exceptions]] and [[Readiness]] for outstanding work and limits."
+        "Check [[Exceptions]] and [[Readiness]] for outstanding work and limits.",
+        "Read [[Changes since the last signature]] before continuing."
       ]
     },
     {
@@ -87,6 +88,10 @@
           "description": "Only the outstanding capacity is available."
         },
         {
+          "label": "Changes since the last signature",
+          "description": "Check the latest release signature and the changes recorded after it. Confirmation uses the reason already recorded on the proposal."
+        },
+        {
           "label": "Your username",
           "description": "Check the displayed name and roles. Retype your current username exactly for this signature."
         },
@@ -150,6 +155,8 @@
     "core/signing_policy.py",
     "core/signing_forms.py",
     "labeval/signing_forms.py",
-    "templates/includes/signing_fields.html"
+    "templates/includes/signing_fields.html",
+    "labeval/record_history.py",
+    "templates/includes/signing_history.html"
   ]
 }

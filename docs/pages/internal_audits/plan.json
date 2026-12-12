@@ -5,13 +5,13 @@
   ],
   "title": "Edit plan",
   "purpose": "Change an audit's scope, criteria, dates, audit programme items, team responsible, manager or auditors while it is Planned or In progress.",
-  "summary": "Change the plan of an audit that is Planned or In progress: scope, dates, team, manager and auditors. Once it has started, give the reason for the change.",
+  "summary": "Update the scope, dates, team, manager or auditors of a planned audit or one in progress. Give a reason for each change.",
   "tasks": [
     {
       "title": "Change the plan",
       "steps": [
         "On the audit select [[Edit plan]].",
-        "Change what is needed. Once the audit has started, write the [[Reason]].",
+        "Change what is needed and give the [[Reason]].",
         "Select [[Save plan]]."
       ]
     },
@@ -93,8 +93,12 @@
           "description": "Optional, chosen from the same people. The lead auditor ticked here as well counts once, as lead."
         },
         {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
           "label": "Reason",
-          "description": "Required once the audit is In progress, labelled Reason (optional) while it is Planned. Up to 4,000 characters, kept with the change in the audit's history."
+          "description": "Required for every edit, including changes before the audit starts. Up to 4,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Save plan",
@@ -131,7 +135,7 @@
         },
         {
           "label": "A reason is required.",
-          "description": "The audit is In progress and the Reason is empty."
+          "description": "Enter a reason for the plan change, even before the audit starts."
         },
         {
           "label": "Choose an active team.",
@@ -174,6 +178,7 @@
     "internal_audits/selectors.py",
     "internal_audits/templates/internal_audits/audit_form.html",
     "internal_audits/migrations/0001_initial.py",
-    "internal_audits/migrations/0003_programme.py"
+    "internal_audits/migrations/0003_programme.py",
+    "core/change_reasons.py"
   ]
 }

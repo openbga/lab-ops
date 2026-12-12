@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% if record.review %}{% include "training/status.html" with value="Reviewed" only %}{% else %}{% include "training/status.html" with value="Awaiting review" only %}{% endif %}</li>
+  <li>{{ record.get_kind_display }}</li>
+  <li>Completed <time datetime="{{ record.completed_on|date:'Y-m-d' }}">{{ record.completed_on|date:"Y-m-d" }}</time></li>
+  <li>Revision {{ record.number }}</li>
+  {% with on=record.next_on %}{% if on %}<li>{% if record.expires_on %}Expires{% else %}Repeat{% endif %} <time datetime="{{ on|date:'Y-m-d' }}">{{ on|date:"Y-m-d" }}</time> {% due_pill due=on %}</li>{% endif %}{% endwith %}
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if not documents_unavailable %}
+    <a class="btn btn-outline-secondary" href="{% url 'training:correct' record.record_id %}">Correct training record</a>
+    {% if not review_unavailable %}<a class="btn btn-primary" href="{% url 'training:review' record.record_id %}">Review training record</a>{% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if documents_unavailable %}
+  {% notice label="Controlled documents are off" tone="warning" %}{{ documents_unavailable }}{% endnotice %}
+{% elif not record.review and review_unavailable %}
+  {% notice label="Another supervisor must review" tone="info" %}{{ review_unavailable }}{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Training details" %}
+      <dl class="vr-facts">
+        {% fact label="Method" value=record.method %}
+        {% fact label="Trainer" value=record.trainer %}
+        {% if record.document_label %}
+          {% fact label="Document version" wide=True %}
+            {% if record.document_id %}<a href="{% url 'documents:detail' record.document_id %}">{{ record.document_label }}</a>{% else %}{{ record.document_label }}{% endif %}
+          {% endfact %}
+        {% endif %}
+        {% if record.repeat_months %}{% fact label="Repeat interval" %}{{ record.repeat_months }} month{{ record.repeat_months|pluralize }}{% endfact %}{% endif %}
+        {% if record.summary %}{% fact label="Summary" wide=True value=record.summary|linebreaksbr %}{% endif %}
+        {% if record.trainer_qualifications %}{% fact label="Trainer qualifications" wide=True value=record.trainer_qualifications|linebreaksbr %}{% endif %}
+        {% if record.materials %}{% fact label="Materials" wide=True value=record.materials|linebreaksbr %}{% endif %}
+        {% if record.trainer_address %}{% fact label="Trainer address" wide=True value=record.trainer_address|linebreaksbr %}{% endif %}
+        {% if record.certification %}{% fact label="Training and testing statement" wide=True value=record.certification|linebreaksbr %}{% endif %}
+      </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Attendees" table=True count=record.attendee_count class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-label="Attendees">
+        <thead><tr><th scope="col">Staff member</th>{% if record.kind == "bloodborne" %}<th scope="col">Job title</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for attendee in record.attendees.all %}
+            <tr>
+              <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'training:person' attendee.person_id %}">{{ attendee.name }}</a></th>
+              {% if record.kind == "bloodborne" %}<td class="vr-wrap">{{ attendee.job_title }}</td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% if record.review %}
+    {% panel title="Review" class="mb-3" %}
+      <dl class="vr-facts">
+        {% fact label="Reviewed by" value=record.review.reviewer_name %}
+        {% fact label="Reviewed at" %}<time datetime="{% reader_time record.review.reviewed_at 'c' %}">{% reader_time record.review.reviewed_at %}</time>{% endfact %}
+        {% fact label="Review note" wide=True value=record.review.note|linebreaksbr %}
+      </dl>
+    {% endpanel %}
+  {% endif %}
+  {% history_panel events=history %}
+    {% for entry in history %}
+      {% history_item title=entry.title at=entry.at detail=entry.attribution reason=entry.reason changes=entry.changes %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=number %}{% endblock %}

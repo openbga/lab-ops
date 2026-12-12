@@ -52,7 +52,7 @@
         },
         {
           "label": "Correction",
-          "description": "Required for a correction. Explain what changed."
+          "description": "Required for a correction. Explain what changed. For a correction and retest, this explanation is the reason shown in record history."
         },
         {
           "label": "Passing retest",
@@ -64,7 +64,7 @@
         },
         {
           "label": "Reason for acceptance",
-          "description": "Required when accepting. Explain why the laboratory accepts this outcome."
+          "description": "Required when accepting. Explain why the laboratory accepts this outcome. Choose a suggested reason or type your own."
         },
         {
           "label": "Limits on use",
@@ -99,6 +99,7 @@
     "labeval/tests/test_release.py",
     "labeval/templates/labeval/release_form.html",
     "labeval/release_forms.py",
-    "labeval/register_forms.py"
+    "labeval/register_forms.py",
+    "core/change_reasons.py"
   ]
 }

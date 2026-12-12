@@ -36,6 +36,7 @@ the server checks every change again.
   {% if current %}<li>Version {{ current.label }}</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
+{% if reads_every %}{% include 'includes/record_history_link.html' with history_family='document' history_pk=document.pk only %}{% endif %}
 {% if can_manage %}<a class="btn btn-outline-secondary" href="{% url 'documents:edit' document.pk %}">Edit details</a>{% endif %}
 {% if can_retire %}{% more_actions %}
   <li><a class="dropdown-item" href="{% url 'documents:retire' document.pk %}">Retire document</a></li>

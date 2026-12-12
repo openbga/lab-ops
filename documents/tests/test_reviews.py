@@ -70,7 +70,11 @@ def upload(actor, document, pdf, label="1"):
 def submit(actor, document, version):
     document = fresh(document)
     services.submit_version(
-        actor=actor, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=actor,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
 
 
@@ -81,6 +85,7 @@ def approve(approver, document, version):
         document=document,
         version_id=version.pk,
         expected_revision=document.revision,
+        reason="Checked the draft and its file.",
     )
 
 
@@ -92,6 +97,7 @@ def schedule(actor, document, version, day):
         version_id=version.pk,
         effective_from=day,
         expected_revision=document.revision,
+        reason="Release the approved document for use.",
     )
 
 
@@ -106,11 +112,26 @@ def in_effect(lead, director, document, pdf, label="1", day=None):
     return fresh(version)
 
 
-def review(actor, document, version, outcome=NO_CHANGE, note="", **kwargs):
+def review(
+    actor,
+    document,
+    version,
+    outcome=NO_CHANGE,
+    note="",
+    *,
+    reason="Complete the periodic document review.",
+    **kwargs,
+):
     document = fresh(document)
     kwargs.setdefault("expected_revision", document.revision)
     return services.review_version(
-        actor=actor, document=document, version_id=version.pk, outcome=outcome, note=note, **kwargs
+        actor=actor,
+        document=document,
+        version_id=version.pk,
+        outcome=outcome,
+        note=note,
+        reason=reason,
+        **kwargs,
     )
 
 
@@ -315,7 +336,9 @@ def test_an_approver_of_the_type_reviews_the_version_in_effect(
     # The audit event carries coded values, never the note.
     event = AuditEvent.objects.get(action="document.reviewed")
     assert event.object_type == "documents.document" and event.object_id == str(document.pk)
-    assert event.actor_id == director.pk and event.reason == ""
+    assert (
+        event.actor_id == director.pk and event.reason == "Complete the periodic document review."
+    )
     assert event.after == {
         "version": current.pk,
         "review": result.pk,
@@ -461,6 +484,7 @@ def test_a_version_of_another_document_is_not_found(document, lead, director, te
             outcome=NO_CHANGE,
             note="",
             expected_revision=fresh(document).revision,
+            reason="Complete the periodic document review.",
         )
     assert not Review.objects.exists()
 
@@ -1046,6 +1070,7 @@ def test_two_reviews_at_once_write_one(ready, director, second_approver):
                 outcome=NO_CHANGE,
                 note="",
                 expected_revision=document.revision,
+                reason="Complete the periodic document review.",
             )
 
         return work
@@ -1077,6 +1102,7 @@ def test_a_review_and_a_change_of_period_at_once_make_one_change(ready, lead, di
             outcome=NO_CHANGE,
             note="",
             expected_revision=document.revision,
+            reason="Complete the periodic document review.",
         )
 
     def change_period():
@@ -1113,6 +1139,7 @@ def test_a_review_waits_for_a_retirement_and_is_refused_after_it(ready, lead, di
             outcome=NO_CHANGE,
             note="",
             expected_revision=document.revision,
+            reason="Complete the periodic document review.",
         )
 
     def retire():

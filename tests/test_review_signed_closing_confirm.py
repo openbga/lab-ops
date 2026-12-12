@@ -118,6 +118,7 @@ def case_with_distinct_people(ctx, make_user, record_type):
     ):
         nc = fresh(nc)
         action = services.add_action(
+            reason="Address the cause found in the review.",
             actor=ctx.lead,
             nc=nc,
             expected_revision=nc.revision,
@@ -136,9 +137,14 @@ def case_with_distinct_people(ctx, make_user, record_type):
         )
     nc = fresh(nc)
     nc = services.change_status(
-        actor=ctx.agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=ctx.agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=people["impact by"],
         nc=nc,
         expected_revision=nc.revision,
@@ -401,10 +407,13 @@ def test_named_account_holds_and_other_work(lis, kind, make_user, plain_ticket, 
         other_nc = plan.make_nc(ctx)
         args = {"actor": ctx.lead, "nc": other_nc, "expected_revision": other_nc.revision}
         if work == "NC owner":
-            other = partial(services.set_owner, **args, owner=person)
+            other = partial(
+                services.set_owner, reason="Assign someone to investigate.", **args, owner=person
+            )
         elif work == "NC action":
             other = partial(
                 services.add_action,
+                reason="Address the cause found in the review.",
                 **args,
                 description="Independent check",
                 assignee=person,
@@ -413,6 +422,7 @@ def test_named_account_holds_and_other_work(lis, kind, make_user, plain_ticket, 
         elif work == "NC impact":
             other = partial(
                 services.record_impact,
+                reason="Document the results review.",
                 **args,
                 impact="affected",
                 impact_assessment="Reviewed the results.",
@@ -424,6 +434,7 @@ def test_named_account_holds_and_other_work(lis, kind, make_user, plain_ticket, 
         else:
             other = partial(
                 capa_services.open_from_nonconformance,
+                reason="Follow-up is needed to prevent recurrence.",
                 **args,
                 title="New plan",
                 problem="Review a separate event.",
@@ -439,10 +450,16 @@ def test_named_account_holds_and_other_work(lis, kind, make_user, plain_ticket, 
         )
         args = {"actor": ctx.lead, "capa": other_capa, "expected_revision": other_capa.revision}
         if work == "CAPA owner":
-            other = partial(capa_services.set_owner, **args, owner=person)
+            other = partial(
+                capa_services.set_owner,
+                reason="Assign someone to investigate.",
+                **args,
+                owner=person,
+            )
         else:
             other = partial(
                 capa_services.add_action,
+                reason="Address the cause found in the review.",
                 **args,
                 owner=person,
                 kind="corrective",

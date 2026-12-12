@@ -111,15 +111,20 @@ EXPORT_LIMIT = 10_000
 # ------------------------------------------------------------------------------ helpers
 
 
-def _form_reading(view):
+def _form_reading(view=None, *, signing_form=False):
     """A form page opened with GET is drawn in one reading with the account read in it; a form
     sent runs in the request's transaction where the deployment asks for one (ATOMIC_REQUESTS),
-    and its service decides with the account as it holds it."""
+    and its service decides with the account as it holds it. Signing keeps its preview, factor
+    checks and mutation in separate transactions so the preview never holds a record lock ahead
+    of the acting account."""
+
+    if view is None:
+        return lambda function: _form_reading(function, signing_form=signing_form)
 
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         if request.method == "POST":
-            if connection.settings_dict.get("ATOMIC_REQUESTS"):
+            if not signing_form and connection.settings_dict.get("ATOMIC_REQUESTS"):
                 with transaction.atomic():
                     return view(request, *args, **kwargs)
             return view(request, *args, **kwargs)
@@ -959,6 +964,7 @@ def document_edit(request, pk):
             document=d,
             title=data["title"],
             owner_team=data["owner_team"],
+            reason=data["reason"],
             expected_revision=data["expected_revision"],
         ),
         success=lambda result: "Details saved." if result[1] else "",
@@ -1180,6 +1186,8 @@ def _version_form(
         form.is_valid()
         form.add_error(None, services.STALE)
     else:
+        if digest is not None:
+            form.bind_history("document", document.pk)
         reason = blocked(user, document, version)
         if reason and request.method != "POST":
             messages.info(request, reason)
@@ -1257,8 +1265,11 @@ def _version_form(
                 confirmation.USERNAME_FIELD,
                 confirmation.PASSWORD_FIELD,
                 confirmation.CODE_FIELD,
+                "history_boundary",
             ):
                 form.errors.pop(field, None)
+        elif digest is not None:
+            form.redraw_history("document", document.pk)
         return draw(document, version, user, unavailable)
 
 
@@ -1284,6 +1295,7 @@ def version_submit(request, pk, version_pk):
             actor=request.user,
             document=d,
             version_id=v.pk,
+            reason=data["reason"],
             expected_revision=data["expected_revision"],
         ),
         success="Version sent for approval.",
@@ -1291,13 +1303,13 @@ def version_submit(request, pk, version_pk):
 
 
 @login_required
-@_form_reading
+@_form_reading(signing_form=True)
 def version_approve(request, pk, version_pk):
     return _decision_form(request, pk, version_pk, returning=False)
 
 
 @login_required
-@_form_reading
+@_form_reading(signing_form=True)
 def version_return(request, pk, version_pk):
     return _decision_form(request, pk, version_pk, returning=True)
 
@@ -1313,7 +1325,7 @@ def _decision_form(request, pk, version_pk, *, returning):
             proof=form.proof,
             request_ref=getattr(request, "request_id", "") or "",
             shown_digest=data["shown_digest"],
-            **({"reason": data["reason"]} if returning else {}),
+            reason=data["reason"],
         )
 
     def available(document, version):
@@ -1402,6 +1414,7 @@ def version_schedule(request, pk, version_pk):
             document=d,
             version_id=v.pk,
             effective_from=data["effective_from"],
+            reason=data["reason"],
             expected_revision=data["expected_revision"],
         ),
         success="Effective date set.",
@@ -1409,7 +1422,7 @@ def version_schedule(request, pk, version_pk):
 
 
 @login_required
-@_form_reading
+@_form_reading(signing_form=True)
 def version_review(request, pk, version_pk):
     def extra(document, version):
         today = services.laboratory_today()
@@ -1443,6 +1456,7 @@ def version_review(request, pk, version_pk):
             version_id=v.pk,
             outcome=data["outcome"],
             note=data["note"],
+            reason=data["reason"],
             expected_revision=data["expected_revision"],
             proof=form.proof,
             request_ref=getattr(request, "request_id", "") or "",

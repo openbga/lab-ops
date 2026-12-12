@@ -12,7 +12,7 @@
       "steps": [
         "On the audit select [[Add questions]] in the Checklist panel.",
         "Type one question for each line in [[Questions]].",
-        "Optionally give the clause or procedure in [[Requirement or clause (optional)]], then select [[Add questions]]."
+        "Optionally give the clause or procedure in [[Requirement or clause (optional)]], give a [[Reason]] and select [[Add questions]]."
       ]
     },
     {
@@ -45,6 +45,14 @@
         {
           "label": "Requirement or clause (optional)",
           "description": "Up to 200 characters, such as a clause or a procedure number. Given to every question added here and shown below each one."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why these checks belong in the audit in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Add questions",
@@ -96,6 +104,7 @@
     "internal_audits/templates/internal_audits/audit_detail.html",
     "nonconformance/views.py",
     "accounts/kept.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "core/change_reasons.py"
   ]
 }

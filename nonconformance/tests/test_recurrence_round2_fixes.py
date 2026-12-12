@@ -138,7 +138,7 @@ def test_the_reversal_waits_for_a_holder_of_the_watches_lock_and_then_finishes(c
 
 @pytest.mark.django_db(transaction=True)
 def test_the_reversal_waits_for_a_reopening_in_flight_and_both_finish(ctx, leaves):
-    prepare(ctx, (AREA, "internal"))
+    prepare(ctx, (AREA, "internal"), legacy=True)
     close(ctx)  # no period: no watch, so the reversal is eligible
     assert not RecurrenceWatch.objects.exists()
     errors = {}

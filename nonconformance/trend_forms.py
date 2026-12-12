@@ -9,6 +9,7 @@ from functools import cache
 from django import forms
 from django.utils import timezone
 
+from core.change_reasons import reason_field
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
 
 from . import trends
@@ -198,20 +199,14 @@ class TrendRuleChangeForm(RevisionForm):
     name = forms.CharField(max_length=120, help_text=NAME_HELP)
     period_days = _period()
     threshold = _threshold()
-    reason = _text(
-        "Reason",
-        rows=2,
-        max_length=2000,
+    reason = reason_field(
         help_text="Why the rule changes. Kept with the change in the change history, which "
         "reviewers read in Audit review.",
     )
 
 
 class RetireRuleForm(RevisionForm):
-    reason = _text(
-        "Reason",
-        rows=2,
-        max_length=2000,
+    reason = reason_field(
         help_text="Why the rule is no longer needed. It counts no more; the trends it reached "
         "stay.",
     )
@@ -234,6 +229,7 @@ class OpenCapaForm(DecisionRevisionForm):
         empty_label="No owner yet",
         help_text="The person who works the CAPA. Leave it empty to choose later.",
     )
+    reason = reason_field()
 
 
 class TrendDecisionForm(DecisionRevisionForm):
@@ -254,19 +250,16 @@ class TrendDecisionForm(DecisionRevisionForm):
         help_text="For example CAPA-000012. To open a new one, use Start a CAPA instead.",
         widget=forms.TextInput(attrs=NUMBER_ATTRS),
     )
-    note = _text(
-        "Why no CAPA is needed",
-        required=False,
-        max_length=2000,
-        help_text="Required when no CAPA is needed. For example: the records share an area but "
-        "not a cause, and each was corrected.",
-    )
+    note = reason_field(help_text="Why no CAPA is needed or why this CAPA applies.")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.data.get(self.add_prefix("decision")) == self.NO_CAPA:
+            self.fields["note"].error_messages["required"] = "Say why no CAPA is needed."
 
     def clean(self):
         data = super().clean()
         decision = data.get("decision")
-        if decision == self.NO_CAPA and not (data.get("note") or "").strip():
-            self.add_error("note", "Say why no CAPA is needed.")
         if decision == self.LINK and not (data.get("number") or "").strip():
             self.add_error("number", "Enter the CAPA's number.")
         return data

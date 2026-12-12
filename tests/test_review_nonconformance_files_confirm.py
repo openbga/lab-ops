@@ -129,6 +129,7 @@ def test_intake_help_matches_an_instruments_text_export(owned, agent):
     result = client.post(
         url,
         {
+            "reason": "Preserve the supporting evidence.",
             "expected_revision": owned.revision,
             "description": "Instrument temperature export",
             "files": SimpleUploadedFile("shift.txt", tostring(sample)),

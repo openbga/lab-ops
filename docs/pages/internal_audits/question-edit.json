@@ -11,7 +11,7 @@
       "title": "Change a question",
       "steps": [
         "In the Checklist panel select [[Edit]] beside the question.",
-        "Change the [[Question]] or the [[Requirement or clause (optional)]] and select [[Save question]]."
+        "Change the [[Question]] or the [[Requirement or clause (optional)]], give a [[Reason]] and select [[Save question]]."
       ]
     },
     {
@@ -47,6 +47,14 @@
         {
           "label": "Requirement or clause (optional)",
           "description": "Up to 200 characters."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why you changed the question in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Save question",
@@ -98,6 +106,7 @@
     "internal_audits/templates/internal_audits/audit_detail.html",
     "nonconformance/views.py",
     "accounts/kept.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "core/change_reasons.py"
   ]
 }

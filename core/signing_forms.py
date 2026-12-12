@@ -15,6 +15,7 @@ class SigningForm(StyledForm, forms.Form):
     password_required = "Enter your password to sign."
     no_password = signing.NO_PASSWORD
     proof = None
+    signing_history = None
 
     def __init__(self, *args, request=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -57,6 +58,43 @@ class SigningForm(StyledForm, forms.Form):
         if request is not None:
             confirmation.mark_sensitive(request)
 
+    def bind_history(self, family, pk, *, kinds=None):
+        """Read the exact history displayed for this signing, before any validation."""
+        from django.core.exceptions import PermissionDenied
+        from django.db import transaction
+
+        from accounts.acting import holding
+
+        from .history import read_history
+
+        if self._errors is not None:
+            raise RuntimeError("Bind the signing history before validating the form.")
+        kinds = (self.signing_kind,) if kinds is None else kinds
+        if self.request.method == "POST":
+            # Take the actor gate before the record, even under a surrounding transaction.
+            with transaction.atomic(), holding(self.request.user) as actor:
+                if actor is None:
+                    raise PermissionDenied
+                self.signing_history = read_history(actor, family, pk, kinds=kinds)
+        else:
+            self.signing_history = read_history(self.request.user, family, pk, kinds=kinds)
+        message = "Review the latest history before signing."
+        self.fields["history_boundary"] = forms.CharField(
+            widget=forms.HiddenInput,
+            initial=self.signing_history.boundary,
+            max_length=128,
+            error_messages={"required": message, "max_length": message},
+        )
+        return self
+
+    def clean_history_boundary(self):
+        from django.utils.crypto import constant_time_compare
+
+        value = self.cleaned_data["history_boundary"]
+        if not constant_time_compare(value, self.signing_history.boundary):
+            raise forms.ValidationError("The record history changed. Review it before signing.")
+        return value
+
     def clean_signing_policy_revision(self):
         revision = self.cleaned_data["signing_policy_revision"]
         if revision != self.fields["signing_policy_revision"].initial:
@@ -78,6 +116,9 @@ class SigningForm(StyledForm, forms.Form):
                 self.data["signing_policy_revision"] = str(
                     self.fields["signing_policy_revision"].initial
                 )
+            if "history_boundary" in self.errors:
+                self.data = self.data.copy()
+                self.data[self.add_prefix("history_boundary")] = self.signing_history.boundary
             for name in (
                 confirmation.USERNAME_FIELD,
                 confirmation.PASSWORD_FIELD,
@@ -100,6 +141,7 @@ class SigningForm(StyledForm, forms.Form):
                 self.request,
                 kind=self.signing_kind,
                 revision=self.cleaned_data["signing_policy_revision"],
+                history_boundary=self.cleaned_data.get("history_boundary", ""),
                 username=self[confirmation.USERNAME_FIELD].data,
                 password=self.password.data,
                 code=self[confirmation.CODE_FIELD].data

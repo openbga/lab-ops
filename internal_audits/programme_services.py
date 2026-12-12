@@ -28,12 +28,13 @@ from django.utils import timezone
 
 from accounts.acting import acting_change
 from accounts.roles import require_staff
-from core import signing_policy, signoffs
+from core import history, signing_policy, signoffs
 from core.audit import record_event
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
 from core.signing import signing_attempt
 from desk.permissions import is_supervisor
+from nonconformance import signing
 from nonconformance.signing import (
     SIGNED_CHANGED,
     day,
@@ -131,6 +132,7 @@ def _lock(actor, programme, expected_revision, item=None):
         raise ValidationError(ITEM_GONE)
     if expected_revision is None or locked.revision != expected_revision:
         raise ValidationError(STALE)
+    history.track("programme", locked)
     return locked, actor
 
 
@@ -239,6 +241,7 @@ def _locked_item(programme, item):
 
 
 @acting_change
+@history.change
 def create_programme(*, actor, title, period_from, period_to, approach):
     """Write a new programme (audit staff): a Draft, with no items yet."""
     require_staff(actor)
@@ -248,6 +251,7 @@ def create_programme(*, actor, title, period_from, period_to, approach):
         raise PermissionDenied(KEEPER)
     details = _details(title, period_from, period_to, approach)
     programme = Programme.objects.create(**details, created_by=actor)
+    history.track("programme", programme, created=True)
     programme.number = f"{PROGRAMME_PREFIX}{programme.pk:06d}"
     programme.save(update_fields=["number"])
     _event(
@@ -260,18 +264,18 @@ def create_programme(*, actor, title, period_from, period_to, approach):
 
 
 @acting_change
+@history.change
 def update_programme(
     *, actor, programme, expected_revision, title, period_from, period_to, approach, reason=""
 ):
-    """Change a programme's title, period or approach (audit staff), with a reason once it has been
-    approved."""
+    """Change a programme's title, period or approach (audit staff), with a reason."""
     programme, actor = _keeping(actor, programme, expected_revision)
     details = _details(title, period_from, period_to, approach)
     details = {
         name: kept_text(value, getattr(programme, name)) if isinstance(value, str) else value
         for name, value in details.items()
     }
-    reason = _reason(reason, required=programme.approved_revision > 0)
+    reason = _reason(reason)
     before = programme_payload(programme)
     for name, value in details.items():
         setattr(programme, name, value)
@@ -295,6 +299,7 @@ def update_programme(
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def add_item(
     *,
     actor,
@@ -330,6 +335,7 @@ def add_item(
 
 
 @acting_change
+@history.change(reason_field="change_reason")
 def update_item(
     *,
     actor,
@@ -344,8 +350,7 @@ def update_item(
     reason,
     change_reason="",
 ):
-    """Change an item that is not removed (audit staff), with a reason for the change once an
-    approval has included it."""
+    """Change an item that is not removed (audit staff), with a reason for the change."""
     programme, actor = _keeping(actor, programme, expected_revision, item=item)
     item = _locked_item(programme, item)
     values = _item_values(area, processes, requirements, audits_due, factors, reason)
@@ -357,7 +362,6 @@ def update_item(
         change_reason,
         "change_reason",
         "A reason for the change",
-        required=item.approved_in is not None,
     )
     before = item_payload(item)
     for name, value in values.items():
@@ -380,6 +384,7 @@ def update_item(
 
 
 @acting_change
+@history.change
 def remove_item(*, actor, programme, expected_revision, item, reason):
     """Remove an item from the programme (audit staff), with a reason. The row is kept, and the
     audits planned from it keep it on their plan."""
@@ -402,6 +407,71 @@ def remove_item(*, actor, programme, expected_revision, item, reason):
 
 
 # ------------------------------------------------------------------------------ approval
+
+
+# What approving a programme signs (programme_services.approval_facts), each value of its kind.
+REVISION_SHAPE = {
+    "programme": {
+        "id": signing.NUMBER,
+        "number": signing.NONBLANK,
+        "title": signing.NONBLANK,
+        "period_from": signing.DAY,
+        "period_to": signing.DAY,
+        "approach": signing.NONBLANK,
+    },
+    "revision": signing.NUMBER,
+    "items": [
+        {
+            "id": signing.NUMBER,
+            "number": signing.NUMBER,
+            "area": signing.NONBLANK,
+            "processes": signing.TEXT,
+            "requirements": signing.TEXT,
+            "audits_due": signing.NUMBER,
+            "factors": [signing.NONBLANK],
+            "reason": signing.NONBLANK,
+            "first_approved_in": signing.NUMBER,
+        }
+    ],
+    "removed": [
+        {
+            "id": signing.NUMBER,
+            "number": signing.NUMBER,
+            "area": signing.NONBLANK,
+            "reason": signing.NONBLANK,
+            "removed_at": signing.MOMENT,
+        }
+    ],
+}
+
+
+def signed_approval(approval, sign_off, programme):
+    """What a stored approval signed (the approval_facts record), when its sign-off is what
+    approving the programme wrote: intact, meaning Approved, of this programme, whose signed facts
+    name this programme and this revision number. None for anything else stored there: it is not
+    shown as signed."""
+    if sign_off is None or (sign_off.record_type, sign_off.record_id) != (
+        SIGNED_RECORD,
+        programme.pk,
+    ):
+        return None
+    if sign_off.version >= 2 and sign_off.kind != "audit_programme":
+        return None
+    if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
+        return None
+    record = signoffs.signed(sign_off).get("record")
+    if not isinstance(record, dict) or not isinstance(record.get("programme"), dict):
+        return None
+    number, signed_id = record.get("revision"), record["programme"].get("id")
+    if type(number) is not int or number != approval.number:
+        return None
+    if type(signed_id) is not int or signed_id != programme.pk:
+        return None
+    # Every value an approval writes, each of its kind, with at least one item (an approval needs
+    # one): anything less is not shown as what was approved.
+    if not signing._shaped(record, REVISION_SHAPE) or not record["items"]:
+        return None
+    return record
 
 
 def approval_facts(programme):
@@ -450,16 +520,13 @@ def approval_facts(programme):
 
 
 def contributors(programme):
-    changes = (
-        services._events(programme)
-        .filter(action__startswith="audit_programme.")
-        .exclude(action="audit_programme.approved")
-    )
+    changes = services._events(programme).exclude(action="audit_programme.approved")
     return {programme.created_by_id, *changes.values_list("actor_id", flat=True)}
 
 
 @signing_attempt
 @acting_change
+@history.change(propagate_reason=True)
 def approve(
     *,
     actor,
@@ -469,6 +536,7 @@ def approve(
     password_hash=None,
     shown_digest=None,
     request_ref="",
+    reason="",
 ):
     """A supervisor approves the programme as it stands (meaning Approved): a new revision whose
     sign-off holds approval_facts. Items it includes for the first time are approved in it, and

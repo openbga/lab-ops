@@ -20,6 +20,13 @@
       "steps": [
         "Read the CAPA decision panel: the decision, the CAPA or the reason no CAPA is needed, who recorded it and when."
       ]
+    },
+    {
+      "title": "Review changes",
+      "steps": [
+        "Select [[Record history]] to read the changes and reasons.",
+        "Choose two saved revisions to compare their values."
+      ]
     }
   ],
   "good_to_know": [
@@ -194,6 +201,15 @@
           "description": "The history records the trend and its decision. It includes nonconformance IDs for nonconformance rules. Ticket rules keep the individual tickets and totals out of these events."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Record history",
+          "description": "Compare revisions field by field, check who made each change and why, and print or export the history with any signatures. Earlier entries may be incomplete. Each export is recorded."
+        }
+      ]
     }
   ],
   "sources": [
@@ -211,6 +227,8 @@
     "core/modules.py",
     "nonconformance/tests/test_ticket_trends.py",
     "nonconformance/migrations/0012_ticket_trends.py",
-    "desk/selectors.py"
+    "desk/selectors.py",
+    "templates/includes/record_history_link.html",
+    "nonconformance/record_history.py"
   ]
 }

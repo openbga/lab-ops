@@ -8,7 +8,7 @@ from core.modules import set_enabled
 from internal_audits import services
 from internal_audits.models import FindingLink
 from internal_audits.tests.conftest import fresh, go, prepare_and_sign
-from internal_audits.tests.test_pages import hidden_fields, main, record, url
+from internal_audits.tests.test_pages import form_inputs, main, record, url
 
 pytestmark = pytest.mark.django_db
 
@@ -21,8 +21,13 @@ def test_manager_removes_one_of_two_links_from_a_reported_withdrawn_finding(
         actor=sup, expected_revision=0, action_classes="", other_classes="Observation"
     )
     audit = make_audit()
-    go(services.state_independence, sup, audit)
-    go(services.start, sup, audit)
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
     finding = record(audit, sup)
     nc = go(
         services.open_nonconformance,
@@ -32,6 +37,7 @@ def test_manager_removes_one_of_two_links_from_a_reported_withdrawn_finding(
         title="Tube label",
         description="Intake label unclear.",
         severity="minor",
+        reason="Investigate the finding.",
     )
     capa = go(
         services.open_capa,
@@ -40,6 +46,7 @@ def test_manager_removes_one_of_two_links_from_a_reported_withdrawn_finding(
         finding=finding,
         title="Label check",
         problem="Check readability at intake.",
+        reason="Plan corrective action.",
     )
     records = {"nc": nc, "capa": capa}
     targets = {
@@ -55,7 +62,7 @@ def test_manager_removes_one_of_two_links_from_a_reported_withdrawn_finding(
     }
     detail = url("detail", audit.pk)
     client.force_login(manager)
-    original = hidden_fields(client.get(remove[removed]))
+    original = form_inputs(client.get(remove[removed]))
     go(services.withdraw_finding, sup, audit, finding=finding, reason="Duplicate entry.")
     prepare_and_sign(sup, audit, summary="Receiving reviewed.")
 
@@ -82,7 +89,7 @@ def test_manager_removes_one_of_two_links_from_a_reported_withdrawn_finding(
     assert stale.status_code == 200
     assert stale.context["form"]["reason"].value() == reason
     assert fresh(links[removed]).removed_at is None
-    current = hidden_fields(client.get(remove[removed]))
+    current = form_inputs(client.get(remove[removed]))
     assert client.post(remove[removed], {**current, "reason": reason}).status_code == 302
     assert fresh(links[removed]).removal_reason == reason
     assert fresh(links[removed]).removed_by_id == manager.pk
@@ -95,7 +102,7 @@ def test_manager_removes_one_of_two_links_from_a_reported_withdrawn_finding(
         reciprocal = main(client.get(target))
         assert (f'#finding-{finding.number}"' in reciprocal) == (kind != removed)
 
-    go(services.acknowledge, manager, audit)
+    go(services.acknowledge, manager, audit, reason="I have reviewed the approved report.")
     assert fresh(audit).is_closed
     for address in remove.values():
         assert address not in main(client.get(detail))

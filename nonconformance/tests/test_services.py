@@ -88,6 +88,7 @@ def ctx(module_on, lead, lead2, agent, tech, helper, admin, plain_ticket, other_
         owner=agent,
     )
     action = services.add_action(
+        reason="Address the cause found in the review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -97,11 +98,19 @@ def ctx(module_on, lead, lead2, agent, tech, helper, admin, plain_ticket, other_
     )
     nc = fresh(nc)
     link = services.link_ticket(
-        actor=agent, nc=nc, expected_revision=nc.revision, request=plain_ticket
+        reason="The ticket reports the same incident.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        request=plain_ticket,
     )
     nc = fresh(nc)
     nc = services.change_status(
-        actor=agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     return SimpleNamespace(
         nc=nc,
@@ -142,7 +151,11 @@ def impact(c, *, actor=None, **kwargs):
     values.update(kwargs)
     nc = current(c)
     return services.record_impact(
-        actor=actor or c.agent, nc=nc, expected_revision=nc.revision, **values
+        reason="Document the results review.",
+        actor=actor or c.agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        **values,
     )
 
 
@@ -208,6 +221,7 @@ def _details(c, actor, rev=None):
 
 def _investigation(c, actor, rev=None):
     return services.record_investigation(
+        reason="Record the findings of the review.",
         actor=actor,
         nc=c.nc,
         expected_revision=_rev(c, rev),
@@ -219,6 +233,7 @@ def _investigation(c, actor, rev=None):
 
 def _impact(c, actor, rev=None):
     return services.record_impact(
+        reason="Document the results review.",
         actor=actor,
         nc=c.nc,
         expected_revision=_rev(c, rev),
@@ -229,6 +244,7 @@ def _impact(c, actor, rev=None):
 
 def _status(c, actor, rev=None):
     return services.change_status(
+        reason="Move to the next stage of the investigation.",
         actor=actor,
         nc=c.nc,
         expected_revision=_rev(c, rev),
@@ -248,6 +264,7 @@ def _effectiveness(c, actor, rev=None):
 
 def _add_action(c, actor, rev=None):
     return services.add_action(
+        reason="Address the cause found in the review.",
         actor=actor,
         nc=c.nc,
         expected_revision=_rev(c, rev),
@@ -283,7 +300,11 @@ def _finish_action(c, actor, rev=None):
 
 def _link(c, actor, rev=None):
     return services.link_ticket(
-        actor=actor, nc=c.nc, expected_revision=_rev(c, rev), request=c.other
+        reason="The ticket reports the same incident.",
+        actor=actor,
+        nc=c.nc,
+        expected_revision=_rev(c, rev),
+        request=c.other,
     )
 
 
@@ -462,7 +483,11 @@ def test_an_owner_must_be_an_active_staff_account(ctx, portal, no_role, tech, ki
         _raise(ctx, ctx.lead, owner=owner)
     with pytest.raises(ValidationError):
         services.set_owner(
-            actor=ctx.lead, nc=ctx.nc, expected_revision=current(ctx).revision, owner=owner
+            reason="Assign someone to investigate.",
+            actor=ctx.lead,
+            nc=ctx.nc,
+            expected_revision=current(ctx).revision,
+            owner=owner,
         )
 
 
@@ -484,10 +509,18 @@ def test_a_record_without_an_owner_is_worked_by_a_supervisor_only(ctx, agent):
     nc = _raise(ctx, ctx.agent)
     with pytest.raises(PermissionDenied):
         services.change_status(
-            actor=agent, nc=nc, expected_revision=nc.revision, status=Status.INVESTIGATING
+            reason="Move to the next stage of the investigation.",
+            actor=agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            status=Status.INVESTIGATING,
         )
     done = services.change_status(
-        actor=ctx.lead, nc=nc, expected_revision=nc.revision, status=Status.INVESTIGATING
+        reason="Move to the next stage of the investigation.",
+        actor=ctx.lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.INVESTIGATING,
     )
     assert done.status == Status.INVESTIGATING
 
@@ -495,7 +528,11 @@ def test_a_record_without_an_owner_is_worked_by_a_supervisor_only(ctx, agent):
 def test_the_owner_does_not_set_the_owner(ctx):
     with pytest.raises(PermissionDenied):
         services.set_owner(
-            actor=ctx.agent, nc=ctx.nc, expected_revision=current(ctx).revision, owner=ctx.tech
+            reason="Assign someone to investigate.",
+            actor=ctx.agent,
+            nc=ctx.nc,
+            expected_revision=current(ctx).revision,
+            owner=ctx.tech,
         )
 
 
@@ -509,7 +546,11 @@ def test_a_supervisor_changes_the_owner(ctx):
 def test_setting_the_same_owner_is_refused(ctx):
     with pytest.raises(ValidationError):
         services.set_owner(
-            actor=ctx.lead, nc=ctx.nc, expected_revision=current(ctx).revision, owner=ctx.agent
+            reason="Assign someone to investigate.",
+            actor=ctx.lead,
+            nc=ctx.nc,
+            expected_revision=current(ctx).revision,
+            owner=ctx.agent,
         )
 
 
@@ -605,6 +646,7 @@ def test_every_service_refuses_a_stale_revision_and_changes_nothing(ctx, name):
 def test_every_service_refuses_an_older_revision_after_another_change(ctx, name):
     old = current(ctx).revision
     services.record_investigation(
+        reason="Record the findings of the review.",
         actor=ctx.agent,
         nc=ctx.nc,
         expected_revision=old,
@@ -620,7 +662,11 @@ def test_every_service_refuses_an_older_revision_after_another_change(ctx, name)
 def test_a_missing_revision_is_refused(ctx):
     with pytest.raises(ValidationError):
         services.change_status(
-            actor=ctx.lead, nc=ctx.nc, expected_revision=None, status=Status.OPEN
+            reason="Move to the next stage of the investigation.",
+            actor=ctx.lead,
+            nc=ctx.nc,
+            expected_revision=None,
+            status=Status.OPEN,
         )
 
 
@@ -725,7 +771,11 @@ def test_only_a_supervisor_closes(ctx, actor_name):
 def test_the_owner_does_not_close_even_as_a_supervisor(ctx):
     closable(ctx)
     services.set_owner(
-        actor=ctx.lead, nc=ctx.nc, expected_revision=current(ctx).revision, owner=ctx.lead2
+        reason="Assign someone to investigate.",
+        actor=ctx.lead,
+        nc=ctx.nc,
+        expected_revision=current(ctx).revision,
+        owner=ctx.lead2,
     )
     with pytest.raises(ValidationError, match="another supervisor"):
         close_by(ctx, actor=ctx.lead2)
@@ -734,9 +784,14 @@ def test_the_owner_does_not_close_even_as_a_supervisor(ctx):
 def test_a_record_without_an_owner_is_not_closed(ctx):
     nc = _raise(ctx, ctx.lead)
     nc = services.change_status(
-        actor=ctx.lead, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=ctx.lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=ctx.lead,
         nc=nc,
         expected_revision=nc.revision,
@@ -894,7 +949,11 @@ def test_an_open_record_is_not_reopened(ctx):
 def test_change_status_refuses_anything_but_the_four_working_statuses(ctx, status):
     with pytest.raises(ValidationError):
         services.change_status(
-            actor=ctx.lead, nc=ctx.nc, expected_revision=current(ctx).revision, status=status
+            reason="Move to the next stage of the investigation.",
+            actor=ctx.lead,
+            nc=ctx.nc,
+            expected_revision=current(ctx).revision,
+            status=status,
         )
     assert current(ctx).status == Status.VERIFICATION
 
@@ -903,7 +962,11 @@ def test_change_status_refuses_anything_but_the_four_working_statuses(ctx, statu
 def test_change_status_moves_among_the_working_statuses(ctx, status):
     assert (
         services.change_status(
-            actor=ctx.lead, nc=ctx.nc, expected_revision=current(ctx).revision, status=status
+            reason="Move to the next stage of the investigation.",
+            actor=ctx.lead,
+            nc=ctx.nc,
+            expected_revision=current(ctx).revision,
+            status=status,
         ).status
         == status
     )
@@ -912,6 +975,7 @@ def test_change_status_moves_among_the_working_statuses(ctx, status):
 def test_change_status_refuses_the_same_status(ctx):
     with pytest.raises(ValidationError):
         services.change_status(
+            reason="Move to the next stage of the investigation.",
             actor=ctx.lead,
             nc=ctx.nc,
             expected_revision=current(ctx).revision,
@@ -937,6 +1001,7 @@ def test_leaving_verification_clears_the_effectiveness_check(ctx):
 
 def test_moving_between_other_statuses_keeps_the_effectiveness_fields_empty(ctx):
     nc = services.change_status(
+        reason="Move to the next stage of the investigation.",
         actor=ctx.lead,
         nc=ctx.nc,
         expected_revision=current(ctx).revision,
@@ -987,6 +1052,7 @@ def test_record_investigation_stores_the_three_texts(ctx):
 
 def test_similar_cases_is_optional(ctx):
     nc = services.record_investigation(
+        reason="Record the findings of the review.",
         actor=ctx.agent,
         nc=ctx.nc,
         expected_revision=current(ctx).revision,
@@ -998,6 +1064,7 @@ def test_similar_cases_is_optional(ctx):
 
 def test_similar_cases_is_stripped(ctx):
     nc = services.record_investigation(
+        reason="Record the findings of the review.",
         actor=ctx.agent,
         nc=ctx.nc,
         expected_revision=current(ctx).revision,
@@ -1011,6 +1078,7 @@ def test_similar_cases_is_stripped(ctx):
 def test_similar_cases_takes_at_most_4000_characters(ctx):
     with pytest.raises(ValidationError):
         services.record_investigation(
+            reason="Record the findings of the review.",
             actor=ctx.agent,
             nc=ctx.nc,
             expected_revision=current(ctx).revision,
@@ -1023,6 +1091,7 @@ def test_similar_cases_takes_at_most_4000_characters(ctx):
 
 def test_similar_cases_alone_counts_as_a_change(ctx):
     nc = services.record_investigation(
+        reason="Record the findings of the review.",
         actor=ctx.agent,
         nc=ctx.nc,
         expected_revision=current(ctx).revision,
@@ -1051,7 +1120,11 @@ def test_investigation_texts_are_limited_to_4000_characters(ctx, field):
     values = {"containment": "", "root_cause": "", "similar_cases": "", field: "x" * 4001}
     with pytest.raises(ValidationError):
         services.record_investigation(
-            actor=ctx.agent, nc=ctx.nc, expected_revision=current(ctx).revision, **values
+            reason="Record the findings of the review.",
+            actor=ctx.agent,
+            nc=ctx.nc,
+            expected_revision=current(ctx).revision,
+            **values,
         )
 
 
@@ -1232,6 +1305,7 @@ def test_an_action_assignee_must_be_an_active_staff_account_with_a_role(
     before = (audit_count(), CorrectiveAction.objects.count(), current(ctx).revision)
     with pytest.raises(ValidationError):
         services.add_action(
+            reason="Address the cause found in the review.",
             actor=ctx.agent,
             nc=ctx.nc,
             expected_revision=current(ctx).revision,
@@ -1255,6 +1329,7 @@ def test_an_action_assignee_must_be_an_active_staff_account_with_a_role(
 
 def test_an_action_due_today_is_added(ctx):
     action = services.add_action(
+        reason="Address the cause found in the review.",
         actor=ctx.agent,
         nc=ctx.nc,
         expected_revision=current(ctx).revision,
@@ -1268,6 +1343,7 @@ def test_an_action_due_today_is_added(ctx):
 def test_an_action_due_in_the_past_is_refused_on_add(ctx):
     with pytest.raises(ValidationError):
         services.add_action(
+            reason="Address the cause found in the review.",
             actor=ctx.agent,
             nc=ctx.nc,
             expected_revision=current(ctx).revision,
@@ -1282,7 +1358,11 @@ def test_an_action_needs_text_a_date_and_an_assignee(ctx, values):
     args = {"description": "Do it.", "assignee": ctx.tech, "due_on": TODAY(), **values}
     with pytest.raises(ValidationError):
         services.add_action(
-            actor=ctx.agent, nc=ctx.nc, expected_revision=current(ctx).revision, **args
+            reason="Address the cause found in the review.",
+            actor=ctx.agent,
+            nc=ctx.nc,
+            expected_revision=current(ctx).revision,
+            **args,
         )
 
 

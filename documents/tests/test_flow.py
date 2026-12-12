@@ -46,7 +46,11 @@ def approved(lead, director, document, pdf, label="1"):
     version = upload(lead, document, pdf, label)
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     document = fresh(document)
     services.approve_version(
@@ -54,6 +58,7 @@ def approved(lead, director, document, pdf, label="1"):
         document=document,
         version_id=version.pk,
         expected_revision=document.revision,
+        reason="Checked the draft and its file.",
     )
     return fresh(version)
 
@@ -71,7 +76,11 @@ def test_a_document_from_first_version_to_retirement(module_on, lead, director, 
     version = approved(lead, director, document, pdf, label="1") if False else version
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     document = fresh(document)
     services.approve_version(
@@ -79,6 +88,7 @@ def test_a_document_from_first_version_to_retirement(module_on, lead, director, 
         document=document,
         version_id=version.pk,
         expected_revision=document.revision,
+        reason="Checked the draft and its file.",
     )
     version = fresh(version)
     assert version.state == "approved" and version.status(today) == "approved"
@@ -97,6 +107,7 @@ def test_a_document_from_first_version_to_retirement(module_on, lead, director, 
         version_id=version.pk,
         effective_from=today,
         expected_revision=document.revision,
+        reason="Release the approved document for use.",
     )
     version = fresh(version)
     assert version.status(today) == "effective"
@@ -112,6 +123,7 @@ def test_a_document_from_first_version_to_retirement(module_on, lead, director, 
         version_id=second.pk,
         effective_from=tomorrow,
         expected_revision=document.revision,
+        reason="Release the approved document for use.",
     )
     assert fresh(version).retired_on == tomorrow
     assert fresh(version).status(today) == "effective"
@@ -161,6 +173,7 @@ def test_retiring_a_document_retires_its_version_in_effect(module_on, lead, dire
         version_id=version.pk,
         effective_from=today,
         expected_revision=document.revision,
+        reason="Release the approved document for use.",
     )
     document = fresh(document)
     services.retire_document(
@@ -187,7 +200,11 @@ def test_only_supervisors_manage_and_only_holders_approve_their_type(
     version = upload(lead, document, pdf)
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     document = fresh(document)
     for account in (lead, admin, tech, policy_approver):
@@ -197,6 +214,7 @@ def test_only_supervisors_manage_and_only_holders_approve_their_type(
                 document=document,
                 version_id=version.pk,
                 expected_revision=document.revision,
+                reason="Checked the draft and its file.",
             )
     assert not SignOff.objects.exists()
 
@@ -208,7 +226,11 @@ def test_a_grant_without_a_role_approves_nothing(module_on, lead, make_user, tea
     version = upload(lead, document, pdf)
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     document = fresh(document)
     with pytest.raises(PermissionDenied):
@@ -217,6 +239,7 @@ def test_a_grant_without_a_role_approves_nothing(module_on, lead, make_user, tea
             document=document,
             version_id=version.pk,
             expected_revision=document.revision,
+            reason="Checked the draft and its file.",
         )
 
 
@@ -227,7 +250,11 @@ def test_a_stale_revision_refuses_every_change(module_on, lead, director, team, 
     stale = document.revision  # before the upload
     with pytest.raises(ValidationError, match="changed after you opened"):
         services.submit_version(
-            actor=lead, document=fresh(document), version_id=version.pk, expected_revision=stale
+            actor=lead,
+            document=fresh(document),
+            version_id=version.pk,
+            expected_revision=stale,
+            reason="The draft is ready for approval.",
         )
     with pytest.raises(ValidationError, match="changed after you opened"):
         services.edit_document(
@@ -236,14 +263,23 @@ def test_a_stale_revision_refuses_every_change(module_on, lead, director, team, 
             title="Changed",
             owner_team=team,
             expected_revision=stale,
+            reason="Correct the details of the synthetic document.",
         )
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     with pytest.raises(ValidationError, match="changed after you opened"):
         services.approve_version(
-            actor=director, document=fresh(document), version_id=version.pk, expected_revision=stale
+            actor=director,
+            document=fresh(document),
+            version_id=version.pk,
+            expected_revision=stale,
+            reason="Checked the draft and its file.",
         )
     assert fresh(version).state == "in_review"
 
@@ -256,7 +292,11 @@ def test_a_title_changed_after_the_approval_page_was_drawn_refuses_the_signing(
     version = upload(lead, document, pdf)
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     drawn = fresh(document).revision
     services.edit_document(
@@ -265,10 +305,15 @@ def test_a_title_changed_after_the_approval_page_was_drawn_refuses_the_signing(
         title="Glucose assay, hexokinase",
         owner_team=team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     with pytest.raises(ValidationError):
         services.approve_version(
-            actor=director, document=fresh(document), version_id=version.pk, expected_revision=drawn
+            actor=director,
+            document=fresh(document),
+            version_id=version.pk,
+            expected_revision=drawn,
+            reason="Checked the draft and its file.",
         )
     assert not SignOff.objects.exists()
 
@@ -308,7 +353,11 @@ def test_an_approver_returns_a_version_sent_to_them_but_cannot_withdraw_a_draft(
             expected_revision=document.revision,
         )
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     document = fresh(document)
     services.return_version(
@@ -365,7 +414,11 @@ def test_a_password_changed_after_the_check_refuses_the_signing(
     version = upload(lead, document, pdf)
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     checked = director.password
     director.set_password("another-synthetic-passphrase-1")
@@ -378,5 +431,6 @@ def test_a_password_changed_after_the_check_refuses_the_signing(
             version_id=version.pk,
             expected_revision=document.revision,
             password_hash=checked,
+            reason="Checked the draft and its file.",
         )
     assert fresh(version).state == "in_review"

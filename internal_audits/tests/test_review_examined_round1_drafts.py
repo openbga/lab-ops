@@ -25,6 +25,7 @@ def file_row(running, aud):
         running,
         description="Handover log",
         files=[inspect_bytes("handover.txt", b"Second shift checked.\n")],
+        reason="Keep the supporting evidence.",
     )
     return row
 
@@ -39,6 +40,7 @@ def examined_order(running, aud, lis):
         record_type="order",
         identifier="EXAMPLE-ORDER-51",
         display_label="Order from the weekend shift",
+        reason="Cite the external evidence.",
     )
 
 
@@ -70,6 +72,7 @@ def test_session_limited_dialog_draft_returns_once_with_its_original_revision(
         "files-add": {"description": NOTE},
         "file-withdraw": {"reason": NOTE},
     }[route]
+    fields.setdefault("reason", "Cite evidence from the second shift.")
     drawn = editor.get(address, headers=DIALOG)
     original = keep_page(editor, person, drawn, fields)
     if changed:

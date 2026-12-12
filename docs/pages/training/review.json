@@ -1,0 +1,83 @@
+{
+  "id": "training-review",
+  "routes": [
+    "training:review"
+  ],
+  "title": "Review training record",
+  "purpose": "Record an attributed note reviewing the current revision of a training record.",
+  "summary": "Add a review note to the current revision. Supervisors and the admin role can review a session they did not attend.",
+  "tasks": [
+    {
+      "title": "Review a training record",
+      "steps": [
+        "Check the [[Current revision]] and roster in [[Attendees]].",
+        "Write a [[Review note]].",
+        "Select [[Record review]]."
+      ]
+    },
+    {
+      "title": "Return to compare changes",
+      "steps": [
+        "Select [[Cancel]] to return to the training record."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "If you attended, another supervisor or administrator needs to review the record.",
+    "Each revision has one review. A correction creates a revision that awaits review again.",
+    "Your name, review note and the time you record the review become part of the history."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Open Review training record from a training record that awaits review. The action is available to supervisors and the admin role who did not attend. If a record links to a document version, Controlled documents needs to be on."
+      ]
+    },
+    {
+      "title": "Before recording a review",
+      "items": [
+        {
+          "label": "Record and Current revision",
+          "description": "The permanent record number and the revision you are reviewing."
+        },
+        {
+          "label": "Topic or document, Completed on and Trainer",
+          "description": "The subject of training, its completion date and who delivered it."
+        },
+        {
+          "label": "Attendees",
+          "description": "The people recorded as having attended."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Review note",
+          "description": "Required text of up to 2,000 characters. The training record keeps the note with your recorded name and the review time."
+        },
+        {
+          "label": "Record review",
+          "description": "Record the review and return to the record. If someone has added a correction or review in the meantime, compare the current record before trying again. If the current revision already has a review, no new review can be submitted."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the training record without making a change."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "training/urls.py",
+    "training/views.py",
+    "training/policies.py",
+    "training/selectors.py",
+    "training/forms.py",
+    "training/services.py",
+    "training/models.py",
+    "training/templates/training/review_form.html",
+    "training/tests/test_pages.py"
+  ]
+}

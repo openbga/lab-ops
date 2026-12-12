@@ -24,6 +24,7 @@ after a refusal: no submit is offered).
     {{ form.team.as_field_group }}
     {{ form.role.as_field_group }}
     {{ form.person.as_field_group }}
+    {{ form.reason.as_field_group }}
   </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}

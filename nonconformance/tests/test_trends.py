@@ -720,6 +720,7 @@ def test_a_notice_no_longer_applies_once_things_change(lead, lead2, tech, on):
 
 def test_opening_a_capa_for_a_trend(lead, tech, trend):
     capa = trends.open_capa(
+        reason="Follow up on the repeated incidents.",
         actor=lead,
         trend=trend,
         expected_revision=trend.revision,
@@ -738,7 +739,13 @@ def test_opening_a_capa_for_a_trend(lead, tech, trend):
 
 def test_a_capa_opened_for_a_trend_may_have_an_active_staff_owner(lead, tech, agent, trend):
     capa = trends.open_capa(
-        actor=lead, trend=trend, expected_revision=1, title="T", problem="P", owner=agent
+        reason="Follow up on the repeated incidents.",
+        actor=lead,
+        trend=trend,
+        expected_revision=1,
+        title="T",
+        problem="P",
+        owner=agent,
     )
     assert capa.owner == agent
 
@@ -749,7 +756,13 @@ def test_the_owner_of_a_trend_capa_must_be_active_staff(lead, make_user, clinic,
     for owner in (gone, make_user("portal_owner", client=clinic)):
         with pytest.raises((ValidationError, PermissionDenied)):
             trends.open_capa(
-                actor=lead, trend=trend, expected_revision=1, title="T", problem="P", owner=owner
+                reason="Follow up on the repeated incidents.",
+                actor=lead,
+                trend=trend,
+                expected_revision=1,
+                title="T",
+                problem="P",
+                owner=owner,
             )
     assert fresh(trend).is_waiting and not Capa.objects.exists()
 
@@ -763,7 +776,13 @@ def make_capa(actor):
 def test_linking_an_open_capa_advances_its_revision(lead, trend):
     capa = make_capa(lead)
     before = fresh(capa).revision
-    trends.link_capa(actor=lead, trend=trend, expected_revision=1, capa=capa)
+    trends.link_capa(
+        reason="The existing plan addresses the trend.",
+        actor=lead,
+        trend=trend,
+        expected_revision=1,
+        capa=capa,
+    )
     row = fresh(trend)
     assert row.decision == "capa_linked" and row.capa_id == capa.pk
     assert fresh(capa).revision == before + 1
@@ -780,9 +799,21 @@ def test_linking_a_closed_or_missing_capa_is_refused(lead, lead2, trend):
         closure_note="Done.",
     )
     with pytest.raises(ValidationError, match="closed"):
-        trends.link_capa(actor=lead, trend=trend, expected_revision=1, capa=capa)
+        trends.link_capa(
+            reason="The existing plan addresses the trend.",
+            actor=lead,
+            trend=trend,
+            expected_revision=1,
+            capa=capa,
+        )
     with pytest.raises(ValidationError, match="No CAPA"):
-        trends.link_capa(actor=lead, trend=trend, expected_revision=1, capa=999999)
+        trends.link_capa(
+            reason="The existing plan addresses the trend.",
+            actor=lead,
+            trend=trend,
+            expected_revision=1,
+            capa=999999,
+        )
     assert fresh(trend).is_waiting
 
 
@@ -799,11 +830,20 @@ def test_no_capa_needs_a_note(lead, trend):
 def decide_each_way(lead, trend, how):
     if how == "open":
         return trends.open_capa(
-            actor=lead, trend=trend, expected_revision=trend.revision, title="T", problem="P"
+            reason="Follow up on the repeated incidents.",
+            actor=lead,
+            trend=trend,
+            expected_revision=trend.revision,
+            title="T",
+            problem="P",
         )
     if how == "link":
         return trends.link_capa(
-            actor=lead, trend=trend, expected_revision=trend.revision, capa=make_capa(lead)
+            reason="The existing plan addresses the trend.",
+            actor=lead,
+            trend=trend,
+            expected_revision=trend.revision,
+            capa=make_capa(lead),
         )
     return trends.record_no_capa(
         actor=lead, trend=trend, expected_revision=trend.revision, note="Each corrected."
@@ -825,7 +865,14 @@ def test_a_decision_from_an_earlier_reading_is_refused(lead, trend):
     with pytest.raises(ValidationError, match="changed after you opened it"):
         trends.record_no_capa(actor=lead, trend=trend, expected_revision=1, note="Note.")
     with pytest.raises(ValidationError, match="changed after you opened it"):
-        trends.open_capa(actor=lead, trend=trend, expected_revision=1, title="T", problem="P")
+        trends.open_capa(
+            reason="Follow up on the repeated incidents.",
+            actor=lead,
+            trend=trend,
+            expected_revision=1,
+            title="T",
+            problem="P",
+        )
     assert fresh(trend).is_waiting
 
 
@@ -833,12 +880,23 @@ def test_a_decision_from_an_earlier_reading_is_refused(lead, trend):
 def test_staff_without_the_supervisor_role_cannot_decide(request, who, trend):
     actor = request.getfixturevalue(who)
     with pytest.raises(PermissionDenied):
-        trends.open_capa(actor=actor, trend=trend, expected_revision=1, title="T", problem="P")
+        trends.open_capa(
+            reason="Follow up on the repeated incidents.",
+            actor=actor,
+            trend=trend,
+            expected_revision=1,
+            title="T",
+            problem="P",
+        )
     with pytest.raises(PermissionDenied):
         trends.record_no_capa(actor=actor, trend=trend, expected_revision=1, note="Note.")
     with pytest.raises(PermissionDenied):
         trends.link_capa(
-            actor=actor, trend=trend, expected_revision=1, capa=make_capa(trend.raised_by)
+            reason="The existing plan addresses the trend.",
+            actor=actor,
+            trend=trend,
+            expected_revision=1,
+            capa=make_capa(trend.raised_by),
         )
     assert fresh(trend).is_waiting
 
@@ -965,7 +1023,12 @@ def test_a_post_from_a_non_supervisor_is_refused(client, tech, trend, rule):
     posts = {
         "trend-rule-create": {"name": "X", "grouping": "all", "period_days": 7, "threshold": 3},
         "trend-decision": {"expected_revision": 1, "decision": "no_capa", "note": "Note."},
-        "trend-capa": {"expected_revision": 1, "title": "T", "problem": "P"},
+        "trend-capa": {
+            "reason": "Address the recurring problem.",
+            "expected_revision": 1,
+            "title": "T",
+            "problem": "P",
+        },
     }
     for name, data in posts.items():
         uses = {"trend-rule-create": [], "trend-decision": ["trend"], "trend-capa": ["trend"]}[name]
@@ -1049,13 +1112,23 @@ def test_the_decision_page_links_a_capa_by_number(client, lead, trend):
     client.force_login(lead)
     response = client.post(
         reverse("nonconformance:trend-decision", args=[trend.pk]),
-        {"expected_revision": 1, "decision": "link", "number": capa.number},
+        {
+            "note": "The plan covers this case.",
+            "expected_revision": 1,
+            "decision": "link",
+            "number": capa.number,
+        },
     )
     assert response.status_code == 302
     assert fresh(trend).capa_id == capa.pk
     missing = client.post(
         reverse("nonconformance:trend-decision", args=[trend.pk]),
-        {"expected_revision": 2, "decision": "link", "number": "CAPA-999999"},
+        {
+            "note": "The plan covers this case.",
+            "expected_revision": 2,
+            "decision": "link",
+            "number": "CAPA-999999",
+        },
     )
     assert missing.status_code == 200 and "No CAPA with that number" in missing.content.decode()
 
@@ -1081,7 +1154,13 @@ def test_the_open_a_capa_form_is_prefilled_with_the_numbers_and_creates_the_capa
     problem = client.get(path).context["form"].initial["problem"]
     response = client.post(
         path,
-        {"expected_revision": 1, "title": "From the trend", "problem": problem, "owner": ""},
+        {
+            "reason": "Address the recurring problem.",
+            "expected_revision": 1,
+            "title": "From the trend",
+            "problem": problem,
+            "owner": "",
+        },
     )
     assert response.status_code == 302
     capa = Capa.objects.get()
@@ -1090,7 +1169,14 @@ def test_the_open_a_capa_form_is_prefilled_with_the_numbers_and_creates_the_capa
 
 
 def test_the_capa_page_shows_the_trends_panel_and_the_history_entry(client, lead, trend):
-    capa = trends.open_capa(actor=lead, trend=trend, expected_revision=1, title="T", problem="P")
+    capa = trends.open_capa(
+        reason="Follow up on the repeated incidents.",
+        actor=lead,
+        trend=trend,
+        expected_revision=1,
+        title="T",
+        problem="P",
+    )
     client.force_login(lead)
     page = client.get(reverse("nonconformance:capa-detail", args=[capa.pk])).content.decode()
     assert "Trends" in page and trend.number in page

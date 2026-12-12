@@ -11,7 +11,8 @@
       "title": "Describe the change",
       "steps": [
         "Compare the release with the approved version in [[What is changing]].",
-        "Describe the affected functions in [[Effect on use]]."
+        "Describe the affected functions in [[Effect on use]].",
+        "Give a [[Reason]] for recording the change."
       ]
     },
     {
@@ -55,6 +56,10 @@
           "description": "Optional. Select this for an update the supplier applied."
         },
         {
+          "label": "Reason",
+          "description": "Why the laboratory is recording the change. Choose a suggested reason or type your own."
+        },
+        {
           "label": "Record change",
           "description": "Adds a permanent, dated notice under your account. Record a decision separately on Changes and reviews."
         },
@@ -75,6 +80,7 @@
     "labeval/tests/test_history.py",
     "labeval/history_forms.py",
     "labeval/register_forms.py",
-    "labeval/templates/labeval/history_form.html"
+    "labeval/templates/labeval/history_form.html",
+    "core/change_reasons.py"
   ]
 }

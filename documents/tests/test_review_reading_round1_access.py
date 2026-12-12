@@ -126,7 +126,11 @@ def test_visits_and_saves_for_each_audience(
                 if page == "acknowledge":
                     data = signing_fields
                 elif page == "reading-assign":
-                    data = {"expected_revision": fresh(document).revision, "person": recipient.pk}
+                    data = {
+                        "expected_revision": fresh(document).revision,
+                        "person": recipient.pk,
+                        "reason": "The assignee uses the documented procedure.",
+                    }
                 elif page == "reading-remove":
                     data = {
                         "expected_revision": fresh(document).revision,
@@ -140,7 +144,9 @@ def test_visits_and_saves_for_each_audience(
             if level == "signed_out":
                 assert "login" in response["Location"]
             if method == "get" and page == "acknowledge" and response.status_code == 200:
-                signing_fields = signed_submission(response)
+                signing_fields = signed_submission(
+                    response, reason="Reviewed the document and its current version."
+                )
                 assert signing_fields["shown_digest"] == digest_of(response)
                 assert response.context["own"].person_id == visitor.pk
             if page == "to-read" and method != "head" and response.status_code == 200:

@@ -894,22 +894,9 @@ def test_upgrade_keeps_old_ticket_notice_deliverable_and_reveal_setting_off(sett
     settings.PUBLIC_URL = "https://example.invalid"
     executor = MigrationExecutor(connection)
     head = executor.loader.graph.leaf_nodes()
-    # Adapted (controlled documents): documents depends on core 0012, so it is unapplied too.
-    # Adapted (what an audit examined): internal_audits 0002 depends on documents, so the audits
-    # app goes back to its 0001.
-    previous = [
-        ("core", "0007_shared_cache_table")
-        if app == "core"
-        else (app, None)
-        if app == "documents"
-        else ("internal_audits", "0001_initial")
-        if app == "internal_audits"
-        else (app, name)
-        for app, name in head
-    ]
     try:
-        executor.migrate(previous)
-        apps = executor.loader.project_state([t for t in previous if t[1] is not None]).apps
+        # Let Django roll back every migration that depends on core.0008.
+        apps = executor.migrate([("core", "0007_shared_cache_table")]).apps
         assert "core_revealconfirmationrule" not in connection.introspection.table_names()
         user = apps.get_model("accounts", "User").objects.create(
             username="older-assignee", email="assignee@example.invalid", password="!"

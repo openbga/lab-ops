@@ -51,7 +51,7 @@
         },
         {
           "label": "Note",
-          "description": "Required, up to 2,000 characters. What you compared and why you decided, for example: the same labelling step failed again, so the corrective action did not hold; or: same area, but a different cause. Shown beside the decision on both records and kept as the reason of the decision in both histories."
+          "description": "Required, up to 2,000 characters. What you compared and why you decided, for example: the same labelling step failed again, so the corrective action did not hold; or: same area, but a different cause. Shown beside the decision on both records and kept as the reason of the decision in both histories. This entry also gives the reason in history. You can insert a saved reason and edit it."
         },
         {
           "label": "Record decision",
@@ -100,6 +100,8 @@
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
     "nonconformance/tests/test_recurrence.py",
-    "nonconformance/tests/test_recurrence_pages.py"
+    "nonconformance/tests/test_recurrence_pages.py",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }
