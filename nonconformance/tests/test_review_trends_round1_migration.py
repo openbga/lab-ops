@@ -33,16 +33,15 @@ def raise_record(actor, title):
     )
 
 
-def record_on_older_schema(actor, title):
-    """A record written straight to the table while the schema is the older one: the services
-    now read the recurrence watches, whose tables that schema does not have."""
-    record = Nonconformance.objects.create(
+def record_on_older_schema(records, actor, title):
+    """Use the historical fields before recurrence watches and laboratory assignments."""
+    record = records.create(
         title=title,
         description="Synthetic check of retained counts.",
         source="internal",
         severity="minor",
         area="Receiving",
-        raised_by=actor,
+        raised_by_id=actor.pk,
     )
     record.number = f"NC-{record.pk:06d}"
     record.save(update_fields=["number"])
@@ -64,7 +63,7 @@ def reached(lead, module_on):
 
 
 def migrate_previous():
-    MigrationExecutor(connection).migrate(PREVIOUS)
+    return MigrationExecutor(connection).migrate(PREVIOUS)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -72,16 +71,19 @@ def test_empty_reverse_and_forward_preserve_existing_quality_records(lead, modul
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     original = raise_record(lead, "Stored before the upgrade")
     try:
-        migrate_previous()
+        records = migrate_previous().apps.get_model("nonconformance", "Nonconformance").objects
         assert not TABLES.intersection(connection.introspection.table_names())
-        assert Nonconformance.objects.get(pk=original.pk).number == original.number
-        later = record_on_older_schema(lead, "Raised on the older schema")
+        assert records.get(pk=original.pk).number == original.number
+        later = record_on_older_schema(records, lead, "Raised on the older schema")
     finally:
         MigrationExecutor(connection).migrate(leaves)
     assert TABLES <= set(connection.introspection.table_names())
     assert not TrendRule.objects.exists()
     _, (found,) = create_rule(lead, "After upgrade")
-    assert set(trends.counted_records(found)) == {original, later}
+    assert set(trends.counted_records(found).values_list("pk", flat=True)) == {
+        original.pk,
+        later.pk,
+    }
 
 
 @pytest.mark.parametrize("retired", [False, True], ids=["active", "retired"])
@@ -127,9 +129,19 @@ def test_reverse_keeps_first_rule_committed_while_rollback_waits(lead, module_on
             connection.close()
 
     try:
+        # 0012 also locks these tables on reversal. Race 0009 alone.
+        state = MigrationExecutor(connection).migrate([("nonconformance", "0009_trends")])
+        rules = state.apps.get_model("nonconformance", "TrendRule").objects
         with ThreadPoolExecutor(max_workers=1) as pool:
             with transaction.atomic():
-                rule, _ = create_rule(lead, "First rule saved during rollback")
+                rule = rules.create(
+                    name="First rule saved during rollback",
+                    sources=[],
+                    grouping="all",
+                    period_days=7,
+                    threshold=2,
+                    created_by_id=lead.pk,
+                )
                 future = pool.submit(rollback)
                 pid = backend.result(timeout=120)
                 with connection.cursor() as cursor:
@@ -144,15 +156,13 @@ def test_reverse_keeps_first_rule_committed_while_rollback_waits(lead, module_on
                         sleep(0.025)
                     else:
                         pytest.fail("The migration did not meet the pending rule transaction.")
-            try:
+            with pytest.raises(DatabaseError, match="0009 cannot be reversed"):
                 future.result(timeout=20)
-            except DatabaseError as error:
-                assert "0009 cannot be reversed" in str(error)
         remaining = TABLES.intersection(connection.introspection.table_names())
         assert remaining == TABLES, (
             "Reversal dropped the trend tables after the first rule committed"
         )
-        assert TrendRule.objects.only("name").get(pk=rule.pk).name == rule.name
+        assert rules.get(pk=rule.pk).name == rule.name
     finally:
         MigrationExecutor(connection).migrate(leaves)
 

@@ -441,13 +441,20 @@ def test_migration_preserves_old_accounts_and_reverses_with_a_record():
             ).pk
             for active in (True, False)
         ]
-        MigrationExecutor(connection).migrate(new)
-        assert not Deactivation.objects.exists()
+        state = MigrationExecutor(connection).migrate(new)
+        assert not state.apps.get_model("accounts", "Deactivation").objects.exists()
+        # Exercise the real deactivation service on its matching schema, then
+        # verify the record is still present as we reverse through 0012.
+        MigrationExecutor(connection).migrate(leaves)
         target = User.objects.get(pk=accounts[0], is_active=True)
         assert User.objects.filter(pk=accounts[1], is_active=False).exists()
         target.is_active = False
         target.save(update_fields=["is_active"])
-        assert Deactivation.objects.get(user=target).held["kind"] == "Staff"
+        snapshot = Deactivation.objects.get(user=target)
+        assert snapshot.held["kind"] == "Staff"
+        state = MigrationExecutor(connection).migrate(new)
+        previous = state.apps.get_model("accounts", "Deactivation")
+        assert previous.objects.get(user_id=target.pk).held == snapshot.held
         MigrationExecutor(connection).migrate(old)
         assert "accounts_deactivation" not in connection.introspection.table_names()
         assert OldUser.objects.filter(pk__in=accounts, is_active=False).count() == 2

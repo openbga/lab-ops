@@ -1273,7 +1273,6 @@ def test_reverse_preserves_check_one_with_snapshot_only_on_the_row(
 
 @pytest.mark.django_db(transaction=True)
 def test_reverse_waits_for_a_check_plan_being_saved(records_supervisor):
-    record = Capa.objects.create(**records_capa_fields(records_supervisor))
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     worker_pid = Future()
 
@@ -1297,16 +1296,18 @@ def test_reverse_waits_for_a_check_plan_being_saved(records_supervisor):
             connection.close()
 
     try:
+        # Later reversals also lock the CAPA table. Race only 0008's own check.
+        state = MigrationExecutor(connection).migrate(
+            [("nonconformance", "0008_capa_planned_check")]
+        )
+        records = state.apps.get_model("nonconformance", "Capa").objects
+        record = records.create(**records_capa_fields(records_supervisor))
         with ThreadPoolExecutor(max_workers=1) as executor:
             with transaction.atomic():
-                capa_services.plan_check(
-                    reason="Confirm the planned actions will work.",
-                    actor=records_supervisor,
-                    capa=record,
-                    expected_revision=record.revision,
-                    check_plan="Read the new handover sheets.",
-                    check_from=timezone.localdate(),
-                )
+                record.check_plan = "Read the new handover sheets."
+                record.check_from = timezone.localdate()
+                record.revision += 1
+                record.save()
                 reversing = executor.submit(reverse_migration)
                 pid = worker_pid.result(timeout=120)
                 with connection.cursor() as cursor:
@@ -1324,10 +1325,10 @@ def test_reverse_waits_for_a_check_plan_being_saved(records_supervisor):
                         sleep(0.025)
             with pytest.raises(DatabaseError, match="0008 cannot be reversed"):
                 reversing.result(timeout=15)
-        record.refresh_from_db()
-        assert record.check_plan == "Read the new handover sheets."
     finally:
         MigrationExecutor(connection).migrate(leaves)
+    saved = Capa.objects.get(pk=record.pk)
+    assert (saved.check_plan, saved.check_from) == (record.check_plan, record.check_from)
 
 
 @pytest.mark.django_db

@@ -8,6 +8,7 @@ import pytest
 from django.urls import reverse
 from helpers import contrast_failures, field, sign_in, theme_samples
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from documents.models import Document, ReadingRequest
 
@@ -67,7 +68,8 @@ def test_reader_sees_the_signed_file_and_validation_help_in_each_view(page, demo
     digest = hashlib.sha256(downloaded.value.path().read_bytes()).hexdigest()
     expect(dialog.get_by_text(digest, exact=True)).to_be_visible()
     assert downloaded.value.suggested_filename == version.download_name
-    field(dialog, "Your password").fill("This is the wrong synthetic password")
+    field(dialog, "Reason").fill("Confirm reading of the revised version.")
+    fill_signature(dialog, "demo_client_services", "This is the wrong synthetic password")
     dialog.get_by_role("button", name="Sign acknowledgement").click()
     expect(dialog.get_by_text("Incorrect password.", exact=True).first).to_be_visible()
     expect(field(dialog, "Your password")).to_have_value("")

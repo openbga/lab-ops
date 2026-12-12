@@ -1,7 +1,5 @@
 """What a reviewer sees after viewing the period form and a genuinely empty list."""
 
-import re
-
 import pytest
 from django.urls import reverse
 from django.utils import timezone
@@ -45,10 +43,12 @@ def test_workspace_use_shows_the_one_day_list_visit_after_an_empty_result(page, 
     visit = visits.latest("occurred_at")
     page.goto(reverse("audit_review:uses"))
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
-    expect(
-        page.get_by_text(re.compile("Access review lists shown, each review opened")).first
-    ).to_be_visible()
+    # The seeded desk limits access by team or region, so Workspace use explains its scope.
+    expect(page.locator(".vr-page-intro")).to_contain_text(
+        "Workspace activity excludes filters and records outside your current access."
+    )
     row = page.locator("tbody tr").filter(has_text=visit.request_ref)
     expect(row).to_contain_text("Unused after 1 day")
+    expect(row).to_contain_text("Not shown")
     expect(row).not_to_contain_text("1 days")
     assert page.console_errors == []
