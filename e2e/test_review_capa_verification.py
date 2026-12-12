@@ -250,6 +250,11 @@ def test_round2_plan_controls_before_and_after_asking_for_time(page, demo, plan,
     open_plan(page, plan)
     row = plan_row(page, FIRST)
     expected = ["Mark done", "Ask for more time"]
+    change_url = None
+    if reader == "supervisor":
+        expected.append("Open change record")
+        action = plan.actions.get(description=FIRST)
+        change_url = reverse("documents:changes:from-action", args=(plan.pk, action.pk))
     has_menu = reader != "assignee"
     if has_menu:
         expected.extend(["Change action", "Remove action"])
@@ -264,6 +269,9 @@ def test_round2_plan_controls_before_and_after_asking_for_time(page, demo, plan,
         expect(row.get_by_role("link")).to_have_text(labels)
         for label in labels:
             expect(row.get_by_role("link", name=label, exact=True)).to_be_visible()
+        if change_url:
+            link = row.get_by_role("link", name="Open change record", exact=True)
+            expect(link).to_have_attribute("href", change_url)
         if has_menu:
             menu.click()
 
