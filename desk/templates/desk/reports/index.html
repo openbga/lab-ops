@@ -22,14 +22,7 @@
         </p>
       {% endif %}
       {% url report_page.route as reports_url %}
-      <form class="vr-form" method="get" action="{{ reports_url }}" novalidate>
-        {% form_errors form=form %}
-        <div class="row g-2 align-items-end">
-          <div class="col-7 col-sm-5 col-md-4">{% field field=form.month no_help=True %}</div>
-          <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Apply</button></div>
-        </div>
-        <p class="form-text mb-0" id="{{ form.month.auto_id }}_helptext">{{ form.month.help_text }}</p>
-      </form>
+      {% include "desk/reports/month_form.html" with form=form action=reports_url %}
       {% if previous_month or next_month %}
         <nav class="d-flex flex-wrap gap-3" aria-label="Reporting months">
           {% if previous_month %}<a class="btn btn-outline-secondary" href="{{ reports_url }}?month={{ previous_month }}" rel="prev">{% icon name="chevron-left" %}Previous month</a>{% endif %}

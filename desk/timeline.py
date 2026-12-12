@@ -140,6 +140,10 @@ def _phrase(action, data, teams, users, laboratories):
             when = f" {days} {unit} after it was resolved" if isinstance(days, int) else ""
             phrase += f" (closed automatically{when})"
         return phrase
+    if action == "problem_reason_changed":
+        return (
+            "Problem reason changed" if data.get("problem_reason_id") else "Problem reason cleared"
+        )
     if action == "updated":
         parts = []
         if "priority" in data.get("fields", ()):
@@ -259,6 +263,12 @@ def audit_changes(events, *, request):
     for event in events:
         event.changes = []
         event.placement_exception = ""
+        if event.action == "request.problem_reason_changed":
+            before, after = (
+                state["problem_reason_name"] or "No problem reason"
+                for state in (event.before, event.after)
+            )
+            event.changes.append(("Problem reason", before, after))
         if event.action == "request.tags_changed":
             before, after = (
                 ", ".join(tag["name"] for tag in state["tags"]) or "No tags"

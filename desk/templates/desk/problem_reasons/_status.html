@@ -1,0 +1,2 @@
+{% load ui %}
+{% if reason.retired_at %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}

@@ -1,0 +1,53 @@
+{
+  "id": "problem-reasons-retire",
+  "routes": ["problem_reasons:retire"],
+  "title": "Retire problem reason",
+  "purpose": "Stop offering a reason for new use on tickets and record why.",
+  "summary": "Retire a reason when staff should stop choosing it. It stays on tickets that already carry it.",
+  "tasks": [
+    {
+      "title": "Retire a problem reason",
+      "steps": [
+        "Check the name of the reason you are retiring.",
+        "Explain why in [[Reason]], then select [[Retire problem reason]]."
+      ]
+    },
+    {
+      "title": "Keep the reason active",
+      "steps": [
+        "Select [[Cancel]] to return to the reason's page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retirement is permanent.",
+    "Monthly counts still include tickets with this saved reason where the tickets meet the report's other rules.",
+    "Staff can replace or clear a retired reason on a ticket before it closes. After that change, the retired reason cannot be selected again."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The confirmation names the reason. Only administrators with unrestricted region access can retire an active reason."
+      ],
+      "items": [
+        {"label": "Reason", "description": "Required. Explain why staff should stop choosing the reason. History records your explanation with your account and the time."},
+        {"label": "Retire problem reason", "description": "Retires the reason and returns to its page. Existing tickets keep it and still count under it when eligible."},
+        {"label": "Cancel", "description": "Returns to the reason's page without retiring it."}
+      ]
+    },
+    {
+      "title": "If the reason changed",
+      "paragraphs": [
+        "If someone renamed or retired the reason while the confirmation was open, saving is refused. Check the current reason before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/problem_reasons/urls.py",
+    "desk/problem_reasons/views.py",
+    "desk/problem_reasons/forms.py",
+    "desk/problem_reasons/services.py",
+    "desk/templates/desk/problem_reasons/form.html"
+  ]
+}

@@ -269,7 +269,8 @@ def test_fixed_queries_paginated_breakdowns_and_complete_export(
         )
     reader = DeskReports(supervisor, now=END)
     period = reader.month(MONTH)
-    with django_assert_num_queries(12):
+    # One grouped query per breakdown, including the monthly problem reasons.
+    with django_assert_num_queries(13):
         first = reader.tables(period)[0]
     assert first.group_count == first.total == PAGE_SIZE + 1
     assert first.has_next and not first.has_previous and len(first.rows) == PAGE_SIZE

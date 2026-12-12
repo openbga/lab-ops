@@ -86,6 +86,13 @@ class ServiceRequest(models.Model):
     category = models.ForeignKey(
         "taxonomy.RequestCategory", on_delete=models.PROTECT, related_name="requests"
     )
+    problem_reason = models.ForeignKey(
+        "desk.ProblemReason",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="tickets",
+    )
     subject = models.CharField(max_length=120)
     priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
@@ -561,5 +568,6 @@ class EmergencyReview(models.Model):
 
 
 from . import follow_models  # noqa: E402,F401
+from .problem_reasons.models import ProblemReason  # noqa: E402,F401
 from .reply_templates.models import ReplyTemplate  # noqa: E402,F401
 from .tagging import models as tag_models  # noqa: E402,F401

@@ -192,6 +192,10 @@
           "description": "The category's group, then the category."
         },
         {
+          "label": "Problem reason",
+          "description": "Shown in Intake for sample problem and requisition information tickets you can read through ordinary access. Shows the saved reason, including a retired reason, or No problem reason. Staff with ordinary access can select Change problem reason before the ticket closes. Replacing or clearing a saved reason requires an explanation. The client does not see the reason."
+        },
+        {
           "label": "Tags",
           "description": "Labels the laboratory uses to group tickets. Retired tags still show when attached, and an empty selection appears as No tags. Staff who can work the ticket may choose Edit tags before it closes. A reason is required. Administrators maintain the list of available tags in Setup."
         },
@@ -635,7 +639,7 @@
         },
         {
           "label": "Events",
-          "description": "One-line records of what changed: logged, status changes, assignment (moved to a team, assigned to a person, assignee cleared), category or priority changes, complaint marked or unmarked, the complaint decision, record update and review, a withdrawn reply, and, with the optional nonconformance module, a nonconformance opened from this complaint, linked to the ticket or no longer linked. They show who and when. Nonconformance events keep their number if the module is turned off later. A ticket closed by the scheduled jobs shows Status: Resolved → Closed (closed automatically N days after it was resolved), by the Scheduled jobs account. With several laboratories, the period ends at the same local time in the ticket’s performing laboratory. Scheduled jobs explains how clock changes affect that time."
+          "description": "One-line records of what changed: logged, status changes, assignment (moved to a team, assigned to a person, assignee cleared), category or priority changes, complaint marked or unmarked, the complaint decision, record update and review, a withdrawn reply, and, with the optional nonconformance module, a nonconformance opened from this complaint, linked to the ticket or no longer linked. They show who and when. Problem reason changed and Problem reason cleared record those changes on the staff timeline. The audit history shows the earlier and new selections. Nonconformance events keep their number if the module is turned off later. A ticket closed by the scheduled jobs shows Status: Resolved → Closed (closed automatically N days after it was resolved), by the Scheduled jobs account. With several laboratories, the period ends at the same local time in the ticket’s performing laboratory. Scheduled jobs explains how clock changes affect that time."
         },
         {
           "label": "Follow-up tickets",
@@ -698,6 +702,9 @@
     "desk/selectors.py",
     "desk/services.py",
     "desk/templates/desk/request_detail.html",
+    "desk/templates/desk/problem_reasons/_ticket_fact.html",
+    "desk/problem_reasons/views.py",
+    "desk/problem_reasons/services.py",
     "desk/timeline.py",
     "desk/urls.py",
     "desk/views.py",

@@ -1,0 +1,7 @@
+{% extends "desk/request_action.html" %}
+{% load ui %}
+{% block action_intro %}
+  {% if req.problem_reason_id and not form.category.field.disabled %}
+    {% notice tone="warning" %}Changing the category clears the saved problem reason.{% endnotice %}
+  {% endif %}
+{% endblock %}

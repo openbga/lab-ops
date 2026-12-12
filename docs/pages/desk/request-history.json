@@ -66,6 +66,10 @@
           "description": "A correction shows the old and new country and any change of region. A transfer shows both performing laboratory names as recorded at the time and any change of service calendar, deadline or pause. Each change keeps its author, date, time and reason."
         },
         {
+          "label": "Ticket problem reason changed",
+          "description": "Shows the previous and new reason names as recorded at the time, including No problem reason when a selection was blank or cleared, and any explanation staff recorded. A category change that clears a saved reason also records this event."
+        },
+        {
           "label": "Tags and followers",
           "description": "A tag change shows the previous and new selections with the names they had at the time and the reason for the change. A follow or unfollow event shows who changed their own subscription and when."
         },
@@ -108,6 +112,7 @@
     "templates/includes/history_panel.html",
     "desk/timeline.py",
     "desk/tagging/services.py",
+    "desk/problem_reasons/services.py",
     "desk/following.py",
     "templates/includes/history_item.html",
     "core/access.py",

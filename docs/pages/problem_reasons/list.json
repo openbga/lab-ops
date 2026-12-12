@@ -1,0 +1,76 @@
+{
+  "id": "problem-reasons-list",
+  "routes": ["problem_reasons:list"],
+  "title": "Problem reasons",
+  "purpose": "Find and manage the options staff can record on sample problem and requisition information tickets.",
+  "summary": "Manage the reasons staff can select for sample problem and requisition information tickets. This setup page is for administrators with unrestricted region access.",
+  "tasks": [
+    {
+      "title": "Find a problem reason",
+      "steps": [
+        "Enter part of its name in [[Search]], or choose a [[Ticket category]], then select [[Apply]].",
+        "Select the reason's name to open its details and history."
+      ]
+    },
+    {
+      "title": "Add a reason for staff to use",
+      "steps": [
+        "Select [[New problem reason]].",
+        "Choose a [[Ticket category]], enter a [[Name]] and select [[Create problem reason]]."
+      ]
+    },
+    {
+      "title": "Find reasons taken out of use",
+      "steps": [
+        "Choose Retired under [[Status]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The list starts with both active and retired reasons.",
+    "Each reason belongs to one ticket category. The category is fixed after creation.",
+    "Retired reasons stay on tickets where staff already recorded them."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {"label": "Search", "description": "Find a reason by all or part of its name. On a phone, open Filter and sort to show the list controls."},
+        {"label": "Ticket category", "description": "Choose a category or use All ticket categories to see reasons from both categories."},
+        {"label": "Status", "description": "Choose Active or Retired, or use All statuses to see both."},
+        {"label": "Apply / Clear all", "description": "Apply runs the search and filters from the first page. Clear all clears them. Use a filter label to remove one criterion."},
+        {"label": "Columns", "description": "Show, hide or move columns. Problem reason is always shown."},
+        {"label": "New problem reason", "description": "Opens the form to create a reason. A new reason is active and available on tickets in its category."}
+      ]
+    },
+    {
+      "title": "Columns and list controls",
+      "items": [
+        {"label": "Problem reason", "description": "Select the current name to see the reason's details and history."},
+        {"label": "Ticket category", "description": "The category this reason belongs to."},
+        {"label": "Status", "description": "Active reasons can be selected for matching tickets. Retired reasons stay on tickets that already carry them."},
+        {"label": "Last changed", "description": "When the reason was created, renamed or retired, whichever happened most recently."},
+        {"label": "Sort and paging", "description": "The list starts in name order. Select a heading to sort or use Sort by on a phone. Choose 25, 50 or 100 in Rows per page and select Show. Use the page controls when the results span several pages."}
+      ]
+    },
+    {
+      "title": "Empty results",
+      "paragraphs": [
+        "Use New problem reason when the list is empty. When a search returns no matches, check the name, category or status, or clear the filters. Correct any filter shown with an error."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/problem_reasons/urls.py",
+    "desk/problem_reasons/views.py",
+    "desk/problem_reasons/forms.py",
+    "desk/problem_reasons/models.py",
+    "desk/templates/desk/problem_reasons/list.html",
+    "desk/templates/desk/problem_reasons/_status.html",
+    "core/templatetags/navigation.py",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

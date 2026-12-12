@@ -68,6 +68,21 @@ Contacts have no page of their own: the name links to the edit form for those wh
   {% endlist_results %}
 {% endpanel %}
 
+{% with report=problem_report %}
+{% panel title="Problem reasons" heading_id="problem-reasons" table=True class="mb-3" %}
+  {% fill count %}{% if report.period %}{{ report.table.total|floatformat:"0g" }} ticket{{ report.table.total|pluralize }}{% endif %}{% endfill %}
+  <div class="d-flex flex-column gap-2">
+    {% include "desk/reports/month_form.html" with form=report.form action=request.path|add:"#"|add:report.form.month.auto_id %}
+    {% if report.period %}
+      <p class="vr-muted small">{{ report.period.start|date:"F Y" }}{% if report.period.current %} to date{% endif %} in {{ report.report_zone }} · {{ report.table.definition }}</p>
+    {% endif %}
+  </div>
+  {% if report.period %}
+    {% include "desk/reports/results.html" with report=report table=report.table heading_id="problem-reasons" %}
+  {% endif %}
+{% endpanel %}
+{% endwith %}
+
 {% panel title="Sites" heading_id="sites-heading" count=sites|length table=True class="mb-3" %}
   {% fill actions %}{% if can_manage_clients %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clients:site-create' client.pk %}">Add site</a>{% endif %}{% endfill %}
   {% list_results items=sites empty_title="No sites" empty_body="Add the offices, departments, collection sites, plants or sampling locations of this organization when tickets or portal access need narrowing to them." %}

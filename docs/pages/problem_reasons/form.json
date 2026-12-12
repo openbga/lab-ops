@@ -1,0 +1,55 @@
+{
+  "id": "problem-reasons-form",
+  "routes": ["problem_reasons:create", "problem_reasons:edit"],
+  "title": "Problem reason form",
+  "purpose": "Create a problem reason for one ticket category or rename an active reason.",
+  "summary": "Give staff a new reason to use on tickets in one category, or rename an active reason.",
+  "tasks": [
+    {
+      "title": "Create a problem reason",
+      "steps": [
+        "Choose a [[Ticket category]] and enter a [[Name]], such as Account code missing.",
+        "Select [[Create problem reason]]."
+      ]
+    },
+    {
+      "title": "Rename an active reason",
+      "steps": [
+        "Change the [[Name]] and explain why in [[Reason]].",
+        "Select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The category stays the same after you create the reason.",
+    "A reason name must be unique within its category, including retired reasons. Capitalization alone does not make a name different.",
+    "Tickets and counts keep the same reason when you change its name."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Ticket category", "description": "Required at creation. Choose from the active sample problem and requisition information categories. The parent group must also be active. This category is fixed after creation."},
+        {"label": "Name", "description": "Required, up to 80 characters. Use a short label staff will recognize and leave out personal information. Leading and trailing whitespace is removed, and repeated whitespace becomes one space. Capitalization and equivalent character forms do not distinguish names within one category, even when a reason is retired."},
+        {"label": "Reason", "description": "Required for a rename. Explain why the name is changing. The reason is recorded with your account and the time."},
+        {"label": "Create problem reason", "description": "Creates an active reason and opens its page. Staff working on tickets in this category can then choose it."},
+        {"label": "Save changes", "description": "Records the new name and opens the reason's page. The name must change."},
+        {"label": "Cancel", "description": "Returns to the setup list when creating or the reason's detail page when editing."}
+      ]
+    },
+    {
+      "title": "Access and errors",
+      "paragraphs": [
+        "Only administrators with unrestricted region access can use this form. Saving is refused if a category stops allowing new reasons, or if someone else changes or retires the reason you are editing. Return to the list or detail page to check current values before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/problem_reasons/urls.py",
+    "desk/problem_reasons/views.py",
+    "desk/problem_reasons/forms.py",
+    "desk/problem_reasons/models.py",
+    "desk/problem_reasons/services.py",
+    "desk/templates/desk/problem_reasons/form.html"
+  ]
+}
