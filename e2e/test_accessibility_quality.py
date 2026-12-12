@@ -15,6 +15,7 @@ from nonconformance.indicator_models import Indicator, Measure
 from nonconformance.models import CapaEvidenceFile, ProficiencyEvent, RecordFile, Trend
 from privacy.models import Disclosure, Incident, PrivacyRequest, RequestKind
 from training.competence.models import AssessmentRecord, AuthorizationRecord
+from training.declarations.models import DeclarationResponse
 from training.models import TrainingRecord
 from training.personnel.models import Credential
 
@@ -89,6 +90,7 @@ def _record_pages():
         "privacy:incident-detail": (Incident.objects.earliest("pk").pk,),
         "privacy:request-detail": (access.ticket_id,),
         "training:detail": (TrainingRecord.objects.earliest("pk").pk,),
+        "training:declarations:detail": (DeclarationResponse.objects.get().assignment_id,),
         "training:person": (credential.person_id,),
         "training:personnel:detail": (credential.person_id, credential.pk),
         "training:competence:assessment": (assessment.pk,),

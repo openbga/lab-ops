@@ -26,8 +26,9 @@ from documents import selectors as documents
 from documents.models import APPROVER_CAPABILITIES, Document, ReadingRequest, Version
 from training import selectors as training
 from training.competence.models import Assessment, AssessmentRecord
+from training.declarations.selectors import records as declaration_records
 from training.models import Attendance, TrainingRecord
-from training.personnel.selectors import scoped_credentials
+from training.personnel.selectors import active_staff, scoped_credentials
 
 from .common import Source, register_number
 
@@ -46,6 +47,7 @@ def sources(scope):
         yield _training(scope, supervisor)
         yield _competency(scope)
         yield _credentials(scope)
+        yield _declarations(scope)
     if not scope.team and REVIEW_CAPABILITY in scope.capabilities:
         yield _activity_reviews()
     yield _certificates(scope)
@@ -96,25 +98,44 @@ def _reading_requests(scope, types, oversee):
     )
 
 
+def _personnel_rows(scope, records):
+    if scope.team:
+        return records.filter(person_id__in=scope.owners)
+    if not scope.supervising:
+        return records.filter(
+            Q(person=scope.user) | Q(person__personnel_file__supervisor=scope.user)
+        )
+    return records
+
+
 def _credentials(scope):
     records = scoped_credentials(scope.user).filter(
         valid_until__isnull=False, withdrawn_at__isnull=True
     )
-    if scope.team:
-        records = records.filter(person_id__in=scope.owners)
-    elif not scope.supervising:
-        records = records.filter(
-            Q(person=scope.user) | Q(person__personnel_file__supervisor=scope.user)
-        )
     return Source(
         key="personnel-credential",
         label="Personnel credential",
-        rows=records,
+        rows=_personnel_rows(scope, records),
         day="valid_until",
         date_label="Valid until",
         reference=register_number("CRD-", "pk"),
         target="person_id",
         url=lambda obj, target: reverse("training:personnel:detail", args=[target, obj]),
+    )
+
+
+def _declarations(scope):
+    records = declaration_records(scope.user).filter(
+        stopped_at__isnull=True, person__in=active_staff()
+    )
+    return Source(
+        key="staff-declaration",
+        label="Staff declaration",
+        rows=_personnel_rows(scope, records),
+        day="next_due_on",
+        reference=register_number("DEC-", "pk"),
+        url=lambda obj, target: reverse("training:declarations:detail", args=[target]),
+        reminder_owner="person_id",
     )
 
 

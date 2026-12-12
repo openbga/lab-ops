@@ -22,6 +22,7 @@ KIND_LABELS = {
     "document_approval": "Document approval or return",
     "document_review": "Document review",
     "document_reading": "Document reading acknowledgement",
+    "staff_declaration": "Staff declaration",
     "nc_closing": "Nonconformance closing",
     "proficiency_analyst": "Proficiency testing analyst attestation",
     "proficiency_director": "Proficiency testing director attestation",
@@ -39,12 +40,20 @@ KIND_LABELS = {
 }
 
 # Audit and access reviews sign a live reading with no separate preparer.
+# Staff declarations can only be signed by the person making the declaration.
 # Only the assigned analyst signs their own participation. A different person
 # must always sign the director review, regardless of the policy.
 INDEPENDENCE_CHOICES = {
     kind: label
     for kind, label in KIND_LABELS.items()
-    if kind not in ("audit_review", "access_review", "proficiency_analyst", "proficiency_director")
+    if kind
+    not in (
+        "audit_review",
+        "access_review",
+        "proficiency_analyst",
+        "proficiency_director",
+        "staff_declaration",
+    )
 }
 
 

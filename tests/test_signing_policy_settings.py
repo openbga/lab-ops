@@ -96,6 +96,7 @@ def test_default_policy_and_edit_choices(client, administrator):
         "access_review",
         "proficiency_analyst",
         "proficiency_director",
+        "staff_declaration",
     }
 
 

@@ -61,8 +61,9 @@
       "title": "Who gets a notice",
       "paragraphs": [
         "Staff get reminders about eligible work they can open. The job checks that recipients have an email address and accept notifications.",
-        "The job sends one overdue notice to an eligible supervisor, provided someone with the needed access can receive it. Dates with no overdue state have no overdue notices.",
+        "For work that uses escalation, the job sends one overdue notice to an eligible supervisor who can receive it. Dates with no overdue state have no overdue notices.",
         "For a personnel credential, the reminder email links to Due or Oversight. Staff sign in to see the date and record if they still have access. The job checks access before sending.",
+        "Staff declaration reminders go only to the assignee. The email uses the generic Due subject and sign-in link. The job checks that the date and assignment still apply before sending.",
         "Turning the schedule off stops the general reminder job from preparing more notices. The Due list continues to show current work."
       ]
     }
@@ -73,8 +74,10 @@
     "due/urls.py",
     "due/policy.py",
     "due/models.py",
+    "due/people.py",
     "due/reminders.py",
     "due/templates/due/reminders.html",
+    "due/tests/test_declarations.py",
     "due/tests/test_policy.py",
     "due/tests/test_pages.py"
   ]

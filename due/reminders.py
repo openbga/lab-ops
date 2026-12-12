@@ -52,6 +52,8 @@ def _recipients():
 
 def _scheduled(source, scope, policy):
     rows = project(source, scope, overdue=scope.supervising)
+    if source.reminder_owner is not None:
+        rows = rows.filter(**{source.reminder_owner: scope.user.pk})
     today = source.today if source.today is not None else Value(scope.today)
     if not scope.supervising:
         rows = rows.filter(deadline__lte=today + timedelta(days=policy.ahead_days))
@@ -71,6 +73,13 @@ def _scheduled(source, scope, policy):
     )
 
 
+def _reminder_sources(scope):
+    for source in sources(scope):
+        if source.native_reminders or (scope.supervising and source.reminder_owner is not None):
+            continue
+        yield source
+
+
 def _pending(scope, policy):
     """Stream scoped work once and check reminder history in bounded batches.
 
@@ -81,8 +90,7 @@ def _pending(scope, policy):
         _scheduled(source, scope, policy).values_list(
             "kind", "identity", "_date", "_period", Cast("pk", TextField())
         )
-        for source in sources(scope)
-        if not source.native_reminders
+        for source in _reminder_sources(scope)
     ]
     if not queries:
         return
@@ -187,8 +195,8 @@ def _record(batch, scope, policy, actor):
         return 0
     share_lock(User, [actor.pk], mode="key share", nowait=True)
     count = 0
-    for source in sources(current):
-        if source.native_reminders or source.key not in groups:
+    for source in _reminder_sources(current):
+        if source.key not in groups:
             continue
         ids = [source.rows.model._meta.pk.to_python(pk) for pk in groups[source.key]]
         _hold_work(source, ids)
@@ -276,7 +284,7 @@ def prepare(notice):
         if scope is None:
             return None
         source = next(
-            (s for s in sources(scope) if s.key == marker.kind and not s.native_reminders), None
+            (source for source in _reminder_sources(scope) if source.key == marker.kind), None
         )
         if source is None:
             return None

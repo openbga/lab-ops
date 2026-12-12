@@ -64,6 +64,11 @@ from request_forms.models import FilledForm
 from service_levels.models import BusinessCalendar, RequestClock
 from teams.models import Team
 from ticket_mail import policy as mail_policy
+from training.declarations.models import (
+    DeclarationAssignment,
+    DeclarationResponse,
+    DeclarationReview,
+)
 from training.personnel import selectors as personnel
 from training.personnel.models import Credential, CredentialFile, PersonnelFile
 
@@ -479,6 +484,9 @@ def organization_objects(clients, tickets):
 
 
 PERSONNEL_PARTS = {
+    DeclarationAssignment: "person__in",
+    DeclarationResponse: "assignment__person__in",
+    DeclarationReview: "response__assignment__person__in",
     PersonnelFile: "person__in",
     Credential: "person__in",
     CredentialFile: "credential__person__in",
@@ -487,6 +495,7 @@ PERSONNEL_EVENTS = Q(object_type__in=[model._meta.label_lower for model in PERSO
 POSITION_CHANGE = "training.position_changed"
 PERSONNEL_FILTERS = Q(source=Source.CHANGES, filters__has_key="action") & (
     Q(filters__action__startswith="training.credential_")
+    | Q(filters__action__startswith="training.declaration_")
     | Q(filters__action__in=["training.supervisor_changed", POSITION_CHANGE])
 )
 

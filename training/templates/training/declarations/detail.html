@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% include "training/declarations/status.html" with assignment=assignment only %}</li>
+    <li>{{ assignment.number }}</li>
+    <li class="vr-break-anywhere">{{ staff_member }}</li>
+    {% if not assignment.stopped_at and assignment.eligible %}
+      <li>Next due <time datetime="{{ assignment.next_due_on|date:'Y-m-d' }}">{{ assignment.next_due_on|date:"Y-m-d" }}</time> {% due_pill due=assignment.next_due_on today=today %}</li>
+    {% endif %}
+    {% if assignment.pending %}<li>{% status label="Awaiting review" tone="warning" %}</li>{% endif %}
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if can_stop %}<a class="btn btn-outline-danger" href="{% url 'training:declarations:stop' assignment.pk %}">Stop assignment</a>{% endif %}
+  {% include "includes/record_history_link.html" with history_family="staff_declaration" history_pk=assignment.pk only %}
+  {% if can_sign %}
+    <a class="btn btn-primary" href="{% url 'training:declarations:sign' assignment.pk %}">Sign declaration</a>
+  {% elif oldest and not oldest.intact %}
+    <button class="btn btn-primary" type="button" disabled aria-describedby="unverified">Review interest</button>
+  {% elif oldest %}
+    <a class="btn btn-primary" href="{% url 'training:declarations:review' assignment.pk oldest.pk %}">Review interest</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if oldest and not oldest.intact %}
+    {% notice id="unverified" tone="danger" label="Review unavailable" %}Response {{ oldest.pk }} does not match what was signed. Other disclosures can still be reviewed in Signed responses.{% endnotice %}
+  {% endif %}
+  {% if not assignment.eligible and not assignment.stopped_at %}
+    {% notice label="Former staff member" tone="warning" %}Only active staff can sign. You can still stop the assignment or review a disclosed interest.{% endnotice %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Declaration" %}
+        <dl class="vr-facts">
+          {% fact label="Statement" value=assignment.statement class="vr-verbatim" wide=True %}
+          {% fact label="First due date" %}<time datetime="{{ assignment.first_due_on|date:'Y-m-d' }}">{{ assignment.first_due_on|date:"Y-m-d" }}</time>{% endfact %}
+          {% fact label="Repeat interval" %}{{ assignment.repeat_months }} month{{ assignment.repeat_months|pluralize }} from each signing date{% endfact %}
+          {% fact label="Assigned by" value=assignment.created_by|person %}
+          {% fact label="Assigned at" %}<time datetime="{% reader_time assignment.created_at 'c' %}">{% reader_time assignment.created_at %}</time>{% endfact %}
+          {% if assignment.stopped_at %}
+            {% fact label="Stopped by" value=assignment.stopped_by|person %}
+            {% fact label="Stopped at" %}<time datetime="{% reader_time assignment.stopped_at 'c' %}">{% reader_time assignment.stopped_at %}</time>{% endfact %}
+            {% fact label="Reason for stopping" value=assignment.stop_reason class="vr-verbatim" wide=True %}
+          {% endif %}
+        </dl>
+      {% endpanel %}
+    {% endfill %}
+    {% panel title="Signed responses" heading_id="responses-heading" count=responses.paginator.count table=True %}
+      {% list_results items=responses paginate=False empty_title="No signatures yet" empty_body="Signed responses and reviews appear here." %}
+        <div class="vr-table-wrap">
+          <table class="table table-hover vr-table" aria-label="Signed responses">
+            <thead><tr>
+              <th scope="col">Signature</th>
+              <th scope="col">Schedule at signing</th>
+              <th scope="col">Response</th>
+              <th scope="col">Review</th>
+            </tr></thead>
+            <tbody>
+              {% for response in responses %}
+                {% with receipt=response.sign_off review=response.review %}
+                  <tr>
+                    <th scope="row" class="vr-wrap vr-break-anywhere">
+                      {{ receipt.get_meaning_display }} by {{ receipt.signer_name }} ({{ receipt.signer_username }})<br>
+                      <time datetime="{% reader_time receipt.signed_at 'c' %}">{% reader_time receipt.signed_at 'Y-m-d H:i:s T' %}</time>
+                      {% if not response.intact %}{% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}
+                    </th>
+                    <td class="vr-wrap">
+                      <span>Due <time class="vr-nowrap" datetime="{{ response.due_on|date:'Y-m-d' }}">{{ response.due_on|date:"Y-m-d" }}</time><br>
+                      Next due <time class="vr-nowrap" datetime="{{ response.next_due_on|date:'Y-m-d' }}">{{ response.next_due_on|date:"Y-m-d" }}</time></span>
+                    </td>
+                    <td class="vr-wrap vr-break-anywhere">
+                      <span>Response {{ response.pk }}<br>
+                      {% if response.has_interest %}<strong>Interest disclosed</strong><br><span class="vr-verbatim">{{ response.disclosure }}</span>{% else %}No interest disclosed{% endif %}
+                      {% if response.reason %}<br><strong>Reason for signing early</strong><br><span class="vr-verbatim">{{ response.reason }}</span>{% endif %}</span>
+                    </td>
+                    <td class="vr-wrap vr-break-anywhere">
+                      {% if review %}
+                        <span>Reviewed by {{ review.reviewed_by|person }}<br>
+                        <time datetime="{% reader_time review.reviewed_at 'c' %}">{% reader_time review.reviewed_at 'Y-m-d H:i:s T' %}</time><br>
+                        <span class="vr-verbatim">{{ review.note }}</span></span>
+                      {% elif response.has_interest %}
+                        <span>{% status label="Awaiting review" tone="warning" plain=True %}
+                        {% if oldest and response.pk != oldest.pk and response.intact %}
+                          <br><a class="btn btn-sm btn-outline-secondary" href="{% url 'training:declarations:review' assignment.pk response.pk %}">Review interest<span class="visually-hidden"> for response {{ response.pk }}</span></a>
+                        {% endif %}</span>
+                      {% else %}
+                        <span class="vr-muted">No review needed</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endwith %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if responses.has_other_pages %}{% pagination page_obj=responses noun="responses" page_parameter="responses" fixed_size=True anchor="responses-heading" %}{% endif %}
+      {% endlist_results %}
+    {% endpanel %}
+  {% endrecord_layout %}
+{% endblock %}

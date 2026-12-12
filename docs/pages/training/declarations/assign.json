@@ -1,0 +1,46 @@
+{
+  "id": "training-declarations-assign",
+  "routes": ["training:declarations:assign"],
+  "title": "Assign declaration",
+  "purpose": "Give one statement and signing schedule to one or more active staff members.",
+  "summary": "Write a statement and choose who should sign it and when. Each selected staff member receives a separate declaration.",
+  "tasks": [
+    {"title": "Assign a statement", "steps": [
+      "Choose one or more [[Staff members]].",
+      "Enter the [[Title]] and the exact [[Statement]] they will sign.",
+      "Set the [[First due date]] and [[Repeat interval]].",
+      "Select [[Assign declaration]]."
+    ]},
+    {"title": "Return without assigning", "steps": [
+      "Select [[Cancel]] to return to [[Staff declarations]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Each person can have only one active assignment with the same title, even if the capitalization differs.",
+    "The person can sign as soon as you assign the declaration. The next due date runs from when they actually sign.",
+    "If you need to change the wording or interval after assigning it, stop the assignment with a reason and issue a new one."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Staff members", "description": "Required. Search by staff name or username and choose from 1 to 100 people. A named supervisor can select current active staff assigned to them. An administrator can select any active staff member."},
+      {"label": "Title", "description": "Required, up to 160 characters. Enter a short name people can find in the register. Each selected person must have no current assignment with this title. Capitalization does not affect the check."},
+      {"label": "Statement", "description": "Required, up to 4,000 characters. Enter the exact wording each selected person will see and sign. The laboratory supplies this text."},
+      {"label": "First due date", "description": "Required. The deadline for the first response. Enter the date the laboratory set. People can sign before it or after it."},
+      {"label": "Repeat interval", "description": "Required, from 1 to 1,200 whole calendar months. Each signature starts the next interval on the day it is recorded."},
+      {"label": "Assign declaration", "description": "Creates one assignment per selected person. Assigning one person opens their declaration. Assigning several returns to the register. All selected recipients must still be eligible when you save. If any recipient is ineligible or already has an active assignment with this title, the whole submission is refused."},
+      {"label": "Cancel", "description": "Return to Staff declarations without creating an assignment."}
+    ]},
+    {"title": "Access and validation", "paragraphs": [
+      "Administrators and eligible named supervisors can assign declarations while Training records is on. If a recipient has left or your access has changed, check the current staff choices before trying again."
+    ]}
+  ],
+  "sources": [
+    "training/declarations/urls.py",
+    "training/declarations/views.py",
+    "training/declarations/forms.py",
+    "training/declarations/services.py",
+    "training/declarations/selectors.py",
+    "training/templates/training/declarations/form.html",
+    "templates/includes/grouped_fields.html"
+  ]
+}

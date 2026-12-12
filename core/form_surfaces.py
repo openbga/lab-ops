@@ -76,6 +76,10 @@ FORM_SURFACES = {
     "training:personnel:create": "lg",
     "training:personnel:edit": "lg",
     "training:personnel:withdraw": "lg",
+    "training:declarations:assign": "lg",
+    "training:declarations:sign": "lg",
+    "training:declarations:review": "lg",
+    "training:declarations:stop": "lg",
     # Controlled documents (optional module)
     "documents:changes:create": "lg",
     "documents:changes:from-action": "lg",

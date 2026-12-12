@@ -1,0 +1,60 @@
+{
+  "id": "training-declarations-list",
+  "routes": ["training:declarations:list"],
+  "title": "Staff declarations",
+  "purpose": "Open staff declarations, check their signing dates and find interests that need review.",
+  "summary": "Find declarations to sign or manage. Named supervisors and administrators can assign statements and find interests awaiting review.",
+  "tasks": [
+    {"title": "Find your declaration", "steps": [
+      "Enter its title or number in [[Search]] and select [[Apply]].",
+      "Open the declaration to check its wording and due date."
+    ]},
+    {"title": "Send a statement to staff to sign", "steps": [
+      "Select [[Assign declaration]] and choose the people who should sign.",
+      "Enter the statement, first due date and repeat interval."
+    ]},
+    {"title": "Find disclosures to review", "steps": [
+      "Set [[Review]] to Awaiting review and select [[Apply]].",
+      "Open the declaration and find the response that needs review."
+    ]}
+  ],
+  "good_to_know": [
+    "You can read your own assignments. Named supervisors can also read assignments for the people they currently supervise, and administrators can read all assignments.",
+    "Signed means the person has signed at least once. Check the next due date for a repeat signing.",
+    "A newer signature or a stopped assignment can still have an earlier disclosure awaiting review."
+  ],
+  "sections": [
+    {"title": "Search and actions", "items": [
+      {"label": "Search", "description": "Matches the declaration number or title, or the staff member's name or username, without regard to capitalization."},
+      {"label": "Status", "description": "Choose Any status, Awaiting signature, Signed or Stopped. Awaiting signature means the person has yet to sign for the first time. A signed assignment can be due again."},
+      {"label": "Review", "description": "Choose Any review status for all assignments or Awaiting review to find declarations with a response that disclosed an interest and still needs review. This can include an earlier response on a stopped assignment."},
+      {"label": "Apply", "description": "Use the selected filters and search terms to narrow the list."},
+      {"label": "Assign declaration", "description": "Available to administrators and named supervisors who can assign declarations. Opens the form to give the same terms to one or more active staff members."}
+    ]},
+    {"title": "Declarations", "items": [
+      {"label": "Number", "description": "The permanent assignment number, such as DEC-000123. Select it to see the wording, responses and history."},
+      {"label": "Title", "description": "The name the laboratory gave the assignment."},
+      {"label": "Staff member", "description": "The person assigned to sign the statement. Former staff identifies someone who no longer has an active staff account."},
+      {"label": "Status", "description": "Awaiting signature until the person first signs, Signed after a response, or Stopped once a manager ends the assignment."},
+      {"label": "Next due", "description": "The first due date until the person signs. A signature starts a new interval from the signing day. The date shows how soon signing is due or how late it is. A dash appears for stopped assignments and former staff."},
+      {"label": "Review", "description": "Awaiting review means at least one disclosure needs review. None pending means there is no outstanding review. Open the declaration to read its responses and reviews."}
+    ]},
+    {"title": "Table controls", "paragraphs": [
+      "The list initially sorts by next due date, earliest first. Select a sortable heading to change the order. Use Columns to show, hide or move available columns. Choose Rows per page to change how many records you see at once. Your table layout, sort and page size are saved for you.",
+      "Use Filter and sort on a phone to open the controls. Clear all removes search terms and filters. Invalid filters hide the results until corrected."
+    ]},
+    {"title": "Access and empty lists", "paragraphs": [
+      "Staff declarations is available under Quality while Training records is on. Access follows the current supervisor assignment. The same rule covers stopped assignments and former staff.",
+      "No declarations yet means there are no assignments in your scope. If your search or filters find no matches, clear them to see all declarations you can access."
+    ]}
+  ],
+  "sources": [
+    "training/declarations/urls.py",
+    "training/declarations/views.py",
+    "training/declarations/forms.py",
+    "training/declarations/selectors.py",
+    "training/templates/training/declarations/list.html",
+    "training/templates/training/declarations/status.html",
+    "core/templatetags/navigation.py"
+  ]
+}

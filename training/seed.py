@@ -12,6 +12,7 @@ from documents.services import laboratory_today
 
 from .competence.models import Outcome
 from .competence.services import grant_authorization, record_assessment
+from .declarations.seed import seed_declarations
 from .models import TrainingRecord, TrainingType
 from .personnel.models import CredentialKind
 from .personnel.services import add_credential, set_supervisor
@@ -100,6 +101,7 @@ def seed_records(ctx):
         supervisor=manager,
         reason="Assign the example dispatch supervisor.",
     )
+    seed_declarations(supervisor=manager, person=tech, today=today)
     name = "Dispatch coordination certificate"
     add_credential(
         actor=manager,

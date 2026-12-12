@@ -16,7 +16,7 @@ from .models import Credential, PersonnelFile
 POSITION = "position_version_id"
 
 
-def _authorized(actor, model, pk):
+def authorized(actor, model, pk):
     # Identify the immutable subject first. Exports then hold the same assignment
     # and account locks as a download. A page has a single database snapshot.
     modules.require_enabled("training")
@@ -37,7 +37,7 @@ def _authorized(actor, model, pk):
 
 
 def _personnel(actor, pk):
-    record = _authorized(actor, PersonnelFile, pk)
+    record = authorized(actor, PersonnelFile, pk)
     record._positions = {}
     record._position_events = set()
     if modules.is_enabled("documents"):
@@ -110,7 +110,7 @@ def _visible(actor, record, event):
 
 
 def _credential(actor, pk):
-    record = _authorized(actor, Credential, pk)
+    record = authorized(actor, Credential, pk)
     return history.Subject(
         record,
         f"{record.number} · {name_of(record.person)}",

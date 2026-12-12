@@ -48,9 +48,9 @@ MODULES = {
     ),
     "training": (
         "Training records",
-        "Training, competency assessments, task authorizations, personnel credentials and "
-        "position descriptions. Staff can read their own records and acknowledgements "
-        "of controlled documents.",
+        "Training, competency assessments, task authorizations, personnel credentials, "
+        "position descriptions and recurring staff declarations. Staff can read their own "
+        "records and acknowledgements of controlled documents.",
     ),
     "internal_audits": (
         "Internal audits",

@@ -74,6 +74,10 @@
           "description": "Open Record history on the person's page for supervisor and position changes, or on a credential for its changes. The person, their named active supervisor and administrators can open and export these histories while Training records is on."
         },
         {
+          "label": "Staff declarations",
+          "description": "Open Record history from the declaration. It keeps assigned wording, responses, signatures, review notes and any stop with its reason. While Training records is on, the assigned person, their current named supervisor and administrators can read, compare and export the history."
+        },
+        {
           "label": "Position and evidence details",
           "description": "A position version appears only while Controlled documents is on and you can read the version. Credential history keeps numbered evidence references and file details. Open the credential to download a file you can access."
         },
@@ -149,6 +153,7 @@
     "nonconformance/proficiency_history.py",
     "nonconformance/indicator_history.py",
     "management_reviews/history.py",
-    "training/personnel/history.py"
+    "training/personnel/history.py",
+    "training/declarations/history.py"
   ]
 }

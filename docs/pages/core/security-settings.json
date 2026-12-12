@@ -162,7 +162,7 @@
         },
         {
           "label": "Require an independent signer for",
-          "description": "The signing steps that require the signer to be someone who did not contribute to the work they sign. None selected is shown if the laboratory cleared the extra requirement for every kind of signature. Ticket approval decision adds an independence check to staff steps that have Require signature on. Change approval adds an independence check to the named approver of a change or planned deviation."
+          "description": "The signing steps that require the signer to be someone who did not contribute to the work they sign. None selected is shown if the laboratory cleared the extra requirement for every kind of signature. Ticket approval decision adds an independence check to staff steps that have Require signature on. Change approval adds an independence check to the named approver of a change or planned deviation. Staff declarations use a fixed rule. Only the assigned staff member can sign their own declaration."
         }
       ]
     },
