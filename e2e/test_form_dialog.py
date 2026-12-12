@@ -1061,6 +1061,39 @@ def training_surfaces():
     }
 
 
+def external_assessment_surfaces():
+    from accounts.models import User
+    from internal_audits import assessment_links
+    from internal_audits.models import ExternalAssessment
+    from nonconformance.models import Severity
+
+    visit = ExternalAssessment.objects.get()
+    finding = visit.findings.get()
+    record = assessment_links.open_nonconformance(
+        actor=User.objects.get(username="demo_supervisor"),
+        assessment=visit,
+        expected_revision=visit.revision,
+        finding=finding,
+        title="Handover sheets give different hours",
+        description="Check the two copies of the service directory.",
+        severity=Severity.MINOR,
+        reason="Follow up the directory finding.",
+    )
+    link = finding.links.get(nonconformance=record)
+    routes = {
+        "assessment-create": [],
+        "assessment-edit": [visit.pk],
+        "external-finding-add": [visit.pk],
+        "external-link-remove": [visit.pk, finding.pk, link.pk],
+    }
+    for action in ("edit", "complete", "withdraw", "nc", "capa"):
+        routes[f"external-finding-{action}"] = [visit.pk, finding.pk]
+    return {
+        f"internal_audits:{name}": reverse(f"internal_audits:{name}", args=args)
+        for name, args in routes.items()
+    }
+
+
 def internal_audit_surfaces():
     """Form surfaces of internal audits, each on a seeded audit in a state that offers that form to
     the supervisor, the lead auditor of every demonstration audit (the acknowledgement is the
@@ -1394,6 +1427,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         **documents_surfaces(),
         **training_surfaces(),
         **internal_audit_surfaces(),
+        **external_assessment_surfaces(),
     }
     # The supervisor reviews access and audit records and leads the demonstration audits.
     # The administrator issues the report and the named account manager acknowledges it.

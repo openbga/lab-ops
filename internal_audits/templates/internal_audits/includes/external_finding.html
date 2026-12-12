@@ -1,0 +1,59 @@
+{% load ui desk %}
+<h3 class="h6 vr-break-anywhere" id="finding-{{ finding.pk }}"><span class="vr-id">{{ finding.number }}</span> · {{ finding.reference }}</h3>
+<dl class="vr-facts">
+  {% fact label="Status" %}
+    {% if finding.completed_at %}{% status label="Completed" tone="success" %}
+    {% elif finding.withdrawn_at %}{% status label="Withdrawn" tone="neutral" %}
+    {% else %}{% status label="Open" tone="progress" %}{% endif %}
+  {% endfact %}
+  {% fact label="Due date" %}<time datetime="{{ finding.due_on|date:'Y-m-d' }}">{{ finding.due_on|date:"Y-m-d" }}</time>{% if finding.is_open %} {% due_pill due=finding.due_on today=today plain=True %}{% endif %}{% endfact %}
+  {% fact label="Owner" value=finding.owner|person %}
+  {% fact label="Recorded" %}<time datetime="{% reader_time finding.created_at 'c' %}">{% reader_time finding.created_at %}</time> by {{ finding.created_by|person }}{% endfact %}
+  {% fact label="Finding" wide=True class="vr-break-anywhere" %}{{ finding.statement|linebreaksbr }}{% endfact %}
+  {% fact label="Response plan" wide=True class="vr-break-anywhere" %}{{ finding.plan|linebreaksbr }}{% endfact %}
+  {% if finding.completed_at %}
+    {% fact label="Completed" %}<time datetime="{% reader_time finding.completed_at 'c' %}">{% reader_time finding.completed_at %}</time> by {{ finding.completed_by|person }}{% endfact %}
+    {% fact label="Completion note" wide=True class="vr-break-anywhere" %}{{ finding.completion_note|linebreaksbr }}{% endfact %}
+  {% endif %}
+  {% if finding.withdrawn_at %}
+    {% fact label="Withdrawn" %}<time datetime="{% reader_time finding.withdrawn_at 'c' %}">{% reader_time finding.withdrawn_at %}</time> by {{ finding.withdrawn_by|person }}{% endfact %}
+    {% fact label="Withdrawal reason" wide=True class="vr-break-anywhere" %}{{ finding.withdrawal_reason|linebreaksbr }}{% endfact %}
+  {% endif %}
+</dl>
+{% if nc_on %}
+<h4 class="h6">Linked records</h4>
+{% if finding.shown_links %}
+<ul class="list-unstyled d-grid gap-2">
+  {% for link in finding.shown_links %}
+  <li class="d-flex flex-wrap align-items-center gap-2">
+    {% if link.nonconformance %}
+    <a class="vr-id" href="{% url 'nonconformance:detail' link.nonconformance_id %}">{{ link.nonconformance.number }}</a>
+    <span class="vr-break-anywhere">{{ link.nonconformance.title }}</span>
+    {% status label=link.nonconformance.get_status_display tone="neutral" plain=True %}
+    {% else %}
+    <a class="vr-id" href="{% url 'nonconformance:capa-detail' link.capa_id %}">{{ link.capa.number }}</a>
+    <span class="vr-break-anywhere">{{ link.capa.title }}</span>
+    {% status label=link.capa.get_status_display tone="neutral" plain=True %}
+    {% endif %}
+    {% if link.removed_at %}
+      {% status label="Link removed" tone="neutral" %}
+      <span class="vr-muted vr-break-anywhere"><time datetime="{% reader_time link.removed_at 'c' %}">{% reader_time link.removed_at %}</time> by {{ link.removed_by|person }} · {{ link.removal_reason|linebreaksbr }}</span>
+    {% elif can_manage %}
+      <a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:external-link-remove' assessment.pk finding.pk link.pk %}">Remove link<span class="visually-hidden"> to {% firstof link.nonconformance.number link.capa.number %}</span></a>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p class="vr-muted">No linked records.</p>{% endif %}
+{% endif %}
+{% if can_manage and finding.is_open %}
+<div class="d-flex flex-wrap gap-2">
+  <a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:external-finding-withdraw' assessment.pk finding.pk %}">Withdraw finding</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:external-finding-edit' assessment.pk finding.pk %}">Edit finding</a>
+  {% if nc_on %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:external-finding-nc' assessment.pk finding.pk %}">Raise nonconformance</a>
+  {% if can_open_capa %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:external-finding-capa' assessment.pk finding.pk %}">Start CAPA</a>{% endif %}
+  {% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:external-finding-complete' assessment.pk finding.pk %}">Complete finding</a>
+</div>
+{% endif %}

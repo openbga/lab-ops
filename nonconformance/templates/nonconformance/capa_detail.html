@@ -16,7 +16,8 @@ panel lists: those with evidence, and every open, done or verified action), evid
 linked now: no external system takes links; "" otherwise), extensions (every
 request for more time, newest first, each with can_decide), live_count
 (actions not removed), open_count (actions open now), overdue_label ("" when none or closed), today, links (current linked
-nonconformances), references (current records on those nonconformances), links_empty (that panel's empty text for this reader), trends (the trends it was opened for or linked to, oldest first; the panel shows only when there are any), audit_findings (the internal audit findings it answers now, internal_audits.selectors.answering_links; empty while that module is off, and the panel shows only when there are any), watches (the recurrence watches its closings started, newest first, each with last_day and in_force), marks (the nonconformances they marked as possible recurrences, oldest first, each with can_decide: the owner or a supervisor while it waits), watch_days (the laboratory's watch period now, 0 for none), approvals (approved revisions, newest first, each with sign_off, signed and
+nonconformances), references (current records on those nonconformances), links_empty (that panel's empty text for this reader), trends (the trends it was opened for or linked to, oldest first; the panel shows only when there are any), audit_findings and external_findings (the internal and external findings it answers now,
+shown only while Internal audits is on and the corresponding list has entries), watches (the recurrence watches its closings started, newest first, each with last_day and in_force), marks (the nonconformances they marked as possible recurrences, oldest first, each with can_decide: the owner or a supervisor while it waits), watch_days (the laboratory's watch period now, 0 for none), approvals (approved revisions, newest first, each with sign_off, signed and
 intact: capa_selectors.approvals), checks (the effectiveness checks recorded, newest first),
 failed (the check that found the approved revision not effective, or None) and failed_on (its
 laboratory date), check_waits (the planned check's day has not come), plan_state (how the plan stands, in words), plan_open (the
@@ -186,6 +187,8 @@ with the reason beside it. The server checks every change again.
     </div>
   {% endpanel %}
   {% endif %}
+
+  {% include "nonconformance/includes/external_findings.html" with links=external_findings only %}
 
   {% panel title="Plan" heading_id="plan-heading" count=live_count table=True flush=True class="mb-3" %}
     {% fill actions %}{% if can_work %}{% if plan_open %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-action-add' capa.pk %}">Add action</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="plan-unavailable">Add action</button>{% endif %}{% endif %}{% endfill %}

@@ -1,0 +1,104 @@
+{
+  "id": "internal-audits-external-finding-capa",
+  "routes": [
+    "internal_audits:external-finding-capa"
+  ],
+  "title": "Start CAPA",
+  "purpose": "Start a CAPA and link it to this external finding.",
+  "summary": "A supervisor can open a CAPA for work that answers this finding. The assessment and the CAPA link to each other.",
+  "tasks": [
+    {
+      "title": "Describe the problem",
+      "steps": [
+        "Enter the [[Title]] and write a [[Problem statement]].",
+        "Enter a [[Reason]] and select [[Start CAPA]]."
+      ]
+    },
+    {
+      "title": "Choose where the work belongs",
+      "steps": [
+        "Check the [[Performing laboratory]].",
+        "Choose an [[Owner]] or leave it as [[No owner yet]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The CAPA is opened for Audit finding.",
+    "The assessment's active laboratory is offered. You can choose another active laboratory or Whole organization.",
+    "Opening a CAPA creates the work. Complete the external finding separately once the response is done."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The Internal audits module must be on. Turning it off hides the register and keeps its records.",
+        "Only supervisors and administrators can open a CAPA. The action is hidden for other staff, including holders of Can conduct internal audits who have neither role. The server checks access again before saving.",
+        "This action requires both Internal audits and Nonconformance and corrective action."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Give the CAPA a short name. The form offers the finding number as a starting title."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose an active laboratory, or leave Whole organization for work that applies across the deployment. An existing assessment can keep its inactive laboratory."
+        },
+        {
+          "label": "Problem statement",
+          "description": "Required, up to 4,000 characters. Describe the problem, where and since when it occurred and how it was found."
+        },
+        {
+          "label": "Owner",
+          "description": "Optional. Choose an active staff member to work the CAPA, or leave No owner yet."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, choose one to insert it. Check and edit the wording before saving."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain the change in up to 2,000 characters. The history keeps the reason and attributes the change to your account."
+        },
+        {
+          "label": "Start CAPA",
+          "description": "Creates the CAPA and links it to the finding in one save. The new record opens after saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the finding without saving."
+        }
+      ],
+      "paragraphs": [
+        "The form identifies the assessment by its number and assessing body, and the finding by number and reference when it applies.",
+        "The form opens in a dialog, or as its own page without script."
+      ]
+    },
+    {
+      "title": "Rules",
+      "paragraphs": [
+        "Only available while the finding is open. After completion or withdrawal the finding stays on the assessment with its last recorded details.",
+        "A change to the assessment, a finding or a link can make this form stale. Your input stays on the form if saving is refused. Reload the assessment and check the latest details before retrying.",
+        "Keep patient names and identifiers out of assessment entries.",
+        "If a session time limit signs you out, you can recover your typing by signing in again in the same browser within 24 hours."
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/assessment_views.py",
+    "internal_audits/assessment_forms.py",
+    "internal_audits/assessment_services.py",
+    "internal_audits/models.py",
+    "internal_audits/assessment_links.py",
+    "internal_audits/forms.py",
+    "nonconformance/capa_services.py",
+    "locations/quality.py",
+    "core/change_reasons.py",
+    "internal_audits/templates/internal_audits/assessment_form.html",
+    "accounts/kept.py"
+  ]
+}

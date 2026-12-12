@@ -183,6 +183,27 @@ def role_holders():
     return _active_staff().filter(groups__name__in=ROLES).distinct()
 
 
+def _external_assessment_owners(request):
+    from core.modules import require_enabled
+    from internal_audits.assessment_services import can_manage
+
+    require_enabled("internal_audits")
+    if not can_manage(request.user):
+        raise PermissionDenied("Only staff who can manage assessments choose finding owners.")
+    return role_holders()
+
+
+register(
+    Lookup(
+        "external-assessment-owners",
+        _external_assessment_owners,
+        ("username", "first_name", "last_name", "email"),
+        ("first_name", "last_name", "username"),
+        label=staff_label,
+    )
+)
+
+
 def _role_holders(request):
     from core.ids import whole_number
     from region_access.clients import client_readers

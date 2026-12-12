@@ -156,6 +156,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Track external assessments and findings (2026-12-12, External assessments)
+
+  Record inspections and accreditation visits, assign finding responses, track deadlines in Due, and open linked nonconformances or CAPAs.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migration with `python manage.py migrate`. PostgreSQL refuses to reverse the
+  migration once the register contains an assessment. The register uses the existing Internal
+  audits switch. Creating linked nonconformances and CAPAs also requires the nonconformance module.
+
+  </details>
+
 - **Added:** Track licences, accreditations and evidence by laboratory (2026-12-12, Regions and laboratories)
 
   Select a laboratory to record the type, owner and file for each entry. Owners can follow expiry dates in Due. Editing or removing an entry requires a reason. Earlier evidence stays on file.

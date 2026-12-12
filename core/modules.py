@@ -53,7 +53,9 @@ MODULES = {
         "Audits of the laboratory's own work against its requirements: scope and criteria, "
         "auditors who state they do not audit their own work, a checklist, findings with a date "
         "for the response, a report signed by the lead auditor and acknowledged by the manager "
-        "of what was audited, and the nonconformance or CAPA each finding needs.",
+        "of what was audited, and the nonconformance or CAPA each finding needs. Record "
+        "external inspections and accreditation visits separately, with findings, owners "
+        "and plans of correction.",
     ),
     "privacy": (
         "Privacy records",

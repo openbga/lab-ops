@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from core.concurrency import one_reading
 from documents.models import Version
-from internal_audits.models import AuditFile, ProgrammeApproval
+from internal_audits.models import AuditFile, ExternalAssessment, ProgrammeApproval
 from labeval import history
 from labeval.models import SoftwareSystem, ValidationTest
 from nonconformance.models import CapaEvidenceFile, RecordFile, Trend
@@ -61,6 +61,7 @@ def _record_pages():
     assessment = AssessmentRecord.objects.get(area="Dispatch desk")
     return {
         **_software_pages(),
+        "internal_audits:assessment-detail": (ExternalAssessment.objects.get().pk,),
         "internal_audits:detail": (audit,),
         "internal_audits:file-downloads": (audit,),
         "internal_audits:programme-detail": (approval.programme_id,),

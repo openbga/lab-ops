@@ -111,7 +111,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Records on nonconformances with their count when any are linked, Trends with their count when the CAPA answers a trend, Audit findings with their count when it answers any, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing, Recurrence watch with the count of possible recurrences and History. On smaller screens, select On this page to see the links."
+          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Records on nonconformances with their count when any are linked, Trends with their count when the CAPA answers a trend, Audit findings and External findings, each with a count when it answers any, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing, Recurrence watch with the count of possible recurrences and History. On smaller screens, select On this page to see the links."
         }
       ]
     },
@@ -120,7 +120,7 @@
       "items": [
         {
           "label": "Opened for",
-          "description": "Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, or Other: why the CAPA was opened. It links nothing; the nonconformances it answers are listed under Nonconformances. A CAPA opened from a trend's page is opened for Trend and lists that trend under Trends; one started from an audit finding is opened for Audit finding and lists that finding under Audit findings."
+          "description": "Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, or Other: why the CAPA was opened. It links nothing; the nonconformances it answers are listed under Nonconformances. A CAPA opened from a trend's page is opened for Trend and lists that trend under Trends; one started from a finding uses Audit finding and shows the link under Audit findings or External findings, depending on where it was started."
         },
         {
           "label": "Performing laboratory",
@@ -263,6 +263,31 @@
         {
           "label": "Linked",
           "description": "The date the CAPA was linked to the finding, with Opened from the finding when it was raised or started from the finding's page."
+        }
+      ]
+    },
+    {
+      "title": "External findings",
+      "paragraphs": [
+        "Shows current links to external findings that this CAPA answers, oldest link first, with a count in the heading. Both Internal audits and Nonconformance and corrective action must be on.",
+        "A link stays visible when a finding is completed or withdrawn. An authorized staff member can remove it with a reason on the assessment. The assessment keeps the removal in its history."
+      ],
+      "items": [
+        {
+          "label": "Finding",
+          "description": "The finding's number, such as EXT-000123-F4. Select it to open the assessment at that finding."
+        },
+        {
+          "label": "Assessing body",
+          "description": "The organization that carried out the inspection or accreditation visit."
+        },
+        {
+          "label": "Status",
+          "description": "The finding's current status, Open, Completed or Withdrawn. The quality record keeps its own status."
+        },
+        {
+          "label": "Linked",
+          "description": "The date the link to this record was created."
         }
       ]
     },
@@ -656,6 +681,8 @@
     "nonconformance/record_history.py",
     "inbound/quality.py",
     "nonconformance/inbound.py",
-    "locations/quality.py"
+    "locations/quality.py",
+    "internal_audits/assessment_links.py",
+    "nonconformance/templates/nonconformance/includes/external_findings.html"
   ]
 }

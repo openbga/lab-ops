@@ -1,0 +1,152 @@
+{
+  "id": "internal-audits-assessment-list",
+  "routes": [
+    "internal_audits:assessment-list"
+  ],
+  "title": "External assessments",
+  "purpose": "Find inspections and accreditation visits, and open the record to follow up findings.",
+  "summary": "Find a recorded inspection or accreditation visit and open it to review its findings and deadlines.",
+  "tasks": [
+    {
+      "title": "Find a visit",
+      "steps": [
+        "Enter the assessment number or assessing body in [[Search]].",
+        "Choose [[Type]] or [[Performing laboratory]] to narrow the list.",
+        "Select [[Apply]] and open the assessment number."
+      ]
+    },
+    {
+      "title": "Record a visit",
+      "steps": [
+        "Select [[New external assessment]].",
+        "Enter the type, assessing body and visit date."
+      ]
+    },
+    {
+      "title": "Check for findings needing follow-up",
+      "steps": [
+        "Set [[Show]] to [[Open findings]] or [[Overdue findings]].",
+        "Select [[Apply]] and open an assessment to review its deadlines."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read the register. Supervisors, administrators and holders of Can conduct internal audits can make changes.",
+    "Whole organization groups visits that apply across laboratories.",
+    "External assessment visits and findings are tracked separately from internal audit reports and programme coverage."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Any active staff member can open the page while the Internal audits module is on. The client portal has no access. Turning the module off hides the register and keeps its records."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "New external assessment",
+          "description": "Opens the new assessment form for supervisors, administrators and staff with Can conduct internal audits."
+        },
+        {
+          "label": "Search",
+          "description": "Finds assessments whose number or assessing body contains the text you type, ignoring letter case."
+        },
+        {
+          "label": "Show",
+          "description": "All assessments is the default. Open findings shows visits with at least one open finding. Overdue findings shows visits with at least one open finding past its due date."
+        },
+        {
+          "label": "Type",
+          "description": "Choose Inspection or Accreditation visit. Any type leaves both types in view."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose All laboratories, Whole organization or a named laboratory, including inactive ones."
+        },
+        {
+          "label": "Apply and Clear all",
+          "description": "Use Apply to combine search and filters. Clear all restores the starting view."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search, filters and sort choices."
+        },
+        {
+          "label": "Filter chips",
+          "description": "Clear one active search or filter without clearing the others."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Number",
+          "description": "The permanent number, such as EXT-000123. Select it to open the assessment. The column stays visible when you customize the table."
+        },
+        {
+          "label": "Type",
+          "description": "Inspection or Accreditation visit."
+        },
+        {
+          "label": "Assessing body",
+          "description": "The organization that carried out the visit."
+        },
+        {
+          "label": "Visit date",
+          "description": "The date the visit took place. The list starts with the most recent visit dates."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The named laboratory or Whole organization."
+        },
+        {
+          "label": "Open findings",
+          "description": "The number of findings still open, with a count of those overdue when there are any. Overdue means the due date is before today in the deployment's time zone."
+        },
+        {
+          "label": "Last change",
+          "description": "Shows when the last visible change was recorded. While Nonconformance and corrective action is off, changes to quality record links are omitted. Sort to bring the latest changes together."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Column headings",
+          "description": "Select a sortable heading to change the order across all matching assessments. The list starts with the latest visit dates."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder the available columns. The list saves your choice."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose a page size and use the page links to move through all matching assessments. The links keep search, filters and sort."
+        }
+      ]
+    },
+    {
+      "title": "Empty results",
+      "paragraphs": [
+        "No external assessments yet appears when the register is empty. Staff with permission can start one with New external assessment.",
+        "When the current filters return no assessments, clear or change them. An invalid filter keeps the list empty until you correct or clear it."
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/assessment_views.py",
+    "internal_audits/assessment_forms.py",
+    "internal_audits/models.py",
+    "internal_audits/assessment_selectors.py",
+    "locations/quality.py",
+    "internal_audits/templates/internal_audits/assessment_list.html",
+    "core/lists.py",
+    "core/templatetags/navigation.py",
+    "templates/includes/grid_toolbar.html"
+  ]
+}

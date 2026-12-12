@@ -7,7 +7,7 @@ from django.urls import path as django_path
 
 from core.modules import module_view
 
-from . import programme_views, summary_views, views
+from . import assessment_views, programme_views, summary_views, views
 
 app_name = "internal_audits"
 AUDIT = "<int:pk>/"
@@ -16,6 +16,8 @@ FINDING = AUDIT + "findings/<int:finding_pk>/"
 FILE = AUDIT + "files/<int:file_pk>/"
 PROGRAMME = "programmes/<int:pk>/"
 ITEM = PROGRAMME + "items/<int:item_pk>/"
+ASSESSMENT = "assessments/<int:pk>/"
+EXTERNAL_FINDING = ASSESSMENT + "findings/<int:finding_pk>/"
 
 
 def path(route, view, name):
@@ -32,6 +34,33 @@ urlpatterns = [
     path("findings/", views.finding_list, name="finding-list"),
     path("classes/", views.classes_page, name="classes"),
     path("summary/", summary_views.summary_page, name="summary"),
+    path("assessments/", assessment_views.assessment_list, name="assessment-list"),
+    path("assessments/new/", assessment_views.assessment_create, name="assessment-create"),
+    path(ASSESSMENT, assessment_views.assessment_detail, name="assessment-detail"),
+    path(ASSESSMENT + "edit/", assessment_views.assessment_edit, name="assessment-edit"),
+    path(ASSESSMENT + "findings/new/", assessment_views.finding_add, name="external-finding-add"),
+    path(EXTERNAL_FINDING + "edit/", assessment_views.finding_edit, name="external-finding-edit"),
+    path(
+        EXTERNAL_FINDING + "complete/",
+        assessment_views.finding_complete,
+        name="external-finding-complete",
+    ),
+    path(
+        EXTERNAL_FINDING + "withdraw/",
+        assessment_views.finding_withdraw,
+        name="external-finding-withdraw",
+    ),
+    path(
+        EXTERNAL_FINDING + "nonconformance/",
+        assessment_views.finding_nonconformance,
+        name="external-finding-nc",
+    ),
+    path(EXTERNAL_FINDING + "capa/", assessment_views.finding_capa, name="external-finding-capa"),
+    path(
+        EXTERNAL_FINDING + "links/<int:link_pk>/remove/",
+        assessment_views.link_remove,
+        name="external-link-remove",
+    ),
     path(AUDIT, views.audit_detail, name="detail"),
     path(AUDIT + "plan/", views.audit_plan, name="plan"),
     path(AUDIT + "manager/", views.audit_manager, name="manager"),

@@ -788,6 +788,31 @@ counts, over the last twelve months, each programme's items by the state of thei
 started and the reports signed by month, the findings of those reports by class and by area, and
 the open findings past their response date, which **Overdue findings** lists on Audit findings.
 
+### Record and follow up an external assessment
+
+With **Internal audits** on, open **External assessments** under Quality and select **New external
+assessment**. Choose **Inspection** or **Accreditation visit** under **Type**. Enter the
+**Assessing body** and **Visit date**. Choose the **Performing laboratory** or leave **Whole
+organization** for a visit that spans laboratories. Select **Create assessment**. Supervisors,
+administrators and staff with **Can conduct internal audits** can make these entries.
+
+On the assessment, select **Add finding**. For a synthetic dispatch desk example, enter
+`VIS-DEMO-03` in **Reference** and describe a missing backup contact on the handoff checklist in
+**Finding**. Set the **Due date** from the assessor's instructions or your laboratory's own
+arrangements. Name the **Owner** and use **Response plan** to record who will update the checklist
+and how the desk will confirm the update. Enter a **Reason** and select **Add finding**. Keep
+patient names and identifiers out of these entries.
+
+The owner finds the open item under **My work** in **Due**. Supervisors can also use
+**Oversight**. With **Nonconformance and corrective action** on, use **Raise nonconformance** to
+start a linked quality record. A supervisor can also use **Start CAPA**. Open the linked record
+to work it, or return from its **External findings** section.
+
+When the response is done, authorized staff use **Complete finding**. Record the outcome in
+**Completion note** and give a **Reason**. Use **Withdraw finding** with a reason if the finding
+was recorded in error. Both actions keep the finding and its history. To correct a mistaken
+link, use **Remove link** on the assessment and give a reason.
+
 ### Review a software change in Lab eVal
 
 1. An administrator turns on **Lab eVal** in **Regions and laboratories**. A supervisor defines the

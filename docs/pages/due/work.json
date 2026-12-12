@@ -34,6 +34,7 @@
     "Each module controls what you can see and do. A record can appear in one view and be absent from another.",
     "A record can appear more than once when it has several items of work, such as two tasks on one ticket.",
     "Read the words beside the date. An audit start or a document request date carries a different meaning from a deadline.",
+    "Open external findings appear in the owner's My work and in supervisors' Oversight while Internal audits is on.",
     "Open Due again to see the current list after an assignment, date, or status changes."
   ],
   "sections": [
@@ -77,6 +78,13 @@
           "label": "Overdue",
           "description": "Appears when the module considers the item overdue. Approval decisions use their exact target time. Ticket tasks use their performing laboratory's day. Planned audits are overdue after the end of the planned window. Dates such as a reading request's Asked on are informational."
         }
+      ]
+    },
+    {
+      "title": "External findings",
+      "paragraphs": [
+        "With Internal audits on, choose External finding under Work type to show open findings. Due date shows the recorded deadline. Open the number to go directly to the finding on the external assessment.",
+        "My work shows findings you own. A team view shows open findings owned by staff on that team. Supervisors and administrators can see all open findings in Oversight. Completed and withdrawn findings leave Due and remain in the assessment register."
       ]
     },
     {

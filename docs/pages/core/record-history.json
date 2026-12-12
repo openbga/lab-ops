@@ -54,6 +54,10 @@
           "description": "Revisions and earlier events appear oldest first. A numbered revision groups events made as one change. Each entry shows its action, person, time, reason when available, before and after values and audit event identifiers. Related signatures appear in the entry."
         },
         {
+          "label": "External assessment",
+          "description": "The visit's history keeps its details, findings and changes to links. While Nonconformance and corrective action is off, the current values, comparisons and exports omit linked quality records and changes to those links."
+        },
+        {
           "label": "History is incomplete",
           "description": "Some earlier events have only the values or reason available in the original audit entry. Some details may also be unavailable within a numbered revision. Comparisons use available numbered revisions and cannot fill in older gaps."
         },
@@ -114,6 +118,7 @@
     "approvals/signing.py",
     "locations/quality.py",
     "documents/record_history.py",
+    "internal_audits/assessment_history.py",
     "internal_audits/record_history.py",
     "nonconformance/record_history.py"
   ]

@@ -1,0 +1,89 @@
+{
+  "id": "internal-audits-assessment-create",
+  "routes": [
+    "internal_audits:assessment-create"
+  ],
+  "title": "New external assessment",
+  "purpose": "Record an inspection or accreditation visit.",
+  "summary": "Enter who visited, when they came and which laboratory they assessed.",
+  "tasks": [
+    {
+      "title": "Record a visit",
+      "steps": [
+        "Choose the [[Type]] and enter the [[Assessing body]].",
+        "Enter the [[Visit date]] and choose the [[Performing laboratory]].",
+        "Select [[Create assessment]]."
+      ]
+    },
+    {
+      "title": "Record a visit across laboratories",
+      "steps": [
+        "Leave [[Performing laboratory]] set to [[Whole organization]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use Whole organization for a visit that applies across laboratories.",
+    "Enter the date the visit happened. You can record earlier visits.",
+    "Findings are added from the assessment after you save it."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The Internal audits module must be on. Turning it off hides the register and keeps its records.",
+        "Supervisors, administrators and staff with Can conduct internal audits can make this change. The action is hidden for other staff. The server checks access again before saving."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Type",
+          "description": "Required. Choose Inspection or Accreditation visit to describe the kind of visit."
+        },
+        {
+          "label": "Assessing body",
+          "description": "Required, up to 160 characters. Name the organization that carried out the visit."
+        },
+        {
+          "label": "Visit date",
+          "description": "Required. Enter the date the visit took place, today or earlier."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose an active laboratory, or leave Whole organization for work that applies across the deployment."
+        },
+        {
+          "label": "Create assessment",
+          "description": "Creates the assessment, assigns its permanent EXT number and opens the assessment."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the register without saving."
+        }
+      ],
+      "paragraphs": [
+        "The form warns you to keep patient information out of assessment records and linked follow-up.",
+        "The form opens in a dialog, or as its own page without script."
+      ]
+    },
+    {
+      "title": "Rules",
+      "paragraphs": [
+        "Keep patient names and identifiers out of assessment entries.",
+        "If a session time limit signs you out, you can recover your typing by signing in again in the same browser within 24 hours."
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/assessment_views.py",
+    "internal_audits/assessment_forms.py",
+    "internal_audits/assessment_services.py",
+    "internal_audits/models.py",
+    "locations/quality.py",
+    "internal_audits/templates/internal_audits/assessment_form.html",
+    "accounts/kept.py"
+  ]
+}
