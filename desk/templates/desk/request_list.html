@@ -95,6 +95,12 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
             <a class="vr-row-link vr-id" href="{% url 'desk:request-detail' req.pk %}?list={{ list_query|urlencode }}">{{ req.number }}</a>
             <span class="vr-ticket-preview" title="{{ req.get_status_display }}">{{ req.get_status_display }}</span>
             <span class="vr-ticket-preview vr-ticket-subject" title="{{ req.subject }}">{{ req.subject }}</span>
+            {% if locations %}
+            <span class="vr-ticket-preview vr-ticket-location">
+              <span class="visually-hidden">Performing laboratory: </span><span>{{ req.laboratory.name }}</span><span aria-hidden="true"> · </span>
+              <span class="visually-hidden">Region: </span><span>{{ req.region.name|default:"No region" }}</span>
+            </span>
+            {% endif %}
           </th>
           <td class="vr-ticket-summary"><div class="vr-clip">
             <span class="vr-clip-main" title="{{ req.subject }}">{{ req.subject }}</span>

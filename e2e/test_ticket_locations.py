@@ -6,6 +6,7 @@ import pytest
 from django.urls import reverse
 from helpers import field, make_user, menu_item, pick, sign_in
 from playwright.sync_api import expect
+from test_ticket_workspace import toggle
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -68,19 +69,23 @@ def test_filter_tickets_across_regions_and_laboratories(page, view):
     password = secrets.token_urlsafe(18)
     reader = make_user("location-reader", password, "technical")
     supervisor = make_user("location-supervisor", password, "supervisor")
-    for country, name in (("CA", "North"), ("NZ", "South"), ("IE", "West")):
+    west = "Western Coastal and Inland Districts"
+    spruce = "Example Spruce Environmental Chemistry and Microbiology Reference Laboratory"
+    for country, name in (("CA", "North"), ("NZ", "South"), ("IE", west)):
         region = Region.objects.create(name=name)
         RegionCountry.objects.create(region=region, country=country)
-        if name != "West":
+        if country != "IE":
             RegionGrant.objects.create(user=reader, granted_by=supervisor, region=region)
     group = RequestCategory.objects.create(key="location-work", name="Location work")
     tickets = {}
     for lab, countries in (
         ("Cedar", ("CA", "IE")),
-        ("Spruce", ("IE",)),
+        ("Spruce", ("IE", "GB")),
         ("Harbor", ("CA", "NZ", "IE")),
     ):
-        laboratory = PerformingLaboratory.objects.create(code=lab.upper(), name=f"Example {lab}")
+        laboratory = PerformingLaboratory.objects.create(
+            code=lab.upper(), name=spruce if lab == "Spruce" else f"Example {lab}"
+        )
         team = Team.objects.create(name=f"{lab} intake", slug=lab.lower(), laboratory=laboratory)
         if lab != "Harbor":
             TeamMembership.objects.create(user=reader, team=team)
@@ -103,12 +108,35 @@ def test_filter_tickets_across_regions_and_laboratories(page, view):
     sign_in(page, reader.username, password)
     page.goto(reverse("desk:request-list", query={"view": "all"}))
     numbers = page.locator("#ticket-list .vr-row-link")
-    expect(numbers).to_have_count(5)
+    expect(numbers).to_have_count(6)
     assert set(numbers.all_text_contents()) == set(tickets.values()) - {tickets["IE", "Harbor"]}
 
+    expect(page.locator(".vr-ticket-location:visible")).to_have_count(0)
     if view.phone:
         page.get_by_role("button", name="Filter and sort", exact=True).press("Enter")
         expect(page.get_by_role("dialog", name="Filter and sort")).to_be_focused()
+    else:
+        page.set_viewport_size({**view.viewport, "width": 1200})
+        toggle(page)
+        compact = page.get_by_role("region", name="Ticket list")
+        expect(compact.locator(".vr-ticket-location:visible")).to_have_count(6)
+        for country, lab, lab_name, region in (
+            ("IE", "Spruce", spruce, west),
+            ("GB", "Spruce", spruce, "No region"),
+            ("CA", "Harbor", "Example Harbor", "North"),
+        ):
+            row = compact.get_by_role("row").filter(
+                has=page.get_by_role("link", name=tickets[country, lab], exact=True)
+            )
+            location = row.locator(".vr-ticket-location")
+            expect(location.get_by_text(lab_name, exact=True)).to_be_visible()
+            expect(location.get_by_text(region, exact=True)).to_be_visible()
+        assert compact.evaluate(
+            """el => el.scrollWidth <= el.clientWidth
+                && Array.from(el.querySelectorAll('.vr-table-wrap'))
+                    .every(wrap => wrap.scrollWidth <= wrap.clientWidth + 1)"""
+        )
+        compact.get_by_role("button", name="Filter and sort", exact=True).press("Enter")
     toolbar = page.get_by_role("search", name="Filter tickets")
     toolbar.get_by_role("button", name="More filters").press("Enter")
     filters = toolbar.locator(".vr-grid-more.show")
@@ -131,4 +159,8 @@ def test_filter_tickets_across_regions_and_laboratories(page, view):
     toolbar.get_by_role("button", name="Apply", exact=True).press("Enter")
     expect(numbers).to_have_text([tickets["CA", "Cedar"]])
     expect(page.locator("#ticket-list .vr-ticket-group")).to_have_text("Example Cedar")
+    if not view.phone:
+        location = page.locator("#ticket-list .vr-ticket-location")
+        expect(location.get_by_text("Example Cedar", exact=True)).to_be_visible()
+        expect(location.get_by_text("North", exact=True)).to_be_visible()
     assert not page.console_errors

@@ -1145,6 +1145,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When choosing a new password after a required change, a mismatch moves focus to the confirmation field. Its error is linked to that field for screen readers.
 
+- **Fixed:** See each ticket’s laboratory and region in Split view (2026-12-12, Tickets)
+
+  When locations are configured, **Split view** shows the performing laboratory and region under each ticket subject. You can tell where work belongs before opening a ticket. Tickets without a region show **No region**.
+
 - **Fixed:** Show the plus icon on Start checklist (2026-12-12, Client organizations)
 
   The Start checklist button on a client's onboarding list now displays the same plus icon as the button on the organization page.

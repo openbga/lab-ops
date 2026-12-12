@@ -5861,13 +5861,18 @@ details.card:not([open]) > summary.card-header {
     color: var(--vr-text-muted);
   }
 
-  .is-split :is(.vr-ticket-group, .vr-ticket-subject) {
+  .is-split :is(.vr-ticket-group, .vr-ticket-subject, .vr-ticket-location) {
     grid-column: 1 / -1;
   }
 
   .is-split .vr-ticket-subject {
     font-size: var(--vr-font-size-2);
     color: var(--vr-text);
+  }
+
+  .is-split .vr-ticket-location {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .is-split #ticket-list .vr-table-footer form {
