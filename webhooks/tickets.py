@@ -38,14 +38,15 @@ def permitted(delivery):
     """The sender holds the connection gate. Hold the other scope rows through delivery."""
     if not share_lock(ServiceRequest, [delivery.ticket_id], nowait=True):
         return False
-    category, client, site = ServiceRequest.objects.values_list(
-        "category_id", "client_id", "site_id"
-    ).get(pk=delivery.ticket_id)
+    scope = tickets(delivery.subscription.connection).filter(
+        pk=delivery.ticket_id, number=delivery.number
+    )
+    scope_ids = scope.values_list("category_id", "client_id", "site_id").first()
+    if scope_ids is None:
+        return False
+    category, client, site = scope_ids
     share_lock(RequestCategory, [category], nowait=True)
     share_lock(Client, [client], nowait=True)
     share_lock(ClientSite, [site], nowait=True)
-    return (
-        tickets(delivery.subscription.connection)
-        .filter(pk=delivery.ticket_id, number=delivery.number)
-        .exists()
-    )
+    # One of these rows may have changed between the lookup and its lock.
+    return scope.exists()

@@ -44,6 +44,9 @@ ALLOWED = {
     "routing/facts.py": {"_saved"},
     "service_levels/jobs.py": {"_notice_request"},
     "approvals/reminders.py": {"_notice_attempt"},
+    # A missed pickup is recorded even with no eligible reader. The job locks the ticket
+    # before its occurrence and checks staff access both when queuing and when sending.
+    "pickups/escalation.py": {"_escalate"},
     # A team with unfinished work anywhere cannot change its performing laboratory.
     "teams/services.py": {"update_team"},
     "desk/story.py": {"_fresh", "tell"},

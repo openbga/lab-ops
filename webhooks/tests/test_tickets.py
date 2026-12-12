@@ -280,6 +280,21 @@ def test_scope_is_checked_for_each_change_and_pending_delivery(desk, withdraw):
     assert events(ticket) == [(Event.OPENED, 1)]
 
 
+def test_delivery_rechecks_site_after_taking_scope_locks(desk, monkeypatch):
+    desk.open()
+    delivery = Delivery.objects.get()
+    lock_system(desk.connection.system_id, shared=True)
+    original = tickets.share_lock
+
+    def deactivate_before_lock(model, pks, **kwargs):
+        if model is ClientSite:
+            ClientSite.objects.filter(pk=desk.site.pk).update(is_active=False)
+        return original(model, pks, **kwargs)
+
+    monkeypatch.setattr(tickets, "share_lock", deactivate_before_lock)
+    assert not tickets.permitted(delivery)
+
+
 def test_no_queries_for_an_unconfigured_deployment(desk, settings, django_assert_num_queries):
     settings.WEBHOOK_DESTINATIONS = "{}"
     ticket = desk.open()
