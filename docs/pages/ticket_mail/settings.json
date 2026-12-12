@@ -1,0 +1,28 @@
+{
+  "id": "ticket-mail-settings",
+  "routes": ["ticket_mail:settings"],
+  "title": "Ticket email",
+  "purpose": "Check whether the laboratory accepts and sends ticket email and which categories it uses.",
+  "summary": "Check the ticket email channel and its categories. An administrator with access to all regions can change these settings.",
+  "tasks": [
+    {"title": "Check whether the channel is ready", "steps": ["Look at the status and [[Current settings]].", "If [[Deployment unavailable]] is shown, check with the deployment operator."]},
+    {"title": "Change the categories or turn email off", "steps": ["Select [[Edit ticket email]].", "Make the change, give a reason and select [[Save changes]]."]}
+  ],
+  "good_to_know": [
+    "Ticket email starts off.",
+    "The default category is used for new email tickets. A reply only goes to its matched ticket.",
+    "Leaving the reply text categories empty keeps email notices to portal links."
+  ],
+  "sections": [
+    {"title": "Status and settings", "items": [
+      {"label": "On, Off or Unavailable", "description": "On means the setting is enabled and the deployment and automated account are ready. Off means the setting is disabled. Unavailable means the channel was enabled but cannot operate."},
+      {"label": "Deployment unavailable", "description": "The operator provides the mailbox and provider verification configuration. A public demonstration cannot operate the channel."},
+      {"label": "Channel unavailable", "description": "The channel is enabled but its automated account needs attention."},
+      {"label": "Enable ticket email", "description": "The saved on or off setting. Turning it off stops ticket email and closes access to the held email queue."},
+      {"label": "New ticket category", "description": "The saved category for new tickets from verified matching contacts. The application checks that the category is still eligible before accepting new email."},
+      {"label": "Categories that can email reply text", "description": "Eligible replies in selected categories can include reply text. Other eligible email notices link to the portal."},
+      {"label": "Edit ticket email", "description": "Opens the settings form. Only the administrator role with access to all regions can open or submit it."}
+    ]}
+  ],
+  "sources": ["ticket_mail/urls.py", "ticket_mail/views.py", "ticket_mail/policy.py", "ticket_mail/templates/ticket_mail/settings.html", "ticket_mail/templates/ticket_mail/_settings_facts.html"]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "ticket-mail-release",
+  "routes": ["ticket_mail:release"],
+  "title": "Release held email",
+  "purpose": "Record independent verification and add one eligible message to the ticket desk.",
+  "summary": "Release one eligible message after verifying the sender and message by a trusted contact method you already have on record.",
+  "tasks": [
+    {"title": "Confirm an independent verification", "steps": ["After verifying the sender and message, select [[I independently verified the sender and message]].", "Fill in [[Reason]] and select [[Release held email]]."]},
+    {"title": "Return without releasing", "steps": ["Select [[Cancel]] if you cannot confirm the message."]}
+  ],
+  "good_to_know": [
+    "Releasing adds the message to the matched ticket or creates a new ticket for the matched contact.",
+    "If the original destination or contact is no longer eligible, the release is refused.",
+    "A decision already recorded by another supervisor cannot be replaced."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Email", "description": "The identifier of the message you are deciding on."},
+      {"label": "I independently verified the sender and message", "description": "Required. Confirm that you used a trusted contact method already recorded for the client organization."},
+      {"label": "Reason", "description": "Required, up to 2,000 characters. Record how you verified the message, leaving out personal information."},
+      {"label": "Release held email", "description": "Requires a supervisor with access to all regions and the patient information grant, while ticket email is active. The application checks current eligibility, records your decision and returns to the queue. This action sends no reply to the sender."},
+      {"label": "Cancel", "description": "Leaves without making a decision. If another supervisor already decided, Cancel returns to the held queue."}
+    ]}
+  ],
+  "sources": ["ticket_mail/views.py", "ticket_mail/forms.py", "ticket_mail/review.py", "ticket_mail/intake.py", "ticket_mail/templates/ticket_mail/decision_form.html"]
+}

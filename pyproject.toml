@@ -59,6 +59,7 @@ testpaths = [
     "labeval/tests",
     "approvals/tests",
     "privacy/tests",
+    "ticket_mail/tests",
     "ticket_tasks/tests",
     "assistants/tests",
     "inbound/tests",

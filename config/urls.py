@@ -43,6 +43,7 @@ admin.site.login = admin_login
 
 urlpatterns = [
     path("record-history/", include("core.record_history_urls")),
+    path("", include("ticket_mail.routes")),
     path("api/v1/", include("inbound.urls")),
     path("setup/systems/inbound/", include("inbound.admin_urls")),
     path("", include("assistants.urls")),

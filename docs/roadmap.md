@@ -61,7 +61,8 @@ last part ships, then move it to Built in that same change.
 | Service clocks | First-response and resolution targets can vary by performing laboratory, region, category and priority. Business calendars use local opening hours and holidays. The resolution clock pauses while the laboratory waits on the client. On transfer, time already counted stays on the earlier calendar and time remaining can use the destination calendar |
 | Local ticket days and display time zone | Once a second laboratory is added, ticket age, waits and automatic closing use the performing laboratory's time zone. Staff can follow their active teams' common zone or choose a display zone. Organization-wide dates and the portal use the deployment zone |
 | Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites. A reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up. A ticket's page is read at one moment, so its reply form always matches the conversation it shows |
-| Notifications | Email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the security contact from the original performing laboratory's profile, and carries no code, network address or ticket content |
+| Notifications | Standard email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the security contact from the original performing laboratory's profile, and carries no code, network address or ticket content |
+| Ticket email | An optional channel sends staff replies to a ticket's recorded contact through the SMTP outbox. The message is a sign-in notice by default. The laboratory can allow plain-text replies in eligible categories. Signed SendGrid Inbound Parse mail can open a ticket or append a reply for a verified contact. Authorized supervisors review held mail. Activation requires deployment settings and a laboratory decision. The public demonstration has no mail route. [Ticket email setup](operations.md#ticket-email) |
 | Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The deployment's security and privacy contacts are on the original performing laboratory's profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
 | Tamper-evident audit records | A scheduled job seals changes, access records, sign-in history and sign-offs in linked batches. Security settings shows the latest scheduled result. An operator can check for changes and gaps against a signed checkpoint kept outside the database |
 | Encryption of sign-in secrets and patient information | A deployment key protects stored authenticator and recovery-code data, pending authenticator setup secrets, person-level link keys, and all stored ticket form answers and their correction notes. Exact person-key search uses a keyed digest. Security settings reports whether a key is configured. The [operations guide](operations.md#activate-field-encryption-at-rest) covers activation, rotation and recovery |
@@ -240,23 +241,6 @@ A small set of desk actions remains in Later.
 
 ## Next
 
-### Email channel: replies out, inbound by webhook
-
-- **Delivers:** staff replies reach a ticket's contact by email as well as the portal. By default
-  the email is the notice sent today, with no ticket content. It carries the reply text only where
-  the laboratory allows it for a category, and never for a restricted category or a patient-marked
-  value.
-- **Inbound email:** it arrives through a provider webhook with a verified signature, threaded by
-  message headers and then a signed reply address, with loop and sender checks. Mail from an
-  unverified sender is held for review, and a new message from a known contact can open a ticket.
-  Files that arrive are inspected like uploads.
-- **Basis:** 45 CFR §164.312(e) (transmission security; encryption addressable). What an email may
-  carry is the laboratory's decision.
-- **Depends on:** scheduled jobs and the notification outbox.
-- **Leaves out:** mailbox polling, which is a Later item, rich-text composing, and email to people
-  who are not a recorded contact. Also a mail route on the public demonstration, which waits for the
-  maintainers to connect a provider and a domain: build and test against synthetic payloads in the
-  provider's documented format.
 
 ### Reminders and due lists
 
@@ -690,7 +674,7 @@ A small set of desk actions remains in Later.
 
 - **Delivers:** inbound email from a mailbox the laboratory keeps, polled by the scheduled job, for
   laboratories that do not route mail through a provider webhook.
-- **Depends on:** email channel.
+- **Depends on:** Ticket email.
 - **Leaves out:** shared-mailbox rules and folders.
 - **Skip until:** an application registration with a mail provider for a test mailbox, which is new
   access.

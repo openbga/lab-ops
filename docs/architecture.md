@@ -24,6 +24,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
+| `ticket_mail` | Optional ticket mailbox policy, signed inbound provider boundary, threading, held email review and contact delivery through the existing outbox |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
 | `training` | Optional staff training records, immutable session revisions with attendance and independent reviews, and personal history with acknowledgements from Controlled documents when it is enabled |
@@ -286,6 +287,33 @@ external system has an account for attribution and a policy shared by its tokens
 the current token, policy and applicable module authorization through the domain transaction.
 Successful writes commit with an append-only receipt and activity. Activity review checks the
 reviewer's current access to every target. [Inbound API reference](inbound-api.md)
+
+## Ticket email
+
+The inbound endpoint is a stateless HTTPS route. It bounds the request and verifies the
+SendGrid Inbound Parse signature and local timestamp window over the original multipart
+bytes before parsing. The provider signature authenticates the webhook. Automatic acceptance
+also requires matching sender addresses and the provider's SPF and aligned DKIM pass
+results. A sender or reply address alone grants no authority. The parser accepts plain text
+and checks every file with the same inspection as a ticket upload.
+
+A reply resolves against recorded, sent deliveries using `In-Reply-To`, then the newest
+known `References` entry, then the signed envelope address. Recognized references must
+agree. An unresolved reply is held. Only fresh mail to the configured base address can
+start a ticket. The directory and ticket services recheck current contact, organization,
+site and category under lock. The inactive **Ticket email** account records the intake
+with client capacity. Its authority is limited to the enabled route. Ticket changes,
+files, clock and rule outcomes, receipt and audit events commit together. Concurrent
+retries use one append-only receipt per normalized sender and Message-ID, or a digest of
+the signed request body when those identifiers are unavailable.
+
+The held queue lists receipt metadata. Opening a message records a read.
+Release is limited to a sender-verification hold with its original destination still
+eligible. The decision locks the message and creates a separate append-only row. A
+release writes the ticket and its decision in one transaction. The receipt and audit
+events omit message content. Held material is stored separately in PostgreSQL, including
+inspected file bytes for a message eligible for release.
+[Ticket email sources](../ticket_mail/) and [operator setup](operations.md#ticket-email)
 
 ## Audit seals
 
@@ -1808,6 +1836,16 @@ rows waits; the ticket is waited for briefly and the rest are taken without wait
 needs. A failed attempt is counted and retried later; delivery is
 at least once. [Service clocks](../service_levels/hooks.py), [notifications](../desk/notifications.py)
 and [the outbox](../jobs/outbox.py)
+
+An eligible staff reply can also create one contact delivery in the outbox. The delivery keeps
+a stable Message-ID, opaque thread reference, contact revision and keyed address digest.
+The outbox references the reply and decides the recipient and text from current records before
+each send. Text must be eligible both when queued and when sent. The staff reply must still be
+client-visible. A portal notice for the same reply and address waits for that contact outcome,
+and the contact delivery can carry the same highest-priority event. The portal still
+checks other recipients' access independently. SMTP acceptance is the record of sending. Another
+attempt can deliver a duplicate if acceptance occurred before the attempt could be recorded.
+[Contact delivery](../ticket_mail/outbound.py)
 
 Notices about a person's sign-in factors use the same outbox under the topic `accounts.security`:
 the compromised mark, the admin console's authenticator removal and the person's own two-factor

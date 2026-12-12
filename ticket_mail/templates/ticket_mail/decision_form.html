@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+  {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive no_submit=no_submit %}
+    <p class="vr-form-note">Email {{ pk }}</p>
+    {% if not can_submit %}
+      {% notice tone="warning" label="Decision unavailable" %}This action is no longer available for this email.{% endnotice %}
+    {% elif release %}
+      <p class="vr-form-note">Releasing the email adds it to its matching ticket or creates a new ticket.</p>
+    {% else %}
+      <p class="vr-form-note">Dismissing the email removes it from the queue and records your decision.</p>
+    {% endif %}
+    <fieldset class="vr-form-section"{% if no_submit %} disabled{% endif %}>
+      {% if release %}{{ form.verified.as_field_group }}{% endif %}
+      {{ form.reason.as_field_group }}
+    </fieldset>
+  {% endform_page %}
+{% endblock %}
