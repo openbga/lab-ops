@@ -5,13 +5,13 @@
   ],
   "title": "Laboratory profile",
   "purpose": "See the identity, contacts, director, logo and certificates of a performing laboratory.",
-  "summary": "Check a performing laboratory's address, contact details, logo, certificates, security and privacy contacts and director. Every staff role can read the profile. Administrators manage its details.",
+  "summary": "Review the selected laboratory's contact details, director, logo, certificates, licences and accreditations. Every staff role can read these details. Administrators manage them.",
   "tasks": [
     {
       "title": "Find a certificate",
       "steps": [
         "On a phone, open [[Filter and sort]] under Certificates.",
-        "Choose an end-date filter in [[Validity]] and select [[Apply]].",
+        "Choose [[Type]] or [[Validity]] to narrow the list and select [[Apply]].",
         "Read the issuing authority, certificate identifier and validity dates."
       ]
     },
@@ -29,9 +29,11 @@
       ]
     },
     {
-      "title": "Record a certificate",
+      "title": "Record a certificate, licence or accreditation",
       "steps": [
-        "If you are an administrator, select [[Add certificate]] and enter the issuing authority, the certificate or laboratory ID and any validity dates."
+        "Administrators can select [[Add certificate]].",
+        "Choose a type, enter the issuer and identifier, and add dates, an owner and a file as needed.",
+        "Select [[Add certificate]] to save."
       ]
     },
     {
@@ -168,7 +170,7 @@
     {
       "title": "Certificates",
       "paragraphs": [
-        "The certifications and accreditations the selected laboratory records, in list position order, so staff can quote their identifiers to clients.",
+        "Certificates, licences and accreditations appear in list position order for the selected laboratory. The limit of 50 applies across the three types.",
         "If the list is empty before applying any filter, it shows No certificates recorded."
       ],
       "items": [
@@ -177,12 +179,16 @@
           "description": "On a phone, open Filter and sort first. Choose an end-date filter for Certificates, then select Apply. Expired ends before today. Ending within 90 days includes end dates from today through the 90th day. Expired or ending within 90 days combines both. Certificates without an end date appear under Any end date. Clear all shows every certificate. An invalid filter shows none. If none match, change or clear the filter. Administrators can use Laboratory certificates from Regions and laboratories to check end dates across laboratories."
         },
         {
+          "label": "Type",
+          "description": "Choose All types, Certificate, Licence or Accreditation. The type appears below the identifier. You can combine this filter with Validity."
+        },
+        {
           "label": "Issuing authority",
           "description": "The body that issued the certificate. For the admin role it opens the certificate's edit form."
         },
         {
           "label": "Program or scope",
-          "description": "The program or scope the laboratory recorded, or a dash."
+          "description": "The program or scope, if recorded, appears below the issuing authority."
         },
         {
           "label": "Certificate or laboratory ID",
@@ -197,24 +203,36 @@
           "description": "Calculated for today's date in the organization's time zone. Current means today is within the validity dates, including both dates. Not yet valid means Valid from is later than today. Expired means Valid until is earlier than today."
         },
         {
+          "label": "Owner",
+          "description": "The staff member responsible for this record, if assigned. Due shows expiries within 90 days and past expiries."
+        },
+        {
+          "label": "Evidence file",
+          "description": "Select Download evidence to get the current file when available. Staff downloads are recorded."
+        },
+        {
           "label": "Add certificate",
           "description": "Admin role only. Opens the form to record another certificate. A laboratory can list at most 50."
         },
         {
           "label": "Remove",
-          "description": "Admin role only. Asks for confirmation, then removes the certificate from the list. The audit history keeps what the certificate held. If the certificate changed after you opened this page, the removal is refused; reload and try again."
+          "description": "Administrators can remove an entry with a reason. The entry leaves the list and Due. Its history and any file stay on record."
         }
       ]
     },
     {
       "title": "History",
       "paragraphs": [
-        "Each entry records the time and who made the change. Contact changes also keep the reason. Administrators can review edits to location or routing details and deployment-wide module switches in Regions and laboratories."
+        "Each entry shows who made the change and when. Contact changes, certificate edits and removals include a reason. Location details and routing settings are managed in Regions and laboratories."
       ],
       "items": [
         {
           "label": "History",
           "description": "Up to 20 recent profile changes, shown in time order within that set. Includes changes to contact details, logo uploads and removals, certificate additions, edits and removals, and changes to the security contact, privacy contact and director. An empty history shows No changes recorded."
+        },
+        {
+          "label": "Download earlier evidence",
+          "description": "When a replacement or removal appears among the latest 20 changes, staff can download the previous file. Downloads are recorded. Older files stay stored after the change leaves this panel."
         }
       ]
     }
@@ -241,6 +259,8 @@
     "core/lab_profile_forms.py",
     "tests/test_lab_profile_pages.py",
     "locations/quality.py",
-    "documents/views.py"
+    "documents/views.py",
+    "templates/core/_certificate_history_evidence.html",
+    "due/people.py"
   ]
 }

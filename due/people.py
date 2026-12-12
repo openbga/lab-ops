@@ -46,8 +46,7 @@ def sources(scope):
         yield _competency(scope)
     if not scope.team and REVIEW_CAPABILITY in scope.capabilities:
         yield _activity_reviews()
-    if not scope.team and scope.roles.intersection(PROFILE_ROLES):
-        yield _certificates(scope)
+    yield _certificates(scope)
 
 
 def _document_reviews(scope, types, oversee):
@@ -174,13 +173,24 @@ def _activity_reviews():
 
 def _certificates(scope):
     certificates = certificate_list_query(scope.user, scope.today)["queryset"]
+    administrator = bool(scope.roles.intersection(PROFILE_ROLES))
+    # Administrators already monitor all expiries, including records without an owner.
+    # A team view always follows assignments to that team.
+    if scope.team or not (administrator or scope.supervising):
+        certificates = certificates.filter(owner_id__in=scope.owners)
+
+    def destination(record, laboratory):
+        if administrator:
+            return reverse("lab-certificate-edit", args=[laboratory, record])
+        return reverse("lab-profile", args=[laboratory]) + f"#certificate-{record}"
+
     return Source(
         key="certificate-end",
-        label="Laboratory certificate",
+        label="Certificate, licence or accreditation",
         rows=certificates.filter(certificate_end_condition(scope.today, "ending")),
         day="valid_until",
         date_label="Valid until",
         reference="number",
         target="laboratory_id",
-        url=lambda obj, target: reverse("lab-certificate-edit", args=[target, obj]),
+        url=destination,
     )

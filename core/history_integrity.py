@@ -47,6 +47,7 @@ TRIGGERS = {
     ("core_auditseal", "audit_seal_immutable"): BEFORE_CHANGE,
     ("core_auditsealmember", "audit_member_immutable"): BEFORE_CHANGE,
     ("core_changereason", "change_reason_no_delete"): BEFORE | DELETE,
+    ("core_labcertificatefile", "lab_certificate_file_immutable"): BEFORE_CHANGE,
     ("core_lablogo", "lab_logo_immutable"): BEFORE_CHANGE,
     ("core_recordrevision", "record_revision_immutable"): BEFORE_CHANGE,
     ("core_signoff", "sign_off_immutable"): BEFORE_CHANGE,

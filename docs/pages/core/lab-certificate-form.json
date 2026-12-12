@@ -5,15 +5,24 @@
     "lab-certificate-edit"
   ],
   "title": "Certificate",
-  "purpose": "Record a certificate the selected laboratory holds (Add certificate), or change one already listed (Edit). The certificate is listed as recorded; nothing is checked against it.",
-  "summary": "Record a certificate the selected laboratory holds, or change one already listed. It is listed as you record it.",
+  "purpose": "Record a certificate, licence or accreditation for the selected laboratory. Administrators can change its dates, owner and evidence.",
+  "summary": "Add or update a certificate, licence or accreditation for this laboratory. You can assign an owner and attach a copy of the issued document.",
   "tasks": [
     {
-      "title": "Record a certificate",
+      "title": "Record a certificate, licence or accreditation",
       "steps": [
-        "Enter the [[Issuing authority]] and the [[Certificate or laboratory ID]].",
-        "Add the [[Valid from]] and [[Valid until]] dates if the certificate has them.",
+        "Choose the [[Type]] and enter the [[Issuing authority]] and [[Certificate or laboratory ID]].",
+        "Record the [[Program or scope]] and the dates shown on the document.",
+        "Choose an [[Owner]] and attach one [[Evidence file]] if needed.",
         "Select [[Add certificate]]."
+      ]
+    },
+    {
+      "title": "Record a renewal",
+      "steps": [
+        "Check this is the right laboratory and identifier. Review the file using [[Download current evidence]] when available.",
+        "Update the dates and choose a replacement file if the issuer supplied one.",
+        "Enter a [[Reason]] and select [[Save changes]]."
       ]
     },
     {
@@ -24,10 +33,10 @@
     }
   ],
   "good_to_know": [
-    "Nothing is checked against a certificate. It is listed as recorded.",
+    "The laboratory checks the document with the issuer. Lab Ops displays the details as recorded.",
     "A blank validity date sets no limit on that side.",
-    "To remove a certificate, open its laboratory's profile.",
-    "Each laboratory can list up to 50 certificates."
+    "All staff can read the document. Attach only information suitable for staff. Leave out patient details.",
+    "The 50 entries per laboratory include all three types."
   ],
   "sections": [
     {
@@ -36,6 +45,10 @@
         "Only the admin laboratory role can open or submit this form. Surrounding spaces are removed from the text fields."
       ],
       "items": [
+        {
+          "label": "Type",
+          "description": "Choose Certificate, Licence or Accreditation. Existing records start as Certificate until an administrator changes them."
+        },
         {
           "label": "Issuing authority",
           "description": "Required, up to 160 characters. The body that issued the certificate."
@@ -49,12 +62,28 @@
           "description": "Required, up to 80 characters. The number the authority assigned."
         },
         {
+          "label": "Owner",
+          "description": "Optional. Search for an active staff member with a laboratory role. An existing owner can remain on the record after leaving. Reassign their work so someone active can follow up in Due."
+        },
+        {
           "label": "Valid from, Valid until",
           "description": "Optional dates. Both dates count as valid, and a blank date sets no limit on that side. Valid until cannot be earlier than Valid from."
         },
         {
+          "label": "Evidence file",
+          "description": "Optional. Choose one document within the formats and size limit shown. Leave the field blank to keep the existing file. A replacement preserves the previous file. After a failed save, choose the file again or confirm that you will leave it out."
+        },
+        {
+          "label": "Download current evidence",
+          "description": "When a file is present, downloads a copy with a generated name. Each download is recorded."
+        },
+        {
           "label": "List position",
           "description": "A whole number, 0 by default. Certificates are listed lowest first, then by issuing authority."
+        },
+        {
+          "label": "Reason",
+          "description": "On edit, explain any change in up to 2,000 characters. This includes replacing the document. The reason stays in the history."
         }
       ]
     },
@@ -63,7 +92,7 @@
       "items": [
         {
           "label": "Add certificate / Save changes",
-          "description": "Saves and returns to the selected laboratory's profile. Each addition and change is audited with the values before and after. An unchanged submission returns with No changes to save. Each laboratory can list up to 50 certificates."
+          "description": "Returns to the selected laboratory after saving. The history records who added or changed the entry and what changed. Saving an unchanged entry leaves its history alone."
         },
         {
           "label": "Cancel",
@@ -87,6 +116,9 @@
     "core/lab_profile.py",
     "core/models.py",
     "core/concurrency.py",
-    "templates/core/lab_profile_form.html"
+    "templates/core/lab_profile_form.html",
+    "attachments/forms.py",
+    "due/people.py",
+    "core/change_reasons.py"
   ]
 }

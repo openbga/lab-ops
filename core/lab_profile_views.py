@@ -17,7 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.roles import require_role, require_staff, roles_and_capabilities
 from clients.permissions import MANAGE_ROLES as CLIENT_ROLES
@@ -35,6 +35,7 @@ from .grids import active_filters
 from .lab_profile_forms import (
     CertificateFilter,
     LabCertificateForm,
+    LabCertificateRemoveForm,
     LabContactForm,
     LabIdentityForm,
     LabLogoForm,
@@ -86,6 +87,10 @@ def _history(laboratory_id):
             event.detail = " ".join(
                 str(values[key]) for key in ("authority", "number") if values.get(key)
             )
+            previous_evidence = (event.before or {}).get("evidence")
+            if previous_evidence and previous_evidence != (event.after or {}).get("evidence"):
+                event.previous_evidence_id = previous_evidence
+                event.history_extra = "core/_certificate_history_evidence.html"
         elif event.action == CONTACT_ACTION:
             event.detail = contact_label(event)
     return events
@@ -109,12 +114,15 @@ def contact_label(event):
 
 def certificate_list_query(user, today, *, laboratory_id=None):
     require_staff(user)
-    queryset = LabCertificate.objects.filter(Exists(Lab.objects.filter(pk=1)))
+    queryset = LabCertificate.objects.filter(Exists(Lab.objects.filter(pk=1))).select_related(
+        "owner"
+    )
     if laboratory_id is not None:
         queryset = queryset.filter(laboratory_id=laboratory_id)
     return {
         "queryset": queryset,
         "form_class": CertificateFilter,
+        "filter_fields": {"kind": "kind"},
         "refine": lambda queryset, cleaned: queryset.filter(
             service.certificate_end_condition(today, cleaned["certificates"])
         ),
@@ -150,8 +158,6 @@ def lab_profile(request, laboratory_id):
         )
         for row in certificates:
             row.state_label, row.state_tone = service.CERTIFICATE_STATES[row.state]
-            row.label = f"{row.authority} {row.number}"
-            row.token = record_token(row) if can_manage else ""
         context = {
             "page_title": laboratory.name,
             "laboratory": laboratory,
@@ -177,7 +183,7 @@ def lab_profile(request, laboratory_id):
             "total": len(certificates),
             "filter_form": form,
             "active_filters": chips,
-            **toolbar_context(form, chips, inline=("certificates",)),
+            **toolbar_context(form, chips, inline=CertificateFilter.base_fields),
             "can_manage": can_manage,
             "lab_token": record_token(laboratory) if can_manage else "",
             "contacts": service.contacts(laboratory_id=laboratory_id) if lab else [],
@@ -332,7 +338,18 @@ def lab_contact_edit(request, laboratory_id, kind):
     return response
 
 
-def _form_page(request, laboratory, form, *, title, submit_label, multipart=False, notes=()):
+def _form_page(
+    request,
+    laboratory,
+    form,
+    *,
+    title,
+    submit_label,
+    multipart=False,
+    notes=(),
+    evidence_url=None,
+    destructive=False,
+):
     return render(
         request,
         "core/lab_profile_form.html",
@@ -343,6 +360,8 @@ def _form_page(request, laboratory, form, *, title, submit_label, multipart=Fals
             "submit_label": submit_label,
             "multipart": multipart,
             "notes": notes,
+            "evidence_url": evidence_url,
+            "destructive": destructive,
         },
     )
 
@@ -462,16 +481,25 @@ def lab_logo_image(request, sha256):
 
 
 @login_required
+@require_http_methods(["GET", "HEAD", "POST"])
 def lab_certificate_edit(request, laboratory_id, pk=None):
     require_role(request.user, *service.PROFILE_ROLES)
     laboratory = get_object_or_404(PerformingLaboratory, pk=laboratory_id)
     instance = (
         get_object_or_404(LabCertificate, pk=pk, laboratory=laboratory) if pk is not None else None
     )
+    title = f"Edit {instance}" if instance else "Add certificate"
     form = None
+    evidence_url = (
+        reverse("lab-certificate-file", args=[laboratory_id, instance.evidence_id])
+        if instance and instance.evidence_id
+        else None
+    )
     if _lab() is not None:
         form = LabCertificateForm(
-            request.POST if request.method == "POST" else None, instance=instance
+            request.POST if request.method == "POST" else None,
+            request.FILES if request.method == "POST" else None,
+            instance=instance,
         )
         protect_form(form, instance or laboratory)
         if request.method == "POST" and form.is_valid():
@@ -481,6 +509,8 @@ def lab_certificate_edit(request, laboratory_id, pk=None):
                     laboratory_id=laboratory_id,
                     instance=form.save(commit=False),
                     expected_state=form.cleaned_data["original_state"],
+                    files=form.cleaned_data["files"],
+                    reason=form.cleaned_data.get("reason", ""),
                 )
             except ValidationError as exc:
                 _service_errors(form, exc)
@@ -495,31 +525,53 @@ def lab_certificate_edit(request, laboratory_id, pk=None):
         request,
         laboratory,
         form,
-        title=f"Edit {instance}" if instance else "Add certificate",
+        title=title,
         submit_label="Save changes" if instance else "Add certificate",
-        notes=(
-            "Record the certificate as issued. It is listed as recorded and nothing is checked "
-            "against it.",
-        ),
+        multipart=True,
+        notes=("Enter the details as issued by the authority.",),
+        evidence_url=evidence_url,
     )
 
 
 @login_required
-@require_POST
+@require_http_methods(["GET", "HEAD", "POST"])
 def lab_certificate_remove(request, laboratory_id, pk):
     require_role(request.user, *service.PROFILE_ROLES)
-    try:
-        removed = service.remove_certificate(
-            actor=request.user,
-            laboratory_id=laboratory_id,
-            pk=pk,
-            expected_state=request.POST.get("original_state", ""),
-        )
-    except ValidationError as exc:
-        messages.error(request, " ".join(exc.messages))
-    else:
-        messages.success(
-            request,
-            f"Removed certificate {removed['authority']} {removed['number']}.",
-        )
-    return redirect("lab-profile", laboratory_id)
+    laboratory = get_object_or_404(PerformingLaboratory, pk=laboratory_id)
+    instance = get_object_or_404(LabCertificate, laboratory=laboratory, pk=pk)
+    form = LabCertificateRemoveForm(request.POST if request.method == "POST" else None)
+    protect_form(form, instance)
+    if request.method == "POST" and form.is_valid():
+        try:
+            removed = service.remove_certificate(
+                actor=request.user,
+                laboratory_id=laboratory_id,
+                pk=pk,
+                expected_state=form.cleaned_data["original_state"],
+                reason=form.cleaned_data["reason"],
+            )
+        except ValidationError as exc:
+            _service_errors(form, exc)
+        else:
+            messages.success(
+                request,
+                f"Removed certificate {removed['authority']} {removed['number']}.",
+            )
+            return redirect("lab-profile", laboratory_id)
+    return _form_page(
+        request,
+        laboratory,
+        form,
+        title=f"Remove certificate {instance}",
+        submit_label="Remove certificate",
+        notes=("The details and any evidence stay in the laboratory profile history.",),
+        destructive=True,
+    )
+
+
+@login_required
+@require_GET
+def lab_certificate_file(request, laboratory_id, file_id):
+    return service.download_certificate(
+        actor=request.user, laboratory_id=laboratory_id, file_id=file_id
+    )

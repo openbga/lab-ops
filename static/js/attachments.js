@@ -39,7 +39,7 @@
     var chosen = [];
 
     function sync() {
-      if (!canEdit) return;
+      if (!canEdit || (!input.multiple && chosen.length > 1)) return;
       var transfer = new DataTransfer();
       chosen.forEach(function (file) { transfer.items.add(file); });
       input.files = transfer.files;
@@ -58,7 +58,9 @@
         if (file.size === 0) found.push(file.name + ": the file is empty.");
         if (file.size > maxFile) found.push(file.name + ": larger than " + size(maxFile) + ".");
       });
-      if (chosen.length > maxFiles) found.push("Attach at most " + maxFiles + " files at a time.");
+      if (chosen.length > maxFiles) {
+        found.push(maxFiles === 1 ? "Choose one file." : "Attach at most " + maxFiles + " files at a time.");
+      }
       if (total > maxTotal) found.push("The files add up to " + size(total) + "; the limit is " + size(maxTotal) + ".");
       if (submitting && retry && !retry.querySelector("input[type=checkbox]").checked &&
           chosen.length < retry.querySelectorAll("input[type=hidden]").length) {
@@ -100,6 +102,7 @@
     }
 
     function add(files) {
+      if (!input.multiple && files.length) chosen = [];
       Array.prototype.forEach.call(files, function (file) {
         var known = chosen.some(function (other) {
           return other.name === file.name && other.size === file.size && other.lastModified === file.lastModified;

@@ -8,6 +8,7 @@ from django.core.validators import URLValidator
 from django.db import models
 from django.db.models.functions import Now
 
+from attachments.limits import CEILING_BYTES
 from locations.models import INITIAL_LABORATORY_ID
 
 from .addresses import PostalAddress
@@ -86,13 +87,53 @@ class Lab(PostalAddress):
         constraints = [models.CheckConstraint(condition=models.Q(id=1), name="single_lab")]
 
 
+class LabCertificateFileManager(models.Manager):
+    """Profile and history reads use metadata only. Downloads explicitly include the bytes."""
+
+    def get_queryset(self):
+        return super().get_queryset().defer("data")
+
+
+class LabCertificateFile(models.Model):
+    """An immutable upload retained after replacement or removal of the listing."""
+
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory", on_delete=models.PROTECT, related_name="+"
+    )
+    extension = models.CharField(max_length=8)
+    content_type = models.CharField(max_length=100)
+    size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    data = models.BinaryField()
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+
+    objects = LabCertificateFileManager()
+
+    class Meta:
+        base_manager_name = "objects"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(size__gt=0, size__lte=CEILING_BYTES),
+                name="lab_certificate_file_size",
+            )
+        ]
+
+
 class LabCertificate(models.Model):
-    """A certification or accreditation the laboratory holds, as the laboratory records it.
+    """A certificate, licence or accreditation as the laboratory records it.
 
     Staff quote these identifiers to clients. The application checks nothing against a
     certificate and makes no certification or accreditation claim. core.lab_profile holds who
     may change one.
     """
+
+    class Kind(models.TextChoices):
+        CERTIFICATE = "certificate", "Certificate"
+        LICENCE = "licence", "Licence"
+        ACCREDITATION = "accreditation", "Accreditation"
 
     laboratory = models.ForeignKey(
         "locations.PerformingLaboratory",
@@ -100,6 +141,15 @@ class LabCertificate(models.Model):
         related_name="certificates",
         default=INITIAL_LABORATORY_ID,
         db_default=INITIAL_LABORATORY_ID,
+    )
+    kind = models.CharField(
+        max_length=20, choices=Kind.choices, default=Kind.CERTIFICATE, db_default=Kind.CERTIFICATE
+    )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    evidence = models.ForeignKey(
+        LabCertificateFile, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     authority = models.CharField("Issuing authority", max_length=160)
     program = models.CharField("Program or scope", max_length=160, blank=True)

@@ -6,12 +6,13 @@ import re
 import pytest
 from conftest import View
 from django.urls import reverse
-from helpers import field, sign_in, sign_out
+from helpers import field, pick, sign_in, sign_out
 from PIL import Image
 from playwright.sync_api import Page, expect
 from test_phone_layout import check
 
 from accounts.models import User
+from core.lookups import staff_label
 from core.models import AuditEvent, LabCertificate
 from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 from locations.services import save_laboratory
@@ -45,7 +46,7 @@ def expect_path(page, path):
 
 def open_directory(page, *, phone=False):
     if phone:
-        page.get_by_role("button", name="Menu", exact=True).press("Enter")
+        page.get_by_role("button", name="Menu", exact=True).click()
     link = page.locator("#vr-nav").get_by_role("link", name="Regions and laboratories", exact=True)
     link.focus()
     expect(link).to_be_focused()
@@ -167,7 +168,7 @@ def test_selected_laboratory_keeps_its_own_profile_and_history(
     dialog.locator("input[type=file]").set_input_files(
         {"name": "coastal.png", "mimeType": "image/png", "buffer": png((96, 96), (20, 140, 90))}
     )
-    dialog.get_by_role("button", name="Upload logo", exact=True).press("Enter")
+    dialog.get_by_role("button", name="Upload logo", exact=True).click()
     expect(page.get_by_text("Logo saved.")).to_be_visible()
     expect(main.locator("img.vr-lab-logo")).to_be_visible()
     expect_path(page, coastal_path)
@@ -175,14 +176,22 @@ def test_selected_laboratory_keeps_its_own_profile_and_history(
     main.get_by_role("link", name="Add certificate", exact=True).first.press("Enter")
     authority = "Example Coastal Health Office"
     number = "EX-COASTAL-0001"
+    owner = User.objects.get(username="demo_supervisor")
+    pick(field(dialog, "Type"), label="Licence")
     field(dialog, "Issuing authority").fill(authority)
     field(dialog, "Certificate or laboratory ID").fill(number)
+    pick(field(dialog, "Owner"), label=staff_label(owner))
     field(dialog, "Valid until").fill("2025-12-31")
-    dialog.get_by_role("button", name="Add certificate", exact=True).press("Enter")
+    evidence = png((80, 80), (80, 90, 170))
+    dialog.locator("input[type=file]").set_input_files(
+        {"name": "example-licence.png", "mimeType": "image/png", "buffer": evidence}
+    )
+    dialog.get_by_role("button", name="Add certificate", exact=True).click()
     expect(page.get_by_text("Certificate added.")).to_be_visible()
     expect_path(page, coastal_path)
     expect(main.get_by_role("row", name=re.compile(authority))).to_contain_text("Expired")
     certificate = LabCertificate.objects.get(laboratory=coastal, number=number)
+    assert certificate.kind == LabCertificate.Kind.LICENCE and certificate.owner == owner
     wrong_lab_edit = reverse("lab-certificate-edit", args=[initial.pk, certificate.pk])
     assert page.request.get(wrong_lab_edit).status == 404
     if view.phone:
@@ -196,14 +205,29 @@ def test_selected_laboratory_keeps_its_own_profile_and_history(
     certificate_panel_path = f"{coastal_path}#certificates-heading"
     expect(link).to_have_attribute("href", certificate_panel_path)
     expect(main).to_contain_text("Example Accreditation Body")
+    if view.phone:
+        main.get_by_role("button", name="Filter and sort").click()
+    filters = main.get_by_role("search", name="Filter certificates")
+    pick(field(filters, "Type"), label="Licence")
+    filters.get_by_role("button", name="Apply").press("Enter")
+    expect(main).not_to_contain_text("Example Accreditation Body")
+    expect(row).to_contain_text("Licence")
+    expect(row).to_contain_text(owner.get_full_name() or owner.get_username())
+    with page.expect_download() as downloaded:
+        row.get_by_role("link", name=re.compile("^Download evidence")).press("Enter")
+    assert downloaded.value.suggested_filename == (
+        f"laboratory-credential-{certificate.evidence_id}.png"
+    )
+    assert downloaded.value.path().read_bytes() == evidence
     link.press("Enter")
     expect_path(page, certificate_panel_path)
 
     main.get_by_role("row", name=re.compile(authority)).get_by_role(
-        "button", name=re.compile("^Remove")
+        "link", name=re.compile("^Remove")
     ).press("Enter")
     confirm = page.get_by_role("dialog", name=re.compile(r"^Remove certificate\b"))
     expect(confirm).to_be_visible()
+    field(confirm, "Reason").fill("The laboratory no longer holds this licence.")
     confirm.get_by_role("button", name=re.compile(r"^Remove certificate\b")).press("Enter")
     expect(page.get_by_text(f"Removed certificate {authority} {number}.")).to_be_visible()
     expect_path(page, coastal_path)
@@ -211,15 +235,20 @@ def test_selected_laboratory_keeps_its_own_profile_and_history(
     history = main.get_by_role("region", name="History", exact=True)
     expect(history).to_contain_text(number)
     expect(history).to_contain_text("Coastal Privacy Desk")
+    expect(history).to_contain_text("The laboratory no longer holds this licence.")
+    expect(
+        history.get_by_role("link", name=re.compile("^Download earlier evidence"))
+    ).to_be_visible()
     assert list(
         AuditEvent.objects.filter(actor__username="demo_admin", action__startswith="lab.")
         .order_by("occurred_at")
         .values_list("action", flat=True)
-    )[-5:] == [
+    )[-6:] == [
         "lab.profile_changed",
         "lab.contact_changed",
         "lab.logo_changed",
         "lab.certificate_added",
+        "lab.certificate_file_downloaded",
         "lab.certificate_removed",
     ]
 

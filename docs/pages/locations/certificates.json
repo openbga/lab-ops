@@ -2,8 +2,8 @@
   "id": "locations-certificates",
   "routes": ["locations:certificates"],
   "title": "Laboratory certificates",
-  "purpose": "Review certificates and check expiry across performing laboratories.",
-  "summary": "See recorded certificates across performing laboratories and check which are expired or ending soon. Only administrators can open this list.",
+  "purpose": "Review certificates, licences and accreditations and check expiry across performing laboratories.",
+  "summary": "Check which certificates, licences and accreditations across the laboratories have expired or are ending soon. Only administrators can open this list.",
   "tasks": [
     {"title": "Find certificates that need attention", "steps": [
       "On a phone, open [[Filter and sort]].",
@@ -22,15 +22,18 @@
   ],
   "sections": [
     {"title": "Filters and order", "items": [
-      {"label": "Filter and sort", "description": "On a phone, opens the validity filter and Sort by options."},
+      {"label": "Filter and sort", "description": "On a phone, opens the Validity and Type filters and Sort by options."},
+      {"label": "Type", "description": "Show All types, Certificate, Licence or Accreditation. You can combine the type with a validity filter."},
       {"label": "Validity", "description": "Any end date shows all certificates. Expired means the end date has passed. Ending within 90 days includes end dates from today through the 90th day. Expired or ending within 90 days combines both groups."},
       {"label": "Apply / Clear all", "description": "Apply runs the selected filter. Clear all returns to the unfiltered list. If there are no matches, change or clear the filter. Fix any invalid filter to see results. If no certificates are recorded, add one from its laboratory's profile."},
       {"label": "Order", "description": "The default order is by end date, earliest first, then laboratory name and issuing authority. Certificates without end dates appear last in this order. Select a Laboratory, Issuing authority or Valid until heading to sort by that column and select it again to reverse the order."},
       {"label": "Rows per page / Show", "description": "Choose 25, 50 or 100 rows and select Show to go to the first page at that size. The page starts at 25 rows and remembers your page size and sort choices for future visits."},
-      {"label": "Page controls", "description": "The footer shows how many certificates match and which rows are on this page. Use the page arrows to see more results. Page links keep your validity filter."},
+      {"label": "Page controls", "description": "The footer shows how many certificates match and which rows are on this page. Use the page arrows to see more results. Page links keep both filters."},
       {"label": "Regions and laboratories", "description": "The breadcrumb returns to the laboratory directory."}
     ]},
     {"title": "Columns", "items": [
+      {"label": "Owner", "description": "The staff member responsible for this record, if assigned."},
+      {"label": "Evidence file", "description": "Download evidence opens the stored copy when available. Each download is recorded."},
       {"label": "Laboratory", "description": "The performing laboratory that holds the certificate. Select its name to open the Certificates section of its profile."},
       {"label": "Issuing authority", "description": "The body that issued the certificate."},
       {"label": "Program or scope", "description": "The program or scope recorded by the laboratory, or a dash when blank."},

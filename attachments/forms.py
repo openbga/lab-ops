@@ -30,18 +30,20 @@ class FileSelection:
 
 
 class FilesInput(forms.FileInput):
-    """Several files; on a phone the picker offers the camera and the photo library (accept
+    """One or several files; on a phone the picker offers the camera and photo library (accept
     includes image/*, and there is no capture attribute, which would force the camera)."""
 
     allow_multiple_selected = True
     template_name = "django/forms/widgets/attachment_files.html"
 
-    def __init__(self, attrs=None):
+    def __init__(self, attrs=None, *, single=False):
+        self.single = single
         super().__init__(
             {
                 "accept": ACCEPT,
+                "multiple": not single,
                 "data-vr-files": "",
-                "data-max-files": str(max_files()),
+                "data-max-files": "1" if single else str(max_files()),
                 "data-max-file-bytes": str(max_file_bytes()),
                 "data-max-total-bytes": str(max_entry_bytes()),
                 **(attrs or {}),
@@ -65,8 +67,9 @@ class FilesInput(forms.FileInput):
         context["widget"].update(
             {
                 "allowed": ALLOWED_TEXT,
+                "single": self.single,
                 "max_files": max_files(),
-                "max_file": human_size(max_file_bytes()),
+                "max_file": human_size(min(max_file_bytes(), max_entry_bytes())),
                 "max_total": human_size(max_entry_bytes()),
                 "previous": value or [],
             }
@@ -81,8 +84,11 @@ class AttachmentsField(forms.FileField):
 
     widget = FilesInput
 
-    def __init__(self, *, audience="staff", **kwargs):
+    def __init__(self, *, audience="staff", single=False, **kwargs):
         self.audience = audience
+        self.single = single
+        if single:
+            kwargs.setdefault("widget", FilesInput(single=True))
         kwargs.setdefault("required", False)
         kwargs.setdefault("label", "Files")
         kwargs.setdefault(
@@ -115,6 +121,8 @@ class AttachmentsField(forms.FileField):
             if self.required:
                 raise ValidationError(self.error_messages["required"], code="required")
             return []
+        if self.single and len(uploads) > 1:
+            raise ValidationError("Choose one file.", code="count")
         if len(uploads) > max_files():
             raise ValidationError(
                 f"Attach at most {max_files()} files at a time. Choose the files again.",

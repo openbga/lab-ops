@@ -12,6 +12,7 @@ from django.utils import timezone
 from PIL import Image
 
 from accounts.models import User
+from attachments.inspection import inspect_upload
 from clients.models import Client
 from core import lab_profile
 from core.models import AuditEvent, Lab, LabCertificate, LabContact, LabLogo
@@ -68,6 +69,7 @@ def identity_data(**changes):
 
 def certificate_data(**changes):
     data = {
+        "kind": LabCertificate.Kind.CERTIFICATE,
         "authority": "Example State Laboratory Program",
         "program": "Drinking water",
         "number": "EX-00001",
@@ -117,11 +119,12 @@ def test_other_staff_read_without_controls_and_cannot_change_anything(
     assert client.get(image_url).status_code == 200
     for url in forms:
         assert client.get(url).status_code == 403
+    assert client.get(actions[1]).status_code == 403
     posts = [
         (forms[0], identity_data()),
         (forms[1], {"logo": image_file("other.png", size=(90, 90))}),
         (forms[2], certificate_data(number="EX-2")),
-        (forms[3], certificate_data(number="EX-3")),
+        (forms[3], certificate_data(number="EX-3", reason="Correct the number.")),
         (actions[0], {}),
         (actions[1], {}),
     ]
@@ -142,7 +145,7 @@ def test_other_staff_read_without_controls_and_cannot_change_anything(
     client.force_login(admin)
     text = client.get(page_url).content.decode()
     assert all(f'href="{url}"' in text for url in forms)
-    assert all(f'action="{url}"' in text for url in actions)
+    assert f'action="{actions[0]}"' in text and f'href="{actions[1]}"' in text
 
 
 def test_a_portal_account_fetches_only_the_current_logo(client, lab, admin, portal_user):
@@ -214,11 +217,17 @@ def test_forms_save_through_the_service_and_refuse_a_stale_edit(client, lab, adm
     cert_token = token(client, url)
     assert (
         client.post(
-            url, certificate_data(number="EX-00002") | {"original_state": cert_token}
+            url,
+            certificate_data(
+                number="EX-00002", reason="Correct the number.", original_state=cert_token
+            ),
         ).status_code
         == 302
     )
-    page = client.post(url, certificate_data(number="EX-STALE") | {"original_state": cert_token})
+    page = client.post(
+        url,
+        certificate_data(number="EX-STALE", reason="Correct it again.", original_state=cert_token),
+    )
     assert page.status_code == 200 and b"changed after you opened it" in page.content
     assert b"EX-STALE" in page.content
     row.refresh_from_db()
@@ -226,12 +235,18 @@ def test_forms_save_through_the_service_and_refuse_a_stale_edit(client, lab, adm
     # Removal carries the token of the row the administrator saw: none, or one from before a
     # change, is refused.
     remove = reverse("lab-certificate-remove", args=[lab.pk, row.pk])
-    for stale in ({}, {"original_state": cert_token}):
-        refused = client.post(remove, stale, follow=True)
-        assert "changed after you opened it" in refused.content.decode()
+    missing = client.post(remove, {"reason": "Retire the listing."})
+    assert "original_state" in missing.context["form"].errors
+    refused = client.post(remove, {"reason": "Retire the listing.", "original_state": cert_token})
+    assert b"changed after you opened it" in refused.content
+    assert b"Retire the listing." in refused.content
     assert LabCertificate.objects.filter(pk=row.pk).exists()
-    seen = client.get(reverse("lab-profile", args=[lab.pk])).context["certificates"][0].token
-    assert client.post(remove, {"original_state": seen}).status_code == 302
+    assert (
+        client.post(
+            remove, {"reason": "Retire the listing.", "original_state": token(client, remove)}
+        ).status_code
+        == 302
+    )
     assert not LabCertificate.objects.exists()
     assert [e.action for e in AuditEvent.objects.order_by("occurred_at")][1:] == [
         "lab.certificate_added",
@@ -305,13 +320,17 @@ def test_page_shows_state_and_escapes_lab_text(client, lab, admin, staff):
     assert "Not recorded" in text  # phone, email and website are blank
 
 
-def test_removal_confirmation_names_the_certificate_as_recorded(client, lab, admin):
-    lab_profile.save_certificate(
+def test_removal_form_names_the_certificate_as_recorded(client, lab, admin):
+    row, _ = lab_profile.save_certificate(
         actor=admin, instance=LabCertificate(authority="123", number="456")
     )
     client.force_login(admin)
     text = client.get(reverse("lab-profile", args=[lab.pk])).content.decode()
-    assert "Remove certificate 123 456?" in text and "certificate 579" not in text
+    url = reverse("lab-certificate-remove", args=[lab.pk, row.pk])
+    assert f'href="{url}"' in text
+    page = client.get(url)
+    assert page.context["page_title"] == "Remove certificate 123 456"
+    assert page.context["form"].fields["reason"].required
 
 
 def test_page_without_a_laboratory_offers_no_changes(client, admin):
@@ -443,7 +462,9 @@ def test_a_form_for_one_laboratory_cannot_change_another(client, lab, admin):
     wrong = reverse("lab-certificate-edit", args=[other.pk, certificate.pk])
     assert client.get(wrong).status_code == 404
     assert client.post(wrong, certificate_data() | state).status_code == 404
-    client.post(reverse("lab-certificate-remove", args=[other.pk, certificate.pk]), state)
+    wrong_remove = reverse("lab-certificate-remove", args=[other.pk, certificate.pk])
+    assert client.get(wrong_remove).status_code == 404
+    assert client.post(wrong_remove, state).status_code == 404
     initial_state = client.get(reverse("lab-profile", args=[lab.pk])).context["lab_token"]
     client.post(reverse("lab-logo-remove", args=[other.pk]), {"original_state": initial_state})
     other.refresh_from_db()
@@ -499,3 +520,148 @@ def test_all_certificates_link_to_their_laboratory_and_keep_grid_scope(
     for denied in (staff("no-certificate-directory", "supervisor"), portal_user):
         client.force_login(denied)
         assert client.get(url).status_code == 403
+
+
+def test_credential_kind_and_validity_filters_compose(client, lab, admin):
+    other = PerformingLaboratory.objects.create(name="Coastal laboratory", code="COAST")
+    yesterday = timezone.localdate(timezone=timezone.get_default_timezone()) - timedelta(days=1)
+    expired, _, distant, _ = LabCertificate.objects.bulk_create(
+        [
+            LabCertificate(
+                laboratory=owner,
+                kind=kind,
+                authority="Example issuer",
+                number=f"CRED-{index}",
+                valid_until=until,
+            )
+            for index, (owner, kind, until) in enumerate(
+                [
+                    (lab, LabCertificate.Kind.LICENCE, yesterday),
+                    (lab, LabCertificate.Kind.LICENCE, None),
+                    (other, LabCertificate.Kind.LICENCE, yesterday),
+                    (lab, LabCertificate.Kind.ACCREDITATION, yesterday),
+                ]
+            )
+        ]
+    )
+    client.force_login(admin)
+    params = {"kind": LabCertificate.Kind.LICENCE, "certificates": "expired"}
+    profile = reverse("lab-profile", args=[lab.pk])
+    directory = reverse("locations:certificates")
+    assert client.get(profile, params).context["certificates"] == [expired]
+    assert list(client.get(directory, params).context["page_obj"]) == [distant, expired]
+    for url, rows in ((profile, "certificates"), (directory, "page_obj")):
+        invalid = client.get(url, {"kind": "unavailable"})
+        assert "kind" in invalid.context["filter_form"].errors
+        assert not list(invalid.context[rows])
+
+
+def test_credential_form_validates_owner_file_and_change_reason(
+    client, lab, admin, staff, portal_user
+):
+    owner = staff("credential-owner", "supervisor")
+    create = reverse("lab-certificate-create", args=[lab.pk])
+    client.force_login(admin)
+    base = certificate_data(kind=LabCertificate.Kind.LICENCE, original_state=token(client, create))
+    portal_owner = client.post(create, base | {"owner": portal_user.pk})
+    assert "owner" in portal_owner.context["form"].errors
+    invalid_file = client.post(
+        create, base | {"files": SimpleUploadedFile("false.pdf", b"invalid")}
+    )
+    assert "files" in invalid_file.context["form"].errors
+    multiple = client.post(create, base | {"files": [image_file(), image_file()]})
+    assert "Choose one file." in multiple.context["form"].errors["files"]
+    assert not LabCertificate.objects.exists()
+    upload = image_file("example-original.png")
+    created = client.post(create, base | {"owner": owner.pk, "files": upload})
+    assert created.status_code == 302
+    row = LabCertificate.objects.get()
+    assert row.kind == LabCertificate.Kind.LICENCE and row.owner == owner and row.evidence_id
+    edit = reverse("lab-certificate-edit", args=[lab.pk, row.pk])
+    owner.is_active = False
+    owner.save(update_fields=["is_active"])
+    editing = client.get(edit)
+    assert editing.context["form"]["owner"].value() == owner.pk
+    assert b"credential-owner" in editing.content
+    values = base | {"owner": owner.pk, "original_state": token(client, edit)}
+    assert client.post(edit, values).status_code == 302  # An unchanged listing needs no reason.
+    refused = client.post(
+        edit, values | {"program": "Revised scope", "files": image_file("reissued.png")}
+    )
+    assert "reason" in refused.context["form"].errors
+    assert b"Revised scope" in refused.content
+    assert b"Choose files again" in refused.content and b"reissued.png" in refused.content
+    missing = client.post(
+        edit,
+        values | {"reason": "Use the reissued document.", "files-previous": "reissued.png"},
+    )
+    assert "files" in missing.context["form"].errors
+    assert (
+        client.post(
+            edit, values | {"program": "Revised scope", "reason": "Correct the scope."}
+        ).status_code
+        == 302
+    )
+    row.refresh_from_db()
+    assert row.owner == owner and row.program == "Revised scope"
+
+
+def test_current_and_earlier_evidence_links_are_staff_only_and_laboratory_scoped(
+    client, lab, admin, staff, portal_user
+):
+    other = PerformingLaboratory.objects.create(name="Alpine laboratory", code="ALPINE")
+    row, _ = lab_profile.save_certificate(
+        actor=admin,
+        instance=LabCertificate(authority="Example issuer", number="EX-FILE"),
+        files=[inspect_upload(image_file("original.png"))],
+    )
+    original_file_id = row.evidence_id
+    original_url = reverse("lab-certificate-file", args=[lab.pk, original_file_id])
+    replacement = image_file("replacement.png", size=(85, 60))
+    replacement_bytes = replacement.read()
+    replacement.seek(0)
+    client.force_login(admin)
+    edit = reverse("lab-certificate-edit", args=[lab.pk, row.pk])
+    assert original_url.encode() in client.get(edit).content
+    changed = client.post(
+        edit,
+        certificate_data(
+            authority=row.authority,
+            number=row.number,
+            original_state=token(client, edit),
+            reason="Attach the reissued document.",
+            files=replacement,
+        ),
+    )
+    assert changed.status_code == 302
+    row.refresh_from_db()
+    assert row.evidence_id != original_file_id
+    current_url = reverse("lab-certificate-file", args=[lab.pk, row.evidence_id])
+    wrong_url = reverse("lab-certificate-file", args=[other.pk, row.evidence_id])
+    directory = client.get(reverse("locations:certificates"))
+    assert current_url.encode() in directory.content
+    client.force_login(staff("credential-reader", "technical"))
+    profile = reverse("lab-profile", args=[lab.pk])
+    contents = client.get(profile).content
+    assert current_url.encode() in contents and original_url.encode() in contents
+    assert b"Download earlier evidence" in contents
+    download = client.get(current_url)
+    assert download.status_code == 200 and download.content == replacement_bytes
+    assert f"laboratory-credential-{row.evidence_id}.png" in download["Content-Disposition"]
+    assert "replacement" not in download["Content-Disposition"]
+    assert client.get(wrong_url).status_code == 404
+    assert client.get(original_url).status_code == 200
+    client.force_login(portal_user)
+    assert client.get(current_url).status_code == 403
+    assert client.get(original_url).status_code == 403
+
+    client.force_login(admin)
+    remove = reverse("lab-certificate-remove", args=[lab.pk, row.pk])
+    state = {"original_state": token(client, remove)}
+    assert "reason" in client.post(remove, state).context["form"].errors
+    assert client.post(remove, state | {"reason": "Document was withdrawn."}).status_code == 302
+    contents = client.get(profile).content.decode()
+    for url in (original_url, current_url):
+        assert f'href="{url}">Download earlier evidence' in contents
+    assert "Document was withdrawn." in contents
+    assert not LabCertificate.objects.filter(pk=row.pk).exists()
