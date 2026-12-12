@@ -3058,6 +3058,7 @@ a.vr-navlink[aria-current]:hover {
 
 .vr-grid-more .vr-field {
   margin: 0;
+  max-width: none;
 }
 
 /* Phones: the toolbar collapses behind one "Filter and sort" button (includes/grid_toolbar.html), so
@@ -3165,6 +3166,11 @@ a.vr-navlink[aria-current]:hover {
 
   .vr-grid-toolbar .vr-field {
     flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .vr-grid-more {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .vr-grid-tools {

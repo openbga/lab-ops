@@ -28,7 +28,7 @@
         "To search across your queues, choose [[All tickets]] first.",
         "Type a number, subject, organization, contact, caller or reference in [[Search]] and select [[Apply]].",
         "To find tagged tickets, open [[More filters]], choose a [[Tag]] and select [[Apply]].",
-        "Where offered, open [[More filters]] and use [[Region]], [[Performing laboratory]] or [[Group by]]. Select [[Apply]]."
+        "To narrow by location, open [[More filters]]. Where available, [[Region]], [[Performing laboratory]] and [[Group by]] appear first. Choose either location filter or both, then select [[Apply]]."
       ]
     },
     {
@@ -50,7 +50,7 @@
   ],
   "good_to_know": [
     "Filters narrow the view you are in. Under My open, Assigned to set to Nobody finds nothing. Choose All tickets for the widest list.",
-    "The list follows your team and location access. Location limits apply to supervisors too.",
+    "When region access is on, staff including supervisors need a grant for the ticket’s region or team membership at its laboratory. Team and category rules can narrow access further.",
     "A saved view keeps the view you chose, such as My open, with the filters, search text and order. Saved from a list where no view was chosen, it starts from All tickets.",
     "Closing is all or nothing: one ticket that is not resolved, or a complaint not yet reviewed, stops the whole bulk close and nothing is closed.",
     "[[Export CSV]] uses the whole filtered list, across every page. To narrow the download, apply filters first."
@@ -296,7 +296,7 @@
         },
         {
           "label": "Performing laboratory",
-          "description": "Choose a laboratory to see the work assigned to it. Inactive laboratories and regions remain available for historical tickets."
+          "description": "Choose one laboratory to see the work assigned to it. If you also choose a region, a ticket must match both. Inactive laboratories and regions remain available for historical tickets."
         },
         {
           "label": "Group by",
