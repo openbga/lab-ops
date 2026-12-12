@@ -263,7 +263,7 @@ def test_disabled_nonconformance_history_is_retained_without_disclosure(
 
 def test_a_signed_review_can_record_that_it_examined_inbound_calls(client, reviewer):
     client.force_login(reviewer)
-    response = client.post(url("review-create"), form_data(examined=[Source.INBOUND]))
+    response = client.post(url("review-create"), form_data(reviewer, examined=[Source.INBOUND]))
     assert response.status_code == 302
     review = client.get(response["Location"])
     [(label, href)] = review.context["examined_links"]
