@@ -17,6 +17,8 @@ import pytest
 SERVICES = (
     "core.change_reasons",
     "core.signing_policy",
+    "documents.changes.services",
+    "documents.changes.signing",
     "documents.reading",
     "documents.services",
     "internal_audits.assessment_links",
@@ -47,6 +49,7 @@ SCHEDULED_OR_NESTED = {
 # These helpers do not open independent transactions. The existing root is
 # tracked by the service that holds the lock. The settings row is a default.
 HELPERS = {
+    "documents.changes.services": {"save_change"},
     "nonconformance.recurrence": {"start_watch", "end_watch", "mark"},
     "internal_audits.services": {"current_settings"},
 }
@@ -105,6 +108,7 @@ def test_new_quality_mutations_are_reviewed_for_history():
     unregistered = set()
     for app in (
         "documents",
+        "documents.changes",
         "internal_audits",
         "nonconformance",
         "labeval",

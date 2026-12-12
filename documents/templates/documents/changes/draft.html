@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=blocked %}
+  {% if blocked %}{% notice tone="warning" blocking=True label="Cannot save this draft" %}{{ blocked }}{% endnotice %}{% endif %}
+  {% if origin %}
+    <dl class="vr-facts">
+      {% fact label="CAPA" %}{{ origin.capa.number }} · {{ origin.capa.title }}{% endfact %}
+      {% fact label="Action" wide=True value=origin.description|linebreaksbr %}
+    </dl>
+    <p class="vr-form-note">This change links to the action. Record completion and verification separately on the CAPA.</p>
+  {% elif change %}
+    <dl class="vr-facts">{% fact label="Current draft" wide=True %}{{ change.number }} · {{ change.title }}{% endfact %}</dl>
+  {% endif %}
+  <fieldset class="vr-form-section">
+    <legend>Change plan</legend>
+    {% field field=form.title %}
+    {% field field=form.description %}
+    {% field field=form.rationale %}
+    {% field field=form.impact %}
+    {% field field=form.approver %}
+    {% field field=form.effective_on %}
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Work before closure</legend>
+    {% field field=form.documents %}
+    {% if form.training_topics %}{% field field=form.training_topics %}{% endif %}
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Deviation limits</legend>
+    {% field field=form.deviation %}
+    {% field field=form.justification %}
+    {% field field=form.ends_on %}
+    {% field field=form.scope_limit %}
+  </fieldset>
+  {% if form.reason %}{% field field=form.reason %}{% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

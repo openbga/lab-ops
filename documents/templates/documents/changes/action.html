@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive no_submit=blocked %}
+  {% if blocked %}{% notice tone="warning" blocking=True label="Action unavailable" %}{{ blocked }}{% endnotice %}{% endif %}
+  <dl class="vr-facts">
+    {% fact label="Change" wide=True %}{{ change.number }} · {{ change.title }}{% endfact %}
+    {% fact label="Status" value=change.get_state_display %}
+    {% fact label="Effective date" %}<time datetime="{{ change.effective_on|date:'Y-m-d' }}">{{ change.effective_on|date:"Y-m-d" }}</time>{% endfact %}
+  </dl>
+  {% if destructive %}
+    <p class="vr-form-note">Withdrawal is final. The plan, its history and any signature stay on record.</p>
+  {% elif change.state == "approved" %}
+    <p class="vr-form-note">Closure is final. Confirm that the work is complete. The change keeps the evidence you confirm here.</p>
+    {% if documents %}
+      <fieldset class="vr-form-section" data-vr-review-first>
+        <legend>Versions in effect</legend>
+        <dl class="vr-facts">
+          {% for item in documents %}
+            {% fact label=item.number wide=True %}{{ item.title }} · {% if item.current %}Version {{ item.current.label }} from <time datetime="{{ item.current.effective_from|date:'Y-m-d' }}">{{ item.current.effective_from|date:"Y-m-d" }}</time>{% else %}No version in effect{% endif %}{% endfact %}
+          {% endfor %}
+        </dl>
+      </fieldset>
+    {% endif %}
+  {% endif %}
+  <fieldset class="vr-form-section">
+    {% if form.sessions %}<legend>Completed training</legend>{% endif %}
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

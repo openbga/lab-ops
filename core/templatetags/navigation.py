@@ -296,6 +296,21 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "change-control",
+        "Change control",
+        "documents:changes:list",
+        "pencil-square",
+        (
+            "documents:changes:create",
+            "documents:changes:from-action",
+            "documents:changes:detail",
+            "documents:changes:edit",
+            "documents:changes:approve",
+            "documents:changes:close",
+            "documents:changes:withdraw",
+        ),
+    ),
+    NavItem(
         "training",
         "Training",
         "training:list",
@@ -822,6 +837,7 @@ STAFF_SECTIONS = (
             "proficiency",
             "indicators",
             "documents",
+            "change-control",
             "training",
             "internal-audits",
             "external-assessments",
@@ -877,6 +893,7 @@ STAFF_MENU_ROLES = {
     "indicators": ("supervisor",),
     # Every staff role reads controlled documents, while the module is on
     "documents": ROLES,
+    "change-control": ("supervisor",),
     "training": ROLES,
     # Every staff role reads internal audits, while the module is on
     "internal-audits": ROLES,
@@ -921,6 +938,7 @@ MODULE_ITEMS = {
     "proficiency": "nonconformance",
     "indicators": "nonconformance",
     "documents": "documents",
+    "change-control": "documents",
     "training": "training",
     "internal-audits": "internal_audits",
     "external-assessments": "internal_audits",
@@ -1105,6 +1123,7 @@ SECTION_TABS = {
 # Any other value is ignored.
 SHARED_ROUTES = {
     "record_history:detail": {
+        "change-control",
         "training",
         "documents",
         "internal-audits",

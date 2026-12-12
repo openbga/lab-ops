@@ -42,6 +42,7 @@ STAFF = [
     "/audits/assessments/",
     "/management-reviews/",
     "/management-reviews/actions/",
+    "/documents/changes/",
     "/validation/",
     "/validation/reviews/",
     "/training/",
@@ -97,6 +98,7 @@ def check(page: Page, where: str, problems: list):
 def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone):
     from accounts.models import User
     from clients.models import Client
+    from documents.changes.models import ChangeRecord, ChangeState
     from training.models import TrainingRevision, TrainingType
     from training.personnel.models import Credential
 
@@ -116,6 +118,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
     credential = Credential.objects.get()
     for route, args in (
+        ("documents:changes:detail", [ChangeRecord.objects.get(state=ChangeState.DRAFT).pk]),
         ("training:person", [credential.person_id]),
         ("training:personnel:detail", [credential.person_id, credential.pk]),
     ):
@@ -187,6 +190,7 @@ LISTS = [
     "/audits/assessments/",
     "/management-reviews/",
     "/management-reviews/actions/",
+    "/documents/changes/",
     "/validation/",
     "/validation/reviews/",
     "/clients/",

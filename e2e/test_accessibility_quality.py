@@ -5,6 +5,7 @@ from accessibility import Audit, page_routes
 from django.urls import reverse
 
 from core.concurrency import one_reading
+from documents.changes.models import ChangeRecord, ChangeState
 from documents.models import Version
 from internal_audits.models import AuditFile, ExternalAssessment, ProgrammeApproval
 from labeval import history
@@ -80,6 +81,7 @@ def _record_pages():
         "nonconformance:capa-detail": (capa,),
         "nonconformance:capa-evidence-downloads": (capa,),
         "nonconformance:trend-detail": (Trend.objects.earliest("pk").pk,),
+        "documents:changes:detail": (ChangeRecord.objects.get(state=ChangeState.DRAFT).pk,),
         "documents:detail": (policy.document_id,),
         "documents:version-reading": (policy.document_id, policy.pk),
         "privacy:disclosure-accounting": (disclosure.ticket_id,),

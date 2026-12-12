@@ -10,7 +10,8 @@ approval or open; can_finish: also the action's own person, on an open action; c
 can_decide; waiting (its request for more time waiting, or None); extension_count and first_due_on
 (granted extensions); attached_files and linked_records (its evidence: files, withdrawn ones
 included, and records linked now); can_add_evidence (the reader may add evidence to it now);
-and controls, the (label, address) pairs the reader may use), evidenced (the actions the Evidence
+and controls, the (label, address) pairs the reader may use), change_records (changes opened
+from this CAPA, while the reader can open them), evidenced (the actions the Evidence
 panel lists: those with evidence, and every open, done or verified action), evidence_count
 (files and linked records on all actions), has_evidence_files, no_systems (why no record can be
 linked now: no external system takes links; "" otherwise), extensions (every
@@ -207,7 +208,7 @@ with the reason beside it. The server checks every change again.
         </tr></thead>
         <tbody>
           {% for action in actions %}
-          <tr>
+          <tr id="plan-action-{{ action.pk }}">
             <th scope="row" class="vr-wrap vr-break-anywhere"><span>{% if action.state == "removed" %}<s>{{ action.description|linebreaksbr }}</s>{% else %}{{ action.description|linebreaksbr }}{% endif %}</span><br><span class="vr-muted small">Done when: {{ action.done_when }}</span>{% if action.attached_files or action.linked_records %}<br><span class="vr-muted small">Evidence: {% if action.attached_files %}{{ action.attached_files|length }} file{{ action.attached_files|length|pluralize }}{% if action.linked_records %}, {% endif %}{% endif %}{% if action.linked_records %}{{ action.linked_records|length }} linked record{{ action.linked_records|length|pluralize }}{% endif %}</span>{% endif %}{% if action.returned_at and not action.finished_at and action.state != "removed" %}<br><span class="small">Not verified <time datetime="{{ action.returned_at|date:'c' }}">{{ action.returned_at|date:"Y-m-d" }}</time> by {{ action.returned_by|person }}: {{ action.return_reason|linebreaksbr }}</span>{% endif %}</th>
             <td>{{ action.get_kind_display }}</td>
             <td class="text-wrap vr-break-anywhere">{{ action.owner|person }}</td>
@@ -228,6 +229,31 @@ with the reason beside it. The server checks every change again.
     </div>
     {% endlist_results %}
   {% endpanel %}
+
+  {% if change_records %}
+  {% panel title="Change records" heading_id="change-records-heading" count=change_records|length table=True flush=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="change-records-heading">
+        <thead><tr>
+          <th scope="col">Change record</th>
+          <th scope="col">Title</th>
+          <th scope="col">Status</th>
+          <th scope="col">Action</th>
+        </tr></thead>
+        <tbody>
+          {% for change in change_records %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'documents:changes:detail' change.pk %}">{{ change.number }}</a></th>
+            <td class="vr-wrap vr-break-anywhere">{{ change.title }}</td>
+            <td>{{ change.get_state_display }}</td>
+            <td class="vr-wrap vr-break-anywhere"><a href="#plan-action-{{ change.origin_id }}">{{ change.origin.description }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% endif %}
 
   {% panel title="Evidence" heading_id="evidence-heading" count=evidence_count table=True flush=True class="mb-3" %}
     {% if no_systems and not is_closed %}{% if evidenced|length %}{% panel_section %}<p class="vr-form-note mb-0" id="evidence-records-unavailable">Link a record: {{ no_systems }}</p>{% endpanel_section %}{% endif %}{% endif %}

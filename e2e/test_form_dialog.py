@@ -5,6 +5,7 @@ import re
 
 import pytest
 from approval_dialogs import approval_surfaces
+from change_dialogs import change_surfaces
 from conftest import NARROW
 from disclosure_dialogs import disclosure_surfaces
 from django.urls import reverse
@@ -1476,6 +1477,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         proficiency_surfaces(),
         indicator_surfaces(),
         management_surfaces(),
+        change_surfaces(),
         personnel_surfaces(),
         privacy_surfaces(),
         disclosure_surfaces(),

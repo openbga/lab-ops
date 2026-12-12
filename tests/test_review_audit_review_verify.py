@@ -1039,6 +1039,8 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     from request_forms.models import Audience, FieldKind, RequestTemplate, TemplateField
     from taxonomy.models import RequestCategory
     from teams.models import Team, TeamMembership
+    from training.models import TrainingType
+    from training.services import create_record
 
     org = Organization.objects.create(name="Verification Laboratory", account_number="VERIFY")
     site = ClientSite.objects.create(client=org, name="Verification Site")
@@ -1125,7 +1127,30 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         admin, team, number="VERIFY-DOC-03", doc_type=DocumentType.CLIENT_INSTRUCTION
     )
 
+    session = create_record(
+        actor=admin,
+        kind=TrainingType.GENERAL,
+        topic="Verification workshop",
+        trainer="Morgan Example",
+        method="Workshop",
+        completed_on=laboratory_today(),
+        attendees=[staff],
+    )
     cases = {
+        "change-approvers": (admin, admin, admin.username, admin.username),
+        "change-documents": (
+            admin,
+            document,
+            document.number,
+            f"{document.number} · {document.title}",
+        ),
+        "change-sessions": (
+            admin,
+            session,
+            session.topic,
+            f"{session.completed_on} · {session.topic} · {session.trainer} · "
+            f"Training record {session.record_id}, revision {session.number}",
+        ),
         "ticket-form-instructions": (
             admin,
             instruction,

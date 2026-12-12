@@ -507,3 +507,7 @@ class VersionFile(models.Model):
 
     def __str__(self):
         return f"Bytes of document version {self.version_id}"
+
+
+# Register the change control models in this application.
+from .changes import models as change_models  # noqa: E402, F401

@@ -78,6 +78,10 @@
           "description": "A position version appears only while Controlled documents is on and you can read the version. Credential history keeps numbered evidence references and file details. Open the credential to download a file you can access."
         },
         {
+          "label": "Change control",
+          "description": "Supervisors and administrators can read and export changes while Controlled documents is on. History keeps the proposal revisions, signed approval, closure and withdrawal. Planned training topics remain visible. Training evidence is shown only while Training records is on. Open the change record for an available link to its CAPA source."
+        },
+        {
           "label": "History is incomplete",
           "description": "Some earlier events have only the values or reason available in the original audit entry. Some details may also be unavailable within a numbered revision. Comparisons use available numbered revisions and cannot fill in older gaps."
         },
@@ -138,6 +142,7 @@
     "approvals/signing.py",
     "locations/quality.py",
     "documents/record_history.py",
+    "documents/changes/history.py",
     "internal_audits/assessment_history.py",
     "internal_audits/record_history.py",
     "nonconformance/record_history.py",

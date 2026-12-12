@@ -505,7 +505,7 @@ def _history(capa, actions, visible_trends):
     return items
 
 
-def _action_controls(capa, action):
+def _action_controls(capa, action, *, may_open_change):
     """The changes the reader may make to one action of the plan now, as (label, address): one
     shows as a button, several in a menu for the owner or a supervisor. An action's own person who
     does not work the CAPA has at most Mark done and Ask for more time, shown as buttons, which
@@ -522,6 +522,8 @@ def _action_controls(capa, action):
     if action.can_ask:
         extend = reverse("nonconformance:capa-action-extend", args=args)
         controls.append(("Ask for more time", extend))
+    if may_open_change:
+        controls.append(("Open change record", reverse("documents:changes:from-action", args=args)))
     if action.can_change:
         controls.append(("Change action", reverse("nonconformance:capa-action-edit", args=args)))
         controls.append(("Remove action", reverse("nonconformance:capa-action-remove", args=args)))
@@ -580,6 +582,11 @@ def _detail_page(request, pk):
 
     audit_findings = answering_links(request, capa=capa)
     external_findings = assessment_links.answering_links(request, capa=capa)
+    from documents.changes import origin as change_origin
+
+    change_records = change_origin.records_for(user, capa)
+    may_open_changes = change_records is not None
+    change_records = list(change_records) if may_open_changes else []
     # Its recurrence watches and the records they marked (nonconformance.recurrence).
     watches = list(recurrence.watches_of(capa).select_related("closing", "ended_by"))
     marks = list(recurrence.marks_of_capa(capa))
@@ -635,7 +642,9 @@ def _detail_page(request, pk):
             and action.state == CapaActionState.DONE
             and not capa_services.verify_refusal(user, capa, action)
         )
-        action.controls = _action_controls(capa, action)
+        action.controls = _action_controls(
+            capa, action, may_open_change=may_open_changes and change_origin.can_start(capa, action)
+        )
     for extension in extensions:
         extension.can_decide = (
             supervisor
@@ -735,6 +744,11 @@ def _detail_page(request, pk):
             else []
         ),
         ("plan-heading", f"Plan ({len(live)})"),
+        *(
+            [("change-records-heading", f"Change records ({len(change_records)})")]
+            if change_records
+            else []
+        ),
         ("evidence-heading", f"Evidence ({evidence_count})"),
         ("extensions-heading", f"More time ({len(extensions)})"),
         *([("decisions-heading", f"Signed decisions ({len(decisions)})")] if decisions else []),
@@ -751,6 +765,7 @@ def _detail_page(request, pk):
             "page_title": f"{capa.number} {capa.title}",
             "capa": capa,
             "actions": actions,
+            "change_records": change_records,
             "live_count": len(live),
             "open_count": len(open_actions),
             "extensions": extensions,

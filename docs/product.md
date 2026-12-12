@@ -1195,6 +1195,33 @@ stands when it is read, one after another, so a document retired or a version ac
 same moment can leave a request that shows as Lapsed, or one the acknowledgement would have
 excused.
 
+### Change control
+
+With **Controlled documents** on, active supervisors and administrators use **Change control**
+under **Quality** to propose, approve and close administrative changes and planned deviations.
+The register serves the whole deployment. A proposal records what is changing, why, its impact,
+who should approve it and its effective date. It can include affected controlled documents and
+training topics. A planned deviation also requires a justification and a last day, a scope limit
+or both. An eligible open CAPA action can start a proposal with the source action already linked.
+
+Each draft correction preserves the earlier proposal and records the reason. Saving the draft
+makes it ready for the named approver. Only that person can sign, while eligible, after reviewing
+the exact proposal and its available history. **Change approval** in the signing policy can
+require a reviewer who neither opened the change nor wrote any revision of its proposal.
+Approval keeps the signed proposal fixed. A supervisor or administrator can withdraw a draft
+or approved change with a reason. An approval already given stays in history.
+
+A supervisor or administrator closes an approved change on or after its effective date. Closing
+records a completion note, the current effective version of every affected document and one
+current, completed training revision per planned topic. The evidence saved at closure stays
+attached to that record. If **Training records** is off, training evidence is hidden and a change
+with planned training cannot close until the module is on. The proposal's topic wording remains
+visible. When **Nonconformance and corrective action** is off, the source action is hidden.
+
+Document versions, training sessions and CAPA actions follow their own workflows. The change
+record keeps the plan, its approval, closure evidence and attributed history. Closed and
+withdrawn records are final.
+
 ### Training records
 
 In **Training**, a supervisor (including the admin role) records a completed session with a topic,

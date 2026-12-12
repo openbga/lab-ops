@@ -1,0 +1,147 @@
+{
+  "id": "documents-changes-from-action",
+  "routes": [
+    "documents:changes:from-action"
+  ],
+  "title": "Open change record",
+  "purpose": "Propose a change or planned deviation from an eligible CAPA action.",
+  "summary": "Write the proposal for work that starts from this CAPA action. The change record keeps a link to its source.",
+  "tasks": [
+    {
+      "title": "Propose work from this action",
+      "steps": [
+        "Describe what should change and why.",
+        "Choose the [[Approver]] and [[Effective date]].",
+        "Select [[Save draft]]."
+      ]
+    },
+    {
+      "title": "Add the work needed",
+      "steps": [
+        "Use [[Affected documents]] to choose controlled documents.",
+        "Enter each [[Training topics]] entry on its own line."
+      ]
+    },
+    {
+      "title": "Record a planned deviation",
+      "steps": [
+        "Select [[Planned deviation]].",
+        "Enter a [[Justification]] and give an [[End date]], a [[Scope limit]] or both."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Starting a change requires an open action on a CAPA that is still open, with both modules available.",
+    "Complete and verify the action in CAPA. The change record has its own approval and closure.",
+    "If the action changed while this form was open, return to CAPA and review the action before trying again."
+  ],
+  "sections": [
+    {
+      "title": "Source action",
+      "paragraphs": [
+        "Open change record is available from an eligible open action on an active CAPA. Controlled documents and Nonconformance and corrective action must both be on. The application rechecks the action and your access when you save. The link to the source action is recorded at creation."
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active supervisors and administrators can open Change control while Controlled documents is on. It covers the whole deployment. Client portal, service and other staff accounts do not have access."
+      ]
+    },
+    {
+      "title": "Change plan",
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Give the proposal a short, recognizable name, such as Dispatch callback schedule."
+        },
+        {
+          "label": "Description",
+          "description": "Required, up to 2,000 characters. Describe what you propose to change."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required, up to 2,000 characters. Explain why the work is needed."
+        },
+        {
+          "label": "Impact",
+          "description": "Required, up to 2,000 characters. Explain whose work is affected and what the effects are."
+        },
+        {
+          "label": "Approver",
+          "description": "Required. Search by name or username for an eligible active supervisor or administrator. Only the named person can sign, subject to the current signing policy."
+        },
+        {
+          "label": "Effective date",
+          "description": "Required. The planned effective date and earliest day to close the change."
+        }
+      ]
+    },
+    {
+      "title": "Work before closure",
+      "items": [
+        {
+          "label": "Affected documents",
+          "description": "Optional. Search by document number or title and select every affected document once. Each needs a current effective version at closure. A proposal can include up to 500 documents and training topics combined."
+        },
+        {
+          "label": "Training topics",
+          "description": "Optional. Enter one topic per line, up to 200 characters each. Blank lines are ignored. Each topic must be unique regardless of capitalization. Each needs completed training evidence at closure. While Training records is off, edit forms let you keep or remove existing topics."
+        }
+      ]
+    },
+    {
+      "title": "Deviation limits",
+      "items": [
+        {
+          "label": "Planned deviation",
+          "description": "Select for a planned departure from an existing process. Complete Justification and at least one limit. Clear the deviation fields for a regular change."
+        },
+        {
+          "label": "Justification",
+          "description": "Required for a planned deviation, up to 2,000 characters. Explain why the departure is appropriate."
+        },
+        {
+          "label": "End date",
+          "description": "For a planned deviation, give the last day for the departure if it is limited by time. Use the effective date or a later day."
+        },
+        {
+          "label": "Scope limit",
+          "description": "For a planned deviation, describe the boundary if it is limited by scope. Up to 500 characters."
+        }
+      ]
+    },
+    {
+      "title": "Save or cancel",
+      "items": [
+        {
+          "label": "Save draft",
+          "description": "Creates the proposal with the source action already linked and opens the new record."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leaves the form without creating a change record."
+        },
+        {
+          "label": "CAPA and Action",
+          "description": "Review the CAPA number and title and the source action description before saving."
+        },
+        {
+          "label": "Cannot save this draft",
+          "description": "Return to CAPA and review the current action. Start a new change from there if the action is still eligible."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/changes/urls.py",
+    "documents/changes/views.py",
+    "documents/changes/selectors.py",
+    "documents/changes/models.py",
+    "documents/changes/forms.py",
+    "documents/changes/services.py",
+    "documents/changes/origin.py",
+    "core/signing_policy.py",
+    "documents/templates/documents/changes/draft.html"
+  ]
+}
