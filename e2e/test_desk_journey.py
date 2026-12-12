@@ -104,33 +104,74 @@ def test_log_work_and_close_a_request(page: Page, demo, view: View):
 
 @pytest.mark.parametrize("viewport", [DESKTOP, NARROW], ids=["desktop", "phone"])
 def test_complaint_is_reviewed_by_another_supervisor(page: Page, demo, viewport):
-    """The demo complaint was decided by its assignee; demo_supervisor, who never handled it,
-    reviews it, and then it can be closed."""
-    from desk.models import ServiceRequest
+    """A complaint needs an independent supervisor's review before it can close."""
+    from django.contrib.auth.models import Group
+    from django.urls import reverse
 
-    complaint = ServiceRequest.objects.filter(is_complaint=True).first()
-    if complaint is None or not hasattr(complaint, "complaint_review"):
-        pytest.skip("The demonstration has no decided complaint (no complaint category loaded).")
+    from desk.models import ComplaintDecision, ServiceRequest, Status
+
+    author = "demo_client_services"
+    subject = "Results late three times this month"
+    try:
+        complaint = ServiceRequest.objects.select_related("complaint_review__decided_by").get(
+            subject=subject,
+            is_complaint=True,
+            status=Status.RESOLVED,
+            complaint_review__decision=ComplaintDecision.INVESTIGATE,
+            complaint_review__decided_by__username=author,
+            complaint_review__reviewed_at__isnull=True,
+        )
+    except ServiceRequest.DoesNotExist:
+        pytest.fail(f"Expected demo complaint {subject!r} to be resolved and awaiting review.")
+
+    detail_url = reverse("desk:request-detail", args=[complaint.pk])
+    review_url = reverse("desk:complaint-review", args=[complaint.pk])
     page.set_viewport_size(viewport)
+    sign_in(page, author, demo.password)
+    assert page.goto(review_url).status == 403
+
+    # The decision author still cannot review after gaining the supervisor role.
+    complaint.complaint_review.decided_by.groups.add(Group.objects.get(name="supervisor"))
+    page.goto(detail_url)
+    record = page.get_by_role("region", name="Complaint", exact=True)
+    expect(record).to_contain_text(
+        "You recorded the decision, so another supervisor must review it."
+    )
+    expect(record.get_by_role("link", name="Review", exact=True)).to_have_count(0)
+    assert page.goto(review_url).status == 403
+
+    page.context.clear_cookies()
     sign_in(page, "demo_supervisor", demo.password)
-    page.goto("/")
     page.get_by_role("link", name=re.compile("^Complaints awaiting my review")).click()
-    page.get_by_role("link", name=complaint.number).click()
-    page.get_by_role("link", name="Review", exact=True).click()
+    page.get_by_role("link", name=complaint.number, exact=True).click()
+
+    status = page.get_by_role("link", name="Status", exact=True)
+    status.click()
     dialog = page.get_by_role("dialog")
+    dialog.get_by_role("radio", name="Closed", exact=True).check()
+    dialog.get_by_role("button", name="Change status").click()
+    expect(dialog).to_contain_text("This complaint closes only after a supervisor has reviewed it.")
+    dialog.get_by_role("button", name="Close form", exact=True).click()
+    discard = page.get_by_role("dialog", name="Discard unsaved changes?")
+    discard.get_by_role("button", name="Discard changes", exact=True).click()
+    expect(dialog).to_have_count(0)
+
+    record.get_by_role("link", name="Review", exact=True).click()
     expect(dialog).to_contain_text("Investigate")
-    field(dialog, "Review note").fill("Cause and action checked with the courier schedule.")
+    note = "Cause and action checked with the courier schedule."
+    field(dialog, "Review note").fill(note)
     dialog.get_by_role("button", name="Approve review").click()
     expect(page.get_by_text("Complaint reviewed.")).to_be_visible()
-    expect(
-        page.locator("#complaint-heading").locator("xpath=ancestor::section[1]")
-    ).to_contain_text("Demo Supervisor")
+    expect(record).to_contain_text("Demo Supervisor")
+    expect(record).to_contain_text(note)
+    expect(record.get_by_role("link", name="Review", exact=True)).to_have_count(0)
 
-    # The decision author may not review: the page refuses.
-    page.context.clear_cookies()
-    sign_in(page, "demo_client_services", demo.password)
-    response = page.goto(f"/requests/{complaint.pk}/complaint/review/")
-    assert response.status == 403
+    status.click()
+    dialog.get_by_role("radio", name="Closed", exact=True).check()
+    dialog.get_by_role("button", name="Change status").click()
+    expect(page.get_by_text("This ticket is closed.", exact=False)).to_be_visible()
+    complaint.refresh_from_db()
+    assert complaint.status == Status.CLOSED
 
 
 def test_unsent_ticket_entry_survives_declining_an_assignment(page: Page, demo):
