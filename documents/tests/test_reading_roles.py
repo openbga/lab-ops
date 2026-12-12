@@ -573,11 +573,17 @@ def test_a_role_taken_away_but_the_document_assigned_to_their_team_keeps_the_req
 
 @pytest.mark.django_db
 def test_a_role_taken_away_but_another_assigned_role_held_keeps_the_request(
-    lead, document, v1, assigned, reader, today
+    lead, director, document, v1, assigned, reader, today
 ):
     assign_role(lead, document, "client_services")
     reader.groups.set([group_of("client_services")])
-    assert status_of(reader, v1, today) == reading.WAITING
+    # The director still holds technical. Each request must use its own reader's roles.
+    assert reading.assigned_people(document) == {reader.pk, director.pk}
+    requests = reading.version_requests(fresh(v1), today)
+    assert {r.person_id: r.status for r in requests} == {
+        reader.pk: reading.WAITING,
+        director.pk: reading.WAITING,
+    }
 
 
 @pytest.mark.django_db
