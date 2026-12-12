@@ -1,6 +1,11 @@
+import re
+
 import pytest
+from django.urls import reverse
 from helpers import sign_in
 from playwright.sync_api import expect
+
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -24,8 +29,26 @@ def test_laboratory_setup_opens_its_filtered_lists(page, demo, view):
     ).to_be_visible()
     page.go_back()
     main.locator('[data-row="certificates-ending"]').click()
-    expect(page.get_by_role("link", name="Example Federal Program")).to_be_visible()
-    expect(page.get_by_role("link", name="Example Accreditation Body")).to_have_count(0)
+    filtered_list = f"{reverse('locations:certificates')}?certificates=ending"
+    expect(page).to_have_url(re.compile(re.escape(filtered_list) + r"$"))
+    table = main.get_by_role("table", name="Laboratory certificates")
+    authority = "Example Federal Program"
+    issuer = page.get_by_text(authority, exact=True)
+    row = table.get_by_role("row").filter(has=issuer)
+    expect(row).to_be_visible()
+    expect(row.get_by_text("EX-0000000000", exact=True)).to_be_visible()
+    excluded_issuer = table.get_by_text("Example Accreditation Body", exact=True)
+    expect(excluded_issuer).to_have_count(0)
+
+    laboratory = PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID)
+    profile = f"{reverse('lab-profile', args=[laboratory.pk])}#certificates-heading"
+    laboratory_link = row.get_by_role("link", name=laboratory.name, exact=True)
+    expect(laboratory_link).to_have_attribute("href", profile)
+    laboratory_link.click()
+    expect(page).to_have_url(re.compile(re.escape(profile) + r"$"))
+    expect(main.get_by_role("heading", level=1)).to_have_text(laboratory.name)
+    profile_certificates = main.get_by_role("table", name="Certificates", exact=True)
+    expect(profile_certificates.get_by_role("link", name=authority, exact=True)).to_be_visible()
 
 
 def test_records_review_opens_its_filtered_lists(page, demo, view):
