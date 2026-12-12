@@ -137,7 +137,11 @@ def quality_examples(desk):
     in_effect(staff, approver, document, inspect_bytes("index.pdf", text_pdf(["Index"])))
     document.refresh_from_db()
     reading.assign(
-        actor=staff, document=document, expected_revision=document.revision, person=staff
+        actor=staff,
+        document=document,
+        expected_revision=document.revision,
+        person=staff,
+        reason="The staff member maintains this document index.",
     )
     return {
         "get_nonconformance": {"number": nc.number},

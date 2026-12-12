@@ -55,7 +55,10 @@ def test_role_forms_and_reading_panel_by_audience(
         assert (assign.encode() in page.content) == manager
 
     initial_revision = fresh(document).revision
-    for path, fields in ((assign, {"role": "admin"}), (remove, {"reason": "Rotation ended."})):
+    for path, fields in (
+        (assign, {"role": "admin", "reason": "This role uses the documented procedure."}),
+        (remove, {"reason": "Rotation ended."}),
+    ):
         for method in ("get", "head", "post"):
             data = (
                 {"expected_revision": fresh(document).revision, **fields}
@@ -93,8 +96,25 @@ def test_concurrent_forms_keep_the_role_and_refuse_the_second_assignment(
     one = revision(first.get(path))
     two = revision(second.get(path))
 
-    assert second.post(path, {"expected_revision": two, "role": "technical"}).status_code == 302
-    stale = first.post(path, {"expected_revision": one, "role": "technical"})
+    assert (
+        second.post(
+            path,
+            {
+                "reason": "This role uses the documented procedure.",
+                "expected_revision": two,
+                "role": "technical",
+            },
+        ).status_code
+        == 302
+    )
+    stale = first.post(
+        path,
+        {
+            "reason": "This role uses the documented procedure.",
+            "expected_revision": one,
+            "role": "technical",
+        },
+    )
     assert services.STALE in stale.context["form"].non_field_errors()
     assert stale.context["form"]["role"].value() == "technical"
     assert revision(stale) == fresh(document).revision == one + 1
@@ -102,7 +122,14 @@ def test_concurrent_forms_keep_the_role_and_refuse_the_second_assignment(
         ("role", ROLE_LABELS["technical"])
     ]
 
-    duplicate = first.post(path, {"expected_revision": revision(stale), "role": "technical"})
+    duplicate = first.post(
+        path,
+        {
+            "reason": "This role uses the documented procedure.",
+            "expected_revision": revision(stale),
+            "role": "technical",
+        },
+    )
     assert duplicate.context["form"].errors["role"] == [reading.ASSIGNED_ROLE]
     assert ReadingAssignment.objects.get(document=document).added_by == admin
     assert AuditEvent.objects.filter(action="document.reading_assigned").count() == 1
@@ -119,7 +146,12 @@ def test_reassigning_a_role_does_not_retarget_an_open_remove_form(module_on, lea
     assign = url("reading-assign", document.pk)
     assert (
         second.post(
-            assign, {"role": "technical", "expected_revision": revision(second.get(assign))}
+            assign,
+            {
+                "reason": "This role uses the documented procedure.",
+                "role": "technical",
+                "expected_revision": revision(second.get(assign)),
+            },
         ).status_code
         == 302
     )
@@ -150,7 +182,12 @@ def test_a_form_reopened_after_role_loss_shows_only_the_current_reading_panel(
     assign = url("reading-assign", document.pk)
     assert (
         second.post(
-            assign, {"expected_revision": revision(second.get(assign)), "role": "admin"}
+            assign,
+            {
+                "reason": "This role uses the documented procedure.",
+                "expected_revision": revision(second.get(assign)),
+                "role": "admin",
+            },
         ).status_code
         == 302
     )
@@ -205,7 +242,12 @@ def test_stale_role_removal_can_be_reviewed_and_applied_from_the_new_revision(
     assign = url("reading-assign", document.pk)
     assert (
         second.post(
-            assign, {"role": "client_services", "expected_revision": revision(second.get(assign))}
+            assign,
+            {
+                "reason": "This role uses the documented procedure.",
+                "role": "client_services",
+                "expected_revision": revision(second.get(assign)),
+            },
         ).status_code
         == 302
     )

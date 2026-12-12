@@ -12,7 +12,7 @@
       "steps": [
         "Under Evidence on the CAPA select [[Add files]] on the action's row.",
         "Choose one or more files in [[Files]]. On a phone you can take a photo or pick one from your library.",
-        "Say what the files show in [[Description]], such as Training sheet for the revised label check, 12 March, and select [[Add files]]."
+        "Give the [[Reason]] for the change. Say what the files show in [[Description]], such as Training sheet for the revised label check, 12 March, and select [[Add files]]."
       ]
     },
     {
@@ -102,6 +102,15 @@
           "description": "When a time limit signs you out, the description you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). The files you had chosen are not kept: choose them again. It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why these files support the action. One reason covers the batch. Choose a saved reason if available or type your own. The history keeps your wording."
+        }
+      ]
     }
   ],
   "sources": [
@@ -122,6 +131,8 @@
     "templates/django/forms/widgets/attachment_files.html",
     "core/form_surfaces.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

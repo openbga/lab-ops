@@ -7,14 +7,15 @@ from threading import Barrier
 
 import pytest
 from django.contrib.auth.models import Group
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, connection, connections, transaction
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from core.models import AuditEvent, LabModule
+from core.history import read_history
+from core.models import AuditEvent, LabModule, RecordRevision
 from inbound import services
 from inbound.models import Activity, Receipt, Scope, Window
 from links.models import ExternalRecordLink, ExternalSystem
@@ -163,6 +164,73 @@ def test_open_attribution_replay_and_immutable_origin(api, system, staff):
         ExternalOrigin.objects.all().delete()
 
 
+def test_history_tracks_the_system_and_links_once_without_external_values(api, staff, system, nc):
+    origin = nc.external_origin.reference
+    assert post(api).status_code == 201
+    assert add(api, nc).status_code == add(api, nc).status_code == 201
+    extra = nc.external_links.exclude(pk=origin.pk).get()
+    unlink(staff, origin)
+
+    with pytest.raises(PermissionDenied):
+        read_history(system.account, "nc", nc.pk)
+    report = read_history(staff, "nc", nc.pk)
+    assert not report.incomplete
+    opened, linked, removed = report.entries
+    assert opened.actor == linked.actor == system.account.get_full_name()
+    assert removed.actor == staff.username and removed.reason == "Duplicate"
+    events = AuditEvent.objects.filter(object_type=nc._meta.label_lower, object_id=str(nc.pk))
+    assert set(events.filter(pk__in=opened.event_ids).values_list("action", flat=True)) == {
+        "nonconformance.raised",
+        "nonconformance.record_linked",
+    }
+    event = events.get(pk__in=linked.event_ids)
+    assert event.action == "nonconformance.record_linked"
+    assert (
+        linked.reason == event.reason == "The connected system identified another involved record."
+    )
+    comparison = {item.field: item for item in report.compare(1, 3)}
+    original = comparison["Original external record ID"]
+    assert original.before == original.after == str(origin.pk)
+    added = comparison[f"External record {extra.pk} · Link ID"]
+    assert added.before is None and added.after == str(extra.link_id)
+    assert comparison[f"External record {origin.pk} · Removed by ID"].after == str(staff.pk)
+    revisions = RecordRevision.objects.filter(family="nc", record_id=nc.pk)
+    stored = list(revisions.values("baseline", "delta", "reason", "actor_name"))
+    for value in (
+        OPEN["raised_by"],
+        REFERENCE["identifier"],
+        REFERENCE["url"],
+        EXTRA["identifier"],
+    ):
+        assert value not in str(stored) and value not in str(report)
+
+
+def test_staff_link_to_a_connected_system_requires_its_own_reason(staff, system, nc):
+    with pytest.raises(ValidationError, match="reason"):
+        quality.link_record(
+            actor=staff,
+            nc=nc,
+            expected_revision=nc.revision,
+            system=system.system,
+            role="involved",
+            **EXTRA,
+        )
+    assert not ExternalRecordLink.objects.filter(identifier=EXTRA["identifier"]).exists()
+    assert RecordRevision.objects.filter(family="nc", record_id=nc.pk).count() == 1
+
+
+def test_failed_receipt_audit_rolls_back_reference_and_history(api, nc, monkeypatch):
+    def refuse(**kwargs):
+        raise DatabaseError("Failed to record the inbound activity.")
+
+    monkeypatch.setattr("inbound.transport.record_event", refuse)
+    with pytest.raises(DatabaseError, match="inbound activity"):
+        add(api, nc)
+    assert RecordRevision.objects.filter(family="nc", record_id=nc.pk).count() == 1
+    assert not ExternalRecordLink.objects.filter(identifier=EXTRA["identifier"]).exists()
+    assert nc.external_links.count() == Receipt.objects.count() == 1
+
+
 def test_same_source_different_key_reuses_link_without_changing_it(api, nc):
     reference = REFERENCE | {"display_label": "Replacement", "url": "https://qm.example.invalid/2"}
     response = post(api, OPEN | {"reference": reference}, key="open-2")
@@ -203,6 +271,7 @@ def test_origin_survives_removal_but_other_system_must_still_have_a_link(staff, 
         system=second.system,
         record_type="order",
         identifier="SYN-11",
+        reason="The second system holds the reviewed order.",
     )
     assert read(other, nc).status_code == 200
     assert add(other, nc).status_code == 201
@@ -237,6 +306,7 @@ def test_staff_record_has_no_source_and_only_active_references_grant_access(api,
         system=system.system,
         record_type="report",
         identifier="SYN-REPORT",
+        reason="The report was reviewed during the investigation.",
         role="reviewed",
     )
     assert read(api, record).status_code == 200
@@ -290,6 +360,7 @@ def test_invalid_input_rolls_back_nc_reference_and_events(api, staff, system):
         assert response.status_code == 400 and response.json() == {"error": "invalid_request"}
     assert AuditEvent.objects.count() == before
     assert not Nonconformance.objects.exists()
+    assert not RecordRevision.objects.filter(family="nc").exists()
     assert not ExternalRecordLink.objects.exists()
     assert not Receipt.objects.exists()
     assert post(api).status_code == 201
@@ -343,6 +414,7 @@ def test_origins_and_current_links_displayed_without_creating_evidence(staff, cl
         expected_revision=nc.revision,
         title="Synthetic plan",
         problem="Internal CAPA description",
+        reason="The printer failure calls for a corrective action plan.",
     )
     capa.refresh_from_db()
     revision = capa.revision
@@ -413,6 +485,7 @@ def test_last_reference_removed_while_a_request_waits(staff, nc):
         system=second.system,
         record_type="order",
         identifier="SYN-12",
+        reason="The order is involved in the incident.",
     )
 
     def submit():

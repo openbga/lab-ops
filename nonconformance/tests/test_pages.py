@@ -45,7 +45,13 @@ def record(module_on, agent):
 
 @pytest.fixture
 def owned(record, lead, agent):
-    return services.set_owner(actor=lead, nc=record, expected_revision=record.revision, owner=agent)
+    return services.set_owner(
+        reason="Assign someone to investigate.",
+        actor=lead,
+        nc=record,
+        expected_revision=record.revision,
+        owner=agent,
+    )
 
 
 def record_urls(nc):
@@ -95,7 +101,12 @@ class TestAccess:
             assert client.get(url).status_code == 404, url
         posted = client.post(
             reverse("nonconformance:investigation", args=[record.pk]),
-            {"expected_revision": record.revision, "containment": "Stopped", "root_cause": ""},
+            {
+                "reason": "Record what the investigation established.",
+                "expected_revision": record.revision,
+                "containment": "Stopped",
+                "root_cause": "",
+            },
         )
         assert posted.status_code == 404
         assert fresh(record).containment == ""
@@ -125,6 +136,7 @@ class TestUnavailableInThisState:
     def test_forms_the_state_rules_out_return_to_the_record(self, client, owned, agent, lead):
         record_url = reverse("nonconformance:detail", args=[owned.pk])
         action = services.add_action(
+            reason="Address the cause found in the review.",
             actor=agent,
             nc=owned,
             expected_revision=owned.revision,
@@ -163,11 +175,16 @@ class TestOneReading:
         assert f'name="expected_revision" value="{owned.revision}"' in page
         # Someone else changes the record after the form was drawn.
         services.change_status(
-            actor=lead, nc=owned, expected_revision=owned.revision, status=Status.INVESTIGATING
+            reason="Move to the next stage of the investigation.",
+            actor=lead,
+            nc=owned,
+            expected_revision=owned.revision,
+            status=Status.INVESTIGATING,
         )
         response = client.post(
             url,
             {
+                "reason": "Record what the investigation established.",
                 "expected_revision": owned.revision,
                 "containment": "Printer taken out of use.",
                 "root_cause": "",
@@ -185,6 +202,7 @@ class TestOneReading:
         response = client.post(
             reverse("nonconformance:investigation", args=[owned.pk]),
             {
+                "reason": "Record what the investigation established.",
                 "expected_revision": owned.revision,
                 "containment": "Printer taken out of use.",
                 "root_cause": "Worn print head.",
@@ -202,6 +220,7 @@ class TestOneReading:
         response = client.post(
             reverse("nonconformance:action-add", args=[owned.pk]),
             {
+                "reason": "Address the cause found in the review.",
                 "expected_revision": owned.revision,
                 "description": "Replace the print head.",
                 "assignee": agent.pk,
@@ -219,7 +238,11 @@ class TestTickets:
         self, client, owned, agent, lead, restricted_ticket
     ):
         services.link_ticket(
-            actor=lead, nc=owned, expected_revision=owned.revision, request=restricted_ticket
+            reason="The ticket reports the same incident.",
+            actor=lead,
+            nc=owned,
+            expected_revision=owned.revision,
+            request=restricted_ticket,
         )
         owned = fresh(owned)
         client.force_login(lead)
@@ -235,13 +258,21 @@ class TestTickets:
         TicketLink.objects.filter(pk=link.pk).delete()
         response = client.post(
             reverse("nonconformance:ticket-link", args=[owned.pk]),
-            {"expected_revision": owned.revision, "ticket": restricted_ticket.number},
+            {
+                "reason": "The ticket reports the same incident.",
+                "expected_revision": owned.revision,
+                "ticket": restricted_ticket.number,
+            },
         )
         assert "No ticket with that number you can open." in text(response)
         assert not TicketLink.objects.filter(request=restricted_ticket).exists()
         unknown = client.post(
             reverse("nonconformance:ticket-link", args=[owned.pk]),
-            {"expected_revision": owned.revision, "ticket": "REQ-999999"},
+            {
+                "reason": "The ticket reports the same incident.",
+                "expected_revision": owned.revision,
+                "ticket": "REQ-999999",
+            },
         )
         assert "No ticket with that number you can open." in text(unknown)
 
@@ -250,7 +281,11 @@ class TestTickets:
         digits = plain_ticket.number.removeprefix("REQ-").lstrip("0")
         response = client.post(
             reverse("nonconformance:ticket-link", args=[owned.pk]),
-            {"expected_revision": owned.revision, "ticket": f"req-{digits}"},
+            {
+                "reason": "The ticket reports the same incident.",
+                "expected_revision": owned.revision,
+                "ticket": f"req-{digits}",
+            },
             follow=True,
         )
         assert "Ticket linked." in text(response)

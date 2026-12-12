@@ -46,6 +46,7 @@ def changed_investigation(page, demo):
     expire(page, OWNER)
     assert parse_qs(urlsplit(page.url).query)["next"] == [address]
     updated = services.record_investigation(
+        reason="Record the findings of the review.",
         actor=User.objects.get(username="demo_supervisor"),
         nc=record,
         expected_revision=record.revision,
@@ -95,7 +96,11 @@ def test_discard_clears_the_restored_reason_when_the_ticket_link_was_removed(pag
     owner = User.objects.get(username=OWNER)
     ticket = staff_requests(owner).exclude(pk=record.source_request_id).order_by("pk").first()
     link = services.link_ticket(
-        actor=owner, nc=record, expected_revision=record.revision, request=ticket
+        reason="The ticket reports the same incident.",
+        actor=owner,
+        nc=record,
+        expected_revision=record.revision,
+        request=ticket,
     )
     record.refresh_from_db()
     address = reverse("nonconformance:ticket-unlink", args=[record.pk, link.pk])
@@ -126,6 +131,7 @@ def test_the_form_opens_again_from_the_record_after_the_restored_investigation_i
     """Follow the investigation help's recovery steps after trying Save: the refused form keeps
     the typing to copy, and the form opened again from the record shows it as it stands."""
     address, updated = changed_investigation
+    page.locator("[name=reason]").fill("Include the similar cases found.")
     page.get_by_role("button", name="Save investigation").click()
     expect(page.get_by_text(STALE).first).to_be_visible()
     expect(field(page, "Similar cases")).to_have_value(DRAFT)

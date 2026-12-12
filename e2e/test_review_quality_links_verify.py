@@ -47,6 +47,7 @@ def test_blank_label_hint_describes_the_label_that_is_saved(page, demo):
             .map(id => document.getElementById(id).textContent).join(' ')"""
     )
     assert re.search("120 characters or fewer", hint), hint
+    dialog.locator("[name=reason]").fill("This record supports the investigation.")
     dialog.get_by_role("button", name="Link record", exact=True).click()
     expect(dialog).to_contain_text(
         "Give a label of up to 120 characters: the identifier is longer than a label holds."
@@ -62,6 +63,7 @@ def test_a_new_order_with_a_long_typed_label_fits(page, demo, surface):
     nc = record(1)
     system = ExternalLink.objects.get(nonconformance=nc).link.system
     row = services.link_record(
+        reason="Include the record reviewed.",
         actor=nc.owner,
         nc=nc,
         expected_revision=nc.revision,
@@ -131,6 +133,7 @@ def test_both_wrong_directions_explain_number_order_in_the_dialog(page, demo):
         dialog = open_dialog(page, "Link a nonconformance")
         field(dialog, "Nonconformance number").fill(other.number)
         dialog.get_by_label(choice, exact=True).check()
+        dialog.locator("[name=reason]").fill("The investigation found a common cause.")
         dialog.get_by_role("button", name="Link nonconformance", exact=True).click()
         expect(dialog).to_contain_text(f"{other.number} has a {comparison} number")
         expect(dialog).to_contain_text("the recurrence is the one with the higher number")

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_intro %}<p class="vr-page-intro">Choose a discovery year to review incidents for the laboratory’s annual reporting.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'privacy:incident-create' %}">{% icon name="plus-lg" %}New incident</a>{% endblock %}
+{% block content %}
+{% url 'privacy:incident-create' as create_url %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter incidents" grid="privacy.incidents" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="incidents" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter." no_results_title="No incidents match" no_results_body="Check the number or choose another discovery year." empty_title="No incidents yet" empty_body="Record an incident when the laboratory learns of it." action_url=create_url action_label="New incident" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="privacy.incidents" data-vr-grid-version="1" aria-label="Incidents">
+      <thead><tr>
+        {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+        {% sort_header label="Discovered" asc="discovery" desc="-discovery" col="discovery" first="desc" %}
+        {% sort_header label="Ticket" asc="ticket" desc="-ticket" col="ticket" %}
+        {% sort_header label="Assessed" asc="assessment" desc="-assessment" col="assessment" first="desc" %}
+        {% sort_header label="Individuals notified" asc="individuals" desc="-individuals" col="individuals" first="desc" %}
+        {% sort_header label="HHS Secretary notified" asc="secretary" desc="-secretary" col="secretary" first="desc" %}
+        {% sort_header label="Media notified" asc="media" desc="-media" col="media" first="desc" priority="low" %}
+      </tr></thead>
+      <tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'privacy:incident-detail' row.incident_id %}">{{ row.incident.number }}</a></th>
+          <td class="vr-nowrap"><time datetime="{{ row.discovered_on|date:'Y-m-d' }}">{{ row.discovered_on|date:"Y-m-d" }}</time></td>
+          <td>{% if row.incident.ticket %}<a class="vr-id" href="{% url 'desk:request-detail' row.incident.ticket_id %}">{{ row.incident.ticket.number }}</a>{% else %}—{% endif %}</td>
+          <td class="vr-nowrap">{% if row.assessed_at %}<time datetime="{% reader_time row.assessed_at "c" %}">{% reader_time row.assessed_at "Y-m-d" %}</time>{% else %}—{% endif %}</td>
+          {% include "privacy/incidents/date_cell.html" with day=row.individuals_on only %}
+          {% include "privacy/incidents/date_cell.html" with day=row.secretary_on only %}
+          {% include "privacy/incidents/date_cell.html" with day=row.media_on only %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

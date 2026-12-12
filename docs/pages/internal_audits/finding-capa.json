@@ -12,7 +12,7 @@
       "steps": [
         "Under the finding select [[Start a CAPA]].",
         "Check the [[Title]] and the [[Problem statement]], filled in from the finding, and choose the [[Owner]] if you know it.",
-        "Select [[Start CAPA]]. The new CAPA opens."
+        "Give a [[Reason]] and select [[Start CAPA]]. The new CAPA opens."
       ]
     },
     {
@@ -52,6 +52,14 @@
         {
           "label": "Owner",
           "description": "Optional. The person who works the CAPA; No owner yet leaves it to be chosen on the CAPA."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why the finding needs a CAPA in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Start CAPA",
@@ -105,6 +113,7 @@
     "accounts/kept.py",
     "core/form_surfaces.py",
     "nonconformance/capa_services.py",
-    "nonconformance/models.py"
+    "nonconformance/models.py",
+    "core/change_reasons.py"
   ]
 }

@@ -27,6 +27,13 @@
         "Choose [[Withdraw version]] and explain why.",
         "Select [[Add version]] and record the corrected details and what changed."
       ]
+    },
+    {
+      "title": "Compare changes to the system",
+      "steps": [
+        "Choose [[Record history]] under [[Details]].",
+        "Choose two numbered revisions and select [[Compare]]."
+      ]
     }
   ],
   "good_to_know": [
@@ -95,6 +102,10 @@
         {
           "label": "History",
           "description": "Changes in time order, with the person, date and any recorded reason. Signatures show the name and username at signing, the meaning and the signing time with its time zone. Interval changes show both values in months. Each evidence export shows the version, format and number of files checked."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens the full system history from Details. Compare numbered revisions and read or download the history and signatures."
         }
       ]
     }
@@ -109,6 +120,8 @@
     "labeval/models/register.py",
     "labeval/templates/labeval/system_detail.html",
     "labeval/history.py",
-    "labeval/packages.py"
+    "labeval/packages.py",
+    "labeval/record_history.py",
+    "templates/includes/record_history_link.html"
   ]
 }

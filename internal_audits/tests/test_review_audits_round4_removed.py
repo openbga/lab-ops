@@ -7,7 +7,7 @@ import pytest
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.tests.conftest import fresh, go
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 from internal_audits.tests.test_review_audits_round1_forms import browser, submit
 from internal_audits.tests.test_review_audits_round1_forms import linked as linked
 from internal_audits.tests.test_review_audits_round1_forms import ongoing as ongoing
@@ -61,9 +61,15 @@ def test_removed_notice_survives_a_retry_without_calling_the_mutation(
 def test_another_questions_removal_does_not_label_this_form_as_removed(
     route, original, ongoing, sup
 ):
-    (other,) = go(services.add_questions, sup, ongoing, questions="Are dispatch logs dated?")
+    (other,) = go(
+        services.add_questions,
+        sup,
+        ongoing,
+        questions="Are dispatch logs dated?",
+        reason="Cover the planned checks.",
+    )
     writer, colleague = browser(original.person), browser(sup)
-    old_controls = hidden_fields(writer.get(original.address))
+    old_controls = form_inputs(writer.get(original.address))
     submit(colleague, url("question-remove", ongoing.pk, other.pk))
     revision, events = fresh(ongoing).revision, history(ongoing)
 

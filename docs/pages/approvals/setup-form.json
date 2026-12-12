@@ -47,7 +47,7 @@
       {"label": "Approval table", "description": "Choose a published table for this form instead of naming staff or a team. You need access to its organizations and sites. The matching row supplies the approvers. No match means the step is not needed."}
     ], "paragraphs": [
       "Choose at least one source. Only a preset can keep all three choices empty. The preset then occupies its place but adds no step to new tickets.",
-      "For restricted categories, direct choices must cover the default team’s tickets. Named staff must belong to that team or have supervisor or admin access. When regional limits apply, a direct assignment must cover every region. The actual team and location determine access when the decision is requested."
+      "For restricted categories, direct choices must cover the default team’s tickets. Named staff must belong to that team or have supervisor or admin access. When regional limits apply, a direct assignment must cover every region. The actual team and location determine access when the decision is requested. Approvers on privacy forms also need Can view patient information."
     ]},
     {"title": "Conditions", "items": [
       {"label": "Add condition", "description": "Start a test. The basic editor accepts up to three tests. All must match. With none, every ticket passes the conditions. A table still needs a matching row."},

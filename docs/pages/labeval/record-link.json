@@ -48,7 +48,7 @@
         },
         {
           "label": "Connection to the system",
-          "description": "Required, up to 2,000 characters. Explain why the issue matters for this system."
+          "description": "Required, up to 2,000 characters. Explain why the issue matters for this system. This explanation is the reason shown in record history."
         },
         {
           "label": "Link nonconformance",

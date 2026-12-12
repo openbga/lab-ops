@@ -9,6 +9,7 @@
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
   {% if can_manage %}<a class="btn btn-outline-danger" href="{% url 'labeval:system-retire' system.pk %}">Retire system</a>{% endif %}
+  {% include 'includes/record_history_link.html' with history_family='eval' history_pk=system.pk only %}
   {% if can_work %}
     {% if approved %}<a class="btn btn-outline-secondary" href="{% url 'labeval:review-sign' system.pk %}">Sign review</a>{% endif %}
     <a class="btn btn-primary" href="{% url 'labeval:change-add' system.pk %}">{% icon name="plus-lg" %}Record change</a>

@@ -150,7 +150,7 @@ def _own_request(user, version):
 
 
 @login_required
-@_form_reading
+@_form_reading(signing_form=True)
 def acknowledge(request, pk, version_pk):
     """Acknowledge the version in effect the person is asked to read, signed with the password
     entered again. A version that can no longer be acknowledged (acknowledged already, no longer
@@ -180,6 +180,7 @@ def acknowledge(request, pk, version_pk):
         request=request,
         initial={"expected_revision": document.revision},
     )
+    form.bind_history("document-reading", own.pk)
 
     def digest(document, version, signer):
         return services.digest_shown(reading.reading_facts(document, version), signer)
@@ -201,6 +202,7 @@ def acknowledge(request, pk, version_pk):
                     document=document,
                     version_id=version.pk,
                     proof=form.proof,
+                    reason=form.cleaned_data["reason"],
                     expected_revision=form.cleaned_data["expected_revision"],
                     shown_digest=form.cleaned_data["shown_digest"],
                     request_ref=getattr(request, "request_id", "") or "",
@@ -267,8 +269,11 @@ def acknowledge(request, pk, version_pk):
                 confirmation.USERNAME_FIELD,
                 confirmation.PASSWORD_FIELD,
                 confirmation.CODE_FIELD,
+                "history_boundary",
             ):
                 form.errors.pop(field, None)
+        else:
+            form.redraw_history("document-reading", own.pk)
         return draw(document, version, own, user, unavailable)
 
 
@@ -425,6 +430,7 @@ def reading_assign(request, pk):
             team=data.get("team"),
             person=data.get("person"),
             role=data.get("role") or "",
+            reason=data["reason"],
         ),
         success=success,
         available=reading.assign_refusal,

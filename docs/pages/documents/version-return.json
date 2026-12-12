@@ -76,6 +76,10 @@
         {
           "label": "Laboratory director",
           "description": "Shown when the laboratory profile records one: the director's name and title, for reference. It gives no right, and nothing is checked against it: who approves is decided by who holds the permission."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last signed approval or return before signing. If the record history changes while the form is open, review it again before submitting."
         }
       ]
     },
@@ -152,6 +156,7 @@
     "core/signing_policy.py",
     "templates/includes/signing_fields.html",
     "documents/tests/test_signing.py",
-    "documents/migrations/0006_signed_returns.py"
+    "documents/migrations/0006_signed_returns.py",
+    "templates/includes/signing_history.html"
   ]
 }

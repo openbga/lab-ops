@@ -19,7 +19,7 @@ def refuse_loss(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("core", "0017_signing"),
+        ("core", "0019_change_reasons"),
         ("mfa", "0003_authenticator_type_uniq"),
         ("sessions", "0001_initial"),
         ("links", "0006_person_key"),

@@ -102,7 +102,7 @@ def test_repaired_form_is_rechecked_after_the_capa_changes_owner(ctx, waiting):
     supervisor = browser(ctx.lead)
     for route, changes in (
         ("capa-reopen", {"reason": "Reviewing the records."}),
-        ("capa-owner", {"owner": ctx.tech.pk}),
+        ("capa-owner", {"owner": ctx.tech.pk, "reason": "Transfer to the bench."}),
     ):
         address = reverse(f"nonconformance:{route}", args=[ctx.capa.pk])
         fields = PostedControls(supervisor.get(address)).values

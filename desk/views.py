@@ -28,11 +28,11 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts import kept
 from accounts.acting import hold_actor
-from accounts.roles import require_staff
+from accounts.roles import effective_roles, require_staff
 from attachments.models import Attachment
 from attachments.selectors import with_files
 from attachments.services import add_entry_with_files, create_request_with_files
-from core import access
+from core import access, modules
 from core.concurrency import one_reading, reading_account
 from core.grids import GridRequest, chosen_query
 from core.ids import ascii_digits, whole_number
@@ -43,10 +43,10 @@ from links.search import request_ids_for_identifier
 from locations.models import locations_enabled
 from locations.timezones import additional_laboratories
 from region_access.clients import staff_clients
-from region_access.scope import ticket_scope
 from service_levels.templatetags.clocks import clock_parts
 from taxonomy import terms
 from taxonomy.models import RequestCategory
+from taxonomy.services import allows_privacy_intake
 
 from . import emergency, opened, saved_views, services
 from .forms import (
@@ -86,7 +86,13 @@ from .lists import (
 from .models import ComplaintReview, EntryKind, RequestEntry, SavedView, ServiceRequest, Status
 from .permissions import is_supervisor
 from .queues import queue_counts
-from .selectors import emergency_requests, openable_requests, portal_audience, staff_requests
+from .selectors import (
+    emergency_requests,
+    openable_requests,
+    patient_grant,
+    portal_audience,
+    staff_requests,
+)
 from .timeline import audit_changes, describe, placement_correction
 
 NEIGHBOUR_WINDOW = 2000  # requests of the list scanned for previous and next
@@ -119,11 +125,13 @@ def _openable_or_404(user, pk):
     from approvals.runtime_models import Current
     from ticket_tasks.models import Task
 
+    roles = effective_roles(user)
+    ordinary = staff_requests(user, roles=roles).filter(pk=OuterRef("pk"))
     try:
         return (
-            openable_requests(user)
+            openable_requests(user, roles=roles)
             .annotate(
-                work_only=~ticket_scope(user),
+                work_only=Q(category__is_restricted=False) & ~Exists(ordinary),
                 has_tasks=Exists(Task.objects.filter(ticket_id=OuterRef("pk"))),
                 has_approvals=Exists(Current.objects.filter(ticket_id=OuterRef("pk"))),
             )
@@ -613,6 +621,13 @@ def request_create(request):
     return _create_posted(request, initial)
 
 
+def _intake_categories(user):
+    categories = RequestCategory.objects.filter(parent__isnull=False)
+    if not allows_privacy_intake(user):
+        categories = categories.exclude(preset="privacy")
+    return categories
+
+
 def _create_posted(request, initial):
     """request_create for a submitted form: created, or drawn again with what was posted."""
     form = RequestCreateForm(request.POST, request.FILES, user=request.user, initial=initial)
@@ -623,10 +638,15 @@ def _create_posted(request, initial):
 
     intake = None
     if request.method == "POST":
-        posted = RequestCategory.objects.filter(
-            pk=int(request.POST["category"]) if _ascii_digits(request.POST.get("category")) else 0,
-            parent__isnull=False,
-        ).first()
+        posted = (
+            _intake_categories(request.user)
+            .filter(
+                pk=int(request.POST["category"])
+                if _ascii_digits(request.POST.get("category"))
+                else 0,
+            )
+            .first()
+        )
         intake = bound_intake(posted, request.POST, request.user)
     form_valid = request.method == "POST" and form.is_valid()
     if intake is not None and "client" in getattr(form, "cleaned_data", {}):
@@ -728,9 +748,7 @@ def _new_ticket_page(request, form, intake):
                 query[PICKER] = picked
     chosen = form["category"].value()
     category = (
-        RequestCategory.objects.filter(pk=chosen, parent__isnull=False)
-        .select_related("default_team")
-        .first()
+        _intake_categories(request.user).filter(pk=chosen).select_related("default_team").first()
         if _ascii_digits(chosen)
         else None
     )
@@ -779,9 +797,8 @@ def category_guidance(request):
 
     raw = request.GET.get("category", "")
     category = (
-        RequestCategory.objects.filter(
-            pk=int(raw) if _ascii_digits(raw) else 0, parent__isnull=False
-        )
+        _intake_categories(request.user)
+        .filter(pk=int(raw) if _ascii_digits(raw) else 0)
         .select_related("default_team")
         .first()
     )
@@ -877,6 +894,9 @@ def _detail_context(request, request_obj, composer=None):
     from approvals.selectors import overall_state
 
     emergency_state = emergency.ticket_state(user, request_obj)
+    work_only = getattr(request_obj, "work_only", False)
+    read_only = emergency_state["opened"] is not None or work_only
+    ordinary = staff_requests(user)
     locations = locations_enabled()
     approval_steps = (
         work.steps(user, request_obj, emergency=bool(emergency_state["opened"]))
@@ -885,6 +905,9 @@ def _detail_context(request, request_obj, composer=None):
     )
     return {
         **_nonconformance_context(request, request_obj),
+        "can_access_privacy": not read_only
+        and modules.enabled_for(request, "privacy")
+        and ordinary.filter(patient_grant(user.pk), pk=request_obj.pk).exists(),
         "emergency": emergency_state,
         "approval_steps": approval_steps,
         "approval_state": overall_state(step.attempt.current.state for step in approval_steps),
@@ -893,9 +916,8 @@ def _detail_context(request, request_obj, composer=None):
         "placement_correction": placement_correction(request_obj, entries)
         if locations and not closed
         else "",
-        "work_only": getattr(request_obj, "work_only", False),
-        "read_only": emergency_state["opened"] is not None
-        or getattr(request_obj, "work_only", False),
+        "work_only": work_only,
+        "read_only": read_only,
         "page_title": f"{request_obj.number} {request_obj.subject}",
         "req": request_obj,
         "entries": entries,
@@ -923,8 +945,8 @@ def _detail_context(request, request_obj, composer=None):
         "list_url": _queue_url(list_query),
         "previous_url": _record_url(ServiceRequest(pk=previous), list_query) if previous else "",
         "next_url": _record_url(ServiceRequest(pk=following), list_query) if following else "",
-        "follow_ups": staff_requests(user).filter(follow_up_of=request_obj).order_by("pk"),
-        "follow_up_of": staff_requests(user).filter(pk=request_obj.follow_up_of_id).first()
+        "follow_ups": ordinary.filter(follow_up_of=request_obj).order_by("pk"),
+        "follow_up_of": ordinary.filter(pk=request_obj.follow_up_of_id).first()
         if request_obj.follow_up_of_id
         else None,
     }
@@ -1227,6 +1249,7 @@ def request_properties(request, pk):
     request_obj = _request_or_404(request.user, pk)
     form = PropertiesForm(
         request.POST or None,
+        category=request_obj.category,
         initial={
             **_revision(request, request_obj),
             "category": request_obj.category_id,
@@ -1508,7 +1531,14 @@ def request_history(request, pk):
         )
     file_ids = Attachment.objects.filter(request=request_obj).values_list("pk", flat=True)
     objects |= Q(object_type="attachments.attachment", object_id__in=[str(pk) for pk in file_ids])
-    events = AuditEvent.objects.filter(objects).select_related("actor").order_by("occurred_at")
+    # An accounting export is recorded against a ticket link. Only Audit review
+    # checks the additional permissions for these events.
+    events = (
+        AuditEvent.objects.filter(objects)
+        .exclude(action__startswith="privacy.")
+        .select_related("actor")
+        .order_by("occurred_at")
+    )
     response = render(
         request,
         "desk/request_history.html",

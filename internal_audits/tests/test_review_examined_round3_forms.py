@@ -50,7 +50,12 @@ def test_reopening_modules_restores_the_chosen_kind_and_keeps_the_original_revis
     drawn = editor.get(address, headers=DIALOG)
     assert "kind" not in PostedControls(drawn).values
     number = {"ticket": ticket.number, "document": doc.number, "quality": nc.number}[kind]
-    typed = {"kind": kind, "number": number, "note": NOTE}
+    typed = {
+        "kind": kind,
+        "number": number,
+        "note": NOTE,
+        "reason": "Support the audit conclusions.",
+    }
     original = keep_page(editor, aud, drawn, typed)
     if kind == "ticket":
         for key in ("documents", "nonconformance"):
@@ -60,7 +65,13 @@ def test_reopening_modules_restores_the_chosen_kind_and_keeps_the_original_revis
         switch(admin, key, False)
         switch(admin, key, True)
     if stale:
-        go(services.add_questions, sup, running, questions="Which shift signed the sheet?")
+        go(
+            services.add_questions,
+            sup,
+            running,
+            questions="Which shift signed the sheet?",
+            reason="Cover the planned checks.",
+        )
     restored = editor.get(address)
     assert restored.context["kept"]["restored"] and not restored.context["kept"]["missed"]
     controls = PostedControls(restored).values
@@ -99,7 +110,15 @@ def test_disabled_kind_error_is_associated_with_the_choice_and_a_retry_checks_it
     revision = fresh(running).revision
     switch(admin, module, False)
     response = editor.post(
-        address, {**fields, "kind": kind, "note": NOTE, "number": number}, headers=headers
+        address,
+        {
+            **fields,
+            "kind": kind,
+            "note": NOTE,
+            "number": number,
+            "reason": "Support the audit conclusions.",
+        },
+        headers=headers,
     )
     form = response.context["form"]
     notice = services.DOCUMENTS_OFF if kind == "document" else services.NC_OFF_EXAMINED
@@ -132,13 +151,24 @@ def test_gone_remove_dialog_drops_its_notes_and_preview_but_keeps_the_typed_reas
     )
     if owner == "audit":
         parent = running
-        row = go(services.link_examined_record, sup, parent, **reference)
+        row = go(
+            services.link_examined_record,
+            sup,
+            parent,
+            **reference,
+            reason="Cite the external evidence.",
+        )
         route = "internal_audits:examined-remove"
         service, name = services, "remove_examined"
     elif owner == "nonconformance":
         parent = nc
         row = nc_services.link_record(
-            actor=sup, nc=nc, expected_revision=nc.revision, role="reviewed", **reference
+            actor=sup,
+            nc=nc,
+            expected_revision=nc.revision,
+            role="reviewed",
+            **reference,
+            reason="Track follow-up work.",
         )
         route = "nonconformance:record-unlink"
         service, name = nc_services, "unlink_record"
@@ -152,7 +182,12 @@ def test_gone_remove_dialog_drops_its_notes_and_preview_but_keeps_the_typed_reas
         )
         parent, action = approved(capa, sup, sup2)
         row = capa_services.link_evidence_record(
-            actor=sup, capa=parent, action=action, expected_revision=parent.revision, **reference
+            actor=sup,
+            capa=parent,
+            action=action,
+            expected_revision=parent.revision,
+            **reference,
+            reason="Cite the source of the evidence.",
         )
         route = "nonconformance:capa-evidence-unlink"
         service, name = capa_services, "unlink_evidence_record"

@@ -50,7 +50,7 @@
   ],
   "good_to_know": [
     "Filters narrow the view you are in. Under My open, Assigned to set to Nobody finds nothing. Choose All tickets for the widest list.",
-    "The list shows tickets within your access. When region access is on, it also limits which tickets appear for team members and supervisors.",
+    "The list follows your team and location access. Location limits apply to supervisors too.",
     "A saved view keeps the view you chose, such as My open, with the filters, search text and order. Saved from a list where no view was chosen, it starts from All tickets.",
     "Closing is all or nothing: one ticket that is not resolved, or a complaint not yet reviewed, stops the whole bulk close and nothing is closed.",
     "The Overdue view and the Service clock filter depend on service targets. Where none is configured a ticket has no clock."
@@ -105,7 +105,7 @@
         },
         {
           "label": "All tickets",
-          "description": "Every ticket within your usual staff access, whatever its status. With regional access on, even supervisors see only tickets in a region they hold or at a laboratory where they belong to a team. The grant for every region includes tickets without a region. Category restrictions still apply. Tickets you can open only for an assigned decision or task stay out of this list."
+          "description": "Every ticket within your usual staff access, whatever its status. With regional access on, even supervisors see only tickets in a region they hold or at a laboratory where they belong to a team. The grant for every region includes tickets without a region. With team access on, membership, a supervisor or administrator role, or Can access tickets across teams is also required. Restricted categories still require ordinary team or supervisor access. Privacy tickets require Can view patient information and ordinary team or supervisor access, even when Privacy records is off. Tickets you can open only for an assigned decision or task stay out of this list."
         },
         {
           "label": "Saved views",
@@ -407,6 +407,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "desk/urls.py",
     "desk/views.py",
     "desk/lists.py",

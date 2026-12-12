@@ -48,17 +48,13 @@ jobs:
         run: python3 tools/ci/plan.py
 
   application:
-    # The unit suite took 1 hour 44 minutes to past 2 hours 30 minutes in one job on 2026-12-05 at
-    # about 14,200 tests (the slow run reached 88% at its 150-minute limit), so its test files are
-    # split by name order into five jobs (tools/ci/unit_test_files.py lists the files `pytest`
-    # collects). From that day's per-file times each job runs 16 to 25 minutes of tests; the first
-    # run of the five jobs took 22 to 36 minutes each. Each job runs the static checks and has its
-    # own database. Runners differ in speed by up to about 1.6 times, so the limit is about twice
-    # the longest job.
+    # Split the application suite by file across five independent databases. On 2026-12-12
+    # several runners reached 87 to 90 percent at 60 minutes. Allow for slow runners and the
+    # historical migration checks at the end of each share without dropping any test files.
     name: application (${{ matrix.shard }} of 5)
     needs: plan
     if: needs.plan.outputs.suites == 'full'
-    timeout-minutes: 60
+    timeout-minutes: 105
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

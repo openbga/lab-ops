@@ -74,7 +74,7 @@
         },
         {
           "label": "Started / Ends",
-          "description": "The date and time it started, and when its 60 minutes ended or end, in your display time zone, by the database's clock. It gave nothing after the end, nor while the person lacked Can use emergency access or a laboratory role or their account was deactivated."
+          "description": "The date and time it started, and when its 60 minutes ended or end, in your display time zone, by the database's clock. It gives nothing after the end or while the account is inactive, lacks a laboratory role or Can use emergency access, or falls outside the ticket’s team or location limits."
         }
       ]
     },
@@ -146,12 +146,13 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, as for the rest of Access review. Everyone else is refused. A number that names no use shows Not found.",
-        "When region access is on, you can see and review uses only on tickets you can read now. The waiting count follows the same rule. A move can take a use out of your list without changing its history.",
+        "When team or region access is on, you can review uses only on tickets you can normally read. A transfer or a membership change can remove a use from your list and the waiting count.",
         "Each time the page is shown is recorded under Workspace use in Audit review, with the source Access review: emergency access and how many reveals, or reads for a use that opened a restricted ticket, were listed. If the record cannot be written, nothing is shown."
       ]
     }
   ],
   "sources": [
+    "teams/access.py",
     "audit_review/emergency.py",
     "audit_review/emergency_views.py",
     "audit_review/access_urls.py",

@@ -26,6 +26,7 @@ def test_software_check_and_result_history(page: Page, view: View):
     field(dialog, "Test name").fill("Print a week")
     pick(field(dialog, "Requirements"), label="Includes weekends")
     field(dialog, "Steps").fill("Export a Monday through Sunday")
+    field(dialog, "Reason").fill("Check that all dates appear in print.")
     dialog.get_by_role("button", name="Add test").click()
     expect(field(dialog, "Expected results")).to_be_focused()
     expect(field(dialog, "Steps")).to_have_value("Export a Monday through Sunday")
@@ -35,6 +36,7 @@ def test_software_check_and_result_history(page: Page, view: View):
     page.get_by_role("link", name="Record run").first.click()
     expect(dialog.get_by_text("Use synthetic data")).to_be_visible()
     field(dialog, "Actual result").fill("Five columns")
+    field(dialog, "Reason").fill("Record the first layout check.")
     pick(field(dialog, "Outcome"), label="Failed")
     dialog.locator("input[type=file]").set_input_files(
         {"name": "export.txt", "mimeType": "text/plain", "buffer": b"5 columns"}

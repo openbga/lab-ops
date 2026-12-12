@@ -35,10 +35,17 @@ def test_receipt_predicate_distinguishes_genuine_signatures(
     closed_audit, make_audit, make_document, manager, sup
 ):
     second = make_audit(title="Synthetic dispatch review")
-    go(services.state_independence, sup, second)
-    go(services.start, sup, second)
+    go(
+        services.state_independence,
+        sup,
+        second,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, second, reason="The audit team is ready to begin.")
     prepare_and_sign(sup, second, summary="Dispatch notes checked.")
-    second = go(services.acknowledge, manager, second)
+    second = go(
+        services.acknowledge, manager, second, reason="I have reviewed the approved report."
+    )
     make_document()
     document_receipt = SignOff.objects.get(record_type="documents.version")
     assert signoffs.intact(document_receipt)
@@ -68,8 +75,13 @@ def test_inserting_a_saved_audit_checks_its_original_receipts(
         previous_plan = mock.patch.object(services, "plan_payload", previous_services.plan_payload)
         with transaction.atomic(), previous_plan if generation == "previous" else nullcontext():
             audit = make_audit()
-            go(services.state_independence, sup, audit)
-            go(services.start, sup, audit)
+            go(
+                services.state_independence,
+                sup,
+                audit,
+                reason="The work selected is outside my responsibilities.",
+            )
+            go(services.start, sup, audit, reason="The audit team is ready to begin.")
             if generation == "previous":
                 sign_as_previous_worker(previous_services, "report", audit, sup)
                 if stage == "acknowledgement":
@@ -77,7 +89,12 @@ def test_inserting_a_saved_audit_checks_its_original_receipts(
             else:
                 prepare_and_sign(sup, audit, summary="Synthetic dispatch complete.", signer=sup2)
                 if stage == "acknowledgement":
-                    go(services.acknowledge, manager, audit)
+                    go(
+                        services.acknowledge,
+                        manager,
+                        audit,
+                        reason="I have reviewed the approved report.",
+                    )
             saved = fresh(audit)
             receipts = list(signoffs.for_record(services.SIGNED_RECORD, saved.pk))
             fixture = serializers.serialize("python", chain(receipts, [saved]))

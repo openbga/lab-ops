@@ -9,6 +9,7 @@ the class it was recorded with. Context: page_title, form (forms.ClassesForm), s
 can_keep (the reader is a supervisor).
 {% endcomment %}
 {% block breadcrumbs %}{% url 'internal_audits:list' as list_url %}{% breadcrumbs section="Internal audits" section_url=list_url current=page_title %}{% endblock %}
+{% block page_actions %}{% if settings_row.revision %}{% include "includes/record_history_link.html" with history_family="audit-settings" history_pk=settings_row.pk only %}{% endif %}{% endblock %}
 {% block content %}
 {% if settings_row.updated_at %}<p class="vr-muted small">Last changed <time datetime="{% reader_time settings_row.updated_at "c" %}">{% reader_time settings_row.updated_at %}</time> by {{ settings_row.updated_by|person }}. Each change is kept in the change history.</p>{% endif %}
 {% if can_keep %}
@@ -18,6 +19,7 @@ can_keep (the reader is a supervisor).
   <fieldset class="vr-form-section">
     {{ form.action_classes.as_field_group }}
     {{ form.other_classes.as_field_group }}
+    {% if form.reason %}{{ form.reason.as_field_group }}{% endif %}
   </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}

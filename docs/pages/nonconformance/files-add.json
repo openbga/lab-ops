@@ -12,7 +12,7 @@
       "steps": [
         "Under Files on the record select [[Add files]].",
         "Choose one or more files in [[Files]]. On a phone you can take a photo or pick one from your library.",
-        "Say what the files show in [[Description]], such as Temperature log for 3 to 4 March, and select [[Add files]]."
+        "Give the [[Reason]] for the change. Say what the files show in [[Description]], such as Temperature log for 3 to 4 March, and select [[Add files]]."
       ]
     },
     {
@@ -89,6 +89,15 @@
           "description": "When a time limit signs you out, the description you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). The files you had chosen are not kept: choose them again. It keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the record, to see it as it stands."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why the investigation needs these files. One reason covers the batch. Choose a saved reason if available or type your own. The history keeps your wording."
+        }
+      ]
     }
   ],
   "sources": [
@@ -108,6 +117,8 @@
     "templates/django/forms/widgets/attachment_files.html",
     "core/form_surfaces.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

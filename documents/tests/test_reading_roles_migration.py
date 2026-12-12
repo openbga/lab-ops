@@ -32,9 +32,9 @@ def migrate(target):
 @pytest.fixture
 def leaves():
     """Whatever happens, leave the database at the leaf migrations."""
-    yield
-    executor = MigrationExecutor(connection)
-    executor.migrate(list(executor.loader.graph.leaf_nodes()))
+    latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    yield latest
+    MigrationExecutor(connection).migrate(latest)
 
 
 def applied():
@@ -210,6 +210,7 @@ def test_reversal_is_refused_while_any_assignment_names_a_role(leaves, parts):
     assert AFTER in applied()
     assert rows(f"SELECT role FROM {TABLE}") == [("technical",)]
     # Even once the assignment was removed: the row stays on record.
+    MigrationExecutor(connection).migrate(leaves)
     reading.remove_assignment(
         actor=lead,
         document=fresh(document),
@@ -242,6 +243,7 @@ def test_reversal_succeeds_without_roles_and_the_guard_of_0004_returns(leaves, p
     migrate(AFTER)
     assert AFTER in applied()
     assert rows(f"SELECT role FROM {TABLE} ORDER BY id") == [("",), ("",), ("",)]
-    # Roles can be assigned again after it.
+    # Restore the full schema before using the current application service.
+    MigrationExecutor(connection).migrate(leaves)
     assign_role(lead, document, "technical")
     assert rows(f"SELECT count(*) FROM {TABLE} WHERE role = 'technical'") == [(1,)]

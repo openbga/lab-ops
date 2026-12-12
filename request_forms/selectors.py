@@ -70,6 +70,7 @@ def portal_templates(user):
     offered = RequestTemplate.objects.filter(
         _USABLE, offered_in_portal=True, category__client_may_raise=True
     )
+    offered = offered.exclude(category__preset="privacy")
     # Offered to every organization (no organizations listed), or to this account's own.
     everyone = offered.filter(clients__isnull=True).values("pk")
     listed = offered.filter(clients=user.client_id).values("pk")
@@ -85,7 +86,7 @@ def portal_menu(user):
     return portal_templates(user).filter(featured=True)
 
 
-def staff_templates(category=None, client=None):
+def staff_templates(category=None, client=None, *, user=None):
     """Active templates for staff intake, optionally only those filing under `category`, and
     only those offered to `client` (a Client or its id) when one is given. Each carries
     `offered_to_some`: offered to selected organizations only."""
@@ -95,6 +96,10 @@ def staff_templates(category=None, client=None):
         .select_related("category")
         .annotate(offered_to_some=Exists(listed))
     )
+    from taxonomy.services import allows_privacy_intake
+
+    if not allows_privacy_intake(user):
+        templates = templates.exclude(category__preset="privacy")
     if category is not None:
         templates = templates.filter(category=category)
     if client is not None:
@@ -182,6 +187,7 @@ class FormDetails:
     rows: list
     missing: list = field(default_factory=list)  # labels of required fields with no value
     can_edit: bool = False
+    can_view_history: bool = False
 
 
 def _patient(row):
@@ -214,7 +220,9 @@ def staff_values(service_request, user, *, defn=None, current=None, opened=False
     # the person may read).
     opened = opened and opening(user, service_request.pk) is not None
     # The capability, or emergency access in force on this ticket (desk.emergency).
-    sees_patient = sees_patient_information(user, service_request.pk)
+    # A temporary assignment alone gives neither the reveal nor the edit action.
+    work_only = getattr(service_request, "work_only", False)
+    sees_patient = not work_only and sees_patient_information(user, service_request.pk)
     values = current if current is not None else current_values(filled)
     rows = []
     for row in sorted(values.values(), key=lambda row: (row.position, row.pk)):
@@ -256,14 +264,14 @@ def staff_values(service_request, user, *, defn=None, current=None, opened=False
         for template_field in required
         if template_field.pk not in values or not values[template_field.pk].has_answer
     ]
+    ordinary_access = not opened and not work_only
     return FormDetails(
         template_label=filled.template_name,
         rows=rows,
         missing=missing,
         # A closed request's form values are frozen, as its links are.
-        can_edit=not _closed(service_request)
-        and not opened
-        and not getattr(service_request, "work_only", False),
+        can_edit=ordinary_access and not _closed(service_request),
+        can_view_history=ordinary_access,
     )
 
 

@@ -24,8 +24,13 @@ def start_audit(make_audit, sup):
     def start(*, auditors=(), **changes):
         audit = make_audit(auditors=auditors, **changes)
         for auditor in (sup, *auditors):
-            go(services.state_independence, auditor, audit)
-        return go(services.start, sup, audit)
+            go(
+                services.state_independence,
+                auditor,
+                audit,
+                reason="The work selected is outside my responsibilities.",
+            )
+        return go(services.start, sup, audit, reason="The audit team is ready to begin.")
 
     return start
 

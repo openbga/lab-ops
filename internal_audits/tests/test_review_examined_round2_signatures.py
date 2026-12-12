@@ -9,7 +9,7 @@ from core import signoffs
 from core.models import SignOff
 from internal_audits import services
 from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign
-from internal_audits.tests.test_pages import hidden_fields, url
+from internal_audits.tests.test_pages import form_inputs, url
 
 pytestmark = pytest.mark.django_db
 
@@ -21,12 +21,17 @@ def test_current_signatures_bind_each_meaning_to_its_audit_and_its_own_evidence(
     (item,) = first.files.all()
     go(services.withdraw_file, sup, first, audit_file=item, reason="Superseded synthetic file.")
     second = make_audit(title="Second synthetic review")
-    go(services.state_independence, sup, second)
-    go(services.start, sup, second)
+    go(
+        services.state_independence,
+        sup,
+        second,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, second, reason="The audit team is ready to begin.")
     prepare_and_sign(sup, second, summary="No records listed.")
 
     for audit in (first, second):
-        go(services.acknowledge, manager, audit)
+        go(services.acknowledge, manager, audit, reason="I have reviewed the approved report.")
         audit = fresh(audit)
         report = SignOff.objects.get(pk=audit.report_sign_off_id)
         ack = SignOff.objects.get(pk=audit.acknowledgement_sign_off_id)
@@ -50,17 +55,28 @@ def test_signing_form_compares_the_displayed_facts_with_the_intended_audit(
 ):
     audits = [make_audit(title=title) for title in ("Receipt review", "Dispatch review")]
     for audit in audits:
-        go(services.state_independence, sup, audit)
-        go(services.start, sup, audit)
+        go(
+            services.state_independence,
+            sup,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+        go(services.start, sup, audit, reason="The audit team is ready to begin.")
         if route == "acknowledge":
             prepare_and_sign(sup, audit, summary="No findings.")
 
         else:
-            go(services.prepare_report, sup, audit, summary="No findings.")
+            go(
+                services.prepare_report,
+                sup,
+                audit,
+                summary="No findings.",
+                reason="The team has completed its review.",
+            )
     client.force_login(sup2 if route == "report" else manager)
     first, second = [url(route, audit.pk) for audit in audits]
-    first_fields = hidden_fields(client.get(first))
-    second_fields = hidden_fields(client.get(second))
+    first_fields = form_inputs(client.get(first))
+    second_fields = form_inputs(client.get(second))
     assert first_fields["expected_revision"] == second_fields["expected_revision"]
     assert first_fields["shown_digest"] != second_fields["shown_digest"]
     before = SignOff.objects.count()

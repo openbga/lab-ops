@@ -52,6 +52,7 @@ def release(lead, director, document, pdf, label, day, effective=None, needs_rea
             document=current,
             version_id=version.pk,
             expected_revision=current.revision,
+            reason="The draft is ready for approval.",
         )
         current = fresh(document)
         services.approve_version(
@@ -59,6 +60,7 @@ def release(lead, director, document, pdf, label, day, effective=None, needs_rea
             document=current,
             version_id=version.pk,
             expected_revision=current.revision,
+            reason="Checked the draft and its file.",
         )
         current = fresh(document)
         services.schedule_version(
@@ -67,6 +69,7 @@ def release(lead, director, document, pdf, label, day, effective=None, needs_rea
             version_id=version.pk,
             effective_from=effective or day,
             expected_revision=current.revision,
+            reason="Release the approved document for use.",
         )
     return fresh(version)
 
@@ -79,6 +82,7 @@ def assign(actor, document, *, team=None, person=None, revision=None):
         expected_revision=current.revision if revision is None else revision,
         team=team,
         person=person,
+        reason="The assignee uses this document in their work.",
     )
 
 
@@ -93,11 +97,11 @@ def remove(actor, document, assignment, reason="No longer needs it."):
     )
 
 
-def ack(user, document, version, **kwargs):
+def ack(user, document, version, *, reason="Read before applying the procedure.", **kwargs):
     user = User.objects.get(pk=user.pk)
     kwargs.setdefault("password_hash", user.password)
     return reading.acknowledge(
-        actor=user, document=fresh(document), version_id=version.pk, **kwargs
+        actor=user, document=fresh(document), version_id=version.pk, reason=reason, **kwargs
     )
 
 
@@ -545,6 +549,7 @@ def test_a_version_without_a_recorded_answer_asks_like_one_needing_reading(
                 actor=actor,
                 document=current,
                 version_id=v2.pk,
+                reason="Prepared this version for release.",
                 expected_revision=current.revision,
             )
         with connection.cursor() as cursor:
@@ -560,6 +565,7 @@ def test_a_version_without_a_recorded_answer_asks_like_one_needing_reading(
             version_id=v2.pk,
             effective_from=day,
             expected_revision=current.revision,
+            reason="Release the approved document for use.",
         )
     assert fresh(v2).needs_reading is None
     assert asked_people(v2) == {reader.pk}
@@ -782,9 +788,19 @@ def test_someone_without_a_request_gets_not_found(lead, document, v1, reader, ot
     with pytest.raises(Http404):
         ack(reader, document, Version(pk=v1.pk + 1000))
     with pytest.raises(Http404):
-        reading.acknowledge(actor=reader, document=999999, version_id=v1.pk)
+        reading.acknowledge(
+            actor=reader,
+            document=999999,
+            version_id=v1.pk,
+            reason="Read the version before using it.",
+        )
     with pytest.raises(Http404):
-        reading.acknowledge(actor=reader, document=fresh(document), version_id=None)
+        reading.acknowledge(
+            actor=reader,
+            document=fresh(document),
+            version_id=None,
+            reason="Read the version before using it.",
+        )
 
 
 @pytest.mark.django_db
@@ -794,7 +810,12 @@ def test_a_version_of_another_document_is_not_found(lead, document, v1, team, re
     )
     assign(lead, document, person=reader)
     with pytest.raises(Http404):
-        reading.acknowledge(actor=reader, document=other, version_id=v1.pk)
+        reading.acknowledge(
+            actor=reader,
+            document=other,
+            version_id=v1.pk,
+            reason="Read the version before using it.",
+        )
 
 
 @pytest.mark.django_db
@@ -832,7 +853,12 @@ def test_someone_who_lost_every_laboratory_role_cannot_acknowledge(lead, documen
 @pytest.mark.django_db
 def test_an_account_that_does_not_exist_cannot_acknowledge(document, v1):
     with pytest.raises(PermissionDenied):
-        reading.acknowledge(actor=User(pk=987654), document=document, version_id=v1.pk)
+        reading.acknowledge(
+            actor=User(pk=987654),
+            document=document,
+            version_id=v1.pk,
+            reason="Read the version before using it.",
+        )
 
 
 # ------------------------------------------------------------------------------ where it stands

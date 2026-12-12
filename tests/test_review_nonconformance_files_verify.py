@@ -137,12 +137,19 @@ def test_record_controls_panels_and_history_share_the_initial_reading(
                 writer,
                 "action-add",
                 [nc.pk],
+                reason="Confirm the replacement meets requirements.",
                 description="Verify new logger",
                 assignee=agent.pk,
                 due_on=(timezone.localdate() + timedelta(days=1)).isoformat(),
             )
         elif change == "links":
-            submit(writer, "ticket-link", [nc.pk], ticket=plain_ticket.number)
+            submit(
+                writer,
+                "ticket-link",
+                [nc.pk],
+                ticket=plain_ticket.number,
+                reason="Review the original request.",
+            )
         elif change == "withdraw":
             submit(writer, "file-withdraw", [nc.pk, stored.pk], reason="Recorder replaced.")
         elif change == "close":
@@ -151,6 +158,7 @@ def test_record_controls_panels_and_history_share_the_initial_reading(
                 "close",
                 [nc.pk],
                 note="Shift check completed.",
+                confirm_username=lead.username,
                 confirm_password=fixtures.PASSWORD,
             )
         elif change == "reopen":
@@ -162,6 +170,7 @@ def test_record_controls_panels_and_history_share_the_initial_reading(
                 writer,
                 "investigation",
                 [nc.pk],
+                reason="Record the investigation findings.",
                 containment="Held sample rack.",
                 root_cause="Probe disconnected.",
                 similar_cases="No similar examples.",
@@ -171,6 +180,7 @@ def test_record_controls_panels_and_history_share_the_initial_reading(
                 writer,
                 "impact",
                 [nc.pk],
+                reason="Document the results review.",
                 impact="not_applicable",
                 impact_assessment="Equipment exercise only.",
             )
@@ -251,7 +261,8 @@ def test_record_detail_reads_metadata_in_batches_and_leaves_the_file_draft_for_i
     detail = route("detail", owned.pk)
     adding = route("files-add", owned.pk)
     note = "Reading from the synthetic night shift"
-    keep_page(user, lead, user.get(adding), {"description": note})
+    typed = {"description": note, "reason": "Preserve the supporting evidence."}
+    keep_page(user, lead, user.get(adding), typed)
     held = KeptDraft.objects.get(user=lead)
     marks = UserPreference.objects.filter(user=lead, key=preferences.WHATS_NEW_KEY)
     marks.delete()
@@ -287,7 +298,7 @@ def test_record_detail_reads_metadata_in_batches_and_leaves_the_file_draft_for_i
     assert sum('from "core_labmodule"' in query for query in many) == 1
     assert not any("nonconformance_recordfileblob" in query for query in many)
     held.refresh_from_db()
-    assert held.taken_at is None and held.values == {"description": note}
+    assert held.taken_at is None and held.values == typed
     assert PostedControls(user.get(adding)).values["description"] == note
     assert (
         FileDownload.objects.count() == before_downloads
@@ -357,6 +368,7 @@ def test_file_form_carries_the_revision_of_when_the_form_was_opened(owned, agent
         writer,
         "files-add",
         [owned.pk],
+        reason="Preserve the supporting evidence.",
         description="Other shift",
         files=SimpleUploadedFile("second.txt", b"Shift B"),
     )
@@ -367,12 +379,18 @@ def test_file_form_carries_the_revision_of_when_the_form_was_opened(owned, agent
         writer,
         "files-add",
         [owned.pk],
+        reason="Preserve the supporting evidence.",
         description="Third shift",
         files=SimpleUploadedFile("third.txt", b"Shift C"),
     )
     response = reader.post(
         adding,
-        {**drawn, "description": "Morning copy", "files": SimpleUploadedFile("morning.txt", b"A")},
+        {
+            **drawn,
+            "reason": "Preserve the supporting evidence.",
+            "description": "Morning copy",
+            "files": SimpleUploadedFile("morning.txt", b"A"),
+        },
     )
     assert response.status_code == 200
     assert services.STALE in response.context["form"].non_field_errors()
@@ -412,6 +430,7 @@ def test_text_file_help_accounts_for_a_plain_text_copy_of_an_instrument_xml_expo
     response = session.post(
         url,
         {
+            "reason": "Preserve the supporting evidence.",
             "expected_revision": owned.revision,
             "description": "Text copy of instrument export",
             "files": SimpleUploadedFile(
@@ -434,6 +453,7 @@ def test_too_many_files_are_refused_at_once_without_naming_one(owned, agent):
         response = browser_for(agent).post(
             route("files-add", owned.pk),
             {
+                "reason": "Preserve the supporting evidence.",
                 "expected_revision": owned.revision,
                 "description": "Three readings",
                 "files": [

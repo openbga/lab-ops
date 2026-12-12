@@ -5,7 +5,7 @@
   ],
   "title": "Security settings",
   "purpose": "See the laboratory's security contacts, the rules administrators set and what protects sign-in, sessions, patient information and electronic signatures.",
-  "summary": "See your security and privacy contacts, the current rules for sign-in, patient information and electronic signatures, and the results of signature checks. Only the admin role can open this page.",
+  "summary": "Administrators can review sign-in and patient information settings, manage saved reasons, check electronic signatures and see whether the database protections for record history are enabled.",
   "tasks": [
     {
       "title": "Record or change a contact",
@@ -167,6 +167,19 @@
       ]
     },
     {
+      "title": "Record history and saved reasons",
+      "items": [
+        {
+          "label": "Saved reasons",
+          "description": "Add, edit or retire wording staff can insert when they explain a change. Earlier records keep their original reasons."
+        },
+        {
+          "label": "Record history",
+          "description": "In Electronic signatures, open the signing policy history after the first change. Compare revisions or export the history."
+        }
+      ]
+    },
+    {
       "title": "Signature integrity",
       "paragraphs": [
         "See the last full checksum check across all modules, including disabled ones, and the latest attempt if it stopped early. Only administrators with access to every region can see global counts and mismatch identifiers.",
@@ -188,6 +201,26 @@
         {
           "label": "Latest check incomplete",
           "description": "The time the latest check stopped, why, how many rows it read and how many discrepancies it found before it stopped. The last full result remains visible if there is one."
+        }
+      ]
+    },
+    {
+      "title": "History protection",
+      "paragraphs": [
+        "The page checks the database triggers that protect history each time it opens. It includes modules that are switched off. This check cannot tell whether older records have changed."
+      ],
+      "items": [
+        {
+          "label": "Enabled",
+          "description": "The expected triggers are present and enabled for the expected operations."
+        },
+        {
+          "label": "History protection incomplete",
+          "description": "Ask the database administrator to investigate the listed items."
+        },
+        {
+          "label": "Check unavailable",
+          "description": "Ask the database administrator to check the connection and run python manage.py check_history."
         }
       ]
     },
@@ -271,6 +304,10 @@
     "core/signature_integrity.py",
     "templates/core/_signing_policy_panel.html",
     "templates/core/_signature_integrity.html",
-    "tests/test_signing_policy_settings.py"
+    "tests/test_signing_policy_settings.py",
+    "core/change_reason_views.py",
+    "core/history_integrity.py",
+    "templates/core/_history_integrity.html",
+    "tests/test_history_integrity.py"
   ]
 }

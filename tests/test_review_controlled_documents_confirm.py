@@ -60,7 +60,7 @@ def test_change_after_field_validation_gives_one_warning_and_keeps_the_new_revis
     edit = document_url("edit", document)
     other_revision = form_revision(editor.get(edit))
     data = (
-        signed_submission(opened)
+        signed_submission(opened, reason="Reviewed the document and its current version.")
         if action == "version-approve"
         else verification.action_data(action, sent, team, pdf)
     )
@@ -71,6 +71,7 @@ def test_change_after_field_validation_gives_one_warning_and_keeps_the_new_revis
         result = editor.post(
             edit,
             {
+                "reason": "Clarify the details of the document.",
                 "title": "Revised storage register",
                 "owner_team": team.pk,
                 "expected_revision": other_revision,
@@ -138,7 +139,7 @@ def test_unavailable_version_step_explains_itself_once_and_leaves_cancel(
     assert second.status_code == 302
     before = verification.doc_state(document)
     data = (
-        signed_submission(opened)
+        signed_submission(opened, reason="Reviewed the document and its current version.")
         if action == "version-approve"
         else verification.action_data(action, old, team, pdf)
     )
@@ -162,7 +163,9 @@ def test_supervisor_can_still_withdraw_after_reading_the_new_approval(
     approval = document_url("version-approve", document, version)
     signed = signer.post(
         approval,
-        signed_submission(signer.get(approval)),
+        signed_submission(
+            signer.get(approval), reason="Reviewed the document and its current version."
+        ),
     )
     assert signed.status_code == 302
     data = verification.action_data("version-withdraw", drawn, team, pdf)
@@ -202,7 +205,9 @@ def test_withdrawal_during_signing_shows_the_state_refusal_after_a_real_password
         return result
 
     monkeypatch.setattr(signing_service, "check_factors", check_while_withdrawing)
-    refused = signing.post(approve, signed_submission(drawer))
+    refused = signing.post(
+        approve, signed_submission(drawer, reason="Reviewed the document and its current version.")
+    )
     assert len(calls) == 1 and not calls[0]
     body = form_body(refused)
     reason = "Only a version in review is approved."
@@ -267,6 +272,7 @@ def test_a_transfer_records_team_names_that_existed_together(
         title=document.title,
         owner_team=receiving,
         expected_revision=document.revision,
+        reason="Correct the details of the synthetic document.",
     )
     assert changed and updated.owner_team_id == receiving.pk
     # This also permits an implementation that holds the names through the transfer.

@@ -22,10 +22,8 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
 
-from core import signoffs
 from core.lists import list_response
-from core.models import AuditEvent, SignOff, SignOffMeaning
-from nonconformance import signing
+from core.models import SignOff
 from nonconformance.views import (
     Closing,
     _closing_response,
@@ -48,40 +46,6 @@ from .programme_forms import (
 from .views import LIST_TITLE
 
 PROGRAMMES_TITLE = "Audit programmes"
-# What approving a programme signs (programme_services.approval_facts), each value of its kind.
-REVISION_SHAPE = {
-    "programme": {
-        "id": signing.NUMBER,
-        "number": signing.NONBLANK,
-        "title": signing.NONBLANK,
-        "period_from": signing.DAY,
-        "period_to": signing.DAY,
-        "approach": signing.NONBLANK,
-    },
-    "revision": signing.NUMBER,
-    "items": [
-        {
-            "id": signing.NUMBER,
-            "number": signing.NUMBER,
-            "area": signing.NONBLANK,
-            "processes": signing.TEXT,
-            "requirements": signing.TEXT,
-            "audits_due": signing.NUMBER,
-            "factors": [signing.NONBLANK],
-            "reason": signing.NONBLANK,
-            "first_approved_in": signing.NUMBER,
-        }
-    ],
-    "removed": [
-        {
-            "id": signing.NUMBER,
-            "number": signing.NUMBER,
-            "area": signing.NONBLANK,
-            "reason": signing.NONBLANK,
-            "removed_at": signing.MOMENT,
-        }
-    ],
-}
 TEMPLATE = "internal_audits/programme_action_form.html"
 STATUS_LABELS = dict(ProgrammeStatus.choices)
 FACTOR_LABELS = dict(Factor.choices)
@@ -257,13 +221,7 @@ ACTION_TITLES = {
 def _history(programme):
     """The programme's events, oldest first, as history items: coded values (statuses, item
     numbers, revisions) only, never the stored text."""
-    events = (
-        AuditEvent.objects.filter(
-            object_type=programme_services.SIGNED_RECORD, object_id=str(programme.pk)
-        )
-        .select_related("actor")
-        .order_by("occurred_at", "pk")
-    )
+    events = services._events(programme).select_related("actor").order_by("occurred_at", "pk")
     items = []
     for event in events:
         before, after = event.before or {}, event.after or {}
@@ -295,35 +253,6 @@ def _history(programme):
     return items
 
 
-def _signed(approval, sign_off, programme):
-    """What a stored approval signed (the approval_facts record), when its sign-off is what
-    approving the programme wrote: intact, meaning Approved, of this programme, whose signed facts
-    name this programme and this revision number. None for anything else stored there: it is not
-    shown as signed."""
-    if sign_off is None or (sign_off.record_type, sign_off.record_id) != (
-        programme_services.SIGNED_RECORD,
-        programme.pk,
-    ):
-        return None
-    if sign_off.version >= 2 and sign_off.kind != "audit_programme":
-        return None
-    if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
-        return None
-    record = signoffs.signed(sign_off).get("record")
-    if not isinstance(record, dict) or not isinstance(record.get("programme"), dict):
-        return None
-    number, signed_id = record.get("revision"), record["programme"].get("id")
-    if type(number) is not int or number != approval.number:
-        return None
-    if type(signed_id) is not int or signed_id != programme.pk:
-        return None
-    # Every value an approval writes, each of its kind, with at least one item (an approval needs
-    # one): anything less is not shown as what was approved.
-    if not signing._shaped(record, REVISION_SHAPE) or not record["items"]:
-        return None
-    return record
-
-
 def _approvals(programme):
     """The programme's approved revisions, newest first, each with `sign_off` and `holds` (its
     sign-off is what approving it wrote)."""
@@ -331,7 +260,9 @@ def _approvals(programme):
     sign_offs = SignOff.objects.in_bulk([approval.sign_off_id for approval in approvals])
     for approval in approvals:
         approval.sign_off = sign_offs.get(approval.sign_off_id)
-        approval.holds = _signed(approval, approval.sign_off, programme) is not None
+        approval.holds = (
+            programme_services.signed_approval(approval, approval.sign_off, programme) is not None
+        )
     return approvals
 
 
@@ -393,7 +324,6 @@ def programme_edit(request, pk):
     approved = programme.approved_revision > 0
     form = ProgrammeEditForm(
         request.POST or None,
-        approved=approved,
         initial={
             **_revision(programme),
             "title": programme.title,
@@ -412,7 +342,7 @@ def programme_edit(request, pk):
             period_from=data["period_from"],
             period_to=data["period_to"],
             approach=data["approach"],
-            reason=data.get("reason", ""),
+            reason=data["reason"],
         )
 
     notes = []
@@ -516,10 +446,9 @@ def _programme_and_item(user, pk, item_pk):
 def item_edit(request, pk, item_pk):
     user = request.user
     programme, item = _programme_and_item(user, pk, item_pk)
-    approved = item.approved_in is not None
     form = ItemForm(
         request.POST or None,
-        approved=approved,
+        editing=True,
         initial={
             **_revision(programme),
             "area": item.area,
@@ -537,7 +466,7 @@ def item_edit(request, pk, item_pk):
             programme=programme,
             expected_revision=data["expected_revision"],
             item=item,
-            change_reason=data.get("change_reason", ""),
+            change_reason=data["change_reason"],
             **_item_values(data),
         )
 
@@ -634,6 +563,7 @@ def programme_approve(request, pk):
             proof=proof,
             shown_digest=data["shown_digest"],
             request_ref=request_ref,
+            reason=data["reason"],
         )
 
     return _closing_response(
@@ -665,7 +595,7 @@ def programme_revision(request, pk, number):
     if approval is None:
         raise Http404("No such revision.")
     sign_off = SignOff.objects.filter(pk=approval.sign_off_id).first()
-    record = _signed(approval, sign_off, programme)
+    record = programme_services.signed_approval(approval, sign_off, programme)
     title = f"Revision {approval.number}"
     return render(
         request,

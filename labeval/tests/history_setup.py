@@ -37,6 +37,7 @@ def released(actor):
         requirements=list(plan.requirements.all()),
         steps="Choose a week",
         expected="Seven columns",
+        reason="Test the complete calendar week.",
     )
     first = testing.record_run(
         **keys(),
@@ -44,6 +45,7 @@ def released(actor):
         test_pk=test.pk,
         actual="Five columns",
         passed=False,
+        reason="Record the first calendar layout check.",
         files=[inspect_bytes("private-name.txt", b"five")],
     )
     testing.record_run(
@@ -57,7 +59,10 @@ def released(actor):
         reason="Recorded the other calendar",
     )
     issue = exceptions.raise_exception(
-        **keys(), happened="Preview clipped", effect="No change to printout"
+        **keys(),
+        happened="Preview clipped",
+        effect="No change to printout",
+        reason="Assess whether the preview affects the printed layout.",
     )
     exceptions.resolve_exception(
         **keys(), exception_pk=issue.pk, outcome="accepted", reason="Printing only"

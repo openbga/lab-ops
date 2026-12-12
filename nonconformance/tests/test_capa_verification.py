@@ -87,7 +87,9 @@ def done(c, **extra):
     return finish(c, **extra)
 
 
-def verify_as(c, actor, result="verified", note="", revision=None):
+def verify_as(
+    c, actor, result="verified", note="Confirmed against the completed log.", revision=None
+):
     return capa_services.verify_action(
         actor=actor,
         capa=cur(c),
@@ -118,9 +120,11 @@ def test_the_owner_or_a_supervisor_verifies_a_done_action(ctx, actor_name):
     assert rev(ctx) == before + 1
 
 
-def test_the_note_is_optional_when_verified(ctx):
+def test_the_note_is_required_when_verified(ctx):
     done(ctx)
-    assert verify_as(ctx, ctx.agent, note="  ").verification_note == ""
+    with pytest.raises(ValidationError, match="What was checked"):
+        verify_as(ctx, ctx.agent, note="  ")
+    assert fresh(ctx.action).state == "done"
 
 
 def test_verifying_records_its_event(ctx):
@@ -505,7 +509,14 @@ def ask(c, actor=None, new_due_on=None, reason="The ribbon is on back order.", r
     )
 
 
-def decide(c, extension, actor=None, decision="granted", note="", revision=None):
+def decide(
+    c,
+    extension,
+    actor=None,
+    decision="granted",
+    note="The delivery delay warrants more time.",
+    revision=None,
+):
     return capa_services.decide_extension(
         actor=actor or c.lead,
         capa=cur(c),
@@ -657,9 +668,12 @@ def test_a_supervisor_grants_more_time_and_the_due_date_moves(ctx):
     assert found.after["due_on"] == granted.new_due_on.isoformat()
 
 
-def test_granting_needs_no_note(ctx):
+def test_granting_needs_a_note(ctx):
     to_implementing(ctx)
-    assert decide(ctx, ask(ctx), note="").state == "granted"
+    extension = ask(ctx)
+    with pytest.raises(ValidationError, match="reason"):
+        decide(ctx, extension, note="")
+    assert fresh(extension).state == "asked"
 
 
 def test_refusing_needs_a_note_and_keeps_the_due_date(ctx):
@@ -779,6 +793,7 @@ def test_a_request_of_another_capa_is_not_found(ctx, module_on):
     )
     with pytest.raises(Exception) as caught:
         capa_services.decide_extension(
+            note="Allow time to complete the action.",
             actor=ctx.lead,
             capa=other,
             expected_revision=other.revision,
@@ -993,7 +1008,8 @@ def test_the_decide_page_shows_the_action_and_saves_the_decision(client, ctx):
     refused = client.post(address, {"expected_revision": rev(ctx), "decision": "refused"})
     assert refused.status_code == 200 and stored(extension).state == "asked"
     response = client.post(
-        address, {"expected_revision": rev(ctx), "decision": "granted", "note": ""}
+        address,
+        {"expected_revision": rev(ctx), "decision": "granted", "note": "Allow delivery time."},
     )
     assert response.status_code == 302 and stored(extension).state == "granted"
 

@@ -53,7 +53,13 @@ def owned(module_on, agent, lead):
         severity="minor",
         area="Accessioning",
     )
-    return services.set_owner(actor=lead, nc=nc, expected_revision=nc.revision, owner=agent)
+    return services.set_owner(
+        reason="Assign someone to investigate.",
+        actor=lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        owner=agent,
+    )
 
 
 @pytest.fixture
@@ -70,6 +76,7 @@ def other(module_on, tech):
 def add(actor, nc, description="Printer test page", files=None):
     nc = fresh(nc)
     return services.add_files(
+        reason="Support the investigation with evidence.",
         actor=actor,
         nc=nc,
         expected_revision=nc.revision,
@@ -92,8 +99,15 @@ def withdraw(actor, record_file, reason="Wrong printer's log."):
 def close_record(nc, owner, closer):
     nc = fresh(nc)
     for step in (Status.INVESTIGATING, Status.CORRECTIVE_ACTION, Status.VERIFICATION):
-        nc = services.change_status(actor=owner, nc=nc, expected_revision=nc.revision, status=step)
+        nc = services.change_status(
+            reason="Move to the next stage of the investigation.",
+            actor=owner,
+            nc=nc,
+            expected_revision=nc.revision,
+            status=step,
+        )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=owner,
         nc=nc,
         expected_revision=nc.revision,
@@ -177,10 +191,15 @@ class TestAdd:
     def test_a_stale_revision_is_refused_and_nothing_is_stored(self, owned, agent, lead):
         drawn = fresh(owned)
         services.change_status(
-            actor=lead, nc=drawn, expected_revision=drawn.revision, status=Status.INVESTIGATING
+            reason="Move to the next stage of the investigation.",
+            actor=lead,
+            nc=drawn,
+            expected_revision=drawn.revision,
+            status=Status.INVESTIGATING,
         )
         with pytest.raises(ValidationError) as refused:
             services.add_files(
+                reason="Support the investigation with evidence.",
                 actor=agent,
                 nc=drawn,
                 expected_revision=drawn.revision,
@@ -314,7 +333,11 @@ class TestWithdraw:
         [stored] = add(agent, owned)
         drawn = fresh(owned)
         services.change_status(
-            actor=agent, nc=drawn, expected_revision=drawn.revision, status=Status.INVESTIGATING
+            reason="Move to the next stage of the investigation.",
+            actor=agent,
+            nc=drawn,
+            expected_revision=drawn.revision,
+            status=Status.INVESTIGATING,
         )
         with pytest.raises(ValidationError) as refused:
             services.withdraw_file(
@@ -478,6 +501,7 @@ class TestAddFilesPage:
         response = client.post(
             self.url(owned),
             {
+                "reason": "Preserve the supporting evidence.",
                 "expected_revision": owned.revision,
                 "description": "Printer test page",
                 "files": [upload("a.txt"), upload("b.txt")],
@@ -492,11 +516,16 @@ class TestAddFilesPage:
         client.force_login(agent)
         drawn = fresh(owned)
         services.change_status(
-            actor=lead, nc=drawn, expected_revision=drawn.revision, status=Status.INVESTIGATING
+            reason="Move to the next stage of the investigation.",
+            actor=lead,
+            nc=drawn,
+            expected_revision=drawn.revision,
+            status=Status.INVESTIGATING,
         )
         response = client.post(
             self.url(owned),
             {
+                "reason": "Preserve the supporting evidence.",
                 "expected_revision": drawn.revision,
                 "description": "Printer test page",
                 "files": [upload()],
@@ -513,6 +542,7 @@ class TestAddFilesPage:
         response = client.post(
             self.url(owned),
             {
+                "reason": "Preserve the supporting evidence.",
                 "expected_revision": owned.revision,
                 "description": "Script",
                 "files": [SimpleUploadedFile("run.exe", b"MZ\x00\x00")],
@@ -528,7 +558,12 @@ class TestAddFilesPage:
         assert client.get(self.url(owned)).status_code == 403
         response = client.post(
             self.url(owned),
-            {"expected_revision": owned.revision, "description": "x", "files": [upload()]},
+            {
+                "reason": "Preserve the supporting evidence.",
+                "expected_revision": owned.revision,
+                "description": "x",
+                "files": [upload()],
+            },
         )
         assert response.status_code == 403
         assert not RecordFile.objects.exists()
@@ -538,7 +573,12 @@ class TestAddFilesPage:
         client.force_login(request.getfixturevalue(who))
         response = client.post(
             self.url(owned),
-            {"expected_revision": owned.revision, "description": "x", "files": [upload()]},
+            {
+                "reason": "Preserve the supporting evidence.",
+                "expected_revision": owned.revision,
+                "description": "x",
+                "files": [upload()],
+            },
         )
         assert response.status_code in (403, 404)
         assert not RecordFile.objects.exists()
@@ -603,7 +643,11 @@ class TestWithdrawPage:
         [stored] = add(agent, owned)
         drawn = fresh(owned)
         services.change_status(
-            actor=agent, nc=drawn, expected_revision=drawn.revision, status=Status.INVESTIGATING
+            reason="Move to the next stage of the investigation.",
+            actor=agent,
+            nc=drawn,
+            expected_revision=drawn.revision,
+            status=Status.INVESTIGATING,
         )
         client.force_login(lead)
         response = client.post(

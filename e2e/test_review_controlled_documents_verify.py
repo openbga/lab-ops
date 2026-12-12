@@ -118,12 +118,24 @@ def test_full_document_number_fits_every_phone_surface(page, demo, document, the
     version = draft(document, manager, "1")
     form("version-submit", version)
     form("version-withdraw", version)
-    advance(document, manager, services.submit_version, version_id=version.pk)
+    advance(
+        document,
+        manager,
+        services.submit_version,
+        version_id=version.pk,
+        reason="The synthetic draft is ready for approval.",
+    )
     page.context.clear_cookies()
     sign_in(page, signer.username, demo.password)
     scope = form("version-approve", version)
-    check("sign-off statement", scope.get_by_text("You sign", exact=False))
-    advance(document, signer, services.approve_version, version_id=version.pk)
+    check("sign-off statement", scope.get_by_text(re.compile(r"^You sign version ")))
+    advance(
+        document,
+        signer,
+        services.approve_version,
+        version_id=version.pk,
+        reason="Checked the draft and its file.",
+    )
     page.context.clear_cookies()
     sign_in(page, manager.username, demo.password)
     form("version-schedule", version)
@@ -138,12 +150,29 @@ def test_signed_number_and_title_remain_readable_for_older_versions(page, demo, 
 
     def approve(label):
         version = draft(document, manager, label)
-        advance(document, manager, services.submit_version, version_id=version.pk)
-        return advance(document, signer, services.approve_version, version_id=version.pk)
+        advance(
+            document,
+            manager,
+            services.submit_version,
+            version_id=version.pk,
+            reason="The synthetic draft is ready for approval.",
+        )
+        return advance(
+            document,
+            signer,
+            services.approve_version,
+            version_id=version.pk,
+            reason="Checked the draft and its file.",
+        )
 
     def rename(title):
         advance(
-            document, manager, services.edit_document, title=title, owner_team=document.owner_team
+            document,
+            manager,
+            services.edit_document,
+            title=title,
+            owner_team=document.owner_team,
+            reason="Clarify the register title.",
         )
 
     def effective(version):
@@ -153,6 +182,7 @@ def test_signed_number_and_title_remain_readable_for_older_versions(page, demo, 
             services.schedule_version,
             version_id=version.pk,
             effective_from=timezone.localdate(),
+            reason="Release the approved synthetic version.",
         )
 
     def signed_as(scope, title):

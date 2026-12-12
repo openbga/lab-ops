@@ -5,6 +5,7 @@ Security settings (the admin role): laboratory rules and running deployment fact
 contents list, the latest signature integrity result and the history of settings changes.
 {% endcomment %}
 {% block page_intro %}<p class="vr-page-intro">What protects sign-in, sessions, patient information and electronic signatures in this deployment, and who sets each part.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'change-reason-list' %}">Saved reasons</a>{% endblock %}
 {% block content %}
 {% include "core/_contacts_panel.html" with contact_from="security" %}
 {% include "core/_session_limits_panel.html" %}
@@ -12,6 +13,7 @@ contents list, the latest signature integrity result and the history of settings
 {% include "core/_reveal_confirmation_panel.html" %}
 {% include "core/_signing_policy_panel.html" %}
 {% include "core/_signature_integrity.html" with signature_integrity=signature_integrity only %}
+{% include "core/_history_integrity.html" with history_integrity=history_integrity only %}
 
 {% for group in groups %}
 {% with heading_id="security-"|add:group.key|add:"-heading" %}

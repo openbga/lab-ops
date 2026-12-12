@@ -46,6 +46,7 @@ def test_item_editor_waits_for_removal_and_reads_the_outcome(modules_on, aud, su
             item=item,
             expected_revision=revision,
             **item_values(area="Packing"),
+            change_reason="Clarify the area covered.",
         )
 
     overlap(

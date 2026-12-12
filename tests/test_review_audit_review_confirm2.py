@@ -149,7 +149,7 @@ def test_changes_footer_explains_a_later_page_gaining_a_change_from_a_slow_clock
 
 
 @pytest.mark.django_db(transaction=True)
-def test_repeated_demo_seed_grants_both_user_permissions_only_once_with_model_namesakes(
+def test_repeated_demo_seed_grants_supervisor_permissions_only_once_with_model_namesakes(
     settings, tmp_path, monkeypatch
 ):
     from django.contrib.auth.models import Group, Permission
@@ -162,7 +162,12 @@ def test_repeated_demo_seed_grants_both_user_permissions_only_once_with_model_na
     settings.MEDIA_ROOT = tmp_path
     monkeypatch.setenv("DEMO_PASSWORD", "Synthetic-shared-fixture")
     monkeypatch.setenv("DEMO_ADMIN_PASSWORD", "Synthetic-private-fixture")
-    codenames = ("review_audit_records", "view_patient_information")
+    codenames = (
+        "review_audit_records",
+        "view_patient_information",
+        "approve_validation_plans",
+        "approve_software_releases",
+    )
     extra = [
         Permission.objects.create(
             content_type=ContentType.objects.get_for_model(model),
@@ -182,7 +187,7 @@ def test_repeated_demo_seed_grants_both_user_permissions_only_once_with_model_na
     assert set(supervisor.user_permissions.values_list("pk", flat=True)) == set(
         expected.values_list("pk", flat=True)
     )
-    assert len(expected) == 2
+    assert len(expected) == len(codenames)
     assert all(not custom.user_set.exists() and not custom.group_set.exists() for custom in extra)
     audit = AuditEvent.objects.filter(
         action="account.capability_granted", object_id=str(supervisor.pk)

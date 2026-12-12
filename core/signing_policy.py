@@ -6,6 +6,7 @@ from django.db import connection, transaction
 from accounts.acting import hold_actor
 from accounts.roles import has_role
 
+from . import history as revisions
 from .audit import record_event
 from .models import DEFAULT_INDEPENDENT as DEFAULT_INDEPENDENT
 from .models import AuditEvent, SigningPolicy
@@ -95,6 +96,7 @@ def hold_policy(*, writing=False):
 
 
 @transaction.atomic
+@revisions.change
 def save_policy(*, actor, new, expected_revision, reason):
     current = hold_actor(actor)
     if current is None or not can_manage(current):
@@ -112,6 +114,7 @@ def save_policy(*, actor, new, expected_revision, reason):
     before = values(stored)
     if before == after:
         return stored, False
+    revisions.track("signing-policy", stored, created=not stored.revision)
     for name, value in after.items():
         setattr(stored, name, value)
     stored.revision += 1

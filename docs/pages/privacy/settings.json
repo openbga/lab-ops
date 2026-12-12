@@ -1,0 +1,88 @@
+{
+  "id": "privacy-settings",
+  "routes": [
+    "privacy:settings"
+  ],
+  "title": "Privacy settings",
+  "purpose": "Set the laboratory's response periods and manage the choices staff use to record identity and authority checks.",
+  "summary": "Set the laboratory's response periods and manage the choices staff use to record identity and authority checks.",
+  "tasks": [
+    {
+      "title": "Set a response period",
+      "steps": [
+        "Find the request type in [[Response periods]].",
+        "Select [[Set response period]] and enter the laboratory's period and a reason."
+      ]
+    },
+    {
+      "title": "Add a check method",
+      "steps": [
+        "Select [[Add check method]] in [[Check methods]].",
+        "Choose a type, name the method and save."
+      ]
+    },
+    {
+      "title": "Change which methods are offered",
+      "steps": [
+        "Find the method by name and type.",
+        "Select [[Retire check method]] or [[Restore check method]], give a reason and save."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only administrators can open Privacy settings.",
+    "Set the period for each request type the laboratory works on. The application starts without periods.",
+    "A period change applies to future registrations. Each registered request keeps its original period.",
+    "Retiring a method removes it from future entries. Earlier checks still show what was recorded."
+  ],
+  "sections": [
+    {
+      "title": "Response periods",
+      "paragraphs": [
+        "Each request type has one current period in calendar days. Not set means a request of that type cannot be registered yet."
+      ],
+      "items": [
+        {
+          "label": "Set response period",
+          "description": "Opens the settings form for that type. A change requires a reason and is attributed."
+        }
+      ]
+    },
+    {
+      "title": "Check methods",
+      "paragraphs": [
+        "Lists each method by name, check type and current status. Use the pager when the list spans more than one page."
+      ],
+      "items": [
+        {
+          "label": "Add check method",
+          "description": "Adds an active option for either Identity or Authority."
+        },
+        {
+          "label": "Retire check method",
+          "description": "Stops offering the active method in new or corrected checks."
+        },
+        {
+          "label": "Restore check method",
+          "description": "Offers the retired method again."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Available to administrators while Privacy records is on. The page holds configuration metadata."
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/settings.html",
+    "privacy/services.py"
+  ]
+}

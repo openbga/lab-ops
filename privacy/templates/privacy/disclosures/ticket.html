@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'privacy:disclosures' as log_url %}
+  {% breadcrumbs section="Disclosure log" section_url=log_url current=ticket.number %}
+{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% status label=ticket.get_status_display tone="neutral" %}</li>
+    <li>{{ ticket.team }}</li>
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if person %}
+    <a class="btn btn-outline-secondary" href="{% url 'privacy:disclosure-accounting' ticket.pk %}">Accounting of disclosures</a>
+  {% else %}
+    <button class="btn btn-outline-secondary" disabled>Accounting of disclosures</button>
+  {% endif %}
+  <a class="btn btn-primary" href="{% url 'privacy:disclosure-add' ticket.pk %}">Record disclosure</a>
+{% endblock %}
+{% block content %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Ticket details" class="mb-3" %}
+        <dl class="vr-facts">
+          {% fact label="Ticket" %}<a href="{% url 'desk:request-detail' ticket.pk %}">{{ ticket.number }}</a>{% endfact %}
+          {% fact label="Privacy record" %}<a href="{% url 'privacy:request-detail' ticket.pk %}">Identity and authority checks</a>{% endfact %}
+          {% fact label="Current person link" wide=True class="vr-break-anywhere" %}
+            {% if person %}
+              {{ person.link.display_label }} · {{ person.link.system }}
+            {% else %}
+              An accounting needs a current person link. Ticket-only entries stay outside an accounting.
+            {% endif %}
+          {% endfact %}
+        </dl>
+      {% endpanel %}
+    {% endfill %}
+    {% panel title="Disclosures" table=True class="mb-3" %}
+      {% list_results items=disclosures noun="disclosures" empty_title="No disclosures yet" empty_body="Record a disclosure for this ticket or its current person link." %}
+        <div class="vr-table-wrap">
+          <table class="table table-hover vr-table vr-table-compact" aria-label="Disclosures">
+            <thead>
+              <tr>
+                <th scope="col">Date disclosed</th>
+                <th scope="col">Recorded on</th>
+                <th scope="col">Recipient and address</th>
+                <th scope="col">Information disclosed</th>
+                <th scope="col">Purpose or request</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in disclosures %}
+                <tr>
+                  <th scope="row">{% include "privacy/date.html" with value=row.disclosed_on only %}<br><span class="small vr-muted">Entry {{ row.pk }}</span></th>
+                  <td class="vr-wrap vr-break-anywhere">
+                    {% if not row.person %}Ticket only
+                    {% elif row.person.removed_at %}{% status label="Link removed" tone="warning" plain=True %}
+                    {% else %}{{ row.person.link.display_label }}{% endif %}
+                  </td>
+                  <td class="vr-wrap vr-break-anywhere"><div>{{ row.recipient }}{% if row.address %}<div class="small vr-muted">{{ row.address|linebreaksbr }}</div>{% endif %}</div></td>
+                  <td class="vr-wrap vr-break-anywhere">{{ row.description|linebreaksbr }}</td>
+                  <td class="vr-wrap vr-break-anywhere">
+                    <div>{{ row.purpose|linebreaksbr }}
+                    {% if row.request_reference %}<div>Request {{ row.request_reference }}</div>{% endif %}</div>
+                  </td>
+                  <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'privacy:disclosure-correct' row.pk %}">Correct disclosure</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endlist_results %}
+    {% endpanel %}
+    {% if history %}
+      {% history_panel events=history %}
+        {% for row in history %}
+          {% history_item title=row.event_title at=row.created_at actor=row.actor reason=row.reason extra="privacy/disclosures/history.html" %}
+        {% endfor %}
+      {% endhistory_panel %}
+    {% endif %}
+  {% endrecord_layout %}
+{% endblock %}

@@ -52,6 +52,7 @@ def test_resuming_legacy_validation_page_preserves_preexisting_plan_item(
     address = url("plan", audit.pk)
     editor = browser(aud)
     old = PostedControls(editor.get(address)).values
+    old["reason"] = "Update the audit plan."
     old.pop("items")
     old.pop("items_offered")
     refused = editor.post(address, {**old, "title": ""})
@@ -59,7 +60,12 @@ def test_resuming_legacy_validation_page_preserves_preexisting_plan_item(
     fields = PostedControls(refused).values
     title = "Synthetic audit after resuming"
     selected = [fields["items"]] if "items" in fields else []
-    keep_page(editor, aud, refused, {"title": title, "auditors": [], "items": selected})
+    keep_page(
+        editor,
+        aud,
+        refused,
+        {"title": title, "auditors": [], "items": selected, "reason": "Clarify the title."},
+    )
     resumed = editor.get(address)
     assert resumed.context["kept"]["restored"]
     assert editor.post(address, PostedControls(resumed).values).status_code == 302
@@ -85,6 +91,7 @@ def test_kept_typing_from_previous_form_loads_current_plan_choices(first_item, m
     resumed = editor.get(address)
     assert resumed.context["kept"]["restored"]
     values = PostedControls(resumed).values
+    values["reason"] = "Update the audit plan."
     assert values["title"] == "Kept on the earlier version"
     assert editor.post(address, values).status_code == 302
     assert planned_items(audit) == [first_item.pk]
@@ -98,9 +105,16 @@ def test_service_omission_and_explicit_empty_have_distinct_histories(
     row = services.live_coverage(audit).get()
     remove(first_item.programme, aud, first_item)
     fields = {**plan_args, "lead": sup, "title": "Revised after removal"}
-    go(services.update_plan, aud, audit, **fields)
+    go(services.update_plan, aud, audit, **fields, reason="Align the scope with the programme.")
     assert services.live_coverage(audit).get().pk == row.pk
     assert fresh(row).removed_at is None
-    go(services.update_plan, aud, audit, items=[], **fields)
+    go(
+        services.update_plan,
+        aud,
+        audit,
+        items=[],
+        **fields,
+        reason="Align the scope with the programme.",
+    )
     assert planned_items(audit) == []
     assert fresh(row).removed_by == aud

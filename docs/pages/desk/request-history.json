@@ -49,7 +49,8 @@
         "The page is titled History of followed by the ticket number and shows the History panel Audit history. Events appear oldest first, each with its action, the time, who did it and, when given, the reason.",
         "Status, priority, category, assignment, complaint marking, investigation decisions and reviewer changes show the recorded previous and new values. A missing earlier value is marked Not recorded. Team, category and staff references use their current names.",
         "Each change event recorded from this release on also keeps the identifier of the request that made it, the one the server's access log and the X-Request-ID header carry. It is not shown on this page.",
-        "For each rule that acted, check the revision that ran. The record keeps that revision even after the rule is renamed or retired. Open Ticket rules to review which tickets you can see that a rule checked. The run list omits ticket text and form answers."
+        "For each rule that acted, check the revision that ran. The record keeps that revision even after the rule is renamed or retired. Open Ticket rules to review which tickets you can see that a rule checked. The run list omits ticket text and form answers.",
+        "Privacy requests, checks, disclosures and incidents keep their own histories while Privacy records is on. Use the ticket's More menu for checks and disclosures. Search by ticket number in Incidents to find its incident records. Can view patient information and ordinary access are required."
       ],
       "items": [
         {
@@ -78,7 +79,7 @@
         },
         {
           "label": "Its links",
-          "description": "Attachments of links to orders and other records, once links are in use."
+          "description": "Attachments of links to orders and other records, once links are in use. Only authorized reviewers can see exports of a disclosure accounting in Audit review."
         },
         {
           "label": "Who opened it",
@@ -116,6 +117,11 @@
     "approvals/hooks.py",
     "ticket_tasks/services.py",
     "approvals/templates/approvals/_work.html",
-    "ticket_tasks/templates/ticket_tasks/_tasks.html"
+    "ticket_tasks/templates/ticket_tasks/_tasks.html",
+    "desk/templates/desk/request_detail.html",
+    "privacy/permissions.py",
+    "privacy/templates/privacy/request_detail.html",
+    "privacy/templates/privacy/disclosures/ticket.html",
+    "privacy/templates/privacy/incidents/detail.html"
   ]
 }

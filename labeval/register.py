@@ -5,6 +5,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from accounts.acting import share_access
+from core import history
 from core.audit import record_event
 from core.lookups import role_holders
 
@@ -45,6 +46,7 @@ def _name(name, limit):
 
 
 @transaction.atomic
+@history.change
 def add_risk_level(*, actor, name, rank, description=""):
     actor = _manager(actor)
     if type(rank) is not int or not 1 <= rank <= 32767:
@@ -65,6 +67,7 @@ def add_risk_level(*, actor, name, rank, description=""):
                 raise ValidationError({"rank": "An active level already has this rank."}) from exc
             case _:
                 raise
+    history.track("eval-risk", level, created=True)
     record_event(
         actor=actor,
         action="labeval.risk_added",
@@ -75,9 +78,11 @@ def add_risk_level(*, actor, name, rank, description=""):
 
 
 @transaction.atomic
+@history.change
 def retire_risk_level(*, actor, pk, reason):
     actor = _manager(actor)
     level = lock_risk(pk)
+    history.track("eval-risk", level)
     level.is_active = False
     level.save(update_fields=["is_active"])
     record_event(
@@ -92,6 +97,7 @@ def retire_risk_level(*, actor, pk, reason):
 
 
 @transaction.atomic
+@history.change
 def register_system(
     *,
     actor,
@@ -115,6 +121,7 @@ def register_system(
         if exc.__cause__.diag.constraint_name != "eval_system_name":
             raise
         raise ValidationError({"name": "A system already has this name."}) from exc
+    history.track("eval", system, created=True)
     first = _insert_version(
         actor,
         system,
@@ -136,11 +143,13 @@ def register_system(
 
 
 @transaction.atomic
+@history.change
 def change_owner(*, actor, pk, revision, owner, reason):
     actor, owner = _assignment(actor, owner)
     system = lock_system(pk, revision)
     if owner == system.owner:
         raise ValidationError({"owner": "Choose a different owner."})
+    history.track("eval", system)
     before = {"owner_id": system.owner_id, "owner": system.owner.get_username()}
     system.owner = owner
     system.save(update_fields=["owner"])
@@ -184,29 +193,32 @@ def _insert_version(
     )
 
 
-def _create_version(actor, system, *, changes, **details):
+def _create_version(actor, system, *, changes, reason, **details):
     """For a change notice, after lock_actor and lock_system in the caller's transaction."""
     require_worker(actor, system)
     if system.versions.filter(status=SoftwareVersion.Status.VALIDATING).exists():
         raise ValidationError(
             "A version is already under validation. Finish it before adding another."
         )
+    history.track("eval", system)
     previous = system.versions.filter(status=SoftwareVersion.Status.APPROVED).first()
     version = _insert_version(
         actor, system, previous=previous, changes=text(changes, "changes"), **details
     )
-    event(actor, system, "labeval.version_added", after=version_facts(version))
+    event(actor, system, "labeval.version_added", after=version_facts(version), reason=reason)
     return version
 
 
 @transaction.atomic
-def add_version(*, actor, pk, revision, **details):
+@history.change(reason_field="changes")
+def add_version(*, actor, pk, revision, changes, **details):
     actor = lock_actor(actor)
     system = lock_system(pk, revision)
-    return _create_version(actor, system, **details)
+    return _create_version(actor, system, changes=changes, reason=changes, **details)
 
 
 @transaction.atomic
+@history.change
 def withdraw_version(*, actor, pk, revision, version_pk, reason):
     actor = lock_actor(actor)
     system = lock_system(pk, revision)
@@ -214,6 +226,7 @@ def withdraw_version(*, actor, pk, revision, version_pk, reason):
     version = lock_version(system, version_pk)
     if version.status != SoftwareVersion.Status.VALIDATING:
         raise ValidationError("Only a version under validation can be withdrawn.")
+    history.track("eval", system)
     version.status = SoftwareVersion.Status.RETIRED
     version.retired_on = timezone.localdate(timezone=timezone.get_default_timezone())
     version.save(update_fields=["status", "retired_on"])

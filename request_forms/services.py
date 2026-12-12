@@ -24,6 +24,8 @@ from django.utils import timezone
 from accounts.acting import acting_change, hold_actor
 from accounts.roles import require_role, require_staff
 from core.audit import record_event, snapshot
+from core.change_reasons import resolve_reason
+from core.models import AuditEvent
 from region_access.clients import staff_clients
 
 from . import definition, kinds
@@ -148,8 +150,14 @@ def _move(actor, model, obj, siblings, direction, action):
 # Templates -----------------------------------------------------------------------------------
 
 
-def _check_template(obj):
-    category = obj.category
+def _check_template(obj, *, previous=None):
+    from taxonomy.models import RequestCategory
+
+    category = RequestCategory.objects.get(pk=obj.category_id)
+    if previous and previous.pk != category.pk and "privacy" in (previous.preset, category.preset):
+        raise ValidationError({"category": "A form cannot move into or out of a privacy category."})
+    if category.preset == "privacy" and obj.offered_in_portal:
+        raise ValidationError({"offered_in_portal": "Privacy forms are for staff only."})
     if category.parent_id is None:
         raise ValidationError({"category": "Choose a category, not a group."})
     if obj.is_active and not category.is_active:
@@ -221,11 +229,12 @@ def update_template(*, actor, template_id, expected_revision, reason, clients=No
     reason = _reason(reason)
     obj = _locked(RequestTemplate, template_id, expected_revision)
     before = template_state(obj)
+    previous = obj.category
     for name in TEMPLATE_FIELDS:
         if name in data:
             setattr(obj, name, data[name])
     _strip(obj, ("name", "client_label", "description", "instructions"))
-    _check_template(obj)
+    _check_template(obj, previous=previous)
     client_ids = (
         before["clients"] if clients is None else _client_ids(actor, clients, before["clients"])
     )
@@ -678,6 +687,7 @@ def offered_in_portal(defn, user):
     return bool(
         user.is_active
         and template.is_active
+        and category.preset != "privacy"
         and template.offered_in_portal
         and category.is_active
         and category.client_may_raise
@@ -727,6 +737,10 @@ def _usable_definition(actor, template, details_not_known, expected_definition, 
         defn = locked
     else:
         raise RuntimeError("Values are stored from the form's definition read for writing.")
+    if defn.category.preset == "privacy":
+        from privacy.permissions import lock_worker
+
+        lock_worker(actor)
     if not defn.template.is_active:
         raise ValidationError(FORM_RETIRED, code="form_retired")
     if not defn.matches(expected_definition):
@@ -741,6 +755,22 @@ def _check_offer(defn, request):
     created (its organization may come from its site or contact)."""
     if not offered_in(defn, request.client_id):
         raise ValidationError(NOT_OFFERED, code="not_offered")
+
+
+def _record_answers(*, actor, obj, action, **data):
+    # The audit event binds all immutable values written in this one revision.
+    event = record_event(actor=actor, obj=obj, action=action, **data)
+    if (
+        not event
+        or not AuditEvent.objects.filter(
+            pk=event.pk,
+            actor=actor,
+            action=action,
+            object_type=obj._meta.label_lower,
+            object_id=str(obj.pk),
+        ).exists()
+    ):
+        raise RuntimeError("Form answers require a change event.")
 
 
 def _store(actor, request, defn, rows, missing, details_not_known):
@@ -761,7 +791,7 @@ def _store(actor, request, defn, rows, missing, details_not_known):
         if value is not None
     ]
     FieldValue.objects.bulk_create(stored)
-    record_event(
+    _record_answers(
         actor=actor,
         action="request_form.filled",
         obj=filled,
@@ -901,8 +931,8 @@ def correct_values(
     never stored under a definition other than the one the person saw. A closed
     request's values are frozen.
 
-    Filling an empty field needs no reason. Replacing or clearing a stored value (a recorded
-    "No" included) needs one: `reason`, free text, for ordinary fields; for patient information
+    Every change after intake, even adding a missing value, needs a reason. Use `reason`
+    (typed or chosen from the laboratory’s list) for ordinary fields. For patient information use
     a code from PatientReason (`reason_code`). `patient_note`, optional, is kept on the
     patient-information rows that change, read behind the capability. The code and the note
     apply only to patient-information values that actually change; when none does they are
@@ -977,18 +1007,14 @@ def correct_values(
     if not changes:
         raise ValidationError("Nothing changed.")
 
-    def replaces(old):
-        return old is not None and old.value is not None  # False is a value
-
-    reason = (reason or "").strip()
     ordinary = [change for change in changes if not change[3]]
     patient_changes = [change for change in changes if change[3]]
-    if any(replaces(old) for _field, old, *_rest in ordinary) and not reason:
-        raise ValidationError({"reason": "A reason is required to change or clear a value."})
+    if ordinary:
+        reason = resolve_reason(reason)
     if patient_changes:
         if reason_code and reason_code not in PatientReason.values:
             raise ValidationError({"reason_code": "Choose a reason from the list."})
-        if any(replaces(old) for _field, old, *_rest in patient_changes) and not reason_code:
+        if not reason_code:
             raise ValidationError({"reason_code": "Choose why the patient information changed."})
         patient_note = (patient_note or "").strip()
     else:
@@ -1022,7 +1048,7 @@ def correct_values(
         event_action="form_values_changed",
         event_data={"fields": changed},
     )
-    record_event(
+    _record_answers(
         actor=actor,
         action="request_form.values_changed",
         obj=filled,

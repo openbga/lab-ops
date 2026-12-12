@@ -330,7 +330,7 @@ def review_sign(request, pk):
     form = None
     if request.method == "POST":
         system, facts, blocked = _review(request.user, pk)
-        form = ReviewForm(request.POST, request=request)
+        form = ReviewForm(request.POST, request=request).bind_history("eval", pk)
         if form.check_record(
             blocked=blocked,
             revision=system.revision,
@@ -360,10 +360,10 @@ def review_sign(request, pk):
             "expected_revision": system.revision,
             "shown_digest": history.signing_key(user, facts),
         }
-        if form:
-            form.data = form.data.copy()
-            for key, value in initial.items():
-                form.data[key] = value
+        if form is None:
+            form = ReviewForm(request=request, initial=initial).bind_history("eval", pk)
+        else:
+            form.refresh_record(pk, initial)
         title = "Sign review"
         crumbs = _crumbs(system)
         return render(
@@ -374,7 +374,7 @@ def review_sign(request, pk):
                 "system": system,
                 "facts": facts,
                 "blocked": blocked,
-                "form": form or ReviewForm(request=request, initial=initial),
+                "form": form,
                 "signer": user,
                 "roles": signoffs.roles_label(user),
                 "cancel_url": crumbs[-1][1],

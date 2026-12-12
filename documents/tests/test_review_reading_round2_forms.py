@@ -104,6 +104,7 @@ def test_version_action_checks_read_access_before_redrawing_the_form(
         title="Revised title",
         owner_team=team,
         expected_revision=revision,
+        reason="Correct the details of the synthetic document.",
     )
     ordinary_reader_at_redraw(monkeypatch, viewer)
     response = client.post(address, {"expected_revision": revision})

@@ -68,6 +68,7 @@ def owned(module_on, lead, agent):
 @pytest.fixture
 def action(owned, tech, agent):
     item = services.add_action(
+        reason="Address the cause found in the review.",
         actor=agent,
         nc=owned,
         expected_revision=owned.revision,
@@ -82,6 +83,7 @@ def action(owned, tech, agent):
 @pytest.fixture
 def linked(owned, plain_ticket, lead):
     item = services.link_ticket(
+        reason="The ticket reports the same incident.",
         actor=lead,
         nc=owned,
         expected_revision=owned.revision,
@@ -97,6 +99,7 @@ def stored_file(linked, owned, lead):
     from attachments.inspection import inspect_bytes
 
     [item] = services.add_files(
+        reason="Support the investigation with evidence.",
         actor=lead,
         nc=owned,
         expected_revision=owned.revision,
@@ -113,6 +116,7 @@ def linked_record(stored_file, owned, lead):
     from links.models import ExternalSystem
 
     item = services.link_record(
+        reason="Include the record reviewed.",
         actor=lead,
         nc=owned,
         expected_revision=owned.revision,
@@ -136,6 +140,7 @@ def related(linked_record, owned, lead):
         severity="minor",
     )
     item = services.add_relation(
+        reason="Both incidents concern the same process.",
         actor=lead,
         nc=owned,
         expected_revision=owned.revision,
@@ -250,7 +255,9 @@ def test_direct_quality_pages(
         LabModule.objects.update(is_enabled=False)
     # Use a real form marker so even an otherwise empty POST is bound. The service suite
     # independently supplies valid mutations for allowed and disallowed roles.
-    before = (owned.revision, AuditEvent.objects.count(), TicketLink.objects.count())
+    # A probe of the signing form records a refusal against the account.
+    changes = AuditEvent.objects.exclude(action="signing.refused", object_type="accounts.user")
+    before = (owned.revision, changes.count(), TicketLink.objects.count())
     wrong = []
     targets = routes(owned, action, linked, complaint, stored_file, linked_record, related)
     for name, (args, allowed) in targets.items():
@@ -280,7 +287,7 @@ def test_direct_quality_pages(
             elif who == "anonymous" and enabled:
                 assert response["Location"].startswith(reverse("account_login"))
     owned.refresh_from_db()
-    assert before == (owned.revision, AuditEvent.objects.count(), TicketLink.objects.count())
+    assert before == (owned.revision, changes.count(), TicketLink.objects.count())
     assert not wrong, wrong
 
 
@@ -368,6 +375,7 @@ def test_ticket_keeps_the_number_as_text_while_the_module_is_off(
     else:
         nc = owned
         services.link_ticket(
+            reason="The ticket reports the same incident.",
             actor=lead,
             nc=nc,
             request=complaint,
@@ -406,6 +414,7 @@ def test_restricted_link_history_is_scoped_like_the_link(
     client, owned, agent, lead, restricted_ticket
 ):
     link = services.link_ticket(
+        reason="The ticket reports the same incident.",
         actor=lead,
         nc=owned,
         expected_revision=owned.revision,
@@ -464,9 +473,22 @@ def test_losing_owner_role_keeps_the_refused_draft(client, owned, agent, lead, t
     client.force_login(agent)
     url = nc_url("investigation", owned.pk)
     rev = form_revision(client.get(url))
-    services.set_owner(actor=lead, nc=owned, expected_revision=rev, owner=tech)
+    services.set_owner(
+        reason="Assign someone to investigate.",
+        actor=lead,
+        nc=owned,
+        expected_revision=rev,
+        owner=tech,
+    )
     draft = "Example stopped batch"
-    post = client.post(url, {"expected_revision": rev, "containment": draft})
+    post = client.post(
+        url,
+        {
+            "reason": "Update the immediate response.",
+            "expected_revision": rev,
+            "containment": draft,
+        },
+    )
     owned.refresh_from_db()
     assert owned.containment == "" and owned.owner == tech
     assert draft.encode() in post.content
@@ -618,6 +640,7 @@ def test_record_lock_validates_current_actor_before_business_validation(owned, a
     with at_read(record_lock, change, before=True) as concurrent:
         try:
             services.record_investigation(
+                reason="Record the findings of the review.",
                 actor=agent,
                 nc=owned,
                 expected_revision=owned.revision,
@@ -802,7 +825,11 @@ def test_pages_with_record_text_or_unsaved_input_send_no_store(
         )
     elif route == "ticket":
         services.link_ticket(
-            actor=admin, nc=owned, expected_revision=owned.revision, request=decided
+            reason="The ticket reports the same incident.",
+            actor=admin,
+            nc=owned,
+            expected_revision=owned.revision,
+            request=decided,
         )
         marker = owned.title
         page = client.get(reverse("desk:request-detail", args=[decided.pk]))
@@ -834,7 +861,11 @@ def test_record_fields_stay_out_of_ticket_events_redirects_logs_and_email(
     ):
         result = client.post(
             nc_url("ticket-link", owned.pk),
-            {"expected_revision": owned.revision, "ticket": plain_ticket.number},
+            {
+                "reason": "The ticket reports the same incident.",
+                "expected_revision": owned.revision,
+                "ticket": plain_ticket.number,
+            },
         )
     assert result.status_code == 302
     entry = plain_ticket.entries.get(event_action="nonconformance_linked")
@@ -847,9 +878,14 @@ def test_record_fields_stay_out_of_ticket_events_redirects_logs_and_email(
 
 def test_effective_check_is_current_for_newly_completed_corrective_work(owned, agent, lead):
     nc = services.change_status(
-        actor=lead, nc=owned, expected_revision=owned.revision, status="verification"
+        reason="Move to the next stage of the investigation.",
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        status="verification",
     )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -864,6 +900,7 @@ def test_effective_check_is_current_for_newly_completed_corrective_work(owned, a
         note="Checked initial corrective work",
     )
     action = services.add_action(
+        reason="Address the cause found in the review.",
         actor=lead,
         nc=nc,
         expected_revision=nc.revision,
@@ -992,7 +1029,11 @@ def test_approval_covers_the_corrective_action_information_the_reviewer_read(
     assert nc.number in read and nc.get_status_display() not in read
     if intervening == "record_status":
         services.change_status(
-            actor=admin, nc=nc, expected_revision=nc.revision, status="investigating"
+            reason="Move to the next stage of the investigation.",
+            actor=admin,
+            nc=nc,
+            expected_revision=nc.revision,
+            status="investigating",
         )
     else:
         modules.set_enabled(
@@ -1033,7 +1074,13 @@ def test_changed_status_is_reported_as_stale_and_keeps_the_posted_choice(
     client.force_login(agent)
     url = nc_url("status", owned.pk)
     revision = form_revision(client.get(url))
-    services.change_status(actor=lead, nc=owned, expected_revision=revision, status="investigating")
+    services.change_status(
+        reason="Move to the next stage of the investigation.",
+        actor=lead,
+        nc=owned,
+        expected_revision=revision,
+        status="investigating",
+    )
     response = client.post(
         url,
         {
@@ -1076,7 +1123,11 @@ def test_complaint_review_and_ticket_read_forms_post_the_revisions_they_drew(
 ):
     client.force_login(lead)
     nc = services.change_status(
-        actor=lead, nc=owned, expected_revision=owned.revision, status="verification"
+        reason="Move to the next stage of the investigation.",
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        status="verification",
     )
     for name in (
         "edit",
@@ -1130,6 +1181,7 @@ def test_complaint_review_and_ticket_read_forms_post_the_revisions_they_drew(
     assert services.STALE in response.context["form"].non_field_errors()
     nc.refresh_from_db()
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=lead,
         nc=nc,
         expected_revision=nc.revision,
@@ -1173,7 +1225,11 @@ def test_restricted_ticket_values_are_absent_from_quality_reads_and_staff_lookup
     client, owned, restricted_ticket, lead, agent
 ):
     services.link_ticket(
-        actor=lead, nc=owned, expected_revision=owned.revision, request=restricted_ticket
+        reason="The ticket reports the same incident.",
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        request=restricted_ticket,
     )
     client.force_login(agent)
     seen = []
@@ -1204,7 +1260,12 @@ def test_quality_capture_and_refused_forms_use_no_store(client, owned, agent, co
         client.get(nc_url("from-ticket", complaint.pk)),
         client.get(form),
         client.post(
-            form, {"expected_revision": owned.revision - 1, "containment": "Example draft"}
+            form,
+            {
+                "reason": "Update the immediate response.",
+                "expected_revision": owned.revision - 1,
+                "containment": "Example draft",
+            },
         ),
     ):
         assert page.status_code == 200 and "no-store" in page["Cache-Control"]
@@ -1212,9 +1273,14 @@ def test_quality_capture_and_refused_forms_use_no_store(client, owned, agent, co
 
 def test_closing_uses_the_impact_assessment_the_supervisor_reviewed(client, owned, lead, agent):
     nc = services.change_status(
-        actor=agent, nc=owned, expected_revision=owned.revision, status="verification"
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=owned,
+        expected_revision=owned.revision,
+        status="verification",
     )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -1246,6 +1312,7 @@ def test_closing_uses_the_impact_assessment_the_supervisor_reviewed(client, owne
     )
 
     latest = services.record_impact(
+        reason="Document the results review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -1277,7 +1344,11 @@ def test_ticket_link_and_both_histories_roll_back_as_one(owned, lead, plain_tick
     monkeypatch.setattr(services, "_save", fail_last_save)
     with pytest.raises(RuntimeError, match="Synthetic interruption"):
         services.link_ticket(
-            actor=lead, nc=owned, expected_revision=owned.revision, request=plain_ticket
+            reason="The ticket reports the same incident.",
+            actor=lead,
+            nc=owned,
+            expected_revision=owned.revision,
+            request=plain_ticket,
         )
     owned.refresh_from_db()
     plain_ticket.refresh_from_db()

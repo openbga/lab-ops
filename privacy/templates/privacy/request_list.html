@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+  <a class="btn btn-primary" href="{% url 'desk:request-create' %}">{% icon name="plus-lg" %}New ticket</a>
+{% endblock %}
+{% block content %}
+  {% url 'desk:request-create' as create_url %}
+  {% panel title=page_title table=True hidden_title=True %}
+    {% grid_toolbar label="Filter privacy requests" grid="privacy.requests" %}
+    {% list_results items=page_obj noun="privacy requests" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No privacy requests yet" empty_body="Tickets in the Privacy requests category group appear here as soon as you can open them." action_url=create_url action_label="New ticket" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="privacy.requests" data-vr-grid-version="1" aria-label="{{ page_title }}">
+          <thead>
+            <tr>
+              {% sort_header label="Ticket" asc="ticket" desc="-ticket" col="ticket" locked=True %}
+              {% sort_header label="Request type" asc="type" desc="-type" col="type" %}
+              {% sort_header label="Stage" asc="stage" desc="-stage" col="stage" %}
+              {% sort_header label="Due date" asc="due" desc="-due" col="due" %}
+              {% sort_header label="Date received" asc="received" desc="-received" col="received" priority="low" %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for ticket in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'privacy:request-detail' ticket.pk %}">{{ ticket.number }}</a></th>
+                <td>{% for value, label in request_types %}{% if value == ticket.request_type %}{{ label }}{% endif %}{% endfor %}</td>
+                <td>{% include "privacy/request_stage.html" with stage=ticket.request_stage plain=True only %}</td>
+                <td class="vr-nowrap">{% include "privacy/date.html" with value=ticket.request_due only %}{% if ticket.request_due and not ticket.request_notified %} {% due_pill due=ticket.request_due plain=True %}{% endif %}</td>
+                <td class="vr-nowrap">{% include "privacy/date.html" with value=ticket.request_received only %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

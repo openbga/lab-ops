@@ -233,3 +233,28 @@ def test_concurrent_owner_change_defers_delivery_until_the_new_owner_is_known(ti
     assert notice.attempts == 0
     assert outbox.attempt(notice.pk, now=notice.next_attempt_at) == "not_sent"
     assert not mail.outbox
+
+
+def test_team_access_applies_to_rule_delivery_and_job_totals(ticket, staff):
+    from accounts.roles import ALL_TEAMS_CAPABILITY
+    from accounts.tests.test_grant_ends import capability
+    from jobs.selectors import notice_counts, notices_needing_attention
+    from teams.models import TeamPolicy
+
+    named = staff("named", "technical")
+    rule = revision(ticket, f"staff:{named.pk}")
+    TeamPolicy.objects.create(is_enabled=True)
+    assert tell(ticket, rule) == 0
+    grant = capability(ALL_TEAMS_CAPABILITY)
+    named.user_permissions.add(grant)
+    assert tell(ticket, rule) == 1
+    notice = Notice.objects.get()
+    Notice.objects.filter(pk=notice.pk).update(attempts=1)
+    assert notice_counts(named)["attention"] == 1
+    assert notices_needing_attention(named)[0].ticket_id == ticket.pk
+    named.user_permissions.remove(grant)
+    assert notice_counts(named)["attention"] == 0
+    assert notices_needing_attention(named) == []
+    assert notice_counts(ticket.created_by)["attention"] == 1
+    assert outbox.attempt(notice.pk) == "not_sent"
+    assert not mail.outbox

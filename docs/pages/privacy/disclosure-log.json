@@ -1,0 +1,124 @@
+{
+  "id": "privacy-disclosure-log",
+  "routes": [
+    "privacy:disclosures"
+  ],
+  "title": "Disclosure log",
+  "purpose": "Open a ticket to record a disclosure or prepare an accounting for its linked person.",
+  "summary": "Find a ticket you can open and see when information was last disclosed. You need permission to view patient information.",
+  "tasks": [
+    {
+      "title": "Find a disclosure",
+      "steps": [
+        "Enter all or part of a ticket number in [[Search]].",
+        "Select [[With disclosures]] under [[Disclosures]], then [[Apply]].",
+        "Select the ticket number to see its entries and history."
+      ]
+    },
+    {
+      "title": "Record the first disclosure on a ticket",
+      "steps": [
+        "Find the ticket by number and select it.",
+        "Select [[Record disclosure]] on the ticket’s disclosure page."
+      ]
+    },
+    {
+      "title": "Prepare an accounting",
+      "steps": [
+        "Set [[Person link]] to [[Current link]] and select [[Apply]].",
+        "Open a ticket and verify the person link before selecting [[Accounting of disclosures]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Search only accepts ticket numbers for matching. Keep patient keys out of the search box.",
+    "Tickets can appear here before anyone records a disclosure.",
+    "A current person link lets you prepare an accounting even when the relevant entries are on other tickets."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "paragraphs": [
+        "Both filters start at All tickets. The list includes ordinary tickets as well as privacy requests."
+      ],
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches any part of the ticket number, ignoring case. It does not search names, subjects, recipients or person keys."
+        },
+        {
+          "label": "Disclosures",
+          "description": "Choose With disclosures or Without disclosures to filter by whether a ticket has entries."
+        },
+        {
+          "label": "Person link",
+          "description": "Choose Current link or No current link to filter by the ticket’s present link to a patient, participant or donor."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies all filters together. Correct invalid filters before trying again. If no rows match, clear the filters. An empty unfiltered list means you have no accessible tickets."
+        },
+        {
+          "label": "Clear all",
+          "description": "Removes search and filters. A filter chip removes just that filter."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "By default the latest disclosure comes first, then tickets without disclosures. Ties use ticket order. Select a heading to change the sort order."
+      ],
+      "items": [
+        {
+          "label": "Ticket",
+          "description": "The number opens this ticket’s disclosures, with actions for recording and correcting entries."
+        },
+        {
+          "label": "Team",
+          "description": "The team responsible for the ticket."
+        },
+        {
+          "label": "Person link",
+          "description": "Whether the ticket currently has a person link. This does not tell you whether any disclosures are associated with that person."
+        },
+        {
+          "label": "Disclosures",
+          "description": "Number of current entries, including ticket-only entries and those with removed links. A correction replaces the earlier entry in this count."
+        },
+        {
+          "label": "Latest disclosure",
+          "description": "Most recent disclosure date among current entries. Blank when no disclosures are recorded."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder available columns. Your column layout, sort order and page size are saved for your account."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100. Use the pager to move through matching tickets. On a phone, open Filter and sort to change filters, columns and sorting."
+        }
+      ]
+    },
+    {
+      "title": "Who can use this page",
+      "paragraphs": [
+        "Privacy records must be on. You need a staff role, Can view patient information and ordinary access to the ticket. Team and location restrictions still apply. Portal and emergency access alone do not open the disclosure log."
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/disclosure_urls.py",
+    "privacy/disclosure_views.py",
+    "privacy/disclosure_selectors.py",
+    "privacy/disclosure_services.py",
+    "privacy/disclosure_models.py",
+    "privacy/disclosure_forms.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/tests/test_disclosures.py",
+    "privacy/templates/privacy/disclosures/list.html",
+    "core/grids.py",
+    "core/lists.py"
+  ]
+}

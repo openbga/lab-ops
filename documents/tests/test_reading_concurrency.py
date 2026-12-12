@@ -110,6 +110,7 @@ def test_a_member_added_while_a_version_is_given_its_date_is_asked_to_read_it(
             version_id=v2.pk,
             effective_from=today + timedelta(days=3),
             expected_revision=current.revision,
+            reason="Release the approved document for use.",
         )
 
     with paused_audience(2):
@@ -147,6 +148,7 @@ def test_an_acknowledgement_and_the_next_version_taking_effect_today_make_one_ou
             version_id=v2.pk,
             effective_from=today,
             expected_revision=current.revision,
+            reason="Release the approved document for use.",
         )
 
     def acknowledging():

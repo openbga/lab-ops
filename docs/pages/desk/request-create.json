@@ -41,11 +41,19 @@
   "good_to_know": [
     "Do not enter a patient's name or date of birth. Use an order, accession or sample number.",
     "The first entry is an internal note unless you choose the client reply. A reply reaches nobody if no portal account can see the ticket.",
-    "If the ticket goes to a restricted category's team you do not belong to, you are sent back to the list because you may not read it.",
+    "If routing places the ticket outside your access, you return to the list with a confirmation. A privacy ticket outside your access cannot be saved.",
     "If the category's team, priority, complaint or restricted setting, or the ticket form, changed since you opened the page, nothing is created. Review the page as it is now and save again.",
     "If a session limit signs you out, what you typed is kept for 24 hours. Sign in again in this browser and it is put back here, also if you were typing in the dialog."
   ],
   "sections": [
+    {
+      "title": "Privacy requests",
+      "paragraphs": [
+        "With Privacy records on and the Privacy requests preset loaded, staff with Can view patient information can choose its six restricted categories. A privacy ticket must be within your usual team and location access after routing. A named assignee also needs Can view patient information.",
+        "Choose the request type and use the matching staff form. Its optional choice records what the person wants to access, amend, restrict or change, which disclosures to account for, or the kind of complaint. Keep names and patient information out of ticket text and attachments. Use a ticket or order reference.",
+        "Save the ticket, then register the request from its ticket page. Registration records the date received and calculates the due date from the laboratory’s period. Saving the ticket alone starts no privacy deadline. The older clinical Privacy request category does not register a request."
+      ]
+    },
     {
       "title": "Fields",
       "paragraphs": [
@@ -122,7 +130,7 @@
         },
         {
           "label": "Log ticket",
-          "description": "Creates the ticket with its number (such as REQ-000123), its first entry and a timeline event, in one step, and opens it. If you are not allowed to read the ticket you just logged (a restricted category routed to a team you are not in), you return to the list with the confirmation instead. Regional access can also limit which tickets you can open after saving."
+          "description": "Creates the ticket with its number (such as REQ-000123), its first entry and a timeline event, in one step, and opens it. If the new ticket is outside your team, location or category access, you return to the list with a confirmation."
         },
         {
           "label": "Cancel",
@@ -161,6 +169,12 @@
     }
   ],
   "sources": [
+    "request_forms/presets.py",
+    "taxonomy/presets.py",
+    "privacy/permissions.py",
+    "privacy/views.py",
+    "request_forms/tests/test_privacy_intake.py",
+    "teams/access.py",
     "attachments/forms.py",
     "templates/django/forms/widgets/attachment_files.html",
     "desk/forms.py",

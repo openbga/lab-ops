@@ -8,12 +8,14 @@ category's key never changes. Changing the complaint or restricted flag is recor
 
 from types import SimpleNamespace
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Max
 from django.db.models.functions import Upper
 
+from accounts.acting import hold_actor
 from accounts.roles import require_role
+from core import modules
 from core.audit import record_event, snapshot
 from locations.models import INITIAL_LABORATORY_ID, hold_locations
 from teams.models import Team
@@ -59,6 +61,22 @@ def _clean_text(obj):
 def _check_structure(obj):
     """Two levels: a group has no parent; a category's parent is a group."""
     parent = obj.parent
+    if obj.preset == catalogue.PRIVACY.key:
+        if not obj.is_restricted or obj.client_may_raise:
+            raise ValidationError("Privacy requests must stay restricted and staff-only.")
+        if obj.key == catalogue.PRIVACY_GROUP:
+            if parent is not None:
+                raise ValidationError("Privacy requests must remain a group.")
+        elif (
+            not parent
+            or parent.preset != catalogue.PRIVACY.key
+            or parent.key != catalogue.PRIVACY_GROUP
+        ):
+            raise ValidationError("Privacy categories must stay in the Privacy requests group.")
+    elif parent and parent.preset == catalogue.PRIVACY.key:
+        raise ValidationError(
+            {"parent": "Only the privacy preset can add categories to this group."}
+        )
     if parent is None:
         return
     if obj.pk and parent.pk == obj.pk:
@@ -98,7 +116,7 @@ def create_category(*, actor, key, reason="", **data):
     obj = RequestCategory(key=(key or "").strip(), **{k: v for k, v in data.items() if k in FIELDS})
     _clean_text(obj)
     if obj.parent is not None:
-        RequestCategory.objects.select_for_update().get(pk=obj.parent_id)
+        obj.parent = RequestCategory.objects.select_for_update().get(pk=obj.parent_id)
     _check_structure(obj)
     _check_team(obj)
     if not obj.position:
@@ -132,6 +150,8 @@ def update_category(*, actor, category_id, expected_revision, reason, **data):
         if name in data:
             setattr(obj, name, data[name])
     _clean_text(obj)
+    if obj.parent_id and "parent" in data:
+        obj.parent = RequestCategory.objects.get(pk=obj.parent_id)
     _check_structure(obj)
     _check_team(obj, before_team_id)
     obj.full_clean(validate_constraints=False)
@@ -183,12 +203,31 @@ def move_category(*, actor, category_id, direction):
     return obj
 
 
-def offered_categories(*, portal=False):
+def lock_privacy_setup(actor):
+    current = hold_actor(actor)
+    if current is None:
+        raise PermissionDenied
+    modules.lock_enabled("privacy")
+    require_setup(current)
+    return current
+
+
+def allows_privacy_intake(user):
+    if user is None or not modules.is_enabled("privacy"):
+        return False
+    from privacy.permissions import can_work
+
+    return can_work(user)
+
+
+def offered_categories(*, portal=False, user=None):
     """Categories a new request may take: active, in an active group; for the portal, only
     those clients may raise. Ordered by group, then position."""
     queryset = RequestCategory.objects.filter(
         is_active=True, parent__isnull=False, parent__is_active=True
     )
+    if portal or not allows_privacy_intake(user):
+        queryset = queryset.exclude(preset=catalogue.PRIVACY.key)
     if portal:
         queryset = queryset.filter(client_may_raise=True)
     return queryset.select_related("parent").order_by(
@@ -233,8 +272,8 @@ def _team(slug, counts, actor):
     return team
 
 
-def _existing(key, name, parent_id):
-    return (
+def _existing(key, name, parent_id, *, privacy=False):
+    row = (
         RequestCategory.objects.filter(key=key).first()
         or RequestCategory.objects.filter(parent_id=parent_id)
         .annotate(upper=Upper("name"))
@@ -242,9 +281,23 @@ def _existing(key, name, parent_id):
         .first()
     )
 
+    if row and (privacy or row.preset == catalogue.PRIVACY.key):
+        if (
+            not privacy
+            or row.preset != catalogue.PRIVACY.key
+            or row.key != key
+            or row.parent_id != parent_id
+            or not row.is_restricted
+            or row.client_may_raise
+        ):
+            raise ValidationError(
+                f"Category or group conflict for “{name}” ({key}). Nothing was loaded."
+            )
+    return row
 
-def _create_from_preset(actor, preset_key, counts, **fields):
-    obj = RequestCategory(preset=preset_key, **fields)
+
+def _create_from_preset(actor, preset, counts, **fields):
+    obj = RequestCategory(preset=preset.key, **fields)
     obj.position = _next_position(obj.parent_id)
     obj.full_clean(validate_constraints=False)
     obj.save()
@@ -253,7 +306,7 @@ def _create_from_preset(actor, preset_key, counts, **fields):
         action="category.created",
         obj=obj,
         after=snapshot(obj),
-        reason=f"Loaded from the preset “{catalogue.PRESETS[preset_key].name}”.",
+        reason=f"Loaded from the preset “{preset.name}”.",
     )
     counts["groups" if obj.parent_id is None else "categories"] += 1
     return obj
@@ -265,33 +318,41 @@ def load_presets(*, actor, keys):
     created groups, categories and teams; existing rows (matched by key, or by name within the
     same group) are left exactly as they are. No service targets are created."""
     require_setup(actor)
-    unknown = set(keys) - set(catalogue.PRESETS)
+    presets = catalogue.PRESETS
+    if catalogue.PRIVACY.key in keys:
+        actor = lock_privacy_setup(actor)
+        presets = {**presets, catalogue.PRIVACY.key: catalogue.PRIVACY}
+    unknown = set(keys) - set(presets)
     if unknown:
         raise ValidationError(f"Unknown preset: {', '.join(sorted(unknown))}.")
-    ordered = [catalogue.ALWAYS] + [k for k in catalogue.PRESETS if k in keys and k != "all"]
+    ordered = [catalogue.ALWAYS] + [k for k in presets if k in keys and k != "all"]
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_PRESET_LOCK])
     hold_locations()
     counts = {"groups": 0, "categories": 0, "teams": 0}
     groups = {}
     for preset_key in ordered:
-        for item in catalogue.PRESETS[preset_key].categories:
+        preset = presets[preset_key]
+        privacy = preset is catalogue.PRIVACY
+        for item in preset.categories:
             if item.group not in groups:
+                group_name = preset.name if privacy else catalogue.GROUPS[item.group]
                 groups[item.group] = _existing(
-                    item.group, catalogue.GROUPS[item.group], None
+                    item.group, group_name, None, privacy=privacy
                 ) or _create_from_preset(
                     actor,
-                    preset_key,
+                    preset,
                     counts,
                     key=item.group,
-                    name=catalogue.GROUPS[item.group],
+                    name=group_name,
+                    is_restricted=privacy,
                 )
             group = groups[item.group]
-            if _existing(item.key, item.name, group.pk):
+            if _existing(item.key, item.name, group.pk, privacy=privacy):
                 continue
             _create_from_preset(
                 actor,
-                preset_key,
+                preset,
                 counts,
                 key=item.key,
                 name=item.name,
@@ -301,6 +362,7 @@ def load_presets(*, actor, keys):
                 client_may_raise=item.client_may_raise,
                 is_complaint=item.is_complaint,
                 is_restricted=item.is_restricted,
+                guidance=catalogue.PRIVACY_GUIDANCE if privacy else "",
             )
     if any(counts.values()):
         record_event(

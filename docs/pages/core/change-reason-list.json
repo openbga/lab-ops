@@ -1,0 +1,53 @@
+{
+  "id": "core-change-reason-list",
+  "routes": ["change-reason-list"],
+  "title": "Saved reasons",
+  "purpose": "Manage reusable wording for changes to quality records.",
+  "summary": "Administrators keep the wording staff can insert when explaining a change. Staff can edit a suggestion or type their own reason.",
+  "tasks": [
+    {
+      "title": "Offer a new reason",
+      "steps": [
+        "Select [[New saved reason]].",
+        "Enter a short phrase that applies to many records and select [[Add reason]]."
+      ]
+    },
+    {
+      "title": "Retire a phrase",
+      "steps": [
+        "Find its wording and select it.",
+        "Clear [[Active]], give a reason and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Check an earlier version",
+      "steps": [
+        "Find the phrase, including inactive reasons if necessary.",
+        "Select [[Record history]] in its row to see who changed it, what changed and why."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retiring a phrase leaves the reasons on earlier records as they were.",
+    "An inactive phrase can be made active again.",
+    "Keep patient names, identifiers and details about a single ticket out of shared wording."
+  ],
+  "sections": [
+    {
+      "title": "Find and maintain wording",
+      "items": [
+        {"label": "Search", "description": "Find wording containing the text you enter."},
+        {"label": "Status", "description": "Show active or inactive reasons, or both."},
+        {"label": "Wording", "description": "Select the phrase to change the text or its status."},
+        {"label": "Record history", "description": "Review changes, compare two revisions or export a copy for this saved reason."}
+      ]
+    }
+  ],
+  "sources": [
+    "core/change_reasons.py",
+    "core/change_reason_views.py",
+    "core/settings_history.py",
+    "templates/core/change_reason_list.html",
+    "tests/test_change_reasons.py"
+  ]
+}

@@ -11,7 +11,7 @@ from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from accounts.acting import acting_change, try_hold_access
-from accounts.roles import require_staff
+from accounts.roles import has_capability, require_staff
 from clients.models import Client, ClientContact, ClientSite
 from core.audit import record_event, snapshot
 from core.countries import country_code
@@ -99,7 +99,7 @@ def _check_category(category, *, portal, drawn_terms=None):
     share_lock(RequestCategory, [current.parent_id])
     if not current.is_active or not current.parent.is_active:
         raise ValidationError({"category": "This category is no longer used."})
-    if portal and not current.client_may_raise:
+    if portal and (not current.client_may_raise or current.preset == "privacy"):
         raise ValidationError({"category": "Choose one of the categories offered to clients."})
     if drawn_terms is not None:
         terms.check(current, drawn_terms, portal=portal)
@@ -309,7 +309,16 @@ def _team_and_assignee(team, held, category):
                 {"assignee": "The ticket's team changed while it was saved. Choose again."}
             )
         assignee = _eligible_assignee(held, team)
+        _check_privacy_assignee(category, assignee)
     return team, assignee
+
+
+def _check_privacy_assignee(category, assignee):
+    if category.preset == "privacy":
+        if not try_hold_access([assignee.pk]):
+            raise ValidationError({"assignee": "This person's access is changing. Try again."})
+        if not has_capability(assignee, "view_patient_information"):
+            raise ValidationError({"assignee": "Choose a person who can view patient information."})
 
 
 def _contact_fields(contact):
@@ -458,6 +467,10 @@ def create_request(
     # Routing, the default priority and the complaint flag come from the category as it stands
     # at write time, never from the caller's copy.
     category = _check_category(category, portal=portal, drawn_terms=drawn_terms)
+    if category.preset == "privacy":
+        from privacy.permissions import lock_worker
+
+        lock_worker(actor)
     explicit_team = team is not None or assignee is not None
     if not portal and client and not staff_clients(actor).filter(pk=client.pk).exists():
         raise ValidationError({"client": "Choose an available organization."})
@@ -547,6 +560,8 @@ def create_request(
     if on_created is not None:
         on_created(request)
     rule_actions.route_new(request, actor=actor, explicit_team=explicit_team)
+    if category.preset == "privacy" and not staff_requests(creator).filter(pk=request.pk).exists():
+        raise ValidationError({"category": "You need access to this privacy ticket after routing."})
     if on_created is not None:
         from approvals import workflow
         from ticket_tasks import services as tasks
@@ -886,6 +901,8 @@ def _assign(requests, actor, team, held, reason):
 
 def _check_transfer(request, current, team, assignee, placement_id):
     """Authorize each destination before saving any member of the batch."""
+    if assignee:
+        _check_privacy_assignee(request.category, assignee)
     if team.pk == request.team_id and assignee and request.laboratory_id != team.laboratory_id:
         # The team's own laboratory may have changed since intake. Membership then
         # does not by itself give the assignee access to this ticket's laboratory.
@@ -1067,6 +1084,10 @@ def update_properties(*, actor, request, expected_revision, priority, category, 
     if category.pk != request.category_id:
         category = _check_category(category, portal=False)  # as it stands now, not the copy
         settle(actor, request)  # the category lock came after the ticket's
+        if "privacy" in (request.category.preset, category.preset):
+            raise ValidationError(
+                {"category": "Tickets cannot move into or out of a privacy category."}
+            )
         previous["category_id"] = request.category_id
         events.append(Event.CATEGORY)
     if not previous:

@@ -68,6 +68,7 @@ def second(owned, lead, tech):
 def link(actor, nc, *, identifier="ORD-SYN-0042", record_type="order", role="reviewed", **extra):
     nc = fresh(nc)
     return services.link_record(
+        reason="Include the record reviewed.",
         actor=actor,
         nc=nc,
         expected_revision=nc.revision,
@@ -82,7 +83,12 @@ def link(actor, nc, *, identifier="ORD-SYN-0042", record_type="order", role="rev
 def relate(actor, nc, other, relation="related"):
     nc = fresh(nc)
     return services.add_relation(
-        actor=actor, nc=nc, expected_revision=nc.revision, other=other, relation=relation
+        reason="Both incidents concern the same process.",
+        actor=actor,
+        nc=nc,
+        expected_revision=nc.revision,
+        other=other,
+        relation=relation,
     )
 
 
@@ -255,11 +261,17 @@ def test_the_same_record_is_linked_once_until_it_is_removed(owned, agent):
 def test_a_stale_page_is_refused(owned, agent):
     nc = fresh(owned)
     services.record_investigation(
-        actor=agent, nc=nc, expected_revision=nc.revision, containment="Held", root_cause=""
+        reason="Record the findings of the review.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        containment="Held",
+        root_cause="",
     )
     before = audit_state()
     with pytest.raises(ValidationError) as refused:
         services.link_record(
+            reason="Include the record reviewed.",
             actor=agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -279,6 +291,7 @@ def test_a_closed_record_takes_and_loses_no_linked_record(owned, agent, lead):
     before = audit_state()
     with pytest.raises(ValidationError) as refused:
         services.link_record(
+            reason="Include the record reviewed.",
             actor=agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -463,6 +476,7 @@ def test_a_stale_page_of_either_record_is_refused_after_a_link(owned, second, ag
     for actor, nc in ((agent, drawn_owned), (tech, drawn_second)):
         with pytest.raises(ValidationError) as refused:
             services.add_relation(
+                reason="Both incidents concern the same process.",
                 actor=actor,
                 nc=nc,
                 expected_revision=nc.revision,
@@ -540,7 +554,12 @@ def test_links_made_from_both_pages_at_once_wait_for_each_other(module_on, agent
         try:
             nc = drawn[name]
             services.add_relation(
-                actor=actor, nc=nc, expected_revision=nc.revision, other=other, relation="related"
+                reason="Both incidents concern the same process.",
+                actor=actor,
+                nc=nc,
+                expected_revision=nc.revision,
+                other=other,
+                relation="related",
             )
             outcomes[name] = "saved"
         except ValidationError as error:
@@ -627,6 +646,7 @@ def test_the_link_form_saves_and_a_stale_form_keeps_the_input(client, owned, age
     assert 'value="patient"' not in page and 'value="donor"' not in page
     assert 'value="participant"' not in page
     data = {
+        "reason": "Link the supporting records.",
         "expected_revision": fresh(owned).revision,
         "system": lis.pk,
         "record_type": "sample",
@@ -648,6 +668,7 @@ def test_a_person_level_type_posted_to_the_form_is_refused(client, owned, agent,
     response = client.post(
         nc_url("record-link", owned.pk),
         {
+            "reason": "Link the supporting records.",
             "expected_revision": fresh(owned).revision,
             "system": lis.pk,
             "record_type": "patient",
@@ -679,7 +700,12 @@ def test_the_relation_form_takes_the_number_as_typed(client, owned, second, agen
     client.force_login(agent)
     response = client.post(
         nc_url("relation-add", owned.pk),
-        {"expected_revision": fresh(owned).revision, "other": value, "relation": "related"},
+        {
+            "reason": "These incidents concern the same process.",
+            "expected_revision": fresh(owned).revision,
+            "other": value,
+            "relation": "related",
+        },
     )
     assert response.status_code == 302
     assert Relation.objects.get().later == second
@@ -689,7 +715,12 @@ def test_an_unknown_number_says_so_and_keeps_the_input(client, owned, agent):
     client.force_login(agent)
     response = client.post(
         nc_url("relation-add", owned.pk),
-        {"expected_revision": fresh(owned).revision, "other": "NC-999999", "relation": "related"},
+        {
+            "reason": "These incidents concern the same process.",
+            "expected_revision": fresh(owned).revision,
+            "other": "NC-999999",
+            "relation": "related",
+        },
     )
     page = response.content.decode()
     assert response.status_code == 200 and "No nonconformance with that number." in page
@@ -1001,6 +1032,7 @@ def test_a_stale_relation_form_says_stale_before_what_was_chosen(owned, second, 
     ):
         with pytest.raises(ValidationError) as refused:
             services.add_relation(
+                reason="Both incidents concern the same process.",
                 actor=agent,
                 nc=drawn,
                 expected_revision=drawn.revision,

@@ -59,7 +59,7 @@ from django.utils import timezone
 from accounts.acting import acting_change
 from accounts.roles import require_staff
 from attachments.services import check_batch
-from core import signoffs
+from core import history, signoffs
 from core.audit import record_event, snapshot
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
@@ -450,6 +450,7 @@ def _lock(actor, capa, expected_revision):
     actor = _current_actor(actor)
     if expected_revision is None or locked.revision != expected_revision:
         raise ValidationError(STALE)
+    history.track("capa", locked)
     return locked, actor
 
 
@@ -505,6 +506,7 @@ def _details(title, problem, origin):
 def _create(actor, *, owner, **details):
     capa = Capa.objects.create(**details, owner=owner, raised_by=actor)
     capa.number = f"{CAPA_PREFIX}{capa.pk:06d}"
+    history.track("capa", capa, created=True)
     capa.save(update_fields=["number"])
     record_event(actor=actor, action="capa.raised", obj=capa, after=snapshot(capa))
     return capa
@@ -521,6 +523,7 @@ def _owner(actor, owner):
 
 
 @acting_change
+@history.change
 def raise_capa(*, actor, title, problem, origin, owner=None):
     """Open a CAPA on its own (a supervisor): for a trend, a complaint, a problem that has not
     happened yet, or nonconformances linked afterwards."""
@@ -591,7 +594,10 @@ def _link(actor, capa, nc):
 
 
 @acting_change
-def open_from_nonconformance(*, actor, nc, expected_revision, title, problem, owner=None):
+@history.change(propagate_reason=True)
+def open_from_nonconformance(
+    *, actor, nc, expected_revision, title, problem, owner=None, reason=""
+):
     """Open a CAPA from an open nonconformance (its owner or a supervisor), linked to it; the
     nonconformance records that a CAPA is needed. Only a supervisor chooses the owner here."""
     nc, actor = nc_services._lock(actor, nc, expected_revision)
@@ -609,6 +615,7 @@ def open_from_nonconformance(*, actor, nc, expected_revision, title, problem, ow
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def update_details(*, actor, capa, expected_revision, title, problem, origin, reason):
     capa, actor = _work(actor, capa, expected_revision)
     details = _details(title, problem, origin)
@@ -624,6 +631,7 @@ def update_details(*, actor, capa, expected_revision, title, problem, origin, re
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def set_owner(*, actor, capa, expected_revision, owner, reason=""):
     """Choose or change the owner (a supervisor). The watches' lock is held first, so a record
     being marked as a possible recurrence of this CAPA tells the owner who stands until it
@@ -646,7 +654,7 @@ def set_owner(*, actor, capa, expected_revision, owner, reason=""):
         obj=capa,
         before=before,
         after={"owner": owner.pk},
-        reason=_reason(reason, required=False),
+        reason=_reason(reason),
     )
     return capa
 
@@ -663,6 +671,7 @@ def _listed(value, current, entries, field, label):
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def record_investigation(
     *,
     actor,
@@ -673,6 +682,7 @@ def record_investigation(
     risk_reasoning,
     root_cause,
     root_cause_method,
+    reason="",
 ):
     """The extent (what else may be affected and what was checked), the risk on the laboratory's
     own scale with the reasoning, and the root cause with the method used to find it."""
@@ -700,6 +710,7 @@ def record_investigation(
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def change_status(*, actor, capa, expected_revision, status, reason=""):
     """Move a CAPA between Open and Investigating, or between Implementing and Effectiveness check.
     Sending the plan for approval, approving it, returning it, closing and reopening have their
@@ -718,7 +729,7 @@ def change_status(*, actor, capa, expected_revision, status, reason=""):
         _clear_effectiveness(capa)
     capa.status = status
     _save(capa)
-    _audit(actor, "capa.status_changed", capa, before, _reason(reason, required=False))
+    _audit(actor, "capa.status_changed", capa, before, _reason(reason))
     return capa
 
 
@@ -728,6 +739,7 @@ def _clear_effectiveness(capa):
 
 
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def record_effectiveness(*, actor, capa, expected_revision, result, note):
     """The effectiveness check, in Effectiveness check with every action verified or removed, from
     the day the plan planned it: effective or not effective, with what was checked and what it
@@ -924,6 +936,7 @@ def closing_facts(capa):
 
 @signing_attempt
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def close(
     *,
     actor,
@@ -1008,6 +1021,7 @@ def close(
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def reopen(*, actor, capa, expected_revision, reason):
     """Reopen a closed CAPA with a reason (a supervisor). It returns to Implementing, or to
     Investigating when its plan was never approved; its closing and effectiveness check are
@@ -1105,6 +1119,7 @@ def _action_event(actor, action, name, before=None, reason=""):
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def plan_check(*, actor, capa, expected_revision, check_plan, check_from, reason=""):
     """Plan the effectiveness check, or change it (the owner or a supervisor, while the plan can
     change): what will be checked and the first day it can be done, today or later when the day
@@ -1132,7 +1147,7 @@ def plan_check(*, actor, capa, expected_revision, check_plan, check_from, reason
         )
     if errors:
         raise ValidationError(errors)
-    reason = _reason(reason, required=bool(capa.approved_revision))
+    reason = _reason(reason)
     before = snapshot(capa)
     capa.check_plan = nc_services.kept_text(check_plan, capa.check_plan)
     capa.check_from = check_from
@@ -1146,7 +1161,10 @@ def plan_check(*, actor, capa, expected_revision, check_plan, check_from, reason
 
 
 @acting_change
-def add_action(*, actor, capa, expected_revision, kind, description, owner, due_on, done_when):
+@history.change(propagate_reason=True)
+def add_action(
+    *, actor, capa, expected_revision, kind, description, owner, due_on, done_when, reason=""
+):
     """Add an action to the plan. It waits for the plan's approval before it opens."""
     capa, actor = _plan(actor, capa, expected_revision)
     values = _action_values(kind, description, owner, due_on, done_when)
@@ -1158,6 +1176,7 @@ def add_action(*, actor, capa, expected_revision, kind, description, owner, due_
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def update_action(
     *, actor, capa, expected_revision, action, kind, description, owner, due_on, done_when, reason
 ):
@@ -1171,8 +1190,7 @@ def update_action(
     values = _action_values(
         kind, description, owner, due_on, done_when, check_date=due_on != action.due_on
     )
-    approved = action.approved_in is not None
-    reason = _reason(reason, required=approved)
+    reason = _reason(reason)
     actor = _recheck(actor, lambda current: can_work(current, capa), WORK)
     before = snapshot(action)
     for name, value in values.items():
@@ -1190,6 +1208,7 @@ def update_action(
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def remove_action(*, actor, capa, expected_revision, action, reason):
     """Take an action that is waiting for approval or open out of the plan, with a reason. It is
     kept, marked removed; removing an approved action is a change the next approval lists."""
@@ -1211,6 +1230,7 @@ def remove_action(*, actor, capa, expected_revision, action, reason):
 
 
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def finish_action(*, actor, capa, expected_revision, action, note):
     """Mark an open action done, with what was done and what shows it: its own person, the CAPA's
     owner or a supervisor, while the CAPA is Implementing or its changed plan waits for approval.
@@ -1315,6 +1335,7 @@ def verification_facts(capa, action, files, records):
 
 @signing_attempt
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def verify_action(
     *,
     actor,
@@ -1331,7 +1352,7 @@ def verify_action(
     """Verify a done action (the CAPA's owner or a supervisor, who is neither the action's person
     nor whoever marked it done), refused when `shown_evidence` (evidence_digest of what the form
     showed; None from callers without a form) no longer matches: verified, with what was checked
-    (optional), or not verified, with the reason, which returns it to Open for its person to
+    or not verified, with the reason, which returns it to Open for its person to
     finish again; the action then shows the reason and what was done as it was marked
     (returned_finish_note). A CAPA in Effectiveness check
     (one that got there with actions done before verification existed) goes back to Implementing
@@ -1351,7 +1372,7 @@ def verify_action(
         "note",
         "What was checked" if verified else "Why it is not verified",
         2000,
-        required=not verified,
+        required=True,
     )
     hold_people({"owner": person(action.owner), "finisher": person(action.finished_by)}, actor)
     actor = held_signer(actor)
@@ -1404,7 +1425,7 @@ def verify_action(
         before=before,
         action="capa_action.verified" if verified else "capa_action.not_verified",
         after={**snapshot(action), "sign_off": sign_off.pk, "meaning": sign_off.meaning},
-        reason="" if verified else note,
+        reason=note,
     )
     if not verified and capa.status == CapaStatus.EFFECTIVENESS_CHECK:
         capa_before = snapshot(capa)
@@ -1458,6 +1479,7 @@ def _lapse(actor, action):
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def ask_extension(*, actor, capa, expected_revision, action, new_due_on, reason):
     """Ask for more time for an open action of an approved plan, with a reason and a new due date
     later than its due date and not in the past (its person, the CAPA's owner or a supervisor). It
@@ -1508,6 +1530,7 @@ class ExtensionDecision:
 
 
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def decide_extension(*, actor, capa, expected_revision, extension, decision, note=""):
     """Grant or refuse a request for more time (a supervisor other than whoever asked). Granting
     moves the action's due date to the date asked for, which must not have passed; refusing needs
@@ -1538,6 +1561,7 @@ def decide_extension(*, actor, capa, expected_revision, extension, decision, not
             )
     else:
         note = _text(note, "note", "The reason for refusing", 2000)
+    note = _text(note, "note", "A reason", 2000)
     before = _extension_payload(row)
     row.state = decision
     row.decided_by, row.decided_at, row.decision_note = actor, timezone.now(), note
@@ -1625,7 +1649,8 @@ def _evidence_action(capa, actor, action):
 
 
 @acting_change
-def add_evidence_files(*, actor, capa, expected_revision, action, description, files):
+@history.change(propagate_reason=True)
+def add_evidence_files(*, actor, capa, expected_revision, action, description, files, reason=""):
     """Add one or more files to an action as evidence that it was done, with one description, in
     one change: its person, the CAPA's owner or a supervisor, while the action is open or waiting
     for verification. `files` are attachments.inspection.Inspected; their bytes are inspected
@@ -1660,6 +1685,7 @@ def add_evidence_files(*, actor, capa, expected_revision, action, description, f
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def withdraw_evidence_file(*, actor, capa, expected_revision, evidence_file, reason):
     """A supervisor withdraws an evidence file, with a reason, whatever the state of its action
     or CAPA (a file that should not have been added, such as one that names a patient). It stays
@@ -1693,6 +1719,7 @@ def withdraw_evidence_file(*, actor, capa, expected_revision, evidence_file, rea
 
 
 @acting_change
+@history.change
 def link_evidence_record(
     *,
     actor,
@@ -1705,6 +1732,7 @@ def link_evidence_record(
     identifier_scheme="",
     display_label="",
     url="",
+    reason="",
 ):
     """Link a record in one of the laboratory's other systems to an action as evidence that it
     was done (its person, the CAPA's owner or a supervisor, while the action is open or waiting
@@ -1735,12 +1763,14 @@ def link_evidence_record(
         action="capa_action.record_linked",
         obj=action,
         after=_evidence_link_payload(row, action),
+        reason=_reason(reason),
     )
     _save(capa)
     return row
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def unlink_evidence_record(*, actor, capa, expected_revision, evidence_link, reason):
     """Remove a linked record from an action's evidence, with a reason (its person, the CAPA's
     owner or a supervisor, while the action is open or waiting for verification). The row stays
@@ -1781,6 +1811,7 @@ def unlink_evidence_record(*, actor, capa, expected_revision, evidence_link, rea
 
 
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def submit_plan(*, actor, capa, expected_revision, note=""):
     """Send the plan for approval (the owner or a supervisor): it then waits, unchanged, for a
     supervisor to approve it or return it."""
@@ -1790,11 +1821,12 @@ def submit_plan(*, actor, capa, expected_revision, note=""):
     before = snapshot(capa)
     capa.status = CapaStatus.PLAN_APPROVAL
     _save(capa)
-    _audit(actor, "capa.plan_submitted", capa, before, _reason(note, required=False))
+    _audit(actor, "capa.plan_submitted", capa, before, _text(note, "note", "A reason"))
     return capa
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def return_plan(*, actor, capa, expected_revision, reason):
     """Return a plan sent for approval, with a reason (the owner or a supervisor). The CAPA goes
     back to Implementing when an earlier revision is approved, otherwise to Investigating."""
@@ -1913,6 +1945,7 @@ def _sign_plan(capa, signer, shown_digest, proof, request_ref, *, reason=""):
 
 @signing_attempt
 @acting_change
+@history.change(propagate_reason=True)
 def reject_plan(
     *, actor, capa, expected_revision, reason, shown_digest=None, proof=None, request_ref=""
 ):
@@ -1941,6 +1974,7 @@ def reject_plan(
 
 @signing_attempt
 @acting_change
+@history.change(propagate_reason=True)
 def approve_plan(
     *,
     actor,
@@ -1950,6 +1984,7 @@ def approve_plan(
     password_hash=None,
     shown_digest=None,
     request_ref="",
+    reason="",
 ):
     """Approve the plan sent for approval, signed by `actor`, a supervisor: a new revision whose
     sign-off (meaning Approved) holds the CAPA's investigation and every action of the plan. Its
@@ -1964,6 +1999,7 @@ def approve_plan(
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
     if refusal := approve_refusal(signer, capa, live_count(capa), latest_failure(capa)):
         raise ValidationError(refusal)
+    _reason(reason)
     revision = capa.approved_revision + 1
     sign_off, actions = _sign_plan(capa, signer, shown_digest, proof, request_ref)
     PlanApproval.objects.create(capa=capa, number=revision, sign_off_id=sign_off.pk)
@@ -2004,6 +2040,7 @@ def _locked_nc(pk):
     locked = Nonconformance.objects.select_for_update().filter(pk=pk).first()
     if locked is None:
         raise Http404("No such nonconformance.")
+    history.track("nc", locked)
     return locked
 
 
@@ -2021,7 +2058,8 @@ def _refuse_other_open(actor, nc, linking):
 
 
 @acting_change
-def link_nonconformance(*, actor, capa, expected_revision, nc):
+@history.change(propagate_reason=True)
+def link_nonconformance(*, actor, capa, expected_revision, nc, reason=""):
     """Link a nonconformance to an open CAPA (its owner or a supervisor), from the CAPA's page.
     The nonconformance may be closed (a trend links earlier records); an open one records that a
     CAPA is needed, so it also takes its owner or a supervisor. Both records' histories record it
@@ -2036,7 +2074,8 @@ def link_nonconformance(*, actor, capa, expected_revision, nc):
 
 
 @acting_change
-def link_from_nonconformance(*, actor, nc, expected_revision, capa):
+@history.change(propagate_reason=True)
+def link_from_nonconformance(*, actor, nc, expected_revision, capa, reason=""):
     """From an open nonconformance's page (its owner or a supervisor): link it to a CAPA that is
     not closed; it records that a CAPA is needed. The CAPA is locked first, as every change that
     touches both does."""
@@ -2052,12 +2091,14 @@ def link_from_nonconformance(*, actor, nc, expected_revision, capa):
         raise ValidationError({"number": "No CAPA with that number."})
     if capa.status == CapaStatus.CLOSED:
         raise ValidationError({"number": f"{capa.number} is closed: a supervisor can reopen it."})
+    history.track("capa", capa)
     link = _link(actor, capa, nc)
     _save(capa)
     return link
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def unlink_nonconformance(
     *, actor, capa, expected_revision, link, reason, expected_nc_revision=None
 ):
@@ -2115,6 +2156,7 @@ def unlink_nonconformance(
 
 
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def record_no_capa(*, actor, nc, expected_revision, note):
     """An open nonconformance records that no CAPA is needed, with the reason (its owner or a
     supervisor). Refused while a CAPA is linked to it: remove it from that CAPA first."""
@@ -2185,8 +2227,15 @@ KEEP = object()  # save_settings: the watch period as it stands
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def save_settings(
-    *, actor, expected_revision, risk_levels, root_cause_methods, recurrence_watch_days=KEEP
+    *,
+    actor,
+    expected_revision,
+    risk_levels,
+    root_cause_methods,
+    recurrence_watch_days=KEEP,
+    reason="",
 ):
     """Save the laboratory's risk levels (lowest first) and root-cause methods, one per line, and
     the days a closed CAPA is watched for a recurrence (None: no watch) (a supervisor). A CAPA
@@ -2197,9 +2246,9 @@ def save_settings(
     recurrence.hold_watches(exclusive=True)
     try:
         with transaction.atomic():
-            CapaSettings.objects.get_or_create(pk=1, defaults={"revision": 1})
+            _, created = CapaSettings.objects.get_or_create(pk=1, defaults={"revision": 1})
     except IntegrityError:  # created meanwhile by a concurrent first save
-        pass
+        created = False
     row = CapaSettings.objects.select_for_update().get(pk=1)
     actor = _current_actor(actor)
     if not is_supervisor(actor):
@@ -2225,6 +2274,7 @@ def save_settings(
     }
     if before == after:
         raise ValidationError("Change at least one entry before saving.")
+    history.track("capa-settings", row, created=created)
     row.risk_levels, row.root_cause_methods = levels, methods
     row.recurrence_watch_days = days
     row.updated_by, row.updated_at = actor, timezone.now()

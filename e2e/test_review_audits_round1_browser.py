@@ -30,10 +30,16 @@ def independent_supervisor(demo):
 
 
 def review_report(audit, lead, demo, route):
-    change(audit, services.prepare_report, lead, summary="Synthetic equipment records checked.")
+    change(
+        audit,
+        services.prepare_report,
+        lead,
+        summary="Synthetic equipment records checked.",
+        reason="The team has completed its review.",
+    )
     signer = independent_supervisor(demo)
     if route == "acknowledge":
-        change(audit, services.sign_report, signer)
+        change(audit, services.sign_report, signer, reason="The findings support the report.")
         return audit.manager
     return signer
 
@@ -111,7 +117,14 @@ def test_all_audit_routes_fit_and_open_their_own_help(page, demo, view):
         check_page(page, view, route, records, button)
 
     for question in services.live_questions(running).filter(answer=""):
-        change(running, services.answer_question, lead, question=question, answer=Answer.CONFORMING)
+        change(
+            running,
+            services.answer_question,
+            lead,
+            question=question,
+            answer=Answer.CONFORMING,
+            reason="Record the outcome of the inspection.",
+        )
     check_page(page, view, "report-prepare", (running,), "Save report")
     signer = review_report(running, lead, demo, "report")
     page.context.clear_cookies()
@@ -150,6 +163,7 @@ def test_finding_editor_labels_the_class_with_the_rule_that_will_apply(page, dem
         expected_revision=settings.revision,
         action_classes="",
         other_classes=finding.finding_class,
+        reason="Apply the revised classification list.",
     )
     sign_in(page, lead.username, demo.password)
     page.goto(audit_url("finding-edit", audit, finding))
@@ -200,7 +214,14 @@ def test_signed_answer_names_its_author_in_the_preview(page, demo, route):
     )
     change(audit, services.state_independence, other, reason="Checked independent records.")
     for question in services.live_questions(audit).filter(answer=""):
-        change(audit, services.answer_question, other, question=question, answer=Answer.CONFORMING)
+        change(
+            audit,
+            services.answer_question,
+            other,
+            question=question,
+            answer=Answer.CONFORMING,
+            reason="Record the outcome of the inspection.",
+        )
     change(
         audit,
         services.update_plan,
@@ -228,13 +249,20 @@ def test_start_help_describes_signing_an_audit_without_questions(page, demo):
     lead = User.objects.get(username="demo_supervisor")
     audit = Audit.objects.get(status=AuditStatus.PLANNED)
     for question in services.live_questions(audit):
-        change(audit, services.remove_question, lead, question=question)
+        change(
+            audit,
+            services.remove_question,
+            lead,
+            question=question,
+            reason="Outside the revised scope.",
+        )
     sign_in(page, lead.username, demo.password)
     page.goto(audit_url("start", audit))
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
     help_text = show_help(page, "start").inner_text()
     page.locator("#vr-documentation").get_by_role("button", name="Close documentation").click()
+    field(dialog, "Reason").fill("The audit team is ready to begin.")
     dialog.get_by_role("button", name="Start audit", exact=True).click()
     expect(dialog).to_be_hidden()
 

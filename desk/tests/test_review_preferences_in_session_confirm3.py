@@ -138,8 +138,11 @@ def test_published_failed_render_bound_on_a_ticket_with_atomic_requests_off(
     # Adapted (E10): the corrected wording says a page drawn inside its own reading (a ticket
     # page) discards the mark when it fails, as it does.
     assert not _seen_marks().filter(user=agent).exists()
-    note = (ROOT / "docs/architecture.md").read_text()
-    assert "drawn inside its" in note and "own reading (a ticket page), which discards it" in note
+    note = " ".join((ROOT / "docs/architecture.md").read_text().split())
+    assert (
+        "fails after drawing the top bar, unless the page was drawn inside its own reading "
+        "(a ticket page or the dashboard), which discards it" in note
+    )
 
 
 def test_first_visit_to_whats_new_with_account_removed_at_save(

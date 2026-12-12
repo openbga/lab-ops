@@ -56,7 +56,7 @@ def test_signed_review_belongs_to_the_version_and_day_of_its_signature(
     response = client.get(url)
     assert response.status_code == 200
     assert response.context["next_if_clear"] == date(2027, 4, 14)
-    submitted = signed_submission(response)
+    submitted = signed_submission(response, reason="Reviewed the document and its current version.")
     submitted.update(
         outcome="no_change", note="Reviewed the current issue.", confirm_password=PASSWORD
     )
@@ -142,7 +142,7 @@ def test_review_form_shows_the_due_date_of_the_version_that_accepts_its_review(
     assert opened.context["version"].pk == v1.pk
     due_shown = opened.context["document"].next_review
     assert f'datetime="{due_shown.isoformat()}"' in opened.content.decode()
-    submitted = signed_submission(opened)
+    submitted = signed_submission(opened, reason="Reviewed the document and its current version.")
     submitted.update(outcome="revision_needed", note="Update the index.", confirm_password=PASSWORD)
 
     with at(evening):

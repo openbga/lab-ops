@@ -345,10 +345,12 @@ def test_signed_file_and_label_stay_as_closed_after_withdrawal_and_rename(
     assert SignOff.objects.get(pk=signature.pk).checksum == signature.checksum
 
 
+@pytest.mark.parametrize("family", ["capa", "nc"])
 @pytest.mark.parametrize("reopened_before_upgrade", [False, True])
 def test_0006_upgrades_existing_closed_and_reopened_records_without_inventing_signatures(
-    client, kind, reopened_before_upgrade
+    client, ctx, plain_ticket, family, reopened_before_upgrade, lis
 ):
+    kind = CapaKind(ctx, legacy=True) if family == "capa" else NcKind(ctx, plain_ticket)
     old = ("nonconformance", "0005_capa_verification")
     # Upgraded to the latest migrations (0006 and every one after it), as a deployment is.
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
@@ -402,7 +404,19 @@ def test_0006_upgrades_existing_closed_and_reopened_records_without_inventing_si
         else:
             kind.legacy_close()
             if reopened_before_upgrade:
-                kind.reopen()
+                # Only the fields present at 0005. The current service would also read
+                # recurrence marks and links added in later migrations.
+                Nonconformance.objects.filter(pk=pk).update(
+                    status="investigating",
+                    closed_at=None,
+                    closed_by=None,
+                    closure_note="",
+                    effectiveness="",
+                    effectiveness_note="",
+                    effectiveness_checked_by=None,
+                    effectiveness_checked_at=None,
+                    revision=F("revision") + 1,
+                )
         legacy = stored()
     finally:
         MigrationExecutor(connection).migrate(leaves)
@@ -651,7 +665,11 @@ def test_close_waiting_for_an_edit_refuses_the_older_revision(lis, kind, change)
         if kind.key == "capa":
             return plan.link_nc(kind.w)
         return capa_services.link_from_nonconformance(
-            actor=kind.owner, nc=before, expected_revision=before.revision, capa=kind.w.capa
+            reason="The plan addresses this incident.",
+            actor=kind.owner,
+            nc=before,
+            expected_revision=before.revision,
+            capa=kind.w.capa,
         )
 
     refused = _queued_close(module, kind.key, before, kind.closer, edit)
@@ -830,11 +848,18 @@ def test_nc_edits_invalidate_the_signing_page(client, ctx, plain_ticket, change)
     elif change == "withdraw file":
         file_cases.withdraw(case.other, file)
     elif change == "link related NC":
-        services.add_relation(**work, other=plan.make_nc(ctx), relation="related")
+        services.add_relation(
+            reason="Both incidents concern the same process.",
+            **work,
+            other=plan.make_nc(ctx),
+            relation="related",
+        )
     elif change == "unlink external record":
         services.unlink_record(**work, external_link=case.external, reason="Reviewed separately.")
     elif change == "link CAPA":
-        capa_services.link_from_nonconformance(**work, capa=ctx.capa)
+        capa_services.link_from_nonconformance(
+            reason="The plan addresses this incident.", **work, capa=ctx.capa
+        )
     elif change == "unlink CAPA":
         capa = plan.cur(ctx)
         capa_services.unlink_nonconformance(
@@ -894,6 +919,7 @@ def test_close_help_agrees_with_whether_a_related_nc_status_change_requires_a_re
     parent = case.record()
     related = plan.make_nc(ctx)
     services.add_relation(
+        reason="Both incidents concern the same process.",
         actor=case.other,
         nc=parent,
         expected_revision=parent.revision,
@@ -904,6 +930,7 @@ def test_close_help_agrees_with_whether_a_related_nc_status_change_requires_a_re
     preview = client.get(case.url())
     related.refresh_from_db()
     services.change_status(
+        reason="Move to the next stage of the investigation.",
         actor=case.other,
         nc=related,
         expected_revision=related.revision,

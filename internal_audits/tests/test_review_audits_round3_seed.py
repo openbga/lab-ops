@@ -107,7 +107,11 @@ def test_first_undated_seed_finding_survives_a_committed_local_rule_change(
 
     def move_class():
         return services.save_settings(
-            actor=sup, expected_revision=1, action_classes="Observation", other_classes=""
+            actor=sup,
+            expected_revision=1,
+            action_classes="Observation",
+            other_classes="",
+            reason="Apply the revised classification list.",
         )
 
     with ThreadPoolExecutor(1) as pool:

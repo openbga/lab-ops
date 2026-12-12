@@ -49,7 +49,7 @@
         },
         {
           "label": "Reason",
-          "description": "Required, up to 2,000 characters. Explain the decision. This also identifies why the plan was copied."
+          "description": "Required, up to 2,000 characters. Explain the decision. This also identifies why the plan was copied. Choose a suggested reason or type your own."
         },
         {
           "label": "Version",
@@ -104,6 +104,7 @@
     "labeval/register.py",
     "labeval/plans.py",
     "labeval/testing.py",
-    "labeval/release.py"
+    "labeval/release.py",
+    "core/change_reasons.py"
   ]
 }

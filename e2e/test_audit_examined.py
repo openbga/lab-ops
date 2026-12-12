@@ -55,7 +55,12 @@ def audit_in_progress():
     row = services.auditor_row(lead, audit)
     assert row is not None and row.is_lead
     if row.stated_at is None:
-        services.state_independence(actor=lead, audit=audit, expected_revision=audit.revision)
+        services.state_independence(
+            actor=lead,
+            audit=audit,
+            expected_revision=audit.revision,
+            reason="The work selected is outside my responsibilities.",
+        )
     return Audit.objects.get(pk=audit.pk)
 
 
@@ -81,7 +86,12 @@ def examine(audit, kind, **values):
     lead = User.objects.get(username="demo_supervisor")
     current = Audit.objects.get(pk=audit.pk)
     return services.add_examined(
-        actor=lead, audit=current, expected_revision=current.revision, kind=kind, **values
+        actor=lead,
+        audit=current,
+        expected_revision=current.revision,
+        kind=kind,
+        **values,
+        reason="Support the audit conclusions.",
     )
 
 
@@ -99,6 +109,7 @@ def add_file(audit, name=FILE_NAME):
         expected_revision=current.revision,
         description=FILE_DESCRIPTION,
         files=[inspect_bytes(name, PDF)],
+        reason="Keep the supporting evidence.",
     )
     return stored
 
@@ -130,6 +141,7 @@ def test_an_auditor_lists_what_was_examined_and_adds_files(
         field(dialog, "Number").fill(number)
         if note:
             field(dialog, "Note (optional)").fill(note)
+        field(dialog, "Reason").fill("Support the audit conclusions.")
         dialog.get_by_role("button", name="Add", exact=True).click()
         expect(dialog).to_be_hidden()
 
@@ -140,6 +152,7 @@ def test_an_auditor_lists_what_was_examined_and_adds_files(
     dialog.get_by_label("Ticket", exact=True).check()
     field(dialog, "Number").fill("REQ-999999")
     field(dialog, "Note (optional)").fill(NOTE)
+    field(dialog, "Reason").fill("Support the audit conclusions.")
     dialog.get_by_role("button", name="Add", exact=True).click()
     expect(dialog).to_contain_text("No ticket you can open has that number.")
     expect(field(dialog, "Number")).to_have_value("REQ-999999")
@@ -167,6 +180,7 @@ def test_an_auditor_lists_what_was_examined_and_adds_files(
     field(dialog, "Identifier").fill(RECORD_ID)
     field(dialog, "Label").fill(RECORD_LABEL)
     field(dialog, "Note (optional)").fill(NOTE)
+    field(dialog, "Reason").fill("Cite the external evidence.")
     dialog.get_by_role("button", name="Add record", exact=True).click()
     expect(dialog).to_be_hidden()
     record = row_of(page, "examined-heading", RECORD_LABEL)
@@ -182,6 +196,7 @@ def test_an_auditor_lists_what_was_examined_and_adds_files(
     dialog = dialog_of(page)
     chosen = {"name": FILE_NAME, "mimeType": "application/pdf", "buffer": PDF}
     dialog.locator("input[type=file]").set_input_files(chosen)
+    field(dialog, "Reason").fill("Keep the supporting evidence.")
     dialog.get_by_role("button", name="Add files", exact=True).click()
     expect(dialog).to_contain_text("This field is required.")
     assert not AuditFile.objects.filter(audit=audit, original_name=FILE_NAME).exists()
@@ -321,6 +336,10 @@ def test_the_add_form_works_by_keyboard(page: Page, demo: Lab):
     expect(field(dialog, "Note (optional)")).to_be_focused()
     page.keyboard.type(NOTE)
     page.keyboard.press("Tab")
+    expect(field(dialog, "Reason")).to_be_focused()
+    page.keyboard.type("Support the audit conclusions.")
+    page.keyboard.press("Tab")
+    field(dialog, "Reason").fill("Support the audit conclusions.")
     submit = dialog.get_by_role("button", name="Add", exact=True)
     while not submit.evaluate("el => el === document.activeElement"):
         page.keyboard.press("Tab")
@@ -373,13 +392,18 @@ def test_signing_the_report_shows_what_was_examined_and_the_files(page: Page, de
             expected_revision=current.revision,
             question=question,
             answer=Answer.CONFORMING,
+            reason="Record the outcome of the inspection.",
         )
     examine(audit, "ticket", number=readable_ticket().number)
     add_file(audit)
     audit.refresh_from_db()
     assert not services.report_refusal(audit)
     services.prepare_report(
-        actor=lead, audit=audit, expected_revision=audit.revision, summary="Reviewed the evidence."
+        actor=lead,
+        audit=audit,
+        expected_revision=audit.revision,
+        summary="Reviewed the evidence.",
+        reason="The team has completed its review.",
     )
 
     page.set_viewport_size(NARROW)

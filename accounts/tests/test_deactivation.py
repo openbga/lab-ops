@@ -23,7 +23,7 @@ from core.models import AuditEvent
 from desk.models import ServiceRequest
 from desk.tests.test_portal import raise_staff
 from taxonomy.models import RequestCategory
-from teams.models import Team, TeamMembership
+from teams.models import Team, TeamMembership, TeamPolicy
 
 pytestmark = pytest.mark.django_db
 
@@ -236,6 +236,22 @@ def test_deactivating_records_what_it_held_with_the_reason_in_one_change(owner, 
     assert "Deactivated dar-person. Its sessions ended. 1 open ticket returned" in text
     assert "Reason: Left the laboratory" in text
     assert "What it held when it was deactivated:" in text and "Roles: Supervisor" in text
+
+
+def test_team_access_hides_returned_totals_and_limits_assignment_count(owner, person, assigned):
+    TeamPolicy.objects.create(is_enabled=True)
+    browser = browser_for(owner)
+    assert browser.get(page_url(person)).context["open_tickets"] is None
+    owner.groups.add(Group.objects.get_or_create(name="technical")[0])
+    assert browser.get(page_url(person)).context["open_tickets"] == 0
+    TeamMembership.objects.create(team=assigned.team, user=owner)
+    page = browser.get(page_url(person))
+    assert page.context["open_tickets"] == 1
+    response = browser.post(
+        page_url(person), {"reason": "Moved desks", "drawn": drawn_of(page)}, follow=True
+    )
+    assert Deactivation.objects.get(user=person).tickets_returned == 1
+    assert b"1 open ticket returned" not in response.content
 
 
 def test_the_account_page_offers_deactivate_and_says_when_nothing_was_recorded(owner, person):

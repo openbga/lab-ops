@@ -4,6 +4,7 @@ the setup forms for templates, fields, catalogs and items."""
 from django import forms
 from django.utils.text import slugify
 
+from core.change_reasons import reason_field
 from core.forms import REASON_HELP, GroupedForm, StyledForm
 from core.ids import whole_number
 from core.lookups import RemoteSelectMultiple
@@ -282,20 +283,19 @@ class CorrectionForm(ValuesForm):
             self.fields[name] = forms.CharField(
                 required=False, widget=forms.HiddenInput, initial=str(row.pk) if row else ""
             )
-        self.fields["reason"] = forms.CharField(
+        self.fields["reason"] = reason_field(
             label="Reason for change",
             required=False,
-            help_text="Required when you change or clear a value. Kept with each value it "
-            "changed, for staff. Do not write patient information here.",
-            widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
+            help_text="Choose or type a reason when you add, change or clear an ordinary value. "
+            "Staff can see it in the form history. Keep patient information out of this field.",
         )
         if any(f.holds_patient_information for f in self.template_fields) or hidden:
             self.fields["reason_code"] = forms.ChoiceField(
                 label="Reason for a patient-information change",
                 required=False,
                 choices=[("", "Choose a reason"), *PatientReason.choices],
-                help_text="Required when you replace or clear patient information. The history "
-                "records this choice.",
+                help_text="Required when you add, replace or clear patient information. "
+                "The audit history records this choice.",
                 widget=forms.Select(attrs={"class": "form-select"}),
             )
             self.fields["patient_note"] = forms.CharField(
@@ -461,7 +461,13 @@ class TemplateForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
         current = self.instance.category_id if self.instance.pk else None
         active = categories.filter(is_active=True, parent__is_active=True)
         if current:
-            active = active | categories.filter(pk=current)
+            if self.instance.category.preset == "privacy":
+                active = categories.filter(pk=current)
+                for name in ("category", "offered_in_portal", "featured"):
+                    self.fields[name].disabled = True
+                self.fields["category"].help_text = "Privacy forms stay in their original category."
+            else:
+                active = active.exclude(preset="privacy") | categories.filter(pk=current)
         self.fields["category"].queryset = active.select_related("parent").order_by(
             "parent__position", "parent__name", "position", "name"
         )

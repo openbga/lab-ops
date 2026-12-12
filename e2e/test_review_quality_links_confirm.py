@@ -25,6 +25,7 @@ def test_quality_removal_shows_the_full_identifier_and_the_selected_scheme(page,
     schemes = ("Placer order", "Filler order")
     for scheme in schemes:
         services.link_record(
+            reason="Include the record reviewed.",
             actor=nc.owner,
             nc=nc,
             expected_revision=nc.revision,

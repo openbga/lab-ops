@@ -217,6 +217,7 @@ def test_documents_require_an_effective_version_and_to_read_checks_live_assignme
         document=document,
         expected_revision=document.revision,
         person=staff,
+        reason="The reader uses this procedure in their work.",
     )
     assert call(staff, "list_to_read").data == [{**rows[0], "asked_on": today.isoformat()}]
     assert not call(lead, "list_to_read").data

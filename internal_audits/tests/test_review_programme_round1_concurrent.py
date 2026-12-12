@@ -67,6 +67,7 @@ def drawn_approval(programme, signer):
             expected_revision=drawn.revision,
             password_hash=signer.password,
             shown_digest=digest,
+            reason="The planned coverage is sufficient.",
         )
 
     return save
@@ -111,6 +112,7 @@ def test_edit_and_approval_use_one_programme_revision(modules_on, aud, sup, firs
             item=item,
             expected_revision=revision,
             **item_values(area="Review room"),
+            change_reason="Clarify the area covered.",
         )
 
     if first_writer == "editor":
@@ -146,6 +148,7 @@ def plan_item(make_audit, plan_args, aud2, request):
             lead=aud2,
             items=[item],
             **plan_args,
+            reason="Align the scope with the programme.",
         )
 
     return change
@@ -244,6 +247,7 @@ def test_report_and_plan_edit_use_one_audit_revision(
         audit=running,
         expected_revision=fresh(running).revision,
         summary="Checked the synthetic workflow.",
+        reason="The team has completed its review.",
     )
     revision = running.revision
     facts_shown = services.prepared_facts(running, sup2)
@@ -255,6 +259,7 @@ def test_report_and_plan_edit_use_one_audit_revision(
             expected_revision=revision,
             shown_digest=facts_digest(facts_shown, sup2),
             password_hash=sup2.password,
+            reason="The findings support the report.",
         )
 
     def plan():

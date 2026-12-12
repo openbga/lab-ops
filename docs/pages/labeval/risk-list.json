@@ -11,7 +11,8 @@
       "title": "Check a level",
       "steps": [
         "Find its [[Name]] and [[Description]].",
-        "Check [[Status]] to see whether you can select the level for new work."
+        "Check [[Status]] to see whether you can select the level for new work.",
+        "Select the risk level’s name to open [[Record history]]."
       ]
     },
     {
@@ -39,7 +40,7 @@
       "items": [
         {
           "label": "Name and Description",
-          "description": "The unique name and any guidance for when to use it. Both are permanent."
+          "description": "Identify the level and when to use it. Select the name to view and export that level’s history or compare numbered revisions, when available."
         },
         {
           "label": "Rank",
@@ -71,6 +72,7 @@
     "labeval/register.py",
     "labeval/common.py",
     "labeval/models/register.py",
-    "labeval/templates/labeval/risk_list.html"
+    "labeval/templates/labeval/risk_list.html",
+    "labeval/record_history.py"
   ]
 }

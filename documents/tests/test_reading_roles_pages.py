@@ -30,7 +30,11 @@ def messages_of(response):
 def assign_post(client, document, **data):
     return client.post(
         url("reading-assign", document.pk),
-        {"expected_revision": fresh(document).revision, **data},
+        {
+            "expected_revision": fresh(document).revision,
+            "reason": "The assignee needs the current procedure.",
+            **data,
+        },
         follow=True,
     )
 
@@ -158,7 +162,12 @@ def test_a_stale_assign_form_with_a_role_is_drawn_again(client, lead, document, 
     drawn = fresh(document).revision
     assign(lead, document, person=reader)
     answer = client.post(
-        url("reading-assign", document.pk), {"expected_revision": drawn, "role": "technical"}
+        url("reading-assign", document.pk),
+        {
+            "reason": "This role uses the documented procedure.",
+            "expected_revision": drawn,
+            "role": "technical",
+        },
     )
     assert answer.status_code == 200 and services.STALE in answer.content.decode()
     assert not ReadingAssignment.objects.filter(role="technical").exists()
@@ -177,7 +186,11 @@ def test_a_retired_document_is_not_assigned_to_a_role_on_the_form(client, lead, 
     )
     answer = client.post(
         url("reading-assign", document.pk),
-        {"expected_revision": fresh(document).revision, "role": "technical"},
+        {
+            "reason": "This role uses the documented procedure.",
+            "expected_revision": fresh(document).revision,
+            "role": "technical",
+        },
         follow=True,
     )
     assert answer.status_code == 200
@@ -195,7 +208,12 @@ def test_only_a_supervisor_reaches_the_forms_for_a_role_assignment(
     revision = fresh(document).revision
     assert client.get(url("reading-assign", document.pk)).status_code == 403
     posted = client.post(
-        url("reading-assign", document.pk), {"expected_revision": revision, "role": "supervisor"}
+        url("reading-assign", document.pk),
+        {
+            "reason": "This role uses the documented procedure.",
+            "expected_revision": revision,
+            "role": "supervisor",
+        },
     )
     assert posted.status_code == 403
     removal = url("reading-remove", document.pk, assignment.pk)
@@ -216,7 +234,12 @@ def test_the_forms_are_not_found_for_a_role_while_the_module_is_off(client, lead
     assert client.get(url("reading-assign", document.pk)).status_code == 404
     assert (
         client.post(
-            url("reading-assign", document.pk), {"expected_revision": revision, "role": "admin"}
+            url("reading-assign", document.pk),
+            {
+                "reason": "This role uses the documented procedure.",
+                "expected_revision": revision,
+                "role": "admin",
+            },
         ).status_code
         == 404
     )

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% if kind %}
+    {% page_meta %}
+      <li>{% include "privacy/request_stage.html" with stage=stage only %}</li>
+      <li>{{ kind }}</li>
+      {% if record and not record.notified_on %}<li>{% due_pill due=record.due_on %}</li>{% endif %}
+    {% endpage_meta %}
+  {% else %}
+    {% page_meta %}<li><span class="vr-id">{{ ticket.number }}</span></li>{% endpage_meta %}
+  {% endif %}
+{% endblock %}
+{% block page_actions %}
+  {% url 'privacy:disclosure-ticket' ticket_id=ticket.pk as disclosures_url %}
+  {% if disclosures_url %}<a class="btn btn-outline-secondary" href="{{ disclosures_url }}">Disclosures</a>{% endif %}
+  {% if record and not record.decision and not record.extended_to %}<a class="btn btn-outline-secondary" href="{% url 'privacy:request-extend' ticket.pk %}">Extend due date</a>{% endif %}
+  {% if record %}<a class="btn btn-outline-secondary" href="{% url 'privacy:request-correct' ticket.pk %}">Correct record</a>{% endif %}
+  {% if next_url %}<a class="btn btn-primary" href="{{ next_url }}">{{ next_title }}</a>
+  {% elif not kind %}<a class="btn btn-primary" href="{% url 'privacy:check-record' ticket.pk %}">Record check</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% if kind and not record and not period %}
+    {% notice tone="warning" label="Registration unavailable" blocking=True %}
+      Ask an administrator to set a response period for {{ kind|lower }} in Privacy settings.
+    {% endnotice %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% if kind %}
+        {% panel title="Request details" heading_id="request-details" class="mb-3" %}
+          <dl class="vr-facts">
+            {% if record %}
+              {% fact label="Date received" %}{% include "privacy/date.html" with value=record.received_on only %}{% endfact %}
+              {% fact label="Due date" %}{% include "privacy/date.html" with value=record.due_on only %}{% endfact %}
+              {% fact label="Response period" %}{{ record.days }} calendar days{% endfact %}
+              {% if record.extended_to %}
+                {% fact label="Original due date" %}{% include "privacy/date.html" with value=record.original_due_on only %}{% endfact %}
+                {% fact label="Reason for extension" value=record.extension_reason class="vr-verbatim vr-break-anywhere" wide=True %}
+              {% endif %}
+              {% fact label="Decision" empty="Awaiting decision" wide=True class="vr-verbatim vr-break-anywhere" %}{{ record.decision }}{% endfact %}
+              {% if record.decision %}
+                {% fact label="Decided by" %}{{ record.decided_by.get_full_name|default:record.decided_by.get_username }}{% endfact %}
+                {% fact label="Decision recorded" %}<time datetime="{% reader_time record.decided_at 'c' %}">{% reader_time record.decided_at 'Y-m-d H:i T' %}</time>{% endfact %}
+                {% fact label="Date person notified" %}{% include "privacy/date.html" with value=record.notified_on only %}{% endfact %}
+              {% endif %}
+            {% else %}
+              {% fact label="Response period" %}
+                {% if period %}{{ period.days }} calendar days{% else %}<span class="vr-muted">Not set</span>{% endif %}
+              {% endfact %}
+            {% endif %}
+          </dl>
+        {% endpanel %}
+      {% endif %}
+    {% endfill %}
+    {% panel title="Identity and authority checks" heading_id="checks" table=True class="mb-3" %}
+      {% fill actions %}
+        {% if kind %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'privacy:check-record' ticket.pk %}">Record check</a>{% endif %}
+      {% endfill %}
+      {% list_results items=checks noun="checks" page_parameter="checks_page" empty_title="No checks recorded yet" empty_body="Record a ticket-level check here, or open the logged contact on the ticket to record one there." %}
+        <div class="vr-table-wrap">
+          <table class="table table-hover vr-table vr-table-compact" aria-label="Identity and authority checks">
+            <thead>
+              <tr>
+                <th scope="col">Recorded</th>
+                <th scope="col">Applies to</th>
+                <th scope="col">Methods</th>
+                <th scope="col">Status</th>
+                <th scope="col" aria-label="Actions"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for check in checks %}
+                <tr>
+                  <th scope="row" class="vr-wrap"><time class="vr-nowrap" datetime="{% reader_time check.created_at 'c' %}">{% reader_time check.created_at 'Y-m-d H:i T' %}</time><br><span class="small vr-break-anywhere">{{ check.actor.get_full_name|default:check.actor.get_username }}</span></th>
+                  <td>
+                    {% if check.contact %}
+                      <div>
+                        <a href="{% url 'desk:request-detail' ticket.pk %}#contact-{{ check.contact_id }}">Logged contact</a>
+                        <span class="vr-sub">{{ check.contact.get_contact_channel_display }} · {% reader_time check.contact.created_at 'Y-m-d' %}</span>
+                      </div>
+                    {% else %}Ticket{% endif %}
+                  </td>
+                  <td class="vr-wrap vr-break-anywhere">
+                    <div><span class="vr-muted">Identity</span> · {{ check.identity }}<br>
+                    <span class="vr-muted">Authority</span> · {{ check.authority }}</div>
+                  </td>
+                  <td class="vr-wrap">
+                    <div>
+                      {% if check.replacement %}{% status label="Corrected" tone="neutral" plain=True %}{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}
+                      {% if check.reason %}<span class="vr-sub vr-verbatim vr-break-anywhere">{{ check.reason }}</span>{% endif %}
+                    </div>
+                  </td>
+                  <td>{% if not check.replacement %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'privacy:check-correct' ticket.pk check.pk %}">Correct check</a>{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endlist_results %}
+    {% endpanel %}
+    {% if history %}
+      {% history_panel title="History" heading_id="request-history" events=history %}
+        {% for item in history %}
+          {% history_item title=item.row.get_action_display at=item.row.created_at actor=item.row.actor reason=item.row.reason changes=item.changes %}
+        {% endfor %}
+      {% endhistory_panel %}
+    {% endif %}
+  {% endrecord_layout %}
+{% endblock %}

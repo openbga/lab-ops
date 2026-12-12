@@ -11,7 +11,7 @@
       "title": "Remove a question",
       "steps": [
         "In the Checklist panel select [[Remove]] beside the question.",
-        "Check the question shown and select [[Remove question]]."
+        "Check the question shown, give a [[Reason]] and select [[Remove question]]."
       ]
     },
     {
@@ -37,9 +37,17 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form is titled with the question's number, such as Remove question 3, shows the question's text and says It is kept in the audit's history as removed. There is nothing to type."
+        "The form is titled with the question's number, such as Remove question 3, shows the question's text and says It is kept in the audit's history as removed."
       ],
       "items": [
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why the question no longer applies in up to 4,000 characters. The history keeps the text you save. Leave out patient details."
+        },
         {
           "label": "Remove question",
           "description": "Removes the question, keeping it with who removed it and when, confirms Question removed. and returns to the audit. The history records Question removed with its number."
@@ -87,6 +95,7 @@
     "nonconformance/views.py",
     "accounts/kept.py",
     "core/form_surfaces.py",
-    "internal_audits/migrations/0001_initial.py"
+    "internal_audits/migrations/0001_initial.py",
+    "core/change_reasons.py"
   ]
 }

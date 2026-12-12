@@ -85,6 +85,7 @@ def test_capa_panel_records_opened_and_linked_trends_but_no_automatic_nc_links(p
     actor = user("supervisor")
     first = waiting()
     capa = trends.open_capa(
+        reason="Follow up on the repeated incidents.",
         actor=actor,
         trend=first,
         expected_revision=first.revision,
@@ -99,7 +100,13 @@ def test_capa_panel_records_opened_and_linked_trends_but_no_automatic_nc_links(p
         period_days=365,
         threshold=2,
     )
-    trends.link_capa(actor=actor, trend=second, expected_revision=second.revision, capa=capa)
+    trends.link_capa(
+        reason="The existing plan addresses the trend.",
+        actor=actor,
+        trend=second,
+        expected_revision=second.revision,
+        capa=capa,
+    )
     sign_in(page, "demo_technical", demo.password)
     page.goto(path("capa-detail", capa.pk))
     panel = page.locator("section[aria-labelledby=trends-heading]")
@@ -351,6 +358,7 @@ def test_long_group_rule_and_reasons_fit_on_decided_retired_and_filtered_pages(p
     trends.retire_rule(actor=actor, rule=reached.rule, expected_revision=1, reason=note)
     second = area_trend(area, "SpecimenCode" * 10)
     capa = trends.open_capa(
+        reason="Follow up on the repeated incidents.",
         actor=actor,
         trend=second,
         expected_revision=1,
@@ -403,6 +411,7 @@ def test_decision_workflow_shows_the_same_group_as_the_trend(page, demo, surface
     sign_in(page, "demo_supervisor", demo.password)
     if surface == "capa-panel":
         capa = trends.open_capa(
+            reason="Follow up on the repeated incidents.",
             actor=user("supervisor"),
             trend=trend,
             expected_revision=trend.revision,
@@ -508,6 +517,7 @@ def test_both_decision_forms_and_capa_show_the_complete_group_caption(page, demo
         summary = form_of(page, button).locator(".vr-form-note").filter(has_text=trend.rule_name)
         assert summary.inner_text() == f"Trend {trend.number} {trend.rule_name}: {caption}"
     capa = trends.open_capa(
+        reason="Follow up on the repeated incidents.",
         actor=actor,
         trend=trend,
         expected_revision=trend.revision,

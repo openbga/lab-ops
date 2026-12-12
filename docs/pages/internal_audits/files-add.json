@@ -12,7 +12,7 @@
       "steps": [
         "In the Files panel select [[Add files]].",
         "Choose one or more files in [[Files]]. On a phone you can take a photo or pick one from your library.",
-        "Say what the files show in [[Description]], such as Balance log for March, pages 4 to 6, and select [[Add files]]."
+        "Say what the files show in [[Description]], such as Balance log for March, pages 4 to 6, give a [[Reason]] and select [[Add files]]."
       ]
     },
     {
@@ -50,6 +50,14 @@
         {
           "label": "Description",
           "description": "Required, up to 200 characters. What the files show, such as Balance log for March, pages 4 to 6. It applies to each file chosen and is shown beside each one in the Files panel."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why these files support the audit in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Add files",
@@ -118,6 +126,7 @@
     "attachments/inspection.py",
     "attachments/limits.py",
     "attachments/services.py",
-    "templates/django/forms/widgets/attachment_files.html"
+    "templates/django/forms/widgets/attachment_files.html",
+    "core/change_reasons.py"
   ]
 }

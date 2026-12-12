@@ -1,0 +1,71 @@
+{
+  "id": "privacy-period-edit",
+  "routes": [
+    "privacy:period-edit"
+  ],
+  "title": "Set response period",
+  "purpose": "Set the laboratory's period in calendar days for the request type shown on the form.",
+  "summary": "Set the laboratory's period in calendar days for the request type shown on the form.",
+  "tasks": [
+    {
+      "title": "Set the period",
+      "steps": [
+        "Verify which type the form names.",
+        "Enter [[Response period]] and [[Reason]], then select [[Set response period]]."
+      ]
+    },
+    {
+      "title": "Confirm the configured period",
+      "steps": [
+        "On [[Privacy settings]], find the same type in [[Response periods]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The period applies to future registrations of that request type.",
+    "Existing requests keep the periods they recorded.",
+    "The application starts without periods."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Response period",
+          "description": "Required, a whole number from 1 to 32,767 calendar days."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 500 characters. Describe the change to the laboratory's period."
+        },
+        {
+          "label": "Set response period",
+          "description": "Records a changed value and returns to Privacy settings."
+        }
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Only admins can change these settings. Privacy records must be on.",
+        "A save that no longer matches the record is refused. The form keeps any values that still apply. Reload and compare the current record before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog. On a page of its own, returns to Privacy settings."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/action_form.html",
+    "privacy/services.py"
+  ]
+}

@@ -42,7 +42,7 @@
       "items": [
         {
           "label": "Group",
-          "description": "Required. One of the active groups, in list order. When you came from Add category on a group, that group is chosen. A category can only be in a group, which has no group of its own."
+          "description": "Required. One of the active groups, in list order. Only the preset can add categories to the Privacy requests group. When you came from Add category on a group, that group is chosen. A category can only be in a group, which has no group of its own."
         },
         {
           "label": "Category name",

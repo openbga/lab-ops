@@ -184,7 +184,11 @@ def test_saving_an_unchanged_action_across_surfaces_preserves_its_work(
 ):
     client.force_login(ctx.agent)
     due = timezone.localdate() + timedelta(days=3)
-    data = {"description": "Read the first tray.\nRead the second tray.", "due_on": due.isoformat()}
+    data = {
+        "reason": "Verify both trays.",
+        "description": "Read the first tray.\nRead the second tray.",
+        "due_on": due.isoformat(),
+    }
     if kind == "capa":
         flow.investigate(ctx)
         record = ctx.capa
@@ -215,6 +219,7 @@ def test_saving_an_unchanged_action_across_surfaces_preserves_its_work(
     else:
         record.refresh_from_db()
         record = services.change_status(
+            reason="Move to the next stage of the investigation.",
             actor=ctx.agent,
             nc=record,
             expected_revision=record.revision,
@@ -258,7 +263,11 @@ def test_unchanged_multiline_check_keeps_its_approved_revision(client, ctx, auth
     today = timezone.localdate()
     visible = "Review receipts.\nCompare dispatches."
     url = prior.form_address(ctx, "check-plan")
-    values = {"check_from": today.isoformat(), "check_plan": visible}
+    values = {
+        "check_from": today.isoformat(),
+        "check_plan": visible,
+        "reason": "Confirm dispatches agree.",
+    }
     if author == "service":
         prior._review_plan(ctx, today, visible.replace("\n", "\r\n"))
     else:

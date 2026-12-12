@@ -126,6 +126,7 @@ def pending(user, address, typed):
 def investigation(nc, actor, text):
     nc.refresh_from_db()
     return services.record_investigation(
+        reason="Record the findings of the review.",
         actor=actor,
         nc=nc,
         expected_revision=nc.revision,
@@ -137,9 +138,14 @@ def investigation(nc, actor, text):
 
 def ready_to_close(nc, actor):
     nc = services.change_status(
-        actor=actor, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=actor,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=actor,
         nc=nc,
         expected_revision=nc.revision,
@@ -191,6 +197,7 @@ def test_record_form_posts_its_rendered_revision(
     action_values = {"description": DRAFT, "assignee": str(tech.pk), "due_on": due}
     if name in {"action-done", "action-cancel", "action-edit"}:
         action = services.add_action(
+            reason="Address the cause found in the review.",
             actor=agent,
             nc=owned,
             expected_revision=owned.revision,
@@ -201,7 +208,11 @@ def test_record_form_posts_its_rendered_revision(
         ids.append(action.pk)
     if name == "ticket-unlink":
         link = services.link_ticket(
-            actor=lead, nc=owned, expected_revision=owned.revision, request=plain_ticket
+            reason="The ticket reports the same incident.",
+            actor=lead,
+            nc=owned,
+            expected_revision=owned.revision,
+            request=plain_ticket,
         )
         ids.append(link.pk)
     if name in {"effectiveness", "close", "reopen"}:
@@ -474,7 +485,11 @@ def test_link_outside_current_team_scope_leaves_the_copy_until_access_returns(
 
     membership = TeamMembership.objects.create(team=quality_team, user=agent)
     link = services.link_ticket(
-        actor=lead, nc=owned, expected_revision=owned.revision, request=restricted_ticket
+        reason="The ticket reports the same incident.",
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        request=restricted_ticket,
     )
     address = url("ticket-unlink", owned.pk, link.pk)
     browser, _ = pending(agent, address, {"reason": DRAFT})

@@ -44,7 +44,7 @@
         },
         {
           "label": "Reason",
-          "description": "Required, up to 2,000 characters. Explain why the laboratory stopped using this software."
+          "description": "Required, up to 2,000 characters. Explain why the laboratory stopped using this software. Choose a suggested reason or type your own."
         },
         {
           "label": "Records location",
@@ -71,6 +71,7 @@
     "labeval/tests/test_history.py",
     "labeval/history_forms.py",
     "labeval/register_forms.py",
-    "labeval/templates/labeval/history_form.html"
+    "labeval/templates/labeval/history_form.html",
+    "core/change_reasons.py"
   ]
 }

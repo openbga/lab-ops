@@ -52,7 +52,9 @@ def sign(session, url, form, *, outcome=NO_CHANGE, note="", password=PASSWORD):
     return session.post(
         url,
         {
-            **signed_submission(form, password),
+            **signed_submission(
+                form, password, reason="Reviewed the document and its current version."
+            ),
             "outcome": outcome,
             "note": note,
         },

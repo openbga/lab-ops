@@ -179,13 +179,18 @@ def test_report_and_acknowledgement_keep_plan_rows(draft, approved_item, sup, ma
     another = add(draft, sup)
     approve(draft, sup)
     audit = make_audit(items=[approved_item])
-    go(services.state_independence, sup, audit)
-    go(services.start, sup, audit)
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
     reported = prepare_and_sign(sup, audit, summary="Synthetic report.")
     row = reported.coverage.get()
     for status in ("reported", "closed"):
         if status == "closed":
-            go(services.acknowledge, manager, audit)
+            go(services.acknowledge, manager, audit, reason="I have reviewed the approved report.")
         assert fresh(audit).status == status
         with pytest.raises(DatabaseError), transaction.atomic():
             AuditCoverage.objects.create(audit=audit, item=another, added_by=sup)
