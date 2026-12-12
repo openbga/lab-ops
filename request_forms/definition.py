@@ -67,6 +67,7 @@ TEMPLATE_SETTINGS = (
     "client_label",
     "instructions",
     "category_id",
+    "reporting_field_id",
     "offered_in_portal",
     "is_active",
 )

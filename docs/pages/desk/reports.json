@@ -19,6 +19,12 @@
         "Choose the month you want and select [[Apply]].",
         "Select [[Download CSV]] on the report you want. The file includes every row for that report and month."
       ]
+    },
+    {
+      "title": "Review approvals for the same month",
+      "steps": [
+        "In [[Reporting month]], select [[Request and approval counts]] to see approval and task activity for the displayed month."
+      ]
     }
   ],
   "good_to_know": [
@@ -47,6 +53,10 @@
         {
           "label": "Previous month and Next month",
           "description": "Open the calendar month immediately before or after the selected month. The latest available month is the current one."
+        },
+        {
+          "label": "Request and approval counts",
+          "description": "Opens the companion reports for the selected month, with the same ticket access and location limits."
         },
         {
           "label": "Download CSV",

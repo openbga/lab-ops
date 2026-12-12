@@ -48,6 +48,7 @@ from .models import (
 from .selectors import (
     is_portal_account,
     may_see_patient_information,
+    reporting_fields,
 )
 
 SETUP_ROLE = "admin"
@@ -60,6 +61,7 @@ TEMPLATE_FIELDS = (
     "instructions",
     "icon",
     "category",
+    "reporting_field",
     "offered_in_portal",
     "featured",
     "is_active",
@@ -163,6 +165,16 @@ def _check_template(obj, *, previous=None):
         raise ValidationError({"category": "A form cannot move into or out of a privacy category."})
     if category.preset == "privacy" and obj.offered_in_portal:
         raise ValidationError({"offered_in_portal": "Privacy forms are for staff only."})
+    if obj.reporting_field_id is not None and (
+        category.preset == "privacy"
+        or not reporting_fields(obj.pk).filter(pk=obj.reporting_field_id).exists()
+    ):
+        raise ValidationError(
+            {
+                "reporting_field": "Choose an active number field on this form that "
+                "does not hold patient information."
+            }
+        )
     if category.parent_id is None:
         raise ValidationError({"category": "Choose a category, not a group."})
     if obj.is_active and not category.is_active:
@@ -405,15 +417,24 @@ def _check_field(obj):
         raise ValidationError({"max_value": "The highest value must not be below the lowest."})
 
 
-def _check_approval_amount_field(obj):
+def _check_approval_fields(obj, template):
     from approvals.models import Step
 
     incompatible = {
         "is_active": not obj.is_active,
         "kind": obj.kind != FieldKind.NUMBER,
-        "audience": obj.audience not in CLIENT_SEES,
         "holds_patient_information": obj.holds_patient_information,
     }
+    if template.reporting_field_id == obj.pk and any(incompatible.values()):
+        raise ValidationError(
+            {
+                name: "First edit the ticket form and choose No totals or another number field "
+                "for approval totals."
+                for name, invalid in incompatible.items()
+                if invalid
+            }
+        )
+    incompatible["audience"] = obj.audience not in CLIENT_SEES
     errors = {
         name: "First remove this amount field from the active client approval step."
         for name, invalid in incompatible.items()
@@ -450,7 +471,7 @@ def update_field(*, actor, field_id, expected_revision, reason, **data):
     require_setup(actor)
     reason = _reason(reason)
     template_id = TemplateField.objects.values_list("template_id", flat=True).get(pk=field_id)
-    RequestTemplate.objects.select_for_update().get(pk=template_id)  # template, then field
+    template = RequestTemplate.objects.select_for_update().get(pk=template_id)
     obj = _locked(TemplateField, field_id, expected_revision)
     before = snapshot(obj)
     old_kind = obj.kind
@@ -478,7 +499,7 @@ def update_field(*, actor, field_id, expected_revision, reason, **data):
             }
         )
     _check_field(obj)
-    _check_approval_amount_field(obj)
+    _check_approval_fields(obj, template)
     after = snapshot(obj)
     if after == before:
         raise ValidationError("Nothing changed.")
@@ -849,9 +870,23 @@ def _store(actor, request, defn, rows, missing, details_not_known):
     template = defn.template
     if request.category_id != template.category_id:
         raise ValidationError({"category": "This form belongs to another category."})
+    # Pin the choice even for an unanswered field. Staff can fill it before a decision.
+    reporting_field = next(
+        (
+            field
+            for field in defn.fields
+            if field.pk == template.reporting_field_id
+            and field.is_active
+            and field.kind == FieldKind.NUMBER
+            and not field.holds_patient_information
+            and defn.category.preset != "privacy"
+        ),
+        None,
+    )
     filled = FilledForm.objects.create(
         request=request,
         template=template,
+        reporting_field=reporting_field,
         template_key=template.key,
         template_name=template.name,
         template_client_label=template.portal_label,
@@ -870,6 +905,7 @@ def _store(actor, request, defn, rows, missing, details_not_known):
         after={
             "request_id": request.pk,
             "template": template.key,
+            "reporting_field": reporting_field.key if reporting_field else None,
             "fields": [row.key for row in stored],
             "missing": missing,
             "details_not_known": bool(details_not_known),

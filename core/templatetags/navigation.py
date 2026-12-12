@@ -94,7 +94,13 @@ STAFF_NAV = (
             "attachments:withdraw",
         ),
     ),
-    NavItem("desk-reports", "Desk reports", "desk:reports", "layout-three-columns"),
+    NavItem(
+        "desk-reports",
+        "Desk reports",
+        "desk:reports",
+        "layout-three-columns",
+        ("desk:approval-reports",),
+    ),
     NavItem(
         "to-decide",
         "To decide",

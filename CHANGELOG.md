@@ -116,6 +116,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Review monthly ticket volumes, targets, elapsed times, complaints and time worked, with a CSV download for each report.
 
+- **Added:** Review request and approval counts (2026-12-12, Desk reports)
+
+  Review monthly requests, approval outcomes, elapsed times and tasks, and download each table as CSV. Forms can total one number field by outcome.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the `request_forms` migration `0006_approval_reporting_field` to add the optional number field selection. Existing forms and tickets start without a selection. The migration refuses rollback once a form or ticket has a selection.
+
+  </details>
+
 - **Added:** Track quality records by laboratory (2026-12-12, Controlled documents)
 
   Record the performing laboratory on quality work, filter lists and document exports by laboratory, and see laboratory counts in summaries.

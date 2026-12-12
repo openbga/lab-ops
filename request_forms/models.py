@@ -195,6 +195,9 @@ class RequestTemplate(models.Model):
         blank=True,
         null=True,
     )
+    reporting_field = models.ForeignKey(
+        "TemplateField", on_delete=models.PROTECT, related_name="+", blank=True, null=True
+    )
     icon = models.CharField(max_length=40, choices=ICONS, default=DEFAULT_ICON)
     category = models.ForeignKey(
         "taxonomy.RequestCategory",
@@ -295,6 +298,9 @@ class FilledForm(models.Model):
     )
     template = models.ForeignKey(
         RequestTemplate, on_delete=models.PROTECT, related_name="filled_forms"
+    )
+    reporting_field = models.ForeignKey(
+        TemplateField, on_delete=models.PROTECT, related_name="+", blank=True, null=True
     )
     template_key = models.CharField(max_length=60)
     template_name = models.CharField(max_length=120)

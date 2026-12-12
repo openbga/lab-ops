@@ -2,6 +2,7 @@
 database reading as the access checks. Only the completed file goes to the HTTP stream."""
 
 import csv
+from decimal import Decimal
 from hashlib import file_digest
 from io import TextIOWrapper
 from tempfile import TemporaryFile
@@ -32,6 +33,9 @@ FORMULA_LEADS = (*FORMULA_STARTS, "\n")
 
 
 def _cell(value):
+    # Only calculated, typed numbers can bypass the text guard. Keep negative totals numeric.
+    if isinstance(value, Decimal) and value.is_finite():
+        return format(value, "f")
     text = "" if value is None else str(value)
     for char in text:
         if char in FORMULA_LEADS:

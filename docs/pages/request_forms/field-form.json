@@ -132,7 +132,8 @@
     {
       "title": "Who sees a value later",
       "paragraphs": [
-        "Each value keeps a copy of the field's label, type, audience and patient information mark from when it was entered. A client sees a value only when both the copy and the field as it is now say clients see it. A value counts as patient information when either says so. If an active client approval step uses the field as its amount, remove it from the step before switching it off, changing it from a number, making it staff only or marking it as patient information. An existing ticket may still need that amount for its saved step. So making a field staff only, or marking it as patient information, protects values already entered, while opening a field later does not expose older values."
+        "Each value keeps a copy of the field's label, type, audience and patient information mark from when it was entered. A client sees a value only when both the copy and the field as it is now say clients see it. A value counts as patient information when either says so. If an active client approval step uses the field as its amount, remove it from the step before switching it off, changing it from a number, making it staff only or marking it as patient information. An existing ticket may still need that amount for its saved step. So making a field staff only, or marking it as patient information, protects values already entered, while opening a field later does not expose older values.",
+        "If the ticket form uses this field for approval totals, select No totals or another number field in Edit form before switching it off, changing it from a number or marking it as patient information. Marking the field as patient information also removes its earlier values from approval totals."
       ]
     }
   ],

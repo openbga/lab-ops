@@ -21,7 +21,7 @@
           {% endtimezone %}
         </p>
       {% endif %}
-      {% url 'desk:reports' as reports_url %}
+      {% url report_page.route as reports_url %}
       <form class="vr-form" method="get" action="{{ reports_url }}" novalidate>
         {% form_errors form=form %}
         <div class="row g-2 align-items-end">
@@ -36,17 +36,21 @@
           {% if next_month %}<a class="btn btn-outline-secondary" href="{{ reports_url }}?month={{ next_month }}" rel="next">Next month{% icon name="chevron-right" %}</a>{% endif %}
         </nav>
       {% endif %}
+      {% url related_page.route as related_reports_url %}
+      {% if related_reports_url %}
+        <p><a href="{{ related_reports_url }}{% if month_key %}?month={{ month_key }}{% endif %}">{{ related_page.title }}</a>{% if month_key %} for this month{% endif %}</p>
+      {% endif %}
     {% endpanel %}
     {% for anchor, title, reports in sections %}
       {% if reports|length == 1 %}
         {% for report in reports %}
-          {% include "desk/reports/table.html" with report=report month_key=month_key section_id=anchor %}
+          {% include "desk/reports/table.html" with report=report month_key=month_key export_route=report_page.export_route section_id=anchor %}
         {% endfor %}
       {% else %}
         <section class="d-grid gap-3" aria-labelledby="{{ anchor }}">
           <h2 id="{{ anchor }}" class="vr-section-title">{{ title }}</h2>
           {% for report in reports %}
-            {% include "desk/reports/table.html" with report=report month_key=month_key %}
+            {% include "desk/reports/table.html" with report=report month_key=month_key export_route=report_page.export_route %}
           {% endfor %}
         </section>
       {% endif %}

@@ -38,6 +38,11 @@ the edit form.
       {% fact label="Menu description" value=template.description empty="None" %}
       {% fact label="Icon" %}{% icon name=template.icon %} {{ template.get_icon_display }}{% endfact %}
       {% fact label="Instructions" value=template.instructions empty="None" wide=True %}
+      {% if template.category.preset != "privacy" %}
+      {% fact label="Number field for approval totals" wide=True %}
+        {% if template.reporting_field %}{{ template.reporting_field.label }} ({{ template.reporting_field.key }}){% else %}No totals{% endif %}
+      {% endfact %}
+      {% endif %}
       {% if documents_enabled %}
       {% fact label="Client instruction" wide=True %}
         {% if instruction %}

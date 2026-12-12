@@ -2,6 +2,7 @@
 
 import csv
 import io
+from decimal import Decimal
 from hashlib import sha256
 
 import pytest
@@ -267,6 +268,13 @@ def test_failed_audit_releases_no_download(client, agent, monkeypatch):
 def test_formula_cells_remain_text_after_spaces(lead):
     cell = f" \u2003{lead}label"
     assert exports._cell(cell) == "'" + cell
+
+
+def test_only_calculated_decimal_totals_allow_numeric_signs():
+    assert exports._cell(Decimal("-4.5000")) == "-4.5000"
+    assert exports._cell(Decimal("1E+8")) == "100000000"
+    assert exports._cell("-4.5000") == "'-4.5000"
+    assert exports._cell(Decimal("-Infinity")) == "'-Infinity"
 
 
 def test_emergency_opening_does_not_extend_the_export(client, agent, privacy_category, make_user):

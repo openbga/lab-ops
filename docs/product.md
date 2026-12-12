@@ -400,6 +400,9 @@ from the request. After a target passes, supervisors receive one overdue notice 
 request. Time alone never makes a decision. The laboratory can pause a resolution clock
 while a decision is pending. This setting starts off.
 
+Supervisors, administrators and team leads can open [request and approval counts](#request-and-approval-counts)
+from Desk reports.
+
 ### Signed staff decisions
 
 Select **Require signature** on a staff approval step to ask eligible staff to sign their decision.
@@ -1440,6 +1443,25 @@ corrected minutes, grouped by person, team, category or client organization.
 Staff can download each report table as CSV for the selected month. The export checks access
 again and records the account, table, month, row count and checksum. The figures and downloads
 exclude conversation, hidden drafts, form answers and person-level external keys.
+
+### Request and approval counts
+
+From **Desk reports**, open **Request and approval counts** for the same month. The page uses
+the same readers, ordinary ticket scope, deployment calendar and audited CSV downloads as Desk
+reports. Tickets in restricted and privacy categories are excluded for every role.
+
+The reports cover tickets that started with a ticket form and an approval plan. For each form,
+they show tickets raised, approval outcomes and elapsed decision times by step, decisions by
+client organization, and open tasks and tasks finished late by team. Events count in the month
+they occurred. Tasks still open count at the end of the selected period. A request for an
+approval decision counts as past due in the month of its deadline if still waiting after it.
+
+In **Edit form**, an administrator can choose one active **Number field for approval totals**
+that holds no patient information. Tickets keep the choice made when they were raised. The
+report totals the recorded amounts at the time of each decision, by form, step, number field
+and decision outcome. Marking a field as patient information excludes its amounts from reports,
+including earlier decisions. The figures are aggregates and omit individual approvers, client
+contacts, patient information and notes.
 
 ## Inbound API
 
