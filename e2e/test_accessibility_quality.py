@@ -1,0 +1,99 @@
+"""Accessibility of staff quality, document, training and privacy pages."""
+
+import pytest
+from accessibility import Audit, page_routes
+from django.urls import reverse
+
+from core.concurrency import one_reading
+from documents.models import Version
+from internal_audits.models import AuditFile, ProgrammeApproval
+from labeval import history
+from labeval.models import SoftwareSystem, ValidationTest
+from nonconformance.models import CapaEvidenceFile, RecordFile, Trend
+from privacy.models import Disclosure, Incident, PrivacyRequest, RequestKind
+from training.competence.models import AssessmentRecord, AuthorizationRecord
+from training.models import TrainingRecord
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def _software_pages():
+    """The demo rota has a released version and test, but no completed review yet."""
+    with one_reading():
+        system = SoftwareSystem.objects.select_related("owner").get(
+            name="Example staff rota export"
+        )
+        owner = system.owner
+        shown = history.signing_key(owner, history.review_facts(system))
+    review = history.sign_review(
+        actor=owner,
+        pk=system.pk,
+        revision=system.revision,
+        shown=shown,
+        password_hash=owner.password,
+        conclusion="Continue using the weekly rota export.",
+    )
+    version = system.approved
+    test = ValidationTest.objects.get(plan__version=version)
+    version_args = (system.pk, version.pk)
+    plan_args = (*version_args, test.plan_id)
+    return {
+        "labeval:system-detail": (system.pk,),
+        "labeval:history": (system.pk,),
+        "labeval:review-detail": (system.pk, review.pk),
+        "labeval:release-detail": version_args,
+        "labeval:plan-list": version_args,
+        "labeval:plan-detail": plan_args,
+        "labeval:coverage": plan_args,
+        "labeval:test-detail": (*plan_args, test.pk),
+    }
+
+
+def _record_pages():
+    # Pick records with files so their detail pages offer the corresponding download histories.
+    audit = AuditFile.objects.earliest("pk").audit_id
+    record = RecordFile.objects.earliest("pk").nonconformance_id
+    capa = CapaEvidenceFile.objects.select_related("action").earliest("pk").action.capa_id
+    approval = ProgrammeApproval.objects.earliest("number")
+    policy = Version.objects.get(document__number="POL-PRIV-001", label="2")
+    disclosure = Disclosure.objects.earliest("pk")
+    access = PrivacyRequest.objects.filter(kind=RequestKind.ACCESS).latest("revision")
+    assessment = AssessmentRecord.objects.get(area="Dispatch desk")
+    return {
+        **_software_pages(),
+        "internal_audits:detail": (audit,),
+        "internal_audits:file-downloads": (audit,),
+        "internal_audits:programme-detail": (approval.programme_id,),
+        "internal_audits:programme-revision": (approval.programme_id, approval.number),
+        "nonconformance:detail": (record,),
+        "nonconformance:file-downloads": (record,),
+        "nonconformance:capa-detail": (capa,),
+        "nonconformance:capa-evidence-downloads": (capa,),
+        "nonconformance:trend-detail": (Trend.objects.earliest("pk").pk,),
+        "documents:detail": (policy.document_id,),
+        "documents:version-reading": (policy.document_id, policy.pk),
+        "privacy:disclosure-accounting": (disclosure.ticket_id,),
+        "privacy:disclosure-ticket": (disclosure.ticket_id,),
+        "privacy:incident-detail": (Incident.objects.earliest("pk").pk,),
+        "privacy:request-detail": (access.ticket_id,),
+        "training:detail": (TrainingRecord.objects.earliest("pk").pk,),
+        "training:person": (assessment.person_id,),
+        "training:competence:assessment": (assessment.pk,),
+        "training:competence:authorization": (
+            AuthorizationRecord.objects.get(task="Dispatch handoff").pk,
+        ),
+    }
+
+
+def test_quality_pages(page, view, demo):
+    audit = Audit(page, view)
+    audit.sign_in("demo_admin", demo.password)
+    audit.visit("privacy:settings")
+
+    audit.sign_in("demo_supervisor", demo.password)
+    records = _record_pages()
+    for route in sorted(page_routes("quality") - records.keys() - {"privacy:settings"}):
+        audit.visit(route)
+    for route, args in records.items():
+        audit.visit(route, reverse(route, args=args))
+    audit.finish(page_routes("quality"))

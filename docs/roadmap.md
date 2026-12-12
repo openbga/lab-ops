@@ -106,6 +106,7 @@ last part ships, then move it to Built in that same change.
 | [Signed approval decisions](product.md#signed-staff-decisions) | An administrator can require an electronic signature on a staff approval step for future tickets. The approver reviews the disclosed answers and uses fresh signing credentials. Staff see verified evidence in Step history, and ordinary ticket access includes the signed decision in printable and CSV ticket form history. Portal approvals remain attributed decisions. |
 | [Reminders and due lists](product.md#dated-work-and-reminders) | Staff see dated work from the modules in use, subject to the access rules of each source. Team leads see their teams, and supervisors can choose an active team or Oversight. Due includes dated ticket approvals and tasks, corrective actions and CAPA work, audits and findings, document reviews and reading, training renewals, competency reassessments, software reviews, scheduled activity and access reviews, privacy requests, and laboratory certificates. Staff and all-portal access review schedules start off. The laboratory can turn on email reminders and one notice to an eligible supervisor per overdue item and deadline. Ticket approval reminders are scheduled separately. |
 | Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It sends service target notices to the people currently responsible, evaluates timed ticket rules and closes resolved tickets after any configured period. An administrators' page shows the jobs' last runs and the notices that need attention. Ordinary jobs and timed ticket rules use separate non-sign-in accounts. The public demonstration has no scheduler and keeps email off |
+| [Accessibility](accessibility.md) | The browser suite checks the page inventory at phone and desktop widths in both themes. The accessibility statement describes the keyboard and screen reader journeys, criteria, conditional examples and known gaps. |
 | Release checks | Weekly checks cover application code and workflows, locked and vendored dependencies, committed secrets and the container image. Every push gets a secret scan. Each image scan produces a software bill of materials, which is attached to published releases. The security policy lists which changes trigger each check. Penetration testing, a bug bounty and scanning of deployments are outside the project |
 
 ## Why this order
@@ -140,7 +141,7 @@ named in the HIPAA Security Rule.
 The 2026-12-07 request study added five items in Next after document control and before signatures,
 the API and privacy records. Approval steps work on their own. Conditions and ordered steps come
 next, then time targets and reminders. Tasks are independent. Presets use all four. Approval by
-a client organization and signed staff decisions followed their dependencies. Counts remain in Later.
+a client organization and signed staff decisions followed their dependencies. Desk reports include monthly counts.
 Example requests include clinical send-outs, add-ons, new tests and amended reports, and industrial,
 contract or research requests for analysis, rush work, retests and technical support.
 
@@ -164,8 +165,7 @@ items fit after document control and before Lab eVal ([open decision](#open-deci
 They need nothing unbuilt outside the dashboard work. Later items add work to them.
 
 The staff dashboards and portal home link to the lists behind their counts.
-My work now links to To decide, My tasks and Due. Monthly reports, service reports and
-management review stay in Later.
+My work links to To decide, My tasks and Due. Monthly counts are available in Desk reports.
 
 The 2026-12-10 queue study compared five layouts with demo data. Staff can now use their
 queue beside the ticket or open each ticket on a full page. The count and list share the
@@ -215,8 +215,7 @@ and are being explored. The organization remains responsible for where it hosts 
 its data. The design references include multi-site accreditation policies, examples of service
 desk routing and the 2026-12-11 organization account ([Sources](#sources)).
 
-Later starts with approval by the client organization. Daily desk features and remaining quality
-records follow in dependency order. Outbound webhooks, single sign-on and fuller
+Client notices and quality records follow in dependency order. Outbound webhooks, single sign-on and fuller
 supplies and pickups come last because they matter to laboratories using the desk every day.
 
 Lab eVal came from a 2026-12-08 study of software validation in laboratories, covering LIMS
@@ -251,20 +250,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Accessibility conformance
-
-- **Delivers:** an automated accessibility check of every staff and portal page at phone and desktop
-  widths in both themes, run with the browser journeys. The main journeys are reviewed with a
-  keyboard and a screen reader, and what fails is fixed. An accessibility statement in `docs/` lists
-  what was checked, against which criteria, and the known gaps.
-- **Basis:** 45 CFR §84.84(b) (web content of recipients of HHS funding meets WCAG 2.1 Level A and
-  AA from 2027-05-11 for recipients with fifteen or more employees and from 2028-05-10 for smaller
-  ones). Whether a laboratory is a recipient is its own question.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** a third-party audit or certification.
-
-## Later
 
 ### Client notices with acknowledgement
 
@@ -323,6 +308,8 @@ A small set of desk actions remains in Later.
 - **Depends on:** full CAPA, part 4; internal audits, part 2; proficiency testing; quality
   indicators.
 - **Leaves out:** dashboards beyond counts.
+
+## Later
 
 ### Personnel credentials and position descriptions
 
@@ -610,7 +597,7 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 14 | Who may see counts of tickets in restricted categories, in trend rules and summaries | Decided 2026-12-11. Exclude restricted tickets from all trend counts for every role |
 | 15 | Whether the person working a ticket may decide an approval step on it | Yes, when the step names them: the staff who work a specimen decide most add-on tests. Only the person who raised a ticket with no client organization is refused. A laboratory that wants the two apart names approvers who do not work the tickets |
 | 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
-| 17 | Where requests that wait for a decision sit in the order | Ticket approvals, tasks and tracking presets followed assistant look-ups. Client organization approvals and signed staff decisions followed. Request and approval counts remain in Later. |
+| 17 | Where requests that wait for a decision sit in the order | Ticket approvals, tasks and tracking presets followed assistant look-ups. Client organization approvals and signed staff decisions followed. Request and approval counts followed in Desk reports. |
 | 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08. The module is Lab eVal. The five parts were built after document control and before ticket approvals. |
 | 19 | Where the role dashboards sit in the order | Built after document control and before Lab eVal. |
 | 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | Built after the role dashboards and before Lab eVal |

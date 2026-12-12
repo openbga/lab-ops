@@ -8,13 +8,13 @@ how many of its categories are not here yet, matched by key), crumbs, cancel_url
 {% block page_intro %}<p class="vr-page-intro">Starting categories for your laboratory's work, with the teams they route to. Loading adds only what is missing.</p>{% endblock %}
 {% block content %}
 {% panel title="What each preset adds" table=True class="mb-3" %}
-  <div class="vr-table-wrap"><table class="table vr-table">
+  <div class="vr-table-wrap"><table class="table vr-table vr-table-compact">
     <thead><tr><th scope="col">Preset</th><th scope="col">Adds</th><th scope="col" class="text-end">Categories</th><th scope="col" class="text-end">Not here yet</th></tr></thead>
     <tbody>
       {% for preset in presets %}
       <tr>
-        <th scope="row">{{ preset.name }}</th>
-        <td>{{ preset.description }}</td>
+        <th class="vr-wrap" scope="row">{{ preset.name }}</th>
+        <td class="vr-wrap">{{ preset.description }}</td>
         <td class="text-end">{{ preset.count }}</td>
         <td class="text-end">{% if preset.missing %}{{ preset.missing }}{% else %}{% status label="All here" tone="success" plain=True %}{% endif %}</td>
       </tr>
