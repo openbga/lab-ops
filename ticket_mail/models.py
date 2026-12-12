@@ -11,6 +11,7 @@ class Mailbox(models.Model):
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     enabled = models.BooleanField(default=False)
     revision = models.PositiveIntegerField(default=0)
+    polling_mailbox = models.CharField(max_length=64, blank=True, default="", db_default="")
     actor = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
     )
@@ -63,6 +64,14 @@ class Receipt(models.Model):
                 name="mail_receipt_ticket",
             )
         ]
+
+
+class MailboxItem(models.Model):
+    """One consumed POP3 item. Several copies of a message can share one receipt."""
+
+    key = models.CharField(max_length=64, unique=True)
+    receipt = models.ForeignKey(Receipt, on_delete=models.PROTECT, related_name="+")
+    recorded_at = models.DateTimeField(auto_now_add=True)
 
 
 class HeldMessage(models.Model):

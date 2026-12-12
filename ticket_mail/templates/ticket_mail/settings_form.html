@@ -3,13 +3,16 @@
 {% block breadcrumbs %}{% breadcrumbs section="Ticket email" section_url=cancel_url %}{% endblock %}
 {% block content %}
   {% form_page form=form cancel_url=cancel_url submit_label="Save changes" %}
-    {% if not available %}
-      {% notice tone="warning" label="Deployment unavailable" %}The deployment must have a ticket mailbox and provider verification configured before the channel can operate.{% endnotice %}
-    {% endif %}
+    {% include "ticket_mail/_route_notice.html" with available=available route_changed=route_changed only %}
     {% if form.errors %}
       {% panel title="Current settings" %}
-        {% include "ticket_mail/_settings_facts.html" with current=current category_name=category_name text_category_names=text_category_names only %}
+        {% include "ticket_mail/_settings_facts.html" with current=current route_label=route_label category_name=category_name text_category_names=text_category_names only %}
       {% endpanel %}
+    {% else %}
+      <dl class="vr-facts">
+        {% fact label="Incoming mail" value=route_label %}
+      </dl>
+      <p class="vr-form-note">The deployment sets this route.</p>
     {% endif %}
     <fieldset class="vr-form-section">
       {{ form.enabled.as_field_group }}
@@ -17,6 +20,7 @@
       {{ form.text_categories.as_field_group }}
       {{ form.reason.as_field_group }}
       {{ form.expected_revision }}
+      {{ form.expected_route }}
     </fieldset>
   {% endform_page %}
 {% endblock %}

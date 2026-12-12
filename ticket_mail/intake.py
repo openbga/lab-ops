@@ -23,6 +23,7 @@ from .models import Delivery, HeldFile, HeldMessage, Receipt
 
 RECEIPT_GATE = 19579
 HOLD_REASONS = {
+    "oversized": "The message exceeded the size limit and was left in the mailbox.",
     "invalid_attachment": "An attachment failed inspection.",
     "invalid_body": "The message has no usable plain text.",
     "invalid_headers": "The message headers are missing or invalid.",
@@ -190,10 +191,10 @@ def _hold(mailbox, fingerprint, message, reason, target=None):
 
 
 @transaction.atomic
-def receive(message, *, raw_digest):
-    """Consume a ParsedMail from the signed webhook, or return None if switched off."""
+def receive(message, *, raw_digest, expected_revision=None):
+    """Consume a message only while the originating route and policy are still active."""
     mailbox = policy.hold()
-    if mailbox is None:
+    if mailbox is None or (expected_revision is not None and mailbox.revision != expected_revision):
         return None
     fingerprint = _fingerprint(message, raw_digest)
     previous = _previous(fingerprint)

@@ -5,7 +5,8 @@
   "purpose": "Check whether the laboratory accepts and sends ticket email and which categories it uses.",
   "summary": "Check the ticket email channel and its categories. An administrator with access to all regions can change these settings.",
   "tasks": [
-    {"title": "Check whether the channel is ready", "steps": ["Look at the status and [[Current settings]].", "If [[Deployment unavailable]] is shown, check with the deployment operator."]},
+    {"title": "Check whether the channel is ready", "steps": ["Check [[Incoming mail]] and the status in [[Current settings]].", "If [[Deployment unavailable]] is shown, check with the deployment operator.", "For POP3 mailbox polling, select [[Scheduled jobs]] to check the last poll."]},
+    {"title": "Resume after an incoming mail change", "steps": ["If [[Incoming mail changed]] is shown, check the route and select [[Edit ticket email]].", "Review the settings, give a reason and select [[Save changes]]."]},
     {"title": "Change the categories or turn email off", "steps": ["Select [[Edit ticket email]].", "Make the change, give a reason and select [[Save changes]]."]}
   ],
   "good_to_know": [
@@ -16,13 +17,16 @@
   "sections": [
     {"title": "Status and settings", "items": [
       {"label": "On, Off or Unavailable", "description": "On means the setting is enabled and the deployment and automated account are ready. Off means the setting is disabled. Unavailable means the channel was enabled but cannot operate."},
-      {"label": "Deployment unavailable", "description": "The operator provides the mailbox and provider verification configuration. A public demonstration cannot operate the channel."},
+      {"label": "Deployment unavailable", "description": "Ask the deployment operator to check the incoming route. The deployment must configure exactly one route. The public demonstration keeps ticket email unavailable."},
+      {"label": "Incoming mail changed", "description": "The channel pauses when the deployment switches between webhook and POP3 intake or changes the POP3 mailbox identity. Review the new route and save the settings with a reason to resume."},
       {"label": "Channel unavailable", "description": "The channel is enabled but its automated account needs attention."},
       {"label": "Enable ticket email", "description": "The saved on or off setting. Turning it off stops ticket email and closes access to the held email queue."},
+      {"label": "Incoming mail", "description": "Shows Signed SendGrid webhook, POP3 mailbox polling or Unavailable. The deployment operator sets the route. SendGrid can accept eligible messages automatically after provider sender checks. The scheduled poller processes up to ten unseen messages per run and leaves them on the mail server. Every eligible polled message waits in Held email for independent verification before release."},
+      {"label": "Scheduled jobs", "description": "When POP3 mailbox polling is selected, opens Scheduled jobs to check the last poll and its outcome. Outgoing replies use the separate outgoing email settings."},
       {"label": "New ticket category", "description": "The saved category for new tickets from verified matching contacts. The application checks that the category is still eligible before accepting new email."},
       {"label": "Categories that can email reply text", "description": "Eligible replies in selected categories can include reply text. Other eligible email notices link to the portal."},
       {"label": "Edit ticket email", "description": "Opens the settings form. Only the administrator role with access to all regions can open or submit it."}
     ]}
   ],
-  "sources": ["ticket_mail/urls.py", "ticket_mail/views.py", "ticket_mail/policy.py", "ticket_mail/templates/ticket_mail/settings.html", "ticket_mail/templates/ticket_mail/_settings_facts.html"]
+  "sources": ["ticket_mail/urls.py", "ticket_mail/views.py", "ticket_mail/policy.py", "ticket_mail/polling.py", "ticket_mail/templates/ticket_mail/settings.html", "ticket_mail/templates/ticket_mail/_settings_facts.html", "ticket_mail/templates/ticket_mail/_route_notice.html"]
 }

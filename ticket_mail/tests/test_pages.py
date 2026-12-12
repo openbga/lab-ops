@@ -25,6 +25,10 @@ TO = "desk@intake.example.invalid"
 SUBJECT = "<b>Synthetic pickup</b>"
 BODY = '<a href="https://clinic.example.invalid/">Synthetic link</a>\nPlain line.'
 FILE = "private-synthetic-filename.txt"
+POP3_HOST = "example-pop3.example.invalid"
+POP3_USERNAME = "example-pop3-account"
+POP3_PASSWORD = "sample POP3 credential"
+POP3_CA_FILE = "/example/pop3/trust-bundle.pem"
 
 
 @pytest.fixture(autouse=True)
@@ -53,6 +57,10 @@ def configured(settings):
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     settings.TICKET_MAIL_ADDRESS = TO
     settings.SENDGRID_PARSE_PUBLIC_KEY = key_pair()[1]
+    settings.TICKET_MAIL_POP3_HOST = ""
+    settings.TICKET_MAIL_POP3_USERNAME = ""
+    settings.TICKET_MAIL_POP3_PASSWORD = ""
+    settings.TICKET_MAIL_POP3_CA_FILE = ""
 
 
 @pytest.fixture
@@ -85,7 +93,21 @@ def _url(name, message=None):
 
 
 def _mail_data(**changes):
-    return {"reason": "Synthetic settings change.", "expected_revision": "0", **changes}
+    return {
+        "reason": "Synthetic settings change.",
+        "expected_revision": "0",
+        "expected_route": policy.route_stamp(),
+        **changes,
+    }
+
+
+def _configure_pop3(settings):
+    settings.SENDGRID_PARSE_PUBLIC_KEY = ""
+    settings.TICKET_MAIL_POP3_HOST = POP3_HOST
+    settings.TICKET_MAIL_POP3_PORT = 995
+    settings.TICKET_MAIL_POP3_USERNAME = POP3_USERNAME
+    settings.TICKET_MAIL_POP3_PASSWORD = POP3_PASSWORD
+    settings.TICKET_MAIL_POP3_CA_FILE = POP3_CA_FILE
 
 
 def _private(response):
@@ -178,7 +200,8 @@ def test_settings_offer_no_address_and_reject_stale_or_unavailable_saves(
     client.force_login(admin)
     current = client.get(_url("settings"))
     _private(current)
-    _absent(current, TO, settings.SENDGRID_PARSE_PUBLIC_KEY)
+    _absent(current, TO, settings.SENDGRID_PARSE_PUBLIC_KEY, "<dd>POP3 mailbox polling</dd>")
+    assert b"<dt>Incoming mail</dt><dd>Signed SendGrid webhook</dd>" in current.content
     url = _url("edit")
     assert client.post(url, _mail_data(enabled="on", category=category.pk)).status_code == 302
     assert Mailbox.objects.get().enabled
@@ -191,13 +214,82 @@ def test_settings_offer_no_address_and_reject_stale_or_unavailable_saves(
     assert b"Ticket email changed" in refused.content
     assert Mailbox.objects.get().enabled
     settings.TICKET_MAIL_ADDRESS = ""
-    refused = client.post(
-        url, _mail_data(expected_revision="1", enabled="on", category=category.pk)
-    )
+    unavailable = _mail_data(expected_revision="1", expected_route="unavailable")
+    refused = client.post(url, dict(unavailable, enabled="on", category=category.pk))
     assert "enabled" in refused.context["form"].errors
     assert Mailbox.objects.get().enabled
-    assert client.post(url, _mail_data(expected_revision="1")).status_code == 302
+    assert client.post(url, unavailable).status_code == 302
     assert not Mailbox.objects.get().enabled
+
+
+def test_settings_show_pop3_without_credentials_and_require_a_fresh_route(
+    client, admin, category, configured, settings
+):
+    client.force_login(admin)
+    url = _url("edit")
+    opened = client.get(url)
+    assert b"<dt>Incoming mail</dt><dd>Signed SendGrid webhook</dd>" in opened.content
+    original = opened.context["form"]["expected_route"].value()
+    _configure_pop3(settings)
+
+    current = client.get(_url("settings"))
+    assert b"<dt>Incoming mail</dt><dd>POP3 mailbox polling</dd>" in current.content
+    assert b"Held email for independent verification" in current.content
+    jobs_url = reverse("jobs:overview")
+    assert (
+        f'Check the last poll in <a href="{jobs_url}">Scheduled jobs</a>'.encode()
+        in current.content
+    )
+    stale = _mail_data(expected_route=original, enabled="on", category=category.pk)
+    refused = client.post(url, stale)
+    assert refused.status_code == 200
+    _private(refused)
+    assert not Mailbox.objects.exists()
+    assert b"Review the current incoming mail route" in refused.content
+    assert b"<dt>Incoming mail</dt><dd>POP3 mailbox polling</dd>" in refused.content
+    form = refused.context["form"]
+    assert form["reason"].value() == stale["reason"]
+    assert str(form["category"].value()) == str(category.pk)
+    assert form["expected_route"].value() == policy.route_stamp() != original
+    for page in (current, refused, client.get(url)):
+        _absent(page, TO, POP3_HOST, POP3_USERNAME, POP3_PASSWORD, POP3_CA_FILE)
+    assert (
+        client.post(url, dict(stale, expected_route=form["expected_route"].value())).status_code
+        == 302
+    )
+    assert Mailbox.objects.get().enabled
+
+
+def test_changed_pop3_mailbox_requires_review_before_ticket_email_resumes(
+    client, admin, category, configured, settings
+):
+    _configure_pop3(settings)
+    client.force_login(admin)
+    url = _url("edit")
+    assert client.post(url, _mail_data(enabled="on", category=category.pk)).status_code == 302
+    draft = _mail_data(expected_revision="1", enabled="on", category=category.pk)
+    settings.TICKET_MAIL_POP3_USERNAME = "second-synthetic-mailbox"
+
+    current = client.get(_url("settings"))
+    assert not current.context["operating"]
+    for page in (current, client.get(url)):
+        assert b"Incoming mail changed" in page.content
+        assert b"save the settings with a reason to resume ticket email" in page.content
+        _absent(page, settings.TICKET_MAIL_POP3_USERNAME, "automated ticket email account")
+    refused = client.post(url, draft)
+    assert refused.status_code == 200
+    assert b"Review the current incoming mail route" in refused.content
+    assert Mailbox.objects.get().revision == 1
+    assert policy.active() is None
+    assert (
+        client.post(
+            url, dict(draft, expected_route=refused.context["form"]["expected_route"].value())
+        ).status_code
+        == 302
+    )
+    current = client.get(_url("settings"))
+    assert current.context["operating"]
+    _absent(current, "save the settings with a reason to resume ticket email")
 
 
 def test_release_demands_verification_and_stale_dismissal_keeps_reason(client, supervisor, message):
@@ -252,6 +344,44 @@ def test_an_unreleasable_message_only_allows_dismissal(client, supervisor, messa
         client.post(_url("dismiss", item), {"reason": "Synthetic unknown sender."}).status_code
         == 302
     )
+
+
+def test_oversized_mail_has_a_receipt_and_allows_only_dismissal(
+    client, admin, supervisor, category, configured, settings
+):
+    _configure_pop3(settings)
+    policy.save(
+        actor=admin,
+        enabled=True,
+        category=category,
+        text_categories=[],
+        expected_revision=0,
+        reason="Enable the synthetic mailbox.",
+    )
+    receipt = intake.receive(ParsedMail(issue="oversized"), raw_digest="3" * 64)
+    item = receipt.heldmessage
+    client.force_login(supervisor)
+    queue = client.get(_url("held"), {"reason": "oversized"})
+    detail = client.get(_url("review", item))
+    assert _url("review", item).encode() in queue.content
+    assert b"This email can only be dismissed." in detail.content
+    assert b"The message exceeded the size limit" in detail.content
+    _absent(
+        detail,
+        _url("release", item),
+        "<dt>Sender shown in the email</dt>",
+        "No plain text available.",
+    )
+    stale_release = client.post(
+        _url("release", item), {"verified": "on", "reason": "Synthetic attempt."}
+    )
+    assert not stale_release.context["can_submit"]
+    assert not Review.objects.exists()
+    assert (
+        client.post(_url("dismiss", item), {"reason": "Synthetic oversized message."}).status_code
+        == 302
+    )
+    assert Review.objects.get(message=item).ticket is None
 
 
 def test_category_choices_distinguish_equal_names_in_different_groups(client, admin, category):

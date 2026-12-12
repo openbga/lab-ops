@@ -5,6 +5,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import validate_email
 from django.db import connection, transaction
 from django.db.models import Q
+from django.utils.crypto import salted_hmac
 
 from accounts.acting import hold_actor
 from accounts.models import User
@@ -17,30 +18,50 @@ from jobs.locks import share_lock
 from region_access.scope import unrestricted_regions
 from taxonomy.models import RequestCategory
 
+from . import pop3
 from .models import Mailbox
 
 _MAILBOX_GATE = (19578, 1)
 
 
-def available():
-    """Only a configured, non-demonstration deployment can exchange contact mail."""
+def inbound_route():
+    """Exactly one complete input route, without contacting a provider."""
     from .provider import valid_public_key
 
     address = settings.TICKET_MAIL_ADDRESS
-    if not address or not settings.SENDGRID_PARSE_PUBLIC_KEY:
-        return False
     try:
         validate_email(address)
     except ValidationError:
-        return False
+        return ""
     local, _, domain = address.rpartition("@")
-    if (
-        not address.isascii()
-        or len(address) > 254
-        or len(domain) > 190
-        or "+" in local
-        or not valid_public_key(settings.SENDGRID_PARSE_PUBLIC_KEY)
-    ):
+    if not address.isascii() or len(address) > 254 or len(domain) > 190 or "+" in local:
+        return ""
+    key = settings.SENDGRID_PARSE_PUBLIC_KEY
+    if pop3.requested():
+        return "pop3" if not key and pop3.configured() else ""
+    return "webhook" if key and valid_public_key(key) else ""
+
+
+def route_stamp():
+    """Detect a different deployment route while the administrator is editing."""
+    route = inbound_route()
+    if route == "pop3":
+        return salted_hmac("ticket_mail.route", pop3.mailbox_key(), algorithm="sha256").hexdigest()
+    return route or "unavailable"
+
+
+def _polling_mailbox():
+    # Existing enabled installations were approved for the signed webhook only.
+    return pop3.mailbox_key() if pop3.configured() else ""
+
+
+def route_changed(current):
+    return current.enabled and current.polling_mailbox != _polling_mailbox()
+
+
+def available():
+    """Only a configured, non-demonstration deployment can exchange contact mail."""
+    if not inbound_route():
         return False
     lab = Lab.objects.filter(pk=1).first()
     return not (lab and demo.is_sealed(lab))
@@ -66,7 +87,9 @@ def active():
     if not available():
         return None
     current = mailbox()
-    return current if current.enabled and _machine(current.actor) else None
+    if not current.enabled or route_changed(current) or not _machine(current.actor):
+        return None
+    return current
 
 
 def _gate(*, writing=False):
@@ -134,6 +157,9 @@ def _create_actor():
 def _snapshot(current):
     return {
         "enabled": current.enabled,
+        "inbound_route": ("pop3" if current.polling_mailbox else "webhook")
+        if current.enabled
+        else "",
         "revision": current.revision,
         "category_id": current.category_id,
         "text_categories": (
@@ -193,6 +219,7 @@ def save(*, actor, enabled, category, text_categories, expected_revision, reason
             current.actor = _create_actor()
         elif not _hold_machine(current):
             raise ValidationError("Check the automated account before enabling ticket email.")
+    current.polling_mailbox = _polling_mailbox() if enabled else ""
     current.enabled = enabled
     current.category = category
     current.revision += 1

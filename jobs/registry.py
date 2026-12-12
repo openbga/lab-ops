@@ -83,6 +83,12 @@ JOBS = (
         "pickups.jobs.run_pickups",
     ),
     Job(
+        "poll_ticket_mail",
+        "Poll ticket mailbox",
+        "Checks the dedicated inbox for ticket email when mailbox polling is enabled.",
+        "ticket_mail.polling.run",
+    ),
+    Job(
         "send_notices",
         "Send email notices",
         "Sends email notices that are waiting and retries those that could not be sent.",

@@ -10,21 +10,23 @@
     {"title": "Pause ticket email", "steps": ["Clear [[Enable ticket email]].", "Fill in [[Reason]] and select [[Save changes]]."]}
   ],
   "good_to_know": [
-    "Enabling the channel requires the deployment operator to configure the mailbox and provider verification first.",
+    "Check [[Incoming mail]] before enabling the channel. The deployment operator configures the route.",
     "A category that requires a form cannot be the default for new email tickets.",
-    "If another administrator saves while you edit, compare your entries with [[Current settings]] before saving again."
+    "If the settings or incoming route change while you edit, compare your entries with [[Current settings]] before saving again."
   ],
   "sections": [
     {"title": "Fields", "items": [
+      {"label": "Incoming mail", "description": "Read-only. The deployment sets the incoming route. If the route is unavailable, contact the deployment operator."},
       {"label": "Enable ticket email", "description": "Off by default. An unavailable deployment refuses a change that leaves the channel enabled. You can turn it off while deployment configuration is unavailable. Turning it off clears saved categories that no longer qualify."},
       {"label": "New ticket category", "description": "Required when the channel is on. Choose an active, unrestricted category that clients can raise and that has no ticket form. Choices show the group and category names. Privacy categories are excluded."},
       {"label": "Categories that can email reply text", "description": "Optional. Select active, unrestricted categories. Privacy categories are excluded. Clearing all selections keeps normal email notices to portal links."},
       {"label": "Reason", "description": "Required for each save, up to 2,000 characters. Kept with the attributed settings change. Leave out personal information."}
     ]},
     {"title": "Actions and refusals", "items": [
-      {"label": "Save changes", "description": "Validates the deployment and categories again and records the change. If the settings changed while you were editing, the first save is refused and the current settings appear with your entries kept for comparison."},
+      {"label": "Incoming mail changed", "description": "Review the current route and save your settings with a reason to resume the paused channel."},
+      {"label": "Save changes", "description": "Validates the deployment and categories again and records the change. If the settings or incoming route changed while you were editing, the first save is refused. Your entries are kept alongside the current settings for comparison."},
       {"label": "Cancel", "description": "Returns to Ticket email without saving this form."}
     ]}
   ],
-  "sources": ["ticket_mail/views.py", "ticket_mail/forms.py", "ticket_mail/policy.py", "ticket_mail/templates/ticket_mail/settings_form.html"]
+  "sources": ["ticket_mail/views.py", "ticket_mail/forms.py", "ticket_mail/policy.py", "ticket_mail/templates/ticket_mail/settings_form.html", "ticket_mail/templates/ticket_mail/_route_notice.html"]
 }

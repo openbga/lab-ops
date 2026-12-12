@@ -148,8 +148,9 @@ above to create the first administrator.
 
 Render's assigned HTTPS hostname is configured automatically. For a custom domain, set
 `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`. Configure SMTP to enable password-reset and sign-in
-email. To retry notices, deliver outbound webhooks, send service target notices and close
-resolved tickets automatically,
+email. For [ticket email](docs/operations.md#ticket-email), choose a signed SendGrid webhook
+or a dedicated POP3 mailbox with supervisor review. To poll the mailbox, retry notices, deliver
+outbound webhooks, send service target notices and close resolved tickets automatically,
 run `python manage.py run_scheduled_jobs` every few minutes, for example from a Render cron job
 ([Scheduled jobs](docs/operations.md#scheduled-jobs)). The process and database health endpoints are `/health/` and `/ready/`. Back up PostgreSQL
 and test a restore before storing laboratory records. For the separate, destructive demo reset

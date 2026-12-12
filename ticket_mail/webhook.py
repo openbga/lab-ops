@@ -50,7 +50,7 @@ def _receive(request):
         return HttpResponse(status=405, headers={"Allow": "POST"})
     if not request.is_secure() or request.META.get("QUERY_STRING"):
         return HttpResponse(status=400)
-    if not policy.active():
+    if policy.inbound_route() != "webhook" or not policy.active():
         return HttpResponse(status=404)
     content_type = _CONTENT_TYPE.fullmatch(request.META.get("CONTENT_TYPE", ""))
     if not content_type:

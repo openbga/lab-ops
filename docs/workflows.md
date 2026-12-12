@@ -196,6 +196,26 @@ each recorded with the person and the time, never what they saw; so is a client 
 opening its own ticket. A supervisor reads these records, newest first, under **More**, **Who
 opened it**, and the changes under **Audit history**.
 
+#### Review a message from the ticket mailbox
+
+When ticket email is active, supervisors with **Can view patient information** and access
+to every region can open **Service desk → Held email**. Incoming messages from mailbox
+polling that are eligible for a ticket or reply always arrive here first.
+
+1. Select the message identifier and read **Reason held**. Opening the message records
+   your access.
+2. For a message held for sender verification, confirm the sender and message through a
+   trusted contact method already in the client directory. Check the status of each retained
+   file. A pending scan can finish later, and a quarantined file blocks release.
+3. Open **Release held email**, select **I independently verified the sender and message**,
+   give a **Reason** explaining how you verified it and submit **Release held email**. If
+   release is unavailable or you cannot verify the message, select **Dismiss held email**
+   and give a reason for that decision.
+
+A release opens a ticket or adds the reply to its matched ticket if the original destination
+is still eligible. Either decision removes the message from the queue and records who decided
+and when. [Ticket email setup and recovery](operations.md#ticket-email).
+
 #### Check an uploaded file
 
 Read the status beside the file. An available file shows its usual download link if you have
