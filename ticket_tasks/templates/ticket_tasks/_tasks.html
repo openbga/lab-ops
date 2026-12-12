@@ -1,0 +1,41 @@
+{% load ui desk task_panels l10n %}
+{% ticket_work request.user ticket is_supervisor is_member as work %}
+{% if work %}
+{% panel id="tasks" title="Tasks" count=work.tasks|length table=True class="mb-3" %}
+  {% fill actions %}{% if work.can_add %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'ticket_tasks:add' ticket.pk %}">Add task</a>{% endif %}{% endfill %}
+  {% list_results items=work.tasks empty_title="No tasks yet" empty_body="Add a task for staff to finish before resolving this ticket." %}
+  <div class="vr-table-wrap"><table class="table vr-table">
+    <thead><tr>
+      <th scope="col">Task</th><th scope="col">Assigned to</th><th scope="col">Status and outcome</th>
+    </tr></thead>
+    <tbody>
+    {% for item in work.tasks %}
+      <tr id="task-{{ item.pk|unlocalize }}">
+        <th scope="row" class="text-wrap text-break"><div>
+          {{ item.title }}
+          {% if item.note %}<div class="fw-normal">{{ item.note|linebreaksbr }}</div>{% endif %}
+          <div class="small fw-normal vr-muted">Added by {{ item.created_by|person }} · <time datetime="{% reader_time item.created_at "c" %}">{% reader_time item.created_at %}</time></div>
+        </div></th>
+        <td class="text-wrap text-break"><div><a href="{% url 'ticket_tasks:team' item.team_id %}">{{ item.team.name }}</a>{% if item.assignee %}<div>{{ item.assignee|person }}</div>{% endif %}
+          {% if not item.outcome %}
+            {% if not item.available %}{% status label="No eligible member" tone="warning" plain=True %}
+            {% elif item.assignee_id and not item.named_available %}{% status label="Person unavailable" tone="warning" plain=True %}
+            {% elif item.rerouted %}{% status label="Form assignment unavailable" tone="warning" plain=True %}{% endif %}
+          {% endif %}
+        </div></td>
+        <td class="text-wrap text-break"><div>
+          {% if item.outcome == "done" %}{% status label="Done" tone="success" plain=True %}{% elif item.outcome %}{% status label="Cancelled" tone="neutral" plain=True %}{% elif item.is_overdue %}{% status label="Overdue" tone="warning" plain=True %}{% else %}{% status label="Open" tone="progress" plain=True %}{% endif %}
+          {% if item.due_date %}<div class="small">Due <time datetime="{{ item.due_date|date:'Y-m-d' }}">{{ item.due_date|date:"Y-m-d" }}</time></div>{% endif %}
+          <div class="mt-1">
+          {% if item.outcome %}{{ item.result|linebreaksbr }}<div class="small vr-muted">{{ item.finished_by|person }} · <time datetime="{% reader_time item.finished_at "c" %}">{% reader_time item.finished_at %}</time></div>
+          {% elif item.may_finish %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'ticket_tasks:finish' ticket.pk item.pk %}">Finish task</a>
+          {% endif %}
+          </div>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endif %}

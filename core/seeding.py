@@ -36,6 +36,8 @@ SEED_APPS = (
     "core",
     # Publish example rules after the story. They apply only to work raised subsequently.
     "routing",
+    # Keep approval and task work on a separate, staff-only example.
+    "approvals",
 )
 PHASES = ("seed_setup", "seed_records")
 

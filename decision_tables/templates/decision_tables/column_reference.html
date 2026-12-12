@@ -16,7 +16,7 @@
   {% else %}
     {% panel title="Allowed values" table=True %}
       {% grid_toolbar label="Filter allowed values" grid="decision_tables.values" placeholder="Label or CSV code" %}
-      {% list_results items=page_obj noun="values" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No codes are available" empty_body="Check the current setup or leave this input cell blank to match any value." %}
+      {% list_results items=page_obj noun="values" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No codes are available" empty_body="Check the current setup before importing this column." %}
         <div class="vr-table-wrap">
           <table class="table vr-table" aria-labelledby="allowed-values-heading" data-vr-grid="decision_tables.values" data-vr-grid-version="1">
             <thead><tr>

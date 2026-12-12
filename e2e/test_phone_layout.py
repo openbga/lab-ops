@@ -141,6 +141,8 @@ LISTS = [
     "/audit-review/uses/",
     "/documents/",
     "/documents/to-read/",
+    "/approvals/to-decide/",
+    "/task-work/",
 ]
 # Lists opened by another account than demo_admin: the audit review needs its capability, which
 # the demonstration gives demo_supervisor. They have no search box, and only People sorts.
@@ -150,6 +152,8 @@ NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/"}
 # To read lists the signed-in person's own requests: client services is asked to read the privacy
 # policy. It has a search box and sorts like the others.
 LIST_ACCOUNTS["/documents/to-read/"] = "demo_client_services"
+# The demonstration assigns the approval and task to this account.
+LIST_ACCOUNTS["/approvals/to-decide/"] = LIST_ACCOUNTS["/task-work/"] = "demo_technical"
 THUMBBAR = 64  # the phone bottom bar, --vr-thumbbar-height
 SHEET = "Filter and sort"
 

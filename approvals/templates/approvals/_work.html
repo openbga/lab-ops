@@ -1,0 +1,56 @@
+{% load ui desk l10n %}
+{% comment %}The ticket page supplies approval_steps with actions checked in its own reading.{% endcomment %}
+{% if approval_steps %}
+{% panel title="Approval steps" heading_id="approvals-heading" count=approval_steps|length flush=True class="mb-3" %}
+  {% for step in approval_steps %}{% with ask=step.attempt %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3>{{ ask.slot.position }}. {{ ask.slot.name }} {% status label=ask.current.get_state_display tone=step.tone %}</h3>
+    {% if step.stranded %}{% notice tone="warning" label="No eligible approver" %}The ticket still needs a decision. Ask a supervisor to check the approval assignments.{% endnotice %}{% endif %}
+    {% if step.corrected %}{% notice tone="warning" label="Decision made before a correction" %}A form answer has changed since this decision. Check the earlier answers in the step history.{% endnotice %}{% endif %}
+    <dl class="vr-facts">
+      {% if ask.slot.instructions %}{% fact label="What to check" wide=True value=ask.slot.instructions|linebreaksbr %}{% endif %}
+      {% if ask.asked_at %}
+        {% fact label="Asked" %}<time datetime="{% reader_time ask.asked_at 'c' %}">{% reader_time ask.asked_at %}</time>{% endfact %}
+        {% fact label="Due" empty="No target" %}{% if ask.due_at %}<time datetime="{% reader_time ask.due_at 'c' %}">{% reader_time ask.due_at %}</time>{% if step.overdue %} {% status label="Overdue" tone="danger" %}{% endif %}{% endif %}{% endfact %}
+      {% endif %}
+      {% if ask.reason %}{% fact label="Reason for review" value=ask.reason|linebreaksbr wide=True %}{% endif %}
+      {% if ask.end %}
+        {% fact label="Recorded by" wide=True %}{{ ask.end.actor|person }} · <time datetime="{% reader_time ask.end.created_at 'c' %}">{% reader_time ask.end.created_at %}</time>{% endfact %}
+        {% if ask.end.reason %}{% fact label="Reason" value=ask.end.reason|linebreaksbr wide=True %}{% endif %}
+      {% endif %}
+    </dl>
+    {% if step.withdraw or step.decide or step.ask_again %}
+    <div class="d-flex flex-wrap gap-2">
+      {% if step.withdraw %}<a class="btn btn-sm btn-outline-danger" href="{% url 'approvals:withdraw' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Withdraw request</a>{% endif %}
+      {% if step.decide %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'approvals:decide' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Record approval decision</a>{% endif %}
+      {% if step.ask_again %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'approvals:ask-again' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Ask again</a>{% endif %}
+    </div>
+    {% endif %}
+    <details class="vr-disclosure">
+      <summary>Step history ({{ step.history|length }})</summary>
+      <ol class="vr-plain-list">
+        {% for event in step.history %}{% with record=event.attempt %}
+        <li>
+          <strong>{% if record.asked_at %}Asked{% else %}{{ record.get_state_display }}{% endif %}</strong> · <time datetime="{% reader_time record.created_at 'c' %}">{% reader_time record.created_at %}</time> · {{ record.actor|person }}
+          {% if record.reason %}<div>{{ record.reason|linebreaksbr }}</div>{% endif %}
+          {% if record.slot.version_id %}<div>Approval table version {{ record.version_number }}{% if record.row_id %}, row {{ record.row_number }}{% else %}, no row selected{% endif %}</div>{% endif %}
+          {% if record.end %}
+          <div><strong>{{ record.end.get_outcome_display }}</strong> · <time datetime="{% reader_time record.end.created_at 'c' %}">{% reader_time record.end.created_at %}</time> · {{ record.end.actor|person }}</div>
+          {% if record.end.reason %}<div>{{ record.end.reason|linebreaksbr }}</div>{% endif %}
+          {% if event.corrected %}{% status label="Decision made before a correction" tone="warning" plain=True %}{% endif %}
+          {% endif %}
+          {% if event.answers %}
+          <dl class="vr-facts">
+            {% for label, lines in event.answers %}
+            {% fact label=label wide=True %}{% for line in lines %}{{ line|linebreaksbr }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+            {% endfor %}
+          </dl>
+          {% endif %}
+        </li>
+        {% endwith %}{% endfor %}
+      </ol>
+    </details>
+  {% endpanel_section %}
+  {% endwith %}{% endfor %}
+{% endpanel %}
+{% endif %}

@@ -7,11 +7,14 @@ Every numeric cell links to the filters behind it, even at zero.
   {% include "core/desk_oversight_table.html" with table=details.work empty_title="No teams to show" only %}
   <h2 class="vr-section-title">At risk</h2>
   {% include "core/desk_oversight_table.html" with table=details.ages empty_title="No teams to show" only %}
+  {% if details.show_overdue_work %}
+    {% include "core/desk_oversight_table.html" with table=details.overdue_work empty_title="No teams to show" only %}
+  {% endif %}
   <div id="member-work" tabindex="-1">
     {% if details.selected %}
       {% include "core/desk_oversight_table.html" with table=details.members empty_title="No active members on this team" only %}
     {% elif details.work.rows %}
-      {% notice tone="warning" label="Team unavailable" %}Choose a team name in either table to see its members.{% endnotice %}
+      {% notice tone="warning" label="Team unavailable" %}Choose a team name to see its members.{% endnotice %}
     {% endif %}
   </div>
   <h2 class="vr-section-title">How the desk is doing</h2>

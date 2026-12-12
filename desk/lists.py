@@ -28,6 +28,7 @@ from django.db.models.functions import Cast, Coalesce
 from django.db.models.lookups import GreaterThanOrEqual
 from django.utils import timezone
 
+from approvals.selectors import APPROVAL_RESULTS, with_approval_state
 from clients.account_filters import AccountOwnerFilter, filter_owner
 from clients.models import Client, ClientSite
 from core.forms import SearchFilter, StaffChoiceField
@@ -365,6 +366,10 @@ class RequestFilter(AccountOwnerFilter, PerformanceFilter, SearchFilter):
     per_page = forms.CharField(required=False, widget=forms.HiddenInput)
     saved = forms.CharField(required=False, widget=forms.HiddenInput)
     status = forms.ChoiceField(required=False, choices=STATUS_FILTERS)
+    approval = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any approval state"), *((state, state.label) for state in APPROVAL_RESULTS)],
+    )
     team = forms.ModelChoiceField(
         required=False, queryset=Team.objects.all(), empty_label="Any team"
     )
@@ -457,6 +462,7 @@ SAVED_FILTERS = tuple(
 )
 INLINE = ("status", "assignee")
 MORE = (
+    "approval",
     "team",
     "oversight",
     "person",
@@ -528,6 +534,10 @@ def refine(user, now=None, *, counts_only=False):
             queryset = queryset.filter(status__in=ACTIVE)
         elif status:
             queryset = queryset.filter(status=status)
+        if not counts_only or cleaned.get("approval"):
+            queryset = with_approval_state(queryset)
+        if cleaned.get("approval"):
+            queryset = queryset.filter(approval_state=cleaned["approval"])
         if cleaned.get("assignee") == "me":
             queryset = queryset.filter(assignee=user)
         elif cleaned.get("assignee") == "none":

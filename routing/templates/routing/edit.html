@@ -19,42 +19,7 @@
     {{ form.name.as_field_group }}
     {% include "routing/event.html" with form=form only %}
   </fieldset>
-  <fieldset class="vr-form-section">
-    <legend>Conditions</legend>
-    {{ form.counts }}
-    {% if form.counts.value == "0" %}
-      {% notice tone="info" label="Every ticket" %}With no conditions this rule applies to every ticket for the selected event.{% endnotice %}
-    {% endif %}
-    {% for mode, rows in form.groups %}
-      {% with group=forloop.counter0 %}
-        <fieldset class="vr-rule-group{% if group %} vr-rule-subgroup{% endif %}">
-          <legend class="{% if group %}form-label{% else %}visually-hidden{% endif %}">{% if group %}Group {{ group }}{% else %}Main conditions{% endif %}</legend>
-          {{ mode.as_field_group }}
-          {% for row in rows %}
-            <div class="vr-rule-condition" role="group" aria-label="Condition {{ forloop.counter }}">
-              {% if row.unavailable %}
-                {% notice tone="warning" %}This field is unavailable or has changed type. Choose a field again or remove the condition.{% endnotice %}
-              {% endif %}
-              <div class="row g-2">
-                <div class="col-12 col-md">{{ row.field.as_field_group }}{{ row.previous }}{{ row.kind }}</div>
-                {% if row.op %}<div class="col-12 col-md-3">{{ row.op.as_field_group }}</div>{% endif %}
-                {% if row.value %}<div class="col-12 col-md">{{ row.value.as_field_group }}</div>{% endif %}
-                <div class="col-12 col-md-auto align-self-end">
-                  <button class="btn btn-outline-danger" type="submit" name="adjust" value="remove-{{ group }}-{{ forloop.counter0 }}">Remove<span class="visually-hidden"> condition {{ forloop.counter }}{% if group %} in group {{ group }}{% endif %}</span></button>
-                </div>
-              </div>
-            </div>
-          {% endfor %}
-          <div class="d-flex flex-wrap gap-2">
-            {% if group %}<button class="btn btn-outline-danger" type="submit" name="adjust" value="remove-group-{{ group }}">Remove group<span class="visually-hidden"> {{ group }}</span></button>{% endif %}
-            <button class="btn btn-outline-secondary" type="submit" name="adjust" value="add-{{ group }}"{% if not form.can_add %} disabled{% endif %}>Add condition{% if group %}<span class="visually-hidden"> to group {{ group }}</span>{% endif %}</button>
-            {% if not group %}<button class="btn btn-outline-secondary" type="submit" name="adjust" value="add-group"{% if not form.can_group %} disabled{% endif %}>Add group</button>{% endif %}
-          </div>
-        </fieldset>
-      {% endwith %}
-    {% endfor %}
-    {% if not form.can_group %}<p class="vr-form-note">A rule can have up to 50 conditions across all groups.</p>{% endif %}
-  </fieldset>
+  {% include "routing/conditions.html" with form=form only %}
   <fieldset class="vr-form-section">
     <legend>Actions</legend>
     <p class="vr-form-note">Moving a restricted ticket changes who can open it.{% if not form.changes %}{% if form.locations %} A placement rule that assigns a team runs first and stops the list.{% else %} A team chosen by staff when raising the ticket is kept.{% endif %}{% endif %}</p>

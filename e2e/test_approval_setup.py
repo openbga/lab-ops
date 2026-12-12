@@ -1,0 +1,76 @@
+"""Configure and try an approval in a shared dialog and full-page trial."""
+
+import pytest
+from conftest import View
+from helpers import field, pick
+from playwright.sync_api import Page, expect
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def fit(page):
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_setup_and_try_approvals(page: Page, view: View, sign_in_as):
+    from accounts.models import User
+    from core.lookups import staff_label
+    from request_forms.models import RequestTemplate
+    from request_forms.services import create_template
+
+    page.set_viewport_size(
+        {"width": (360 if view.theme == "light" else 430) if view.phone else 1280, "height": 880}
+    )
+    sign_in_as("admin")
+    admin = User.objects.get(username="demo_admin")
+    template = create_template(
+        actor=admin,
+        key="supply-check",
+        name="Supply check",
+        category=RequestTemplate.objects.get(key="pickup").category,
+    )
+    page.goto(f"/setup/request-forms/{template.pk}/")
+    fit(page)
+    page.get_by_role("link", name="Add approval step").press("Enter")
+    dialog = page.get_by_role("dialog")
+    expect(field(dialog, "Name")).to_be_focused()
+    dialog.locator("[data-vr-documentation-toggle]").click()
+    expect(page.locator("#vr-documentation")).to_contain_text("Ask staff to review")
+    page.get_by_role("button", name="Close documentation").click()
+    field(dialog, "Name").fill("Office review")
+    field(dialog, "What to check").fill("Confirm shipping instructions.")
+    pick(field(dialog, "Named staff"), label=staff_label(admin))
+    dialog.get_by_role("button", name="Add condition").press("Enter")
+    expect(field(dialog, "Field")).to_be_focused()
+    pick(field(dialog, "Field"), value="priority")
+    expect(field(dialog, "Comparison")).to_be_focused()
+    pick(field(dialog, "Value"), value="high")
+    field(dialog, "Remind every").fill("0")
+    dialog.get_by_role("button", name="Add approval step").press("Enter")
+    expect(field(dialog, "Remind every")).to_be_focused()
+    expect(field(dialog, "Name")).to_have_value("Office review")
+    field(dialog, "Remind every").fill("2")
+    fit(page)
+    dialog.get_by_role("button", name="Add approval step").press("Enter")
+    panel = page.get_by_role("region", name="Approval steps")
+    expect(panel).to_contain_text("Priority is High")
+    expect(panel).to_contain_text("Remind every 2 hours")
+    fit(page)
+    panel.get_by_role("link", name="Try approvals").click()
+    pick(field(page, "Priority"), value="normal")
+    page.get_by_role("button", name="Try approvals").click()
+    results = page.get_by_role("region", name="Approval order")
+    expect(results).to_contain_text("Not needed")
+    pick(field(page, "Priority"), value="high")
+    page.get_by_role("button", name="Try approvals").click()
+    expect(results).to_contain_text("Ask first")
+    fit(page)
+    results.get_by_role("link", name="Office review").click()
+    expect(field(dialog, "Name")).to_be_focused()
+    dialog.get_by_role("button", name="Use rule conditions").press("Enter")
+    expect(field(dialog, "Match conditions and groups")).to_be_focused()
+    field(dialog, "Name").fill("Shipping review")
+    field(dialog, "Reason for change").fill("Clarify the purpose.")
+    dialog.get_by_role("button", name="Save changes").press("Enter")
+    expect(panel.get_by_role("link", name="Shipping review")).to_be_visible()
+    assert page.console_errors == []

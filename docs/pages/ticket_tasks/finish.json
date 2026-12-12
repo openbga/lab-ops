@@ -1,0 +1,39 @@
+{
+  "id": "ticket-tasks-finish",
+  "routes": ["ticket_tasks:finish"],
+  "title": "Finish task",
+  "purpose": "Record what you did or why this staff task was cancelled.",
+  "summary": "Check the ticket number, task title and team. You can finish the task once. The ticket keeps your name, the time, the outcome and your explanation.",
+  "tasks": [
+    {"title": "Record completed work", "steps": [
+      "Choose [[Done]] under [[Outcome]].",
+      "Describe what you did in [[Work done or reason for cancelling]].",
+      "Select [[Finish task]]."]},
+    {"title": "Stop work that is no longer needed", "steps": [
+      "Choose [[Cancelled]] under [[Outcome]].",
+      "Explain why the work stopped and select [[Finish task]]."]}
+  ],
+  "good_to_know": [
+    "The outcome and explanation are permanent. The client cannot see them.",
+    "Finishing the last task does not resolve the ticket. A pending approval may still block resolution.",
+    "If this task gave you access to the ticket, that access ends when you finish it."
+  ],
+  "sections": [
+    {"title": "Outcome", "items": [
+      {"label": "Ticket and task", "description": "The number, task title, responsible team and any due date identify this assignment. Return to the ticket to read its note."},
+      {"label": "Outcome", "description": "Required. Done records completed work. Cancelled ends the task without marking the work complete."},
+      {"label": "Work done or reason for cancelling", "description": "Required for both outcomes. Staff can read the explanation on the ticket. Avoid sensitive information."}
+    ]},
+    {"title": "Actions and permissions", "items": [
+      {"label": "Finish task", "description": "An active member of the task team or a supervisor with access can finish an open task. Temporary access covers only the work assigned to you by name or to your team without a named person. A restricted ticket always requires normal ticket access."},
+      {"label": "After saving", "description": "The ticket records the change and the task leaves open lists. An outstanding assignment notice stops. You return to the ticket if you still have access, or to My tasks otherwise."},
+      {"label": "Cancel", "description": "Close the form without changing the task. To cancel the task itself, choose Cancelled, enter the reason and submit."},
+      {"label": "Changes while you work", "description": "Correct a missing outcome or explanation before saving. If the ticket has changed, reopen it and check the task. Another person may already have finished it, or your access may have ended."}
+    ]}
+  ],
+  "sources": [
+    "ticket_tasks/views.py", "ticket_tasks/forms.py", "ticket_tasks/models.py",
+    "ticket_tasks/selectors.py", "ticket_tasks/services.py", "ticket_tasks/hooks.py",
+    "ticket_tasks/templates/ticket_tasks/form.html", "ticket_tasks/tests/test_pages.py"
+  ]
+}

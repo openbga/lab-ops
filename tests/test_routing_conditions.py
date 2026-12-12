@@ -182,7 +182,7 @@ def test_intake_stored_and_sample_match_the_same_fields(example, django_assert_n
     assert persisted[k["urgent"]] is False
     assert persisted[k["size"]] == Decimal("9912345678.1234")
     assert persisted[k["items"]] == frozenset({str(ex.item.pk)})
-    assert set(persisted) == set(sample) | {"team", "status"}
+    assert set(persisted) == set(sample) | {"team", "status", "laboratory"}
     with pytest.raises(TypeError):
         persisted["priority"] = "low"
     with pytest.raises(TypeError):
@@ -411,7 +411,15 @@ def test_no_form_or_client_and_assignment_appears_then_disappears(
     ticket.save()
     with django_assert_num_queries(1):
         first = ticket_facts(ticket)
-    assert set(first) == {"category", "group", "priority", "channel", "team", "status"}
+    assert set(first) == {
+        "category",
+        "group",
+        "priority",
+        "channel",
+        "team",
+        "status",
+        "laboratory",
+    }
     ticket.assignee = example.member
     ticket.save()
     second = ticket_facts(ticket, previous=first)

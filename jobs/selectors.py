@@ -21,7 +21,9 @@ RECENT = timedelta(days=7)
 # Most notices the attention table lists.
 ATTENTION_LIMIT = 25
 # Notice topics whose object is a ticket (desk.models.ServiceRequest).
-TICKET_TOPICS = frozenset({"desk.request", "desk.breach", "routing.rule"})
+TICKET_TOPICS = frozenset(
+    {"desk.request", "desk.breach", "routing.rule", "approvals.decision", "ticket_tasks.assignment"}
+)
 # Notices of emergency access (desk.emergency): their object is the use, which names a ticket.
 EMERGENCY_TOPIC = "desk.emergency"
 NEEDS_ATTENTION = Q(status=NoticeStatus.FAILED) | Q(status=NoticeStatus.WAITING, attempts__gt=0)

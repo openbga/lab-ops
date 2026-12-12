@@ -102,6 +102,19 @@ def _rule_names(ids):
 def _phrase(action, data, teams, users, laboratories):
     if action == "created":
         return f"Logged ({CHANNEL.get(data.get('channel'), 'other')})"
+    if action == "approval.decided":
+        return {
+            "approved": "Approval step approved",
+            "changes": "Approval step approved with changes",
+            "declined": "Approval step declined",
+        }.get(data.get("outcome"), "Approval decision recorded")
+    if action == "approval.requested":
+        return "Approval requested again"
+    if action == "approval.withdrawn":
+        return "Approval request withdrawn"
+    if action in ("task_added", "task_done", "task_cancelled"):
+        verb = {"task_added": "added", "task_done": "finished", "task_cancelled": "cancelled"}
+        return f"Task {data['task_id']} {verb[action]}"
     if action == "country_corrected":
         return (
             f"Country corrected from {COUNTRY[data['old_country']]} to {COUNTRY[data['country']]}"

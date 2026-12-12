@@ -11,7 +11,7 @@
   "good_to_know": [
     "The allowed values come from setup. Changes in setup can affect what a new import accepts.",
     "A numeric range includes its endpoints. Rows with otherwise matching inputs cannot share an endpoint.",
-    "A blank input matches any value, including a missing one. A blank return cell keeps that output as it was."
+    "A blank input matches any value, including a missing one. A blank approval output names nobody for that column. Each row still needs staff or a team."
   ],
   "sections": [
     {"title": "Header and navigation", "items": [
@@ -19,14 +19,16 @@
     ]},
     {"title": "Allowed values", "items": [
       {"label": "Value and CSV code", "description": "The configured label and the exact code to put in a cell. The Set team column lists active teams only. Formula-like discrete codes are excluded."},
+      {"label": "Named approvers", "description": "Active staff with a laboratory role. Put one or more CSV codes in the approvers cell, separated by spaces. Use each code once. Portal accounts and automated accounts cannot decide a step."},
+      {"label": "Approver team", "description": "Use one team code in approver_team. The team must be active and have active staff. Restricted categories also require team and location access. Check file tests these limits for your form."},
       {"label": "Organization, Parent organization and Site", "description": "Only active organizations and sites in your directory are listed. A site also needs an active organization."},
-      {"label": "Country and Region", "description": "Use the two-letter country code or the region code shown here to match the value recorded on a ticket. Regions must be active to appear in the reference."},
+      {"label": "Country, Region and Performing laboratory", "description": "Use the two-letter country code, region code or laboratory code to match the placement recorded on a ticket. Regions and laboratories must be active to appear here."},
       {"label": "Search", "description": "Search the label or code and choose Apply. Clear all removes the search. Use the column headings to sort, Columns to choose displayed fields, or the paging controls to find more results."},
-      {"label": "No codes are available", "description": "There are currently no configured choices for this input. Leave the cell blank to match any value, or check its setup."}
+      {"label": "No codes are available", "description": "No configured choices are available. Check the setup before importing. Only input cells can be left blank to match any value."}
     ]},
     {"title": "Numeric values", "paragraphs": [
       "A number column offers formatting examples in place of a list. Use a plain decimal with up to 14 whole digits and 4 fractional digits. Use start..end for an inclusive range, with both endpoints present and the smaller value first."
     ]}
   ],
-  "sources": ["decision_tables/importing.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/column_reference.html", "routing/fields.py"]
+  "sources": ["decision_tables/approvers.py", "decision_tables/importing.py", "core/lookups.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/column_reference.html", "routing/fields.py"]
 }

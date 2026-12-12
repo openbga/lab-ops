@@ -44,7 +44,7 @@
       "items": [
         {"label": "Rule", "description": "Select the name for the results recorded against this rule. Supervisors see only the list of names, positions and retired states, and the runs for tickets they can open."},
         {"label": "Position", "description": "The rule’s current place in the list, starting at 1. Retired rules have no position."},
-        {"label": "Event", "description": "Administrators see when this rule is checked, including the target or the time and state for a timed rule."},
+        {"label": "Event", "description": "Administrators see when this rule is checked, including the target or the time and state for a timed rule. Approval decision recorded runs once for each staff decision on a step."},
         {"label": "Conditions", "description": "Administrators see what needs to match. Every ticket means there is no further test for this event. An unavailable condition can mean a field or option has changed or an organization is outside your directory. Your access does not change how the rule runs."},
         {"label": "Actions", "description": "Administrators see which values to set, which table to consult, whether to add a note or tell people and whether a successful action ends this pass. A missing table row or inactive destination team skips the rule and allows later rules to run."},
         {"label": "Review", "description": "Check rules that name inactive teams or unavailable conditions. A warning about restricted tickets appears when the rule can set a team and its category and group tests could allow a restricted category. Other conditions or table inputs may narrow the real matches."}
@@ -56,13 +56,13 @@
         {"label": "Placement rules", "description": "When you have regions or multiple laboratories, open this separate list to set the first team for a new ticket. A placement that assigns a team ends the check. If none applies, the ordinary ticket rules run."},
         {"label": "New ticket rule", "description": "Add a rule at the end of the active list, including the first rule when the list is empty."},
         {"label": "Try rules", "description": "Check the active rules with sample values without changing tickets or recording runs."},
-        {"label": "Decision tables", "description": "Open the tables that match combinations of values to teams or priorities. Import or export versions there."}
+        {"label": "Decision tables", "description": "Open the tables to import or export versions. Ticket rules can use only routing tables, which choose teams or priorities. Approval steps use their own tables to choose approvers."}
       ]
     }
   ],
   "sources": [
     "routing/urls.py", "routing/views.py", "routing/templates/routing/list.html",
-    "routing/models.py", "routing/presentation.py", "routing/conditions.py",
+    "routing/models.py", "routing/presentation.py", "routing/conditions.py", "approvals/workflow.py",
     "routing/engine.py", "routing/services.py", "locations/models.py", "routing/fields.py", "tests/test_routing_ui.py"
   ]
 }

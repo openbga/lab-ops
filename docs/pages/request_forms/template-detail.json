@@ -4,8 +4,8 @@
     "request_forms:template-detail"
   ],
   "title": "Ticket form",
-  "purpose": "See one ticket form with its fields and history, preview it as a client sees it, and add, reorder or open its fields.",
-  "summary": "One ticket form: its category, portal settings, fields and change history. Add and reorder fields, preview the client's view, or edit the form. Only the admin role can open this page.",
+  "purpose": "Manage a ticket form, its fields, approval steps and staff tasks. Preview the client form and try approval conditions before staff or clients use it.",
+  "summary": "Only admins can open this page. Check the category and portal settings, manage fields, try approval steps and set up staff tasks for future tickets. You can also preview the client form and review its history.",
   "tasks": [
     {
       "title": "Add a field",
@@ -33,13 +33,23 @@
         "Read the notice at the top and the portal line under the title: Offered in the portal, On the service menu or Staff only.",
         "Select [[Edit form]] to change the portal settings."
       ]
+    },
+    {
+      "title": "Set up reviews and follow-up work",
+      "steps": [
+        "Select [[Add approval step]] and choose what needs checking and who can decide.",
+        "Save the step, then select [[Try approvals]].",
+        "Enter invented values and select [[Try approvals]] to check the order.",
+        "On the ticket form, select [[Add form task]] to give staff work when a ticket is raised or after final approval."
+      ]
     }
   ],
   "good_to_know": [
     "A field is never deleted. Switch it off and it leaves the form, while tickets that hold a value keep it.",
     "Once tickets hold values of a field, its type cannot change. Add a new field and switch the old one off.",
     "Patient information fields are marked in the Rules column. Their values are revealed one at a time, with an audit entry, to staff who hold Can view patient information.",
-    "The history here lists changes to the form itself. Changes to a field are in that field's own history in the audit log."
+    "The history here lists changes to the form itself. Changes to a field are in that field's own history in the audit log.",
+    "Existing tickets keep their approval steps, table versions and form tasks. A task set to wait for final approval never starts if no decision is requested."
   ],
   "sections": [
     {
@@ -59,7 +69,7 @@
         },
         {
           "label": "Copy form",
-          "description": "Opens Copy, which creates a new form with every field of this one (inactive ones too, keys kept) under a new name and key. The copy is not on the service menu and has its own tickets and history. Use it for a variant, such as an urgent pickup beside the routine one."
+          "description": "Opens Copy, which creates a new form with every field of this one (inactive ones too, keys kept) under a new name and key. The copy is not on the service menu and has its own tickets and history. Use it for a variant, such as an urgent pickup beside the routine one. Set up approval steps and form tasks separately on the copy."
         },
         {
           "label": "Preview",
@@ -145,6 +155,75 @@
       ]
     },
     {
+      "title": "Approval steps",
+      "paragraphs": [
+        "The heading counts active steps. New tickets from the desk or portal use this order. Only one decision waits at a time. Approval with changes also advances the ticket. A decline or withdrawal stops later unstarted steps.",
+        "No approval steps means tickets from this form need no approval. If someone changes the form while you edit it, reload and check the latest setup before saving."
+      ],
+      "items": [
+        {
+          "label": "Add approval step",
+          "description": "Enter a name and instructions, choose a position and select approvers. A form can have up to three active steps. At the limit, deactivate a step to add another."
+        },
+        {
+          "label": "Step",
+          "description": "Select the name to edit the instructions, position, conditions, assignment or timing. Give a reason for changes. Inactive steps stay listed. A Dormant preset occupies a place but adds no review to new tickets until you choose approvers."
+        },
+        {
+          "label": "When needed",
+          "description": "The conditions describe which tickets require this step. With no conditions, every ticket qualifies. A step using an approval table also needs a matching row. Missing a condition or a row records Not needed on the ticket."
+        },
+        {
+          "label": "Approvers",
+          "description": "Choose named staff, an active team or both, or use a published approval table for this form. The table name and version identify the lookup. One eligible person decides. On a restricted ticket the approver needs ordinary ticket access. Nobody can decide a ticket they raised without a client organization."
+        },
+        {
+          "label": "No eligible approver",
+          "description": "Check team membership and staff access. Unavailable account marks a named person who no longer qualifies. Row with no eligible approver means a table row lacks an eligible person. A matching step without an eligible person still blocks resolution."
+        },
+        {
+          "label": "Access limited",
+          "description": "An organization or site is outside your access. The step cannot be opened here. An active step with limited access also prevents a trial."
+        },
+        {
+          "label": "Timing",
+          "description": "A target counts hours from the time the decision is requested, around the clock or on the selected business calendar. No target means no deadline. Remind every gives the interval in elapsed hours. An overdue decision stays open."
+        },
+        {
+          "label": "Try approvals",
+          "description": "Available when there is an active step and you can access the active setup. Enter invented details as they would stand after routing. Approval order shows which step would be asked first, which would follow, skipped or dormant steps and any matched row. The trial does not run routing, create a ticket or send notices."
+        }
+      ]
+    },
+    {
+      "title": "Form tasks",
+      "paragraphs": [
+        "These staff tasks apply to future tickets raised with this form. Clients cannot see them. Every task that starts must be completed or cancelled before resolution. No form tasks yet means none have been set up here."
+      ],
+      "items": [
+        {
+          "label": "Add form task",
+          "description": "Enter a permanent key, a title and optional instructions. Choose who receives the work and when it starts. Leave Active checked to use it for future tickets."
+        },
+        {
+          "label": "Task",
+          "description": "The title identifies the work. The key below it distinguishes this task on the form."
+        },
+        {
+          "label": "Starts",
+          "description": "When raised creates work after ticket routing. After final approval creates it only when the last required decision is an approval, including approval with changes. If no step is needed or the request is declined or withdrawn, the task does not start. A repeat approval cannot create a second copy. Inactive tasks are left off new tickets."
+        },
+        {
+          "label": "Assigned to",
+          "description": "Ticket team uses the team responsible when work starts. For an unrestricted form you can instead choose a team or a person on that team. If the assignment no longer qualifies when the task starts, the ticket team receives it. Restricted forms use the ticket team."
+        },
+        {
+          "label": "Edit form task",
+          "description": "Change the work or assignment, select Wait for final approval to delay it, or clear Active to retire it. Give a reason. The key stays fixed. Even work due to start later on an existing ticket keeps its earlier setup."
+        }
+      ]
+    },
+    {
       "title": "History",
       "paragraphs": [
         "The latest recorded changes to the form itself, newest first, each with who made it, when and the reason. Reordering is recorded too. Changes to fields are not listed here."
@@ -160,6 +239,18 @@
     "request_forms/templates/request_forms/template_detail.html",
     "request_forms/tests/test_pages.py",
     "region_access/clients.py",
-    "clients/tests/test_client_regions.py"
+    "clients/tests/test_client_regions.py",
+    "approvals/templates/approvals/_steps.html",
+    "approvals/templates/approvals/setup_trial.html",
+    "approvals/setup.py",
+    "approvals/setup_summary.py",
+    "approvals/setup_forms.py",
+    "approvals/setup_views.py",
+    "approvals/workflow.py",
+    "approvals/eligibility.py",
+    "ticket_tasks/templates/ticket_tasks/_recipes.html",
+    "ticket_tasks/templatetags/task_panels.py",
+    "ticket_tasks/forms.py",
+    "ticket_tasks/services.py"
   ]
 }

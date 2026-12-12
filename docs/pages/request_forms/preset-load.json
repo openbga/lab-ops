@@ -4,14 +4,22 @@
     "request_forms:preset-load"
   ],
   "title": "Load standard forms",
-  "purpose": "Add starting ticket forms, their fields and catalogs for the laboratory types you choose. Loading adds only what is missing.",
-  "summary": "Add the starting ticket forms, fields and catalogs for your kind of laboratory. Loading only adds what is missing, so you can load again safely. Only the admin role can use this page.",
+  "purpose": "Add starting ticket forms for the laboratory types you choose.",
+  "summary": "Add starting ticket forms for your laboratory, including tracking forms with approvals and tasks ready to set up. Only the admin role can load presets.",
   "tasks": [
     {
       "title": "Load the starting forms",
       "steps": [
         "Under [[Laboratory types]], tick the types of work your laboratory does. All laboratories is always loaded.",
         "Select [[Load standard forms]]. The ticket forms list opens with a message saying what was added."
+      ]
+    },
+    {
+      "title": "Set up approvals on a tracking form",
+      "steps": [
+        "Open the tracking form from the ticket forms list.",
+        "Under [[Approval steps]], open a step and choose its approvers.",
+        "Review [[Form tasks]] for the work to do after the final approval."
       ]
     },
     {
@@ -29,10 +37,11 @@
     }
   ],
   "good_to_know": [
-    "Loading is additive and repeatable. It never renames, edits or reactivates a form, field or item you already have.",
-    "A form is created only when its ticket category exists. Forms without their category are skipped and counted in the message.",
+    "Loading is repeatable and preserves your edits. It may add extra fields to older standard forms.",
+    "Tracking forms receive their approvals and form tasks when first created. Approval steps wait for you to choose approvers.",
+    "Tracking tasks start after the final approval. A form with every step still unassigned produces no approval or task work.",
     "Fields that would hold patient information arrive inactive. Switch one on only if the laboratory decided it needs it.",
-    "The forms are starting points. Rename, reorder, edit and switch off what you do not need."
+    "Forms without a ticket category are skipped. Load the category presets first."
   ],
   "sections": [
     {
@@ -68,7 +77,7 @@
         },
         {
           "label": "Load standard forms",
-          "description": "Loads All laboratories first, then the chosen types. It adds forms, their fields, catalogs and catalog items that are not there, and records one entry in the audit history, with each added form, field, catalog and item recorded with the preset's name as its reason. It then shows how many were added, or Nothing new when everything is already here, and how many forms were skipped because their category is not set up."
+          "description": "Loads All laboratories first, then the chosen types. The confirmation counts the additions, including approval steps and form tasks. Each addition is recorded with the preset’s name, and the load has a summary entry in the audit history."
         },
         {
           "label": "Cancel",
@@ -77,15 +86,15 @@
       ]
     },
     {
-      "title": "What loading does and does not do",
+      "title": "How forms are created",
       "items": [
         {
           "label": "Matching",
-          "description": "Forms are matched by key, fields by key within the form, catalogs by key (or by name) and catalog items by name within the catalog. Anything already there is left exactly as it is, even if you changed it. A preset may add its extra fields to a form that is already here. A form is also skipped when another form already has its name."
+          "description": "Forms are matched by key, fields by key within the form, catalogs by key or name, and catalog items by name within the catalog. A preset may add fields to older standard forms. A form is skipped when another form already has its name."
         },
         {
           "label": "Portal settings",
-          "description": "A new form is offered in the portal only when its category is one clients may raise, and featured on the portal menu only then. New forms and fields are active, except as below."
+          "description": "Portal availability follows the ticket category. System change and technical support tracking forms start with portal access off. To offer one to an internal department, list its client organization in the form’s settings and enable portal access."
         },
         {
           "label": "Patient information",
@@ -100,6 +109,23 @@
           "description": "New forms, fields and items go at the end of their lists. Only the admin role can load presets."
         }
       ]
+    },
+    {
+      "title": "Approvals and tasks",
+      "items": [
+        {
+          "label": "Tracking forms",
+          "description": "Use a record or request number and describe the status update you need. Staff can use Add link on an open ticket to connect a reference to an external record. Each tracking form gets its fields, approval steps and form tasks together when first created. Reloading keeps those settings and any local edits."
+        },
+        {
+          "label": "Approval steps",
+          "description": "Steps arrive without approvers, conditions, calendars, targets or reminders. A step stays dormant until you choose its approvers. These settings apply to future tickets."
+        },
+        {
+          "label": "Form tasks",
+          "description": "Preset tasks start after the final approval and go to the ticket’s team unless you change the recipe. Tasks have no preset due date."
+        }
+      ]
     }
   ],
   "sources": [
@@ -108,6 +134,11 @@
     "request_forms/forms.py",
     "request_forms/presets.py",
     "request_forms/templates/request_forms/preset_form.html",
-    "request_forms/tests/test_setup.py"
+    "request_forms/tests/test_setup.py",
+    "request_forms/presets_approvals.py",
+    "request_forms/presets_types.py",
+    "approvals/setup.py",
+    "ticket_tasks/services.py",
+    "docs/pages/desk/request-detail.json"
   ]
 }

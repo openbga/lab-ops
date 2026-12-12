@@ -516,16 +516,21 @@ def preset_load(request):
     form = FormPresetForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         counts = load_form_presets(actor=request.user, keys=form.cleaned_data["presets"])
-        added = counts["templates"] + counts["fields"] + counts["catalogs"] + counts["items"]
+        labels = (
+            ("templates", "form"),
+            ("fields", "field"),
+            ("catalogs", "catalog"),
+            ("items", "catalog item"),
+            ("approval_steps", "approval step"),
+            ("task_recipes", "form task"),
+        )
+        added = [
+            f"{counts[key]} {label}{'s' if counts[key] != 1 else ''}"
+            for key, label in labels
+            if counts[key]
+        ]
         if added:
-            messages.success(
-                request,
-                f"Standard forms loaded: {counts['templates']} form"
-                f"{'s' * (counts['templates'] != 1)}, {counts['fields']} field"
-                f"{'s' * (counts['fields'] != 1)}, {counts['catalogs']} catalog"
-                f"{'s' * (counts['catalogs'] != 1)} and {counts['items']} catalog item"
-                f"{'s' * (counts['items'] != 1)} added.",
-            )
+            messages.success(request, f"Added {', '.join(added)}.")
         else:
             messages.info(request, "Nothing new: everything in these presets is already here.")
         if counts["skipped"]:

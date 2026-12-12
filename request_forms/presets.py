@@ -7,6 +7,9 @@ raise. It is additive and idempotent, keyed by stable keys: templates by key, th
 within the template, catalogs by key, catalog items by name within the catalog. Something already
 there is left exactly as it is; a preset may add fields to a template another preset created.
 
+Administrative tracking forms include dormant approvals and tasks that wait for final approval.
+These complete forms are provisioned only on first creation.
+
 A laboratory can rename, edit or deactivate the standard forms.
 No preset field holding patient information is active: such fields ship inactive, for a
 laboratory that decides it needs them to switch on (tests enforce this).
@@ -68,6 +71,20 @@ class PresetField:
 
 
 @dataclass(frozen=True)
+class PresetStep:
+    key: str
+    name: str
+    instructions: str
+
+
+@dataclass(frozen=True)
+class PresetTask:
+    key: str
+    title: str
+    note: str
+
+
+@dataclass(frozen=True)
 class PresetTemplate:
     key: str
     name: str
@@ -79,6 +96,8 @@ class PresetTemplate:
     icon: str = "file-earmark-text"
     featured: bool = False
     offered_in_portal: bool = True
+    approval_steps: tuple[PresetStep, ...] = ()
+    task_recipes: tuple[PresetTask, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -137,6 +156,8 @@ PATIENT_IDENTIFIER = F(
 )
 DETAILS = F("details", "Anything else the laboratory should know", K.LONG_TEXT)
 HANDLING = ("Room temperature", "Refrigerated", "Frozen", "Dry ice")
+
+from .presets_approvals import ALL_TRACKING  # noqa: E402
 
 ALL = FormPreset(
     "all",
@@ -554,6 +575,7 @@ ALL = FormPreset(
                 F("verified", "Authority verified", K.YES_NO, audience=STAFF),
             ),
         ),
+        *ALL_TRACKING,
     ),
 )
 
@@ -658,40 +680,71 @@ def _load_fields(actor, preset, template, fields, counts):
         RequestTemplate.objects.filter(pk=template.pk).update(revision=Col("revision") + 1)
 
 
+def _load_workflow(actor, preset, spec, template, counts):
+    from approvals.models import Step
+    from ticket_tasks.models import Recipe
+
+    for position, definition in enumerate(spec.approval_steps, start=1):
+        step = Step.objects.create(
+            template=template,
+            key=definition.key,
+            name=definition.name,
+            instructions=definition.instructions,
+            position=position,
+            preset=True,
+        )
+        _created(actor, step, "approval_step.created", preset)
+        counts["approval_steps"] += 1
+    for definition in spec.task_recipes:
+        recipe = Recipe.objects.create(
+            template=template,
+            key=definition.key,
+            title=definition.title,
+            note=definition.note,
+            after_approval=True,
+        )
+        _created(actor, recipe, "task_recipe.created", preset)
+        counts["task_recipes"] += 1
+
+
 def _load_template(actor, preset, spec, counts):
     from taxonomy.models import RequestCategory
 
     template = RequestTemplate.objects.filter(key=spec.key).first()
-    if template is None:
-        category = RequestCategory.objects.filter(key=spec.category, parent__isnull=False).first()
-        if category is None or RequestTemplate.objects.filter(name__iexact=spec.name).exists():
-            counts["skipped"] += 1
-            return
-        portal = spec.offered_in_portal and category.client_may_raise
-        template = RequestTemplate.objects.create(
-            key=spec.key,
-            name=spec.name,
-            client_label=spec.client_label,
-            description=spec.description,
-            instructions=spec.instructions,
-            icon=spec.icon,
-            category=category,
-            offered_in_portal=portal,
-            featured=portal and spec.featured,
-            position=_next(RequestTemplate.objects.all()),
-            preset=preset.key,
-        )
-        _created(actor, template, "request_form.created", preset)
-        counts["templates"] += 1
+    if template is not None:
+        if not (spec.approval_steps or spec.task_recipes):
+            _load_fields(actor, preset, template, spec.fields, counts)
+        return
+    category = RequestCategory.objects.filter(key=spec.category, parent__isnull=False).first()
+    if category is None or RequestTemplate.objects.filter(name__iexact=spec.name).exists():
+        counts["skipped"] += 1
+        return
+    portal = spec.offered_in_portal and category.client_may_raise
+    template = RequestTemplate.objects.create(
+        key=spec.key,
+        name=spec.name,
+        client_label=spec.client_label,
+        description=spec.description,
+        instructions=spec.instructions,
+        icon=spec.icon,
+        category=category,
+        offered_in_portal=portal,
+        featured=portal and spec.featured,
+        position=_next(RequestTemplate.objects.all()),
+        preset=preset.key,
+    )
+    _created(actor, template, "request_form.created", preset)
+    counts["templates"] += 1
     _load_fields(actor, preset, template, spec.fields, counts)
+    if spec.approval_steps or spec.task_recipes:
+        _load_workflow(actor, preset, spec, template, counts)
 
 
 @transaction.atomic
 def load_form_presets(*, actor, keys=(ALWAYS,)):
     """Load request form presets additively, "All laboratories" first. Returns counts of created
-    catalogs, items, templates and fields, of templates skipped because their category is not
-    set up, and of fields skipped because their catalog is missing. Existing rows are left exactly
-    as they are."""
+    catalogs, items, templates, fields, approval steps and task recipes, plus skipped templates
+    and fields. Existing rows are left as they are."""
     from .services import require_setup
 
     require_setup(actor)
@@ -710,6 +763,8 @@ def load_form_presets(*, actor, keys=(ALWAYS,)):
         "items": 0,
         "templates": 0,
         "fields": 0,
+        "approval_steps": 0,
+        "task_recipes": 0,
         "skipped": 0,
         "fields_skipped": 0,
     }

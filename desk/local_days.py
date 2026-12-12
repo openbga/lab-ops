@@ -14,8 +14,8 @@ from django.db.models.functions import Cast, Coalesce, ExtractDay, NullIf
 from locations.timezones import additional_laboratories
 
 
-def _zone():
-    return Coalesce(NullIf("laboratory__timezone", Value("")), Value(settings.TIME_ZONE))
+def _zone(prefix=""):
+    return Coalesce(NullIf(f"{prefix}laboratory__timezone", Value("")), Value(settings.TIME_ZONE))
 
 
 def _in_zone(zone, moment):
@@ -23,10 +23,10 @@ def _in_zone(zone, moment):
     return Func(zone, moment, function="timezone", output_field=DateTimeField())
 
 
-def local_day(moment):
+def local_day(moment, *, prefix=""):
     """The date at the ticket's performing laboratory, for a field or timestamp expression."""
     zone = Case(
-        When(Exists(additional_laboratories()), then=_zone()),
+        When(Exists(additional_laboratories()), then=_zone(prefix)),
         default=Value(settings.TIME_ZONE),
     )
     return Cast(_in_zone(zone, moment), DateField())

@@ -13,7 +13,13 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts import grant_ends
-from accounts.admin import CHANGED_SINCE_DRAWN, NOT_DIRECT, AccountChangeForm, end_field
+from accounts.admin import (
+    CHANGED_SINCE_DRAWN,
+    NOT_DIRECT,
+    AccountChangeForm,
+    end_field,
+    shown_field,
+)
 from accounts.models import CapabilityEnd, User
 from accounts.roles import CAPABILITIES, direct_grants, has_capability, roles_and_capabilities
 from accounts.tests.test_confirm_identity import page_data
@@ -182,6 +188,7 @@ def test_a_new_day_must_be_today_or_later_but_a_kept_one_is_never_refused():
 def test_every_capability_has_a_last_day_field_on_the_account_page():
     fields = AccountChangeForm.base_fields
     assert {end_field(codename) for codename in CAPABILITIES} <= set(fields)
+    assert {shown_field(codename) for codename in CAPABILITIES} <= set(fields)
 
 
 def change(http, account, **changes):
@@ -447,7 +454,7 @@ def test_a_page_that_sent_no_shown_day_is_drawn_again_with_only_what_the_save_he
     then holds. Either way the day chosen is saved once the page matches (review second and third
     confirmation rounds; a refusal by any check after the gate's, here a field's and the form's own
     check of another capability's day, keeps the held day)."""
-    from accounts.admin import UNSENT, shown_field
+    from accounts.admin import UNSENT
 
     person = make_user(f"redrawn-{refused_at}", "technical")
     drawn_day = grant_ends.today() + timedelta(days=21)

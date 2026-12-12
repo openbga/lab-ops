@@ -11,7 +11,8 @@
       "title": "Pick up your own work",
       "steps": [
         "If you see several tabs, select [[My work]].",
-        "Under [[Your work]], select a row to open its list. Select [[Waiting for our answer]] to find clients who wrote or called last."
+        "Under [[Your work]], select [[To decide]] for approvals you can decide or [[My tasks]] for open tasks assigned to you.",
+        "Select [[Waiting for our answer]] to find clients who wrote or called last."
       ]
     },
     {
@@ -19,7 +20,8 @@
       "steps": [
         "On [[Desk oversight]], find the team under [[Open tickets by team]].",
         "Choose a number to open those tickets, or select the team name to see its members.",
-        "Select a member's open or overdue count to see their tickets."
+        "Select a member's open or overdue count to see their tickets.",
+        "Under [[Overdue approvals and tasks by team]], select a count to see that team's overdue approval steps or tasks."
       ]
     },
     {
@@ -127,6 +129,14 @@
           "description": "Every staff role. Tickets assigned to you that are Open, Waiting on client or Waiting on third party. Parts: overdue (a service clock is past its due time) and due soon (a service clock is due within its warning time). Oldest is measured from the latest assignment to you, as the ticket's timeline records it. Opens Tickets on My open."
         },
         {
+          "label": "To decide",
+          "description": "Waiting approval steps you can decide. This includes an eligible assignment to you or to one of your teams. Choose the count to open To decide. When an overdue count appears, choose it to see the steps past their decision deadline."
+        },
+        {
+          "label": "My tasks",
+          "description": "Open ticket tasks assigned to you. Choose the count to open My tasks. When an overdue count appears, choose it to see the tasks whose due date has passed in their ticket's performing laboratory."
+        },
+        {
           "label": "Waiting for our answer",
           "description": "Every staff role. Tickets assigned to you that are Open, Waiting on client or Waiting on third party, where the client spoke last: the latest portal reply or logged contact from the client has no reply from the laboratory, and no logged contact to the client that reached them, after it. A ticket the client raised in the portal counts until the laboratory first answers. A withdrawn reply counts for neither side. A logged contact to the client with the outcome No answer or Message left is not an answer; Spoke with and Message delivered are. Internal notes change nothing. Oldest is measured from the client's entry. Opens Tickets on My open with Our answer set to Waiting for our answer."
         },
@@ -192,8 +202,12 @@
           "description": "Shows open or waiting tickets logged 0 to 1, 2 to 7, 8 to 30 or more than 30 days ago. With several laboratories, teams are grouped by performing laboratory and ages use each ticket's performing laboratory dates. The counts open the team and age range in Tickets. With one laboratory, the counts open organization-wide date ranges."
         },
         {
+          "label": "Overdue approvals and tasks by team",
+          "description": "Supervisors see every team. Team leads see the teams they lead. Overdue approvals are waiting steps past their decision deadline, grouped by the ticket team and limited to tickets you can normally read. Overdue tasks are open tasks past their due date in the ticket's performing laboratory, grouped by the team responsible for the task and limited to tasks you can read. Each count opens the corresponding team list filtered to overdue work."
+        },
+        {
           "label": "Members",
-          "description": "Select a team in either table for its active members and their open and overdue work. The first team in name order appears initially. Your choice changes only the member table."
+          "description": "Select a team name for its active members and their open and overdue work. The first team in name order appears initially. Your choice changes only the member table."
         },
         {
           "label": "How the desk is doing",
@@ -354,6 +368,10 @@
     "desk/lists.py",
     "desk/models.py",
     "desk/selectors.py",
+    "approvals/work.py",
+    "approvals/work_views.py",
+    "ticket_tasks/selectors.py",
+    "ticket_tasks/views.py",
     "nonconformance/views.py",
     "nonconformance/capa_views.py",
     "documents/reading_views.py",

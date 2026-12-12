@@ -90,6 +90,20 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "to-decide",
+        "To decide",
+        "approvals:todo",
+        "check2",
+        ("approvals:decide", "approvals:withdraw", "approvals:ask-again"),
+    ),
+    NavItem(
+        "my-tasks",
+        "My tasks",
+        "ticket_tasks:mine",
+        "list-check",
+        ("ticket_tasks:team", "ticket_tasks:add", "ticket_tasks:finish"),
+    ),
+    NavItem(
         "teams",
         "Teams",
         "teams:team-list",
@@ -452,6 +466,11 @@ STAFF_NAV = (
         "request_forms:template-list",
         "list-check",
         (
+            "approvals:setup-add",
+            "approvals:setup-edit",
+            "approvals:setup-trial",
+            "ticket_tasks:recipe-add",
+            "ticket_tasks:recipe-edit",
             "request_forms:template-create",
             "request_forms:template-detail",
             "request_forms:template-edit",
@@ -533,7 +552,7 @@ PORTAL_NAV = (
 # effective_roles. A section key is also its accent line (--vr-line-<key> in static/css/app.css).
 STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
-    ("desk", "Service desk", ("requests", "teams")),
+    ("desk", "Service desk", ("requests", "to-decide", "my-tasks", "teams")),
     ("clients", "Clients", ("clients", "import")),
     ("quality", "Quality", ("nonconformances", "documents", "internal-audits", "lab-eval")),
     ("oversight", "Oversight", ("audit-review", "access-review")),
@@ -562,6 +581,8 @@ STAFF_MENU_ROLES = {
     "dashboard": ROLES,
     # Desk items: every staff role works tickets and reads teams
     "requests": ROLES,
+    "to-decide": ROLES,
+    "my-tasks": ROLES,
     "teams": ROLES,
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "import": ("account_manager", "client_services"),  # clients.permissions.MANAGE_ROLES

@@ -1,5 +1,9 @@
 <div class="row g-3">
   <div class="col-12 col-md-6">{{ form.event.as_field_group }}</div>
+  {% if form.approval_outcome %}
+    <div class="col-12 col-md-6">{{ form.approval_outcome.as_field_group }}</div>
+    <div class="col-12 col-md-6">{{ form.approval_step.as_field_group }}</div>
+  {% endif %}
   {% if form.target %}<div class="col-12 col-md-6">{{ form.target.as_field_group }}</div>{% endif %}
   {% if form.state %}
     <div class="col-12 col-md-6">{{ form.state.as_field_group }}</div>
@@ -7,6 +11,9 @@
     <div class="col-12 col-md-6 align-self-end">{{ form.business.as_field_group }}</div>
   {% endif %}
 </div>
+{% if form.event.value == "approval" %}
+  <p class="vr-form-note">Each staff decision runs the rules once. The same step key can appear on several forms. Include the ticket form to limit a match to one form.</p>
+{% endif %}
 <div data-rule-manual>
   <p class="vr-form-note">After choosing an event, field or comparison, refresh to see its options.</p>
   <button type="submit" class="btn btn-outline-secondary" name="adjust" value="event">Refresh choices</button>

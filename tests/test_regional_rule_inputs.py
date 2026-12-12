@@ -75,17 +75,23 @@ def test_trial_rules_and_csv_use_the_ticket_country_and_captured_region(regional
     site = ClientSite.objects.create(client=org, name="Annex", country="AU", state="WA")
     ticket = _ticket(network, site)
     region = str(ticket.region_id)
-    inputs = {"country": "AU", "region": region}
+    laboratory = str(network.laboratories["SOUTH"].pk)
+    inputs = {"country": "AU", "region": region, "laboratory": laboratory}
     conditions = {
         "all": [{"field": key, "op": "eq", "value": code} for key, code in inputs.items()]
     }
     rule = services.create_rule(**_configure(actor, conditions))
     version = tables.import_table(
-        **_preview(actor, f"country,region,set_priority\nAU,{region},urgent\n".encode())
+        **_preview(
+            actor,
+            f"country,region,laboratory,set_priority\nAU,{region},{laboratory},urgent\n".encode(),
+        )
     )
     client.force_login(actor)
     assert b"Placement rules" in client.get(reverse("routing:rule-list")).content
-    page = client.post(reverse("routing:rule-try"), {"event": "created", "country": "AU"})
+    page = client.post(
+        reverse("routing:rule-try"), {"event": "created", "country": "AU", "laboratory": laboratory}
+    )
     assert page.context["decision"].priority == "urgent"
     assert "chosen_team" not in page.context["form"].fields
     prepared = ticket_facts(ticket)
@@ -93,6 +99,7 @@ def test_trial_rules_and_csv_use_the_ticket_country_and_captured_region(regional
     RegionCountry.objects.filter(country="AU").update(region=network.regions["NORTH"])
     saved = ticket_facts(ticket)
     assert prepared == saved
+    assert saved["laboratory"] == laboratory
     assert "client_state" not in saved and "site_state" not in saved
     for facts in (prepared, saved, sample_facts(inputs, load_catalog(actor=actor))):
         assert matches(rule.current.conditions, facts)
@@ -124,6 +131,20 @@ def test_trial_checks_team_laboratory_when_the_current_team_is_given(regional_ne
     page = client.post(url, {"event": "status"})
     assert page.context["decision"].steps[0].outcome == Outcome.APPLIED
     assert b"the trial skips the check" in page.content
+    # A ticket keeps its recorded laboratory even if the team has since moved.
+    page = client.post(
+        url, {"event": "status", "laboratory": regional_network.laboratories["NORTH"].pk}
+    )
+    assert page.context["decision"].steps[0].outcome == Outcome.REVIEW
+    page = client.post(
+        url,
+        {
+            "event": "status",
+            "team": regional_network.teams["NORTH"].pk,
+            "laboratory": regional_network.laboratories["SOUTH"].pk,
+        },
+    )
+    assert page.context["decision"].steps[0].outcome == Outcome.APPLIED
 
 
 @pytest.mark.parametrize("key", ["client", "client_parent", "site"])
