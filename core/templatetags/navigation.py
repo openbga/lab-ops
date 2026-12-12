@@ -78,6 +78,7 @@ STAFF_NAV = (
             "desk:complaint-review",
             "desk:entry-withdraw",
             "desk:request-history",
+            "desk:request-export",
             "desk:request-access",
             "desk:request-emergency",
             "desk:request-emergency-open",

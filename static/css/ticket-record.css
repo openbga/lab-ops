@@ -1,0 +1,117 @@
+/* The same document must work in the browser, in a saved ZIP and on paper.
+   All type is local, all dimensions are relative and no network is needed. */
+:root {
+  color-scheme: light dark;
+  --ink: #282428;
+  --muted: #615b61;
+  --accent: #713b7c;
+  --line: #ded9de;
+  --sheet: #fff;
+  --wash: #f6f3f7;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f2eef3;
+    --muted: #cdc5ce;
+    --accent: #e1adea;
+    --line: #575157;
+    --sheet: #1d1a1d;
+    --wash: #2a252b;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  padding: clamp(1.1rem, 5vw, 3.5rem);
+  max-width: 64rem;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+header {
+  border-top: .24rem solid var(--accent);
+  padding-top: 1rem;
+}
+
+header > p:first-child {
+  font-size: .875rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.22;
+  margin: 1.5em 0 .5em;
+  break-after: avoid;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 3.6vw, 2rem);
+  margin-top: .5rem;
+}
+
+h1 span {
+  display: block;
+  font: 600 1rem/1.5 ui-monospace, monospace;
+  color: var(--muted);
+  margin: .85rem 0 .25rem;
+}
+
+h2 {
+  font-size: 1.3rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  margin-top: 2rem;
+}
+
+h3 { font-size: 1.06rem; }
+h4 { font-size: 1rem; }
+p, dl { margin: .5em 0; }
+ul, ol { padding-inline-start: 1.4rem; }
+li { margin-bottom: .5rem; }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:focus-visible { outline: .15rem solid currentColor; outline-offset: .15rem; }
+nav { margin-top: 1.15rem; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+nav a { display: inline-block; padding-block: .25rem; }
+.meta, dt, small, footer { color: var(--muted); }
+.meta, footer { font-size: .9em; }
+.scope { padding: .8em 1em; background: var(--wash); border-left: .2rem solid var(--accent); }
+.text, pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+pre { font: inherit; }
+dl > div, article { margin: .5em 0; }
+dt { font-size: .875em; font-weight: 600; break-after: avoid; }
+dd { margin: .125em 0 .6em; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .94em; }
+th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: .55em; }
+th { background: var(--wash); }
+caption { font-weight: 600; text-align: left; }
+footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+
+@media (min-width: 39rem), print {
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 2rem; }
+  .facts > div, .facts dd { margin: 0; }
+}
+
+@page {
+  margin: 16mm 16mm 20mm;
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font: 9pt system-ui, sans-serif;
+  }
+}
+
+@media print {
+  :root { color-scheme: light; font-size: 10.5pt; }
+  body { margin: 0; padding: 0; max-width: none; font-size: 1rem; }
+  h1 { font-size: 18pt; }
+  h2 { margin-top: 1.3rem; }
+  nav { display: none; }
+  p, li, dd { orphans: 3; widows: 3; }
+  dl > div, tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+}

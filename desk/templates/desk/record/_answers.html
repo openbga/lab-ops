@@ -1,0 +1,70 @@
+{% load ui %}
+<section>
+  <h2 id="answers">Form answers</h2>
+  {% if answers.history %}
+    <p>{{ answers.history.title }}</p>
+    {% if answers.history.current %}
+      <dl class="facts">
+        {% for answer in answers.history.current %}
+          {% fact label=answer.field class="text" %}{% include "core/record_history_value.html" with value=answer.after only %}{% endfact %}
+        {% endfor %}
+      </dl>
+    {% else %}
+      <p>No current answers to show in this section.</p>
+    {% endif %}
+  {% else %}
+    <p>This ticket has no form.</p>
+  {% endif %}
+</section>
+{% if include_patient %}
+  <section>
+    <h2 id="patient-information">Patient information</h2>
+    {% if answers.patient_values %}
+      <dl class="facts">
+        {% for label, value in answers.patient_values %}
+          {% fact label=label class="text" %}{{ value }}{% endfact %}
+        {% endfor %}
+      </dl>
+    {% else %}
+      <p>No current patient answers or person-level key.</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% if answers.history %}
+  <section>
+    <h2 id="form-history">Form history</h2>
+    <p class="meta">This history omits answers marked as patient information and their correction reasons.</p>
+    {% if answers.history.incomplete %}
+      <p><strong>History is incomplete.</strong> Some changes or earlier values are unavailable.</p>
+    {% endif %}
+    {% for entry in answers.history.entries %}
+      <article>
+        <h3>Revision {{ entry.number }} · {{ entry.action }}</h3>
+        <p class="meta">{{ entry.actor }} · <time datetime="{% reader_time entry.at "c" %}">{% reader_time entry.at "Y-m-d H:i:s T" %}</time>{% if entry.partial %} · Some details are unavailable.{% endif %}</p>
+        {% if entry.reason %}<p class="text"><strong>Reason</strong> · {{ entry.reason }}</p>{% endif %}
+        {% if entry.changes %}
+          <dl>
+            {% for change in entry.changes %}
+              {% fact label=change.field class="text" %}{% if change.before is not None %}Before · {% include "core/record_history_value.html" with value=change.before only %}<br>After · {% endif %}{% include "core/record_history_value.html" with value=change.after only %}{% endfact %}
+            {% endfor %}
+          </dl>
+        {% endif %}
+      </article>
+    {% empty %}
+      <p>No form changes recorded.</p>
+    {% endfor %}
+  </section>
+  <section>
+    <h2 id="signatures">Approval signatures</h2>
+    {% for signature, revision, kind in answers.history.signature_rows %}
+      <article>
+        <h3>{{ kind }}</h3>
+        <p>{{ signature.name }} ({{ signature.username }}){% if signature.roles %} · {{ signature.roles }}{% endif %} · <time datetime="{% reader_time signature.at "c" %}">{% reader_time signature.at "Y-m-d H:i:s T" %}</time></p>
+        <p>Signature {{ signature.id }} · {{ signature.meaning }} · {% if revision %}Revision {{ revision }}{% else %}Revision unavailable{% endif %} · Verified</p>
+        <p class="meta">SHA-256 {{ signature.checksum }}</p>
+      </article>
+    {% empty %}
+      <p>No approval signatures recorded.</p>
+    {% endfor %}
+  </section>
+{% endif %}

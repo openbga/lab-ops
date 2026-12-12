@@ -6,7 +6,7 @@ One request: its facts, the composer (reply, note or logged contact), its servic
 and the conversation, newest first. Context (desk.views._detail_context): req, entries (newest
 first; events carry .phrase), audience (portal accounts that can read it), composer (EntryForm),
 review (ComplaintReview or None), review_refusal, can_record_complaint, is_supervisor, is_member,
-is_closed, can_mark_duplicate, continuing and duplicates (ordinary access only), list_query, list_url, previous_url, next_url, follow_ups, follow_up_of;
+is_closed, can_export_ticket, can_mark_duplicate, continuing and duplicates (ordinary access only), list_query, list_url, previous_url, next_url, follow_ups, follow_up_of;
 nonconformance_module (the optional module is on for this reader: its panel, links and actions
 show only then), nonconformance_opened (the nonconformance opened from this complaint, or None:
 part of the complaint's record, its number shown as text while the module is off) and
@@ -50,6 +50,7 @@ follows the conversation. In the pane it opens just above the conversation.
   {% endif %}
   {% if is_supervisor %}<li><a class="dropdown-item" href="{% url 'desk:request-history' req.pk %}?list={{ list_query|urlencode }}">Audit history</a></li>
   <li><a class="dropdown-item" href="{% url 'desk:request-access' req.pk %}?list={{ list_query|urlencode }}">Who opened it</a></li>{% endif %}
+  {% if can_export_ticket %}<li><a class="dropdown-item" href="{% url 'desk:request-export' req.pk %}?list={{ list_query|urlencode }}">Export ticket</a></li>{% endif %}
 {% endmore_actions %}
 {% if not is_closed %}<a class="btn btn-primary" href="#composer">Add entry</a>{% endif %}
 {% endif %}{% endblock %}

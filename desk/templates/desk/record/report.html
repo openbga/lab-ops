@@ -1,0 +1,59 @@
+{% load static ui desk l10n %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ ticket.number }} · Ticket record · OpenBGA Lab Ops</title>
+  <link rel="stylesheet" href="{% if archive %}record.css{% else %}{% static 'css/ticket-record.css' %}{% endif %}">
+</head>
+<body>
+<header>
+  <p>OpenBGA Lab Ops · Ticket record · {{ ticket.laboratory.name }}</p>
+  <h1><span>{{ ticket.number }}</span> {{ ticket.subject }}</h1>
+  <p>Exported by <strong>{{ exported_by|person }}</strong>{% if exported_by.get_full_name %} ({{ exported_by.get_username }}){% endif %}
+    on <time datetime="{% reader_time exported_at "c" %}">{% reader_time exported_at "Y-m-d H:i:s T" %}</time>.</p>
+  <p class="scope"><strong>Staff record.</strong> Includes internal notes.
+    {% if include_patient %}Includes current patient-marked answers and person-level keys where available.{% else %}Patient-marked answers and person-level keys are excluded.{% endif %}
+    Other text and files may contain personal information. Review this copy before sharing it.</p>
+  <nav aria-label="Contents">
+    <a href="#details">Ticket details</a>
+    <a href="#conversation">Conversation</a>
+    <a href="#answers">Form answers</a>
+    {% if include_patient %}<a href="#patient-information">Patient information</a>{% endif %}
+    {% if answers.history %}<a href="#form-history">Form history</a>{% endif %}
+    <a href="#files">Files</a>
+    {% if conversation.audit is not None %}<a href="#audit">Audit history</a>{% endif %}
+  </nav>
+</header>
+<main>
+  <h2 id="details">Ticket details</h2>
+  <dl class="facts">
+    {% fact label="Status" %}{{ ticket.get_status_display }}{% if ticket.duplicate_of_id %} (duplicate){% endif %}{% endfact %}
+    {% fact label="Priority" %}{{ ticket.get_priority_display }}{% endfact %}
+    {% fact label="Organization" %}{{ ticket.client.name|default:"No organization" }}{% endfact %}
+    {% if ticket.site %}{% fact label="Site" %}{{ ticket.site.name }}{% endfact %}{% endif %}
+    {% if ticket.contact %}{% fact label="Contact" %}{{ ticket.contact.name }}{% endfact %}{% endif %}
+    {% if ticket.reported_by %}{% fact label="Reported by" %}{{ ticket.reported_by }}{% endfact %}{% endif %}
+    {% fact label="Category" %}{% if ticket.category.parent_id %}{{ ticket.category.parent.name }} › {% endif %}{{ ticket.category.name }}{% endfact %}
+    {% fact label="Team" %}{{ ticket.team.name }}{% endfact %}
+    {% fact label="Assigned to" %}{{ ticket.assignee|person|default:"Unassigned" }}{% endfact %}
+    {% fact label="Arrived by" %}{{ ticket.get_channel_display }}{% endfact %}
+    {% fact label="Logged" %}<time datetime="{% reader_time ticket.created_at "c" %}">{% reader_time ticket.created_at "Y-m-d H:i:s T" %}</time> by {{ ticket.created_by|person }}{% endfact %}
+    {% if ticket.client_reference %}{% fact label="Reference given" %}{{ ticket.client_reference }}{% endfact %}{% endif %}
+    {% if ticket.resolved_at %}{% fact label="Resolved" %}<time datetime="{% reader_time ticket.resolved_at "c" %}">{% reader_time ticket.resolved_at "Y-m-d H:i:s T" %}</time>{% endfact %}{% endif %}
+    {% if ticket.closed_at %}{% fact label="Closed" %}<time datetime="{% reader_time ticket.closed_at "c" %}">{% reader_time ticket.closed_at "Y-m-d H:i:s T" %}</time>{% endfact %}{% endif %}
+    {% if ticket.is_complaint %}{% fact label="Complaint" %}Yes{% endfact %}{% endif %}
+  </dl>
+  {% if ticket.resolution_summary %}
+    <h3>Resolution</h3>
+    <p class="text">{{ ticket.resolution_summary }}</p>
+  {% endif %}
+  {% include "desk/record/_conversation.html" %}
+  {% include "desk/record/_answers.html" %}
+  {% include "desk/record/_files.html" %}
+  {% include "desk/record/_audit.html" %}
+</main>
+<footer>OpenBGA Lab Ops · {{ ticket.number }} · Revision {{ ticket.revision|unlocalize }} · {% reader_time exported_at "Y-m-d H:i:s T" %}</footer>
+</body>
+</html>

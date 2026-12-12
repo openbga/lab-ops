@@ -494,6 +494,11 @@
       event.preventDefault();
       return;
     }
+    // A native download keeps the same document. No pageshow event follows
+    // to release the other controls on this form.
+    if (event.submitter && event.submitter.hasAttribute("data-vr-download")) {
+      return;
+    }
     form.dataset.vrSubmitting = "true";
     form.setAttribute("aria-busy", "true");
     var submitter = event.submitter;
@@ -555,6 +560,10 @@
   }
 
   function forgetRevealed() {
+    // A restored export page needs a fresh decision to include patient information.
+    document.querySelectorAll("input[data-vr-clear-choice]").forEach(function (input) {
+      input.checked = false;
+    });
     document.querySelectorAll(FORGET_CELL).forEach(function (cell) {
       if (!cell.querySelector("[data-vr-forget]")) {
         return;

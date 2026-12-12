@@ -78,6 +78,10 @@
           "description": "A tag change shows the previous and new selections with the names they had at the time and the reason for the change. A follow or unfollow event shows who changed their own subscription and when."
         },
         {
+          "label": "Ticket record exports",
+          "description": "A completed export from Export ticket records who made it, when and its format. Open Who opened it for the access records for what the export read."
+        },
+        {
           "label": "Its entries",
           "description": "Shows when someone added a reply, note or logged contact, withdrew a reply with a reason, or mentioned colleagues in a note. Read entry text on the ticket."
         },
@@ -135,6 +139,7 @@
     "approvals/templates/approvals/_work.html",
     "ticket_tasks/templates/ticket_tasks/_tasks.html",
     "desk/templates/desk/request_detail.html",
+    "desk/record/service.py",
     "privacy/permissions.py",
     "privacy/templates/privacy/request_detail.html",
     "privacy/templates/privacy/disclosures/ticket.html",

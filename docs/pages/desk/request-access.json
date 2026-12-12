@@ -50,7 +50,8 @@
     {
       "title": "What is recorded",
       "paragraphs": [
-        "The application writes an access record each time a staff or client portal account opens this ticket's page, its audit history, this page, its Form details page or one of its complaint forms (Investigation decision, Findings and outcome, Review complaint: they show the complaint's rationale and findings); downloads one of its files; or is shown one of its patient-marked answers. Staff are shown such an answer only when they select Reveal, which also records a change event (kept with the form's answers, so the ticket's audit history does not list it); a client portal account is shown its own client-visible answers on its ticket page, and each such answer shown is recorded on every visit. A staff member who reveals the ticket's person-level key with Reveal key is recorded the same way (the key is never shown here).",
+        "The application records opening the ticket, its audit history, this page, its Form details page or a complaint form that shows the rationale and findings. It also records downloading a file or seeing a patient-marked answer. Reveal records a change event in the form's history as well. Each client-visible patient-marked answer shown on a portal ticket is recorded on every visit. Reveal key is recorded the same way, without the key.",
+        "Opening Export ticket is recorded as opening the ticket. A completed export also records the ticket and any form details, audit history, files or protected values that it supplied. Protected values included by request also have a reveal event.",
         "When Sign approval decision shows its Form answers section, the application records Opened the form details. This access record also covers redisplay after a refused attempt when the section is still shown.",
         "A successful ticket look-up through an assistant names the account that approved the connection. Each patient-marked answer or person-level key sent through the connection has its own access record. This page omits the value itself. Assistant searches do not create a row for each matching ticket.",
         "A staff member outside the ticket's team who opened this restricted ticket with emergency access is recorded the same way while that use is in force, and each of their records also names the use: opening the ticket, downloading a file, and being shown a patient-marked answer or the person-level key. A member of the team, a supervisor, or that person once they join the team, reads it the usual way, and the record names no use.",
@@ -111,6 +112,8 @@
     "desk/permissions.py",
     "desk/templates/desk/request_access.html",
     "desk/templates/desk/request_detail.html",
+    "desk/record/service.py",
+    "desk/record/views.py",
     "core/access.py",
     "approvals/work_views.py",
     "core/models.py",

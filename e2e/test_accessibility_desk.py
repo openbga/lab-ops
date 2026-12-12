@@ -111,7 +111,7 @@ def test_desk_and_portal_pages(page, view, demo, settings, monkeypatch):
     for route in ("desk:reports", "desk:approval-reports", "link_records:person-search"):
         audit.visit(route)
     expect(field(page, "Patient, participant or donor key")).to_be_visible()
-    for route in ("desk:request-access", "desk:request-history"):
+    for route in ("desk:request-access", "desk:request-history", "desk:request-export"):
         audit.visit(route, reverse(route, args=[training_ticket.pk]))
     audit.visit("ticket_mail:held")
     audit.visit("ticket_mail:review", reverse("ticket_mail:review", args=[held.pk]))

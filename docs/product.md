@@ -137,6 +137,26 @@ The closed ticket shows **Closed as a duplicate**. Its link to the continuing ti
 the continuing ticket's **Duplicates** links, appear only in the reader's current ticket
 scope on the staff desk or client portal.
 
+### Ticket record export
+
+Active staff with ordinary access can select **More > Export ticket** on an open or closed
+ticket. **Printable record** opens a staff record in the browser. It includes the ticket
+details, conversation with internal notes and logged contacts, available form answers and
+history, verified approval signature summaries, file list and timeline. Supervisors and
+administrators also receive the scoped audit history. Each export covers one ticket.
+
+**Download ZIP** packages the same readable record and its stylesheet with permitted original
+attachments and a SHA-256 checksum list. Only supervisors and administrators can receive
+withdrawn attachments in the ZIP. The printable record and ZIP both name who exported the
+ticket and when. The application records each completed export and the sensitive reads it made.
+
+**Include patient information** starts unchecked. Staff with **Can view patient information**
+may select it to add current patient-marked answers and active person-level keys. The
+laboratory's existing confirmation policy applies. Protected answer history and removed
+keys stay out. The conversation, filenames, files and other free text can contain personal
+information regardless of the setting. Staff check the request's scope and review the record
+and files before sharing. The export sends nothing to the client or any other recipient.
+
 ### Working from a queue
 
 Tickets shows the queues available to the reader. Each count covers the tickets that would
@@ -480,9 +500,8 @@ is open, review the current step and answers before trying again.
 Under **Approval steps > Step history**, staff can find the signer's name and roles as signed, the
 time and time zone, the meaning and the checksum for each verified signature. Correcting an answer
 or asking again preserves the earlier decision and signature. The ticket form's **Printable history**
-and **Download CSV** include verified signatures for staff with ordinary ticket access. The broader
-ticket record export, including the conversation and files, is planned.
-[Ticket record export](roadmap.md#ticket-record-export)
+and **Download CSV** include verified signatures for staff with ordinary ticket access.
+[Ticket record export](#ticket-record-export) also includes verified signature summaries.
 
 ### Client decisions
 
@@ -2310,7 +2329,9 @@ a reason, and each change is kept in the page's history. When it is on, the firs
 patient-marked answer or Reveal key of a person-level link in a browser session takes the person
 to Confirm it is you: their password and, where they have an authenticator app, a code from it or
 a recovery code (an account without a password gives the code alone). Nothing is read, revealed or
-recorded until they confirm. They then return to the page they were on and choose Reveal again.
+recorded about the protected value before confirmation. Staff then return to the page and choose
+Reveal or Reveal key again. The same policy covers an export with **Include patient information**
+selected. After confirming, select the option and choose the export format again.
 Later reveals are not asked for the rest of that sign-in: Sign out, a new sign-in (even of the same
 account in the same browser), a session limit,
 a new password set for the account or a deactivation. A confirmation given in that session in the

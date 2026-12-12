@@ -103,6 +103,7 @@
       "title": "Rules and states",
       "paragraphs": [
         "Nothing is asked until the setting is first saved. A deployment that never saves it reveals as before, with the permission alone.",
+        "The setting covers ticket exports requested with Include patient information as well as individual reveals.",
         "The setting applies from each session's next reveal. A session that has already confirmed for reveals is not asked again until it ends, even if the setting is turned off and on again. Turning it off lets every session reveal without asking from its next reveal.",
         "Each reveal reads the setting as it stands when the reveal is decided. A save waits for reveals already under way, and a reveal that starts while a save waits reads the setting as saved.",
         "The form carries the revision of the setting it showed. A change saved by someone else in between refuses yours, keeps your choice and asks you to reload and compare. That is checked only once you have confirmed it is you.",
@@ -123,6 +124,7 @@
     "accounts/confirmation.py",
     "templates/includes/form_sections.html",
     "request_forms/tests/test_reveal_confirmation.py",
-    "desk/emergency.py"
+    "desk/emergency.py",
+    "desk/record/service.py"
   ]
 }

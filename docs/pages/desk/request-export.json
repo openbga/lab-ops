@@ -1,0 +1,131 @@
+{
+  "id": "desk-request-export",
+  "routes": [
+    "desk:request-export"
+  ],
+  "title": "Export ticket",
+  "purpose": "Produce a printable staff record or an archive with files for one ticket.",
+  "summary": "Create a staff record for one ticket. It includes internal notes. Check the scope of the request and review the record and files before sharing.",
+  "tasks": [
+    {
+      "title": "Read or print the ticket record",
+      "steps": [
+        "Check the number and subject under [[Ticket]].",
+        "Select [[Printable record]] to open the report, then use your browser's print command if you need a copy."
+      ]
+    },
+    {
+      "title": "Download the record with its files",
+      "steps": [
+        "Select [[Download ZIP]].",
+        "Extract the ZIP and open record.html. Check the file list for the generated name of each included attachment."
+      ]
+    },
+    {
+      "title": "Include protected information when needed",
+      "steps": [
+        "If your account offers [[Include patient information]], select it only when the current protected answers or key are in scope.",
+        "Choose the format. If asked, complete [[Confirm it is you]]. Then select [[Include patient information]] again and choose the format."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The conversation, filenames, files and other free text can contain personal information even with [[Include patient information]] unchecked.",
+    "Only supervisors and administrators receive the scoped audit history or the contents of withdrawn files.",
+    "This is one ticket. Open a linked ticket separately to see its own conversation or files.",
+    "The application records each export. It sends the record only to your browser."
+  ],
+  "sections": [
+    {
+      "title": "Ticket and actions",
+      "items": [
+        {
+          "label": "Ticket",
+          "description": "The number and subject identify the record you are about to export. Open the number in the breadcrumb to return to the ticket."
+        },
+        {
+          "label": "Review before sharing",
+          "description": "The export is a staff record with internal notes. The conversation, file names, files and other free text can contain personal information. Review the full record and any files against the scope of the request before you share them."
+        },
+        {
+          "label": "Include patient information",
+          "description": "Optional and unchecked each time the page opens, even for eligible staff. Only staff with Can view patient information see this choice. It adds current patient-marked answers and the full key of an active person-level link. Protected history, related correction reasons and removed keys stay out. Where the laboratory requires confirmation, complete Confirm it is you and make the selection again on return. The confirmation itself produces no record or download."
+        },
+        {
+          "label": "Printable record",
+          "description": "Opens the record as a web page for reading and printing in your browser. It lists the attachments on the ticket."
+        },
+        {
+          "label": "Download ZIP",
+          "description": "Downloads the printable record as record.html with its stylesheet, SHA256SUMS and permitted original attachments. Match files to their generated names in the record's file list. SHA256SUMS lists checksums for the report, stylesheet and each included file."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the ticket without creating an export."
+        }
+      ]
+    },
+    {
+      "title": "What the record contains",
+      "items": [
+        {
+          "label": "Ticket details",
+          "description": "The record names the ticket, the staff member who exported it and when. It gives the ticket status, assignment, intake and client details, and any resolution summary."
+        },
+        {
+          "label": "Conversation and timeline",
+          "description": "Staff-visible replies, notes, logged contacts and timeline events appear in chronological order. This includes withdrawn replies as staff can see them. Each linked ticket keeps its own record."
+        },
+        {
+          "label": "Form answers, Form history and Approval signatures",
+          "description": "For tickets with a form, the report shows current ordinary answers, their available history and corrections. Older changes or values can be incomplete. A field marked as patient information at capture or now and its protected correction history are omitted from these sections. Verified approval signature summaries identify the decision, signer, signature time, meaning and checksum. The linked form revision may be unavailable."
+        },
+        {
+          "label": "Files",
+          "description": "The list shows attachment names, types, sizes, attachment times, scan and withdrawal status. The ZIP contains the files you may download. Only supervisors and administrators can receive withdrawn file contents."
+        },
+        {
+          "label": "Audit history",
+          "description": "Shown only to supervisors and administrators. The appendix shows operational changes within your current scope. It omits free-text audit reasons and events from the separate privacy records."
+        },
+        {
+          "label": "Patient information",
+          "description": "Shown only when an eligible staff member selects Include patient information. It contains the protected current answers and active person-level key available on that ticket."
+        }
+      ]
+    },
+    {
+      "title": "Access and recovery",
+      "items": [
+        {
+          "label": "Access",
+          "description": "An active staff member can export a ticket within their ordinary team and location scope, including a closed ticket. An assignment or an emergency opening alone gives no export access. The client portal does not offer this record."
+        },
+        {
+          "label": "Export unavailable",
+          "description": "If the ticket changed, return to it and review the latest details before trying again. Missing or invalid required signature evidence blocks either format. The ZIP also stops if the report stylesheet is unavailable or an eligible attachment fails verification. Read the reason shown before trying again, and make the patient-information choice again if needed."
+        },
+        {
+          "label": "Access records",
+          "description": "The application records who made each export, when and which format they chose. It also records the ticket and any form details, audit history, files or protected values it supplied as access records. An included protected answer or key also has a reveal event. These records omit the report and its contents."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "desk/urls.py",
+    "desk/record/views.py",
+    "desk/record/service.py",
+    "desk/record/conversation.py",
+    "desk/record/answers.py",
+    "desk/record/files.py",
+    "desk/templates/desk/record/export.html",
+    "desk/templates/desk/record/report.html",
+    "desk/templates/desk/record/_conversation.html",
+    "desk/templates/desk/record/_audit.html",
+    "desk/templates/desk/record/_answers.html",
+    "desk/templates/desk/record/_files.html",
+    "desk/templates/desk/request_detail.html",
+    "core/reveal_confirmation_views.py"
+  ]
+}

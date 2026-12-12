@@ -1,0 +1,21 @@
+{% load desk ui %}
+<section>
+  <h2 id="conversation">Conversation and timeline</h2>
+  {% for entry in conversation.entries %}
+    <article>
+      <h3>{% if entry.kind == "event" %}{{ entry.phrase }}{% elif entry.kind == "reply" %}Reply{% if entry.withdrawn_at %}, withdrawn from client view{% endif %}{% elif entry.kind == "note" %}Internal note{% else %}Logged contact, internal{% endif %}</h3>
+      <p class="meta"><time datetime="{% reader_time entry.created_at "c" %}">{% reader_time entry.created_at "Y-m-d H:i:s T" %}</time> · {{ entry.author|person }}{% if entry.author_capacity == "client" %} (client){% endif %}</p>
+      {% if entry.kind == "contact" %}
+        <p>{{ entry.get_contact_direction_display }} by {{ entry.get_contact_channel_display|lower }}{% if entry.contact_with %}, {{ entry.contact_with }}{% endif %} · {{ entry.get_contact_outcome_display }}</p>
+      {% endif %}
+      {% if entry.kind != "event" %}<p class="text">{{ entry.body }}</p>{% endif %}
+      {% if entry.mentioned_staff %}
+        <p>Mentioned {% for colleague in entry.mentioned_staff %}{{ colleague|person }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      {% endif %}
+      {% if entry.withdrawn_at %}
+        <p>Withdrawn by {{ entry.withdrawn_by|person }} on <time datetime="{% reader_time entry.withdrawn_at "c" %}">{% reader_time entry.withdrawn_at "Y-m-d H:i:s T" %}</time></p>
+        <p class="text">{{ entry.withdrawal_reason }}</p>
+      {% endif %}
+    </article>
+  {% empty %}<p>No entries recorded.</p>{% endfor %}
+</section>

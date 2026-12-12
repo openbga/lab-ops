@@ -121,6 +121,28 @@ each recorded with the person and the time, never what they saw; so is a client 
 opening its own ticket. A supervisor reads these records, newest first, under **More**, **Who
 opened it**, and the changes under **Audit history**.
 
+#### Export one ticket
+
+On a ticket you can open through ordinary staff access, select **More > Export ticket**.
+Check the number and subject. Choose **Printable record** to read or print the record in
+your browser, or **Download ZIP** for the record and permitted files. Extract the ZIP and
+open `record.html`. Use the file list to match each included attachment to its generated
+filename. A supervisor can export withdrawn file contents and receives the scoped audit
+history in either format.
+
+If current patient-marked answers or the full key of an active person-level link are in
+scope and you have **Can view patient information**, select **Include patient information**
+before choosing the format. If the laboratory asks you to **Confirm it is you**, complete
+the confirmation, then select the option and choose the format again.
+
+The record includes internal notes. The conversation, filenames, files and other free text
+can contain personal information even when you leave the option unchecked. Review the
+scope of the request and check the record and files before sharing. The application does
+not send the record to anyone else.
+
+If a change made the export page stale, return to the ticket, review it and start the
+export again.
+
 #### Close a duplicate ticket
 
 Open the ticket that should close. In **More**, select **Mark as duplicate**. Enter the full
@@ -323,7 +345,7 @@ Set the filters and sort on **Tickets**, then select **Save view**. Give it a na
 A supervisor can share a view with a team or all staff. Each reader sees only tickets their
 account may open.
 
-### Review monthly figures and export tickets
+### Review monthly figures and export the ticket list
 
 Open **Desk reports** under **Service desk** or from **Desk oversight**. Choose a **Month** and
 select **Apply**. The page starts with the current month through today. Use **Download CSV**

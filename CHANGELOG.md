@@ -153,6 +153,12 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Print a ticket or download its record with files (2026-12-12, Tickets)
+
+  From **More**, choose **Export ticket**. The record includes the conversation, internal notes, form details, history and a list of files. The ZIP also contains the files you can download and their checksums. Each export names the person who produced it and when.
+
+  Patient-marked answers and person-level keys require the capability and a separate choice. Review all text and files before sharing them. Each export is recorded, along with the files and protected details it included.
+
 - **Added:** Record and review ticket problem reasons (2026-12-12, Desk reports)
 
   Staff can record a reason on sample problem and requisition information tickets and review monthly counts in Desk reports and client organization details.
