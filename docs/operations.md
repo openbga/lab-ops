@@ -425,6 +425,17 @@ Credential files and earlier copies stay in PostgreSQL. Include them in capacity
 and limit access to backups. Check assignments before recording credentials or enabling
 Due emails. Once personnel records exist the migration refuses reversal.
 
+## Upgrade for service disruptions
+
+Take a [database backup](#take-a-backup), drain web workers and pause jobs. Apply
+`python manage.py migrate` and run `python manage.py check_history` before restarting
+them. If disruptions or exercises have been recorded, rollback requires a database restore.
+
+**Service disruptions** starts off. Confirm the laboratory time zone and the every-region
+grants of staff supervisors and administrators before enabling the registers. Existing client
+notices stay available independently. Linking a notice neither changes it nor sends a message.
+The internal link disappears from the staff notice page while the module is off.
+
 ## Upgrade for suppliers and agreements
 
 Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.

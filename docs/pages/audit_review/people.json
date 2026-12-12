@@ -88,7 +88,7 @@
         },
         {
           "label": "Changes made",
-          "description": "Change events within your current review access. This can include metadata for privacy records where you have access. A connected system can contribute more than one event for a call, and these events count only while all targets are in your access."
+          "description": "Change events within your current review access. Disruption and continuity exercise changes count while Service disruptions is on for active staff supervisors and administrators with access to every region. Privacy records follow their own access. A connected system can contribute more than one event for a call, and these events count while all targets are in your access."
         },
         {
           "label": "Outside business hours",

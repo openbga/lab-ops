@@ -34,3 +34,4 @@ def seed_records(ctx):
     review = services.preview(actor, **fields)
     notice = services.publish(actor, token=review.token, **fields)
     services.acknowledge(User.objects.get(username="demo_client_water"), notice)
+    ctx.created["service_notice"] = notice

@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "checklists",
     "equipment",
     "agreements",
+    "continuity",
     "labeval",
     "assistants",
     "inbound",

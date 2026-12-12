@@ -17,6 +17,7 @@ from client_notices.models import Notice
 from clients.approvers import awaiting_decision
 from clients.models import Client, ClientContact
 from clients.services import set_portal_access
+from continuity.models import Disruption, Exercise
 from core import lab_profile, modules
 from core.announcements import announcements_for, withdraw_announcement
 from core.models import Announcement, AuditEvent, Lab, LabCertificate, LabModule
@@ -191,6 +192,8 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         assert not ChangeRecord.objects.exists()
         assert not DeclarationAssignment.objects.exists()
         assert not ChecklistRun.objects.exists()
+        assert not Disruption.objects.exists()
+        assert not Exercise.objects.exists()
         assert not Supplier.objects.exists()
         assert not Agreement.objects.exists()
         assert not Asset.objects.exists()
@@ -213,6 +216,8 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         maintenance = asset.events.get()
         assert maintenance.kind == Kind.MAINTENANCE
         assert asset.maintenance_due_on == maintenance.next_due_on
+        assert Disruption.objects.get().notice == Notice.objects.get()
+        assert Exercise.objects.get().scenario == "Desk rota exercise"
         supplier = Supplier.objects.get()
         assert supplier.name == "Example Dispatch Partners"
         assert supplier.agreements.get().files.get().extension == "txt"
@@ -242,6 +247,8 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
             expected_revision=1,
             reason="Pause the synthetic training register.",
         )
+    disruption_ids = set(Disruption.objects.values_list("pk", flat=True))
+    exercise_ids = set(Exercise.objects.values_list("pk", flat=True))
     supplier_ids = set(Supplier.objects.values_list("pk", flat=True))
     agreement_ids = set(Agreement.objects.values_list("pk", flat=True))
     onboarding_ids = set(OnboardingRun.objects.values_list("pk", flat=True))
@@ -278,6 +285,8 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     assert set(ChecklistRun.objects.values_list("pk", flat=True)) == run_ids
     assert set(Asset.objects.values_list("pk", flat=True)) == asset_ids
     assert set(Agreement.objects.values_list("pk", flat=True)) == agreement_ids
+    assert set(Disruption.objects.values_list("pk", flat=True)) == disruption_ids
+    assert set(Exercise.objects.values_list("pk", flat=True)) == exercise_ids
     assert set(Supplier.objects.values_list("pk", flat=True)) == supplier_ids
     assert set(OnboardingRun.objects.values_list("pk", flat=True)) == onboarding_ids
     assert set(DeclarationAssignment.objects.values_list("pk", flat=True)) == declaration_ids

@@ -34,6 +34,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `management_reviews` | Optional meeting minutes, decisions, assigned follow-up and live counts across enabled modules |
 | `checklists` | Optional recurring checklist schedules, dated runs, result history, sign-offs and linked follow-up, plus client onboarding runs with dated step assignments and attributed results |
 | `equipment` | Optional equipment register, calibration and maintenance events and current due dates, attributed history and nonconformance links |
+| `continuity` | Optional service disruption and continuity exercise registers, attributed history and references to posted client notices |
 | `agreements` | Optional supplier register, supplier and client agreements, versioned files and assigned client agreement reviews |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews and their schedules, and the uses of emergency access with their reviews |
 
@@ -1207,6 +1208,30 @@ equipment link changes only while both modules are on.
 [Equipment selectors](../equipment/selectors.py)
 [Equipment services](../equipment/services.py)
 [Equipment history](../equipment/history.py)
+
+### Service disruptions and continuity exercises
+
+The Service disruptions switch gates both registers at `/continuity/`, their record histories,
+and links on staff notices. They use the client notice manager audience, active human staff
+supervisors and administrators with access to every region. The same scope applies to lists,
+forms, notice choices, history and exports. The client portal reads notices independently
+of the registers.
+
+A disruption can reference a previously posted notice, regardless of its current status.
+It keeps its own identity and timeline, and notice actions stay in `client_notices`. The
+laboratory time zone governs entry and display of disruption times and the current date for
+exercise forms. Disruption status is derived from the presence of an end time.
+
+Mutations recheck access, the switch and any notice reference inside the write transaction.
+Updates check the record revision under lock. Each save commits the current record with its
+attributed history and an audit event. The general audit event carries record and revision
+metadata. The record history retains the details and correction reasons. PostgreSQL protects
+record identity and requires a corresponding history revision for each write. Audit review
+applies current module and manager access to changes, counts, exports and saved action filters.
+
+[Continuity selectors](../continuity/selectors.py)
+[Continuity services](../continuity/services.py)
+[Continuity history](../continuity/history.py)
 
 ### Suppliers and referral laboratories
 

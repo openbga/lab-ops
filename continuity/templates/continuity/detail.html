@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% include "continuity/status.html" with disruption=disruption only %}</li>
+  <li>{{ disruption.get_kind_display }}</li>
+  <li>Started {% include "continuity/time.html" with moment=disruption.started_at only %}</li>
+  {% if disruption.ended_at %}<li>Ended {% include "continuity/time.html" with moment=disruption.ended_at only %}</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro vr-break-anywhere">{{ disruption.title }}</p>{% endblock %}
+{% block page_actions %}
+{% include "includes/record_history_link.html" with history_family="disruption" history_pk=disruption.pk only %}
+<a class="btn btn-outline-secondary" href="{% url 'continuity:edit' disruption.pk %}">Edit disruption</a>
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Disruption details" %}
+    <dl class="vr-facts">
+      {% fact label="What was affected" wide=True class="vr-break-anywhere" value=disruption.affected|linebreaksbr %}
+      {% fact label="Actions taken" wide=True class="vr-break-anywhere" value=disruption.actions|linebreaksbr %}
+      {% fact label="Client notice" wide=True class="vr-break-anywhere" %}
+        {% if disruption.notice_id %}
+          <a href="{% url 'client_notices:detail' disruption.notice_id %}"><span class="vr-id">{{ disruption.notice.number }}</span> · {{ disruption.notice.title }}</a>
+          {% status label=notice_status tone=notice_tone plain=True %}
+        {% else %}No linked notice{% endif %}
+      {% endfact %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+  {% include "continuity/history.html" with history=history only %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=disruption.number %}{% endblock %}

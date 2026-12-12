@@ -9,6 +9,7 @@ from approval_dialogs import approval_surfaces
 from change_dialogs import change_surfaces
 from checklist_dialogs import checklist_surfaces
 from conftest import NARROW
+from continuity_dialogs import continuity_surfaces
 from declaration_dialogs import declaration_surfaces
 from disclosure_dialogs import disclosure_surfaces
 from django.urls import reverse
@@ -1484,6 +1485,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         change_surfaces(),
         checklist_surfaces(),
         agreement_surfaces(),
+        continuity_surfaces(),
         equipment_surfaces(),
         personnel_surfaces(),
         declaration_surfaces(),

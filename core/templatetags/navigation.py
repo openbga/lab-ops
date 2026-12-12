@@ -435,6 +435,21 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "service-disruptions",
+        "Service disruptions",
+        "continuity:list",
+        "exclamation-triangle",
+        (
+            "continuity:detail",
+            "continuity:create",
+            "continuity:edit",
+            "continuity:exercises",
+            "continuity:exercise",
+            "continuity:exercise-create",
+            "continuity:exercise-edit",
+        ),
+    ),
+    NavItem(
         "suppliers",
         "Suppliers",
         "agreements:list",
@@ -917,6 +932,7 @@ STAFF_SECTIONS = (
             "external-assessments",
             "equipment",
             "suppliers",
+            "service-disruptions",
             "checklists",
             "management-reviews",
             "lab-eval",
@@ -978,6 +994,7 @@ STAFF_MENU_ROLES = {
     "external-assessments": ROLES,
     "equipment": ROLES,
     "suppliers": ("supervisor",),
+    "service-disruptions": ("supervisor",),
     "checklists": ROLES,
     "management-reviews": ROLES,
     "lab-eval": ROLES,
@@ -1026,6 +1043,7 @@ MODULE_ITEMS = {
     "external-assessments": "internal_audits",
     "equipment": "equipment",
     "suppliers": "agreements",
+    "service-disruptions": "continuity",
     "checklists": "checklists",
     "management-reviews": "management_reviews",
     "lab-eval": "labeval",
@@ -1068,6 +1086,7 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None, *, re
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
     unrestricted_items = {
+        "service-disruptions",
         "suppliers",
         "indicators",
         "client-notices",
@@ -1175,6 +1194,13 @@ SECTION_TABS = {
             Tab("Emergency access", "access_review:emergency"),
         ),
     ),
+    "continuity": TabSet(
+        "Service disruptions and exercises",
+        (
+            Tab("Service disruptions", "continuity:list"),
+            Tab("Continuity exercises", "continuity:exercises"),
+        ),
+    ),
     "documents": TabSet(
         "Controlled documents lists",
         (
@@ -1223,6 +1249,7 @@ SHARED_ROUTES = {
         "indicators",
         "equipment",
         "suppliers",
+        "service-disruptions",
         "checklists",
         "management-reviews",
         "lab-eval",

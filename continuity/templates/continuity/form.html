@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label keep=keep keep_id=keep_id %}
+  {% fill note %}{% if record %}<span class="vr-id">{{ record.number }}</span> {% endif %}{% if form.started_at %}Enter times in the laboratory time zone ({{ organization_zone }}).{% endif %}{% endfill %}
+  {% include "includes/grouped_fields.html" with form=form only %}
+{% endform_page %}
+{% endblock %}

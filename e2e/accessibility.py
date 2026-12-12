@@ -24,6 +24,7 @@ GROUPS = {
         "checklists",
         "equipment",
         "agreements",
+        "continuity",
         "documents",
         "training",
         "privacy",

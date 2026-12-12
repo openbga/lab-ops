@@ -1,0 +1,92 @@
+{
+  "id": "continuity-exercise",
+  "routes": [
+    "continuity:exercise"
+  ],
+  "title": "Exercise details",
+  "purpose": "Read a recorded exercise and its lessons learned, or correct the record with a reason.",
+  "summary": "Read what was exercised, when it took place and the lessons learned. Correct the entry or review earlier values when needed.",
+  "tasks": [
+    {
+      "title": "Correct the exercise record",
+      "steps": [
+        "Select [[Correct exercise]].",
+        "Change the details, give a [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Review earlier values",
+      "steps": [
+        "Select [[Record history]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A correction keeps the exercise number and the date it was originally recorded.",
+    "Each correction saves your reason alongside earlier values in the history.",
+    "Exercise details and lessons stay within the staff workspace."
+  ],
+  "sections": [
+    {
+      "title": "Exercise details",
+      "paragraphs": [
+        "Active staff supervisors and administrators with access to every region can use this page while Service disruptions is on."
+      ],
+      "items": [
+        {
+          "label": "Exercise number",
+          "description": "The permanent identifier shown in the heading."
+        },
+        {
+          "label": "Exercise date",
+          "description": "The date the exercise took place."
+        },
+        {
+          "label": "Scenario",
+          "description": "The recorded exercise scenario."
+        },
+        {
+          "label": "Lessons learned",
+          "description": "The recorded lessons from the exercise."
+        },
+        {
+          "label": "Correct exercise",
+          "description": "Opens the form to change the date, scenario or lessons with a reason."
+        },
+        {
+          "label": "Continuity exercises",
+          "description": "Returns to the exercise register."
+        },
+        {
+          "label": "On this page",
+          "description": "Jump to Exercise details or History. On smaller screens, open On this page first."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Record history",
+          "description": "Open the attributed history to see earlier values, who saved each revision, when it was saved and any reason. You can compare revisions and export the history."
+        },
+        {
+          "label": "History",
+          "description": "Shows the original entry and subsequent changes, including who saved each entry, when and any reason. Open Record history to see the values behind each change."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "continuity/urls.py",
+    "continuity/views.py",
+    "continuity/models.py",
+    "continuity/selectors.py",
+    "continuity/templates/continuity/exercise.html",
+    "continuity/history.py",
+    "templates/includes/record_history_link.html",
+    "templates/includes/context_nav.html",
+    "continuity/tests/test_pages.py",
+    "continuity/templates/continuity/history.html"
+  ]
+}

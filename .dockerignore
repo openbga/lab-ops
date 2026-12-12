@@ -39,6 +39,7 @@
 !checklists/**/*.py
 !equipment/**/*.py
 !agreements/**/*.py
+!continuity/**/*.py
 !labeval/**/*.py
 !assistants/**/*.py
 !inbound/**/*.py
