@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% include "checklists/status.html" with state=run.status only %}</li>
+  <li class="vr-break-anywhere">{{ run.title }}</li>
+  <li class="vr-break-anywhere">{{ run.client.name }}</li>
+  <li>{{ recorded }} of {{ steps|length }} recorded</li>
+  {% if next_due %}<li>Next due <time datetime="{{ next_due|date:'Y-m-d' }}">{{ next_due|date:"Y-m-d" }}</time> {% due_pill due=next_due today=today %}</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if can_manage and not run.closed_at %}<a class="btn btn-outline-danger" href="{% url 'checklists:onboarding-cancel' run.pk %}">Cancel checklist</a>{% endif %}
+  {% include "includes/record_history_link.html" with history_family="client_onboarding" history_pk=run.pk only %}
+  {% if can_manage and not run.closed_at %}
+    {% if next_due %}
+      <button type="button" class="btn btn-primary" disabled aria-describedby="incomplete">Finish checklist</button>
+    {% else %}
+      <a class="btn btn-primary" href="{% url 'checklists:onboarding-finish' run.pk %}">Finish checklist</a>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if not run.client.is_active %}
+  {% notice tone="warning" label="Inactive client" %}This organization is inactive.{% if not run.closed_at %} You can continue this checklist.{% endif %}{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Onboarding" %}
+      <dl class="vr-facts">
+        {% fact label="Purpose" value=run.get_purpose_display %}
+        {% fact label="Started by" value=run.created_by|person class="vr-break-anywhere" %}
+        {% fact label="Started at" %}<time datetime="{% reader_time run.created_at 'c' %}">{% reader_time run.created_at %}</time>{% endfact %}
+        {% if run.closed_at %}
+          {% fact label="Closed by" value=run.closed_by|person class="vr-break-anywhere" %}
+          {% fact label="Closed at" %}<time datetime="{% reader_time run.closed_at 'c' %}">{% reader_time run.closed_at %}</time>{% endfact %}
+          {% if run.cancellation_reason %}{% fact label="Reason for cancelling" class="vr-verbatim" value=run.cancellation_reason wide=True %}{% endif %}
+        {% endif %}
+      </dl>
+      {% if can_manage and next_due %}<p class="vr-muted" id="incomplete">Record a result for each step before finishing the checklist.</p>{% endif %}
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Steps" count=steps|length table=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table vr-table-compact" aria-label="Steps">
+        <thead><tr>
+          <th scope="col">Step</th><th scope="col">Assigned to</th><th scope="col">Due date</th>
+          <th scope="col">Result</th><th scope="col">Comment</th><th scope="col">Recorded by</th>
+          {% if not run.closed_at %}<th scope="col" class="text-end">Actions</th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for step, actions in steps %}
+          <tr>
+            <th scope="row" class="vr-wrap vr-break-anywhere">{{ step.position }}. {{ step.label }}</th>
+            <td class="vr-wrap vr-break-anywhere">{{ step.assignee|person }}</td>
+            <td><span><time class="vr-nowrap" datetime="{{ step.due_on|date:'Y-m-d' }}">{{ step.due_on|date:"Y-m-d" }}</time>{% if not step.outcome and not run.closed_at %}<br>{% due_pill due=step.due_on today=today plain=True %}{% endif %}</span></td>
+            <td>{% if step.outcome %}{% include "checklists/status.html" with state=step.get_outcome_display plain=True only %}{% else %}<span class="vr-muted">{% if run.closed_at %}Not recorded{% else %}Pending{% endif %}</span>{% endif %}</td>
+            <td class="vr-wrap vr-break-anywhere">{% if step.comment %}<span class="vr-verbatim">{{ step.comment }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+            <td class="vr-wrap vr-break-anywhere">
+              {% if step.recorded_at %}<span>{{ step.recorded_by|person }}<br><time datetime="{% reader_time step.recorded_at 'c' %}">{% reader_time step.recorded_at %}</time></span>{% else %}<span class="vr-muted">—</span>{% endif %}
+            </td>
+            {% if not run.closed_at %}
+            <td class="text-end">
+              {% if actions|length > 1 %}
+                {% more_actions label="Actions" small=True %}
+                  {% for label, url in actions %}<li><a class="dropdown-item" href="{{ url }}">{{ label }}<span class="visually-hidden"> for step {{ step.position }}</span></a></li>{% endfor %}
+                {% endmore_actions %}
+                <noscript>{% for label, url in actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ url }}">{{ label }}</a> {% endfor %}</noscript>
+              {% elif actions %}
+                <a class="btn btn-sm btn-outline-secondary" href="{{ actions.0.1 }}">{{ actions.0.0 }}<span class="visually-hidden"> for step {{ step.position }}</span></a>
+              {% else %}<span class="vr-muted">—</span>{% endif %}
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+{% endrecord_layout %}
+{% history_panel events=events %}
+  {% for event in events %}
+    {% history_item title=event.action at=event.at actor_name=event.actor reason=event.reason %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=run.number %}{% endblock %}

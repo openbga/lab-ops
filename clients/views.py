@@ -8,7 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count, Exists, Min, OuterRef, Q
 from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -17,7 +17,8 @@ from django.views.decorators.cache import never_cache
 
 from accounts.grant_ends import has_ended, last_day_of
 from accounts.models import User
-from core import access
+from checklists.onboarding import selectors as onboarding
+from core import access, modules
 from core.addresses import US_FORMAT
 from core.concurrency import one_reading, reading_account
 from core.grids import active_filters
@@ -285,12 +286,36 @@ def _portal_accounts(client):
     return accounts
 
 
-def _toc(**counts):
+def _onboarding(user, client):
+    if not modules.is_enabled("checklists"):
+        return None
+    runs = onboarding.runs(user).filter(client=client)
+    can_start = client.is_active and onboarding.can_manage(user, client)
+    count = runs.count()
+    if not count and not can_start:
+        return None
+    pending = Q(steps__outcome="")
+    return {
+        "can_start": can_start,
+        "count": count,
+        "recent": runs.annotate(
+            total=Count("steps"),
+            recorded=Count("steps", filter=~pending),
+            next_due=Min("steps__due_on", filter=pending),
+        ).order_by("-created_at", "-pk")[:5],
+    }
+
+
+def _toc(*, onboarding, **counts):
     """On-this-page anchors of the organization page, in page order, with counts."""
-    return [
+    sections = [
         ("organization-heading", "Organization"),
         ("requests-heading", f"Open tickets ({counts['requests']})"),
         ("problem-reasons", "Problem reasons"),
+    ]
+    if onboarding:
+        sections.append(("onboarding-heading", f"Onboarding ({onboarding['count']})"))
+    return sections + [
         ("sites-heading", f"Sites ({counts['sites']})"),
         ("contacts-heading", f"Contacts ({counts['contacts']})"),
         ("portal-heading", f"Portal accounts ({counts['portal']})"),
@@ -350,6 +375,7 @@ def client_detail(request, pk):
     portal_users = list(_portal_accounts(client))
     sites = list(client.sites.order_by("-is_active", "name", "pk"))
     overview = _requests_overview(request, client)
+    onboarding_panel = _onboarding(request.user, client)
     return render(
         request,
         "clients/client_detail.html",
@@ -371,7 +397,9 @@ def client_detail(request, pk):
             "can_invite": request.user.is_active and request.user.is_superuser,
             "inactive_notice": INACTIVE_NOTICE,
             "history": _history("clients.client", client.pk, RECENT),
+            "onboarding": onboarding_panel,
             "toc": _toc(
+                onboarding=onboarding_panel,
                 requests=overview["open_count"],
                 sites=len(sites),
                 contacts=len(contacts),

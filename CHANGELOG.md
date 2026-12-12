@@ -739,6 +739,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Assign and track client onboarding steps (2026-12-12, Client organizations)
+
+  With Checklists on, open a client organization to start a checklist for account setup or a change. Staff who manage the client can assign each step and its due date. Assignees find their steps in Due and can record results while they have access to the organization. The checklist keeps earlier assignments, results and reasons for corrections.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migration before restarting workers. Checklists keeps its current setting. Reassign pending steps if their assignees lose access to the client.
+
+  </details>
+
 - **Added:** Export the filtered ticket list (2026-12-12, Tickets)
 
   Download ticket numbers, status, assignment teams and other operational fields for the current queue and filters as a CSV.

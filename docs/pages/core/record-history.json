@@ -74,6 +74,10 @@
           "description": "Templates keep their schedules and retirement details. Runs keep each saved result, its comment, any correction reason and the run's sign-off or cancellation. The history follows current template or run access. Open the original record to see available document or follow-up links."
         },
         {
+          "label": "Client onboarding checklist",
+          "description": "The history keeps the initial steps, due dates and assignees, and changes to assignments and results. It records who saved each change, when and any reason. Closure appears as finishing or cancellation. Reading, comparing and exporting this history requires current access to the checklist while Checklists is on."
+        },
+        {
           "label": "Personnel records",
           "description": "Open Record history on the person's page for supervisor and position changes, or on a credential for its changes. The person, their named active supervisor and administrators can open and export these histories while Training records is on."
         },
@@ -158,6 +162,7 @@
     "nonconformance/indicator_history.py",
     "management_reviews/history.py",
     "checklists/history.py",
+    "checklists/onboarding/history.py",
     "training/personnel/history.py",
     "training/declarations/history.py"
   ]

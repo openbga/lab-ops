@@ -64,7 +64,8 @@ MODULES = {
     "checklists": (
         "Checklists",
         "Schedule daily, weekly or monthly checklists for a staff member or team. Record "
-        "each result, sign the completed run and follow up on failed items.",
+        "each result, sign the completed run and follow up on failed items. Assign dated "
+        "onboarding steps when setting up or changing a client account.",
     ),
     "management_reviews": (
         "Management reviews",

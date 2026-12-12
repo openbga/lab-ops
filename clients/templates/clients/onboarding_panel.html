@@ -1,0 +1,30 @@
+{% load ui %}
+{% panel title="Onboarding" heading_id="onboarding-heading" count=onboarding.count table=True class="mb-3" %}
+  {% fill actions %}
+    {% if onboarding.can_start %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'checklists:onboarding-start' client.pk %}">{% icon name="plus-lg" %}Start checklist</a>
+    {% endif %}
+    {% if onboarding.count > onboarding.recent|length %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'checklists:onboarding-list' client.pk %}">All checklists</a>
+    {% endif %}
+  {% endfill %}
+  {% list_results items=onboarding.recent empty_title="No onboarding checklists" empty_body="Start a checklist to assign the steps for setting up or changing this account." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table">
+        <thead><tr><th scope="col">Checklist</th><th scope="col">Title</th><th scope="col">Purpose</th><th scope="col">Steps recorded</th><th scope="col">Next due</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          {% for run in onboarding.recent %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-id" href="{% url 'checklists:onboarding-detail' run.pk %}">{{ run.number }}</a></th>
+              <td>{{ run.title }}</td>
+              <td>{{ run.get_purpose_display }}</td>
+              <td>{{ run.recorded }} of {{ run.total }}</td>
+              <td>{% if run.next_due and not run.closed_at %}<time datetime="{{ run.next_due|date:'Y-m-d' }}">{{ run.next_due|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
+              <td>{% include "checklists/status.html" with state=run.status plain=True only %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}

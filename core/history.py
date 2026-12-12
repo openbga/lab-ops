@@ -25,6 +25,7 @@ from .models import RecordRevision
 
 _MODULES = {
     "checklists.history": ("checklist_template", "checklist_run"),
+    "checklists.onboarding.history": ("client_onboarding",),
     "nonconformance.indicator_history": ("indicator", "indicator_value", "indicator_review"),
     "nonconformance.proficiency_history": ("proficiency",),
     "nonconformance.record_history": ("nc", "capa", "capa-settings", "trend-rule", "trend"),

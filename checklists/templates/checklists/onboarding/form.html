@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive keep=keep keep_id=keep_id no_submit=blocked no_required_note=no_required_note %}
+  {% if blocked %}{% notice tone="warning" label="Action unavailable" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  <p class="vr-form-note vr-break-anywhere">{{ client.name }}{% if run %} · <span class="vr-id">{{ run.number }}</span> · {{ run.title }}{% endif %}</p>
+  {% if form.groups and not blocked %}
+    {% include "includes/grouped_fields.html" with form=form only %}
+  {% else %}
+    <fieldset class="vr-form-section"{% if blocked %} disabled{% endif %}>
+      {% if step %}<legend class="vr-break-anywhere">{{ step.position }}. {{ step.label }}</legend>{% endif %}
+      {% if steps and not blocked %}
+        <legend>Review results</legend>
+        <ol>
+          {% for item in steps %}
+          <li class="vr-break-anywhere">
+            <strong>{{ item.label }}</strong>
+            {% include "checklists/status.html" with state=item.get_outcome_display plain=True only %}
+            {% if item.comment %}<div class="vr-verbatim">{{ item.comment }}</div>{% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+        <p class="vr-form-note">Finishing locks the results. The client account stays unchanged.</p>
+      {% endif %}
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+  {% endif %}
+{% endform_page %}
+{% endblock %}

@@ -1,0 +1,187 @@
+{
+  "id": "checklists-onboarding-detail",
+  "routes": [
+    "checklists:onboarding-detail"
+  ],
+  "title": "Onboarding checklist",
+  "purpose": "Read the planned steps and record work on a client onboarding checklist.",
+  "summary": "See who is responsible for each step and when it is due. Record results and check progress before closing the checklist.",
+  "tasks": [
+    {
+      "title": "Record a result",
+      "steps": [
+        "Select [[Record result]] beside your step. Look under [[Actions]] if the step has a menu.",
+        "Choose the result, explain an inapplicable step and select [[Save result]]."
+      ]
+    },
+    {
+      "title": "Correct a saved result",
+      "steps": [
+        "Select [[Correct result]] beside the step.",
+        "Enter the change and the [[Reason for correction]], then select [[Save correction]]."
+      ]
+    },
+    {
+      "title": "Change who will do a step or when",
+      "steps": [
+        "If you manage the checklist, open [[Actions]] on a pending step and select [[Change assignment]].",
+        "Choose the assignee or date, enter the reason and select [[Save assignment]]."
+      ]
+    },
+    {
+      "title": "Close a checklist",
+      "steps": [
+        "If you manage the checklist and every step has a result, select [[Finish checklist]].",
+        "To stop an open checklist instead, select [[Cancel checklist]] and enter a reason."
+      ]
+    },
+    {
+      "title": "Review the changes",
+      "steps": [
+        "Select [[Record history]] to review earlier assignments and results."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can work your own steps while the checklist is open. Client managers can work any step for a client they can open.",
+    "The title and steps are set when the checklist starts. Managers can change the assignment of a pending step.",
+    "Finished and cancelled checklists are read-only. Record history keeps earlier assignments, results and reasons.",
+    "You can keep working an existing checklist if the client becomes inactive.",
+    "The checklist records your work. Make any account or portal changes in the relevant workspace."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "With Checklists on, account managers, client services staff and administrators can read all checklists for client organizations they can open. Other active staff can open a checklist if they can open the organization and still have at least one assigned step. Leaving your last assignment removes this additional access."
+      ]
+    },
+    {
+      "title": "Checklist details",
+      "items": [
+        {
+          "label": "Number and title",
+          "description": "Identify this checklist and the work it covers."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization this checklist is for. Use the breadcrumb to open its page."
+        },
+        {
+          "label": "Onboarding",
+          "description": "The breadcrumb opens this client's list of visible checklists."
+        },
+        {
+          "label": "Purpose",
+          "description": "Account setup or Account change, as selected when the checklist started."
+        },
+        {
+          "label": "Status",
+          "description": "Open checklists accept changes. Finished and Cancelled checklists keep the results saved before closure."
+        },
+        {
+          "label": "Started by and Started at",
+          "description": "The person who started this checklist and the time."
+        },
+        {
+          "label": "Closed by and Closed at",
+          "description": "The manager who finished or cancelled the checklist and the time."
+        },
+        {
+          "label": "Reason for cancelling",
+          "description": "The reason a manager entered when ending the checklist as Cancelled."
+        },
+        {
+          "label": "Recorded count",
+          "description": "The header shows the number of steps with results and the total number of steps."
+        },
+        {
+          "label": "Next due",
+          "description": "The earliest date among pending steps on this open checklist. A label shows when the date is overdue, today or within the next 30 days."
+        },
+        {
+          "label": "Inactive client",
+          "description": "Appears when the client organization is inactive. Open work can continue."
+        }
+      ]
+    },
+    {
+      "title": "Steps and results",
+      "items": [
+        {
+          "label": "Step",
+          "description": "The work to do, shown in the order the checklist set at the start."
+        },
+        {
+          "label": "Assigned to",
+          "description": "The staff member currently responsible for this step."
+        },
+        {
+          "label": "Due date",
+          "description": "The date this step should be done. On an open checklist, a pending step shows when its date is overdue, today or within the next 30 days."
+        },
+        {
+          "label": "Result",
+          "description": "Done records completed work. Not applicable records that a step did not apply. Pending means an open step is awaiting a result. Not recorded appears if the checklist closed before a result was entered."
+        },
+        {
+          "label": "Comment",
+          "description": "The explanation or details saved with the current result."
+        },
+        {
+          "label": "Recorded by",
+          "description": "The staff member and time for the current result."
+        },
+        {
+          "label": "Actions",
+          "description": "On a pending step, managers can open this menu to record a result or change the assignment."
+        },
+        {
+          "label": "Change assignment",
+          "description": "Opens a form to change the assignee or due date of a pending step on an open checklist. Offered to managers and requires a reason."
+        },
+        {
+          "label": "Record result and Correct result",
+          "description": "Available on an open checklist to the step's assignee and to managers. A correction requires a reason. An inapplicable result requires a comment."
+        }
+      ],
+      "paragraphs": [
+        "A dash under Comment or Recorded by means there is no saved value there. A dash under Actions means you have no action on that step."
+      ]
+    },
+    {
+      "title": "Checklist actions",
+      "items": [
+        {
+          "label": "Finish checklist",
+          "description": "Managers can close an open checklist once every step has a result. Closing records who finished it and when. The button is disabled until all steps have a result."
+        },
+        {
+          "label": "Cancel checklist",
+          "description": "Managers can stop an open checklist with a reason. It keeps the steps and results already saved."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens the record of changes including previous assignments, results, corrections and closure. The same access applies to the checklist, the history and its exports."
+        },
+        {
+          "label": "History",
+          "description": "Lists changes with the action, staff member, time and reason when one was recorded. Use Record history to compare saved values."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/onboarding/views.py",
+    "checklists/templates/checklists/onboarding/detail.html",
+    "checklists/onboarding/selectors.py",
+    "checklists/onboarding/forms.py",
+    "checklists/onboarding/services.py",
+    "checklists/onboarding/models.py",
+    "checklists/onboarding/history.py",
+    "templates/includes/record_history_link.html",
+    "templates/includes/due_pill.html",
+    "templates/includes/history_panel.html"
+  ]
+}

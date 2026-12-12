@@ -1144,6 +1144,7 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         attendees=[staff],
     )
     cases = {
+        "onboarding-assignees": (admin, staff, staff.username, staff.username),
         "checklist-people": (admin, staff, staff.username, staff.username),
         "checklist-teams": (admin, team, team.name, team.name),
         "checklist-documents": (
@@ -1248,6 +1249,7 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
             f"{portal.username} · {org.name}",
         )
     lookup_params = {
+        "onboarding-assignees": {"client": org.pk},
         "personnel-supervisors": {"person": staff.pk},
         "personnel-positions": {"person": staff.pk},
         "approval-staff": {"template": approval_form.pk},

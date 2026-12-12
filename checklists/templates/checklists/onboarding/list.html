@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_intro %}
+  <p class="vr-page-intro vr-break-anywhere">{% if can_manage %}Checklists{% else %}Checklists with steps assigned to you{% endif %} for <a href="{% url 'clients:client-detail' client.pk %}">{{ client.name }}</a>.</p>
+{% endblock %}
+{% block page_actions %}
+  {% if can_manage %}
+    {% if client.is_active %}
+      <a class="btn btn-primary" href="{% url 'checklists:onboarding-start' client.pk %}">{% icon name="plus" %}Start checklist</a>
+    {% else %}
+      <button class="btn btn-primary" type="button" disabled aria-describedby="inactive-client">Start checklist</button>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if not client.is_active %}
+  {% notice tone="warning" label="Inactive client" %}<span id="inactive-client">You can continue existing checklists. Starting a checklist requires an active client.</span>{% endnotice %}
+{% endif %}
+{% if can_manage and client.is_active %}{% url 'checklists:onboarding-start' client.pk as create_url %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter onboarding checklists" grid="checklists.onboarding" %}
+  {% list_results items=page_obj noun="checklists" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No onboarding checklists to show" action_url=create_url action_label="Start checklist" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="checklists.onboarding" data-vr-grid-version="1" aria-label="Onboarding checklists">
+      <thead><tr>
+        {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+        {% sort_header label="Title" asc="title" desc="-title" col="title" %}
+        {% sort_header label="Purpose" asc="purpose" desc="-purpose" col="purpose" %}
+        {% sort_header label="Started" asc="started" desc="-started" col="started" first="desc" priority="low" %}
+        {% sort_header label="Next due date" asc="due" desc="-due" col="due" %}
+      </tr></thead>
+      <tbody>
+        {% for run in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'checklists:onboarding-detail' run.pk %}">{{ run.number }}</a></th>
+          <td>{% include "checklists/status.html" with state=run.status plain=True only %}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ run.title }}</td>
+          <td>{{ run.get_purpose_display }}</td>
+          <td><time datetime="{% reader_time run.created_at 'c' %}">{% reader_time run.created_at %}</time></td>
+          <td>{% if run.next_due %}<span><time class="vr-nowrap" datetime="{{ run.next_due|date:'Y-m-d' }}">{{ run.next_due|date:"Y-m-d" }}</time> {% due_pill due=run.next_due today=today plain=True %}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

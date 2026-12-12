@@ -1,0 +1,94 @@
+{
+  "id": "checklists-onboarding-start",
+  "routes": [
+    "checklists:onboarding-start"
+  ],
+  "title": "Start checklist",
+  "purpose": "Create an onboarding checklist for an active client organization.",
+  "summary": "Write the steps needed for this account setup or change. Choose the first assignee and due date for all steps.",
+  "tasks": [
+    {
+      "title": "Describe the work",
+      "steps": [
+        "Enter a [[Title]] such as Set up dispatch.",
+        "In [[Purpose]], choose [[Account setup]] or [[Account change]].",
+        "In [[Steps]], write one step on each line. For example, Confirm the courier schedule."
+      ]
+    },
+    {
+      "title": "Give the steps to a staff member",
+      "steps": [
+        "Choose [[Assigned to]] and enter a [[Due date]].",
+        "Select [[Start checklist]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can start another checklist for the same active client organization.",
+    "The first assignee and due date apply to every step. You can change them later for a pending step.",
+    "The title and the steps are fixed after you start the checklist.",
+    "If the client becomes inactive while this form is open, you can still work existing checklists."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Account managers, client services staff and administrators with current access to the client organization can use this action while Checklists is on.",
+        "The client must still be active when you submit the form."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required. Give the checklist a name of up to 160 characters."
+        },
+        {
+          "label": "Purpose",
+          "description": "Required. Choose Account setup, the initial choice, or Account change."
+        },
+        {
+          "label": "Steps",
+          "description": "Required. Enter 1 to 30 different steps with up to 200 characters per step. Use one step per line in the order you want them to appear, without blank lines. Names that differ only in capitalization count as duplicates."
+        },
+        {
+          "label": "Assigned to",
+          "description": "Required. Choose an active staff member who can currently open this client organization. The same person is assigned to all steps at first. Search by name or username."
+        },
+        {
+          "label": "Due date",
+          "description": "Required. The first due date for every step."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "paragraphs": [
+        "If another person saves a change while the form is open, return to the record and check the latest details before trying again.",
+        "The form shows the client organization. Cancel returns to its Onboarding list.",
+        "The form shows Action unavailable and blocks saving if the client is inactive."
+      ],
+      "items": [
+        {
+          "label": "Start checklist",
+          "description": "Creates a numbered checklist and all its steps together, then opens the checklist."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the client's Onboarding list without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/onboarding/views.py",
+    "checklists/templates/checklists/onboarding/form.html",
+    "checklists/onboarding/selectors.py",
+    "checklists/onboarding/forms.py",
+    "checklists/onboarding/services.py",
+    "templates/includes/form_page.html",
+    "templates/includes/form_actions.html"
+  ]
+}
