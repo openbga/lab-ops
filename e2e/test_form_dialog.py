@@ -4,6 +4,7 @@ import io
 import re
 
 import pytest
+from approval_dialogs import approval_surfaces
 from conftest import NARROW
 from django.urls import reverse
 from helpers import field, sign_in
@@ -1188,6 +1189,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         **internal_audit_surfaces(),
     }
     by_role = labeval_surfaces()
+    for username, routes in approval_surfaces().items():
+        by_role.setdefault(username, {}).update(routes)
     assert set(by_role) <= {"demo_admin", "demo_technical", "demo_supervisor"}
     covered = set(paths).union(*by_role.values())
     assert covered == set(FORM_SURFACES), "A form route was added or removed: update this test."
