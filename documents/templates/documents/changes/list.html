@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+  <a class="btn btn-primary" href="{% url 'documents:changes:create' %}">{% icon name="plus-lg" %}New change</a>
+{% endblock %}
+{% block content %}
+{% url 'documents:changes:create' as create_url %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter changes" grid="documents.changes" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="changes" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to list changes." no_results_title="No changes match" empty_title="No changes yet" empty_body="Start a draft for a change or a planned deviation." action_url=create_url action_label="New change" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="documents.changes" data-vr-grid-version="1" aria-label="{{ page_title }}">
+        <thead><tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Title" asc="title" desc="-title" col="title" %}
+          {% sort_header label="Kind" asc="kind" desc="-kind" col="kind" %}
+          {% sort_header label="Status" asc="state" desc="-state" col="state" %}
+          {% sort_header label="Effective date" asc="effective_on" desc="-effective_on" col="effective_on" first="desc" %}
+          {% sort_header label="Approver" asc="approver" desc="-approver" col="approver" %}
+        </tr></thead>
+        <tbody>
+          {% for change in page_obj %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-id" href="{% url 'documents:changes:detail' change.pk %}">{{ change.number }}</a></th>
+              <td class="vr-wrap">{{ change.title }}</td>
+              <td>{{ change.deviation|yesno:"Planned deviation,Change" }}</td>
+              <td>{% include "documents/changes/status.html" with change=change plain=True only %}</td>
+              <td class="vr-nowrap"><time datetime="{{ change.effective_on|date:'Y-m-d' }}">{{ change.effective_on|date:"Y-m-d" }}</time></td>
+              <td class="vr-wrap">{{ change.approver_name }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

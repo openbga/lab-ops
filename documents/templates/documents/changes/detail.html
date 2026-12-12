@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% include "documents/changes/status.html" with change=change plain=False only %}</li>
+  <li>{{ plan.deviation|yesno:"Planned deviation,Change" }}</li>
+  <li>Plan {{ plan.number }}</li>
+  <li>Effective date <time datetime="{{ plan.effective_on|date:'Y-m-d' }}">{{ plan.effective_on|date:"Y-m-d" }}</time></li>
+  {% if plan.ends_on %}<li>Ends <time datetime="{{ plan.ends_on|date:'Y-m-d' }}">{{ plan.ends_on|date:"Y-m-d" }}</time></li>{% endif %}
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if change.state == "draft" or change.state == "approved" %}
+    <a class="btn btn-outline-danger" href="{% url 'documents:changes:withdraw' change.pk %}">Withdraw change</a>
+  {% endif %}
+  {% include "includes/record_history_link.html" with history_family="change_control" history_pk=change.pk only %}
+  {% if change.state == "draft" %}
+    {% if assigned %}
+      <a class="btn btn-outline-secondary" href="{% url 'documents:changes:edit' change.pk %}">Edit draft</a>
+      {% if unavailable %}<button type="button" class="btn btn-primary" disabled aria-describedby="approval-blocked">Approve change</button>
+      {% else %}<a class="btn btn-primary" href="{% url 'documents:changes:approve' change.pk %}">Approve change</a>{% endif %}
+    {% else %}
+      <a class="btn btn-primary" href="{% url 'documents:changes:edit' change.pk %}">Edit draft</a>
+    {% endif %}
+  {% elif change.state == "approved" %}
+    {% if close_blocked %}<button type="button" class="btn btn-primary" disabled aria-describedby="closure-blocked">Close change</button>
+    {% else %}<a class="btn btn-primary" href="{% url 'documents:changes:close' change.pk %}">Close change</a>{% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if unavailable %}{% notice tone="warning" label="Approval unavailable" id="approval-blocked" blocking=True %}{{ unavailable }}{% endnotice %}{% endif %}
+{% if close_blocked %}{% notice tone="warning" label="Closure unavailable" id="closure-blocked" blocking=True %}{{ close_blocked }}{% endnotice %}
+{% elif not intact %}{% notice tone="danger" label="Cannot verify approval" blocking=True %}The signature does not match this plan. Ask an administrator to check the record.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Change plan" %}
+      {% include "documents/changes/plan.html" with plan=plan only %}
+      <dl class="vr-facts">
+        {% fact label="Approver" %}{% if change.approval %}{{ change.approval.signer_name }}{% else %}{{ plan.approver|person }}{% endif %}{% endfact %}
+        {% fact label="Created by" value=change.created_by|person %}
+        {% if origin %}
+          {% fact label="CAPA action" wide=True %}<a href="{% url 'nonconformance:capa-detail' origin.capa_id %}#plan-action-{{ origin.pk }}">{{ origin.capa.number }}</a> · {{ origin.description|linebreaksbr }}{% endfact %}
+        {% endif %}
+      </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% if change.approval %}
+    {% with signature=change.approval %}
+    {% panel title="Approval" class="mb-3" %}
+      <dl class="vr-facts">
+        {% fact label="Approved by" wide=True %}{{ signature.signer_name }} ({{ signature.signer_username }}) · {{ signature.signer_roles }}{% endfact %}
+        {% fact label="Meaning" value=signature.get_meaning_display %}
+        {% fact label="Signed" %}<time datetime="{% reader_time signature.signed_at 'c' %}">{% reader_time signature.signed_at 'Y-m-d H:i:s T' %}</time>{% endfact %}
+        {% fact label="Sign-off checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ signature.checksum }}</span>{% endfact %}
+      </dl>
+    {% endpanel %}
+    {% endwith %}
+  {% endif %}
+  {% panel title="Work before closure" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Affected documents" wide=True %}
+        {% for item in documents %}
+          <div>
+            <a href="{% url 'documents:detail' item.document_id %}">{{ item.number }}</a> · {{ item.title }}
+            {% if item.version %} · Version {{ item.version.label }} at closure
+            {% elif change.state == "approved" %} · {% if item.current %}Version {{ item.current.label }} in effect{% else %}No version in effect{% endif %}{% endif %}
+          </div>
+        {% empty %}None{% endfor %}
+      {% endfact %}
+      {% fact label="Training topics" wide=True %}
+        {% for need in topics %}
+          <div>{{ need.topic }}{% if training_on and need.session_label %} · <a href="{% url 'training:detail' need.evidence.record_id %}">{{ need.session_label }}</a>{% endif %}</div>
+        {% empty %}None{% endfor %}
+      {% endfact %}
+    </dl>
+  {% endpanel %}
+  {% if change.state == "closed" %}
+    {% panel title="Closure" class="mb-3" %}
+      <dl class="vr-facts">
+        {% fact label="Closed by" value=change.closed_by|person %}
+        {% fact label="Closed at" %}<time datetime="{% reader_time change.closed_at 'c' %}">{% reader_time change.closed_at %}</time>{% endfact %}
+        {% fact label="Completion note" wide=True value=change.completion_note|linebreaksbr %}
+      </dl>
+    {% endpanel %}
+  {% elif change.state == "withdrawn" %}
+    {% panel title="Withdrawal" class="mb-3" %}
+      <dl class="vr-facts">
+        {% fact label="Withdrawn by" value=change.withdrawn_by|person %}
+        {% fact label="Withdrawn at" %}<time datetime="{% reader_time change.withdrawn_at 'c' %}">{% reader_time change.withdrawn_at %}</time>{% endfact %}
+        {% fact label="Withdrawal reason" wide=True value=change.withdrawal_reason|linebreaksbr %}
+      </dl>
+    {% endpanel %}
+  {% endif %}
+  {% history_panel events=history %}
+    {% for entry in history %}
+      {% history_item title=entry.action at=entry.at actor_name=entry.actor reason=entry.reason %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=change.number %}{% endblock %}

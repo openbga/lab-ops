@@ -56,7 +56,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "This page exists only while the optional controlled documents module is on. Every staff role can open it; the sidebar lists it as Controlled documents under Quality. Accounts without a staff role and client portal accounts cannot open it. The page has two tabs: Documents, this list, and To read, each person's own list of the versions they are asked to read (see To read).",
+        "This page exists only while the optional controlled documents module is on. Every staff role can open it; the sidebar lists it as Controlled documents under Quality. Accounts without a staff role and client portal accounts cannot open it. Supervisors and administrators can open Change control under Quality for proposals and planned deviations that affect documents. The page has two tabs: Documents, this list, and To read, each person's own list of the versions they are asked to read (see To read).",
         "While the module is off, the menu entry is gone, this address and every document's page answer Not found, and every document is kept unchanged until the module is turned on again.",
         "Supervisors (the admin role included) add documents and take their versions through to the day they take effect. Staff who hold Can approve procedures, Can approve policies, Can approve forms, Can approve external documents or Can approve client instructions approve versions of that type. A superuser gives these in the admin console, to a person or a role group; they count only for an account with a laboratory role, and nobody holds them until they are given. Supervisors also set each document's review period; the approvers of a type review its version in effect."
       ]
@@ -220,6 +220,7 @@
   "sources": [
     "config/urls.py",
     "documents/urls.py",
+    "documents/changes/selectors.py",
     "documents/views.py",
     "documents/forms.py",
     "documents/models.py",

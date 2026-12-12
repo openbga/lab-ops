@@ -602,6 +602,35 @@ a team there. **Export CSV** downloads the rows in view. To stop asking a team, 
 a supervisor selects **Remove** in the assignment's row, gives a **Reason** and selects **Remove
 assignment**; what was asked and acknowledged stays on record.
 
+### Record a change or planned deviation
+
+As a supervisor or administrator, open **Change control** under **Quality** and select **New
+change**. For example, propose a change to the support desk's callback schedule. Explain the
+change, why it is needed and its impact. Choose the approver and effective date. Add affected
+documents and any training topics, one topic per line. To record a temporary or limited
+departure from the existing process, select **Planned deviation**, give its **Justification** and
+enter an **End date**, a **Scope limit** or both.
+
+Select **Save draft** when the plan is ready for review. From an eligible CAPA action, start
+with **Open change record** to keep the source action linked. To change the proposal or name a
+different approver before signing, open the record, select **Edit draft** and give a **Reason**.
+The record keeps the earlier proposal.
+
+The named approver opens the draft and selects **Approve change**. Check the proposal and the
+changes shown for review. Give a **Reason**, enter **Your username**, **Your password** and, if
+asked, **Authenticator code**, then select **Approve and sign**. If the signing policy requires
+independence, name an eligible approver who did not create the change or make any draft revision.
+
+Carry out the work in **Controlled documents** and **Training**. On or after the change's
+effective date, open the approved record and select **Close change**. Check the effective version
+shown for each affected document, choose a completed training session for each topic and enter a
+**Completion note**. Select **Close change** to keep those exact versions and sessions with the
+record. If evidence changed while the form was open, review the current evidence before saving.
+Complete and verify any linked CAPA action in CAPA.
+
+If a draft or approved change is abandoned, select **Withdraw change** and give a **Reason**.
+Open **Record history** to see the proposal revisions, approval and any closure or withdrawal.
+
 ### Maintain a personnel record
 
 Most staff open **Training** for their own history. As a supervisor or administrator, use

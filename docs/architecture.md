@@ -27,7 +27,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `due` | Staff views of dated work, the laboratory reminder intervals and reminder history |
 | `ticket_mail` | Optional ticket mailbox policy, signed inbound provider boundary, threading, held email review and contact delivery through the existing outbox |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
-| `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
+| `documents` | Optional controlled documents with version files, signed approvals, effective and retirement dates, downloads, reading assignments and signed acknowledgements. Includes the Change control register for proposals, planned deviations, signed approval and closure evidence. |
 | `training` | Optional staff training, competency assessments, task authorizations and private personnel credentials and position descriptions |
 | `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
@@ -1064,6 +1064,25 @@ An optional module's switch lives in `core.modules`. Its pages and reads start f
 that answer 404 while it is off, and menu and page links check the same switch. Each write holds
 a shared lock on the switch, so turning a module off waits for writes already under way. A
 module's records stay in place while it is off. [Optional modules](../core/modules.py)
+
+### Change control
+
+The `documents.changes` package uses the Controlled documents switch and deployment-wide access
+for active human supervisors and administrators. The same check gates pages, choices, services
+and the shared record history. An optional origin refers to an eligible CAPA action. Creating a
+change rechecks that action under the CAPA authorization and locks. The origin is fixed on the
+change, and the CAPA action retains its own lifecycle.
+
+The record holds the lifecycle revision. Draft edits append a full plan and its document and
+training rows. The approval service locks the record, binds the named approver's sign-off to the
+plan and the reviewed history boundary, and commits the transition with the audit and history
+entries. Optional independence checks the creator and every plan author. Approval preserves the
+plan, including its document identity snapshots and training topic text. Closure rechecks the
+effective date, the approval and the eligible versions and training revisions shown at review.
+It saves evidence references in the same transaction as the transition. PostgreSQL guards the
+history, the lifecycle and the ability to attach evidence. The history projection includes
+planned topic wording and shows training evidence only while Training records is on. The change
+detail links to the CAPA origin when the module and the reader's access allow it.
 
 ### Privacy records
 

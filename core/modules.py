@@ -43,7 +43,8 @@ MODULES = {
         "Controlled documents",
         "Controlled procedures, policies, forms, external documents and instructions for clients. "
         "Each type has its own approvers. Staff can read the current list. The portal shows "
-        "clients the approved instructions in effect.",
+        "clients the approved instructions in effect. Supervisors can record changes "
+        "and planned deviations, seek approval and track work to completion.",
     ),
     "training": (
         "Training records",
@@ -159,7 +160,9 @@ def module_view(key):
             add_never_cache_headers(response)
             return response
 
-        wrapped.module_key = key
+        # Nested module views (e.g. opening a change from a CAPA action) need
+        # every switch on before slash redirects or CSRF processing can run.
+        wrapped.module_keys = (key, *getattr(view, "module_keys", ()))
         return wrapped
 
     return decorator
@@ -185,7 +188,7 @@ def enabled_for(request, key):
 
 
 def _module_match(path, root=None):
-    """Return the owning switch and whether the view is shared across modules."""
+    """Return the owning switches and whether the view is shared across modules."""
     for candidate in (path, path if path.endswith("/") else path + "/"):
         try:
             match = resolve(candidate, root)
@@ -194,9 +197,10 @@ def _module_match(path, root=None):
         if match.namespace == "record_history":
             from .history import owner_module
 
-            return owner_module(match.kwargs["family"]), True
-        return getattr(match.func, "module_key", None), False
-    return None, False
+            key = owner_module(match.kwargs["family"])
+            return (key,) if key else (), True
+        return getattr(match.func, "module_keys", ()), False
+    return (), False
 
 
 _URLCONFS = {}
@@ -226,7 +230,7 @@ def _patterns_without(patterns, modules, disabled):
                 app_name=pattern.app_name,
                 namespace=pattern.namespace,
             )
-        elif getattr(pattern.callback, "module_key", None) in disabled:
+        elif any(key in disabled for key in getattr(pattern.callback, "module_keys", ())):
             continue
         kept.append(pattern)
     return kept
@@ -263,14 +267,14 @@ class ModuleAddressMiddleware:
 
     def __call__(self, request):
         root = getattr(request, "urlconf", None) or settings.ROOT_URLCONF
-        key, shared = _module_match(request.path_info, root)
-        if key is None:
+        keys, shared = _module_match(request.path_info, root)
+        if not keys:
             return self.get_response(request)
         states = states_for(request)
         token = _reading.set(states)
         try:
             disabled = [module for module, on in states.items() if not on]
-            if not states[key]:
+            if any(key in disabled for key in keys):
                 # History uses one shared URLconf. The module URLconf can be omitted,
                 # but that cannot hide a single family's history within the shared one.
                 if shared:
@@ -280,7 +284,7 @@ class ModuleAddressMiddleware:
             response = self.get_response(request)
         finally:
             _reading.reset(token)
-        if states.get(key):
+        if all(states[key] for key in keys):
             add_never_cache_headers(response)
         return response
 

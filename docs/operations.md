@@ -425,6 +425,19 @@ Credential files and earlier copies stay in PostgreSQL. Include them in capacity
 and limit access to backups. Check assignments before recording credentials or enabling
 Due emails. Once personnel records exist the migration refuses reversal.
 
+## Upgrade for change control
+
+Take a [database backup](#take-a-backup) and drain web and scheduled workers. Run
+`python manage.py migrate` and `python manage.py check_history` before restarting them.
+The upgrade keeps the **Controlled documents** switch as it was. Where it is on,
+supervisors and administrators have access to the change register across the deployment.
+Existing CAPA actions stay as they are.
+
+Review **Change approval** in the signing policy before the first approval. The named
+approver can sign their own proposal unless the laboratory requires an independent reviewer.
+Keep the signing keys with the backups as for other signed records. Once change records
+exist, the migration refuses reversal.
+
 ## Upgrade for staff team access
 
 Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.
@@ -790,7 +803,9 @@ migrations. A laboratory initialized with `setup_lab` is ineligible.
 A fresh demo and each reset turn on Training records and create two synthetic training sessions.
 The demo service desk agent also has a Dispatch desk assessment with a six-month repeat interval
 and a current Dispatch handoff authorization. The example supervisor manages the technical
-staff member's dispatch certificate, which expires in 25 days.
+staff member's dispatch certificate, which expires in 25 days. Under **Change control**
+the supervisor can review a draft callback schedule and an approved planned deviation for
+temporary cover.
 On an existing demo, rerunning `seed_demo` preserves
 the laboratory's Training records setting.
 

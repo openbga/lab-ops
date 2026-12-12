@@ -1,0 +1,12 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Title" wide=True value=plan.title %}
+  {% fact label="Description" wide=True value=plan.description|linebreaksbr %}
+  {% fact label="Reason for change" wide=True value=plan.rationale|linebreaksbr %}
+  {% fact label="Impact" wide=True value=plan.impact|linebreaksbr %}
+  {% if plan.deviation %}
+    {% fact label="Justification" wide=True value=plan.justification|linebreaksbr %}
+    {% if plan.ends_on %}{% fact label="End date" %}<time datetime="{{ plan.ends_on|date:'Y-m-d' }}">{{ plan.ends_on|date:"Y-m-d" }}</time>{% endfact %}{% endif %}
+    {% if plan.scope_limit %}{% fact label="Scope limit" wide=True value=plan.scope_limit|linebreaksbr %}{% endif %}
+  {% endif %}
+</dl>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=blocked %}
+  {% if blocked %}{% notice tone="warning" blocking=True label="Approval unavailable" %}{{ blocked }}{% endnotice %}{% endif %}
+  {% if facts %}
+  <fieldset class="vr-form-section" data-vr-review-first>
+    <legend>What you sign</legend>
+    <dl class="vr-facts">
+      {% fact label="Change" %}{{ facts.number }} · Plan {{ facts.plan_number }}{% endfact %}
+      {% fact label="Kind" %}{{ facts.deviation|yesno:"Planned deviation,Change" }}{% endfact %}
+      {% fact label="Effective date" %}<time datetime="{{ facts.effective_on }}">{{ facts.effective_on }}</time>{% endfact %}
+      {% fact label="Approver" %}{{ signer }} ({{ request.user.username }}) · {{ roles }}{% endfact %}
+    </dl>
+    {% include "documents/changes/plan.html" with plan=plan only %}
+    <dl class="vr-facts">
+      {% fact label="Affected documents" wide=True %}{% for item in facts.documents %}{{ item.number }} · {{ item.title }}{% if not forloop.last %}<br>{% endif %}{% empty %}None{% endfor %}{% endfact %}
+      {% fact label="Training topics" wide=True %}{% for topic in facts.training_topics %}{{ topic }}{% if not forloop.last %}<br>{% endif %}{% empty %}None{% endfor %}{% endfact %}
+    </dl>
+  </fieldset>
+  {% endif %}
+  {% field field=form.reason %}
+  {% if not blocked %}
+    <fieldset class="vr-form-section">
+      <legend>Sign-off</legend>
+      <p class="vr-form-note">By signing, you approve this plan. The plan cannot be edited after approval. The record keeps your name, username, roles, signing time and a checksum of the signed facts.</p>
+      {% include "includes/signing_fields.html" with form=form %}
+    </fieldset>
+  {% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

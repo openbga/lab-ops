@@ -1,0 +1,122 @@
+{
+  "id": "documents-changes-close",
+  "routes": [
+    "documents:changes:close"
+  ],
+  "title": "Close change",
+  "purpose": "Record the completed work and attach document and training evidence to an approved change.",
+  "summary": "Close an approved change once the work is complete and the effective date has arrived. The record keeps the exact evidence you confirm here.",
+  "tasks": [
+    {
+      "title": "Check the document evidence",
+      "steps": [
+        "Under [[Versions in effect]], check the current version shown for every affected document.",
+        "Use [[Cancel]] if you still need to finish document work."
+      ]
+    },
+    {
+      "title": "Record the completed work",
+      "steps": [
+        "For every training topic, select a completed session.",
+        "Describe the completed work in [[Completion note]].",
+        "Select [[Close change]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Closing is available on or after the effective date.",
+    "If Training records is off, a change with planned training cannot close.",
+    "If a document version or training session changed while the form was open, review the current evidence before saving again.",
+    "The evidence saved at closing stays attached even when it is superseded later."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active supervisors and administrators can open Change control while Controlled documents is on. It covers the whole deployment. Client portal, service and other staff accounts do not have access."
+      ]
+    },
+    {
+      "title": "Record",
+      "items": [
+        {
+          "label": "Change",
+          "description": "Check the change number and current proposal title before proceeding."
+        },
+        {
+          "label": "Status and Effective date",
+          "description": "The change's current stage and the first laboratory day an approved change can close."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The message explains what blocked the action. Review the record and reopen the form when the action is available."
+        }
+      ]
+    },
+    {
+      "title": "Evidence and actions",
+      "items": [
+        {
+          "label": "Versions in effect",
+          "description": "Check the current version and the date it took effect for each affected document. No version in effect means closure must wait for a version to take effect in Controlled documents."
+        },
+        {
+          "label": "Completed training",
+          "description": "For each planned topic select one current, completed training revision. Search by topic, trainer, date, record number or the linked document number. Review the record and revision in the result before selecting it. You can select the same session for more than one topic when it covers each of them."
+        },
+        {
+          "label": "Completion note",
+          "description": "Required, up to 2,000 characters. Describe the work completed and how you checked it against the approved plan."
+        },
+        {
+          "label": "Close change",
+          "description": "Checks the approval, date and evidence again. Saves all evidence and the note, who closed the record and when. The record then shows Closed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the change without recording closure."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Effective date",
+          "description": "The first laboratory day when the approved change can be closed. The date does not add a task to Due."
+        },
+        {
+          "label": "Training records is off",
+          "description": "When training is planned, the module must be on before you can select evidence and close the record. The plan text remains available."
+        },
+        {
+          "label": "Evidence changed while open",
+          "description": "If a shown document version or selected training revision is no longer eligible, the entire closure is refused. Reopen the form to confirm current document versions. Check any rejected training selection before submitting again."
+        },
+        {
+          "label": "Changed while open",
+          "description": "If this record changes while the form is open, the application refuses the save. Review the current record and its available actions before trying again."
+        },
+        {
+          "label": "Closed and withdrawn records",
+          "description": "These records are final. They stay available in the register and keep their signed approvals and other recorded history."
+        },
+        {
+          "label": "Approval needs checking",
+          "description": "If the signature fails verification, closure is blocked. Ask an administrator to check the record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/changes/urls.py",
+    "documents/changes/views.py",
+    "documents/changes/selectors.py",
+    "documents/changes/models.py",
+    "documents/changes/forms.py",
+    "documents/changes/services.py",
+    "documents/changes/signing.py",
+    "documents/changes/history.py",
+    "documents/templates/documents/changes/action.html"
+  ]
+}
