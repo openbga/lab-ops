@@ -102,6 +102,8 @@ TRIGGERS = {
     ("desk_requestentry", "desk_entry_immutable"): BEFORE_CHANGE,
     ("desk_servicerequest", "desk_duplicate"): BEFORE_WRITE,
     ("desk_servicerequest", "desk_ticket_reason"): BEFORE | INSERT | UPDATE,
+    ("desk_shifthandover", "desk_shift_handover_immutable"): BEFORE_CHANGE,
+    ("desk_shifthandoverend", "desk_shift_handover_end_immutable"): BEFORE_CHANGE,
     ("desk_ticketfollow", "desk_ticket_follow_history"): BEFORE_CHANGE,
     ("desk_tickettag", "desk_ticket_tag_history"): BEFORE_CHANGE,
     ("documents_changedocument", "change_document_guard"): BEFORE_WRITE,

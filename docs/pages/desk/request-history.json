@@ -58,6 +58,10 @@
           "description": "Creation, status, assignment, category and priority changes, and complaint marking."
         },
         {
+          "label": "Ticket handover flagged, Ticket handover acknowledged, Ticket handover cleared",
+          "description": "Each event shows who acted and when. Open the conversation to see the original note and which outcome belongs to it."
+        },
+        {
           "label": "Ticket fulfilment changed",
           "description": "Shows the earlier and new fulfilment status, who recorded the change, when and the reason. An order can have several changes. Return to the ticket for its current status."
         },

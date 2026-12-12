@@ -87,7 +87,15 @@ from .lists import (
     list_query,
     ordered_requests,
 )
-from .models import ComplaintReview, EntryKind, RequestEntry, SavedView, ServiceRequest, Status
+from .models import (
+    ComplaintReview,
+    EntryKind,
+    RequestEntry,
+    SavedView,
+    ServiceRequest,
+    ShiftHandover,
+    Status,
+)
 from .permissions import is_supervisor
 from .problem_reasons.models import CATEGORY_KEYS as PROBLEM_REASON_CATEGORIES
 from .problem_reasons.services import applied_version
@@ -261,13 +269,13 @@ def _queue_url(list_query):
     return f"{reverse('desk:request-list')}?{query}" if query else reverse("desk:request-list")
 
 
-def _after_change(request, request_obj):
+def _after_change(request, request_obj, *, anchor=""):
     """A staff action or a rule it triggered can move a ticket outside the actor's scope."""
     queue = _back(request)
     if not staff_requests(request.user).filter(pk=request_obj.pk).exists():
         messages.info(request, f"{request_obj.number} is now outside what you can see.")
         return redirect(_queue_url(queue))
-    return redirect(_record_url(request_obj, queue))
+    return redirect(_record_url(request_obj, queue) + anchor)
 
 
 # ------------------------------------------------------------------------------ the list
@@ -896,6 +904,7 @@ def _detail_context(request, request_obj, composer=None):
     counts = services.review_counts(request_obj, review)
     previous, following = _neighbours(user, request_obj, list_query)
     closed = request_obj.status == Status.CLOSED
+    active_handover = request_obj.status in services.ENTRY_STATUSES
     if composer is None:
         composer = EntryForm(
             actor=user,
@@ -911,6 +920,8 @@ def _detail_context(request, request_obj, composer=None):
         # refused entry again, so typing kept across a sign-out with one says it could not be put
         # back and the form's keep marker does not name it (accounts.kept).
         composer.fields.pop("new_status", None)
+    if not active_handover:
+        composer.fields.pop("handover", None)
     supervisor = is_supervisor(user)
     # Emergency access in force for this reader, or offered (desk.emergency). A restricted ticket
     # opened by emergency access is drawn with nothing to change (`read_only`).
@@ -922,6 +933,8 @@ def _detail_context(request, request_obj, composer=None):
     emergency_state = emergency.ticket_state(user, request_obj)
     work_only = getattr(request_obj, "work_only", False)
     read_only = emergency_state["opened"] is not None or work_only
+    is_member = not read_only and request_obj.team.memberships.filter(user=user).exists()
+    show_pending_handovers = active_handover and is_member
     ordinary = staff_requests(user)
     continuing, duplicates = duplicate_links(
         request_obj, ordinary.none() if read_only else ordinary
@@ -933,7 +946,22 @@ def _detail_context(request, request_obj, composer=None):
     )
     if read_only:
         entries = entries.exclude(event_action__in=("pickup_changed", "pickup_missed"))
+    else:
+        entries = entries.select_related("shift_handover__ending__actor")
     entries = describe(visible_entries(entries, duplicates))
+    pending_handover_id = (
+        next(
+            (
+                entry.pk
+                for entry in entries
+                if (handover := getattr(entry, "shift_handover", None))
+                and not hasattr(handover, "ending")
+            ),
+            None,
+        )
+        if show_pending_handovers
+        else None
+    )
     is_following, follow_version = False, 0
     ticket_tags = []
     if not read_only:
@@ -996,8 +1024,10 @@ def _detail_context(request, request_obj, composer=None):
         and (supervisor or user.pk == request_obj.assignee_id)
         and not counts,
         "is_supervisor": supervisor,
-        "is_member": request_obj.team.memberships.filter(user=user).exists(),
+        "is_member": is_member,
         "is_closed": closed,
+        "show_pending_handovers": show_pending_handovers,
+        "pending_handover_id": pending_handover_id,
         "composer_title": "Add an internal note" if closed else "Reply or add a note",
         # Carries the queue in its address too: a refused entry is drawn at it, and signing in
         # again from there returns to it (request_entry sends a GET on to the ticket).
@@ -1151,6 +1181,7 @@ def request_entry(request, pk):
                 work_time=form.work_time(),
                 new_status=data["new_status"] or None,
                 mention_ids=data["mentions"],
+                handover=data["handover"],
             )
         except ServiceRequest.DoesNotExist:
             raise Http404("No such ticket.") from None  # left the actor's scope meanwhile
@@ -1174,6 +1205,26 @@ def request_entry(request, pk):
         access.note(request, AccessKind.TICKET, ticket_id=request_obj.pk)
     patch_cache_control(response, private=True)  # like the page (request_detail)
     return response
+
+
+@transaction.non_atomic_requests
+@login_required
+@require_POST
+def handover_acknowledge(request, pk, entry_pk):
+    try:
+        saved = services.acknowledge_handover(
+            actor=request.user,
+            request_id=pk,
+            entry_id=entry_pk,
+            expected_revision=whole_number(request.POST.get("expected_revision")) or 0,
+        )
+    except ServiceRequest.DoesNotExist, ShiftHandover.DoesNotExist:
+        raise Http404("No such ticket or handover.") from None
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect(_record_url(ServiceRequest(pk=pk), _back(request)))
+    messages.success(request, "Handover acknowledged.")
+    return _after_change(request, saved, anchor=f"#handover-{entry_pk}")
 
 
 @login_required

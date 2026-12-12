@@ -111,6 +111,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Hand over work between shifts (2026-12-12, Tickets)
+
+  Flag an internal note for the next shift so a colleague can find and acknowledge it in the team queue.
+
+  <details><summary>Technical notes</summary>
+
+  Apply desk migration 0017 and replace web and scheduled-job workers before staff begin flagging handovers. Clearing pending handovers at resolution requires upgraded workers. The migration refuses reversal once a handover has been recorded.
+
+  </details>
+
 - **Added:** Hold uploaded files until the local scanner checks them (2026-12-12, Scheduled jobs)
 
   Laboratories can connect their own ClamAV scanner. Files awaiting a scan stay unavailable. A quarantined file shows a reason. Ticket exports retain the file details and leave out unavailable originals. When scanning is off, new uploads show Not scanned. Files already held stay held.

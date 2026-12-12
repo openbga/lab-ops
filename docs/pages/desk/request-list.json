@@ -12,7 +12,7 @@
       "steps": [
         "The list opens on My open: tickets assigned to you that are not resolved or closed.",
         "Select a ticket's number to open it.",
-        "Choose another view under [[Queues]] or, on smaller screens, open [[Views]]. Each view shows how many tickets it holds.",
+        "Choose a view under [[Queues]] or, on smaller screens, open [[Views]]. Choose [[Shift handovers]] for next steps your teams need to pick up.",
         "To work beside the queue, choose [[Display]] and turn on [[Split view]]. Choose [[Full page]] for the whole screen or press Escape to return to the list."
       ]
     },
@@ -78,6 +78,10 @@
         {
           "label": "My teams",
           "description": "Every open or waiting ticket in the teams you belong to, assigned or not."
+        },
+        {
+          "label": "Shift handovers",
+          "description": "Open or waiting tickets you can read through ordinary access in your current teams with a pending handover. Each ticket counts once even when several notes are pending. When a ticket moves to another team, pending handovers follow it. Open the ticket to read them."
         },
         {
           "label": "Waiting on client",

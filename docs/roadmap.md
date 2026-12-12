@@ -88,6 +88,7 @@ supervisor reviews the response.
 | [Ticket record export](product.md#ticket-record-export) | Staff can print one ticket or download a ZIP with its permitted files. The record includes the conversation, timeline, current form answers, history and any verified staff approval signatures. Protected answers and person-level keys require the capability and an explicit choice. Each export identifies the operator and time and is recorded. |
 | [Duplicate tickets](product.md#duplicate-tickets) | Staff review two tickets for the same organization and close one as a duplicate with a reason. Conversations and files stay on their original tickets. Staff and portal readers see reciprocal links when they can open both. The account that raised the duplicate can receive a sign-in notice. |
 | Desk queue | Open a ticket from a queue and use **Previous** or **Next** to follow its order. A saved view keeps the order you chose without changing your usual sort. Returning to the queue, including after a bulk change, uses your current sort and page size unless you chose different settings. |
+| [Shift handovers on open tickets](product.md#shift-handovers) | Flag an internal note with the next step. The **Shift handovers** queue follows the ticket's current team and ordinary access. Another team member can acknowledge each note. Resolution clears pending notes from the queue, with the outcome kept on each note. |
 | Sample and requisition problem reasons | Administrators maintain a reason list for each of the two ticket categories. Staff can record one reason per ticket. Desk reports and the client record show monthly counts by organization, site, category and reason, excluding restricted tickets for all roles. |
 
 ### Desk reports and work queues
@@ -420,21 +421,6 @@ Ticket actions require separate approval for each change the assistant may make.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Shift handovers on open tickets
-
-- **Delivers:** Staff can flag an internal note with the next step for the incoming shift.
-  The responsible team's queue shows pending handovers. Another team member opens the
-  ticket and acknowledges the note. The history names both people and records both times.
-  The queue and count follow current team membership and ordinary ticket access. Resolution
-  clears a pending handover without marking it acknowledged.
-- **Check:** A clinic is waiting for a callback about a missed pickup. Transfer the ticket
-  before anyone acknowledges the note. Only the new team sees it pending. Two colleagues
-  acknowledge it at once and the history records one acknowledgement. The callback is still due.
-- **Basis:** The UK Health and Safety Executive describes incoming staff checking outstanding
-  work with outgoing staff. The log supports that conversation.
-- **Depends on:** [Internal notes](#service-desk-and-complaints) and [team queues](#dashboards-by-role).
-- **Leaves out:** Shift scheduling, automatic reassignment and changes to ticket status or service targets.
 
 ### Quantities still due on supply orders
 

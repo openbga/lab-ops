@@ -10,6 +10,7 @@
   function hasDraft() {
     var form = composer();
     return form && Array.from(form.elements).some(function (field) {
+      if (field.name === "handover") return field.checked;
       return /^(body|mentions|files|files-previous|contact_direction|contact_channel|contact_with|contact_outcome|new_status|minutes|worked_on|work_note)$/.test(field.name) && Boolean(field.value);
     });
   }
@@ -24,10 +25,11 @@
 
   window.vrTicketDraft = { mayLeave: mayLeave, hasDraft: hasDraft };
 
-  // Keep the recipients with the Note draft when switching modes, but send them only with a note.
+  // Keep Note options when switching modes and send them only with a note.
   document.addEventListener("formdata", function (event) {
     if (event.target === composer() && event.formData.get("kind") !== "note") {
       event.formData.delete("mentions");
+      event.formData.delete("handover");
     }
   }, true);
   document.addEventListener("change", function (event) {

@@ -53,6 +53,7 @@ from .models import (
     EntryKind,
     RequestEntry,
     ServiceRequest,
+    ShiftHandover,
     Status,
 )
 from .performance import (
@@ -246,6 +247,10 @@ def _view_conditions(user, now=None):
         "my-open": Q(assignee=user, status__in=ACTIVE),
         "unassigned": Q(team__in=my_teams(user), assignee__isnull=True, status__in=ACTIVE),
         "my-teams": Q(team__in=my_teams(user), status__in=ACTIVE),
+        "handovers": Q(team__in=my_teams(user), status__in=ACTIVE)
+        & Q(
+            Exists(ShiftHandover.objects.filter(entry__request=OuterRef("pk"), ending__isnull=True))
+        ),
         "waiting-client": Q(status=Status.WAITING_CLIENT),
         "waiting-third-party": Q(status=Status.WAITING_THIRD_PARTY),
         "overdue": Q(status__in=ACTIVE, clock_state="overdue"),
@@ -264,6 +269,7 @@ SYSTEM_VIEWS = {
     "my-open": ("My open", "Assigned to you, not resolved or closed."),
     "unassigned": ("Unassigned in my teams", "In your teams, with nobody assigned."),
     "my-teams": ("My teams", "Everything open or waiting in your teams."),
+    "handovers": ("Shift handovers", "Tickets with pending handovers in your teams."),
     "waiting-client": ("Waiting on client", "The client owes the next step."),
     "waiting-third-party": ("Waiting on third party", "An outsider owes the next step."),
     "overdue": ("Overdue", "Open or waiting tickets with a service clock past due."),

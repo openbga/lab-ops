@@ -123,6 +123,24 @@ close can no longer save. Once the organization adds a second laboratory, ticket
 automatic closing use the performing laboratory's local day. The deployment time zone supplies
 the default.
 
+### Shift handovers
+
+On an open or waiting ticket, select **Add entry** to reach **Reply or add a note**.
+Choose **Note**, write the next step and select **Flag for shift handover**.
+In **Tickets**, **Shift handovers** shows the tickets in your current teams that you
+can open through ordinary access and that have at least one pending handover. A ticket
+is counted once. When it moves to another team, the queue entry and pending labels on
+the ticket move with it. Staff who retain ordinary access can still read the notes.
+
+Another member of the ticket's current team can select **Acknowledge handover** on
+each pending note. The conversation keeps the author and time of the note and the
+person and time of the acknowledgement. Resolving the ticket or closing it as a
+duplicate clears pending handovers and records who cleared them and when. Reopening
+the ticket keeps those handovers cleared. The handover flag and acknowledgement leave
+the ticket status, callbacks and service clocks as they are. Pending handovers are marked
+for current team members with ordinary ticket access on the ticket and in its export.
+Once acknowledged or cleared, the outcome is visible to all staff with ordinary access.
+
 ### Duplicate tickets
 
 Staff with ordinary permission to change both tickets can close a duplicate and link it

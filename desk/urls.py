@@ -42,6 +42,11 @@ urlpatterns = [
     path("<int:pk>/follow/", follow_views.follow, name="request-follow"),
     path("<int:pk>/templates/", views.request_templates, name="request-templates"),
     path("<int:pk>/entries/", views.request_entry, name="request-entry"),
+    path(
+        "<int:pk>/entries/<int:entry_pk>/acknowledge/",
+        views.handover_acknowledge,
+        name="handover-acknowledge",
+    ),
     path("<int:pk>/take/", views.request_take, name="request-take"),
     path("<int:pk>/assign/", views.request_assign, name="request-assign"),
     path("<int:pk>/status/", views.request_status, name="request-status"),

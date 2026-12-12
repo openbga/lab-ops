@@ -13,6 +13,7 @@ from desk.following import describe_mentions
 from desk.models import RequestEntry
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
+from desk.services import ENTRY_STATUSES
 from desk.timeline import audit_changes, describe
 from desk.visibility import with_assistant_names
 
@@ -21,6 +22,7 @@ from desk.visibility import with_assistant_names
 class Conversation:
     entries: list[RequestEntry]
     audit: list[AuditEvent] | None
+    show_pending_handovers: bool
 
 
 def read_conversation(actor, ticket, *, request):
@@ -31,7 +33,7 @@ def read_conversation(actor, ticket, *, request):
     continuing, duplicates = duplicate_links(ticket, ordinary)
     entries = visible_entries(
         with_assistant_names(ticket.entries)
-        .select_related("author", "withdrawn_by")
+        .select_related("author", "withdrawn_by", "shift_handover__ending__actor")
         .order_by("created_at", "pk"),
         duplicates,
     )
@@ -39,7 +41,10 @@ def read_conversation(actor, ticket, *, request):
     audit = None
     if is_supervisor(actor):
         audit = ticket_history(ticket, continuing, duplicates, request=request)
-    return Conversation(describe(entries), audit)
+    show_pending_handovers = (
+        ticket.status in ENTRY_STATUSES and ticket.team.memberships.filter(user=actor).exists()
+    )
+    return Conversation(describe(entries), audit, show_pending_handovers)
 
 
 def ticket_history(request_obj, continuing, duplicates, *, request):

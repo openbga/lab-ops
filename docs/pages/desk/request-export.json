@@ -82,7 +82,7 @@
         },
         {
           "label": "Conversation and timeline",
-          "description": "Staff-visible replies, notes, logged contacts and timeline events appear in chronological order. This includes withdrawn replies as staff can see them. Opening notes and opening client messages, later notes or portal replies, and assignments made through an assistant show Via assistant with the approved name. Each linked ticket keeps its own record."
+          "description": "Staff-visible replies, notes, logged contacts and timeline events appear in chronological order. This includes withdrawn replies as staff can see them. Current members of the ticket's team see which handovers are pending. All readers of the export see acknowledged and cleared handovers with who acted and when. Opening notes and opening client messages, later notes or portal replies, and assignments made through an assistant show Via assistant with the approved name. Each linked ticket keeps its own record."
         },
         {
           "label": "Form answers, Form history and Approval signatures",

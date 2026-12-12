@@ -341,6 +341,11 @@ class EntryForm(RevisionForm, TimeFields):
         widget=forms.RadioSelect,
     )
     body = forms.CharField(label="Message", widget=forms.Textarea(attrs={"rows": 4}))
+    handover = forms.BooleanField(
+        label="Flag for shift handover",
+        required=False,
+        help_text="Write the next step. The ticket appears in its team's handover queue.",
+    )
     mentions = MentionField(
         queryset=User.objects.none(),
         required=False,
@@ -399,6 +404,8 @@ class EntryForm(RevisionForm, TimeFields):
 
     def clean(self):
         data = super().clean()
+        if data.get("kind") != EntryKind.NOTE:
+            data["handover"] = False
         if self["kind"].value() != EntryKind.NOTE and self["mentions"].data:
             self.errors.pop("mentions", None)  # The picker is hidden outside Note.
             self.add_error(None, "Choose Note to mention colleagues.")
