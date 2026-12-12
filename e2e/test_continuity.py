@@ -237,6 +237,7 @@ def log_disruption(page, start, notice, other_notice, capture):
 def restore_disruption(page, disruption, end, capture):
     dialog = open_dialog(page, action(page, "Edit disruption"), "Save changes")
     expect(dialog).to_have_accessible_name("Edit disruption")
+    expect(field(dialog, "Title")).to_be_focused()
     expect(field(dialog, "Title")).to_have_value(OUTAGE)
     check_help(page, dialog, "continuity-form")
     field(dialog, "Ended at").fill(end.isoformat(timespec="minutes"))
@@ -330,6 +331,7 @@ def record_and_correct_exercise(page, day, capture):
 
     dialog = open_dialog(page, action(page, "Correct exercise"), "Save changes")
     expect(dialog).to_have_accessible_name("Correct exercise")
+    expect(field(dialog, "Exercise date")).to_be_focused()
     check_help(page, dialog, "continuity-exercise-form")
     expect(field(dialog, "Lessons learned")).to_have_value(LESSONS)
     field(dialog, "Lessons learned").fill(CORRECTED_LESSONS)
