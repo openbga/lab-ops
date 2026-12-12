@@ -7,6 +7,7 @@ import pytest
 from conftest import NARROW
 from django.urls import reverse
 from helpers import field, sign_in
+from labeval_dialogs import labeval_surfaces
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
 from test_emergency_access import hidden_patient_row
@@ -1100,7 +1101,10 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         **documents_surfaces(),
         **internal_audit_surfaces(),
     }
-    assert set(paths) == set(FORM_SURFACES), "A form route was added or removed: update this test."
+    by_role = labeval_surfaces()
+    assert set(by_role) <= {"demo_admin", "demo_technical", "demo_supervisor"}
+    covered = set(paths).union(*by_role.values())
+    assert covered == set(FORM_SURFACES), "A form route was added or removed: update this test."
     dialog = page.locator("#vr-form-dialog")
 
     def open_and_cancel(surfaces):
@@ -1130,6 +1134,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     agent_only = {
         name: paths[name] for name in ("desk:request-emergency", "desk:request-emergency-open")
     }
+    open_and_cancel(by_role.get("demo_admin", {}))
     open_and_cancel(
         {
             name: path
@@ -1154,6 +1159,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     page.context.clear_cookies()
     sign_in(page, "demo_supervisor", demo.password)
     open_and_cancel(reviewer_only)
+    open_and_cancel(by_role.get("demo_supervisor", {}))
     # Internal audits are planned and run by the supervisor, who leads each demonstration audit.
     open_and_cancel(audit_staff_only)
     # The manager named on the reported audit acknowledges its report.
@@ -1167,4 +1173,5 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     page.context.clear_cookies()
     sign_in(page, "demo_technical", demo.password)
     open_and_cancel(approver_only)
+    open_and_cancel(by_role.get("demo_technical", {}))
     assert page.console_errors == []
