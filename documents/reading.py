@@ -154,10 +154,12 @@ def assigned_now(document_ref, person_ref):
     assignments = ReadingAssignment.objects.filter(document=document_ref, removed_at__isnull=True)
     local = Q(document__laboratory_id__in=memberships.values("team__laboratory_id"))
     direct = Q(person_id=person_ref) | Q(role__in=held)
-    through_team = Q(team_id__in=memberships.values("team_id"))
+    through_team = Q(team__memberships__user_id=person_ref)
     team_here = Q(team__laboratory_id=F("document__laboratory_id"))
-    return Exists(
-        assignments.filter((direct & (whole | local)) | (through_team & (whole | team_here)))
+    # Keep the team join out of the role check. With a combined left join on
+    # PostgreSQL 17.11, one reader's roles affected the next reader's status.
+    return Exists(assignments.filter(direct & (whole | local))) | Exists(
+        assignments.filter(through_team & (whole | team_here))
     )
 
 
