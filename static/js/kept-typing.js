@@ -222,6 +222,8 @@
   }
 
   function visible(element) {
+    // Controls inside a closed disclosure can have bounds without being focusable.
+    if (element.closest("details:not([open])")) return false;
     var box = element.getBoundingClientRect();
     return element.offsetParent !== null && box.width > 2 && box.height > 2;
   }

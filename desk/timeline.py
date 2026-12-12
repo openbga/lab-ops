@@ -259,6 +259,12 @@ def audit_changes(events, *, request):
     for event in events:
         event.changes = []
         event.placement_exception = ""
+        if event.action == "request.tags_changed":
+            before, after = (
+                ", ".join(tag["name"] for tag in state["tags"]) or "No tags"
+                for state in (event.before, event.after)
+            )
+            event.changes.append(("Tags", before, after))
         if event.action == "request.laboratory_transferred":
             # Use the names recorded on the day, even after a laboratory is renamed.
             event.changes.append(

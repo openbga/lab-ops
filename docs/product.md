@@ -74,6 +74,13 @@ common categories and add clinical, toxicology, environmental, manufacturing qua
 or biorepository presets. Loading a preset again preserves local edits. Laboratories set their
 own teams, intake guidance and service targets.
 
+An administrator with unrestricted region access manages **Ticket tags** under **Setup**.
+Staff can use the same tag across categories and choose a **Tag** filter in **Tickets** or a
+saved view. Staff with ordinary ticket access can use **Edit tags** before the ticket closes.
+Changing a tag selection requires a reason. Renaming a tag keeps its use on tickets and in
+saved views. Retiring it prevents new use and keeps the tag where it already applies, including
+in filters. Tags are for the staff desk.
+
 ## Tickets, life cycle and rules
 
 Each ticket has a permanent number, a team, a category, a status and a priority. Its assignee,
@@ -183,6 +190,18 @@ outside contacts stay with staff. The application records which capacity the aut
 Entries keep their original text. A supervisor can withdraw a reply or a file from client view
 with a reason. A file inherits the visibility of its entry and the ticket. A client can
 download a file only while the file and its parent reply are both visible.
+
+### Following tickets and mentioning colleagues
+
+Staff with ordinary access can follow their own choice of tickets, including closed tickets.
+Followers can receive email about client-visible replies from either side, status changes and
+assignment changes made by someone else. Choose **Unfollow ticket** to stop those updates.
+Following starts off and does not change access to a ticket.
+
+In **Note**, staff can select **Mention colleagues** to send a notice to specific colleagues
+who already have ordinary access to the ticket. The notice is available even when the colleague
+does not follow the ticket. The mention and the note stay within the staff desk. A colleague
+must sign in and open the ticket to read the note.
 
 ### Reply templates
 
@@ -1583,6 +1602,12 @@ link. Standard notices carry only those details. The optional ticket email polic
 the separate delivery to a ticket's contact. Staff may disable their own notices. Supervisors are also told when a trend rule reaches a trend, with the trend's number only
 (Trends, above), and a CAPA's owner when a new nonconformance may be a recurrence of its problem,
 with the two records' numbers only (Recurrence watch, above). The demonstration disables email.
+
+The staff **Email notices** setting covers follow and mention notices. A change that would
+send both a follow notice and a regular assignee notice sends one email to that recipient.
+Before delivery, the application checks the recipient's current ticket access and email
+preference. Unfollowing cancels pending follow notices, even if the staff member follows the
+ticket again before delivery.
 
 The account holder also gets an email notice about a change to how their account signs in: when a
 superuser marks their password as compromised, or removes their authenticator app or recovery

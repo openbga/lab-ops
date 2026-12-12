@@ -27,7 +27,7 @@
       "steps": [
         "To search across your queues, choose [[All tickets]] first.",
         "Type a number, subject, organization, contact, caller or reference in [[Search]] and select [[Apply]].",
-        "To check decisions, open [[More filters]], choose an [[Approval]] state and select [[Apply]].",
+        "To find tagged tickets, open [[More filters]], choose a [[Tag]] and select [[Apply]].",
         "Where offered, open [[More filters]] and use [[Region]], [[Performing laboratory]] or [[Group by]]. Select [[Apply]]."
       ]
     },
@@ -209,6 +209,10 @@
         {
           "label": "Category",
           "description": "More filters: one ticket category (not a category group)."
+        },
+        {
+          "label": "Tag",
+          "description": "In More filters, select one tag to find tickets that carry it. Any tag leaves this filter off, including tickets with no tags. Active and retired tags can be selected. A retired tag is marked (retired) and still matches tickets that keep it. Save view keeps your tag selection. The results and counts use your own ticket access."
         },
         {
           "label": "Priority",
@@ -470,6 +474,7 @@
     "approvals/templates/approvals/_state.html",
     "approvals/tests/test_ticket_filters.py",
     "work_time/models.py",
-    "desk/tests/test_time_worked_list.py"
+    "desk/tests/test_time_worked_list.py",
+    "desk/tagging/models.py"
   ]
 }

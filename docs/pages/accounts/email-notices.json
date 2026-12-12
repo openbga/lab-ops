@@ -5,7 +5,7 @@
   ],
   "title": "Email notices",
   "purpose": "Choose whether to receive notices about tickets, trends and possible recurrences by email.",
-  "summary": "Turn email notices on or off for assignments, client replies, service targets, approval requests and ticket rules. The same setting covers trend notices for supervisors and possible recurrences for CAPA owners.",
+  "summary": "Choose whether to get email about assignments, ticket replies, tickets you follow, mentions, service targets, approvals, rules, trends and possible recurrences.",
   "tasks": [
     {
       "title": "Stop ticket notices",
@@ -24,7 +24,7 @@
   "good_to_know": [
     "Ticket notices are on until you turn them off. Notices about changes to how your account signs in are always sent.",
     "A ticket notice names only the ticket number, what happened and the laboratory. Sign in to read the ticket.",
-    "Service target notices go to the ticket's assignee and its team's leads. When a ticket has neither, every member of the team is told.",
+    "To stop updates about one ticket you follow, open it and select [[Unfollow ticket]]. Mentions and your other ticket notices can still arrive.",
     "When outgoing email is off, the page tells you. You can still save your preference for when delivery is enabled.",
     "This page is for laboratory staff. Client portal accounts always receive their notices and cannot open it."
   ],
@@ -34,7 +34,7 @@
       "items": [
         {
           "label": "Email me ticket notices",
-          "description": "Tick this to receive an email when someone assigns you a ticket, a client replies on one of your tickets, a ticket you are responsible for passes a service target a ticket rule selects you or a ticket needs your decision. Approval requests and reminders go to staff who can decide a step. Supervisors receive a notice if an approval passes its target. They also receive notices when a trend rule of the nonconformance module is reached, naming only the trend’s number. CAPA owners receive a notice about a possible recurrence, naming only the two numbers, unless they raised or corrected that record themselves. Clear the box to stop all these notices."
+          "description": "Tick this to get ticket notices about assignments to you, client replies to your assigned tickets, activity on tickets you follow and mentions on staff notes. It also covers service targets you are responsible for, ticket rules that select you, approval requests and reminders. Supervisors receive notices for overdue approvals and trends. CAPA owners receive notices about possible recurrences unless they raised or corrected the matching record themselves. Clear the box to stop these notices."
         },
         {
           "label": "Save",
@@ -47,6 +47,8 @@
       "paragraphs": [
         "Each notice waits for the change that caused it to be saved. A failed send never undoes the change. Scheduled jobs retry failed sends up to seven times. Before each attempt the application checks that the notice still applies, that you still want notices and that you can still read the ticket.",
         "Assigning a ticket to yourself skips the usual assignment email. A ticket rule can still select you. A rule may tell the assignee, the team’s leads or members, the organization’s account owner or named staff. If one rule selects you more than once, you get one notice for that rule. The application checks your eligibility against that rule’s choices again before sending.",
+        "Followers get notice of client-visible replies by staff or clients, status changes and changes to the assigned team or person. Your own actions send you no follow notice. An internal note sends a mention notice only to the eligible colleagues the author selected. A log of a call or message sends no follow or mention notice on its own. When the same change would send you both a follower and an assignee notice, you get one email.",
+        "The application checks access and your email preference again before sending a follow or mention notice. Unfollowing cancels your queued follow notices even if you follow the ticket again later. You can receive a mention without following a ticket.",
         "Scheduled jobs send service target notices once per target passed to the assignee and the team’s leads. If the ticket has no assignee and its team has no lead, every team member is told.",
         "A ticket notice gives the ticket number, a short description of what happened, the laboratory’s name and a sign-in link to open the ticket. Ticket content, rule names and internal notes stay in the application."
       ]
@@ -74,6 +76,8 @@
     "accounts/tests/test_security_notices.py",
     "nonconformance/recurrence.py",
     "routing/notices.py",
-    "tests/test_rule_notifications.py"
+    "tests/test_rule_notifications.py",
+    "desk/following.py",
+    "desk/follow_models.py"
   ]
 }

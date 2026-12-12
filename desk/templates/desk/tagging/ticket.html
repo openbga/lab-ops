@@ -1,0 +1,11 @@
+{% extends "desk/request_action.html" %}
+{% load ui %}
+{% block content %}
+  {% if form.options or form.is_bound %}
+    {{ block.super }}
+  {% else %}
+    {% form_page form=form cancel_url=cancel_url no_submit=True no_required_note=True %}
+      {% notice label="No tags available" %}An administrator can create tags in Ticket tags.{% endnotice %}
+    {% endform_page %}
+  {% endif %}
+{% endblock %}

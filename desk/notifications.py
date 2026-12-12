@@ -1,6 +1,6 @@
 """Outbound notices about requests (requirement N1, docs/product.md "Notifications").
 
-desk.services calls the three hooks below inside its transaction, after its own writes. Each
+desk.services calls the hooks below inside its transaction, after its own writes. Each
 hook adds to a batch held on the request instance, and the batch records one notice per person
 in the outbox (jobs.outbox) in the same transaction: a rolled-back change records nothing, and
 two hooks of one change (a reply that also sets "Waiting on client") make one notice per person.
@@ -20,6 +20,8 @@ Who is told:
   while it can see the request (desk.portal_scope).
 - A request assigned to someone else: the new assignee.
 - A client reply on an assigned request: the assignee.
+- A client-visible reply or change of status or assignment: current followers.
+- An internal note with explicit mentions: the named colleagues.
 - A request past its first-response or resolution target (the scheduled job in
   service_levels.jobs): the assignee and the leads of the request's team, or, when it has neither,
   every member of the team (`breach_recipients`).
@@ -62,6 +64,10 @@ PHRASES = {
     "task_assigned": "You have a new task on a ticket.",
     "rule_matched": "A ticket rule asks you to review this ticket.",
     "client_reply": "The client has replied on a ticket assigned to you.",
+    "follow_reply": "There is a new reply on a ticket you follow.",
+    "follow_status": "The status changed on a ticket you follow.",
+    "follow_assignment": "The assignment changed on a ticket you follow.",
+    "mentioned": "A colleague mentioned you in an internal note on a ticket.",
     "first_response_breached": "A ticket has passed its first-response target.",
     "resolution_breached": "A ticket has passed its resolution target.",
     # desk.emergency: to supervisors and reviewers when someone starts emergency access.
@@ -80,7 +86,7 @@ CLIENT_PRECEDENCE = (
     "approval_waiting",
 )
 CLIENT_EVENTS = frozenset(CLIENT_PRECEDENCE)
-STAFF_EVENTS = frozenset({"assigned", "client_reply"})
+FOLLOW_EVENTS = ("follow_reply", "follow_status", "follow_assignment")
 # A breach notice's event, by the clock it is about (service_levels.models.RequestClock).
 BREACH_EVENTS = {
     "first_response": "first_response_breached",
@@ -102,11 +108,11 @@ def entry_added(request, entry):
 
     if entry.kind != EntryKind.REPLY or not is_client_visible(entry):
         return  # notes, logged contacts and events reach nobody
+    if not connection.in_atomic_block:
+        with transaction.atomic():
+            return entry_added(request, entry)
+    followers_changed(request, entry.author_id, "follow_reply", entry)
     if entry.recorded_capacity() == AuthorCapacity.LABORATORY:
-        if not connection.in_atomic_block:
-            with transaction.atomic():
-                return entry_added(request, entry)
-
         from ticket_mail import outbound
 
         portal_ids = [
@@ -124,11 +130,24 @@ def status_changed(request, *, old, new, actor):
     """`request` moved from status `old` to `new` (desk.models.Status values)."""
     from .models import Status
 
+    followers_changed(request, actor.pk, "follow_status")
     event = {Status.WAITING_CLIENT: "waiting_client", Status.RESOLVED: "resolved"}.get(new)
     if event is None or actor.client_id is not None:
         return
     for user in client_recipients(request):
         _notify(request, user, event)
+
+
+def followers_changed(request, actor_id, event, entry=None):
+    """Include a subscription version, so an unfollow followed by a new follow ends old mail."""
+    from .following import _followers
+
+    for user in _followers(request, actor_id):
+        _notify(request, user, event, entry)
+
+
+def mentioned(request, user, entry):
+    _notify(request, user, "mentioned", entry)
 
 
 def approval_changed(request, event):
@@ -350,7 +369,11 @@ class _Batch:
             outbox.send_after_commit([notice.pk])
         elif event not in notice.events:
             notice.events = sorted({*notice.events, event})
-        if entry is not None:  # a notice about a reply rests on that reply
+        if event in FOLLOW_EVENTS:
+            notice.data["follow_version"] = user.follow_version
+        if event == "mentioned":
+            notice.data["mention_entry"] = entry.pk
+        elif entry is not None:  # a notice about a reply rests on that reply
             ids = notice.data.setdefault("entries", {}).setdefault(event, [])
             if entry.pk not in ids:
                 ids.append(entry.pk)
@@ -481,6 +504,41 @@ def portal_event(request, user, events):
     return next(e for e in CLIENT_PRECEDENCE if e in events)
 
 
+def _staff_event(notice, request, user, events):
+    """One message, even for a follower with another independent reason to receive mail."""
+    from .follow_models import NoteMention, TicketFollow
+    from .models import AuthorCapacity, EntryKind
+
+    if "mentioned" in events and (
+        NoteMention.objects.filter(
+            entry_id=notice.data.get("mention_entry"),
+            entry__request=request,
+            entry__kind=EntryKind.NOTE,
+            entry__author_capacity=AuthorCapacity.LABORATORY,
+            user=user,
+        )
+        .exclude(entry__author=user)
+        .exists()
+    ):
+        return "mentioned"
+    if user.pk == request.assignee_id:
+        if "assigned" in events:
+            return "assigned"
+        if "client_reply" in events:
+            return "client_reply"
+    if "follow_reply" in events and not notice.data.get("entries", {}).get("follow_reply"):
+        events.discard("follow_reply")
+    follow_event = next((event for event in FOLLOW_EVENTS if event in events), None)
+    if (
+        follow_event
+        and TicketFollow.objects.filter(
+            ticket=request, user=user, following=True, version=notice.data.get("follow_version")
+        ).exists()
+    ):
+        return follow_event
+    return None
+
+
 def prepare_request_notice(notice):
     """`notice` (topic desk.request) worded for sending, or None when it no longer applies."""
     portal = bool(notice.data.get("portal"))
@@ -497,12 +555,11 @@ def prepare_request_notice(notice):
         if not event or outbound.covers(user.email, entries.get("reply")):
             return None
     else:
-        events &= STAFF_EVENTS
-        if not (
-            events and request.assignee_id == user.pk and staff_recipient(user, request, roles)
-        ):
+        if not staff_recipient(user, request, roles):
             return None
-        event = "assigned" if "assigned" in events else "client_reply"
+        event = _staff_event(notice, request, user, events)
+        if not event:
+            return None
     if not user.email:
         return None
     return prepared(

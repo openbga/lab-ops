@@ -1,4 +1,4 @@
-// A ticket's unsent message and selected files stay in this document only.
+// Guard an unsent ticket entry when the reader tries to leave.
 (function () {
   "use strict";
 
@@ -10,7 +10,7 @@
   function hasDraft() {
     var form = composer();
     return form && Array.from(form.elements).some(function (field) {
-      return /^(body|files|files-previous|contact_direction|contact_channel|contact_with|contact_outcome|new_status|minutes|worked_on|work_note)$/.test(field.name) && Boolean(field.value);
+      return /^(body|mentions|files|files-previous|contact_direction|contact_channel|contact_with|contact_outcome|new_status|minutes|worked_on|work_note)$/.test(field.name) && Boolean(field.value);
     });
   }
 
@@ -23,6 +23,20 @@
   }
 
   window.vrTicketDraft = { mayLeave: mayLeave, hasDraft: hasDraft };
+
+  // Keep the recipients with the Note draft when switching modes, but send them only with a note.
+  document.addEventListener("formdata", function (event) {
+    if (event.target === composer() && event.formData.get("kind") !== "note") {
+      event.formData.delete("mentions");
+    }
+  }, true);
+  document.addEventListener("change", function (event) {
+    var mode = event.target;
+    if (mode.name === "kind" && mode.checked && mode.value !== "note" && mode.form === composer()) {
+      var mentions = mode.form.elements.mentions;
+      if (mentions && mentions.tomselect) mentions.tomselect.close();
+    }
+  });
 
   var leaving = false;
   window.addEventListener("beforeunload", function (event) {

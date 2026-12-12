@@ -19,7 +19,7 @@
     {
       "title": "Keep an internal note or contact log",
       "steps": [
-        "For a note, choose [[Note]] and write the [[Message]] or add text from [[Insert template]].",
+        "Choose [[Note]] and write the [[Message]]. To alert a colleague who can read the ticket, select them in [[Mention colleagues]].",
         "For a call or message outside the application, choose [[Log contact]] and fill in [[Direction]], [[By]], [[With whom]], [[Outcome]] and [[Message]].",
         "Select [[Send]], or [[Add note]] when recording a note on a closed ticket.",
         "If you verified the contact, select [[Record identity and authority check]] on its saved entry."
@@ -54,7 +54,7 @@
     "If a notice says Nobody in the portal sees this ticket, a reply is recorded but reaches nobody. Call the client and log the contact instead.",
     "Changes to a ticket, including updates from a linked system, can make this page or its link pages stale. Reload and try again. Edit form details checks only its own fields.",
     "A complaint closes only after a supervisor who did not record the decision, and was never assigned the ticket, has reviewed it.",
-    "You can still record time and add an internal note on a closed ticket. Open a follow-up ticket for further work with the client."
+    "You can choose [[Follow ticket]] even after the ticket closes. Use a follow-up ticket for further work with the client."
   ],
   "sections": [
     {
@@ -160,6 +160,10 @@
       ],
       "items": [
         {
+          "label": "Follow ticket / Unfollow ticket",
+          "description": "Choose Follow ticket to receive email about client-visible replies from either side, status changes and assignment changes when someone else makes them. Choose Unfollow ticket to stop those notices, including queued ones. Following is off until you choose it, and it does not change your assignee notices or mentions. Available on open and closed tickets with ordinary staff access. The choice affects only you and uses your Email notices preference. If your follow choice changed in another tab, reload the ticket before trying again."
+        },
+        {
           "label": "Organization",
           "description": "The client organization, as a link to its page, or No organization."
         },
@@ -186,6 +190,10 @@
         {
           "label": "Category",
           "description": "The category's group, then the category."
+        },
+        {
+          "label": "Tags",
+          "description": "Labels the laboratory uses to group tickets. Retired tags still show when attached, and an empty selection appears as No tags. Staff who can work the ticket may choose Edit tags before it closes. A reason is required. Administrators maintain the list of available tags in Setup."
         },
         {
           "label": "Original placement",
@@ -410,6 +418,10 @@
         {
           "label": "Insert template",
           "description": "Available with JavaScript, in Reply or Note. Open to see the templates for that kind of entry. Each choice shows its name and All staff or the team. Team choices require current membership of that active team, including for supervisors and administrators. Retired templates and templates that need a value the ticket lacks are left out. Select a name to add its text after your existing message. The picker closes and focus moves to Message. Review and edit the result before you save the entry. Escape closes the open picker and returns focus to Insert template."
+        },
+        {
+          "label": "Mention colleagues",
+          "description": "Optional on an internal note, including on a closed ticket. With JavaScript on, search by name or username and choose one or more staff who already have ordinary access. The picker excludes you. Choose the people to notify in this field. If a colleague loses eligibility before you save, review your choices and try again. The notice links to the ticket, where the colleague can sign in to read the note. Below a saved note, Mentioned lists the colleagues who still have ordinary access. Switching the draft to Reply or Log contact takes mentions out of the draft. If you switch back to Note before sending, your selection is restored."
         },
         {
           "label": "No templates are available for this entry.",
@@ -768,6 +780,14 @@
     "work_time/tests/test_pages.py",
     "desk/templates/desk/reply_templates/_picker.html",
     "desk/reply_templates/selectors.py",
-    "static/js/reply-templates.js"
+    "static/js/reply-templates.js",
+    "desk/follow_views.py",
+    "desk/lookups.py",
+    "desk/following.py",
+    "desk/notifications.py",
+    "desk/templates/desk/_following.html",
+    "desk/tagging/views.py",
+    "desk/templates/desk/tagging/_tags.html",
+    "desk/tagging/services.py"
   ]
 }
