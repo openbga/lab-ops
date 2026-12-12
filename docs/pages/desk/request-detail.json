@@ -152,6 +152,14 @@
           "description": "Each row shows the item list, item, original unit when recorded, quantity requested, total supplied and quantity remaining. If an order correction reduces the request below the quantity supplied, the row explains the excess and shows zero remaining. Older orders with only a status show Not recorded and Unknown until staff confirm the supplied totals."
         },
         {
+          "label": "Stock",
+          "description": "Ordinary ticket access and active membership of the responsible team at the ticket's performing laboratory are required. Shows that laboratory's last quantity, unit and count date beside the item. Not counted means there is no count matching the catalog and order units here. Low stock means the count reached or fell below its recorded minimum. Clients see their order quantities."
+        },
+        {
+          "label": "Manage stock",
+          "description": "Leads of the responsible team can open the item to record a new count or view its count history at the performing laboratory. The link appears for catalog items in the lead's access. Counts and corrections leave fulfilment quantities unchanged."
+        },
+        {
           "label": "Review fulfilment",
           "description": "The order has changed and returns to Requested. Compare the corrected lines with previous supplies in Update fulfilment. The same item on the same list keeps its total if its unit is unchanged. Confirm your review before saving."
         }
@@ -761,6 +769,8 @@
     }
   ],
   "sources": [
+    "desk/supply_stock.py",
+    "desk/tests/test_supply_stock.py",
     "teams/access.py",
     "attachments/forms.py",
     "templates/django/forms/widgets/attachment_files.html",

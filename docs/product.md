@@ -402,7 +402,21 @@ supplies against the new order. A line on the same item list with the same catal
 and unit keeps its supplied total. Staff can check removed items during review. If the
 new request is smaller than the amount already supplied, the actual total stays on
 record. That line has zero remaining. After review staff can supply the other items.
-The laboratory handles stock, purchasing and shipping.
+
+### Low stock for client supplies
+
+An active team lead can open **Supply stock** on their team page and count catalog items for
+that team’s performing laboratory, including items without orders. The lead can search catalogs
+offered to every client or to organizations within their access. Each count records the day,
+quantity, catalog unit and an optional minimum. A count at or below the minimum displays
+**Low stock**. A new count replaces the current reading and preserves the earlier entries.
+A correction to the last count can amend its date, quantity or minimum and requires a reason.
+
+On a supply order, active members of the responsible team with ordinary ticket access see their
+laboratory’s latest count, unit and date beside the item. **Not counted** means there is no count
+for that laboratory in the order’s current catalog unit. The count history retains the original
+units when the catalog changes. The portal shows the client’s order quantities. Fulfilment
+leaves stock counts alone. The laboratory handles purchasing and shipping.
 
 ### Links to external records
 

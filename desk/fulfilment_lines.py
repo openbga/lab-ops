@@ -1,7 +1,10 @@
 """Read and reconcile item snapshots on an already scoped ticket."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass, replace
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError
 from django.db.models import F
@@ -10,6 +13,9 @@ from request_forms.models import CLIENT_SEES, FieldKind, FieldValue
 
 from .fulfilment_models import FulfilmentLine
 from .models import FulfilmentStatus
+
+if TYPE_CHECKING:
+    from .supply_stock import OrderStock
 
 Action = FulfilmentLine.Action
 
@@ -23,6 +29,7 @@ class OrderLine:
     unit: str
     requested: Decimal
     supplied: Decimal | None
+    stock: OrderStock | None = None
 
     @property
     def key(self):

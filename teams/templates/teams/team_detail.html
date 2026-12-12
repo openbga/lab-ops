@@ -14,7 +14,7 @@ this team that the viewer may read and that are not closed), regional_access, te
   {% if show_locations %}<li>Performing laboratory · {{ team.laboratory.name }}</li>{% endif %}
   <li>{{ members|length }} member{{ members|length|pluralize }}</li>
 {% endpage_meta %}{% endblock %}
-{% block page_actions %}{% if can_manage_teams %}<a class="btn btn-outline-secondary" href="{% url 'teams:team-edit' team.pk %}">Edit team</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'desk:request-list' %}?view=all&amp;status=active&amp;team={{ team.pk }}">The team's tickets</a>{% endblock %}
+{% block page_actions %}{% if can_manage_teams %}<a class="btn btn-outline-secondary" href="{% url 'teams:team-edit' team.pk %}">Edit team</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'desk:request-list' %}?view=all&amp;status=active&amp;team={{ team.pk }}">The team's tickets</a>{% if can_count_stock %}<a class="btn btn-outline-secondary" href="{% url 'teams:supply-stock' team.pk %}">Supply stock</a>{% endif %}{% endblock %}
 {% block content %}
 {% if team.description %}<p>{{ team.description }}</p>{% endif %}
 {% panel title="Members" heading_id="members-heading" count=members|length table=True class="mb-3" %}

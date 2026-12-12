@@ -2473,6 +2473,23 @@ inferred from decisions without lines. The portal sees current balances only. Su
 can compare earlier totals under the same captured and current visibility checks.
 [Qualifying orders](../desk/fulfilment.py) and [line balances](../desk/fulfilment_lines.py)
 
+## Stock counts for client supplies
+
+A stock observation belongs to the catalog item and performing laboratory. It records an exact
+decimal count, optional minimum, count date, catalog unit, time and actor. A correction references
+the preceding observation and records a reason. The same transaction appends the observation
+and its audit event. A database trigger protects observations from edits and deletions.
+
+Writes hold the acting account and their membership rows before the location configuration, team
+and catalog. A demotion takes an exclusive row lock on the membership, and removal closes the
+account’s access gate. The count service locks the item before comparing the submitted state
+with the current team, laboratory, item revision and last observation. The item lock also orders two first observations. Reads of the current stock
+on an order require ordinary ticket access and membership in the active responsible team at the
+ticket’s recorded performing laboratory. The latest observation is current when its unit equals
+both the catalog unit and the unit recorded on the order. A placement change switches which
+laboratory’s stock a team member can see. Stock stays separate from the fulfilment ledger and the
+portal read model. [Stock service](../desk/supply_stock.py) and [history](../request_forms/stock_models.py)
+
 ## Field encryption at rest
 
 An optional deployment key encrypts stored authenticator and recovery-code data, pending

@@ -399,3 +399,6 @@ class FieldValue(models.Model):
 
     def __str__(self):
         return f"{self.label} on {self.filled_form.request}"
+
+
+from . import stock_models  # noqa: E402,F401

@@ -143,6 +143,7 @@ def team_detail(request, pk):
             else:
                 messages.success(request, "Member added.")
                 return redirect("teams:team-detail", pk=team.pk)
+    members = _members_with_open_work(team, request.user)
     return render(
         request,
         "teams/team_detail.html",
@@ -150,7 +151,10 @@ def team_detail(request, pk):
             "page_title": team.name,
             "team": team,
             "show_locations": locations_enabled(),
-            "members": _members_with_open_work(team, request.user),
+            "members": members,
+            "can_count_stock": team.is_active
+            and team.laboratory.is_active
+            and any(member.user_id == request.user.pk and member.is_lead for member in members),
             "regional_access": region_access_enabled(),
             "team_access": can_members and team_access_enabled(),
             "member_form": form,

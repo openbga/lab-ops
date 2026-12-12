@@ -126,7 +126,13 @@ STAFF_NAV = (
         "Teams",
         "teams:team-list",
         "people",
-        ("teams:team-create", "teams:team-detail", "teams:team-edit"),
+        (
+            "teams:team-create",
+            "teams:team-detail",
+            "teams:team-edit",
+            "teams:supply-stock",
+            "teams:supply-stock-item",
+        ),
     ),
     # Clients
     NavItem(

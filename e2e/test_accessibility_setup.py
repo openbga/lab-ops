@@ -17,6 +17,7 @@ from links.services import create_system
 from locations.models import INITIAL_LABORATORY_ID
 from locations.services import save_region
 from nonconformance.models import Nonconformance
+from request_forms.stock_models import SupplyStockCount
 from routing import placement
 from routing.models import Rule
 from service_levels.models import BusinessCalendar
@@ -58,6 +59,8 @@ def test_staff_setup_and_review_accessibility(page, view, demo, settings):
     rule = Rule.objects.get(current__name="Route portal pickups")
     calendar = BusinessCalendar.objects.get(name=CALENDAR)
     team = Team.objects.get(slug="client-services")
+    logistics = Team.objects.get(slug="logistics")
+    stock = SupplyStockCount.objects.get(laboratory=logistics.laboratory)
     category = RequestCategory.objects.get(key="pickup")
     region = save_region(actor=admin, name="Example northern region", countries=["CA"])
     placement.save(
@@ -76,6 +79,8 @@ def test_staff_setup_and_review_accessibility(page, view, demo, settings):
         "routing:rule-detail": (rule.pk,),
         "service_levels:calendar-detail": (calendar.pk,),
         "teams:team-detail": (team.pk,),
+        "teams:supply-stock": (logistics.pk,),
+        "teams:supply-stock-item": (logistics.pk, stock.item_id),
         "webhooks:detail": (system.pk,),
     }
 

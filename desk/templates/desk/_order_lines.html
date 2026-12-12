@@ -1,3 +1,4 @@
+{% load ui %}
 <div class="vr-table-wrap">
   <table class="table vr-table" aria-labelledby="order-quantities-heading">
     <thead>
@@ -11,6 +12,15 @@
               {{ line.label }}{% if line.unit %} ({{ line.unit }}){% endif %}
               {% if line.excess %}<br>Earlier supplies exceed the corrected request by {{ line.excess }}.{% endif %}
             </div>
+            {% if line.stock %}
+              <div class="vr-muted">
+                Stock · {% if line.stock.count %}
+                  {{ line.stock.count.quantity|floatformat:"-4" }}{% if line.stock.count.unit %} {{ line.stock.count.unit }}{% endif %} · {{ line.stock.count.counted_on|date:"M j, Y" }}
+                  {% if line.stock.count.low %}{% status label="Low stock" tone="warning" plain=True %}{% endif %}
+                {% else %}Not counted{% endif %}
+              </div>
+              {% if line.stock.url %}<a href="{{ line.stock.url }}">Manage stock<span class="visually-hidden"> for {{ line.label }}</span></a>{% endif %}
+            {% endif %}
           </th>
           <td>{{ line.requested }}</td>
           <td>{{ line.supplied|default_if_none:"Not recorded" }}</td>

@@ -70,6 +70,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Count stock for client supplies (2026-12-12, Teams)
+
+  Team leads can record stock counts and minimums for their laboratory. Team members see low stock beside supplies on orders.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `request_forms.0009_supply_stock_counts` with `manage.py migrate`. It adds an empty history table. The migration can be reversed until the first stock count is recorded.
+
+  </details>
+
 - **Added:** Exchange ticket replies by email (2026-12-12, Ticket email)
 
   When the laboratory enables Ticket email, recorded contacts can send a new ticket or reply

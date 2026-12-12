@@ -125,7 +125,7 @@ follows the conversation. In the pane it opens just above the conversation.
   {% endpanel %}
 
   {% if work_only %}{% notice tone="info" label="Assigned work" %}You can open this ticket while a decision or task is yours. Only your assigned work can be changed.{% endnotice %}{% endif %}
-  {% if fulfilment.lines %}{% include "desk/_order_quantities.html" with lines=fulfilment.lines only %}{% endif %}
+  {% if fulfilment.lines %}{% include "desk/_order_quantities.html" with lines=stock_lines only %}{% endif %}
   {% if approval_steps %}{% include "approvals/_work.html" with ticket=req %}{% endif %}
   {% if not emergency.opened %}{% include "ticket_tasks/_tasks.html" with request=request ticket=req is_member=is_member is_supervisor=is_supervisor only %}{% endif %}
   {% if not read_only %}{% include "work_time/_panel.html" with ticket=req time_worked=time_worked list_query=list_query reader_zone=reader_zone only %}{% endif %}

@@ -918,6 +918,7 @@ def _detail_context(request, request_obj, composer=None):
     from approvals.selectors import overall_state
 
     from .fulfilment import staff_fulfilment
+    from .supply_stock import ticket_stock_lines
 
     emergency_state = emergency.ticket_state(user, request_obj)
     work_only = getattr(request_obj, "work_only", False)
@@ -953,6 +954,7 @@ def _detail_context(request, request_obj, composer=None):
         if getattr(request_obj, "has_approvals", True)
         else []
     )
+    fulfilment = None if read_only else staff_fulfilment(actor=user, request=request_obj)
     return {
         **_nonconformance_context(request, request_obj),
         "can_access_privacy": not read_only
@@ -976,7 +978,10 @@ def _detail_context(request, request_obj, composer=None):
         "follow_version": follow_version,
         "ticket_tags": ticket_tags,
         "pickup": None if read_only else staff_pickup(actor=user, ticket=request_obj),
-        "fulfilment": None if read_only else staff_fulfilment(actor=user, request=request_obj),
+        "fulfilment": fulfilment,
+        "stock_lines": ticket_stock_lines(actor=user, ticket=request_obj, lines=fulfilment.lines)
+        if fulfilment
+        else [],
         "uses_problem_reasons": request_obj.category.key in PROBLEM_REASON_CATEGORIES,
         "time_worked": None if read_only else time_summary(request_obj, user, supervisor),
         "page_title": f"{request_obj.number} {request_obj.subject}",

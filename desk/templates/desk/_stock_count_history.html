@@ -1,0 +1,2 @@
+{% if count.corrects_id %}Correction · {% endif %}{{ count.quantity|floatformat:"-4" }}{% if count.unit %} {{ count.unit }}{% endif %}
+{% if count.minimum is not None %} · Minimum {{ count.minimum|floatformat:"-4" }}{% if count.unit %} {{ count.unit }}{% endif %}{% endif %}

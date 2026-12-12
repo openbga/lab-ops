@@ -128,6 +128,7 @@ the record shows both the missed window and the eventual collection.
 | [Ticket forms](product.md#ticket-forms) | Administrators can offer a form to named clients, organization types or both. Matching either list is enough. Forms distinguish client answers, shared details and staff notes. Staff need permission for patient fields and a reason for corrections. **Request again** copies eligible answers. The client must enter dates, times, confirmations and patient information again. |
 | [Standing pickups](product.md#standing-pickups) | Staff [set a weekly pickup window](workflows.md#schedule-and-follow-standing-pickups) for a client site. The scheduled job opens one ticket per service date and alerts eligible staff to a missed window. Staff give a reason when recording or correcting an outcome. The client sees the window and outcome in the portal. |
 | [Supply orders](product.md#supply-order-fulfilment) | Offer a catalog to everyone or to selected organizations. After any required approvals, staff record supplies by item. The desk and portal show how many were requested, supplied and remain. Supplying six of ten boxes leaves four due. The order shows **Partly filled** until all items are supplied. Staff review earlier supplies and check approvals after order corrections. [Record fulfilment](workflows.md#record-fulfilment-of-an-order) |
+| [Low stock for client supplies](product.md#low-stock-for-client-supplies) | Team leads record counts and optional minimums by item and performing laboratory. On orders their team members can open, staff see their laboratory’s latest count, unit and date beside the item. Three boxes against a minimum of four shows **Low stock**. A second laboratory with no count sees **Not counted**. Recounting six clears the flag and keeps earlier counts. The client sees order quantities. |
 | Links | Staff can link a ticket to orders, samples, reports and other records in laboratory systems. Optional person-level links stay masked. Adding, removing, showing or hiding a link changes the ticket. Most edits require the latest ticket revision, but a correction of form details checks the fields it changes. |
 
 ### Service targets and time worked
@@ -277,9 +278,9 @@ the quantity still due on each item. Both changes help with work already under w
 A rating gives clients a way to comment
 on the service once that work is done. All three changes can ship independently.
 
-Stock counts and service risks come later. Both need someone at the laboratory to
-keep a record up to date. A partial order alone cannot tell staff how much stock is
-on the shelf, and a single late pickup cannot tell them whether a route needs a backup.
+Stock counts give the responsible team a dated shelf count alongside a partial order.
+Service risks come later. A late pickup may prompt the laboratory to consider a backup
+route and assign someone to review it.
 
 The maintainers prioritized quality records ([open decision](#open-decisions) 1):
 
@@ -454,19 +455,6 @@ Ticket actions require separate approval for each change the assistant may make.
 
 ## Later
 
-### Low stock for client supplies
-
-- **Delivers:** Team leads record a dated count and an optional minimum for each client
-  catalog item at their performing laboratory. On orders their team can open, members
-  see their laboratory's last count, unit and date beside the item. Flag counts at or
-  below the minimum. Keep earlier counts, who recorded them and reasons for corrections.
-- **Check:** One laboratory counts three boxes against a minimum of four. Flag that item
-  there. A second laboratory with no count sees “Not counted”. The clinic sees only its
-  order quantities. A fresh count of six clears the flag and preserves the earlier count.
-- **Basis:** WHO inventory guidance describes setting a minimum for each item from local use.
-- **Depends on:** [Supply order quantities](product.md#supply-order-fulfilment).
-- **Leaves out:** Automatic deductions, reservations, purchase orders, reagent inventory and lot tracking.
-
 ### Service risk register and review dates
 
 - **Delivers:** In the optional nonconformance module, supervisors record a service risk,
@@ -583,7 +571,7 @@ rules, accreditation and contracts that apply to it.
 | UK Health and Safety Executive, [Shift handover](https://www.hse.gov.uk/Humanfactors/topics/shift-handover.htm) | 2026-12-12 | General workplace guidance on two-way communication, written logs and checks by incoming staff. Acknowledging a ticket note is a product choice. |
 | Norman Regional, [Client lab supply form](https://www.normanregional.com/documents/Client_Supply_Form_2019.pdf), and ARUP Laboratories, [client supply ordering](https://www.aruplab.com/testing/resources/esupply) | 2026-12-12 | The form has a backorder column for individual items. The online service identifies backordered items and shows pending orders. |
 | WHO, [Measuring laboratory client satisfaction](https://extranet.who.int/lqsi/content/measure-satisfaction-clients-laboratory), and Barnsley and Rotherham Integrated Laboratory Services, [Community user satisfaction survey](https://www.barnsleyhospital.nhs.uk/sites/default/files/2023-07/Community-User-Satisfaction-Survey-Report-2021.pdf), 2021, page 6 | 2026-12-12 | WHO describes gathering feedback directly. The survey reports responses about courier service. Asking one question in the portal at resolution is a product choice. |
-| WHO, [Laboratory supplies and stock levels](https://extranet.who.int/lqsi/content/make-inventory-all-supplies-their-specifications-and-suppliers) | 2026-12-12 | Guidance on recording stock by item and choosing minimum quantities. The planned count covers client supplies only. |
+| WHO, [Laboratory supplies and stock levels](https://extranet.who.int/lqsi/content/make-inventory-all-supplies-their-specifications-and-suppliers) | 2026-12-12 | Guidance on recording stock by item and choosing minimum quantities. The stock count covers client supplies only. |
 | Maidstone and Tunbridge Wells NHS Trust, [Pathology quality manual](https://www.mtw.nhs.uk/wp-content/uploads/2024/03/Pathology-Quality-Manual.pdf), version 1.8, January 2024, section 16 | 2026-12-12 | One laboratory's use of a risk register to review progress and the effect of actions. Its local scores and review schedule stay local. |
 | US [42 CFR §493.1242(a)](https://www.law.cornell.edu/cfr/text/42/493.1242) | 2026-12-12 | Background for recording scheduled pickups and missed windows. Each laboratory defines its own policies. The desk records appointments and leaves routing of couriers and custody to the laboratory. |
 | US [42 CFR §493.1105](https://www.law.cornell.edu/cfr/text/42/493.1105), [45 CFR §164.316(b)](https://www.law.cornell.edu/cfr/text/45/164.316) and [§164.530(j)](https://www.law.cornell.edu/cfr/text/45/164.530) | 2026-12-12 | Minimum periods vary by record type. The six years for documentation required by the cited privacy and security rules run from creation or the last effective date, whichever is later. The laboratory chooses its own review periods and checks individual requirements. |

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui tz %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{{ team.laboratory.name }}</li>
+  {% if item.unit %}<li>Unit · {{ item.unit }}</li>{% endif %}
+  <li>{% if current %}Last count · {{ current.quantity|floatformat:"-4" }}{% if current.unit %} {{ current.unit }}{% endif %} · {{ current.counted_on|date:"M j, Y" }}{% else %}Not counted{% endif %}</li>
+  {% if current.low %}<li>{% status label="Low stock" tone="warning" plain=True %}</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block content %}
+{% url 'teams:supply-stock' team.pk as stock_url %}
+{% panel title="Record count" heading_id="record-stock-count" class="mb-3" %}
+  {% form_page form=form cancel_url=stock_url submit_label="Record count" no_submit=stale %}
+    {% if stale %}
+      <p class="vr-form-note">Compare the count history before you <a href="{{ request.path }}">reload the count form</a>.</p>
+    {% endif %}
+    {% if not current and stock_history.paginator.count %}
+      <p class="vr-form-note">The current unit has no count. Earlier counts keep their original units.</p>
+    {% endif %}
+    <fieldset class="vr-form-section">
+      {% timezone team.laboratory.effective_timezone %}{{ form.counted_on.as_field_group }}{% endtimezone %}
+      {{ form.quantity.as_field_group }}
+      {{ form.minimum.as_field_group }}
+      {% if form.correct %}
+        {{ form.correct.as_field_group }}
+        {{ form.reason.as_field_group }}
+      {% endif %}
+    </fieldset>
+    {{ form.token }}
+  {% endform_page %}
+{% endpanel %}
+{% history_panel events=stock_history.object_list title="Count history" heading_id="stock-history" empty_title="No counts recorded" empty_body="Record the first count for this item at this laboratory." %}
+  {% for count in stock_history %}
+    {% history_item title=count.counted_on|date:"M j, Y" at=count.recorded_at actor=count.actor reason=count.reason extra="desk/_stock_count_history.html" %}
+  {% endfor %}
+{% endhistory_panel %}
+{% if stock_history.has_other_pages %}{% pagination page_obj=stock_history noun="counts" page_parameter="history" fixed_size=True anchor="stock-history" %}{% endif %}
+{% endblock %}
