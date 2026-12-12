@@ -66,7 +66,7 @@
         },
         {
           "label": "Performing laboratory",
-          "description": "Required once you have a region or another laboratory. Choose one active laboratory. An inactive team can stay at its inactive laboratory until you reactivate the team. To move a team, reassign or close every outstanding ticket first, including any outside your own access. Closed tickets keep their recorded laboratory."
+          "description": "Required once you have a region or another laboratory. Choose one active laboratory. An inactive team can stay at its inactive laboratory until you reactivate the team. To move a team, reassign or close every outstanding ticket first, including any outside your own access. Closed tickets keep their recorded laboratory. Moving the team can change which documents its members are asked to read at either laboratory. Existing requests and acknowledgements stay on record."
         },
         {
           "label": "Default team",
@@ -116,6 +116,8 @@
     "teams/models.py",
     "templates/core/record_form.html",
     "desk/forms.py",
-    "locations/models.py"
+    "locations/models.py",
+    "locations/quality.py",
+    "documents/reading.py"
   ]
 }

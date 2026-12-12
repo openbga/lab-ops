@@ -5,6 +5,10 @@ from internal_audits/services.py at 1ee9c7e (CI checks out one commit, so its hi
 read); the helpers they call are unchanged since and are taken from today's module."""
 
 # ruff: noqa: F401, I001
+from contextlib import contextmanager
+from dataclasses import replace
+from unittest.mock import patch
+
 from django.core.exceptions import PermissionDenied, ValidationError
 
 from accounts.acting import acting_change
@@ -266,3 +270,34 @@ def plan_payload(audit):
         "lead_id": next((row.user_id for row in rows if row.is_lead), None),
         "auditor_ids": sorted(row.user_id for row in rows),
     }
+
+
+@contextmanager
+def pre_laboratory_worker():
+    """Run the historical service fixtures against the 0001 or 0002 audit schema.
+
+    The worker shares today's Audit class. Use only columns then available, and project
+    the revision without traversing the later coverage and evidence tables.
+    """
+    from internal_audits import record_history, services
+    from internal_audits.models import Audit
+
+    fields = [field for field in Audit._meta.concrete_fields if field.name != "laboratory"]
+    adapter = replace(
+        record_history.ADAPTERS["audit"], fields=lambda audit: {"Revision": audit.revision}
+    )
+    current_facts = services.report_facts
+
+    def old_facts(*args, **kwargs):
+        facts = current_facts(*args, **kwargs)
+        del facts["audit"]["laboratory_id"]
+        return facts
+
+    with (
+        patch.object(Audit._meta, "concrete_fields", fields),
+        patch.object(Audit._meta, "local_concrete_fields", fields),
+        patch.object(Audit, "laboratory_id", None),
+        patch.object(services, "report_facts", old_facts),
+        patch.dict(record_history.ADAPTERS, audit=adapter),
+    ):
+        yield

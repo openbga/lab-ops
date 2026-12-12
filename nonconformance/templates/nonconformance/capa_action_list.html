@@ -22,6 +22,7 @@ at all the list says so, a search included).
       <thead>
         <tr>
           {% sort_header label="CAPA" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Performing laboratory" asc="laboratory" desc="-laboratory" col="laboratory" %}
           {% sort_header label="Action" asc="description" desc="-description" col="description" %}
           {% sort_header label="Kind" asc="kind" desc="-kind" col="kind" priority="low" %}
           {% sort_header label="Person" asc="owner" desc="-owner" col="owner" %}
@@ -33,6 +34,7 @@ at all the list says so, a search included).
         {% for action in page_obj %}
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:capa-detail' action.capa_id %}">{{ action.capa.number }}</a></th>
+          <td class="vr-wrap">{{ action.capa.laboratory.name|default:"Whole organization" }}</td>
           <td class="vr-wrap">{{ action.description|truncatechars:160 }}</td>
           <td>{{ action.get_kind_display }}</td>
           <td>{{ action.owner|person }}</td>

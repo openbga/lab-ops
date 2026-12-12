@@ -43,6 +43,9 @@ def no_sideways_scroll(page: Page):
 
 
 def test_a_document_goes_from_draft_to_in_effect_and_is_read_by_everyone(page: Page, demo):
+    from locations.models import PerformingLaboratory
+
+    laboratory = PerformingLaboratory.objects.create(name="Example west annex", code="WESTDOC")
     # The supervisor adds the document and uploads its first version.
     sign_in(page, "demo_supervisor", demo.password)
     page.goto("/documents/")
@@ -53,9 +56,11 @@ def test_a_document_goes_from_draft_to_in_effect_and_is_read_by_everyone(page: P
     field(dialog, "Title").fill(TITLE)
     pick(field(dialog, "Type"), label="Procedure")
     pick(field(dialog, "Owner team"), index=1)
+    pick(field(dialog, "Performing laboratory"), label=laboratory.name)
     dialog.get_by_role("button", name="Create document", exact=True).click()
     expect(page.get_by_text("Document added.", exact=False)).to_be_visible()
     expect(page.get_by_role("heading", level=1)).to_contain_text(NUMBER)
+    expect(page.get_by_role("region", name="Details")).to_contain_text(laboratory.name)
     expect(page.get_by_text("No version in effect").first).to_be_visible()
 
     action(page, "Upload a version").click()
@@ -90,6 +95,7 @@ def test_a_document_goes_from_draft_to_in_effect_and_is_read_by_everyone(page: P
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
     expect(dialog).to_contain_text("What you sign")
+    expect(dialog).to_contain_text(laboratory.name)
     expect(dialog).to_contain_text(NUMBER)
     sign = dialog.get_by_role("button", name="Sign approval", exact=True)
     expect(dialog).to_contain_text("Changes since the last signature")
@@ -128,6 +134,7 @@ def test_a_document_goes_from_draft_to_in_effect_and_is_read_by_everyone(page: P
     row = page.locator("table.vr-table tbody tr").filter(has_text=NUMBER)
     expect(row).to_contain_text("Effective")
     expect(row).to_contain_text(TITLE)
+    expect(row).to_contain_text(laboratory.name)
     page.get_by_role("link", name=NUMBER, exact=True).click()
     current = page.get_by_role("region", name=re.compile("^Version in effect"))
     expect(current).to_contain_text("Version")

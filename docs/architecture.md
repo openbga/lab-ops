@@ -73,10 +73,31 @@ events appear on the directory page and location edits appear in its setup histo
 
 The original performing laboratory (`locations.models.INITIAL_LABORATORY_ID`) supplies the
 portal home's contact details and logo, both contacts on **Security settings**, the security
-contact for account security notices, and the director for controlled documents. Staff bookmarks
+contact for account security notices, and the director reference for organization-wide controlled
+documents. Documents with a recorded laboratory use that laboratory's director. Staff bookmarks
 to `/lab/profile/` redirect to this laboratory's profile. The logo image route lets staff
 read stored images for history, and allows portal accounts to fetch the original laboratory's
 current logo. [Deployment upgrade](operations.md#upgrade-for-laboratory-profiles)
+
+## Performing laboratories on quality records
+
+Each nonconformance, CAPA, internal audit, audit programme item and controlled document can
+reference one performing laboratory. A null reference represents **Whole organization**. It
+is the default for existing records and for creates that supply no location. The migrations add
+the reference without backfilling earlier records or changing their signed facts. An inactive
+laboratory can be retained on an existing record and remains selectable in list filters.
+
+Laboratory filters and summaries apply to the existing authorized querysets. A quality record's
+laboratory cannot confer access to a linked ticket. Programme lists match current items, while
+audit findings use their parent audit's laboratory. New signatures that include the performing
+laboratory identify it by its stable ID and keep the label shown to the signer where it is part
+of the signed display. Historical signatures are checked against their original facts.
+
+The shared field and filter rules live in [locations/quality.py](../locations/quality.py).
+Services check the chosen laboratory inside the record transaction, with the revision and the
+existing access checks. Document assignment eligibility follows current team membership and a
+team's current laboratory. Assignment and scope changes serialize on the document so one cannot
+invalidate the other between validation and commit.
 
 ## Authorization
 

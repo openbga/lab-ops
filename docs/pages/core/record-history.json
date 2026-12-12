@@ -46,6 +46,10 @@
           "description": "Expand this section to read the currently available fields. This section may contain values even when no numbered revisions exist."
         },
         {
+          "label": "Performing laboratory",
+          "description": "For quality records, look for a saved laboratory name or a Performing laboratory ID. Earlier history can omit the field. A current record with Whole organization can also omit it."
+        },
+        {
           "label": "History",
           "description": "Revisions and earlier events appear oldest first. A numbered revision groups events made as one change. Each entry shows its action, person, time, reason when available, before and after values and audit event identifiers. Related signatures appear in the entry."
         },
@@ -105,6 +109,10 @@
     "templates/core/record_history_timeline_entry.html",
     "templates/core/record_history_value.html",
     "templates/includes/record_history_link.html",
-    "tests/test_record_history_views.py"
+    "tests/test_record_history_views.py",
+    "locations/quality.py",
+    "documents/record_history.py",
+    "internal_audits/record_history.py",
+    "nonconformance/record_history.py"
   ]
 }

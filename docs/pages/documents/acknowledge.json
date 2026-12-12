@@ -54,6 +54,10 @@
           "description": "Procedure, Policy, Form or External document."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. The signature keeps the recorded laboratory as part of the facts shown."
+        },
+        {
           "label": "Version and Effective from",
           "description": "The label of the version you are asked to read and the first day it was in effect."
         },
@@ -166,6 +170,7 @@
     "templates/includes/signing_fields.html",
     "core/change_reasons.py",
     "documents/record_history.py",
-    "templates/includes/signing_history.html"
+    "templates/includes/signing_history.html",
+    "locations/quality.py"
   ]
 }

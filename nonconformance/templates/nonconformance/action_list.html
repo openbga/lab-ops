@@ -20,6 +20,7 @@ the toolbar context, and today (the laboratory's date, for the due pills).
       <thead>
         <tr>
           {% sort_header label="Nonconformance" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Performing laboratory" asc="laboratory" desc="-laboratory" col="laboratory" %}
           {% sort_header label="Action" asc="description" desc="-description" col="description" %}
           {% sort_header label="Person" asc="assignee" desc="-assignee" col="assignee" %}
           {% sort_header label="Due" asc="due_on" desc="-due_on" col="due_on" %}
@@ -30,6 +31,7 @@ the toolbar context, and today (the laboratory's date, for the due pills).
         {% for action in page_obj %}
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' action.nonconformance_id %}">{{ action.nonconformance.number }}</a></th>
+          <td class="vr-wrap">{{ action.nonconformance.laboratory.name|default:"Whole organization" }}</td>
           <td class="vr-wrap">{{ action.description|truncatechars:160 }}</td>
           <td>{{ action.assignee|person }}</td>
           <td class="vr-nowrap"><time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% if action.status == "open" %} {% due_pill due=action.due_on today=today plain=True %}{% endif %}</td>

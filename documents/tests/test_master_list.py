@@ -224,6 +224,7 @@ def test_the_file_is_a_utf8_csv_attachment_with_the_header_that_is_never_cached(
         "Reviewed by",
         "Review meaning",
         "Reviewed at",
+        "Performing laboratory",
     ]
     assert tuple(header) == MASTER_HEADER
 
@@ -233,6 +234,7 @@ def test_every_column_for_documents_in_every_state(signed_in_lead, world, today)
     rows = {row["Number"]: row for row in rows_of(signed_in_lead.get(export_url(show="every")))}
     assert sorted(rows) == sorted(d.number for d in world.values())
     for row in rows.values():
+        assert row.pop("Performing laboratory") == "Whole organization"
         approved = row.pop("Approved at")
         reviewed = row.pop("Reviewed at")
         assert row.pop("Approval meaning") == ("Approved" if row["Approved on"] else "")

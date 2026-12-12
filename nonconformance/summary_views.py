@@ -15,6 +15,7 @@ from . import capa_selectors, capa_summary, selectors, summary
 
 # (anchor, label) of the page's sections, in page order.
 SECTIONS = (
+    ("laboratories-heading", "By performing laboratory"),
     ("months-heading", "Nonconformances by month and source"),
     ("areas-heading", "Nonconformances by area"),
     ("capa-months-heading", "CAPAs by month"),
@@ -33,12 +34,14 @@ def summary_page(request):
     with one_reading():
         counts = summary.counts(selectors.staff_nonconformances(request.user), today=today)
         capas = capa_summary.counts(capa_selectors.staff_capas(request.user), today=today)
+        laboratories = summary.laboratory_rows(counts, capas)
     return render(
         request,
         "nonconformance/summary.html",
         {
             "page_title": "Quality summary",
             "toc": SECTIONS,
+            "laboratories": laboratories,
             "counts": counts,
             # (source value, label, twelve-month count) for the totals row and its links.
             "source_totals": [

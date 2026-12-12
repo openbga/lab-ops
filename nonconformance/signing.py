@@ -22,6 +22,7 @@ from django.db.models import Q
 
 from core import signoffs
 from core.models import AuditEvent, SignOff, SignOffMeaning
+from locations.quality import label
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +99,11 @@ def contributors(record, kind):
     return authors
 
 
+def laboratory_fact(record):
+    """Keep both the identity and the label the signer read, even after a rename."""
+    return {"id": record.laboratory_id, "label": label(record.laboratory)}
+
+
 def person(account):
     """A person as a signature names them: id and name (None for nobody)."""
     if account is None:
@@ -149,6 +155,7 @@ SHA256 = "sha256"
 MOMENT, MOMENT_OR_BLANK, DAY, DAY_OR_BLANK = "moment", "moment-or-blank", "day", "day-or-blank"
 PERSON = {"id": NUMBER, "name": TEXT}  # person()
 SOMEONE = Optional(PERSON)
+LABORATORY = Since({"id": Optional(NUMBER), "label": NONBLANK})
 # A closing needs its check (result, who and when), its owner, and each action's history.
 CHECK = {"result": NONBLANK, "note": TEXT, "by": PERSON, "at": MOMENT}
 CLOSING = {"number": NUMBER, "note": NONBLANK}
@@ -210,6 +217,7 @@ CLOSING_SHAPES = {
         "capa": {
             "id": NUMBER,
             "number": NONBLANK,
+            "laboratory": LABORATORY,
             "title": NONBLANK,
             "problem": TEXT,
             "origin": TEXT,
@@ -258,6 +266,7 @@ CLOSING_SHAPES = {
         "nonconformance": {
             "id": NUMBER,
             "number": NONBLANK,
+            "laboratory": LABORATORY,
             "title": NONBLANK,
             "description": TEXT,
             "source": TEXT,
@@ -598,7 +607,10 @@ def decision_holds(row):
     ):
         return False
     facts = signoffs.signed(sign_off).get("record")
-    if not _shaped(facts, {"capa": {"id": NUMBER}}) or facts["capa"]["id"] != row.capa_id:
+    if (
+        not _shaped(facts, {"capa": {"id": NUMBER, "laboratory": LABORATORY}})
+        or facts["capa"]["id"] != row.capa_id
+    ):
         return False
     if row.action_id is None:
         return (

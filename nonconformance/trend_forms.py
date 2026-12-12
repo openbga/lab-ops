@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from core.change_reasons import reason_field
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
+from locations.quality import laboratory_field
 
 from . import trends
 from .capa_forms import NUMBER_ATTRS, PROBLEM_HELP
@@ -222,6 +223,7 @@ class OpenCapaForm(DecisionRevisionForm):
     kept_fetched = ("owner",)
 
     title = forms.CharField(max_length=160)
+    laboratory = laboratory_field()
     problem = _text("Problem statement", rows=6, help_text=PROBLEM_HELP)
     owner = StaffChoiceField(
         required=False,

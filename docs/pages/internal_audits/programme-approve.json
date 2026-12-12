@@ -53,6 +53,10 @@
           "description": "Every item not removed, by number: its area, audits in the period, processes and requirements and documents when given, what the frequency takes into account and the reason. (new in this revision) marks an item no earlier approval included. No items. when there are none."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Each included item and each removed item shows its performing laboratory or Whole organization. Its laboratory is included in the signed revision."
+        },
+        {
           "label": "Removed",
           "description": "Every item removed so far, with its number, area, the reason and when it was removed. Not shown when none was removed."
         }
@@ -158,6 +162,7 @@
     "templates/includes/signing_fields.html",
     "templates/includes/signing_history.html",
     "internal_audits/record_history.py",
-    "core/change_reasons.py"
+    "core/change_reasons.py",
+    "locations/quality.py"
   ]
 }

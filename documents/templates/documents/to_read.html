@@ -8,7 +8,7 @@ and the document is still assigned to the person or to a team they belong to. Ac
 Lapsed list the others. Each number goes to the acknowledgement form while the request waits, and
 to the document otherwise. Context (core.lists.list_response): page_obj (ReadingRequest with
 version and version.document, annotated by documents.reading.with_standing), filter_form
-(documents.forms.ToReadFilter: show), q, sort, per_page, active_filters and the toolbar context,
+(documents.forms.ToReadFilter: show, laboratory), q, sort, per_page, active_filters and the toolbar context,
 today.
 {% endcomment %}
 {% block content %}
@@ -22,6 +22,7 @@ today.
         <tr>
           {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True %}
           {% sort_header label="Title" asc="title" desc="-title" col="title" %}
+          {% sort_header label="Performing laboratory" asc="laboratory" desc="-laboratory" col="laboratory" %}
           {% sort_header label="Version" asc="version" desc="-version" col="version" %}
           {% sort_header label="Asked from" asc="asked" desc="-asked" col="asked" %}
           <th scope="col" data-vr-col="status">Status</th>
@@ -32,9 +33,10 @@ today.
         <tr>
           <th scope="row">{% if request.sign_off_id or version.retired_on and version.retired_on <= today %}<a class="vr-row-link vr-id vr-id-wrap" href="{% url 'documents:detail' document.pk %}">{{ document.number }}</a>{% else %}<a class="vr-row-link vr-id vr-id-wrap" href="{% url 'documents:acknowledge' document.pk version.pk %}">{{ document.number }}</a>{% endif %}</th>
           <td class="vr-wrap">{{ document.title }}</td>
+          <td class="vr-wrap">{{ document.laboratory_label }}</td>
           <td>{{ version.label }}</td>
           <td class="vr-nowrap"><time datetime="{{ request.asked_on|date:'Y-m-d' }}">{{ request.asked_on|date:"Y-m-d" }}</time></td>
-          <td class="vr-wrap">{% if request.sign_off_id %}<span>{% status label="Acknowledged" tone="success" plain=True %}<br><span class="vr-break-anywhere">{{ request.sign_off.signer_name }}</span><br><time class="vr-muted small" datetime="{% reader_time request.acknowledged_at "c" %}">{% reader_time request.acknowledged_at %}</time></span>{% elif version.retired_on and version.retired_on <= today %}<span>{% status label="Lapsed" tone="neutral" plain=True %}<br><span class="vr-muted small">No longer in effect from <time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time></span></span>{% else %}{% status label="To read" tone="warning" plain=True %}{% endif %}<br><a href="{% url 'record_history:detail' 'document-reading' request.pk %}">Reading history</a></td>
+          <td class="vr-wrap"><span>{% if request.sign_off_id %}{% status label="Acknowledged" tone="success" plain=True %}<br><span class="vr-break-anywhere">{{ request.sign_off.signer_name }}</span><br><time class="vr-muted small" datetime="{% reader_time request.acknowledged_at "c" %}">{% reader_time request.acknowledged_at %}</time>{% elif version.retired_on and version.retired_on <= today %}{% status label="Lapsed" tone="neutral" plain=True %}<br><span class="vr-muted small">No longer in effect from <time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time></span>{% else %}{% status label="To read" tone="warning" plain=True %}{% endif %}<br><a href="{% url 'record_history:detail' 'document-reading' request.pk %}">Reading history</a></span></td>
         </tr>
         {% endwith %}{% endfor %}
       </tbody>

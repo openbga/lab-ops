@@ -22,7 +22,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied, ValidationError
 from django.db import connection, transaction
-from django.db.models import Case, IntegerField, Q, Value, When
+from django.db.models import Case, IntegerField, Value, When
 from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
@@ -38,10 +38,11 @@ from attachments.downloads import file_response
 from core import lab_profile, signing, signing_policy, signoffs
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
-from core.lists import list_response
+from core.lists import list_response, narrow
 from core.models import AuditEvent
 from core.modules import ModuleOff
 from dataimport.importing import FORMULA_STARTS
+from locations import quality
 
 from . import selectors, services
 from .forms import (
@@ -155,7 +156,9 @@ def _still_staff(user):
 
 def _document_or_404(user, pk):
     document = (
-        selectors.staff_documents(user).select_related("owner_team", "retired_by").filter(pk=pk)
+        selectors.staff_documents(user)
+        .select_related("owner_team", "retired_by", "laboratory")
+        .filter(pk=pk)
     ).first()
     if document is None:
         raise Http404("No such document.")
@@ -254,8 +257,12 @@ def _version_status(version, today):
     return version
 
 
-def _director():
-    contact = lab_profile.director()
+def _director(document):
+    contact = (
+        lab_profile.director(laboratory_id=document.laboratory_id)
+        if document.laboratory_id is not None
+        else lab_profile.director()
+    )
     return contact if contact.is_recorded else None
 
 
@@ -298,6 +305,7 @@ COLUMNS = {
     "title": "title",
     "doc_type": "doc_type",
     "owner_team": "owner_team__name",
+    "laboratory": "laboratory__name",
     "version": "current_label",
     "effective": "effective_rank",
     "status": "status_rank",
@@ -310,6 +318,7 @@ FILTER_FIELDS = {"doc_type": "doc_type", "owner_team": "owner_team"}
 
 def _refine(today, types, manages, user):
     def refine(queryset, cleaned):
+        queryset = quality.filter_laboratory(queryset, cleaned.get("laboratory"))
         show = cleaned.get("show") or SHOW_CURRENT
         if show == SHOW_RETIRED:
             return queryset.filter(retired_on__lte=today)
@@ -345,7 +354,7 @@ def _listed(user, today):
     documents = selectors.with_approval(
         selectors.with_review(selectors.with_current(every, today), today), today
     )
-    return every, documents.select_related("owner_team").annotate(
+    return every, documents.select_related("owner_team", "laboratory").annotate(
         status_rank=Case(
             When(retired_on__lte=today, then=Value(2)),
             When(current_id__isnull=False, then=Value(0)),
@@ -398,7 +407,7 @@ def document_list(request):
             template="documents/document_list.html",
             title=LIST_TITLE,
             inline=("show", "doc_type"),
-            more=("owner_team",),
+            more=("owner_team", "laboratory"),
             placeholder="Number or title",
             extra={
                 "today": today,
@@ -447,6 +456,7 @@ MASTER_HEADER = (
     "Reviewed by",
     "Review meaning",
     "Reviewed at",
+    "Performing laboratory",
 )
 TYPE_LABELS = dict(DocumentType.choices)
 
@@ -516,6 +526,7 @@ def _master_csv(documents, today):
                 _cell(document.last_review_name),
                 "Reviewed" if document.last_review_signed_at else "",
                 _moment(document.last_review_signed_at),
+                _cell(document.laboratory_label),
             ]
         )
     return out.getvalue()
@@ -546,19 +557,13 @@ def master_list(request):
         form = DocumentFilter(data)
         if not form.is_valid():
             return redirect(back + (f"?{query}" if query else ""))
-        cleaned = form.cleaned_data
-        q = cleaned.get("q") or ""
-        if q:
-            condition = Q()
-            for field in SEARCH_FIELDS:
-                condition |= Q(**{f"{field}__icontains": q})
-            documents = documents.filter(condition)
-        for param, field in FILTER_FIELDS.items():
-            if cleaned.get(param):
-                documents = documents.filter(**{field: cleaned[param]})
-        documents = _refine(today, types, manages, user)(documents, cleaned).order_by(
-            "number", "pk"
-        )
+        documents = narrow(
+            documents,
+            form.cleaned_data,
+            search_fields=SEARCH_FIELDS,
+            filter_fields=FILTER_FIELDS,
+            refine=_refine(today, types, manages, user),
+        ).order_by("number", "pk")
         rows = list(documents[: EXPORT_LIMIT + 1])
         if len(rows) > EXPORT_LIMIT:
             messages.error(
@@ -598,6 +603,14 @@ def _history(document):
         detail = f"Version {labels[version]}" if version in labels else ""
         changes = []
         if event.action == "document.edited":
+            if before.get("laboratory") != after.get("laboratory"):
+                changes.append(
+                    (
+                        "Performing laboratory",
+                        before.get("laboratory_name", ""),
+                        after.get("laboratory_name", ""),
+                    )
+                )
             if before.get("title") != after.get("title"):
                 changes.append(("Title", before.get("title", ""), after.get("title", "")))
             if before.get("owner_team") != after.get("owner_team"):
@@ -673,6 +686,7 @@ def document_detail(request, pk):
             _version_status(version, today)
             for version in Version.objects.filter(document=document)
             .select_related(
+                "document",
                 "created_by",
                 "submitted_by",
                 "withdrawn_by",
@@ -738,7 +752,7 @@ def document_detail(request, pk):
             "can_add_version": manages and document.retired_on is None and on_way is None,
             "can_retire": manages and document.retired_on is None and on_way is None,
             "approver_capability": _capability_label(document.doc_type),
-            "director": _director(),
+            "director": _director(document),
             "history": _history(document) if every else [],
             "reviews": reviews,
             "last_review": last_review,
@@ -758,7 +772,9 @@ def document_detail(request, pk):
 def _reviews(document, current, every):
     """The document's reviews, newest first, each with its sign-off (is_intact) and outcome_label:
     every review for those who read every version, otherwise those of the version in effect."""
-    reviews = Review.objects.filter(document=document).select_related("version", "sign_off")
+    reviews = Review.objects.filter(document=document).select_related(
+        "version__document", "sign_off"
+    )
     if not every:
         reviews = reviews.filter(version=current.pk if current else None)
     found = list(reviews.order_by("-pk"))  # the latest signed first (selectors.with_review)
@@ -834,6 +850,7 @@ def document_create(request):
                 title=form.cleaned_data["title"],
                 doc_type=form.cleaned_data["doc_type"],
                 owner_team=form.cleaned_data["owner_team"],
+                laboratory=form.cleaned_data["laboratory"],
             )
         except ValidationError as exc:
             _errors(form, exc)
@@ -881,7 +898,7 @@ def _document_form(
     with the reason; a POST is still decided by the service, which says the same)."""
     user = request.user
     document = _document_or_404(user, pk)
-    form_kwargs = form_kwargs or {}
+    form_kwargs = (form_kwargs(document) if callable(form_kwargs) else form_kwargs) or {}
     sent = request.POST if request.method == "POST" else None
     form = form_class(
         sent,
@@ -955,7 +972,8 @@ def document_edit(request, pk):
         request,
         pk,
         form_class=DocumentForm,
-        form_kwargs={"editing": True},
+        form_kwargs=lambda d: {"document": d},
+        carry=DocumentForm.configure_laboratory,
         title="Edit details",
         submit_label="Save details",
         initial=lambda d: {"title": d.title, "owner_team": d.owner_team_id},
@@ -964,6 +982,7 @@ def document_edit(request, pk):
             document=d,
             title=data["title"],
             owner_team=data["owner_team"],
+            laboratory=data["laboratory"] if "laboratory" in request.POST else quality.UNCHANGED,
             reason=data["reason"],
             expected_revision=data["expected_revision"],
         ),
@@ -1237,7 +1256,7 @@ def _version_form(
                 "cancel_url": _document_url(document),
                 "crumbs": _crumbs(document, title),
                 "signer": user,
-                "director": _director(),
+                "director": _director(document),
                 "unavailable": unavailable,
                 **((extra(document, version) if extra else None) or {}),
             },

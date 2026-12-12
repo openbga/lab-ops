@@ -69,6 +69,14 @@ class Document(models.Model):
     )
     title = models.CharField(max_length=200)
     doc_type = models.CharField("type", max_length=20, choices=DocumentType.choices)
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name="Performing laboratory",
+    )
     owner_team = models.ForeignKey(
         "teams.Team", on_delete=models.PROTECT, related_name="documents", verbose_name="owner team"
     )
@@ -120,6 +128,12 @@ class Document(models.Model):
 
     def __str__(self):
         return self.number
+
+    @property
+    def laboratory_label(self):
+        from locations.quality import label
+
+        return label(self.laboratory)
 
     def is_retired(self, today):
         return self.retired_on is not None and self.retired_on <= today

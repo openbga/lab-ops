@@ -54,7 +54,7 @@
         },
         {
           "label": "Performing laboratory",
-          "description": "The laboratory that takes new tickets for this team. Appears after a region or a second laboratory has been added. A closed ticket keeps the laboratory recorded on it at the time, even if the team later moves."
+          "description": "The laboratory that takes new tickets for this team. Appears after a region or a second laboratory has been added. A closed ticket keeps the laboratory recorded on it at the time, even if the team later moves. Membership can also make someone eligible for document reading assigned through a role or by name at this laboratory."
         },
         {
           "label": "Members count",
@@ -98,7 +98,7 @@
         },
         {
           "label": "Remove",
-          "description": "Opens a confirmation. Removing deletes the membership and records it in the team's history. The person loses the team and laboratory access this membership gave them. They may retain access through another role, membership or grant, subject to both access settings and restricted categories. The team's queue takes back every ticket assigned to them here except closed tickets. With either access setting on, the confirmation explains the effect of membership on ticket access and omits the total. A ticket assigned to them in this team while you remove them is either returned with the others or, if your removal is saved first, refused. A change the member is saving at that moment, such as a note, finishes first; one they start after the removal no longer has the team's access. No reason is asked. Requests to read controlled documents assigned to the team stay on record; those not acknowledged show as no longer assigned, unless the document is assigned to them another way."
+          "description": "Opens a confirmation. Removing deletes the membership and records it in the team's history. The person loses the team and laboratory access this membership gave them. They may retain access through another role, membership or grant, subject to both access settings and restricted categories. The team's queue takes back every ticket assigned to them here except closed tickets. With either access setting on, the confirmation explains the effect of membership on ticket access and omits the total. A ticket assigned to them in this team while you remove them is either returned with the others or, if your removal is saved first, refused. A change the member is saving at that moment, such as a note, finishes first; one they start after the removal no longer has the team's access. No reason is asked. Requests to read controlled documents assigned to the team stay on record; those not acknowledged show as no longer assigned, unless the document is assigned to them another way. Leaving the last team at a laboratory can also pause reading requests raised through an assignment by role or by name there."
         },
         {
           "label": "No members yet",
@@ -122,7 +122,7 @@
         },
         {
           "label": "Add member",
-          "description": "Adds the person and confirms Member added. When the team is assigned controlled documents for reading, the new member is asked at once to read the version in effect of each, from today, and a version due to take effect, from its day, and finds them on To read. With Team access on, membership gives access to this team's tickets within the member’s location scope. With Region access on, membership also counts toward access to this team's performing laboratory. Restricted tickets still require membership of the ticket's team or a supervisor role."
+          "description": "Adds the person and confirms Member added. When the team is assigned controlled documents for reading, the new member is asked at once to read the version in effect of each, from today, and a version due to take effect, from its day, and finds them on To read. With Team access on, membership gives access to this team's tickets within the member’s location scope. With Region access on, membership also counts toward access to this team's performing laboratory. Restricted tickets still require membership of the ticket's team or a supervisor role. Joining this team can also start requests from assignments by role or name on documents for this laboratory."
         }
       ]
     },
@@ -146,6 +146,7 @@
     "desk/selectors.py",
     "documents/reading.py",
     "locations/models.py",
-    "region_access/scope.py"
+    "region_access/scope.py",
+    "locations/quality.py"
   ]
 }

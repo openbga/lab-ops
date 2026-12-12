@@ -10,6 +10,7 @@
     {
       "title": "Open a programme",
       "steps": [
+        "Choose [[Performing laboratory]] and select [[Apply]] to find programmes with a current item at that laboratory.",
         "Select a programme's number to see its items and what each part of the period has covered."
       ]
     },
@@ -64,6 +65,10 @@
           "description": "Any status, or one of Draft, Approved or Changed since approval. It narrows the Show choice."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose All laboratories, Whole organization or a named laboratory, including inactive ones. The choice combines with the other filters. A programme matches if any of its current items matches. The row still shows its full item count."
+        },
+        {
           "label": "Apply, Clear all and filter chips",
           "description": "Apply combines the search and filters and returns to page 1. Clear all removes them and returns to Current and future. Removing a chip clears one criterion."
         },
@@ -86,6 +91,10 @@
         {
           "label": "Items",
           "description": "How many items the programme has, not counting removed ones. Items added since the last approval are counted too."
+        },
+        {
+          "label": "Performing laboratory column",
+          "description": "The distinct performing laboratories on current programme items, including Whole organization when an item applies across the organization. Sort by this column to bring records for the same laboratory together. A programme with no current items shows a dash."
         },
         {
           "label": "Columns, rows per page and pagination",
@@ -122,6 +131,7 @@
     "internal_audits/templates/internal_audits/programme_list.html",
     "internal_audits/templates/internal_audits/audit_list.html",
     "internal_audits/migrations/0003_programme.py",
-    "core/lists.py"
+    "core/lists.py",
+    "locations/quality.py"
   ]
 }

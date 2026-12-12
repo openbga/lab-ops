@@ -2,6 +2,7 @@
 {% comment %}Record facts of a signed plan decision, as submitted. Context: record.{% endcomment %}
         {% with signed=record.capa %}<dl class="vr-facts">
           {% fact label="CAPA" %}<span class="vr-id">{{ signed.number }}</span> {{ signed.title }}{% endfact %}
+          {% if signed.laboratory %}{% fact label="Performing laboratory" value=signed.laboratory.label %}{% endif %}
           {% fact label="Opened for" value=signed.origin|capa_origin_label %}
           {% fact label="Problem statement" wide=True value=signed.problem|linebreaksbr %}
           {% fact label="Extent" wide=True value=signed.extent|linebreaksbr empty="Not recorded" %}

@@ -108,7 +108,7 @@ def _project(actor, record, fields):
 
 
 # Allowlisted model fields, shared by the current reading and sparse legacy events.
-_RECORD = """number title owner raised_by raised_at status root_cause effectiveness
+_RECORD = """number title laboratory owner raised_by raised_at status root_cause effectiveness
     effectiveness_note effectiveness_checked_at effectiveness_checked_by closed_at closed_by
     closure_note""".split()
 _ACTION = "description created_by created_at due_on finished_by finished_at finish_note".split()
@@ -161,6 +161,9 @@ def _values(model, data, prefix=""):
             continue
         field = model._meta.get_field(name)
         value = data[name]
+        if name == "laboratory" and value is None:
+            # Whole-organization records predate this field. Keep their original fingerprint.
+            continue
         if isinstance(value, list) and name in ("risk_levels", "root_cause_methods", "sources"):
             value = "\n".join(item for item in value if isinstance(item, str))
         if isinstance(value, (dict, list)):

@@ -15,6 +15,7 @@ are the document as the page read it: after a refusal, as it now stands, beside 
   {% if document %}<dl class="vr-facts">
     {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
     {% fact label="Type" value=document.get_doc_type_display %}
+    {% fact label="Performing laboratory" value=document.laboratory_label %}
     {% fact label="Owner team" value=document.owner_team.name %}
     {% if current %}{% fact label="Version in effect" %}{{ current.label }}, from <time datetime="{{ current.effective_from|date:'Y-m-d' }}">{{ current.effective_from|date:"Y-m-d" }}</time>{% endfact %}{% endif %}
   </dl>{% endif %}

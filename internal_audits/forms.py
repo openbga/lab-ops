@@ -7,6 +7,7 @@ from django import forms
 from core.change_reasons import reason_field
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
 from core.signing_forms import SigningForm
+from locations import quality
 from nonconformance.forms import (
     NO_PATIENT_DATA,
     FilesForm,
@@ -50,6 +51,7 @@ class ItemChoiceField(forms.ModelMultipleChoiceField):
 
     def label_from_instance(self, item):
         label = f"{item.programme.number} item {item.number}: {item.area}"
+        label += f" · {quality.label(item.laboratory)}"
         return f"{label} (removed from the programme)" if item.removed_at else label
 
 
@@ -68,6 +70,7 @@ class AuditFilter(SearchFilter):
         ],
     )
     status = forms.ChoiceField(required=False, choices=[("", "Any status"), *AuditStatus.choices])
+    laboratory = quality.laboratory_filter()
 
 
 class FindingFilter(SearchFilter):
@@ -82,6 +85,7 @@ class FindingFilter(SearchFilter):
             (SHOW_ALL, "All"),
         ],
     )
+    laboratory = quality.laboratory_filter()
 
 
 # ------------------------------------------------------------------------------ the plan
@@ -91,6 +95,7 @@ class PlanFields(StyledForm, forms.Form):
     kept_fetched = ("manager",)
 
     title = forms.CharField(max_length=160)
+    laboratory = quality.laboratory_field()
     areas = _text(
         "Areas audited",
         rows=2,
@@ -181,6 +186,10 @@ class AuditCreateForm(PlanFields):
 
 
 class PlanForm(PlanFields, RevisionForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        quality.include_current(self.fields["laboratory"], self.initial.get("laboratory"))
+
     reason = reason_field(max_length=4000)
 
 
@@ -342,6 +351,7 @@ class OpenNonconformanceForm(RevisionForm):
     kept_fetched = ("owner",)
 
     title = forms.CharField(max_length=160)
+    laboratory = quality.laboratory_field()
     description = _text("What happened", rows=5, help_text="What was found, where and when.")
     severity = forms.ChoiceField(
         choices=[("", "Choose a severity"), *Severity.choices],
@@ -371,6 +381,7 @@ class OpenCapaForm(RevisionForm):
     kept_fetched = ("owner",)
 
     title = forms.CharField(max_length=160)
+    laboratory = quality.laboratory_field()
     problem = _text(
         "Problem statement",
         rows=5,

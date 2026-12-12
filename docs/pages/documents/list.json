@@ -40,7 +40,7 @@
     {
       "title": "Export the master list",
       "steps": [
-        "Search and filter the list to the documents you need, or leave it on Current for every document in use.",
+        "To export for a laboratory, open [[More filters]], choose [[Performing laboratory]] and select [[Apply]].",
         "Select [[Export master list]]. A CSV file downloads with every document in the view, sorted by number, not just the page shown."
       ]
     }
@@ -70,7 +70,7 @@
         },
         {
           "label": "Export master list",
-          "description": "Every staff role. Downloads the master list as a CSV file, documents-master-list-YYYYMMDD-HHMMSS.csv with the date and time in the laboratory's time zone. It lists every document this view lists, with its search, Show, Type and Owner team, not just the visible page, always sorted by Number whatever sort you chose. It holds up to 10,000 documents; a view that lists more returns here with An export holds at most 10,000 documents and this view lists more. Narrow the filters, then export again. A filter the list refuses returns here with the error and no file."
+          "description": "Every staff role. Downloads the master list as a CSV file, documents-master-list-YYYYMMDD-HHMMSS.csv with the date and time in the laboratory's time zone. It lists every document this view lists, with its search, Show, Type, Owner team and Performing laboratory, not just the visible page, always sorted by Number whatever sort you chose. It holds up to 10,000 documents; a view that lists more returns here with An export holds at most 10,000 documents and this view lists more. Narrow the filters, then export again. A filter the list refuses returns here with the error and no file."
         },
         {
           "label": "New document",
@@ -91,6 +91,10 @@
         {
           "label": "Owner team",
           "description": "Under More filters: Any team, or the team responsible for the document's content."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Under More filters. Choose All laboratories, Whole organization or a named laboratory, including inactive ones. The choice combines with the other filters."
         },
         {
           "label": "Apply, Clear all and filter chips",
@@ -123,6 +127,10 @@
         {
           "label": "Owner team",
           "description": "The team responsible for the document's content."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. Sort by this column to bring records for the same laboratory together."
         },
         {
           "label": "Version",
@@ -184,6 +192,10 @@
         {
           "label": "Retired from",
           "description": "The document's retirement day, including one still to come, or empty."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The laboratory on the document, or Whole organization. This is the final column."
         }
       ]
     },
@@ -223,6 +235,8 @@
     "templates/includes/grid_toolbar.html",
     "dataimport/importing.py",
     "static/js/grid.js",
-    "documents/templates/documents/to_read.html"
+    "documents/templates/documents/to_read.html",
+    "locations/quality.py",
+    "documents/tests/test_master_list.py"
   ]
 }

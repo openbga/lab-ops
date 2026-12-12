@@ -9,6 +9,7 @@ from core.change_reasons import reason_field
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
 from core.signing_forms import SigningForm
 from links.models import NON_PERSON_TYPES, ExternalSystem
+from locations.quality import UNCHANGED, include_current, laboratory_field, laboratory_filter
 
 from .models import (
     ACTIVE_STATUSES,
@@ -72,6 +73,7 @@ SHOW_OPEN, SHOW_MINE, SHOW_CLOSED, SHOW_ALL, SHOW_OVERDUE = "", "mine", "closed"
 
 
 class NonconformanceFilter(SearchFilter):
+    laboratory = laboratory_filter()
     show = forms.ChoiceField(
         required=False,
         label="Show",
@@ -89,6 +91,7 @@ class NonconformanceFilter(SearchFilter):
 
 
 class ActionFilter(SearchFilter):
+    laboratory = laboratory_filter()
     show = forms.ChoiceField(
         required=False,
         label="Show",
@@ -107,6 +110,7 @@ class ActionFilter(SearchFilter):
 
 class DetailsFields(StyledForm, forms.Form):
     title = forms.CharField(max_length=160)
+    laboratory = laboratory_field()
     description = _text("What happened", rows=5, help_text="What was found, where and when.")
     source = forms.ChoiceField(choices=[("", "Choose where it came from"), *Source.choices])
     severity = forms.ChoiceField(
@@ -142,7 +146,20 @@ class NonconformanceCreateForm(DetailsFields):
             del self.fields["owner"]
 
 
-class DetailsForm(DetailsFields, RevisionForm):
+class LaboratoryRevisionForm(RevisionForm):
+    """Only an explicit blank switches a named laboratory to the whole organization."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        include_current(self.fields["laboratory"], self.initial.get("laboratory"))
+
+    def clean_laboratory(self):
+        if self.add_prefix("laboratory") not in self.data:
+            return UNCHANGED
+        return self.cleaned_data["laboratory"]
+
+
+class DetailsForm(DetailsFields, LaboratoryRevisionForm):
     reason = reason_field(
         max_length=4000,
         help_text="Why the details are corrected. Kept with the change in the history.",
@@ -429,6 +446,7 @@ class CloseForm(SignedRevisionForm):
 
 class OpenFromComplaintForm(RevisionForm):
     title = forms.CharField(max_length=160)
+    laboratory = laboratory_field()
     description = _text("What happened", rows=5, help_text="What was found, where and when.")
     severity = forms.ChoiceField(
         choices=[("", "Choose a severity"), *Severity.choices],

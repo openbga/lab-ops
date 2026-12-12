@@ -17,10 +17,12 @@ with the reason, unless what a session limit kept of it was typed against an ear
   {% for note in notes %}<p class="vr-form-note vr-break-anywhere">{{ note|linebreaksbr }}</p>{% endfor %}
   {% if item and destructive %}<dl class="vr-facts">
     {% fact label="Item" %}{{ item.number }}: <span class="vr-break-anywhere">{{ item.area }}</span>{% endfact %}
+    {% fact label="Performing laboratory" value=item.laboratory.name|default:"Whole organization" %}
     {% fact label="Audits in the period" value=item.audits_due %}
   </dl>{% endif %}
   {% if form.area %}<fieldset class="vr-form-section">
     <legend class="h6">What is covered</legend>
+    {{ form.laboratory.as_field_group }}
     {{ form.area.as_field_group }}
     {{ form.processes.as_field_group }}
     {{ form.requirements.as_field_group }}

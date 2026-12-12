@@ -16,6 +16,7 @@ refusal: no submit is offered).
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable destructive=destructive %}
   <dl class="vr-facts">
     {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
+    {% fact label="Performing laboratory" value=document.laboratory_label %}
     {% if shows_name %}{% fact label="Assigned to" %}<span class="vr-break-anywhere">{{ assignment.name }}</span>{% if assignment.kind != "person" %} ({{ assignment.kind }}){% endif %}{% endfact %}{% endif %}
   </dl>
   <p class="vr-form-note">Nobody is asked through this assignment from now on. What people were asked, and what they acknowledged, stays on record; requests not yet acknowledged are shown as no longer assigned, unless the document is still assigned to the person another way.</p>

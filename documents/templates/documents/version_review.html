@@ -22,6 +22,7 @@ submit is offered), director, submit_label, cancel_url, crumbs.
     <dl class="vr-facts">
       {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
       {% fact label="Type" value=document.get_doc_type_display %}
+      {% fact label="Performing laboratory" value=document.laboratory_label %}
       {% fact label="Version" value=version.label %}
       {% fact label="Effective from" %}{% if version.effective_from %}<time datetime="{{ version.effective_from|date:'Y-m-d' }}">{{ version.effective_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
       {% fact label="File" %}<span class="vr-break-anywhere">{{ version.original_name }}</span>{% endfact %}
@@ -31,7 +32,7 @@ submit is offered), director, submit_label, cancel_url, crumbs.
       {% fact label="Review period" value=document.period_label %}
       {% fact label="Last review" %}{% if last_review %}<time datetime="{{ last_review.reviewed_on|date:'Y-m-d' }}">{{ last_review.reviewed_on|date:"Y-m-d" }}</time>, {{ last_review.outcome_label|lower }}, by <span class="vr-break-anywhere">{{ last_review.sign_off.signer_name }}</span>{% else %}None of this version yet{% endif %}{% endfact %}
       {% fact label="Next review" %}{% if document.next_review %}<time datetime="{{ document.next_review|date:'Y-m-d' }}">{{ document.next_review|date:"Y-m-d" }}</time>{% if document.review_label %} {% status label=document.review_label tone=document.review_tone plain=True %}{% endif %}{% elif document.review_label %}{% status label=document.review_label tone=document.review_tone plain=True %}{% else %}<span class="vr-muted">—</span>{% endif %}{% endfact %}
-      {% if director %}{% fact label="Laboratory director" %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}
+      {% if director %}{% fact label="Laboratory director" %}{% if not document.laboratory_id %}{{ director.laboratory.name }} · {% endif %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}
     </dl>
   </fieldset>
   <fieldset class="vr-form-section">

@@ -17,7 +17,8 @@
     {
       "title": "Find overdue actions",
       "steps": [
-        "Set [[Show]] to [[Overdue]] and select [[Apply]]. It lists open actions whose due date has passed."
+        "Set [[Show]] to [[Overdue]] and select [[Apply]]. It lists open actions whose due date has passed.",
+        "Choose [[Performing laboratory]] and select [[Apply]] to see overdue actions for that laboratory."
       ]
     },
     {
@@ -67,6 +68,10 @@
           "description": "Any status, Open, Done or Cancelled. It narrows the Show choice, so Show Open with Status Done lists nothing."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose All laboratories, Whole organization or a named laboratory, including inactive ones. The choice combines with the other filters."
+        },
+        {
           "label": "Apply, Clear all and filter chips",
           "description": "Apply combines the search and filters across every action and returns to page 1. Clear all restores the unfiltered list and default sort. Removing a chip clears one criterion."
         },
@@ -85,6 +90,10 @@
         {
           "label": "Nonconformance",
           "description": "The number of the record the action belongs to, for example NC-000123. It opens the record and always stays visible."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The laboratory recorded on the nonconformance, or Whole organization. Sort by this column to bring records for the same laboratory together."
         },
         {
           "label": "Action",
@@ -133,6 +142,7 @@
     "core/lists.py",
     "core/grids.py",
     "core/modules.py",
-    "core/templatetags/navigation.py"
+    "core/templatetags/navigation.py",
+    "locations/quality.py"
   ]
 }

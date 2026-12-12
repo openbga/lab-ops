@@ -58,6 +58,10 @@
           "description": "Optional, up to 80 characters: where in the laboratory it happened."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The audit’s active laboratory is filled in when it has one. Otherwise the form starts on Whole organization. You can change the selection before saving."
+        },
+        {
           "label": "Owner",
           "description": "Shown to supervisors only. Optional: No owner yet leaves it to be chosen on the nonconformance."
         },
@@ -126,6 +130,7 @@
     "core/form_surfaces.py",
     "nonconformance/services.py",
     "nonconformance/models.py",
-    "core/change_reasons.py"
+    "core/change_reasons.py",
+    "locations/quality.py"
   ]
 }

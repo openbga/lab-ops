@@ -6,6 +6,7 @@ from django import forms
 
 from core.change_reasons import reason_field
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
+from locations.quality import laboratory_field, laboratory_filter
 
 from .forms import (
     SHOW_ALL,
@@ -14,6 +15,7 @@ from .forms import (
     SHOW_OPEN,
     SHOW_OVERDUE,
     FilesForm,
+    LaboratoryRevisionForm,
     LinkRecordForm,
     RevisionForm,
     SignedRevisionForm,
@@ -51,6 +53,7 @@ DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 
 class CapaFilter(SearchFilter):
+    laboratory = laboratory_filter()
     show = forms.ChoiceField(
         required=False,
         label="Show",
@@ -69,6 +72,7 @@ class CapaFilter(SearchFilter):
 
 
 class CapaActionFilter(SearchFilter):
+    laboratory = laboratory_filter()
     show = forms.ChoiceField(
         required=False,
         label="Show",
@@ -101,6 +105,7 @@ PROBLEM_HELP = (
 
 class CapaFields(StyledForm, forms.Form):
     title = forms.CharField(max_length=160)
+    laboratory = laboratory_field()
     problem = _text("Problem statement", rows=5, help_text=PROBLEM_HELP)
     origin = forms.ChoiceField(
         label="Opened for",
@@ -120,12 +125,13 @@ class CapaCreateForm(CapaFields):
     )
 
 
-class OpenFromNonconformanceForm(RevisionForm):
+class OpenFromNonconformanceForm(LaboratoryRevisionForm):
     """Start a CAPA from a nonconformance; the revision is the nonconformance's."""
 
     kept_fetched = ("owner",)
 
     title = forms.CharField(max_length=160)
+    laboratory = laboratory_field()
     problem = _text("Problem statement", rows=5, help_text=PROBLEM_HELP)
     owner = StaffChoiceField(
         required=False,
@@ -143,7 +149,7 @@ class OpenFromNonconformanceForm(RevisionForm):
             del self.fields["owner"]
 
 
-class CapaDetailsForm(CapaFields, RevisionForm):
+class CapaDetailsForm(CapaFields, LaboratoryRevisionForm):
     reason = reason_field(
         max_length=4000,
         help_text="Why the details are corrected. Kept with the change in the history.",

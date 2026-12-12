@@ -50,6 +50,10 @@
           "description": "Required, up to 4,000 characters. Filled in with the finding's code, class, what was found, the requirement and the evidence."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The audit’s active laboratory is filled in when it has one. Otherwise the form starts on Whole organization. You can change the selection before saving."
+        },
+        {
           "label": "Owner",
           "description": "Optional. The person who works the CAPA; No owner yet leaves it to be chosen on the CAPA."
         },
@@ -114,6 +118,7 @@
     "core/form_surfaces.py",
     "nonconformance/capa_services.py",
     "nonconformance/models.py",
-    "core/change_reasons.py"
+    "core/change_reasons.py",
+    "locations/quality.py"
   ]
 }

@@ -17,7 +17,8 @@
     {
       "title": "Export who has read it",
       "steps": [
-        "Select [[Export CSV]]. A file downloads with one row for each person asked, with the same status as the page."
+        "Choose [[Reader’s current laboratory]] and select [[Apply]] to narrow the export to readers at a laboratory.",
+        "Select [[Export CSV]]. A file downloads with one row for each reader in the view and the same status as the page."
       ]
     }
   ],
@@ -42,8 +43,12 @@
           "description": "Reading of version N of the document's number, with the version's status, how many people are asked, how many acknowledged and, when any, how many have not yet."
         },
         {
+          "label": "Reader’s current laboratory",
+          "description": "All readers includes everyone the version asked, including people no longer assigned. Choose a laboratory to see people who currently belong to a team there, including inactive teams."
+        },
+        {
           "label": "Export CSV",
-          "description": "Downloads a CSV file (UTF-8) named after the document's number and the version's label with the date and time in the laboratory's time zone, such as SOP-CHEM-012-version-3-reading-20261208-143000.csv. One row per person asked, in the page's order, with Number, Title, Version, Effective from, Retired from, Person, Username, Status, Asked from, Acknowledged at, Signed as, Lapsed on and Meaning. Signed as and Meaning identify the signer and their Acknowledged decision. Acknowledged at includes the laboratory’s UTC offset. Statuses are worked out on the laboratory's date of the moment the file is named after. A cell a spreadsheet would read as a formula starts with an apostrophe."
+          "description": "Downloads a CSV file (UTF-8) named after the document's number and the version's label with the date and time in the laboratory's time zone, such as SOP-CHEM-012-version-3-reading-20261208-143000.csv. One row per person asked, in the page's order, with Number, Title, Version, Effective from, Retired from, Person, Username, Status, Asked from, Acknowledged at, Signed as, Lapsed on and Meaning. Signed as and Meaning identify the signer and their Acknowledged decision. Acknowledged at includes the laboratory’s UTC offset. Statuses are worked out on the laboratory's date of the moment the file is named after. A cell a spreadsheet would read as a formula starts with an apostrophe. The export follows the Reader’s current laboratory filter. Performing laboratory and Reader laboratory filter are the final two columns."
         }
       ]
     },
@@ -55,6 +60,10 @@
           "description": "The document's number, a link back to its page, and its title."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization."
+        },
+        {
           "label": "In effect",
           "description": "From the day the version took effect, and to the day it was or will be retired once that is set."
         },
@@ -64,7 +73,7 @@
         },
         {
           "label": "Counts",
-          "description": "Not yet acknowledged and Acknowledged always; Asked from a later day, Lapsed and No longer assigned when any request has that status."
+          "description": "The number of readers in each status for the current Reader’s current laboratory selection. Choose All readers to count everyone asked."
         }
       ]
     },
@@ -112,7 +121,7 @@
         },
         {
           "label": "No longer assigned",
-          "description": "Not acknowledged, and the document is no longer assigned to the person by name, through a team they belong to or through a role they hold, or their account is inactive, has no laboratory role or is not a staff account. If they are assigned again, or their account is restored, the same request waits again."
+          "description": "Not acknowledged, and the document is no longer assigned to the person by name, through a team they belong to or through a role they hold, or their account is inactive, has no laboratory role or is not a staff account. If they are assigned again, or their account is restored, the same request waits again. For a document with a named laboratory, a person can also reach this status by leaving every team there."
         },
         {
           "label": "Asked from a later day",
@@ -138,6 +147,8 @@
     "documents/templates/documents/document_detail.html",
     "core/signoffs.py",
     "tests/test_page_docs.py",
-    "documents/record_history.py"
+    "documents/record_history.py",
+    "locations/quality.py",
+    "documents/forms.py"
   ]
 }

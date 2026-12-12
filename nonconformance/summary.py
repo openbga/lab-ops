@@ -3,11 +3,15 @@ source, and by area, over the same months. Months are laboratory dates (settings
 Counts only: no score, rate or target. The caller passes records it has authorized
 (selectors.staff_nonconformances)."""
 
+from collections import Counter
 from datetime import date, datetime, time
 
 from django.db.models import Count
 from django.db.models.functions import Lower, Trim, TruncMonth
 from django.utils import timezone
+
+from locations.models import PerformingLaboratory
+from locations.quality import WHOLE
 
 from .models import Source
 
@@ -50,10 +54,10 @@ def month_of(moment):
 def counts(records, today=None, months=MONTHS):
     """{"months": [{"month", "by_source": [n per Source], "total"}] newest first,
     "sources": [(value, label)], "source_totals": [n per Source], "total",
-    "areas": [{"area", "count"}] most first, "first": first day}."""
+    "areas": [{"area", "count"}] most first, "first": first day, "laboratories": counts by ID}."""
     first, starts, since, until = window(today, months)
     zone = timezone.get_current_timezone()
-    # One statement for both tables, so they count the same records over the same months.
+    # Count each record once, across all three breakdowns.
     rows = (
         records.filter(raised_at__gte=since, raised_at__lt=until)
         .annotate(
@@ -61,11 +65,13 @@ def counts(records, today=None, months=MONTHS):
             key=Lower(Trim("area")),
             label=Trim("area"),
         )
-        .values("month", "source", "key", "label")
+        .values("month", "source", "key", "label", "laboratory_id")
         .annotate(n=Count("pk"))
     )
     table, areas = {}, {}
+    laboratories = Counter()
     for row in rows:
+        laboratories[row["laboratory_id"]] += row["n"]
         month = (
             timezone.localtime(row["month"], zone).date()
             if isinstance(row["month"], datetime)
@@ -84,9 +90,24 @@ def counts(records, today=None, months=MONTHS):
     area_rows = sorted(areas.items(), key=lambda item: (-item[1][0], item[0] or ""))
     return {
         "first": first,
+        "laboratories": laboratories,
         "months": months_out,
         "sources": sources,
         "source_totals": source_totals,
         "total": sum(source_totals),
         "areas": [{"area": label, "count": count} for _, (count, label) in area_rows],
     }
+
+
+def laboratory_rows(counts, capas):
+    """The same authorized twelve-month totals by the laboratory recorded today."""
+    names = PerformingLaboratory.objects.values_list("pk", "name")
+    return [
+        {
+            "label": name,
+            "raised": counts["laboratories"][pk],
+            "opened": capas["opened_by_laboratory"][pk],
+            "closed": capas["closed_by_laboratory"][pk],
+        }
+        for pk, name in [(None, WHOLE), *names]
+    ]

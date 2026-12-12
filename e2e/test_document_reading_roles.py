@@ -49,6 +49,7 @@ def open_assign_form(page: Page):
 
 def assign_role(page: Page, dialog):
     pick(field(dialog, "Role"), label=ROLE)
+    field(dialog, "Reason").fill("Technical staff now need this policy.")
     dialog.get_by_role("button", name="Assign", exact=True).click()
     expect(dialog).to_be_hidden()
     expect(page.get_by_text(re.compile(r"^Assigned for reading\."))).to_be_visible()

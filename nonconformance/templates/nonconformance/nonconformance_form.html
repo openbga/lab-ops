@@ -16,6 +16,7 @@ the form, accounts.kept.prepare); optional ticket (the complaint).
   <fieldset class="vr-form-section">
     <legend>What happened</legend>
     {{ form.title.as_field_group }}
+    {{ form.laboratory.as_field_group }}
     {{ form.description.as_field_group }}
     {% if form.source %}{{ form.source.as_field_group }}{% endif %}
     {{ form.severity.as_field_group }}

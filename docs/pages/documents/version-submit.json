@@ -40,6 +40,10 @@
           "description": "The version you send, as it stands: its label, Draft, when and by whom it was uploaded, and what changed."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization."
+        },
+        {
           "label": "Send for approval",
           "description": "Moves the version to In review, records you and the time as Sent for approval, confirms Version sent for approval. and returns to the document. The history records Version sent for approval. Eligible approvers then see Approve version and Return version on its page."
         },
@@ -75,6 +79,7 @@
     "documents/migrations/0001_initial.py",
     "documents/templates/documents/version_action.html",
     "core/change_reasons.py",
-    "documents/record_history.py"
+    "documents/record_history.py",
+    "locations/quality.py"
   ]
 }
