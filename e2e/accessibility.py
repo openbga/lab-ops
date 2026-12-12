@@ -20,6 +20,7 @@ GROUPS = {
         "nonconformance",
         "labeval",
         "internal_audits",
+        "management_reviews",
         "documents",
         "training",
         "privacy",

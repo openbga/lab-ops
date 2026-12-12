@@ -157,6 +157,8 @@ TRIGGERS = {
     ("links_externalrecordlink", "nonconformance_carried_link_type"): BEFORE | UPDATE,
     ("locations_performinglaboratory", "keep_laboratory"): BEFORE | DELETE,
     ("locations_region", "keep_region"): BEFORE | DELETE,
+    ("management_reviews_action", "management_action_history"): BEFORE_WRITE,
+    ("management_reviews_review", "management_review_history"): BEFORE_WRITE,
     ("nonconformance_capa", "capa_check_kept"): AFTER | UPDATE,
     ("nonconformance_capa", "nonconformance_capa_reopen_ends_watch"): AFTER | UPDATE,
     ("nonconformance_capaactionextension", "nonconformance_capa_extension_history"): BEFORE_CHANGE,

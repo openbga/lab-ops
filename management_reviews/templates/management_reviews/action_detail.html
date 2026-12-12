@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% include "management_reviews/status.html" with action=action only %}</li>
+  <li>Due <time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% if action.status == "Open" %} {% due_pill due=action.due_on today=today %}{% endif %}</li>
+  <li class="vr-break-anywhere">Owner {{ action.owner|person }}</li>
+  {% if not can_manage %}<li class="vr-id">{{ action.review_number }}</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if can_manage %}
+  {% if action.status == "Open" %}<a class="btn btn-outline-danger" href="{% url 'management_reviews:action-withdraw' action.pk %}">Withdraw action</a>{% endif %}
+  {% include "includes/record_history_link.html" with history_family="management_action" history_pk=action.pk only %}
+  {% if action.status == "Open" %}<a class="btn btn-outline-secondary" href="{% url 'management_reviews:action-edit' action.pk %}">Edit action</a>{% endif %}
+{% endif %}
+{% if action.status == "Open" %}
+<a class="btn btn-primary" href="{% url 'management_reviews:action-complete' action.pk %}">Complete action</a>
+{% elif can_manage and action.completed_at %}
+<a class="btn btn-outline-secondary" href="{% url 'management_reviews:action-complete' action.pk %}">Correct outcome</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Follow-up action" %}
+    <dl class="vr-facts">
+      {% fact label="Description" value=action.description|linebreaksbr wide=True class="vr-break-anywhere" %}
+      {% if action.completed_at %}
+        {% fact label="Completed" wide=True class="vr-break-anywhere" %}<time datetime="{% reader_time action.completed_at 'c' %}">{% reader_time action.completed_at "Y-m-d H:i T" %}</time> by {{ action.completed_by|person }}{% endfact %}
+        {% fact label="Outcome" value=action.outcome|linebreaksbr wide=True class="vr-break-anywhere" %}
+      {% elif action.withdrawn_at %}
+        {% fact label="Withdrawn" %}<time datetime="{% reader_time action.withdrawn_at 'c' %}">{% reader_time action.withdrawn_at "Y-m-d H:i T" %}</time>{% endfact %}
+        {% if can_manage %}{% fact label="Reason" value=action.withdrawal_reason|linebreaksbr wide=True class="vr-break-anywhere" %}{% endif %}
+      {% endif %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+{% endrecord_layout %}
+{% if can_manage %}{% history_panel events=events %}{% endhistory_panel %}{% endif %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=action.number %}{% endblock %}

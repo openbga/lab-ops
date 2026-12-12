@@ -108,6 +108,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Record management reviews and assign follow-up actions (2026-12-12, Management reviews)
+
+  Administrators can enable Management reviews. Supervisors and administrators with access to every region can record minutes and decisions beside live counts from enabled modules. Staff see open assignments in Due and can record their outcomes without gaining access to the meeting.
+
 - **Added:** Record proficiency testing events (2026-12-12, Proficiency testing)
 
   Register external events, collect analyst and director sign-offs, and record evaluations that open linked nonconformances for unacceptable outcomes.

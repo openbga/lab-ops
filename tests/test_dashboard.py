@@ -32,10 +32,12 @@ EVERYONE = {
     "waiting-on-client",
 }
 MODULE_WORK = {
-    "nonconformance": {"corrective-action", "capa-action", "capa-check"},
+    "nonconformance": {"corrective-action", "capa-action", "capa-check", "proficiency-sign"},
     "documents": {"document-reading"},
-    "internal_audits": {"planned-audit", "finding-response"},
+    "internal_audits": {"planned-audit", "finding-response", "external-finding"},
+    "training": {"training-renewal", "competency"},
     "labeval": {"software-review"},
+    "management_reviews": {"management-action"},
 }
 # The admin role also does every operational role's work (accounts.roles.OPERATIONAL_ROLES).
 SUPERVISORS = {"supervisor", "admin"}
@@ -191,7 +193,7 @@ def test_due_row_keeps_the_same_link_as_available_work_changes(client, staff, mo
         form = client.get(due.url).context["filter_form"]
         return {key for key, _ in form.fields["kind"].choices if key}
 
-    core = {"approval", "ticket-task"}
+    core = {"approval", "ticket-task", "certificate-end"}
     assert work_types() == core
     switch_on(module)
     assert work_types() == core | MODULE_WORK[module]

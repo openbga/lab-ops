@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     "documents",
     "training",
     "internal_audits",
+    "management_reviews",
     "labeval",
     "assistants",
     "inbound",

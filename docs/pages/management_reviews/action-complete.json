@@ -1,0 +1,58 @@
+{
+  "id": "management-reviews-action-complete",
+  "routes": ["management_reviews:action-complete"],
+  "title": "Complete action or Correct outcome",
+  "purpose": "Record the outcome of follow-up work or correct its recorded outcome.",
+  "summary": "Describe what was done to complete the action. A supervisor or administrator with access to every region can also correct a completed outcome with a reason.",
+  "tasks": [
+    {
+      "title": "Complete an action",
+      "steps": [
+        "Describe the result in [[Outcome]].",
+        "Select [[Complete action]]."
+      ]
+    },
+    {
+      "title": "Correct a completed outcome",
+      "steps": [
+        "If you manage reviews, open [[Correct outcome]] from the action.",
+        "Update [[Outcome]] and explain what prompted the change in [[Reason]].",
+        "Select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Complete the action when the work is done. Completion takes it out of Due.",
+    "The action shows who completed the work and when.",
+    "After a correction, the action displays the updated outcome with the original completion person and time."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Outcome", "description": "Required, up to 2,000 characters. Describe the result of the follow-up work."},
+        {"label": "Insert a saved reason", "description": "When available, select a saved phrase to fill Reason. Review the wording before saving."},
+        {"label": "Reason", "description": "Up to 2,000 characters. Required when correcting a completed outcome. The action history keeps the reason with your name and the time."},
+        {"label": "Complete action", "description": "Sets an open action to Completed and returns to its details."},
+        {"label": "Save changes", "description": "Saves a corrected outcome and returns to the action. Change at least one field before saving."},
+        {"label": "Cancel", "description": "Closes the form without saving your changes."}
+      ]
+    },
+    {
+      "title": "Access and rules",
+      "paragraphs": [
+        "The current owner or a manager can complete an open action. Only supervisors and administrators with access to every region can correct a completed outcome. Withdrawn actions stay withdrawn.",
+        "The module must be on. Access and the action revision are checked again on save. If the action changed, reload it and review its current details before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "management_reviews/urls.py",
+    "management_reviews/views.py",
+    "management_reviews/forms.py",
+    "management_reviews/models.py",
+    "management_reviews/services.py",
+    "management_reviews/templates/management_reviews/form.html",
+    "core/change_reasons.py"
+  ]
+}

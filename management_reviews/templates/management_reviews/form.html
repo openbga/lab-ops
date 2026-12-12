@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive keep=keep keep_id=record.pk %}
+  {% if record %}<p class="vr-form-note vr-break-anywhere"><span class="vr-id">{{ record.number }}</span> · {% firstof record.title record.description %}</p>{% endif %}
+  {% if form.groups %}
+    {% include "includes/grouped_fields.html" with form=form only %}
+  {% else %}
+    <fieldset class="vr-form-section">
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+  {% endif %}
+{% endform_page %}
+{% endblock %}

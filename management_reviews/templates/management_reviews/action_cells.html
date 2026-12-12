@@ -1,0 +1,5 @@
+{% load ui %}
+<th scope="row"><a class="vr-row-link vr-id" href="{% url 'management_reviews:action-detail' action.pk %}">{{ action.number }}</a></th>
+<td>{% include "management_reviews/status.html" with action=action plain=True only %}</td>
+<td class="vr-wrap"><span class="vr-break-anywhere">{{ action.description|truncatechars:160 }}</span></td>
+<td><div><time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% if action.status == "Open" %}<br>{% due_pill due=action.due_on today=today plain=True %}{% endif %}</div></td>

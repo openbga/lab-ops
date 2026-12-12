@@ -1,0 +1,74 @@
+{
+  "id": "management-reviews-action-detail",
+  "routes": ["management_reviews:action-detail"],
+  "title": "Management review action",
+  "purpose": "Read a follow-up action, check its deadline and record its outcome.",
+  "summary": "Read the follow-up, deadline and any recorded outcome. The current owner or a supervisor or administrator with access to every region can complete the action.",
+  "tasks": [
+    {
+      "title": "Record the outcome",
+      "steps": [
+        "For an open action, select [[Complete action]].",
+        "Enter the outcome and save it."
+      ]
+    },
+    {
+      "title": "Correct an open action",
+      "steps": [
+        "If you manage reviews, select [[Edit action]].",
+        "Change the description, owner or due date and enter a reason."
+      ]
+    },
+    {
+      "title": "Withdraw an action",
+      "steps": [
+        "If you manage reviews, select [[Withdraw action]] while the action is open.",
+        "Enter the reason and confirm the withdrawal."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only the current owner and eligible supervisors and administrators can open this action.",
+    "Open actions appear in Due. Completed and withdrawn actions stay in the register.",
+    "Only those who manage reviews can open the originating meeting and action history.",
+    "A completed outcome can be corrected with a reason by a supervisor or administrator with access to every region."
+  ],
+  "sections": [
+    {
+      "title": "Action details",
+      "items": [
+        {"label": "MRA number", "description": "The permanent number of this follow-up."},
+        {"label": "Description", "description": "The work agreed at the meeting."},
+        {"label": "Owner", "description": "The staff member currently assigned."},
+        {"label": "Due", "description": "The deadline. Open work becomes overdue the next day in the deployment time zone."},
+        {"label": "Status", "description": "Open, Completed or Withdrawn."},
+        {"label": "Review", "description": "The originating MR number. A link opens the review if you manage reviews."},
+        {"label": "Completed and Outcome", "description": "After completion, shows when the action was completed, the person who recorded completion and what was done."},
+        {"label": "Withdrawn", "description": "The time the action was withdrawn. Managers also see Reason and can check the attributed change in History."}
+      ]
+    },
+    {
+      "title": "Actions and access",
+      "items": [
+        {"label": "Complete action", "description": "The current owner or a manager records the outcome of an open action."},
+        {"label": "Edit action", "description": "A manager corrects the description, owner or due date of an open action and gives a reason."},
+        {"label": "Correct outcome", "description": "A manager corrects the outcome of a completed action and gives a reason."},
+        {"label": "Withdraw action", "description": "A manager records why an open action was withdrawn."},
+        {"label": "History", "description": "Managers see the action changes with each action, person, time and reason when recorded."},
+        {"label": "Record history", "description": "A manager can read or export this action's saved revisions."}
+      ],
+      "paragraphs": [
+        "Only current assignments appear in My actions. After reassignment a former owner needs management access to reopen the action.",
+        "The module must be on. Management access requires an active human staff account with the supervisor or administrator role and access to every region."
+      ]
+    }
+  ],
+  "sources": [
+    "management_reviews/urls.py",
+    "management_reviews/views.py",
+    "management_reviews/selectors.py",
+    "management_reviews/models.py",
+    "management_reviews/templates/management_reviews/action_detail.html",
+    "templates/includes/history_panel.html"
+  ]
+}

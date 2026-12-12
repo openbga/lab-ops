@@ -1,0 +1,55 @@
+{
+  "id": "management-reviews-action-withdraw",
+  "routes": ["management_reviews:action-withdraw"],
+  "title": "Withdraw action",
+  "purpose": "Withdraw a follow-up that is still open and record why.",
+  "summary": "Withdraw an open action, for example if it was entered in error. The review keeps the action and the reason for withdrawing it.",
+  "tasks": [
+    {
+      "title": "Withdraw an open action",
+      "steps": [
+        "Explain the withdrawal in [[Reason]].",
+        "Select [[Withdraw action]]."
+      ]
+    },
+    {
+      "title": "Check a withdrawal",
+      "steps": [
+        "Open the action and read why it was withdrawn.",
+        "Open [[Record history]] to check the attributed change."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Withdrawing an action takes it out of Due and keeps it on the review.",
+    "The current owner can still read the withdrawn action.",
+    "Use [[Edit action]] for changes to a description, owner or due date while the action is open."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Insert a saved reason", "description": "When available, select a saved phrase to fill Reason. Review the wording before saving."},
+        {"label": "Reason", "description": "Required, up to 2,000 characters. Explain why the action is being withdrawn."},
+        {"label": "Withdraw action", "description": "Sets the action to Withdrawn, records the reason, person and time, and returns to the action."},
+        {"label": "Cancel", "description": "Closes the form without withdrawing the action."}
+      ]
+    },
+    {
+      "title": "Access and rules",
+      "paragraphs": [
+        "Only supervisors and administrators with access to every region can withdraw an open action while Management reviews is on. Withdrawal is final.",
+        "If this action changes before you save, reload it and check its current details before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "management_reviews/urls.py",
+    "management_reviews/views.py",
+    "management_reviews/forms.py",
+    "management_reviews/models.py",
+    "management_reviews/services.py",
+    "management_reviews/templates/management_reviews/form.html",
+    "core/change_reasons.py"
+  ]
+}

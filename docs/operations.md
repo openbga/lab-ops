@@ -403,6 +403,17 @@ corrective action switch. Existing records need no backfill. Review the owners' 
 all regions before assigning work. After recording indicators, use a forward fix to keep
 their history. The migration guards against reversing it once records exist.
 
+## Upgrade for management reviews
+
+Take a [database backup](#take-a-backup) and drain old workers before running
+`python manage.py migrate` and `python manage.py check_history`. Start web and scheduled
+workers together on the new release. Management reviews start off on existing installations.
+An administrator can enable the module in **Regions and laboratories**. Check access to every region
+for reviewers. An assignment gives access to that action alone.
+
+Once there are meetings or follow-up actions, use a forward fix. The migration guards
+against dropping these records during reversal.
+
 ## Upgrade for staff team access
 
 Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.

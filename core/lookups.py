@@ -204,6 +204,24 @@ register(
 )
 
 
+def _management_action_owners(request):
+    from management_reviews import selectors
+
+    selectors.require_manager(request.user)
+    return selectors.owners()
+
+
+register(
+    Lookup(
+        "management-action-owners",
+        _management_action_owners,
+        ("username", "first_name", "last_name", "email"),
+        ("first_name", "last_name", "username"),
+        label=staff_label,
+    )
+)
+
+
 def _indicator_owners(request):
     from nonconformance import indicators
 
