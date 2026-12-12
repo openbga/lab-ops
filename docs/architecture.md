@@ -2490,9 +2490,7 @@ Run server tests with PostgreSQL, collect static files before testing templates,
 staff and portal journeys at desktop and phone widths. Use a separate database for restore
 checks. The contributor guide lists the test commands. [Contributing](../CONTRIBUTING.md)
 
-Pull requests and a weekly run on `main` also go through static analysis, a dependency audit, a
-secret scan and a scan of the container image, and build a software bill of materials. The audit
-and the image scan do not run on pushes to `main`, so an advisory published for a dependency does
-not stop an unrelated fix from deploying. Static analysis and the secret scan do run on those
-pushes: an alert never fails static analysis, and the secret scan depends only on the commits
-pushed. [Security policy](../SECURITY.md#what-is-checked)
+The demo deploys after the checks on a push to `main`. These cover the packaged application,
+static analysis and the secret scan. Dependency and image scans run separately so a new advisory
+cannot block deployment of an unrelated fix. The [security policy](../SECURITY.md#what-is-checked)
+lists the triggers and scope of each scan.
