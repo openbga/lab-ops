@@ -906,31 +906,37 @@ def test_unlink_form_for_a_closed_nc_cannot_clear_a_newly_reopened_nc_decision(
 def test_migration_0004_preserves_open_and_closed_records(module_on, lead, agent):
     prior = [("nonconformance", "0003_links_and_relations")]
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    # Set up both histories while the tables used by today's services are available.
+    users = SimpleNamespace(lead=lead, agent=agent)
+    waiting = ready_nc(users)
+    to_close = ready_nc(users)
     try:
-        MigrationExecutor(connection).migrate(prior)
+        old = MigrationExecutor(connection).migrate(prior).apps
         assert Capa._meta.db_table not in connection.introspection.table_names()
-        users = SimpleNamespace(lead=lead, agent=agent)
-        waiting = ready_nc(users)
-        closed = ready_nc(users)
+        records = old.get_model("nonconformance", "Nonconformance").objects
+        events = old.get_model("core", "AuditEvent").objects
+        closed = records.get(pk=to_close.pk)
         # Recreate the pre-0004 closing, including its attributed event, at the old schema.
         closed.status = "closed"
         closed.closed_at = timezone.now()
-        closed.closed_by = lead
+        closed.closed_by_id = lead.pk
         closed.closure_note = "Checked under the earlier workflow."
         closed.save()
-        AuditEvent.objects.create(
-            actor=lead,
+        events.create(
+            actor_id=lead.pk,
             action="nonconformance.closed",
             object_type="nonconformance.nonconformance",
             object_id=str(closed.pk),
             before={"status": "verification"},
             after={"status": "closed"},
         )
-        old_records = list(Nonconformance.objects.order_by("pk").values())
-        old_events = list(AuditEvent.objects.order_by("pk").values())
+        old_records = list(records.order_by("pk").values())
+        old_events = list(events.order_by("pk").values())
     finally:
         MigrationExecutor(connection).migrate(leaves)
-    assert list(Nonconformance.objects.order_by("pk").values()) == old_records
+    assert list(Nonconformance.objects.order_by("pk").values()) == [
+        dict(row, laboratory_id=None, notice_evidence_id=None) for row in old_records
+    ]
     assert list(AuditEvent.objects.order_by("pk").values()) == old_events
     assert not NonconformanceCapaDecision.objects.exists()
     assert not CapaSettings.objects.exists()

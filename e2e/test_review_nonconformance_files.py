@@ -213,6 +213,8 @@ def test_refused_batch_can_be_retried_with_the_valid_file_and_description(page, 
     unrecognised = {"name": "review-drawing.png", "mimeType": "image/png", "buffer": DATA}
     picker.set_input_files([UPLOAD, unrecognised])
     field(form, "Description").fill(DESCRIPTION)
+    reason = "Keep the supporting report with the record."
+    field(form, "Reason").fill(reason)
     submit = form.get_by_role("button", name="Add files", exact=True)
     submit.click()
     retry = form.locator("[data-vr-files-retry]")
@@ -220,6 +222,7 @@ def test_refused_batch_can_be_retried_with_the_valid_file_and_description(page, 
     expect(retry).to_contain_text(unrecognised["name"])
     expect(picker).to_have_value("")
     expect(field(form, "Description")).to_have_value(DESCRIPTION)
+    expect(field(form, "Reason")).to_have_value(reason)
     assert not RecordFile.objects.filter(nonconformance=nc, description=DESCRIPTION).exists()
     picker.set_input_files(UPLOAD)
     retry.get_by_label("Leave out any listed files I do not choose again").check()

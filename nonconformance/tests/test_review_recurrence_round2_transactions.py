@@ -38,9 +38,9 @@ helper = capa.helper
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
-def wait_until_finished_or_blocked(pid, future):
+def wait_until_finished_or_blocked(pid, future, *, timeout=15):
     """Advance only after the operation finishes or PostgreSQL sees our transaction holding it."""
-    deadline = monotonic() + 15
+    deadline = monotonic() + timeout
     with connection.cursor() as cursor:
         while monotonic() < deadline:
             cursor.execute("SELECT pg_backend_pid() = ANY(pg_blocking_pids(%s))", [pid])

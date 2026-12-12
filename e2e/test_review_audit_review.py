@@ -67,7 +67,7 @@ def test_open_tabs_apply_ticket_filter_and_read_help(page, demo, view):
     expect(page.get_by_role("link", name="Export CSV")).to_be_visible()
     page.locator(".vr-topbar [data-vr-documentation-toggle]").click()
     help_panel = page.locator("#vr-documentation")
-    expect(help_panel).to_contain_text("Review everything about one ticket")
+    expect(help_panel).to_contain_text("Review activity on one ticket")
     help_panel.get_by_role("button", name="Close documentation").click()
     assert not phone_problems, "\n".join(phone_problems)
 

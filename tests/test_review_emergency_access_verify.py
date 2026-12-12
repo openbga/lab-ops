@@ -803,6 +803,7 @@ def test_deactivation_then_emergency_migrations_in_both_directions_preserve_earl
 ):
     from django.db.migrations.executor import MigrationExecutor
 
+    from accounts.deactivation import holdings
     from accounts.models import Deactivation
     from desk.models import ServiceRequest
 
@@ -814,6 +815,7 @@ def test_deactivation_then_emergency_migrations_in_both_directions_preserve_earl
         content_type__model="user",
         codename="use_emergency_access",
     )
+    held = holdings(user_id)
     before = "0011_grant_ends"
     record_step = "0012_deactivation"
     access_step = "0013_emergency_access_capability"
@@ -829,15 +831,25 @@ def test_deactivation_then_emergency_migrations_in_both_directions_preserve_earl
         assert permission.exists() == (step == access_step)
         assert ServiceRequest.objects.get(pk=ticket.pk).number == ticket.number
         assert FieldValue.objects.get(pk=answer.pk).value == answer.value
-        assert User.objects.get(pk=user_id).user_permissions.filter(pk=patient.pk).exists()
+        # The user table at 0011 predates machine accounts. Query just the grant.
+        assert User.objects.filter(pk=user_id, user_permissions=patient).exists()
 
     try:
         migrate_to(before)
         migrate_to(record_step)
         assert not Deactivation.objects.exists()
         # A record made by the pre-emergency version persists across the capability migration.
-        capable.is_active = False
-        capable.save(update_fields=["is_active"])
+        # Write through the schema that existed before the capability. Today's
+        # User.save reads machine and region metadata introduced later.
+        apps = MigrationExecutor(connection).loader.project_state([("accounts", record_step)]).apps
+        with transaction.atomic():
+            assert (
+                apps.get_model("accounts", "User")
+                .objects.filter(pk=user_id)
+                .update(is_active=False)
+                == 1
+            )
+            apps.get_model("accounts", "Deactivation").objects.create(user_id=user_id, held=held)
         snapshot = Deactivation.objects.values().get(user_id=user_id)
         migrate_to(access_step)
         grant = permission.get()

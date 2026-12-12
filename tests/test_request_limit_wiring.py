@@ -4,8 +4,10 @@
 def test_oversized_request_is_refused_by_the_configured_application(client, settings):
     order = settings.MIDDLEWARE
     limit = order.index("core.request_limits.RequestBodyLimitMiddleware")
-    # After the request log (so the refusal is logged with its ID), before anything reads a body.
-    assert limit == order.index("core.request_logging.RequestLogMiddleware") + 1
+    # The API boundary formats errors before any body reader. Keep request IDs
+    # on refusals for browser and API clients.
+    logged = order.index("core.request_logging.RequestLogMiddleware")
+    assert order[logged + 1 : limit] == ["inbound.middleware.ApiBoundaryMiddleware"]
     assert limit < order.index("django.middleware.csrf.CsrfViewMiddleware")
 
     response = client.post(
