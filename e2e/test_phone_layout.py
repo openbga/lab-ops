@@ -173,6 +173,35 @@ def open_filter_sheet(page: Page):
     return sheet
 
 
+def record_inbound_read():
+    """Exercise a populated inbound list without connecting the demo to a real system."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from accounts.models import User
+    from inbound.models import Activity, Scope
+    from inbound.services import connect, issue_token
+    from links.models import ExternalSystem
+
+    actor = User.objects.get(username="demo_admin")
+    system = ExternalSystem.objects.create(key="layout-example", name="Example integration")
+    connection = connect(actor=actor, system_id=system.pk)
+    token, _ = issue_token(
+        actor=actor,
+        connection_id=connection.pk,
+        scopes=[Scope.LINKS],
+        expires_at=timezone.now() + timedelta(days=1),
+    )
+    Activity.objects.create(
+        token=token,
+        operation="capabilities",
+        outcome=Activity.Outcome.READ,
+        status=200,
+        request_ref="layout-read",
+    )
+
+
 def post_announcement():
     """A row for the announcements list (the demo laboratory posts none)."""
     from django.utils import timezone
@@ -201,6 +230,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     from assistants.models import Activity
 
     post_announcement()
+    record_inbound_read()
     # A fresh demo has no connected assistants. Exercise the populated list in isolation.
     reviewer = User.objects.get(username="demo_supervisor")
     Activity.objects.create(
