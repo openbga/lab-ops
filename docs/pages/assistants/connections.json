@@ -3,7 +3,7 @@
   "routes": ["assistants:connections"],
   "title": "Assistant connections",
   "purpose": "Review your own assistant connections and end any you no longer use.",
-  "summary": "See which assistants you approved, when they last used your account and when access ends. You can end a connection even if your laboratory no longer allows new ones.",
+  "summary": "See which assistants you approved, which ticket actions you allowed and when access ends. You can end a connection even if your laboratory no longer allows new ones.",
   "tasks": [
     {
       "title": "End a connection",
@@ -13,9 +13,10 @@
       ]
     },
     {
-      "title": "Check when access ends",
+      "title": "Check what you approved",
       "steps": [
         "Search by assistant name.",
+        "Check [[Approved ticket actions]] for the changes the assistant can make in your name.",
         "Compare [[Last used]] with [[End]]. A due time can change when the assistant uses the connection."
       ]
     }
@@ -30,6 +31,7 @@
       "title": "Your connections",
       "items": [
         {"label": "Assistant", "description": "The name at approval. Patient information approved marks a separate permission you gave. Each request still checks your current access."},
+        {"label": "Approved ticket actions", "description": "Each ticket action the account holder chose during approval. Read only means the connection allows only its approved look-ups. Each action still depends on current policy and ticket access."},
         {"label": "Approved", "description": "When you agreed to this connection. The newest approval appears first by default."},
         {"label": "Last used", "description": "The latest use recorded for the connection. Never means no use has been recorded."},
         {"label": "End", "description": "Due shows the earliest current time limit, including inactivity counted from the last use or approval. Expired means a limit passed. Ended shows when the connection was closed."},

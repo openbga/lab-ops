@@ -2,14 +2,15 @@
   "id": "assistants-consent",
   "routes": ["assistants:authorize"],
   "title": "Connect an assistant",
-  "purpose": "Review a request from an assistant and decide what it may read using your account.",
-  "summary": "Check the assistant and where your browser will return. Choose what the assistant may read or decline the request. A connection cannot make changes.",
+  "purpose": "Review a request from an assistant and decide what it may read or change using your account.",
+  "summary": "Check the assistant and where your browser will return. Choose any extra information and ticket actions to allow, or decline the request.",
   "tasks": [
     {
       "title": "Approve a request you started",
       "steps": [
         "Check [[Assistant]], [[Assistant ID]], [[Return to]] and [[Your account]].",
         "Read [[What the assistant can read]]. Select only the extra fields the assistant needs and your laboratory allows you to share.",
+        "If [[Ticket actions (optional)]] appears, select only the actions you want to allow in your name.",
         "Confirm your identity if asked, then select [[Approve connection]]. Your browser returns to the assistant."
       ]
     },
@@ -25,7 +26,8 @@
     "When you see [[Return to this computer]], a program on this device will receive the decision. Check that you started the request there.",
     "Text, dates and links can identify a patient even when a field has no patient mark.",
     "The request lasts ten minutes. If you open another request in this browser, use the latest page.",
-    "Approving a new connection leaves earlier connections in place. You can end them separately."
+    "An approved action can run without asking you again. Leave all ticket actions clear for read-only access.",
+    "You can end past approvals separately under [[Assistant connections]]."
   ],
   "sections": [
     {
@@ -51,6 +53,18 @@
       ]
     },
     {
+      "title": "Ticket actions (optional)",
+      "paragraphs": [
+        "The section appears only when the assistant requests a ticket action the laboratory lets your account approve. Each box starts unchecked. Every action uses your current ticket access and excludes restricted tickets. The ticket credits you and names the assistant."
+      ],
+      "items": [
+        {"label": "Changes in your name", "description": "After approval, the assistant can perform each selected action as you without a new confirmation for each call. To stop it, end the connection in Assistant connections."},
+        {"label": "Add an internal note", "description": "Staff only. Posts a note that staff with access to the ticket can read, including on a closed ticket."},
+        {"label": "Take a ticket", "description": "Staff only. Assigns a non-closed ticket to you, even if someone else has it now. You must be an active member of the ticket's current team."},
+        {"label": "Reply to a ticket you raised", "description": "Portal accounts only, with current portal access. Sends a reply the laboratory and others with access to the ticket can read. Use the portal when the status is Waiting for you or Resolved. A reply there returns the ticket to the laboratory."}
+      ]
+    },
+    {
       "title": "Your decision",
       "items": [
         {"label": "Confirm it is you", "description": "Enter your password and any requested authenticator or recovery code. Recent confirmation in this browser can count. If confirmation fails, enter the requested details again. Without a way to confirm, approval is unavailable."},
@@ -62,6 +76,6 @@
     }
   ],
   "sources": [
-    "assistants/urls.py", "assistants/consent.py", "assistants/connection_forms.py", "assistants/templates/assistants/consent.html", "assistants/templates/assistants/consent_return.html", "assistants/authorization.py", "assistants/base.py", "assistants/registry.py", "assistants/clients.py", "accounts/confirmation.py", "assistants/tests/test_consent.py"
+    "assistants/urls.py", "assistants/consent.py", "assistants/connection_forms.py", "assistants/templates/assistants/consent.html", "assistants/templates/assistants/consent_return.html", "assistants/authorization.py", "assistants/base.py", "assistants/registry.py", "assistants/desk_actions.py", "assistants/clients.py", "accounts/confirmation.py", "assistants/tests/test_consent.py"
   ]
 }

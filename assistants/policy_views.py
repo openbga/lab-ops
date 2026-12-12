@@ -14,7 +14,7 @@ from core.concurrency import one_reading, reading_account
 from core.models import AuditEvent
 
 from . import base, policy
-from .models import Client, Disclosure, Group
+from .models import Client, DeskAction, Disclosure, Group
 from .policy_forms import ClientForm, PolicyForm
 
 
@@ -52,6 +52,7 @@ def settings_page(request):
             "role_names": [ROLE_LABELS[role] for role in settings.roles],
             "group_names": [Group(group).label for group in settings.groups],
             "classes": [Disclosure(key).label for key in settings.classes],
+            "action_names": [DeskAction(key).label for key in settings.actions],
             "registered": registered,
             "assistant_allowed": settings.metadata_hosts
             or any(client.is_active for client in registered),
@@ -60,7 +61,7 @@ def settings_page(request):
             "toc": [
                 ("access-heading", "Connection settings"),
                 ("assistants-heading", "Registered assistants"),
-                ("lookups-heading", "Look-ups and fields"),
+                ("lookups-heading", "Look-ups and actions"),
                 ("history-heading", "History"),
             ],
         }

@@ -45,7 +45,7 @@ from .portal_forms import (
 )
 from .portal_scope import portal_requests
 from .services import STALE
-from .visibility import client_visible
+from .visibility import client_visible, with_assistant_names
 
 SIGNATURE_LIMIT = 3  # follow-up chain shown on the page
 
@@ -112,7 +112,9 @@ def _conversation(service_request):
     replies = client_visible(service_request.entries.all())
     statuses = service_request.entries.filter(kind=EntryKind.EVENT, event_action="status_changed")
     entries = with_files(
-        (replies | statuses).select_related("author", "author__client").order_by("created_at", "pk")
+        with_assistant_names(replies | statuses)
+        .select_related("author", "author__client")
+        .order_by("created_at", "pk")
     )
     items = []
     for entry in entries:
@@ -130,6 +132,9 @@ def _conversation(service_request):
                     # Recorded when the entry was written; never re-derived from the account.
                     "from_client": entry.author_capacity == AuthorCapacity.CLIENT,
                     "author": entry.author,
+                    "attribution": (
+                        f"Via assistant {entry.assistant_name}" if entry.assistant_name else ""
+                    ),
                     "files": [f for f in entry.attachments.all() if f.withdrawn_at is None],
                 }
             )

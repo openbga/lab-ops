@@ -37,6 +37,7 @@ def read(user, name, *classes, **args):
     if name in ("get_ticket", "portal_get_ticket"):
         assert result.record == result.ticket
         assert result.record.number == args["number"].upper()
+        assert result.data["revision"] == result.record.revision
     data, sent = tool.project(result, context.classes)
     assert set(sent) <= context.classes
     assert Disclosure.PATIENT not in sent
@@ -129,6 +130,7 @@ def test_filters_order_and_schema(desk):
     page = read(d.staff, "search_tickets", **filters)
     assert [r["number"] for r in page["items"]] == [second.number]
     assert "subject" not in page["items"][0]
+    assert "revision" not in page["items"][0]
     assert page["items"][0]["assigned"] and "assignee" not in page["items"][0]
     assert page["items"][0]["url"] == ORIGIN + reverse("desk:request-detail", args=[second.pk])
     for key, value in dict(

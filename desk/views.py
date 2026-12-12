@@ -100,6 +100,7 @@ from .selectors import (
     staff_requests,
 )
 from .timeline import describe, placement_correction
+from .visibility import with_assistant_names
 
 NEIGHBOUR_WINDOW = 2000  # requests of the list scanned for previous and next
 
@@ -919,7 +920,9 @@ def _detail_context(request, request_obj, composer=None):
         request_obj, ordinary.none() if read_only else ordinary
     )
     entries = with_files(
-        request_obj.entries.select_related("author", "withdrawn_by").order_by("-created_at", "-pk")
+        with_assistant_names(request_obj.entries)
+        .select_related("author", "withdrawn_by")
+        .order_by("-created_at", "-pk")
     )
     entries = describe(visible_entries(entries, duplicates))
     is_following, follow_version = False, 0

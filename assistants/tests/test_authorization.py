@@ -14,7 +14,7 @@ from django.utils import timezone
 from accounts.acting import close_access
 from accounts.models import CompromisedPassword, User
 from assistants import authorization, base, clients, registry
-from assistants.models import Activity, Client, Connection, Credential, Policy
+from assistants.models import Activity, Client, Connection, Credential, DeskAction, Policy
 from clients.models import Client as Organization
 from clients.models import PortalAccess
 from core import demo
@@ -115,6 +115,39 @@ def test_approved_subset_and_content_free_history(choice):
         assert row.account == row.actor == connection.user
     saved = repr(list(history.values())) + repr(list(connection.credentials.values()))
     assert all(item not in saved for item in [*raw, VERIFIER])
+
+
+def test_request_and_separate_approval_are_both_required_for_each_action(choice):
+    Policy.objects.update(actions=DeskAction.values)
+    request = choice | {"requested_actions": DeskAction.values}
+    for options in (choice, request):
+        row, code = authorization.approve(**options)
+        assert row.tools == list(choice["tools"])
+        assert exchange(code)["scope"] == "mcp:read"
+    row, code = authorization.approve(**request, approved_actions=[DeskAction.NOTE])
+    assert row.tools == [*choice["tools"], DeskAction.NOTE]
+    tokens = exchange(code, scope="mcp:add_internal_note mcp:read")
+    assert tokens["scope"] == "mcp:read mcp:add_internal_note"
+    assert renew(tokens)["scope"] == tokens["scope"]
+
+
+def test_cannot_approve_an_unrequested_unavailable_or_wrong_audience_action(choice):
+    Policy.objects.update(actions=DeskAction.values)
+    requested = {"requested_actions": [DeskAction.NOTE]}
+    for changes in (
+        {"tools": [*choice["tools"], DeskAction.NOTE]},
+        {"approved_actions": [DeskAction.NOTE]},
+        requested | {"approved_actions": [DeskAction.TAKE]},
+        requested | {"approved_actions": [DeskAction.NOTE, DeskAction.NOTE]},
+        {"requested_actions": [DeskAction.REPLY], "approved_actions": [DeskAction.REPLY]},
+    ):
+        assert authorization.approve(**(choice | changes)) == (None, None)
+    Policy.objects.update(actions=[])
+    assert authorization.approve(**choice, **requested, approved_actions=[DeskAction.NOTE]) == (
+        None,
+        None,
+    )
+    assert not Connection.objects.exists()
 
 
 @pytest.mark.parametrize(

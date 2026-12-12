@@ -6,7 +6,7 @@ from accounts.confirmation import ConfirmIdentity
 from core.forms import StyledForm
 from core.lab_profile_forms import GroupedForm
 
-from .models import OPTIONAL_CLASSES, Disclosure
+from .models import OPTIONAL_CLASSES, DeskAction, Disclosure
 
 
 class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
@@ -27,9 +27,33 @@ class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
         ),
     )
 
+    add_internal_note = forms.BooleanField(
+        label=DeskAction.NOTE.label,
+        required=False,
+        help_text="Add a staff-only note to a ticket you can open, even if the ticket is closed.",
+    )
+    take_ticket = forms.BooleanField(
+        label=DeskAction.TAKE.label,
+        required=False,
+        help_text="Assign a ticket on your team to you, even if someone else has it now.",
+    )
+    portal_reply = forms.BooleanField(
+        label=DeskAction.REPLY.label,
+        required=False,
+        help_text=(
+            "Send a reply that the laboratory and others with access to the ticket can read. "
+            "If a reply would reopen the ticket, you must use the portal."
+        ),
+    )
+
     def __init__(self, *args, offer, **kwargs):
         super().__init__(*args, **kwargs)
         self.groups = []
+        for field in DeskAction:
+            if field not in offer.actions:
+                del self.fields[field]
+        if offer.actions:
+            self.groups.append(("Ticket actions (optional)", offer.actions))
         optional = []
         for field in OPTIONAL_CLASSES:
             if field in offer.classes:
@@ -42,6 +66,9 @@ class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
             self.groups.append(("Patient information (optional)", ["patient"]))
         else:
             del self.fields["patient"]
+
+    def approved_actions(self):
+        return [action for action in DeskAction if self.cleaned_data.get(action)]
 
     def approved_classes(self):
         return [

@@ -8,6 +8,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Allow individual assistant actions on tickets (2026-12-12, Assistant access)
+
+  Staff can let an assistant add an internal note or take a ticket for them. Portal accounts can allow replies on tickets they raised. If a reply would reopen a ticket, send it in the portal.
+
+  Each action starts off. An administrator enables it and the person approves it when connecting. Existing connections stay read-only. The conversation and printable record show which assistant the person used.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `assistants.0003_desk_actions` before enabling actions. A write needs its own scope, the ticket revision and a retry key. Repeating the same request on the same connection returns the saved result while the person still has access.
+
+  </details>
+
 - **Added:** Ask clients to approve ticket work (2026-12-12)
 
   Portal approvers can decide a ticket's current client approval, including requests for changes and increases beyond a configured amount margin.

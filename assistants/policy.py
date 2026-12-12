@@ -1,4 +1,4 @@
-"""Admin changes share one lock and revision with approvals and reads."""
+"""Admin changes share one lock and revision with approvals and calls."""
 
 from urllib.parse import urlsplit
 
@@ -12,7 +12,7 @@ from accounts.roles import ROLES, require_role
 from core.audit import record_event
 
 from . import base, clients
-from .models import OPTIONAL_CLASSES, Client, Connection, Group, Policy
+from .models import OPTIONAL_CLASSES, Client, Connection, DeskAction, Group, Policy
 
 POLICY_ACTION = "assistants.policy_changed"
 CLIENT_ACTION = "assistants.client_changed"
@@ -26,6 +26,7 @@ POLICY_FIELDS = (
     "calls_per_minute",
     "groups",
     "classes",
+    "actions",
 )
 CLIENT_FIELDS = ("client_id", "name", "redirect_uris", "is_active", "agreement", "allow_patient")
 
@@ -69,13 +70,28 @@ def _addresses(field, validate, entries):
     return list(dict.fromkeys(_checked(field, validate, entry) for entry in entries))
 
 
-def _changes_for_policy(new):
+def _changes_for_policy(new, before):
     _check_flags(new, "is_enabled", "allow_portal")
+    # Older callers editing other settings leave the action choices alone.
+    new = {"actions": before["actions"], **new}
     result = {key: new[key] for key in POLICY_FIELDS}
     for key, choices in (("roles", ROLES), ("groups", Group.values), ("classes", OPTIONAL_CLASSES)):
         if set(new[key]).difference(choices):
             raise ValidationError({key: "Select only listed choices."})
         result[key] = [value for value in choices if value in new[key]]
+    actions = new["actions"]
+    if (
+        not isinstance(actions, (list, tuple))
+        or any(action not in DeskAction.values for action in actions)
+        or len(actions) != len(set(actions))
+    ):
+        raise ValidationError({"actions": "Select each listed action at most once."})
+    if Group.TICKETS not in result["groups"]:
+        if set(actions).difference(before["actions"]):
+            raise ValidationError({"actions": "Select Tickets under Look-up groups first."})
+        # Clearing Tickets also clears its actions, even when their boxes remain checked.
+        actions = []
+    result["actions"] = [action for action in DeskAction.values if action in actions]
     result["metadata_hosts"] = _addresses(
         "metadata_hosts", clients.check_host, new["metadata_hosts"]
     )
@@ -92,7 +108,7 @@ def _open_connections():
 
 
 def _apply_limits(actor, policy, before, reason):
-    """Never revive a connection when restoring a host, account type or time limit."""
+    """Never revive a connection when restoring a host, account type, action or time limit."""
     open_rows = _open_connections()
     if not policy.is_enabled:
         for row in open_rows:
@@ -101,10 +117,11 @@ def _apply_limits(actor, policy, before, reason):
     removed_staff = set(before["roles"]).difference(policy.roles)
     removed_portal = before["allow_portal"] and not policy.allow_portal
     removed_hosts = set(before["metadata_hosts"]).difference(policy.metadata_hosts)
+    removed_actions = set(before["actions"]).difference(policy.actions)
     limits_changed = any(
         before[key] != getattr(policy, key) for key in ("idle_days", "lifetime_days")
     )
-    if not (removed_staff or removed_portal or removed_hosts or limits_changed):
+    if not (removed_staff or removed_portal or removed_hosts or removed_actions or limits_changed):
         return
     old = Policy(**before)
     if removed_staff:
@@ -115,7 +132,8 @@ def _apply_limits(actor, policy, before, reason):
     now = timezone.now()
     for row in open_rows:
         if (
-            (removed_staff and not row.user.client_id and not row.allowed_staff)
+            removed_actions.intersection(row.tools)
+            or (removed_staff and not row.user.client_id and not row.allowed_staff)
             or (removed_portal and row.user.client_id)
             or (
                 removed_hosts
@@ -135,7 +153,7 @@ def save_policy(*, actor, expected_revision, new, reason):
     current, policy = _begin(actor, reason)
     _check_revision(policy.revision, expected_revision)
     before = values(policy, POLICY_FIELDS)
-    after = _changes_for_policy(new)
+    after = _changes_for_policy(new, before)
     if before == after:
         return False
     for key, value in after.items():

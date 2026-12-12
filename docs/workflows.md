@@ -46,6 +46,24 @@ programme, plan audits and be named as auditors (journey 19); only supervisors a
 programme.
 [Full access table](product.md#roles-and-capabilities)
 
+## Connect an assistant for ticket work
+
+An administrator opens **Setup → Assistant access** and selects **Edit assistant access**.
+Enable **Tickets** under **Look-up groups** and choose any actions the laboratory permits
+under **Ticket actions**. Each starts off. Review **Look-ups and actions** after saving.
+
+Start a new connection in the assistant and sign in. Review the assistant and its return
+address. Under **Ticket actions (optional)**, select each requested action you want to
+authorize and choose **Approve connection**. Leave the boxes clear for a read-only connection.
+Check what you approved later under **Assistant connections**, or select **End connection**
+to stop use of that approval.
+
+Staff can allow the assistant to add an internal note or take a ticket as themselves. Portal
+users with current access can allow a reply on a ticket they raised. Check **Conversation** for
+the entry and the assistant's name. Reviewers can check the outcome in **Audit review →
+Assistants**. See the [assistant guide](assistant-access.md) for action requirements and how
+a client retries a call.
+
 ## Staff journeys
 
 On the Dashboard, choose **My work** to see what needs your attention. If you supervise
@@ -1200,6 +1218,11 @@ Open a ticket to see its status, the conversation and any form details, files or
 shared with you. Send a reply to answer the laboratory. Replying to a resolved ticket or one
 waiting for you returns it to the laboratory. To continue a closed ticket, select **New
 follow-up ticket**. The new record links back to the closed one.
+
+If you approved an assistant to reply, it can post on a ticket you raised that is **With
+the laboratory** or **With a third party**. On **Waiting for you** or **Resolved**, send the
+reply here in the portal so the ticket can return to the laboratory. Replies sent through
+an assistant show its name in **Conversation**.
 
 If your ticket shows **Closed as a duplicate**, follow the number after **Work continues on**
 when it appears. On the continuing ticket, check **Duplicates** under **Details** for any

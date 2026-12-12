@@ -298,15 +298,26 @@ records with the answer Django ends with, whatever it shows.
 
 A dedicated, stateless Model Context Protocol endpoint accepts a short-lived access token.
 The authorization page uses the existing browser sign-in and confirmation. The endpoint
-itself never accepts a browser session as authority. Each call intersects the approved
-look-ups and field classes with current laboratory settings, the client registration,
-the account and the domain's current record scope. Tools use explicit response fields
-and bounded pages. The [assistant guide](assistant-access.md) describes the transport,
-registrations, consent and recovery.
+itself never accepts a browser session as authority. Each call intersects approved
+look-ups, field classes and ticket actions with current laboratory settings, the client
+registration, the account and the domain's current record scope. Tools use explicit
+response fields and bounded pages. The [assistant guide](assistant-access.md) describes
+the transport, registrations, consent and recovery.
 
-The audit review reads call outcomes from the assistant activity records. A ticket read
-also uses the ticket access history. A patient disclosure requires its own approval and
-access record. Request and response bodies stay out of the activity record.
+Every ticket action needs its own OAuth scope and explicit consent. The domain change
+runs under the live authorization and ticket locks, checks the ticket's revision and
+uses the same service as the browser. For a portal reply the account needs current
+portal access, must have raised the ticket and the reply must leave its status as it is.
+Each successful action commits its timeline entry, audit change, assistant activity and
+append-only receipt together. The receipt binds a key and the validated call to a
+connection using digests. An authorized retry of the same call returns the saved revision
+without running the service again.
+
+The audit review reads call outcomes from assistant activity. Ticket reads also use the
+ticket access history. Patient disclosures require their own approval and access record.
+Ticket changes name the approving account as actor and identify the connection in the
+primary audit event. Request and response bodies and raw retry keys stay out of assistant
+activity.
 
 ## Inbound API
 

@@ -1,4 +1,4 @@
-"""Approved readers, their narrow grants and content-free history for this deployment."""
+"""Approved assistants, their narrow grants and content-free history for this deployment."""
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
@@ -15,6 +15,12 @@ class Group(models.TextChoices):
     NONCONFORMANCE = "nonconformance", "Nonconformances and CAPAs"
     DOCUMENTS = "documents", "Controlled documents"
     AUDITS = "internal_audits", "Internal audits"
+
+
+class DeskAction(models.TextChoices):
+    NOTE = "add_internal_note", "Add an internal note"
+    TAKE = "take_ticket", "Take a ticket"
+    REPLY = "portal_reply", "Reply to a ticket you raised"
 
 
 class Disclosure(models.TextChoices):
@@ -44,6 +50,7 @@ class Policy(models.Model):
     idle_days = models.PositiveSmallIntegerField(default=7)
     calls_per_minute = models.PositiveIntegerField(default=60)
     groups = _codes()
+    actions = ArrayField(models.CharField(max_length=80), default=list, db_default=[], blank=True)
     classes = _codes()
     revision = models.PositiveIntegerField(default=0)
     changed_by = models.ForeignKey(
@@ -138,6 +145,29 @@ class Connection(models.Model):
             models.CheckConstraint(
                 condition=Q(patient=False) | Q(registration__isnull=False),
                 name="assistant_named_patient_grant",
+            ),
+        ]
+
+
+class ActionReceipt(models.Model):
+    """One committed change per connection and key, without storing the key or input."""
+
+    connection = models.ForeignKey(Connection, on_delete=models.PROTECT, related_name="+")
+    operation = models.CharField(max_length=80, choices=DeskAction)
+    key_digest = models.CharField(max_length=64)
+    request_digest = models.CharField(max_length=64)
+    ticket = models.ForeignKey("desk.ServiceRequest", on_delete=models.PROTECT, related_name="+")
+    revision = models.PositiveIntegerField()
+    entry = models.OneToOneField(
+        "desk.RequestEntry", on_delete=models.PROTECT, related_name="assistant_action"
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["connection", "key_digest"], name="assistant_action_key"
             ),
         ]
 

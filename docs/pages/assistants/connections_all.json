@@ -3,12 +3,13 @@
   "routes": ["assistants:all-connections"],
   "title": "All assistant connections",
   "purpose": "Review connections for all accounts and end individual connections as an administrator.",
-  "summary": "This list shows current and past connections across your laboratory. Find a connection by assistant or account and end its access if needed.",
+  "summary": "This list shows current and past connections across your laboratory. Find a connection by assistant or account to review approved actions or end access.",
   "tasks": [
     {
       "title": "Check an account's connections",
       "steps": [
         "Search by username and check the [[Account]] column.",
+        "Check [[Approved ticket actions]] for the actions the account holder allowed.",
         "Compare [[Approved]], [[Last used]] and [[End]] to distinguish approvals."
       ]
     },
@@ -31,11 +32,12 @@
       "items": [
         {"label": "Assistant", "description": "The assistant's name at approval. Patient information approved marks the account holder's separate consent."},
         {"label": "Account", "description": "The username of the person who approved the connection."},
+        {"label": "Approved ticket actions", "description": "Each ticket action the account holder chose during approval. Read only means the connection allows only its approved look-ups. Each action still depends on current policy and ticket access."},
         {"label": "Approved", "description": "When the account holder granted access. The newest approval appears first by default."},
         {"label": "Last used", "description": "The latest use recorded for the connection. Never means no use has been recorded."},
         {"label": "End", "description": "Due shows the earliest current time limit, including inactivity counted from last use or approval. Expired means a limit passed. Ended shows when the connection was closed."},
         {"label": "End connection", "description": "On an open row, opens a form for a reason and identity confirmation. Access stops when you submit that form. If it already ended, a message explains this and the record stays unchanged."},
-        {"label": "Assistant access", "description": "Opens the laboratory settings for assistants, permitted reads and connection limits."}
+        {"label": "Assistant access", "description": "Opens the laboratory settings for assistants, permitted reads, ticket actions and connection limits."}
       ]
     },
     {

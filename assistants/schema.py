@@ -1,4 +1,4 @@
-"""One declaration for a lookup's response schema, field list and disclosed values.
+"""One declaration for a tool's response schema, field list and disclosed values.
 
 A missing classification is an error, including inside a list of related records.
 Only declarations from application code are accepted. No policy accepts a schema
@@ -13,7 +13,7 @@ from django.urls import reverse
 from jsonschema import Draft202012Validator
 
 from .base import origin
-from .models import Disclosure, Group
+from .models import DeskAction, Disclosure, Group
 
 
 class Unavailable(Exception):
@@ -129,11 +129,12 @@ class Tool:
     audience: str
     arguments: dict[str, dict]
     fields: dict[str, Field]
-    handler: Callable[[Context, dict], Result]
+    handler: Callable[[Context, dict], Result | tuple[object, object]]
     _: KW_ONLY
     required: tuple[str, ...] = ()
     many: bool = False
     patient: bool = False
+    action: bool = False
 
     def __post_init__(self):
         if self.group not in Group.values and not (self.name == "whoami" and self.group == ""):
@@ -145,6 +146,19 @@ class Tool:
         if self.patient and (self.many or self.audience != "staff"):
             raise ValueError("A patient disclosure is a single value for a staff member.")
         _check(self.fields)
+        if self.action != (self.name in DeskAction.values):
+            raise ValueError("Every desk action needs its own permission.")
+        if self.action and (
+            self.patient
+            or self.many
+            or self.group != Group.TICKETS
+            or self.audience == "all"
+            or "idempotency_key" not in self.required
+            or any(field.disclosure != Disclosure.FACTS for field in self.fields.values())
+        ):
+            raise ValueError(
+                "An action needs one ticket, one audience, a key and a factual result."
+            )
 
     @cached_property
     def input_schema(self):
@@ -167,6 +181,8 @@ class Tool:
 
     def output_schema(self, classes):
         row = _object(self.fields, classes)
+        if self.action:
+            row["required"] = list(self.fields)
         if not self.many:
             return row
         return {
@@ -180,13 +196,16 @@ class Tool:
         }
 
     def describe(self, classes):
+        annotations = {"readOnlyHint": not self.action, "openWorldHint": False}
+        if self.action:
+            annotations.update(idempotentHint=True, destructiveHint=self.name == DeskAction.TAKE)
         return {
             "name": self.name,
             "title": self.title,
             "description": self.description,
             "inputSchema": self.input_schema,
             "outputSchema": self.output_schema(classes),
-            "annotations": {"readOnlyHint": True, "openWorldHint": False},
+            "annotations": annotations,
         }
 
     def project(self, result, classes):

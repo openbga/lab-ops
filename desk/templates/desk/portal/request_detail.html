@@ -78,7 +78,7 @@ when the request was raised with a request form, and "Request again" while the f
     {% if item.kind == "status" %}
       {% history_item title="Status: "|add:item.status.0 at=item.at actor=None reason=None changes=None detail=None by=None extra=None %}
     {% elif item.from_client %}
-      {% if item.author == user %}{% history_item title="You wrote" at=item.at reason=item.body actor=None changes=None detail=None by=None extra=item.files|yesno:"attachments/_portal_reply_files.html," %}{% else %}{% history_item title="Message from your organization" at=item.at reason=item.body actor=item.author by="Sent by" changes=None detail=None extra=item.files|yesno:"attachments/_portal_reply_files.html," %}{% endif %}
+      {% if item.author == user %}{% history_item title="You wrote" at=item.at reason=item.body actor=None changes=None detail=item.attribution by=None extra=item.files|yesno:"attachments/_portal_reply_files.html," %}{% else %}{% history_item title="Message from your organization" at=item.at reason=item.body actor=item.author by="Sent by" changes=None detail=item.attribution extra=item.files|yesno:"attachments/_portal_reply_files.html," %}{% endif %}
     {% else %}
       {% history_item title="Reply from the laboratory" at=item.at reason=item.body detail=signature actor=None changes=None by=None extra=item.files|yesno:"attachments/_portal_reply_files.html," %}
     {% endif %}

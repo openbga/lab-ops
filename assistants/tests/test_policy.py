@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from assistants import base, policy
-from assistants.models import Activity, Client, Connection, Policy
+from assistants.models import Activity, Client, Connection, DeskAction, Policy
 from clients.models import Client as Organization
 from core.models import AuditEvent
 
@@ -118,6 +118,81 @@ def test_removing_audience_then_host_then_switch_ends_only_affected_connections(
     assert Activity.objects.filter(actor=admin, action=Activity.Action.ENDED).count() == 4
 
 
+def test_removing_an_action_or_tickets_ends_affected_grants_permanently(admin):
+    update(
+        admin,
+        is_enabled=True,
+        roles=["admin"],
+        allow_portal=True,
+        metadata_hosts=[HOST],
+        groups=["tickets"],
+        actions=DeskAction.values,
+    )
+    portal = account("writer", client=Organization.objects.create(name="Sample"))
+    notes = connect(admin, tools=["get_ticket", DeskAction.NOTE, DeskAction.TAKE])
+    take = connect(admin, tools=[DeskAction.TAKE])
+    reply = connect(portal, tools=[DeskAction.REPLY])
+    reader = connect(admin, tools=["get_ticket"])
+    update(admin, actions=[DeskAction.TAKE, DeskAction.REPLY])
+    assert Connection.objects.get(ended_at__isnull=False) == notes
+    update(admin, actions=DeskAction.values)
+    assert Connection.objects.get(pk=notes.pk).ended_by == admin
+
+    update(admin, groups=[])
+    assert base.current_policy().actions == []
+    update(admin, groups=["tickets"], actions=DeskAction.values)
+    assert Connection.objects.get(ended_at=None) == reader
+    assert set(Connection.objects.filter(ended_by=admin, end_reason=REASON)) == {
+        notes,
+        take,
+        reply,
+    }
+    assert Activity.objects.filter(actor=admin, action=Activity.Action.ENDED).count() == 3
+
+
+def test_only_known_distinct_ticket_actions_can_be_enabled(admin):
+    for actions in (None, DeskAction.NOTE, ["other"], [DeskAction.NOTE] * 2, [["take_ticket"]]):
+        with pytest.raises(ValidationError, match="actions"):
+            update(admin, groups=["tickets"], actions=actions)
+    assert not Policy.objects.exists()
+
+
+def test_older_settings_callers_preserve_the_action_choices(admin):
+    update(admin, groups=["tickets"], actions=[DeskAction.NOTE])
+    stored = base.current_policy()
+    draft = policy.values(stored, policy.POLICY_FIELDS)
+    del draft["actions"]
+    policy.save_policy(
+        actor=admin,
+        expected_revision=stored.revision,
+        new={**draft, "idle_days": 14},
+        reason=REASON,
+    )
+    assert base.current_policy().actions == [DeskAction.NOTE]
+
+
+def test_settings_require_tickets_and_save_the_individual_action_choices(admin, client):
+    client.force_login(admin)
+    edit = reverse("assistants:edit")
+    draft = {**POST, "actions": [DeskAction.TAKE, DeskAction.NOTE]}
+    response = client.post(edit, {**draft, "groups": []})
+    form = response.context["form"]
+    assert "Tickets" in form.errors["actions"][0]
+    assert form["actions"].value() == draft["actions"]
+    assert not Policy.objects.exists()
+
+    overview = reverse("assistants:settings")
+    assert client.post(edit, draft).url == overview
+    actions = [DeskAction.NOTE, DeskAction.TAKE]
+    assert base.current_policy().actions == actions
+    event = AuditEvent.objects.get(action=policy.POLICY_ACTION)
+    assert event.before["actions"] == [] and event.after["actions"] == actions
+    assert client.get(edit).context["form"]["actions"].value() == actions
+    response = client.get(overview)
+    assert response.context["action_names"] == [item.label for item in actions]
+    assert "Look-ups and actions" in response.content.decode()
+
+
 def test_longer_limits_do_not_revive_inactive_connections(admin):
     update(admin, is_enabled=True, roles=["admin"], metadata_hosts=[HOST])
     stale = connect(admin, approved_at=timezone.now() - timedelta(days=8))
@@ -192,7 +267,7 @@ def test_settings_defaults_confirmation_bounds_and_stale_edit(admin, client):
     assert response.status_code == 200 and not Policy.objects.exists()
     shown = response.context["settings"]
     assert not (shown.is_enabled or shown.allow_portal or shown.roles or shown.metadata_hosts)
-    assert not (shown.groups or shown.classes)
+    assert not (shown.groups or shown.classes or shown.actions)
     assert (shown.lifetime_days, shown.idle_days, shown.calls_per_minute) == (30, 7, 60)
     assert "confirm_password" in client.post(edit, POST).context["form"].errors
     assert not Policy.objects.exists()
@@ -224,7 +299,7 @@ def test_settings_defaults_confirmation_bounds_and_stale_edit(admin, client):
     assert client.post(edit, POST).url == overview
     stored = Policy.objects.get()
     assert stored.metadata_hosts == [HOST] and stored.roles == ["technical"]
-    assert stored.classes == ["links"] and stored.groups == ["tickets"]
+    assert stored.classes == ["links"] and stored.groups == ["tickets"] and not stored.actions
     event = AuditEvent.objects.get(action=policy.POLICY_ACTION)
     assert event.actor == admin and event.reason == REASON
     assert event.before["roles"] == [] and event.after["roles"] == ["technical"]

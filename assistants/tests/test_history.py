@@ -1,13 +1,14 @@
 """An approval is fixed at consent. Later changes do not rewrite disclosure history."""
 
 from datetime import timedelta
+from importlib import import_module
 
 import pytest
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, connection, transaction
 from django.utils import timezone
 
 from assistants import base
-from assistants.models import Activity, Connection, Credential
+from assistants.models import Activity, Connection, Credential, DeskAction
 from assistants.tests.test_policy import account, connect, update
 from core.models import AccessKind, AccessRecord
 from core.security_settings import in_force
@@ -86,3 +87,22 @@ def test_assistant_read_cannot_carry_emergency_authority():
             emergency_use_id=1,
         )
     )
+
+
+def test_reversal_protects_action_settings_and_even_ended_approvals():
+    reverse = import_module("assistants.migrations.0003_desk_actions").REVERSE
+    owner = account("manager", "admin")
+    update(owner, is_enabled=True, roles=["admin"], groups=["tickets"])
+    connect(owner, tools=["get_ticket"])
+    with connection.cursor() as cursor:
+        with transaction.atomic():
+            cursor.execute(reverse)
+            transaction.set_rollback(True)
+        update(owner, actions=[DeskAction.TAKE])
+        with pytest.raises(DatabaseError, match="Cannot remove assistant"), transaction.atomic():
+            cursor.execute(reverse)
+        approval = connect(owner, tools=[DeskAction.TAKE])
+        update(owner, actions=[])
+        assert Connection.objects.get(pk=approval.pk).ended_at
+        with pytest.raises(DatabaseError, match="Cannot remove assistant"), transaction.atomic():
+            cursor.execute(reverse)

@@ -19,13 +19,13 @@ from core.models import AccessKind, AccessRecord
 from core.request_logging import current_request_id
 from desk.notifications import lab_name
 
-from . import base, quality_tools, ticket_tools
+from . import base, mutations, quality_tools, ticket_tools
 from .models import OPTIONAL_CLASSES, Activity, Client, Disclosure, Group
 from .schema import Context, Field, Result, Tool, Unavailable, labels
 
 
 class UnknownTool(Exception):
-    """Unknown or unavailable look-ups have the same protocol response."""
+    """Unknown or unavailable tools have the same protocol response."""
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,7 @@ class Offer:
     classes: tuple[str, ...]
     patient: bool
     descriptions: tuple[str, ...]
+    actions: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -71,7 +72,7 @@ def _patient(context, arguments):
 IDENTITY = Tool(
     "whoami",
     "See whose account this is",
-    "Read the account name, roles, portal organization, laboratory and available look-ups.",
+    "Read the account name, roles, portal organization, laboratory and available tools.",
     "",
     "all",
     {},
@@ -80,7 +81,7 @@ IDENTITY = Tool(
         "roles": Field("Roles", Disclosure.FACTS, many=True),
         "organization": Field("Portal organization", Disclosure.FACTS),
         "laboratory": Field("Laboratory", Disclosure.FACTS),
-        "tools": Field("Available look-ups", Disclosure.FACTS, many=True),
+        "tools": Field("Available tools", Disclosure.FACTS, many=True),
     },
     _whoami,
 )
@@ -130,6 +131,16 @@ def _groups(policy):
     }
 
 
+def _enabled(tool, policy, groups, patient):
+    return (
+        policy.is_enabled
+        and (not tool.group or tool.group in groups)
+        and (tool.audience != "portal" or policy.allow_portal)
+        and (not tool.patient or patient)
+        and (not tool.action or tool.name in policy.actions)
+    )
+
+
 def catalog(policy):
     """The field list in setup comes from the declarations used to build the answer."""
     groups = _groups(policy)
@@ -144,12 +155,7 @@ def catalog(policy):
     )
     rows = []
     for tool in TOOLS:
-        enabled = (
-            policy.is_enabled
-            and (not tool.group or tool.group in groups)
-            and (tool.audience != "portal" or policy.allow_portal)
-            and (not tool.patient or patient)
-        )
+        enabled = _enabled(tool, policy, groups, patient)
         visible = (*classes, Disclosure.PATIENT) if tool.patient else classes
         rows.append(
             {
@@ -159,6 +165,7 @@ def catalog(policy):
                 "group": Group(tool.group).label if tool.group else "Account",
                 "enabled": enabled,
                 "patient": tool.patient,
+                "action": tool.action,
                 "fields": list(labels(tool.fields, visible)) if enabled else [],
             }
         )
@@ -181,10 +188,7 @@ def _allowed(user, policy, client):
     return tuple(
         tool
         for tool in TOOLS
-        if policy.is_enabled
-        and tool.audience in {"all", audience}
-        and (not tool.group or tool.group in groups)
-        and (not tool.patient or patient)
+        if tool.audience in {"all", audience} and _enabled(tool, policy, groups, patient)
     )
 
 
@@ -196,8 +200,10 @@ def _offered(fields, classes):
                 yield from _offered(field.children, classes)
 
 
-def offer(user, policy, client):
-    tools = _allowed(user, policy, client)
+def offer(user, policy, client, *, requested_actions=()):
+    allowed = _allowed(user, policy, client)
+    tools = tuple(tool for tool in allowed if not tool.action)
+    actions = tuple(tool.name for tool in allowed if tool.action and tool.name in requested_actions)
     classes = _classes(policy)
     available = {key for tool in tools for key in _offered(tool.fields, classes)}
     return Offer(
@@ -205,6 +211,7 @@ def offer(user, policy, client):
         tuple(key for key in classes if key in available),
         PATIENT in tools,
         tuple(tool.title for tool in tools if not tool.patient),
+        actions,
     )
 
 
@@ -280,11 +287,18 @@ def invoke(connection, policy, name, arguments):
     context = Context(connection.user, _visible(tool, classes), connection.pk, tuple(tools))
     try:
         args = _arguments(tool, arguments)
-        # Roll back even a reveal event if a subsequent authority or output check fails.
+    except ValidationError:
+        what = "action" if tool.action else "look-up"
+        return _error(Activity.Outcome.INVALID, f"Check the {what} arguments.")
+    try:
+        # Roll back the action or reveal if a subsequent authority or output check fails.
         with transaction.atomic():
             if tool.group in modules.MODULES:
                 modules.lock_enabled(tool.group)
-            result = tool.handler(context, args)
+            if tool.action:
+                result = mutations.execute(connection, tool, context, args)
+            else:
+                result = tool.handler(context, args)
             data, sent = tool.project(result, context.classes)
             answer = {
                 "content": [
@@ -295,8 +309,18 @@ def invoke(connection, policy, name, arguments):
             }
             if result.ticket is not None or tool.patient:
                 _access(connection, result, tool)
-    except ValidationError:
-        return _error(Activity.Outcome.INVALID, "Check the look-up arguments.")
+    except ValidationError as error:
+        if not tool.action:
+            return _error(Activity.Outcome.INVALID, "Check the look-up arguments.")
+        # Service exceptions can contain record content. Only return fixed guidance.
+        message = {
+            "stale": "The ticket changed. Read it again and review the change before retrying.",
+            "key_reuse": "This key was used for another request. Check the original result.",
+            "would_reopen": "A reply would reopen this ticket. Reply in the portal instead.",
+        }.get(
+            getattr(error, "code", None), "The change was refused. Review the ticket on the site."
+        )
+        return _error(Activity.Outcome.INVALID, message)
     except Unavailable, Http404, PermissionDenied:
         return _error(Activity.Outcome.NOT_FOUND, "Record not found.")
     return Invocation(

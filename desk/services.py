@@ -13,6 +13,7 @@ from django.utils import timezone
 from accounts.acting import acting_change, try_hold_access
 from accounts.roles import has_capability, require_staff
 from clients.models import Client, ClientContact, ClientSite
+from clients.portal import current_access
 from core.audit import record_event, snapshot
 from core.countries import country_code
 from jobs.actor import is_system_account
@@ -45,7 +46,7 @@ from .models import (
     Status,
 )
 from .permissions import is_supervisor, may_transfer
-from .portal_scope import check_portal_site, portal_requests
+from .portal_scope import check_portal_site, portal_requests, raised_by
 from .selectors import locked_in_scope, staff_requests
 
 # Staff may set these with an entry; resolving and closing need their own service.
@@ -637,7 +638,7 @@ def _set_status(request, actor, new, capacity):
     return old
 
 
-def _write_entry(request, actor, kind, capacity, body, **fields):
+def _write_entry(request, actor, kind, capacity, body, *, assistant_connection_id=None, **fields):
     """Append to a ticket held and authorized by the reply or decision service."""
     entry = RequestEntry.objects.create(
         request=request,
@@ -647,7 +648,10 @@ def _write_entry(request, actor, kind, capacity, body, **fields):
         body=body,
         **fields,
     )
-    record_event(actor=actor, action="entry.added", obj=entry, after={"kind": kind})
+    after = {"kind": kind}
+    if assistant_connection_id is not None:
+        after["assistant_connection_id"] = assistant_connection_id
+    record_event(actor=actor, action="entry.added", obj=entry, after=after)
     return entry
 
 
@@ -663,6 +667,7 @@ def add_entry(
     new_status=None,
     work_time=None,
     mention_ids=(),
+    assistant_connection_id=None,
 ):
     """Add a reply, note or logged contact to `request` and return the entry.
 
@@ -671,24 +676,35 @@ def add_entry(
     account always adds a reply; it reopens a request that waits on the client or is resolved,
     and cannot write on a closed one. Staff cannot reply or log a contact on a closed request.
     Optional staff time and internal note mentions share this entry's transaction and revision.
+    A connected assistant may only add an internal note or a client reply that keeps the status.
     """
     portal = is_portal_account(actor)
     if not portal:
         require_staff(actor)
     request = _locked_request(actor, request.pk, portal=portal)
-    if portal:
+    if assistant_connection_id is not None:
+        actor = settle_assistant(actor, request)
+        if (
+            kind != (EntryKind.REPLY if portal else EntryKind.NOTE)
+            or new_status is not None
+            or contact is not None
+            or work_time is not None
+            or mention_ids
+        ):
+            raise PermissionDenied
+    elif portal:
         settle_portal(actor, request)
         if work_time is not None or mention_ids:
             raise PermissionDenied("A client account can only reply.")
     else:
         actor = settle(actor, request, hold_category=work_time is not None or bool(mention_ids))
     if request.revision != expected_revision:
-        raise ValidationError(STALE)
+        raise ValidationError(STALE, code="stale")
     fields = {}
     if portal:
         if kind != EntryKind.REPLY or new_status is not None or contact is not None:
             raise PermissionDenied("A client account can only reply.")
-        return _client_reply(request, actor, body)
+        return _client_reply(request, actor, body, assistant_connection_id=assistant_connection_id)
     else:
         if kind not in (EntryKind.REPLY, EntryKind.NOTE, EntryKind.CONTACT):
             raise ValidationError({"kind": "Choose a reply, a note or a logged contact."})
@@ -718,6 +734,7 @@ def add_entry(
         body,
         new_status,
         work_time=work_time,
+        assistant_connection_id=assistant_connection_id,
         **fields,
     )
     if mention_ids:
@@ -727,12 +744,22 @@ def add_entry(
     return entry
 
 
-def _client_reply(request, actor, body):
+def _client_reply(request, actor, body, *, assistant_connection_id=None):
     """A portal or email reply to a locked ticket in this client's scope."""
     if request.status == Status.CLOSED:
         raise ValidationError("This ticket is closed. Open a follow-up ticket instead.")
     new_status = Status.OPEN if request.status in REOPENED_BY_CLIENT else None
-    return _append_entry(request, actor, EntryKind.REPLY, AuthorCapacity.CLIENT, body, new_status)
+    if new_status and assistant_connection_id is not None:
+        raise ValidationError("Reply in the portal to reopen this ticket.", code="would_reopen")
+    return _append_entry(
+        request,
+        actor,
+        EntryKind.REPLY,
+        AuthorCapacity.CLIENT,
+        body,
+        new_status,
+        assistant_connection_id=assistant_connection_id,
+    )
 
 
 def _append_entry(request, actor, kind, capacity, body, new_status, *, work_time=None, **fields):
@@ -810,14 +837,39 @@ def settle_portal(actor, request):
     return current
 
 
-def _staff_request(actor, request, expected_revision):
+def assistant_requests(actor):
+    """Ordinary ticket scope, narrowed for both changes and retries through an assistant."""
+    if is_system_account(actor):
+        raise PermissionDenied
+    if is_portal_account(actor):
+        scope = portal_requests(actor).filter(raised_by(actor))
+        if current_access(actor) is None:
+            return scope.none()
+    else:
+        scope = staff_requests(actor)
+    return scope.filter(category__is_restricted=False)
+
+
+def settle_assistant(actor, request):
+    """The caller holds the actor and ticket. A category can change independently of both."""
+    share_lock(RequestCategory, [request.category_id])
+    current = settle_portal(actor, request) if is_portal_account(actor) else current_staff(actor)
+    if not assistant_requests(current).filter(pk=request.pk).exists():
+        raise ServiceRequest.DoesNotExist("No such ticket.")
+    return current
+
+
+def _staff_request(actor, request, expected_revision, *, assistant=False):
     """The request locked for a staff change, after the revision check and a fresh check that
     the actor is still an active staff account who may open it."""
     require_staff(actor)
     locked = _locked_request(actor, request.pk, portal=False)
-    settle(actor, locked)
+    if assistant:
+        settle_assistant(actor, locked)
+    else:
+        settle(actor, locked)
     if expected_revision is None or locked.revision != expected_revision:
-        raise ValidationError(STALE)
+        raise ValidationError(STALE, code="stale")
     return locked
 
 
@@ -940,11 +992,12 @@ def placement_runs(requests):
     )
 
 
-def _assign(requests, actor, team, held, reason):
+def _assign(requests, actor, team, held, reason, *, assistant_connection_id=None):
     """Assign one or more locked tickets to the same team and optional person.
 
     Lock the team once, after the tickets and before reading the rules, in the same order
-    for individual and bulk changes. Return the number of tickets that actually moved.
+    for individual and bulk changes. Return each assignment's own event, even if a
+    subsequent rule records a second assignment.
     """
     if any(request.status == Status.CLOSED for request in requests):
         raise ValidationError("A closed ticket cannot be reassigned.")
@@ -969,19 +1022,22 @@ def _assign(requests, actor, team, held, reason):
             if placement_id:
                 _reason(reason)
             changed.append(request)
-    if changed:
-        revisions = published([Event.ASSIGNED])
-        for request in changed:
-            _save_assignment(
-                request,
-                actor,
-                reason,
-                revisions,
-                team=team,
-                assignee=assignee,
-                placement_id=placements.get(request.pk),
-            )
-    return len(changed)
+    if not changed:
+        return []
+    revisions = published([Event.ASSIGNED])
+    return [
+        _save_assignment(
+            request,
+            actor,
+            reason,
+            revisions,
+            team=team,
+            assignee=assignee,
+            placement_id=placements.get(request.pk),
+            assistant_connection_id=assistant_connection_id,
+        )
+        for request in changed
+    ]
 
 
 def _check_transfer(request, current, team, assignee, placement_id):
@@ -1008,7 +1064,15 @@ def _check_transfer(request, current, team, assignee, placement_id):
 
 
 def _save_assignment(
-    request, actor, reason, revisions, *, team=None, assignee=None, placement_id=None
+    request,
+    actor,
+    reason,
+    revisions,
+    *,
+    team=None,
+    assignee=None,
+    placement_id=None,
+    assistant_connection_id=None,
 ):
     """Record an authorized assignment or release. A release keeps the current team."""
     events = [Event.ASSIGNED]
@@ -1022,7 +1086,9 @@ def _save_assignment(
     after = {"team_id": request.team_id, "assignee_id": request.assignee_id}
     if placement_id:
         after["placement_revision_id"] = placement_id
-    _event(
+    if assistant_connection_id is not None:
+        after["assistant_connection_id"] = assistant_connection_id
+    entry = _event(
         request,
         actor,
         "assigned",
@@ -1052,6 +1118,7 @@ def _save_assignment(
         notifications.followers_changed(request, actor.pk, "follow_assignment")
     if request.assignee_id and request.assignee_id != old_assignee_id and assignee != actor:
         notifications.assigned(request, assignee=assignee, actor=actor)
+    return entry
 
 
 @acting_change
@@ -1066,22 +1133,29 @@ def assign(*, actor, request, expected_revision, team, assignee=None, reason="")
 
 
 @acting_change
-def take(*, actor, request, expected_revision):
-    """Assign the request to the acting staff member, who must belong to its team."""
+def take(*, actor, request, expected_revision, assistant_connection_id=None):
+    """Assign to the acting team member. Also return the event for an assistant receipt."""
     # The team is read before the ticket's lock, so that the actor's membership of it is locked
     # first (_hold_assignment). A move to another team advances the revision, so a ticket that
     # moved after this reading is refused below as changed.
     team = Team(pk=_visible_request(actor, request).team_id)
     held = _hold_assignment(team, actor)
-    request = _staff_request(actor, request, expected_revision)
+    request = _staff_request(
+        actor, request, expected_revision, assistant=assistant_connection_id is not None
+    )
     if request.team_id != team.pk:
-        raise ValidationError(STALE)
+        raise ValidationError(STALE, code="stale")
     if not (held.member and held.account is not None and held.account.is_active):
         raise ValidationError(
             f"Only members of {request.team} can take it. Move it to one of your teams first."
         )
-    if not _assign([request], actor, request.team, held, ""):
+    entries = _assign(
+        [request], actor, request.team, held, "", assistant_connection_id=assistant_connection_id
+    )
+    if not entries:
         raise ValidationError("This ticket is already yours.")
+    if assistant_connection_id is not None:
+        return request, entries[0]
     return request
 
 
@@ -1581,7 +1655,7 @@ def bulk_assign(*, actor, selected, team, assignee=None, reason=""):
     wanted = _bulk_selection(actor, selected)
     held = _hold_assignment(team, assignee)
     requests = _bulk_requests(actor, wanted)
-    return _assign(requests, actor, team, held, _reason(reason, required=False))
+    return len(_assign(requests, actor, team, held, _reason(reason, required=False)))
 
 
 BULK_STATUSES = frozenset({Status.OPEN, Status.WAITING_CLIENT, Status.WAITING_THIRD_PARTY})

@@ -17,10 +17,13 @@
   </dl>
 {% endpanel %}
 {% panel title="What the assistant can read" class="mb-3" %}
-  <p>The assistant can read your name, {% if user.client_id %}portal organization{% else %}roles{% endif %}, laboratory and available lookups. It cannot make changes.</p>
+  <p>The assistant can read your name, {% if user.client_id %}portal organization{% else %}roles{% endif %}, laboratory and available tools.{% if not offer.actions %} It cannot make changes.{% endif %}</p>
   <ul>{% for description in offer.descriptions %}<li>{{ description }}</li>{% endfor %}</ul>
   {% if offer.descriptions|length > 1 %}<p>These lookups include record facts such as numbers, dates and statuses within your access. Dates, text and links can identify a patient even when a field has no patient mark. Follow your laboratory's rules before sharing.</p>{% endif %}
 {% endpanel %}
+{% if offer.actions %}
+{% notice tone="warning" label="Changes in your name" %}The assistant can use each action you select below without asking again. Each change names you and the assistant on the ticket. Restricted tickets are excluded. Leave all ticket actions unchecked for read-only access.{% endnotice %}
+{% endif %}
 {% if form.confirm_refused %}{% notice tone="warning" blocking=True %}{{ form.confirm_refused }}{% endnotice %}{% endif %}
 {% url 'assistants:authorize' as authorize_url %}
 {% form_page form=form action=authorize_url no_submit=True no_required_note=not_confirming %}

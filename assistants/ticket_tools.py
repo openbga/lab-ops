@@ -1,4 +1,4 @@
-"""Read the directory, desk and portal through their page scopes.
+"""Directory, desk and portal tools use their ordinary page scopes.
 
 A ticket that needs emergency access, even one currently open on screen, has no
 assistant representation. Both the historical and live form definitions apply.
@@ -25,7 +25,8 @@ from request_forms.selectors import portal_menu
 from service_levels.selectors import CLOCK_STATES, annotate_clock_state
 from taxonomy.choices import Priority
 
-from .models import Disclosure, Group
+from . import desk_actions
+from .models import DeskAction, Disclosure, Group
 from .schema import Context, Field, Result, Tool, Unavailable
 
 
@@ -265,6 +266,7 @@ def _get_ticket(context: Context, args: dict, *, portal: bool) -> Result:
     if ticket is None:
         raise Unavailable()
     data = _ticket_row(context, ticket, portal)
+    data["revision"] = ticket.revision
     if Disclosure.TEXT in context.classes:
         data["client_reference"] = ticket.client_reference
         _conversation(ticket, portal, data, args)
@@ -490,6 +492,7 @@ _CONTACT = {
     "phone": Field("Phone", CONTACTS),
 }
 _DETAILS = {
+    "revision": Field("Ticket revision", FACTS, "integer"),
     "client_reference": Field("Reference given by the client", TEXT),
     **_rows(
         "answers",
@@ -580,7 +583,68 @@ _OPEN = {**_NUMBER, **_offsets("entries", "answers", "links")}
 _ORDER = "Most recently updated first, then newest ticket first."
 _DETAIL_ORDER = "Entries and links are oldest first. Answers follow the form order."
 
+
+def _action(name, description, handler, *, portal=False):
+    detail = "portal_get_ticket" if portal else "get_ticket"
+    arguments = {
+        "number": {
+            **_string(f"Exact ticket number from {detail}, including uppercase REQ-.", 20),
+            "pattern": r"^REQ-[0-9]{6,16}(?![\s\S])",
+        },
+        "expected_revision": {
+            "type": "integer",
+            "description": f"Ticket revision from {detail}. Review any changes before retrying.",
+            "minimum": 1,
+            "maximum": 2147483647,
+        },
+        "idempotency_key": {
+            "type": "string",
+            "description": "Choose a unique key per change. Retry with the same key and arguments. "
+            "Use ASCII letters, digits, dots, underscores, colons or hyphens.",
+            "minLength": 16,
+            "maxLength": 128,
+            "not": {"pattern": "[^a-zA-Z0-9._:-]"},
+        },
+    }
+    if name != DeskAction.TAKE:
+        audience = "the laboratory and client" if portal else "staff only"
+        arguments["body"] = {
+            **_string(f"Message for {audience}. Omit patient information.", 10000),
+            "pattern": r"\S",
+        }
+    return Tool(
+        name.value,
+        name.label,
+        description,
+        Group.TICKETS,
+        "portal" if portal else "staff",
+        arguments,
+        {"number": _TICKET["number"], "revision": _DETAILS["revision"], "url": _TICKET["url"]},
+        handler,
+        required=tuple(arguments),
+        action=True,
+    )
+
+
 TOOLS = (
+    _action(
+        DeskAction.NOTE,
+        "Append a permanent staff-only note to one unrestricted ticket, even if closed.",
+        desk_actions.add_internal_note,
+    ),
+    _action(
+        DeskAction.TAKE,
+        "Assign one unrestricted ticket to yourself, replacing any previous assignee. "
+        "You must belong to its team. Closed tickets cannot be reassigned.",
+        desk_actions.take_ticket,
+    ),
+    _action(
+        DeskAction.REPLY,
+        "Send a client-visible reply to the laboratory on one unrestricted ticket you raised. "
+        "It must be open or waiting on a third party. Use the portal if a reply would reopen it.",
+        desk_actions.portal_reply,
+        portal=True,
+    ),
     Tool(
         "search_tickets",
         "Find tickets",
