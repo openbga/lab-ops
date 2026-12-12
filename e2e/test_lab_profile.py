@@ -47,6 +47,8 @@ def expect_path(page, path):
 def open_directory(page, *, phone=False):
     if phone:
         page.get_by_role("button", name="Menu", exact=True).click()
+        # The opening transition moves focus to the drawer before links take keyboard focus.
+        expect(page.locator("#vr-nav")).to_be_focused()
     link = page.locator("#vr-nav").get_by_role("link", name="Regions and laboratories", exact=True)
     link.focus()
     expect(link).to_be_focused()
