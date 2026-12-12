@@ -130,7 +130,8 @@ above to create the first administrator.
 
 Render's assigned HTTPS hostname is configured automatically. For a custom domain, set
 `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`. Configure SMTP to enable password-reset and sign-in
-email. To retry notices, send service target notices and close resolved tickets automatically,
+email. To retry notices, deliver outbound webhooks, send service target notices and close
+resolved tickets automatically,
 run `python manage.py run_scheduled_jobs` every few minutes, for example from a Render cron job
 ([Scheduled jobs](docs/operations.md#scheduled-jobs)). The process and database health endpoints are `/health/` and `/ready/`. Back up PostgreSQL
 and test a restore before storing laboratory records. For the separate, destructive demo reset
@@ -144,6 +145,7 @@ job, see [Public demonstration](docs/operations.md#public-demonstration).
 | [Workflows](docs/workflows.md) | Staff and client journeys |
 | [Roadmap](docs/roadmap.md) | Planned work |
 | [Inbound API](docs/inbound-api.md) | Connect external systems, configure access and try synthetic examples |
+| [Outbound webhooks](docs/webhooks.md) | Register receivers for ticket and quality events and verify signed deliveries |
 | [Operations](docs/operations.md) | Hosting, backups, restore, mail and public demos |
 | [Safeguards reference](docs/safeguards.md) | What the application records or enforces for each cited safeguard, and what stays with the laboratory and its host |
 | [Architecture](docs/architecture.md) | Application boundaries, storage and integrity |

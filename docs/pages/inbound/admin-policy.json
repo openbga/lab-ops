@@ -3,7 +3,7 @@
   "routes": ["inbound_admin:policy"],
   "title": "Edit access policy",
   "purpose": "Choose which tickets, form fields and optional link data a connected system may use.",
-  "summary": "Set ticket grants, the fields shared for orders and pickups, and what a system may send with a link. Saving applies the policy to every token for this system.",
+  "summary": "Set ticket grants, fields shared for orders and pickups, and what a system may send with a link. Ticket grants apply to inbound access and outbound ticket events.",
   "tasks": [
     {"title": "Grant access to particular tickets", "steps": [
       "Choose the [[Client organizations]], their [[Client sites]] and the [[Ticket categories]] needed by this system.",
@@ -22,10 +22,13 @@
     "All three ticket grants must match. An empty list grants no access in that dimension.",
     "Site and category options must be active. Tickets without a site and tickets in restricted categories are excluded even when their organization is selected.",
     "Patient-marked answers and most staff-only answers cannot be shared.",
+    "Outbound ticket events also follow these grants. A grant removed before a waiting event is sent can make the event ineligible.",
     "If another administrator changes this connection, return to the connection, review its current policy and reopen the form before saving."
   ],
   "sections": [
-    {"title": "Ticket access", "items": [
+    {"title": "Ticket access", "paragraphs": [
+      "These three grants apply to the system's ticket API calls and to any outbound ticket subscriptions. The scheduler uses the current grants before each delivery. New grants do not queue earlier events."
+    ], "items": [
       {"label": "Client organizations", "description": "Optional list of active client organizations. Search by name or account code. Order and pickup callers identify their organization by its account code."},
       {"label": "Client sites", "description": "Optional list of active sites of selected organizations. Search by organization, account code, site name or site code."},
       {"label": "Ticket categories", "description": "Optional list of active, unrestricted ticket categories. Category groups cannot be selected. Search by group, category name or key."},

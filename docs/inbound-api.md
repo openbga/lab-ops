@@ -3,6 +3,10 @@
 A connected system can open and follow nonconformances, attach typed references to tickets, and
 read supply orders and pickups. Each connection belongs to one Lab Ops deployment.
 
+The laboratory can also register [outbound webhooks](webhooks.md) for a connected system.
+Webhooks use the connection's current ticket grants and a separate subscription. An inbound
+token's scopes and expiry apply to API calls only.
+
 [Set up a connection](#set-up-a-connection) · [Send requests](#send-requests) ·
 [Retry a change](#retry-a-change) · [Review activity](#review-activity)
 

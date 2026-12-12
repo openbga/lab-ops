@@ -1,26 +1,20 @@
 """Exact manual registrations and public clients on approved metadata hosts."""
 
-import ipaddress
 import json
 import re
-import socket
-import ssl
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, contextmanager, suppress
 from dataclasses import dataclass
-from http.client import HTTPException, HTTPSConnection
-from threading import Timer
-from time import monotonic
+from http.client import HTTPException
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 from django.core.exceptions import ValidationError
+
+from core import https
 
 from .base import demo_allows
 from .models import Client
 
 _MAX_BYTES = 64 * 1024
 _TIMEOUT = 5
-_DNS = ThreadPoolExecutor(max_workers=4, thread_name_prefix="assistant-dns")
 _LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 _URI = re.compile(r"[a-zA-Z0-9._~:/?\[\]@!$&'()+,;=%-]+")
 _RESPONSE_KEYS = {
@@ -129,65 +123,9 @@ def _metadata_url(client_id, policy):
     return url
 
 
-def _remaining(deadline):
-    seconds = deadline - monotonic()
-    if seconds <= 0:
-        raise TimeoutError
-    return seconds
-
-
-def _public_address(host, deadline):
-    # getaddrinfo has no timeout of its own. Bound both callers' wait and resolver threads.
-    lookup = _DNS.submit(socket.getaddrinfo, host + ".", 443, type=socket.SOCK_STREAM)
-    try:
-        answers = lookup.result(timeout=_remaining(deadline))
-    finally:
-        lookup.cancel()
-    if not answers:
-        raise ValidationError(_INVALID)
-    for family, _, _, _, address in answers:
-        ip = ipaddress.ip_address(address[0])
-        if (
-            family not in (socket.AF_INET, socket.AF_INET6)
-            or not ip.is_global
-            or ip.is_multicast
-            or ip.is_reserved
-            or (ip.version == 6 and ip.is_site_local)
-        ):
-            raise ValidationError(_INVALID)
-    return answers[0][0], answers[0][4]
-
-
-def _stop_read(sock):
-    # Inactivity timeouts alone leave a reader waiting on a slow, continuous response.
-    with suppress(OSError):
-        sock.shutdown(socket.SHUT_RDWR)
-
-
-@contextmanager
-def _connection(host, deadline):
-    family, address = _public_address(host, deadline)
-    context = ssl.create_default_context()
-    context.minimum_version = ssl.TLSVersion.TLSv1_2
-    # Connect directly to the checked address. TLS and Host still use the approved name.
-    with socket.socket(family, socket.SOCK_STREAM) as sock:
-        sock.settimeout(_remaining(deadline))
-        sock.connect(address)
-        sock.settimeout(_remaining(deadline))
-        with context.wrap_socket(sock, server_hostname=host) as tls:
-            timer = Timer(_remaining(deadline), _stop_read, args=(tls,))
-            timer.start()
-            try:
-                with closing(HTTPSConnection(host, context=context)) as http:
-                    http.sock = tls
-                    yield http
-            finally:
-                timer.cancel()
-
-
 def _fetch(url):
-    deadline = monotonic() + _TIMEOUT
-    with _connection(url.hostname, deadline) as http:
+    deadline = https.monotonic() + _TIMEOUT
+    with https.connection(url.hostname, deadline) as http:
         http.request("GET", url.path, headers={"Accept": "application/json"})
         with http.getresponse() as response:
             if (
@@ -202,7 +140,7 @@ def _fetch(url):
             data = response.read(_MAX_BYTES + 1)
             if len(data) > _MAX_BYTES or response.length:
                 raise ValidationError(_INVALID)
-            _remaining(deadline)
+            https.remaining(deadline)
             return data
 
 

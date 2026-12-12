@@ -62,6 +62,7 @@ GROUPS = {
         "taxonomy",
         "teams",
         "record_history",
+        "webhooks",
         "announcement-list",
         "change-reason-list",
         "dashboard",

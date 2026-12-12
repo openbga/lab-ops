@@ -12,6 +12,7 @@ from django.core.exceptions import ValidationError
 from accounts.models import User
 from assistants import clients
 from assistants.models import Client, Policy
+from core import https
 
 HOST = "assistant.example"
 ID = f"https://{HOST}/client.json"
@@ -47,9 +48,9 @@ def network(monkeypatch):
         AF_INET=socket.AF_INET, AF_INET6=socket.AF_INET6, SOCK_STREAM=socket.SOCK_STREAM
     )
     net.getaddrinfo.return_value = [_answer("123.45.67.89")]
-    monkeypatch.setattr(clients, "socket", net)
+    monkeypatch.setattr(https, "socket", net)
     context = MagicMock()
-    monkeypatch.setattr(clients, "ssl", Mock(create_default_context=Mock(return_value=context)))
+    monkeypatch.setattr(https, "ssl", Mock(create_default_context=Mock(return_value=context)))
     net.stream = context.wrap_socket.return_value.__enter__.return_value
     net.wrap = context.wrap_socket
     net.context = context
@@ -178,7 +179,7 @@ def test_public_metadata_connection_and_offline_recheck(policy, network):
     network.getaddrinfo.assert_called_once_with(HOST + ".", 443, type=socket.SOCK_STREAM)
     network.tcp.connect.assert_called_once_with(("123.45.67.89", 443))
     network.wrap.assert_called_once_with(network.tcp, server_hostname=HOST)
-    assert network.context.minimum_version == clients.ssl.TLSVersion.TLSv1_2
+    assert network.context.minimum_version == https.ssl.TLSVersion.TLSv1_2
     request = network.stream.sendall.call_args.args[0]
     assert request.startswith(b"GET /client.json HTTP/1.1\r\nHost: assistant.example\r\n")
     assert b"Accept: application/json\r\n" in request
@@ -207,7 +208,7 @@ def test_all_addresses_must_be_public(policy, network, ip):
 
 
 def test_late_resolution_never_connects(policy, network, monkeypatch):
-    monkeypatch.setattr(clients, "monotonic", Mock(side_effect=[0, 0, clients._TIMEOUT + 1]))
+    monkeypatch.setattr(https, "monotonic", Mock(side_effect=[0, 0, clients._TIMEOUT + 1]))
     with pytest.raises(ValidationError):
         clients.resolve(ID, policy)
     network.tcp.connect.assert_not_called()
@@ -272,7 +273,7 @@ def test_network_failure_returns_a_content_free_error(policy, network):
 def test_slow_read_expires_even_when_data_arrives(policy, network, monkeypatch):
     _respond(network)
     # Inactivity never interrupts a successful read. Its total duration still counts.
-    monkeypatch.setattr(clients, "monotonic", Mock(side_effect=[0] * 5 + [clients._TIMEOUT]))
+    monkeypatch.setattr(https, "monotonic", Mock(side_effect=[0] * 5 + [clients._TIMEOUT]))
     with pytest.raises(ValidationError):
         clients.resolve(ID, policy)
     network.stream.sendall.assert_called_once()

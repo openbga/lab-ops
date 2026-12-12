@@ -1878,6 +1878,21 @@ choose each token's scopes and the connection's client, site and category grants
 tickets stay out of the API. Staff can review calls in **Audit review → Inbound API** with
 the audit review capability. [Inbound API setup and reference](inbound-api.md)
 
+## Outbound webhooks
+
+Administrators with access to every region can register a receiver for an external system
+that is already connected. The deployment supplies the exact HTTPS address. Administrators
+choose which events to send and give a reason when they register, change or stop the
+subscription. Subscriptions start off. Ticket events include opening, status changes and
+closing within the system's current organization, site and category grants. With the
+nonconformance module on, a system can also receive status changes for nonconformances it
+opened and CAPAs currently linked to those records.
+
+The scheduler signs and sends each message. Messages carry the event and record number, plus
+the new status code for nonconformances and CAPAs. The scheduler checks current scope and
+subscription approval before delivery. The system's **Outbound webhooks** page shows recent
+deliveries and records who changed its subscriptions. [Setup and delivery reference](webhooks.md)
+
 ## Assistant access
 
 A laboratory can enable [assistant access](assistant-access.md) for selected staff roles and
@@ -2099,10 +2114,12 @@ tickets after the configured period, and prepares approval and [Due
 reminders](#dated-work-and-reminders). It creates dated [checklist runs](#recurring-checklists)
 before checking Due reminders. It queues email for [client notices](#client-notices)
 that come into effect after posting. It counts the nonconformance module's trend rules and
-removes typing kept across a sign-out after 24 hours. It also checks stored signatures,
+removes typing kept across a sign-out after 24 hours. It sends and retries [outbound
+webhooks](#outbound-webhooks) for connected systems. It also checks stored signatures,
 including those in disabled modules and historical audit and access reviews. Without a
 scheduler, notices triggered by changes are attempted once after each change, and trend rules
-are counted only when a supervisor saves them. The Scheduled jobs page shows administrators
+are counted only when a supervisor saves them. Webhooks wait for the scheduler. The Scheduled
+jobs page shows administrators
 when each job last ran, warns when no run happened in the last 30 minutes, and lists notices
 that failed or wait to be retried. Future-dated client notices become visible in the portal
 on their start date, even when the scheduler is unavailable. A notice about sign-in factors

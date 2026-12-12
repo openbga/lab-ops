@@ -592,6 +592,33 @@ strings and bodies out of proxy logs. Use `X-Request-ID` to match calls with req
 audit activity. Run the scheduled jobs for `remove_snapshots` to delete expired ticket-link
 snapshot values. [Connection setup and API limits](inbound-api.md)
 
+## Outbound webhooks
+
+Take a [database backup](#take-a-backup), drain older web workers and pause the scheduler
+before upgrading. Apply migrations, then start web and job workers on the same release.
+Once a subscription has been recorded, use a forward fix. The webhook migration refuses
+reversal with subscriptions in the database.
+
+The web and job workers need matching `WEBHOOK_DESTINATIONS`. Put `WEBHOOK_SIGNING_KEYS`
+only in the scheduler's secret settings. Both settings default to an empty object. Keep the
+scheduler's clock synchronized with the receiver's. Review the laboratory's approved
+destinations and their exact HTTPS URLs before registering them. The public demonstration
+ships with no receivers or webhook scheduler. [Setup and delivery reference](webhooks.md)
+
+| Situation | Operator action |
+| --- | --- |
+| A receiver has moved | Coordinate the change with the receiver. Update `WEBHOOK_DESTINATIONS` on the web workers and scheduler. Approve the new address on the connected system's **Outbound webhooks** page. Earlier pending events are not transferred. |
+| A signing key needs replacing | Provision the new key at the receiver and deploy it in the scheduler's secret settings. Keep the receiver able to verify in-flight requests signed with the previous key until cutover, then retire it. Each later attempt uses the scheduler's current key. |
+| A delivery is waiting or has failed | Review the receiver's entry on **Outbound webhooks** and confirm **Send webhooks** is running under **Scheduled jobs**. Verify the key configuration, DNS, TLS certificate and response status. Failed deliveries stay in history after the retry limit. |
+| A delivery is marked Not sent | Review the connection, record scope, subscription and configured address. Correct the setup for future events. |
+| A backup is being restored or tested | Keep outbound delivery off until the database and receiver history have been reconciled. A restored queue can contain events the receiver has already accepted. Use synthetic records and isolated receivers for restore drills. |
+
+**Send webhooks** considers up to 100 due events per run, in rounds across subscriptions.
+It stops starting attempts after 30 seconds. Three consecutive failures for one subscription
+leave its remaining events for the next run while the job continues with other subscriptions.
+Work held by another transaction can wait for the next run without using an attempt. The job
+reports both these busy items and any still-due events.
+
 ## Access records
 
 The `core` migration 0009 adds the table `core_accessrecord`, a trigger that refuses to change or
@@ -765,12 +792,13 @@ logs.
 ## Scheduled jobs
 
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
-same image, settings and database as the web service. One run retries waiting notices, sends
+same image, shared settings and database as the web service. One run retries waiting notices, sends
 service target notices, checks timed ticket rules (`ticket_rule_timers`) and approval deadlines
 (`approval_reminders`), generates dated checklist runs (`generate_checklists`),
 prepares dated work notices (`due_reminders`), closes resolved tickets
 after the period an administrator sets, counts active trend rules when the nonconformance
-module is on, removes typing kept across a sign-out after 24 hours, checks stored signatures,
+module is on, sends and retries registered webhooks (`send_webhooks`), removes typing kept
+across a sign-out after 24 hours, checks stored signatures,
 and verifies and extends the chain of audit seals.
 `due_reminders`, `count_trends` and `queue_client_notices` run before `send_notices` so their
 emails can go out in the same run. **Queue client notices** prepares email for client notices
@@ -778,7 +806,7 @@ that have come into effect, processing up to 500 recipients per scheduled run. A
 start sending when posted if it is already in effect. Future-dated notice email and retries
 need the scheduler. Portal availability follows effective dates regardless of the scheduler.
 Without the scheduler, other changes can still trigger an initial send, and a trend rule is
-counted on save.
+counted on save. Webhooks wait for the scheduler for their first attempt and all retries.
 Approval requests remain open when a target passes. A delayed run sends the latest due
 reminder and records any outstanding supervisor escalation. The scheduler never decides a step.
 Typing expires after 24 hours and stays in the database until a job removes it.
@@ -810,7 +838,8 @@ or the scheduler. Both access review schedules start off and are set by an autho
 On Render, a cron job with the web service's image works: schedule `*/5 * * * *`, command
 `python manage.py run_scheduled_jobs`, and the web service's `DATABASE_URL`, `SECRET_KEY`,
 `TIME_ZONE` and mail settings. It is a separate paid service that `render.yaml` does not create.
-Deploy it from the same release as the web service.
+Deploy it from the same release as the web service. When using [outbound webhooks](#outbound-webhooks),
+include the receiver configuration on both services and the signing keys on the scheduler.
 
 Upgrade note: clocks already past their target when this release is installed are marked as
 noticed by migration `service_levels.0003`, so the first run does not notify old breaches.

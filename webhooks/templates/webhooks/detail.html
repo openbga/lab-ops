@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% if blocked %}{% status label="Connection unavailable" tone="warning" %}{% elif active_count %}{% status label="Active" tone="success" %}{% else %}{% status label="No active webhooks" tone="neutral" %}{% endif %}</li>
+  <li class="text-break">{{ system.name }}</li>
+  {% if active_count %}<li>{{ active_count }} active receiver{{ active_count|pluralize }}</li>{% endif %}
+{% endpage_meta %}
+{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Each receiver gets signed notices for the events you select.</p>{% endblock %}
+{% block content %}
+{% if blocked %}{% notice tone="warning" label="Connection unavailable" blocking=True %}{{ blocked }} You can still stop registered webhooks.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Receivers" count=receivers|length table=True %}
+      {% if receivers %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table vr-table-compact">
+          <thead><tr><th scope="col">Receiver</th><th scope="col">Status</th><th scope="col">Events</th><th scope="col">Action</th></tr></thead>
+          <tbody>
+            {% for row in receivers %}
+            <tr>
+              <th scope="row" class="vr-wrap text-break">
+                {% if row.events and row.can_configure %}<a class="vr-row-link vr-break-anywhere" href="{% url 'webhooks:configure' system.pk row.destination %}" aria-label="Edit webhook {{ row.destination }}">{{ row.destination }}</a>{% else %}{{ row.destination }}{% endif %}
+                {% if row.host %}<div class="vr-sub">{{ row.host }}</div>{% endif %}
+              </th>
+              <td class="vr-wrap">
+                <div>
+                  {% status label=row.status tone=row.tone plain=True %}
+                  {% if not row.host %}<div>The receiver is no longer configured.</div>
+                  {% elif row.status == "Address changed" %}<div>Review the new address before resuming.</div>{% endif %}
+                </div>
+              </td>
+              <td class="vr-wrap">{% if row.events %}<ul class="list-unstyled mb-0">{% for label in row.events %}<li>{{ label }}</li>{% endfor %}</ul>{% else %}None{% endif %}</td>
+              <td>
+                {% if row.events %}
+                  <a class="btn btn-sm btn-outline-danger" href="{% url 'webhooks:stop' system.pk row.destination %}" aria-label="Stop webhook {{ row.destination }}">Stop webhook</a>
+                {% elif row.can_configure %}
+                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'webhooks:configure' system.pk row.destination %}" aria-label="Register webhook {{ row.destination }}">Register webhook</a>
+                {% else %}
+                  <button class="btn btn-sm btn-outline-secondary" type="button" disabled>Register webhook</button>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}{% empty_state kind="empty" title="No receivers configured" body="Ask the person who manages your deployment to add a receiver for this system." %}{% endif %}
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Recent deliveries" table=True class="mb-3" %}
+    {% fill count %}{% if deliveries %}Latest {{ deliveries|length }}{% endif %}{% endfill %}
+    {% if deliveries %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table vr-table-compact">
+        <thead><tr><th scope="col">Receiver</th><th scope="col">Event</th><th scope="col">Queued</th><th scope="col">Status</th><th scope="col" class="text-end">Attempts</th><th scope="col">Next attempt</th></tr></thead>
+        <tbody>
+          {% for delivery in deliveries %}
+          <tr>
+            <th scope="row" class="vr-wrap text-break">{{ delivery.subscription.destination }}</th>
+            <td class="vr-wrap">{{ delivery.get_event_display }}</td>
+            <td><time datetime="{% reader_time delivery.created_at 'c' %}">{% reader_time delivery.created_at "Y-m-d H:i T" %}</time></td>
+            <td class="vr-wrap">
+              <div>
+                {% if delivery.state == "sent" %}
+                  {% status label="Sent" tone="success" plain=True %}
+                {% elif delivery.state == "not_sent" %}
+                  {% status label="Not sent" tone="neutral" plain=True %}<div>No longer eligible</div>
+                {% elif delivery.state == "failed" %}
+                  {% status label="Failed" tone="danger" plain=True %}
+                {% elif delivery.attempts %}
+                  {% status label="Retrying" tone="warning" plain=True %}
+                {% else %}
+                  {% status label="Waiting" tone="progress" plain=True %}
+                {% endif %}
+                {% if delivery.last_error %}<div>{{ delivery.get_last_error_display }}</div>{% endif %}
+              </div>
+            </td>
+            <td class="text-end">{{ delivery.attempts }}</td>
+            <td>{% if delivery.state == "waiting" %}<time datetime="{% reader_time delivery.next_attempt_at 'c' %}">{% reader_time delivery.next_attempt_at "Y-m-d H:i T" %}</time>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}{% empty_state kind="empty" title="No deliveries yet" body="New notices appear here when a selected event occurs for an eligible record." %}{% endif %}
+  {% endpanel %}
+  {% history_panel events=history %}
+    {% for entry in history %}
+      {% history_item title=entry.title at=entry.occurred_at actor=entry.actor reason=entry.reason changes=entry.changes %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=system.key %}{% endblock %}

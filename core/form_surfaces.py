@@ -246,6 +246,8 @@ FORM_SURFACES = {
     "inbound_admin:connect": "lg",
     "inbound_admin:policy": "xl",
     "inbound_admin:revoke": "lg",
+    "webhooks:configure": "lg",
+    "webhooks:stop": "lg",
     "link_records:request-link-add": "lg",
     "link_records:client-link-add": "lg",
     "link_records:attachment-remove": "lg",

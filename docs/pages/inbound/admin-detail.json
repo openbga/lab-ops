@@ -2,8 +2,8 @@
   "id": "inbound-admin-detail",
   "routes": ["inbound_admin:detail"],
   "title": "Connected system",
-  "purpose": "Review a connected system's access policy, tokens and setup history.",
-  "summary": "See the system's ticket grants and tokens. Administrators with access to this page can change the policy, issue new tokens and revoke live tokens.",
+  "purpose": "Review a connected system's access policy, tokens, outbound webhooks and setup history.",
+  "summary": "See the system's ticket grants and tokens. Change the policy, issue or revoke tokens, or open Outbound webhooks to manage event subscriptions.",
   "tasks": [
     {"title": "Limit the system's ticket access", "steps": [
       "Select [[Edit access policy]].",
@@ -15,6 +15,7 @@
       "In [[Tokens]], find the old Token ID and select [[Revoke token]]."
     ]},
     {"title": "Set up the calling system", "steps": ["Follow [[Inbound API reference]] for the request formats and examples."]},
+    {"title": "Send event updates to this system", "steps": ["Select [[Outbound webhooks]] to see the receivers your deployment has configured."]},
     {"title": "Find who changed this connection", "steps": ["Check [[History]] for the administrator, time and action."]}
   ],
   "good_to_know": [
@@ -34,7 +35,8 @@
       {"label": "Allow person links", "description": "Whether the system can send masked person links to tickets. The API never returns those links."},
       {"label": "Snapshot keys and Snapshot lifetime", "description": "Which snapshot keys may be sent with links, and for how many days new values are available to eligible staff."},
       {"label": "Inbound API reference", "description": "Opens the published integration reference with routes, scope requirements and examples."},
-      {"label": "Edit access policy", "description": "Change the access policy shared by every token for this connection."}
+      {"label": "Edit access policy", "description": "Change the access policy shared by every token for this connection. Its client organization, site and ticket category grants also apply to outbound ticket events."},
+      {"label": "Outbound webhooks", "description": "Open the system's subscriptions and recent deliveries. Subscriptions are optional and the deployment supplies the receiver addresses. No inbound token is needed for them."}
     ]},
     {"title": "Tokens and history", "items": [
       {"label": "Kind and live token count", "description": "The header shows the system kind and how many tokens are unexpired and unrevoked. A live token still needs the connection to be available."},

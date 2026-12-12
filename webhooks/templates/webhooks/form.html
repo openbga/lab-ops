@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice label="Action unavailable" tone="warning" blocking=True %}{{ blocked }}{% endnotice %}
+{% elif stop %}
+  {% notice label="Stop deliveries" tone="warning" %}This receiver will stop getting new notices. Pending notices for this registration will not be sent.{% endnotice %}
+{% elif address_changed %}
+  {% notice label="Address changed" tone="warning" %}Confirm the new address with the person who manages your deployment. Saving approves it for future events. Pending notices will not be sent.{% endnotice %}
+{% elif registered %}
+  {% notice label="Pending notices" tone="warning" %}Changing the events cancels pending notices for this receiver.{% endnotice %}
+{% endif %}
+{% panel title="Receiver details" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="System" value=system.name wide=True class="text-break" %}
+    {% fact label="Receiver" value=destination class="text-break" %}
+    {% fact label="Host" value=host class="text-break" %}
+  </dl>
+{% endpanel %}
+{% if not stop and not quality_enabled %}
+  {% notice label="Quality notices paused" tone="neutral" %}Nonconformance and CAPA notices require the Nonconformance and corrective action module. Your choices will apply when it is on.{% endnotice %}
+{% endif %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=stop no_submit=blocked %}{% endform_page %}
+{% endblock %}

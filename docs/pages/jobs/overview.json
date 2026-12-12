@@ -34,6 +34,13 @@
         "In [[Jobs]], find [[Generate checklist runs]] and check [[Outcome]].",
         "If you have access to every region, read [[Last run did]] for the number of runs created."
       ]
+    },
+    {
+      "title": "Check outbound webhook deliveries",
+      "steps": [
+        "In [[Jobs]], find [[Send webhooks]] and check [[Outcome]].",
+        "If you have access to every region, read [[Last run did]] for the delivery totals."
+      ]
     }
   ],
   "good_to_know": [
@@ -55,7 +62,7 @@
       "items": [
         {
           "label": "Never run",
-          "description": "Shown when no scheduled job has ever started on this deployment. An immediate send can still run when a change is saved. Future-dated client notice email, retries, service target notices, timed ticket rules, checklist runs, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
+          "description": "Shown when no scheduled job has ever started on this deployment. An immediate email send can still run when a change is saved. Future-dated client notice email, email retries, webhooks, service target notices, timed ticket rules, checklist runs, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
         },
         {
           "label": "No run in the last 30 minutes",
@@ -116,6 +123,10 @@
         {
           "label": "Send email notices",
           "description": "Sends notices that are waiting and retries those that could not be sent: after 5, 15 and 30 minutes, then 1, 2, 4 and 8 hours. After the eighth failed attempt a notice is marked failed."
+        },
+        {
+          "label": "Send webhooks",
+          "description": "Sends queued ticket and quality events to approved receivers. It rechecks current access and the subscription before sending. It retries a failed delivery after 5, 15 and 30 minutes, then 1, 2, 4 and 8 hours. The eighth failure is final. Administrators with access to every region see how many were sent, will be retried, failed, no longer qualify, are still due or were left for the next run. For individual deliveries, open the connected system's Outbound webhooks page."
         },
         {
           "label": "Remove expired snapshots",
@@ -240,6 +251,7 @@
     "jobs/selectors.py",
     "jobs/models.py",
     "jobs/registry.py",
+    "webhooks/dispatch.py",
     "checklists/schedule.py",
     "due/reminders.py",
     "jobs/runner.py",

@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "labeval",
     "assistants",
     "inbound",
+    "webhooks",
     "privacy",
     "due",
     "ticket_mail",
@@ -238,6 +239,10 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@example.inval
 # sent after a change commits, with no request to take the host from. Unset: Render's
 # RENDER_EXTERNAL_URL, then the first non-local ALLOWED_HOSTS entry over https.
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
+# The deployment supplies exact destination addresses. Only the scheduler needs the keys.
+WEBHOOK_DESTINATIONS = os.environ.get("WEBHOOK_DESTINATIONS", "{}")
+WEBHOOK_SIGNING_KEYS = os.environ.get("WEBHOOK_SIGNING_KEYS", "{}")
+
 # A sealed public demonstration accepts no assistant until its operator opts in by ID.
 ASSISTANT_DEMO_CLIENTS = tuple(
     value.strip()

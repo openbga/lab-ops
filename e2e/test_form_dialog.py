@@ -26,6 +26,7 @@ from playwright.sync_api import Locator, Page, expect
 from privacy_dialogs import privacy_surfaces
 from proficiency_dialogs import proficiency_surfaces
 from test_emergency_access import hidden_patient_row
+from test_webhooks import RECEIVER, RECEIVER_URL, allow_receiver
 
 from core.form_surfaces import FORM_SURFACES
 
@@ -809,7 +810,7 @@ def capa_surfaces():
     }
 
 
-def _inbound_surfaces():
+def _inbound_surfaces(settings):
     """Configure a synthetic caller and a separate system still awaiting connection."""
     from datetime import timedelta
 
@@ -819,11 +820,23 @@ def _inbound_surfaces():
     from inbound import services
     from inbound.models import Scope
     from links.models import ExternalSystem
+    from webhooks.models import Event
+    from webhooks.services import configure
 
     actor = User.objects.get(username="demo_admin")
     source = ExternalSystem.objects.create(key="dialog-source", name="Example orders")
     other = ExternalSystem.objects.create(key="dialog-other", name="Example collections")
     connection = services.connect(actor=actor, system_id=source.pk)
+    allow_receiver(settings, source)
+    configure(
+        actor=actor,
+        connection_id=connection.pk,
+        destination=RECEIVER,
+        events=[Event.OPENED],
+        expected_revision=0,
+        expected_url=RECEIVER_URL,
+        reason="Register the example receiver.",
+    )
     token, _ = services.issue_token(
         actor=actor,
         connection_id=connection.pk,
@@ -834,10 +847,12 @@ def _inbound_surfaces():
         "inbound_admin:connect": reverse("inbound_admin:connect", args=[other.pk]),
         "inbound_admin:policy": reverse("inbound_admin:policy", args=[source.pk]),
         "inbound_admin:revoke": reverse("inbound_admin:revoke", args=[source.pk, token.pk]),
+        "webhooks:configure": reverse("webhooks:configure", args=[source.pk, RECEIVER]),
+        "webhooks:stop": reverse("webhooks:stop", args=[source.pk, RECEIVER]),
     }
 
 
-def setup_and_link_surfaces(client):
+def setup_and_link_surfaces(client, settings):
     """Form surfaces of setup and links, on records the demo seed made."""
     from accounts.models import User
     from desk.services import create_request
@@ -845,7 +860,7 @@ def setup_and_link_surfaces(client):
     from service_levels.models import BusinessCalendar, ServiceTarget
     from taxonomy.models import RequestCategory
 
-    api = _inbound_surfaces()
+    api = _inbound_surfaces(settings)
 
     calendar = BusinessCalendar.objects.first()
     attachment = LinkAttachment.objects.filter(client=client).first()
@@ -1430,7 +1445,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         "desk:view-edit": reverse("desk:view-edit", args=[saved_view.pk]),
         "teams:team-create": reverse("teams:team-create"),
         "teams:team-edit": reverse("teams:team-edit", args=[team.pk]),
-        **setup_and_link_surfaces(client),
+        **setup_and_link_surfaces(client, settings),
         **routing_surfaces(desk_request, team),
         **nonconformance_surfaces(),
         **capa_surfaces(),

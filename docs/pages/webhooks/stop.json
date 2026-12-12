@@ -1,0 +1,36 @@
+{
+  "id": "webhooks-stop",
+  "routes": ["webhooks:stop"],
+  "title": "Stop webhook",
+  "purpose": "Stop event delivery to a receiver and record the reason.",
+  "summary": "End the subscription for this receiver. Its earlier delivery results and subscription history remain available.",
+  "tasks": [
+    {"title": "Stop sending updates to this receiver", "steps": [
+      "Check the [[System]], [[Receiver]] and [[Host]].",
+      "Enter a [[Reason]] and select [[Stop webhook]]."
+    ]},
+    {"title": "Keep the subscription", "steps": ["Select [[Cancel]]."]}
+  ],
+  "good_to_know": [
+    "You can stop a subscription after its configured address is removed or its connection becomes unavailable.",
+    "Events still waiting under this subscription will be marked Not sent when the scheduler next reaches them.",
+    "Restarting a stopped subscription only covers future events."
+  ],
+  "sections": [
+    {"title": "Receiver details", "items": [
+      {"label": "System", "description": "The connected external system whose subscription you are stopping."},
+      {"label": "Receiver", "description": "The receiver this subscription covers."},
+      {"label": "Host", "description": "The hostname from the address last approved for this receiver."}
+    ]},
+    {"title": "Decision", "items": [
+      {"label": "Stop deliveries", "description": "The receiver stops getting new notices under this subscription. The scheduler marks pending deliveries Not sent when they next come due."},
+      {"label": "Reason", "description": "Required, up to 500 characters. History keeps the reason, administrator and time."},
+      {"label": "Stop webhook", "description": "Ends this receiver's subscription and returns to Outbound webhooks. If the subscription changed after this form was opened, open it again and review the current details."},
+      {"label": "Cancel", "description": "Returns to Outbound webhooks without stopping delivery."}
+    ]}
+  ],
+  "sources": [
+    "webhooks/urls.py", "webhooks/views.py", "webhooks/forms.py", "webhooks/services.py",
+    "webhooks/dispatch.py", "webhooks/templates/webhooks/form.html", "webhooks/tests/test_pages.py"
+  ]
+}

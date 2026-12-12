@@ -88,6 +88,7 @@ COUNT_WORDS = {
     "rules": ("trend rule counted", "trend rules counted"),
     "trends": ("trend reached", "trends reached"),
     "busy": ("left for the next run", "left for the next run"),
+    "still_due": ("notice still due", "notices still due"),
     "left_for_next_run": (
         "notice left for the next run (the mail server failed three times in a row)",
         "notices left for the next run (the mail server failed three times in a row)",

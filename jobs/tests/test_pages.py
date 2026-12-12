@@ -205,9 +205,27 @@ def test_never_run_notice_and_every_job_listed(signed_in):
         "Timed ticket rules",
         "Queue client notices",
         "Send email notices",
+        "Send webhooks",
     ):
         assert label in text
     assert text.count("Never") >= 3
+
+
+def test_webhook_totals_require_every_region(signed_in):
+    from region_access.models import RegionPolicy
+
+    state(
+        "send_webhooks",
+        timezone.now(),
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={"retrying": 17, "still_due": 4},
+    )
+    text = page_text(signed_in.get(reverse(OVERVIEW)))
+    assert "17 notices to retry, 4 notices still due" in text
+    RegionPolicy.objects.update_or_create(pk=1, defaults={"is_enabled": True})
+    text = page_text(signed_in.get(reverse(OVERVIEW)))
+    assert "Requires access to every region" in text
+    assert "17 notices" not in text and "4 notices" not in text
 
 
 def test_stale_notice_when_no_run_in_the_last_30_minutes(signed_in):

@@ -49,6 +49,7 @@ def calls(monkeypatch):
         "client_notices.delivery.queue_client_notices", fake("queue_client_notices")
     )
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
+    monkeypatch.setattr("webhooks.dispatch.deliver_due", fake("send_webhooks"))
     monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
     monkeypatch.setattr("core.signature_integrity.scheduled_check", fake("check_signatures"))
@@ -67,6 +68,7 @@ def test_jobs_are_registered_in_run_order():
         "count_trends",
         "queue_client_notices",
         "send_notices",
+        "send_webhooks",
         "remove_snapshots",
         "remove_kept_typing",
         "check_signatures",

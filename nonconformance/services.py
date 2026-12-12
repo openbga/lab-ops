@@ -274,9 +274,17 @@ def _work(actor, nc, expected_revision):
     return locked, actor
 
 
-def _save(nc):
-    nc.revision += 1
-    nc.save()
+def _save(record, *, status=None):
+    """Save one nonconformance or CAPA revision and any change of status together."""
+    changed = status is not None and record.status != status
+    if changed:
+        record.status = status
+    record.revision += 1
+    record.save()
+    if changed:
+        from webhooks import quality
+
+        quality.status_changed(record)
 
 
 def _audit(actor, action, obj, before, reason=""):
@@ -657,8 +665,7 @@ def change_status(*, actor, nc, expected_revision, status, reason=""):
     before = snapshot(nc)
     if nc.status == Status.VERIFICATION:
         _clear_effectiveness(nc)
-    nc.status = status
-    _save(nc)
+    _save(nc, status=status)
     _audit(actor, "nonconformance.status_changed", nc, before, _reason(reason))
     return nc
 
@@ -918,10 +925,9 @@ def close(
     )
     NonconformanceClosing.objects.create(nonconformance=nc, number=number, sign_off_id=sign_off.pk)
     before = snapshot(nc)
-    nc.status = Status.CLOSED
     nc.closed_at, nc.closed_by = sign_off.signed_at, signer
     nc.closure_note = note
-    _save(nc)
+    _save(nc, status=Status.CLOSED)
     record_event(
         actor=signer,
         action="nonconformance.closed",
@@ -980,10 +986,9 @@ def reopen(*, actor, nc, expected_revision, reason):
         raise ValidationError(refusal)
     reason = _reason(reason)
     before = snapshot(nc)
-    nc.status = Status.INVESTIGATING
     nc.closed_at, nc.closed_by, nc.closure_note = None, None, ""
     _clear_effectiveness(nc)
-    _save(nc)
+    _save(nc, status=Status.INVESTIGATING)
     _audit(actor, "nonconformance.reopened", nc, before, reason)
     _reconcile_capa_decision(actor, nc)
     return nc
