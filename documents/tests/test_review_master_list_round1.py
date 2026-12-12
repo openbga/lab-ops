@@ -124,7 +124,7 @@ def test_disabled_routes_for_every_audience(pending, audiences, client, verb):
             assert "attachment" not in response.get("Content-Disposition", "")
 
 
-def test_in_review_download_follows_all_four_grants_and_filters(
+def test_in_review_download_follows_each_type_grant_and_filters(
     audiences, module_on, lead, team, pdf
 ):
     documents = {}

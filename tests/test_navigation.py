@@ -75,6 +75,7 @@ NON_PAGE_ROUTES = {
     "desk:report-export",  # POST a single monthly table
     "desk:ticket-export",  # POST from the current ticket list
     "desk:request-entry",
+    "desk:request-templates",  # Staff composer JSON
     "desk:request-take",
     "desk:category-guidance",
     "desk:view-delete",

@@ -211,6 +211,7 @@ def test_announced_authority_is_derived_from_the_seed():
             "approve_policies",
             "approve_forms",
             "approve_external_documents",
+            "approve_client_instructions",
         },
         "teams": {("technical", True)},
         "portal": None,

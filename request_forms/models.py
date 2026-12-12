@@ -188,6 +188,13 @@ class RequestTemplate(models.Model):
     instructions = models.TextField(
         blank=True, help_text="Shown at the top of the form, to clients and staff."
     )
+    instruction = models.ForeignKey(
+        "documents.Document",
+        on_delete=models.PROTECT,
+        related_name="request_templates",
+        blank=True,
+        null=True,
+    )
     icon = models.CharField(max_length=40, choices=ICONS, default=DEFAULT_ICON)
     category = models.ForeignKey(
         "taxonomy.RequestCategory",

@@ -227,6 +227,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Insert templates into replies and notes (2026-12-11, Tickets)
+
+  Staff can add reusable, ticket-specific text to reply and note drafts before sending. Administrators manage templates for everyone or one team.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the desk migration `0011_reply_templates` to add template storage.
+
+  </details>
+
 - **Added:** Keep a software register in Lab eVal (2026-12-11, Lab eVal)
 
   Staff can check which software version the laboratory approved, its intended use, configuration, connections and risk.
@@ -291,6 +301,23 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Apply migration labeval 0002_plans. Grant Can approve software validation plans to the staff the laboratory names. No role includes it automatically.
+
+  </details>
+
+- **Added:** Publish client instructions in the portal (2026-12-11, Controlled documents)
+
+  Publish approved instructions for clients to download from the portal library or from the ticket forms that use them.
+
+  <details><summary>Technical notes</summary>
+
+  This feature uses the existing Controlled documents module. A superuser must explicitly
+  grant Can approve client instructions before staff can sign approvals for this type.
+
+  Migration `accounts.0020_client_instruction_approval` adds the capability. Reversing it
+  removes grants for the capability. Migration `documents.0008_client_instruction` adds the
+  document type. Reversing it requires a database with no client instruction documents.
+  Migration `request_forms.0005_client_instruction` adds the optional instruction link to
+  ticket forms.
 
   </details>
 

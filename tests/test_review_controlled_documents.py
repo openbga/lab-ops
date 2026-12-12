@@ -1297,7 +1297,7 @@ def document_demo_commands(monkeypatch, settings):
 
 
 @pytest.mark.django_db
-def test_repeated_document_seed_and_reset_reproduce_the_five_examples(document_demo_commands):
+def test_repeated_document_seed_and_reset_reproduce_the_examples(document_demo_commands):
     run = document_demo_commands
     run("seed_demo", announce_accounts=True)
     expected = {
@@ -1306,6 +1306,7 @@ def test_repeated_document_seed_and_reset_reproduce_the_five_examples(document_d
         "FRM-SR-004": ["effective"],
         "EXT-ANA-002": ["draft"],
         "SOP-MIC-003": ["retired"],
+        "CLI-DESK-001": ["effective"],
     }
 
     def check_examples():
@@ -1318,11 +1319,15 @@ def test_repeated_document_seed_and_reset_reproduce_the_five_examples(document_d
             doc.number: [v.status(today) for v in doc.versions.order_by("pk")]
             for doc in Document.objects.all()
         } == expected
-        assert VersionFile.objects.count() == Version.objects.count() == 7
+        from request_forms.models import RequestTemplate
+
+        support = RequestTemplate.objects.get(key="technical-support")
+        assert support.instruction.number == "CLI-DESK-001"
+        assert VersionFile.objects.count() == Version.objects.count() == 8
         # The documents' sign-offs (the seed also signs a CAPA plan's approval).
-        # Adapted (document reviews): five approvals and the two reviews the seed signs.
+        # Adapted (document reviews): six approvals and the two reviews the seed signs.
         signs = list(SignOff.objects.filter(record_type="documents.version"))
-        assert sorted(s.meaning for s in signs) == ["approved"] * 5 + ["reviewed"] * 2
+        assert sorted(s.meaning for s in signs) == ["approved"] * 6 + ["reviewed"] * 2
         assert all(signoffs.intact(s) for s in signs)
         holder = User.objects.get(username="demo_technical")
         assert services.approvable_types(holder) == {
@@ -1330,6 +1335,7 @@ def test_repeated_document_seed_and_reset_reproduce_the_five_examples(document_d
             "policy",
             "external",
             "form",
+            "client_instruction",
         }
         assert all(s.signed_by_id == holder.pk for s in signs)
         grants = AuditEvent.objects.filter(
@@ -1655,7 +1661,7 @@ def test_deactivation_waits_for_an_approval_already_being_committed(at_stage, di
     assert signoffs.intact(version.approval)
 
 
-def test_admin_grants_all_four_approval_capabilities_with_last_days_in_access_review(
+def test_admin_grants_document_approval_capabilities_with_last_days_in_access_review(
     make_user,
     client,
 ):

@@ -39,8 +39,8 @@ account with its roles and capabilities and who gave them, **Unused accounts** l
 accounts with no sign-in for the laboratory's period, **Reviews** keeps the signed access
 reviews (journey 13), and **Emergency access** lists each use of emergency access for its review
 (journey 14). Where the controlled documents module is on, the grants **Can approve procedures**,
-**Can approve policies**, **Can approve forms** and **Can approve external documents** name who
-approves versions of each type of document (journey 15). Where the internal audits module is on,
+**Can approve policies**, **Can approve forms**, **Can approve external documents** and
+**Can approve client instructions** name who approves versions of each type (journey 15). Where the internal audits module is on,
 the grant **Can conduct internal audits** lets staff who are not supervisors write the audit
 programme, plan audits and be named as auditors (journey 19); only supervisors approve the
 programme.
@@ -117,6 +117,13 @@ Opening a ticket or its form details, downloading a file and revealing a protect
 each recorded with the person and the time, never what they saw; so is a client portal account
 opening its own ticket. A supervisor reads these records, newest first, under **More**, **Who
 opened it**, and the changes under **Audit history**.
+
+#### Start a reply or note from a template
+
+Choose **Reply** or **Note**, open **Insert template** above **Message**, and select a template
+by name. The text is added after anything you have already written. Review and edit the
+message and select **Send**, or **Add note** for a closed ticket. If you switch an internal
+draft with text or files to **Reply**, cancel the prompt to keep the draft internal.
 
 #### Sign a staff approval decision
 
@@ -302,6 +309,21 @@ An administrator with unrestricted region access can open **Time worked settings
 Choose **Off**, **All categories** or **Selected categories**, and give a reason. The
 requirement starts off and applies at the next resolution of a matching ticket.
 
+#### Set up reply templates
+
+An administrator with unrestricted region access opens **Reply templates** under **Setup**.
+Select **New reply template**, enter a **Name**, set **Use for** to **Reply** or **Internal note**,
+and choose **All staff** or an active **Team**. In **Template text**, enter the wording staff
+can start from, such as “We received your request {ticket_number} and will follow up here.”
+Use **Preview template** to see the wording with example values before creating it.
+
+Use `{client_name}` for the client organization's name and `{laboratory_name}` for the performing
+laboratory's name. A template with a placeholder appears only when that value is available
+on the ticket. A team template appears only for current members of that active team.
+
+Open a template to review its wording and **History**. To change or retire it, give a
+**Reason**. A retired template stays in the list and its history remains available.
+
 #### Set up regions, laboratories and placement
 
 In **Regions and laboratories**, add named regions and assign their countries. Add performing
@@ -476,6 +498,15 @@ keep reading the old version. Every staff member reads the version in effect on 
 and downloads it there. To stop using a document, a supervisor opens **More**, selects **Retire
 document**, chooses the day in **Retire from** and gives a reason, once no version is on its way.
 Nothing is deleted, and the document's history keeps each step with who took it and when.
+
+To publish a desk contact guide, choose **Instruction for clients** when creating the document.
+A superuser gives **Can approve client instructions** to the staff account or group that will
+approve it. Use content every signed-in account at an active client organization may see, such as
+a guide to contacting the help desk at `desk@example.invalid`. Upload, send for approval and set
+the effective date as above. When the date arrives, clients find the file under **Instructions**.
+An administrator can select it under **Client instruction** in the settings of a ticket form
+clients can use and save the form. Once the instruction is in effect, the form offers its current
+download and **Browse instructions**.
 
 To have a document reviewed periodically, a supervisor selects **Set review period** in the
 document's **Periodic review** panel, enters **Review period, in months**, from 1 to 60, gives a
@@ -757,6 +788,13 @@ is asking you to approve and any amount shown. Choose **Approve** or **Decline**
 a **Reason** and select **Send decision**. Your reason is kept with the decision, outside
 the conversation. If another approver decided or the request changed while you had it
 open, return to the ticket and review what is current.
+
+### 24. Find instructions from the laboratory
+
+On the portal home, select **Instructions** when available. Search by number or title and
+select the document number to download the version in effect. If a ticket form offers a
+**Client instruction**, select **Download** followed by its title, or **Browse instructions** to open the
+library.
 
 ## Time zones and notifications
 

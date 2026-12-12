@@ -56,6 +56,10 @@
           "description": "A notice with the laboratory's instructions for this form. Shown only when the laboratory wrote some."
         },
         {
+          "label": "Client instruction",
+          "description": "Appears when the form links to an instruction whose approved version is in effect and available. Download followed by its title saves the current file. The notice shows the document number and version. Browse instructions opens the full library. The download checks again that you have access and gives you the version in effect at that moment."
+        },
+        {
           "label": "Patient details",
           "description": "A notice shown when this form has a field that asks for patient information. Enter patient details only in the fields that ask for them. Everywhere else, use an order, accession or sample number. Patient information is shown only to the laboratory staff allowed to see it and to people who may see this ticket."
         },
@@ -189,6 +193,8 @@
     "routing/facts.py",
     "desk/services.py",
     "locations/models.py",
-    "desk/tests/test_ticket_locations.py"
+    "desk/tests/test_ticket_locations.py",
+    "documents/client_instructions.py",
+    "documents/instruction_views.py"
   ]
 }

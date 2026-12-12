@@ -48,7 +48,7 @@
         },
         {
           "label": "Title",
-          "description": "Required, up to 200 characters."
+          "description": "Required, up to 200 characters. For an instruction for clients, the portal shows the title signed at approval. To publish a title change, upload and have a new version approved, then give it an effective date."
         },
         {
           "label": "Owner team",

@@ -18,6 +18,7 @@ from core import access
 from core.concurrency import one_reading
 from core.models import AccessKind
 from desk.models import EntryKind
+from documents.client_instructions import current_instruction
 from taxonomy.choices import Priority
 
 from . import definition
@@ -185,6 +186,7 @@ def raise_request(request, key):
     # Drawn in one reading, so that typing given back into the form (accounts.kept) is taken only
     # if the page draws: a page that fails leaves it to the next one.
     with one_reading():
+        instruction_id = form.template.instruction_id
         return render(
             request,
             "request_forms/portal/raise.html",
@@ -192,6 +194,9 @@ def raise_request(request, key):
                 "page_title": form.template.portal_label,
                 "template": form.template,  # as the form's definition read it
                 "form": form,
+                "instruction": current_instruction(request.user, instruction_id)
+                if instruction_id
+                else None,
                 "asks_patient_information": bool(patient_fields),
                 # The notice names the earlier ticket only when something was copied from it (a
                 # site deactivated while the page is drawn is still counted: docs/architecture.md).

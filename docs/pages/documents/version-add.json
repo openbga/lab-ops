@@ -71,6 +71,10 @@
         {
           "label": "Cancel",
           "description": "Returns to the document without uploading."
+        },
+        {
+          "label": "Client portal",
+          "description": "Shown for an instruction for clients. When the approved version takes effect, signed-in portal accounts from every active client organization can see its approved title and download its file."
         }
       ]
     },
@@ -118,6 +122,7 @@
     "attachments/limits.py",
     "documents/reading.py",
     "documents/record_history.py",
-    "locations/quality.py"
+    "locations/quality.py",
+    "documents/templates/documents/instruction_notice.html"
   ]
 }

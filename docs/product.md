@@ -184,6 +184,23 @@ Entries keep their original text. A supervisor can withdraw a reply or a file fr
 with a reason. A file inherits the visibility of its entry and the ticket. A client can
 download a file only while the file and its parent reply are both visible.
 
+### Reply templates
+
+Staff with ordinary access to a ticket can insert a template into a reply or internal note.
+The picker shows templates for the selected kind of entry, available to all staff or to
+members of an active team they belong to. The same membership rule applies to supervisors
+and administrators. On a closed ticket, only note templates are available.
+
+A template can use `{ticket_number}`, `{client_name}` and `{laboratory_name}` for the ticket
+number, client organization name and performing laboratory name. A template is available
+when the ticket can supply every value it uses. Inserting it adds plain text to the draft.
+Staff can edit the result before saving the entry. Switching an internal draft with a message
+or files to a reply asks for confirmation before keeping that content in the client-facing draft.
+
+An active staff administrator with unrestricted region access manages templates under **Setup**.
+Templates have attributed revision history. Changes and retirement require a reason.
+Retirement is permanent and removes the template from selection while keeping its history.
+
 ### Time worked on a ticket
 
 Staff with ordinary ticket access can record their own time separately or with a reply,
@@ -216,6 +233,11 @@ and fields, including choices, dates, numbers, confirmations and catalog items w
 Fields distinguish answers supplied by clients, details staff share with clients and staff-only
 details. A form can be available to all organizations or restricted to selected ones. Staff
 taking a call can record that a required detail is missing and fill it later.
+
+An administrator can link one [instruction for clients](#client-instructions-library) to a ticket
+form while Controlled documents is on. The form offers a download when the instruction has an
+eligible version in effect. It follows the document as new versions take effect. The link applies
+to the form as clients open it.
 
 Tickets preserve the form and field labels and values as captured. Staff correct a value with
 a reason and can see the earlier record. A change to a form's definition requires the person
@@ -874,8 +896,8 @@ roadmap cites asks for a signed closing; signing it is this product's choice.
 
 ### Controlled documents
 
-The controlled documents module keeps the laboratory's procedures, policies, forms and external
-documents, such as a manufacturer's manual. Each has the number the laboratory gives it, such as
+The controlled documents module keeps the laboratory's procedures, policies, forms, external
+documents and instructions for clients. Each has the number the laboratory gives it, such as
 `SOP-CHEM-012`, a title, a type and an owner team. Its content is a file: each version is one
 uploaded file, with its label as the document names it (3, 2.1) and a summary of what changed. The
 file is checked like a ticket's attachments. A version's file, label and summary never change after
@@ -894,7 +916,8 @@ take each version through its steps. To change the performing laboratory, remove
 reading assignments first. The performing laboratory is fixed after a signed approval or return
 or once retirement is scheduled. Versions and effective dates apply to the whole document.
 Approving requires the grant for the document type, one of Can approve procedures, Can approve
-policies, Can approve forms and Can approve external documents. The laboratory names its approvers by giving these grants. By default, neither
+policies, Can approve forms, Can approve external documents and Can approve client instructions.
+The laboratory names its approvers by giving these grants. By default, neither
 the person who created the document nor the uploader can approve or sign a return of that version.
 
 | Status | What happens |
@@ -974,6 +997,25 @@ file is named documents-master-list-YYYYMMDD-HHMMSS.csv in the laboratory's time
 The document's page and its approval, return and review forms show the director on the
 recorded laboratory's profile when available. For **Whole organization**, they show the original
 performing laboratory's name with its director as a contact for reference.
+
+#### Client instructions library
+
+While **Controlled documents** is on, signed-in portal accounts at active client organizations
+can open **Instructions** to download the version of each instruction in effect. The library
+includes all eligible instructions for every such organization, including accounts whose ticket
+access is limited to a site or whose ticket access grant has ended. Only choose **Instruction for
+clients** for content suitable for that audience.
+
+An instruction goes through the same upload, approval and effective date steps as other controlled
+documents, with its own **Can approve client instructions** permission. The portal lists the
+number, title as signed at approval, version and effective date after checking the approval and
+the file. A future version becomes available on its effective date and replaces the previous
+download. Retirement takes the instruction out of the portal from its retirement date. A staff
+title edit reaches clients when a version approved with that title takes effect.
+
+A ticket form can offer the same download and a link to the library. If there is no eligible
+version, the form shows no instruction. Turning the module off hides the library and its links
+while keeping the documents and form settings.
 
 #### Reading
 
@@ -1433,7 +1475,7 @@ without keeping the conversation or returned values.
 | Can access tickets across teams | An explicit grant to a staff account or group, effective with a laboratory role. When team access is on, it permits access to unrestricted tickets across teams within the holder’s location scope. A superuser can give a direct grant a last day. |
 | Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one eligible restricted ticket within their location and team scope to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
 | Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace for change events, access records and account sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
-| Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Eligible holders sign approvals or returns for versions of that type in review and read every version, its history and who has read it. Administrative withdrawal requires a supervisor. |
+| Can approve procedures, Can approve policies, Can approve forms, Can approve external documents, Can approve client instructions | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Eligible holders sign approvals or returns for versions of that type in review and read every version, its history and who has read it. Administrative withdrawal requires a supervisor. |
 | Can conduct internal audits | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. Where the internal audits module is on, its holders plan internal audits and change their plan and checklist, and write and change the audit programme, as supervisors do, may be named as auditors, and as auditors named on an audit record it and close its findings unless they are its manager. |
 | Can approve software validation plans | Staff with this grant can sign a Lab eVal plan. |
 | Can sign software releases for quality | Staff with this grant can sign a Lab eVal release in the quality capacity. The other capacity belongs to the system owner. |
@@ -1496,7 +1538,8 @@ it has yet to open, using that account's own ticket openings. A withdrawn reply 
 The service menu, open and resolved tickets, contacts for the organization and laboratory,
 and a reminder in the last 30 days of the account's grant use the same scope. A resolved
 ticket eligible for automatic closing shows the day it can close, when the laboratory has
-set a period. A client reply before closing reopens it.
+set a period. A client reply before closing reopens it. **Instructions** opens the
+[client instructions library](#client-instructions-library) when Controlled documents is on.
 
 ## Ticket email
 

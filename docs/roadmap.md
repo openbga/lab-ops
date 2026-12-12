@@ -46,6 +46,7 @@ last part ships, then move it to Built in that same change.
 | Countries on addresses | Performing laboratories, client organizations and sites accept a country. Client records can be filtered by country and their CSV imports accept country names and two-letter codes. Older addresses keep their blank country until corrected |
 | Regions and performing laboratories | One organization can define regions and operate multiple laboratories. Each team belongs to one laboratory. A ticket keeps its country, region and performing laboratory. Moving work to another laboratory or correcting the country records a reason. Location filters and grouping appear after adding a region or a second laboratory |
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
+| Reply templates | Administrators with unrestricted region access manage templates for client replies or internal notes, for all staff or one team. Staff can insert ticket-specific text into a draft and edit it before sending or saving. Edits and retirement keep attributed history |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
 | Desk reports and list export | Supervisors and administrators see monthly ticket counts, service targets, elapsed times, complaints and corrected time worked within their current ticket scope. Team leads see the teams they lead. Restricted tickets are excluded from every report for every role. Each report table downloads as a CSV. Staff can also export the Tickets queue within their ordinary access, with its current filters and order. Every download is recorded |
 | Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
@@ -63,6 +64,7 @@ last part ships, then move it to Built in that same change.
 | Time worked on a ticket | Staff enter their own minutes and an optional work note, separately or with a reply, note or logged contact. The staff ticket shows current minutes by person, the total, elapsed time to resolution and an attributed correction history. The ticket list can filter by recorded time and show the total. An administrator with unrestricted region access can require at least one current minute at resolution for all or selected categories. The rule starts off |
 | Local ticket days and display time zone | Once a second laboratory is added, ticket age, waits and automatic closing use the performing laboratory's time zone. Staff can follow their active teams' common zone or choose a display zone. Organization-wide dates and the portal use the deployment zone |
 | Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites. A reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up. A ticket's page is read at one moment, so its reply form always matches the conversation it shows |
+| [Client instructions library](product.md#client-instructions-library) | While Controlled documents is on, signed-in portal accounts at active client organizations can download the approved versions in effect of documents marked **Instruction for clients**. This type has its own approval permission. An administrator can link an instruction from a ticket form, and the download follows the document as new versions take effect. |
 | Notifications | Standard email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the security contact from the original performing laboratory's profile, and carries no code, network address or ticket content |
 | Ticket email | An optional channel sends staff replies to a ticket's recorded contact through the SMTP outbox. The message is a sign-in notice by default. The laboratory can allow plain-text replies in eligible categories. Signed SendGrid Inbound Parse mail can open a ticket or append a reply for a verified contact. Authorized supervisors review held mail. Activation requires deployment settings and a laboratory decision. The public demonstration has no mail route. [Ticket email setup](operations.md#ticket-email) |
 | Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The deployment's security and privacy contacts are on the original performing laboratory's profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
@@ -246,23 +248,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Client instructions library
-
-- **Delivers:** a document type "instruction for clients" (collection, packaging, shipping,
-  requisition help). The portal shows it from its approved effective version only, and ticket forms
-  link to it.
-- **Basis:** 42 CFR §493.1242(a), (d); ISO 15189:2022 §7.2.
-- **Depends on:** controlled documents.
-- **Leaves out:** search ranking, article feedback and templates.
-
-### Reply templates
-
-- **Delivers:** reply and note templates the laboratory writes, for one team or for all staff, with
-  placeholders for the ticket number, the client's name and the laboratory's name. Staff choose a
-  template in the composer and edit it before sending. A retired template stays on record.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** automatic replies, and templates that pull data from other systems.
 
 ### Ticket tags, followers and mentions
 

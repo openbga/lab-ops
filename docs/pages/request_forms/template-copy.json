@@ -12,8 +12,14 @@
       "steps": [
         "On the form's page select [[Copy form]].",
         "Type the [[Name of the copy]] and, if you want a particular one, the [[Key]].",
-        "Select [[Copy form]], then edit the copy's fields and portal settings.",
-        "On the new form check [[Approval steps]] and [[Form tasks]]. Add any reviews and staff work you need."
+        "Review [[Client instruction]] if it appears. You can change or clear the selected instruction.",
+        "Select [[Copy form]]. On the new form, check its fields and portal settings."
+      ]
+    },
+    {
+      "title": "Set up reviews and staff work",
+      "steps": [
+        "On the new form, check [[Approval steps]] and [[Form tasks]]. Add any reviews and staff work you need."
       ]
     },
     {
@@ -43,6 +49,10 @@
           "description": "A stable code that never changes after creation. Leave it empty to make one from the name. It must differ from every other form's key."
         },
         {
+          "label": "Client instruction",
+          "description": "Optional. Starts with the original form's instruction if Controlled documents is on and the instruction has no retirement date. You can search for another instruction by number or title or select No client instruction. When the module is off or the original instruction has a retirement date, the copy starts without that selection."
+        },
+        {
           "label": "Copy form",
           "description": "Creates the copy and opens its page. The change is recorded in each copied item's history. To copy a form limited to selected organizations, you must be able to open every selected organization."
         },
@@ -68,6 +78,7 @@
     "approvals/templates/approvals/_steps.html",
     "ticket_tasks/templates/ticket_tasks/_recipes.html",
     "approvals/workflow.py",
-    "ticket_tasks/services.py"
+    "ticket_tasks/services.py",
+    "request_forms/selectors.py"
   ]
 }

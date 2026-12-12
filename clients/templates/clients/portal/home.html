@@ -12,7 +12,9 @@ come from the signed-in account's own organization and effective grant.
   {% if open_count is not None %}<li>{{ open_count }} open ticket{{ open_count|pluralize }}</li>{% endif %}
 {% endpage_meta %}
 {% endblock %}
-{% block page_actions %}{% portal_new_request_url as new_request_url %}<a class="btn btn-primary" href="{{ new_request_url }}">{% icon name="plus-lg" %}New ticket</a>{% endblock %}
+{% block page_actions %}
+{% if show_instructions %}<a class="btn btn-outline-secondary" href="{% url 'portal:instructions' %}">Instructions</a>{% endif %}
+{% portal_new_request_url as new_request_url %}<a class="btn btn-primary" href="{{ new_request_url }}">{% icon name="plus-lg" %}New ticket</a>{% endblock %}
 {% block content %}
 {% announcements %}
 {% if access_last_day %}

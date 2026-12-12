@@ -9,7 +9,7 @@ from django.core.management import call_command
 
 from accounts.models import User
 from accounts.roles import CAPABILITIES, has_capability
-from desk.models import Channel, EntryKind, ServiceRequest, Status
+from desk.models import Channel, EntryKind, ReplyTemplate, ServiceRequest, Status
 from desk.portal_scope import portal_requests
 from desk.selectors import staff_requests
 from service_levels.selectors import annotate_clock_state
@@ -96,6 +96,10 @@ def test_every_clock_state_and_my_work_row_whenever_the_reset_runs(monkeypatch, 
 @pytest.mark.django_db
 def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
     seed(monkeypatch)
+    assert set(ReplyTemplate.objects.values_list("kind", "team__slug", "name")) == {
+        (EntryKind.REPLY, None, "Confirm receipt"),
+        (EntryKind.NOTE, "client-services", "Service desk handoff"),
+    }
     requests = ServiceRequest.objects.all()
     assert set(requests.values_list("status", flat=True)) == set(Status.values)
     assert set(requests.values_list("priority", flat=True)) == set(Priority.values)
@@ -153,6 +157,7 @@ def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
         "approve_policies",
         "approve_forms",
         "approve_external_documents",
+        "approve_client_instructions",
     }
     assert {code for name, code in holders if name == "demo_client_services"} == {
         "use_emergency_access"

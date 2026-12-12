@@ -511,6 +511,9 @@ class AccountChangeForm(ConfirmIdentity, AccessRules, UserChangeForm):
     last_day_approve_external_documents = CapabilityEndField(
         CAPABILITIES["approve_external_documents"]
     )
+    last_day_approve_client_instructions = CapabilityEndField(
+        CAPABILITIES["approve_client_instructions"]
+    )
     last_day_conduct_internal_audits = CapabilityEndField(CAPABILITIES["conduct_internal_audits"])
     last_day_approve_validation_plans = CapabilityEndField(CAPABILITIES["approve_validation_plans"])
     last_day_approve_software_releases = CapabilityEndField(
@@ -524,6 +527,7 @@ class AccountChangeForm(ConfirmIdentity, AccessRules, UserChangeForm):
     shown_last_day_approve_policies = ShownDayField()
     shown_last_day_approve_forms = ShownDayField()
     shown_last_day_approve_external_documents = ShownDayField()
+    shown_last_day_approve_client_instructions = ShownDayField()
     shown_last_day_conduct_internal_audits = ShownDayField()
     shown_last_day_approve_validation_plans = ShownDayField()
     shown_last_day_approve_software_releases = ShownDayField()

@@ -177,6 +177,7 @@ follows the conversation. In the pane it opens just above the conversation.
 {% endblock %}
 {% block extra_js %}{{ block.super }}
 <script src="{% static 'js/ticket-draft.js' %}" defer></script>
+<script src="{% static 'js/reply-templates.js' %}" defer></script>
 <script src="{% static 'js/ticket-shortcuts.js' %}" defer></script>
 {% endblock %}
 {% block record_foot %}{% record_foot identifier=req.number %}{% endblock %}

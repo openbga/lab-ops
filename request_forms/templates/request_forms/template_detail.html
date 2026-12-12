@@ -5,8 +5,10 @@ One request form (F1): what it files under, how it shows in the portal, and its 
 Context: template (RequestTemplate with category and category.parent), fields (TemplateField with
 catalog and value_count, in order; inactive ones only with show="all"), show, inactive_count,
 category_usable (the category and its group are active), in_portal (offered and the category is one
-clients may raise), request_count (requests raised with it), history (its AuditEvents, newest
-first). Admin only. Fields have no page of their own: the label opens the edit form.
+clients may raise), request_count (requests raised with it), documents_enabled, instruction
+(linked staff document), published_instruction (the portal version if available), history
+(its AuditEvents, newest first). Admin only. Fields have no page of their own: the label opens
+the edit form.
 {% endcomment %}
 {% block breadcrumbs %}{% url 'request_forms:template-list' as list_url %}{% breadcrumbs section="Ticket forms" section_url=list_url current=template.name %}{% endblock %}
 {% block page_meta %}{% page_meta %}
@@ -36,6 +38,14 @@ first). Admin only. Fields have no page of their own: the label opens the edit f
       {% fact label="Menu description" value=template.description empty="None" %}
       {% fact label="Icon" %}{% icon name=template.icon %} {{ template.get_icon_display }}{% endfact %}
       {% fact label="Instructions" value=template.instructions empty="None" wide=True %}
+      {% if documents_enabled %}
+      {% fact label="Client instruction" wide=True %}
+        {% if instruction %}
+          <a href="{% url 'documents:detail' instruction.pk %}">{{ instruction.number }} · {{ instruction.title }}</a>
+          {% if not published_instruction %}<div class="vr-muted">No version is available in the portal.</div>{% endif %}
+        {% else %}None{% endif %}
+      {% endfact %}
+      {% endif %}
       {% fact label="Offered to" wide=True %}{% for client in offered_to %}{{ client.name }}{% if not forloop.last %}, {% endif %}{% empty %}{% if not other_clients %}Every client organization{% endif %}{% endfor %}{% if other_clients %}{% if offered_to %}<br>{% endif %}Some organizations are outside your access.{% endif %}{% endfact %}
       {% fact label="Key" value=template.key class="vr-id" %}
     </dl>

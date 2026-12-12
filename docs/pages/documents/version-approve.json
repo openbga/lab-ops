@@ -34,7 +34,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Staff with a laboratory role who hold the approval permission for the document's type: Can approve procedures, Can approve policies, Can approve forms or Can approve external documents. A superuser gives it in the admin console, to a person or to a role group; nobody holds it until then. Supervisors who do not hold it are refused, and anyone who does not read this document's versions gets Not found.",
+        "Staff with a laboratory role who hold the approval permission for the document's type: Can approve procedures, Can approve policies, Can approve forms, Can approve external documents or Can approve client instructions. A superuser gives it in the admin console, to a person or to a role group; nobody holds it until then. Supervisors who do not hold it are refused, and anyone who does not read this document's versions gets Not found.",
         "It opens from Approve version on the document's page, as a dialog or a full page, only while the version is in review; opened for a version in another state, it returns to the document with Only a version in review is approved. Your access is checked again when you sign: if the permission or your role was removed meanwhile, nothing is signed. By default the person who created the document and the person who uploaded this version cannot approve or return it. The laboratory sets this rule on Security settings. While the optional controlled documents module is off it answers Not found."
       ]
     },
@@ -51,7 +51,7 @@
         },
         {
           "label": "Type",
-          "description": "Procedure, Policy, Form or External document."
+          "description": "Procedure, Policy, Form, External document or Instruction for clients."
         },
         {
           "label": "Performing laboratory",
@@ -88,6 +88,10 @@
         {
           "label": "Changes since the last signature",
           "description": "Review the changes since the last signed approval or return before signing. Earlier entries may show only what was recorded at the time. If the record history changes while the form is open, review it again before submitting."
+        },
+        {
+          "label": "Client portal",
+          "description": "Shown for an instruction for clients. When the approved version takes effect, signed-in portal accounts from every active client organization can see its approved title and download its file."
         }
       ]
     },
@@ -175,6 +179,8 @@
     "core/change_reasons.py",
     "documents/record_history.py",
     "templates/includes/signing_history.html",
-    "locations/quality.py"
+    "locations/quality.py",
+    "documents/templates/documents/instruction_notice.html",
+    "documents/client_instructions.py"
   ]
 }
