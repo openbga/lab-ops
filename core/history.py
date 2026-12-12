@@ -24,6 +24,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from .models import RecordRevision
 
 _MODULES = {
+    "nonconformance.indicator_history": ("indicator", "indicator_value", "indicator_review"),
     "nonconformance.proficiency_history": ("proficiency",),
     "nonconformance.record_history": ("nc", "capa", "capa-settings", "trend-rule", "trend"),
     "internal_audits.assessment_history": ("external-assessment",),

@@ -7,11 +7,20 @@ from django.urls import path as django_path
 
 from core.modules import module_view
 
-from . import capa_views, proficiency_views, recurrence_views, summary_views, trend_views, views
+from . import (
+    capa_views,
+    indicator_views,
+    proficiency_views,
+    recurrence_views,
+    summary_views,
+    trend_views,
+    views,
+)
 
 app_name = "nonconformance"
 RECORD = "nonconformances/<int:pk>/"
 CAPA = "capas/<int:pk>/"
+INDICATOR = "indicators/<int:pk>/"
 PROFICIENCY = "proficiency/<int:pk>/"
 TREND = "trends/<int:pk>/"
 RULE = "trends/rules/<int:pk>/"
@@ -59,6 +68,19 @@ urlpatterns = [
     path(RECORD + "capa/decision/", capa_views.capa_decision, name="capa-decision"),
     path("actions/", views.action_list, name="action-list"),
     path("summary/", summary_views.summary_page, name="summary"),
+    path("indicators/", indicator_views.indicator_list, name="indicator-list"),
+    path("indicators/new/", indicator_views.indicator_create, name="indicator-create"),
+    path(INDICATOR, indicator_views.indicator_detail, name="indicator-detail"),
+    path(INDICATOR + "edit/", indicator_views.indicator_edit, name="indicator-edit"),
+    path(INDICATOR + "retire/", indicator_views.indicator_retire, name="indicator-retire"),
+    path(
+        INDICATOR + "values/<str:month>/", indicator_views.indicator_value, name="indicator-value"
+    ),
+    path(
+        INDICATOR + "reviews/<str:month>/",
+        indicator_views.indicator_review,
+        name="indicator-review",
+    ),
     path("proficiency/", proficiency_views.proficiency_list, name="proficiency-list"),
     path("proficiency/new/", proficiency_views.proficiency_create, name="proficiency-create"),
     path(PROFICIENCY, proficiency_views.proficiency_detail, name="proficiency-detail"),

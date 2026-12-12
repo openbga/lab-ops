@@ -314,7 +314,7 @@ COMMON_MENU = {
     "lab-eval",
 }
 ROLE_MENUS = {
-    "supervisor": COMMON_MENU | {"ticket-rules", "desk-reports", "client-notices"},
+    "supervisor": COMMON_MENU | {"ticket-rules", "desk-reports", "client-notices", "indicators"},
     "client_services": COMMON_MENU | {"import"},  # spreadsheet import (M2-A)
     "account_manager": COMMON_MENU | {"import"},
     "technical": COMMON_MENU,

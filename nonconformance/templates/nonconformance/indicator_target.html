@@ -1,0 +1,1 @@
+{{ indicator.get_direction_display }} {{ indicator.target|floatformat:"-4u" }}{% if percentage %}%{% elif indicator.unit %} {{ indicator.unit }}{% endif %}

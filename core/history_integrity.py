@@ -170,6 +170,9 @@ TRIGGERS = {
     ("nonconformance_capalink", "nonconformance_capa_link_history"): BEFORE_CHANGE,
     ("nonconformance_externallink", "nonconformance_external_link_history"): BEFORE_WRITE,
     ("nonconformance_filedownload", "nonconformance_file_download_immutable"): BEFORE_CHANGE,
+    ("nonconformance_indicator", "indicator_history"): BEFORE_WRITE,
+    ("nonconformance_indicatorreview", "indicator_review_history"): BEFORE_WRITE,
+    ("nonconformance_indicatorvalue", "indicator_value_history"): BEFORE_WRITE,
     ("nonconformance_nonconformanceclosing", "nonconformance_closing_history"): BEFORE_CHANGE,
     ("nonconformance_planapproval", "nonconformance_plan_approval_history"): BEFORE_CHANGE,
     (

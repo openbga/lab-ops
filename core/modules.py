@@ -36,7 +36,8 @@ MODULES = {
         "Records of problems found in the laboratory's work, with containment, the decision on "
         "reported results, root cause, actions with owners and due dates, and an effectiveness "
         "check. Track proficiency events, staff attestations and supervisor evaluations. "
-        "The first unacceptable evaluation opens a linked nonconformance.",
+        "The first unacceptable evaluation opens a linked nonconformance. Supervisors "
+        "with access to all regions can set monthly quality indicators and record reviews.",
     ),
     "documents": (
         "Controlled documents",

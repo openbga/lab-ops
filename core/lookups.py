@@ -204,6 +204,24 @@ register(
 )
 
 
+def _indicator_owners(request):
+    from nonconformance import indicators
+
+    indicators.visible_indicators(request.user)
+    return indicators.owners()
+
+
+register(
+    Lookup(
+        "indicator-owners",
+        _indicator_owners,
+        ("username", "first_name", "last_name", "email"),
+        ("first_name", "last_name", "username"),
+        label=staff_label,
+    )
+)
+
+
 def _proficiency_choices(request, *, director):
     from core.modules import require_enabled
     from nonconformance import proficiency

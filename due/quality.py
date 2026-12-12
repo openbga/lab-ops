@@ -1,11 +1,10 @@
 """Dated work from quality records, internal audits and the software register.
 
-Every staff role reads all three registers while their switches are on. Use the
-scope's reading of those gates and the same assignment rules as the native lists.
+Use the scope's reading of the module switches and each register's assignment and access rules.
 """
 
 from django.db.models import CharField, Q, Value
-from django.db.models.functions import Cast, Concat, Greatest, Length, LPad
+from django.db.models.functions import Cast, Concat
 from django.urls import reverse
 
 from internal_audits import selectors as audits
@@ -23,13 +22,17 @@ from nonconformance.models import (
     ProficiencyState,
 )
 
-from .common import Source
+from .common import Source, register_number
+from .indicators import review_work
 
 
 def sources(scope):
     if scope.modules.get("nonconformance"):
         yield from _actions(scope)
         yield from _proficiency(scope)
+        if "supervisor" in scope.roles:
+            if work := review_work(scope):
+                yield work
     if scope.modules.get("internal_audits"):
         yield from _audits(scope)
         yield _external_findings(scope)
@@ -151,7 +154,7 @@ def _external_findings(scope):
         day="due_on",
         target="assessment_id",
         reference=Concat(
-            _register_number("EXT-", "assessment_id"),
+            register_number("EXT-", "assessment_id"),
             Value("-F"),
             Cast("pk", CharField()),
         ),
@@ -159,12 +162,6 @@ def _external_findings(scope):
             reverse("internal_audits:assessment-detail", args=[target]) + f"#finding-{obj}"
         ),
     )
-
-
-def _register_number(prefix, field):
-    """Pad small row IDs and never truncate identifiers above six digits."""
-    key = Cast(field, CharField())
-    return Concat(Value(prefix), LPad(key, Greatest(Length(key), Value(6)), Value("0")))
 
 
 def _proficiency(scope):
@@ -187,7 +184,7 @@ def _proficiency(scope):
             rows=rows,
             day="due_on",
             date_label="Due date",
-            reference=_register_number("PT-", "pk"),
+            reference=register_number("PT-", "pk"),
             url=lambda obj, target: reverse("nonconformance:proficiency-detail", args=[target]),
         )
 

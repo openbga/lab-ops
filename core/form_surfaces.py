@@ -238,6 +238,11 @@ FORM_SURFACES = {
     "attachments:withdraw": "lg",
     # Optional modules
     "lab-module": "lg",
+    "nonconformance:indicator-create": "lg",
+    "nonconformance:indicator-edit": "lg",
+    "nonconformance:indicator-retire": "lg",
+    "nonconformance:indicator-value": "lg",
+    "nonconformance:indicator-review": "lg",
     "nonconformance:proficiency-create": "lg",
     "nonconformance:proficiency-edit": "lg",
     "nonconformance:proficiency-analyst": "lg",

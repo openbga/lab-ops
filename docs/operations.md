@@ -394,6 +394,15 @@ uses the Nonconformance and corrective action switch. Existing records need no c
 Older workers cannot include the new records in history, links and Due. After an assessment
 or event is recorded, use a forward fix. The migrations guard against removing that history.
 
+## Upgrade for quality indicators
+
+Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.
+Run `python manage.py migrate` and `python manage.py check_history` before starting the
+new web and scheduled workers. Quality indicators use the existing Nonconformance and
+corrective action switch. Existing records need no backfill. Review the owners' access to
+all regions before assigning work. After recording indicators, use a forward fix to keep
+their history. The migration guards against reversing it once records exist.
+
 ## Upgrade for staff team access
 
 Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.

@@ -21,6 +21,8 @@ from django.utils import timezone
 from attachments.limits import CEILING_BYTES
 from attachments.models import ScanStatus
 
+from . import indicator_models  # noqa: F401  (register the indicator models)
+
 NUMBER_PREFIX = "NC-"
 
 

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block title %}{{ indicator.number }} · Quality indicators · OpenBGA Lab Ops{% endblock %}
+{% block breadcrumbs %}{% url 'nonconformance:indicator-list' as list_url %}{% breadcrumbs section="Quality indicators" section_url=list_url current=indicator.number %}{% endblock %}
+{% block page_heading %}<span class="vr-id">{{ indicator.number }}</span> <span class="vr-break-anywhere">{{ indicator.name }}</span>{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if indicator.retired_at %}{% status label="Retired" tone="neutral" %}{% else %}{% status label="Active" tone="success" %}{% endif %}</li>
+  <li class="vr-break-anywhere">{{ indicator.owner|person }}</li>
+  <li>{% include "nonconformance/indicator_period.html" %}</li>
+  <li>{% if review %}Reviewed{% elif complete %}Review due <time datetime="{{ period.due_on|date:'Y-m-d' }}">{{ period.due_on|date:"Y-m-d" }}</time> {% due_pill due=period.due_on today=today %}{% else %}In progress{% endif %}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if not indicator.retired_at %}<a class="btn btn-outline-danger" href="{% url 'nonconformance:indicator-retire' indicator.pk %}">Retire indicator</a>{% endif %}
+{% include "includes/record_history_link.html" with history_family="indicator" history_pk=indicator.pk only %}
+{% if not indicator.retired_at %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:indicator-edit' indicator.pk %}">Edit indicator</a>{% endif %}
+{% if complete %}<a class="btn btn-primary" href="{% url 'nonconformance:indicator-review' indicator.pk period.start|date:'Y-m' %}">{% if review %}Correct review{% else %}Record review{% endif %}</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if not owner_available and not indicator.retired_at %}{% notice tone="warning" label="Choose another owner" %}The current owner can no longer review indicators. Use Edit indicator to reassign this one.{% endnotice %}{% endif %}
+{% include "nonconformance/indicator_warnings.html" %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Indicator details" heading_id="details-heading" %}
+    <dl class="vr-facts">
+      {% fact label="Measure" value=indicator.get_measure_display %}
+      {% fact label="Monthly target" class="vr-break-anywhere" %}{% include "nonconformance/indicator_target.html" %}{% endfact %}
+      {% fact label="Review interval" %}{{ indicator.review_months }} month{{ indicator.review_months|pluralize }}{% endfact %}
+      {% if indicator.problem_reason %}{% fact label="Problem reason" wide=True %}{{ indicator.problem_reason.category.name }} · {{ indicator.problem_reason }}{% endfact %}{% endif %}
+      {% fact label="Definition" value=indicator.definition|linebreaksbr wide=True class="vr-break-anywhere" %}
+      {% fact label="First month" %}<time datetime="{{ indicator.starts_on|date:'Y-m' }}">{{ indicator.starts_on|date:"Y-m" }}</time>{% endfact %}
+      {% if indicator.ends_on %}{% fact label="Final month" %}<time datetime="{{ indicator.ends_on|date:'Y-m' }}">{{ indicator.ends_on|date:"Y-m" }}</time>{% endfact %}{% endif %}
+    </dl>
+    {% if not manual %}<p class="vr-form-note">Figures are recalculated when you open this page and may change after review.{% if indicator.measure != "nonconformances" %} Restricted tickets never count.{% endif %}{% if percentage %} Pending targets are excluded. The comparison uses the unrounded percentage.{% endif %}</p>{% endif %}
+  {% endpanel %}
+  {% endfill %}
+  {% panel title="Monthly values" heading_id="values-heading" table=True class="mb-3" %}
+    {% fill count %}{% include "nonconformance/indicator_period.html" %}{% endfill %}
+    {% fill actions %}
+      {% if previous_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ previous_url }}">Previous period</a>{% endif %}
+      {% if next_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ next_url }}">Next period</a>{% endif %}
+    {% endfill %}
+    {% include "nonconformance/indicator_values.html" %}
+  {% endpanel %}
+  {% panel title="Review" heading_id="review-heading" class="mb-3" %}
+    {% fill actions %}{% if review %}{% include "includes/record_history_link.html" with history_family="indicator_review" history_pk=review.pk small=True only %}{% endif %}{% endfill %}
+    {% if review %}
+      <dl class="vr-facts">
+        {% fact label="Action decided" wide=True value=review.action|linebreaksbr class="vr-break-anywhere" %}
+        {% fact label="Recorded" wide=True %}<time datetime="{% reader_time review.recorded_at "c" %}">{% reader_time review.recorded_at %}</time> by {{ review.recorded_by|person }}{% endfact %}
+      </dl>
+    {% else %}
+      <p>{% if complete %}Awaiting review.{% else %}<button type="button" class="btn btn-outline-secondary" disabled>Record review</button> You can record a review after the period ends.{% endif %} Review due <time datetime="{{ period.due_on|date:'Y-m-d' }}">{{ period.due_on|date:"Y-m-d" }}</time>.</p>
+    {% endif %}
+  {% endpanel %}
+  {% history_panel events=history.entries heading_id="history-heading" %}
+    {% for entry in history.entries %}
+      {% history_item title=entry.action at=entry.at actor_name=entry.actor reason=entry.reason %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block page_actions %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New indicator</a>{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter quality indicators" grid="quality-indicators" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="indicators" filtered=has_any invalid=filter_form.errors clear_url=request.path empty_title="No indicators yet" empty_body="Set a monthly target and choose who will review the results." action_url=create_url action_label="New indicator" no_results_body="Try another name or number, or set Status to All to include retired indicators." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="quality-indicators" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Indicator" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          <th scope="col" data-vr-col="status">Status</th>
+          {% sort_header label="Name" asc="name" desc="-name" col="name" %}
+          {% sort_header label="Measure" asc="measure" desc="-measure" col="measure" %}
+          <th scope="col" data-vr-col="target">Target</th>
+          {% sort_header label="Owner" asc="owner" desc="-owner" col="owner" %}
+          {% sort_header label="Review interval" asc="review_months" desc="-review_months" col="review_months" priority="low" %}
+          {% sort_header label="First month" asc="starts_on" desc="-starts_on" col="starts_on" priority="low" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for indicator in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:indicator-detail' indicator.pk %}">{{ indicator.number }}</a></th>
+          <td>{% if indicator.retired_at %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ indicator.name }}</td>
+          <td class="vr-wrap">{{ indicator.get_measure_display }}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ indicator.get_direction_display }} {{ indicator.target|floatformat:"-4u" }}{% if indicator.measure in percentages %}%{% elif indicator.unit %} {{ indicator.unit }}{% endif %}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ indicator.owner|person }}</td>
+          <td>{{ indicator.review_months }} month{{ indicator.review_months|pluralize }}</td>
+          <td><time datetime="{{ indicator.starts_on|date:'Y-m' }}">{{ indicator.starts_on|date:"Y-m" }}</time></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

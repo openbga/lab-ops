@@ -8,6 +8,7 @@ from functools import cached_property
 from django.db.models import (
     BooleanField,
     Case,
+    CharField,
     DateTimeField,
     F,
     Q,
@@ -16,7 +17,7 @@ from django.db.models import (
     Value,
     When,
 )
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Concat, Greatest, Length, LPad
 
 from accounts.directory import human_accounts
 from accounts.models import User
@@ -74,6 +75,12 @@ class Source:
     today: object = None
     date_label: str = "Due"
     native_reminders: bool = False
+
+
+def register_number(prefix, field):
+    """Pad small row IDs and never truncate identifiers above six digits."""
+    key = Cast(field, CharField())
+    return Concat(Value(prefix), LPad(key, Greatest(Length(key), Value(6)), Value("0")))
 
 
 def _field(value):

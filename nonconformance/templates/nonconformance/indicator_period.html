@@ -1,0 +1,1 @@
+<span><time datetime="{{ period.start|date:'Y-m' }}">{{ period.start|date:"Y-m" }}</time>{% if period.start != period.end %} to <time datetime="{{ period.end|date:'Y-m' }}">{{ period.end|date:"Y-m" }}</time>{% endif %}</span>
