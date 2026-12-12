@@ -141,6 +141,10 @@
           "description": "Where it came from: Complaint, Found internally, Audit finding, Proficiency testing, Equipment, External assessment, Preventive action or improvement, or Other. A record opened from an external assessment finding uses External assessment and shows the link under External findings."
         },
         {
+          "label": "Proficiency event",
+          "description": "If the first unacceptable evaluation of a proficiency event opened this record, select the event's number to return to it. The link stays even if the event's outcome is corrected."
+        },
+        {
           "label": "Severity",
           "description": "Minor, Major or Critical: the laboratory's own grading."
         },

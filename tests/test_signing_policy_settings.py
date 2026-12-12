@@ -89,7 +89,12 @@ def test_default_policy_and_edit_choices(client, administrator):
     assert set(form["independent_kinds"].value()) == set(signing_policy.DEFAULT_INDEPENDENT)
     choices = dict(form.fields["independent_kinds"].choices)
     assert choices == signing_policy.INDEPENDENCE_CHOICES
-    assert set(signing_policy.KIND_LABELS) - choices.keys() == {"audit_review", "access_review"}
+    assert set(signing_policy.KIND_LABELS) - choices.keys() == {
+        "audit_review",
+        "access_review",
+        "proficiency_analyst",
+        "proficiency_director",
+    }
 
 
 @pytest.mark.confirmation

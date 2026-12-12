@@ -9,7 +9,7 @@ from documents.models import Version
 from internal_audits.models import AuditFile, ExternalAssessment, ProgrammeApproval
 from labeval import history
 from labeval.models import SoftwareSystem, ValidationTest
-from nonconformance.models import CapaEvidenceFile, RecordFile, Trend
+from nonconformance.models import CapaEvidenceFile, ProficiencyEvent, RecordFile, Trend
 from privacy.models import Disclosure, Incident, PrivacyRequest, RequestKind
 from training.competence.models import AssessmentRecord, AuthorizationRecord
 from training.models import TrainingRecord
@@ -66,6 +66,7 @@ def _record_pages():
         "internal_audits:file-downloads": (audit,),
         "internal_audits:programme-detail": (approval.programme_id,),
         "internal_audits:programme-revision": (approval.programme_id, approval.number),
+        "nonconformance:proficiency-detail": (ProficiencyEvent.objects.get().pk,),
         "nonconformance:detail": (record,),
         "nonconformance:file-downloads": (record,),
         "nonconformance:capa-detail": (capa,),

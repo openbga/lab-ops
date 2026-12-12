@@ -235,3 +235,56 @@ def test_external_findings_follow_their_owner_until_withdrawal_or_completion(
         else:
             visits.withdraw_finding(**args, reason="Repeated entry.")
         assert not rows(tech) and not rows(sup, supervising=True)
+
+
+def test_proficiency_follows_each_signer_then_evaluation_and_the_module(
+    module_on, lead, lead2, tech, team
+):
+    from nonconformance import proficiency, proficiency_signing
+
+    today = timezone.localdate(timezone=timezone.get_default_timezone())
+    event = proficiency.create_event(
+        actor=lead,
+        program="Example program",
+        reference="EX-01",
+        due_on=today,
+        analyst=tech,
+        director=lead2,
+    )
+    TeamMembership.objects.create(team=team, user=tech)
+    [item] = rows(tech)
+    assert item["number"] == event.number and item["kind"] == "proficiency-sign"
+    assert not rows(lead2) and not rows(lead)
+    assert not rows(tech, overdue=True)
+    assert rows(lead, team=team) == rows(lead, supervising=True) == [item]
+    assert rows(tech, overdue=True, now=timezone.now() + timedelta(days=1))[0]["late"]
+    for actor, attest in (
+        (tech, proficiency_signing.sign_analyst),
+        (lead2, proficiency_signing.sign_director),
+    ):
+        event = attest(
+            actor=actor,
+            event=event,
+            expected_revision=event.revision,
+            shown_digest=proficiency_signing.preview(event, actor)["digest"],
+            proof=None,
+        )
+        assert not rows(tech) and not rows(lead, team=team)
+        if actor == tech:
+            assert rows(lead2) == [item]
+    [evaluation] = rows(lead)
+    assert evaluation["kind"] == "proficiency-evaluate"
+    assert evaluation["number"] == event.number
+    assert rows(lead, supervising=True) == [evaluation]
+    LabModule.objects.filter(key="nonconformance").update(is_enabled=False)
+    assert not rows(lead)
+    LabModule.objects.filter(key="nonconformance").update(is_enabled=True)
+    proficiency.evaluate(
+        actor=lead,
+        event=event,
+        expected_revision=event.revision,
+        score="A",
+        acceptable=True,
+        evaluation="Accepted the supplied report.",
+    )
+    assert not rows(lead) and not rows(lead, supervising=True)

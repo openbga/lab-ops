@@ -58,9 +58,10 @@ statement and the deployment time zone apply to the organization.
 
 ### Quality records by performing laboratory
 
-Nonconformances, CAPAs, internal audits, audit programme items, external assessments and
-controlled documents record the performing laboratory concerned. **Whole organization** applies
-across laboratories and is the default for earlier records. New records start there unless the
+Nonconformances, CAPAs, proficiency testing events, internal audits, audit programme items,
+external assessments and controlled documents record the performing laboratory concerned.
+**Whole organization** applies across laboratories and is the default for earlier records. New
+records start there unless the
 form offers the active laboratory of the source. Inactive laboratories stay on existing records
 and remain available in list filters. The performing laboratory is independent of the responsible team and the audit's
 written scope. Staff use their existing quality roles across the deployment. A linked ticket
@@ -362,6 +363,7 @@ rules. Those rules still apply when a kind's independence setting is turned off.
 and access reviews are signed as they are created and have no separate preparer. Independence
 is initially off for **Ticket approval decision**. When enabled, it excludes the ticket creator
 and all contributors to its form answers, including earlier, cleared and protected answers.
+The proficiency testing analyst and director are always two different assigned people.
 
 ## Record history
 
@@ -370,10 +372,11 @@ when and why. Choose two numbered revisions to compare the available fields side
 Corrections add a revision and keep the earlier saves. The history marks gaps where older events
 have only part of the information or where details of a change are unavailable to the reader.
 
-History covers nonconformances and CAPAs, their actions and related trend records, internal audits
-and programmes, controlled documents and individual reading requests, Lab eVal and covered
-settings. Controlled document history is available to staff who can read every version of that
-document. They and the person asked to read a version can see the history of that reading request.
+History covers nonconformances and CAPAs, their actions and related trend records, proficiency
+testing events, internal audits and programmes, controlled documents and individual reading
+requests, Lab eVal and covered settings. Controlled document history is available to staff who
+can read every version of that document. They and the person asked to read a version can see the
+history of that reading request.
 
 A change to a covered quality record after creation requires a reason. When a form already asks
 why, that explanation can serve as the reason. Administrators offer reusable wording under
@@ -495,8 +498,8 @@ records are kept and reappear when it is
 switched on again. History elsewhere keeps what it recorded: a ticket's timeline and a complaint's
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
-nonconformance and corrective action (with CAPA), controlled documents, training records,
-internal audits, Privacy records and Lab eVal for software validation.
+nonconformance and corrective action (including CAPA and proficiency testing), controlled
+documents, training records, internal audits, Privacy records and Lab eVal for software validation.
 
 ### Privacy records
 
@@ -635,6 +638,25 @@ access records: the Audit review workspace does not list them. Opening the recor
 The quality summary counts records by month raised, source and area (Quality summary, below). As on every list, the words
 typed in a list's search box go into the page's address, so a search can be bookmarked; the
 application's request log records the page only, without its search.
+
+### Proficiency testing
+
+The **Proficiency testing** register records events supplied by an external program. The program
+supplies the requirements, score and report. Every staff role can read the register while
+**Nonconformance and corrective action** is on. A supervisor or administrator can register an
+event with its program, external reference, due date, two different assigned staff members and
+a performing laboratory or **Whole organization**. The assignments apply to this event.
+
+The assigned analyst signs to confirm participation. The assigned director signs to record their
+review of the analyst's attestation. Changing the event details requires a reason and restarts both
+sign-offs. Earlier signatures remain in **Record history**. Once
+the evaluation is recorded, the event details are locked.
+
+After both sign-offs, a supervisor or administrator records the supplied score as text and chooses
+the outcome explicitly. The first unacceptable evaluation opens a linked nonconformance with the
+severity selected by the supervisor. An evaluation can be corrected with a reason. The
+nonconformance stays linked and follows its own workflow, including when the outcome changes to
+acceptable.
 
 ### Corrective and preventive action
 
@@ -1778,6 +1800,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | --- | --- |
 | Ticket approvals and tasks | Waiting decisions with a target and open tasks with a due date. Approvals use their exact target time and tasks use the performing laboratory's day. |
 | Nonconformance and CAPA | Open corrective actions, planned or open CAPA actions, pending extension decisions for eligible supervisors, and dates from which CAPA effectiveness checks can be recorded. |
+| Proficiency testing | The event's due date appears for the assigned signer at the current step and for supervisors when the evaluation is ready. |
 | Internal audits | Planned audit starts and open finding response deadlines. A planned audit becomes overdue after its planned end. |
 | External assessments | Open finding deadlines in the owner's My work, eligible team views and supervisors' Oversight, while Internal audits is on. |
 | Controlled documents | Document reviews in the module's due or overdue window and requests to read effective versions. Reading uses the day asked. |

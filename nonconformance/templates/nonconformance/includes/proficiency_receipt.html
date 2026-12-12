@@ -1,0 +1,4 @@
+{% load ui %}
+{% comment %}Pass only a verified current sign-off. Names and roles are those held at signing.{% endcomment %}
+{{ receipt.get_meaning_display }} by {{ receipt.signer_name }} ({{ receipt.signer_username }}) · {{ receipt.signer_roles }} · <time datetime="{% reader_time receipt.signed_at "c" %}">{% reader_time receipt.signed_at "Y-m-d H:i:s T" %}</time>
+<div class="vr-muted small vr-break-anywhere">SHA-256 checksum {{ receipt.checksum }}</div>

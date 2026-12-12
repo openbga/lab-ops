@@ -24,6 +24,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from .models import RecordRevision
 
 _MODULES = {
+    "nonconformance.proficiency_history": ("proficiency",),
     "nonconformance.record_history": ("nc", "capa", "capa-settings", "trend-rule", "trend"),
     "internal_audits.assessment_history": ("external-assessment",),
     "internal_audits.record_history": ("audit", "programme", "audit-settings"),
@@ -39,6 +40,8 @@ _SIGNING = {
     "capa_plan": "capa",
     "capa_closing": "capa",
     "capa_verification": "capa",
+    "proficiency_analyst": "proficiency",
+    "proficiency_director": "proficiency",
     "audit_report": "audit",
     "audit_acknowledgement": "audit",
     "audit_programme": "programme",

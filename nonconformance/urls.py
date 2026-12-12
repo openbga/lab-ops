@@ -7,11 +7,12 @@ from django.urls import path as django_path
 
 from core.modules import module_view
 
-from . import capa_views, recurrence_views, summary_views, trend_views, views
+from . import capa_views, proficiency_views, recurrence_views, summary_views, trend_views, views
 
 app_name = "nonconformance"
 RECORD = "nonconformances/<int:pk>/"
 CAPA = "capas/<int:pk>/"
+PROFICIENCY = "proficiency/<int:pk>/"
 TREND = "trends/<int:pk>/"
 RULE = "trends/rules/<int:pk>/"
 
@@ -58,6 +59,23 @@ urlpatterns = [
     path(RECORD + "capa/decision/", capa_views.capa_decision, name="capa-decision"),
     path("actions/", views.action_list, name="action-list"),
     path("summary/", summary_views.summary_page, name="summary"),
+    path("proficiency/", proficiency_views.proficiency_list, name="proficiency-list"),
+    path("proficiency/new/", proficiency_views.proficiency_create, name="proficiency-create"),
+    path(PROFICIENCY, proficiency_views.proficiency_detail, name="proficiency-detail"),
+    path(PROFICIENCY + "edit/", proficiency_views.proficiency_edit, name="proficiency-edit"),
+    path(
+        PROFICIENCY + "analyst/", proficiency_views.proficiency_analyst, name="proficiency-analyst"
+    ),
+    path(
+        PROFICIENCY + "director/",
+        proficiency_views.proficiency_director,
+        name="proficiency-director",
+    ),
+    path(
+        PROFICIENCY + "evaluate/",
+        proficiency_views.proficiency_evaluate,
+        name="proficiency-evaluate",
+    ),
     # CAPAs (corrective and preventive actions)
     path("capas/", capa_views.capa_list, name="capa-list"),
     path("capas/new/", capa_views.capa_create, name="capa-create"),

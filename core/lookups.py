@@ -204,6 +204,28 @@ register(
 )
 
 
+def _proficiency_choices(request, *, director):
+    from core.modules import require_enabled
+    from nonconformance import proficiency
+
+    require_enabled("nonconformance")
+    if not proficiency.can_manage(request.user):
+        raise PermissionDenied("Only supervisors assign proficiency events.")
+    return proficiency.directors() if director else proficiency.analysts()
+
+
+for _role in ("analyst", "director"):
+    register(
+        Lookup(
+            f"proficiency-{_role}s",
+            lambda request, role=_role: _proficiency_choices(request, director=role == "director"),
+            ("username", "first_name", "last_name", "email"),
+            ("first_name", "last_name", "username"),
+            label=staff_label,
+        )
+    )
+
+
 def _role_holders(request):
     from core.ids import whole_number
     from region_access.clients import client_readers
