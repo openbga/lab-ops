@@ -5,7 +5,8 @@ from decision_tables.models import DecisionTableRow
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 
-from .conditions import describe_conditions, load_catalog, may_match_restricted
+from .conditions import describe_conditions, may_match_restricted
+from .fields import event_catalog
 from .forms import RECIPIENTS, STATES, TARGETS
 from .models import Event, Outcome
 
@@ -43,9 +44,7 @@ def describe(revisions, catalog=None, *, actor):
     if not revisions:
         return
     if catalog is None:
-        catalog = load_catalog(
-            actor=actor, changes=any(r.event != Event.CREATED for r in revisions)
-        )
+        catalog = event_catalog(actor, {r.event for r in revisions})
     restricted = list(
         RequestCategory.objects.filter(is_restricted=True, parent__isnull=False).values_list(
             "pk", "parent_id"

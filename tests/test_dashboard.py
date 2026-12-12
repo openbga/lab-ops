@@ -15,6 +15,7 @@ from clients.models import Client, ClientContact
 from clients.permissions import MANAGE_ROLES
 from core import dashboards
 from core.models import LabModule
+from jobs.models import JobSettings
 
 pytestmark = pytest.mark.django_db
 
@@ -22,6 +23,8 @@ NO_CONTACT = "no-contact"
 STATEMENT = b'role="status">Nothing is waiting for you right now.</p>'
 EVERYONE = {
     "my-open",
+    "to-decide",
+    "my-tasks",
     "waiting-for-answer",
     "unassigned",
     "complaints-undecided",
@@ -161,6 +164,20 @@ def test_rows_follow_the_account_s_roles_with_every_module_off(client, staff, ro
     assert len(keys(response)) == len(expected)
     for hidden in MODULE_ROWS.values():
         assert not hidden & set(keys(response))  # a module that is off has no row
+
+
+def test_approval_and_task_rows_require_a_human_staff_account(client, staff):
+    automated = staff("automation", "admin")
+    JobSettings.objects.create(rule_account=automated)
+    client.force_login(automated)
+    response = client.get(reverse("dashboard"), {"dashboard": "my-work"})
+    assert response.status_code == 200
+    assert not {"to-decide", "my-tasks"} & set(keys(response))
+    for route in ("approvals:todo", "ticket_tasks:mine"):
+        assert client.get(reverse(route)).status_code == 403
+    oversight = client.get(reverse("dashboard"), {"dashboard": "desk-oversight"})
+    assert oversight.status_code == 200
+    assert 'aria-label="Overdue approvals and tasks by team"' not in oversight.text
 
 
 @pytest.mark.parametrize("module", MODULE_ROWS)

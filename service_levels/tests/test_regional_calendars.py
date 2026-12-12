@@ -368,14 +368,15 @@ def test_overlap_with_previous_writer_and_refusal_to_drop_regional_data(
         clock.elapsed_before_transfer == timedelta()
         and clock.effective_timezone == "America/New_York"
     )
-    with pytest.raises(IrreversibleError, match="calendar"):
+    # Keep later migrations installed when 0004 refuses reversal.
+    with pytest.raises(IrreversibleError, match="calendar"), transaction.atomic():
         MigrationExecutor(connection).migrate(previous)
     BusinessCalendar.objects.filter(pk=calendar.pk).update(timezone="")
     chosen = target("Regional", region=regional_network.regions["NORTH"])
-    with pytest.raises(IrreversibleError, match="target"):
+    with pytest.raises(IrreversibleError, match="target"), transaction.atomic():
         MigrationExecutor(connection).migrate(previous)
     ServiceTarget.objects.filter(pk=chosen.pk).update(region=None)
     RequestClock.objects.filter(pk=clock.pk).update(calendar_started_at=frozen.now)
-    with pytest.raises(IrreversibleError, match="transfer"):
+    with pytest.raises(IrreversibleError, match="transfer"), transaction.atomic():
         MigrationExecutor(connection).migrate(previous)
     assert clock_of(ticket).calendar_started_at == frozen.now

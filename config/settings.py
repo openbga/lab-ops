@@ -52,6 +52,8 @@ INSTALLED_APPS = [
     "service_levels",
     "links",
     "request_forms",
+    "approvals",
+    "ticket_tasks",
     "dataimport",
     "attachments",
     "jobs",

@@ -55,6 +55,8 @@ testpaths = [
     "documents/tests",
     "internal_audits/tests",
     "labeval/tests",
+    "approvals/tests",
+    "ticket_tasks/tests",
     "assistants/tests",
 ]
 markers = [

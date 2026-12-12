@@ -100,6 +100,7 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
           </div></td>
           <td><div>
             {% status label=req.get_status_display tone=req.status|status_tone plain=True %}
+            {% if req.approval_state %}<div>{% include "approvals/_state.html" with state=req.approval_state plain=True only %}</div>{% endif %}
             {% if req.is_complaint %}<div>{% status label="Complaint" tone="warning" plain=True %}</div>{% endif %}
           </div></td>
           <td>{% include "service_levels/_clock_badge.html" with request=req %}</td>

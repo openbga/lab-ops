@@ -17,7 +17,8 @@ from jobs.actor import system_account_ids
 from taxonomy.choices import Priority
 from teams.models import Team
 
-from .conditions import directory_conditions_available, load_catalog, validate_conditions
+from .conditions import directory_conditions_available, validate_conditions
+from .fields import event_catalog
 from .locks import hold_rules
 from .models import Event, Operation, Rule, RuleRevision
 
@@ -118,6 +119,12 @@ def validate_timer(event, timer):
     return timer.copy()
 
 
+def routing_tables():
+    return DecisionTable.objects.filter(
+        purpose=DecisionTable.Purpose.ROUTING, current_version__isnull=False
+    )
+
+
 def _configuration(
     *,
     actor,
@@ -145,9 +152,9 @@ def _configuration(
             raise ValidationError("Use a table or set the team and priority directly.")
         if (
             not isinstance(table, DecisionTable)
-            or not DecisionTable.objects.filter(pk=table.pk, current_version__isnull=False).exists()
+            or not routing_tables().filter(pk=table.pk).exists()
         ):
-            raise ValidationError({"table": "Choose a published table."})
+            raise ValidationError({"table": "Choose a published ticket routing table."})
     if team is not None and (
         not isinstance(team, Team) or not Team.objects.filter(pk=team.pk, is_active=True).exists()
     ):
@@ -158,9 +165,7 @@ def _configuration(
     return dict(
         name=name,
         event=event,
-        conditions=validate_conditions(
-            conditions, load_catalog(actor=actor, changes=event != Event.CREATED)
-        ),
+        conditions=validate_conditions(conditions, event_catalog(actor, {event})),
         team_id=team.pk if team else None,
         priority=priority,
         table_id=table.pk if table else None,

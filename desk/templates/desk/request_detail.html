@@ -24,6 +24,7 @@ follows the conversation. In the pane it opens just above the conversation.
 {% block page_heading %}<span class="vr-id" data-vr-ticket="{{ req.pk|unlocalize }}" data-vr-revision="{{ req.revision|unlocalize }}">{{ req.number }}</span> {{ req.subject }}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label=req.get_status_display tone=req.status|status_tone %}</li>
+  {% if approval_state %}<li>{% include "approvals/_state.html" with state=approval_state only %}</li>{% endif %}
   {% for part in clocks %}{% if part.state == "overdue" %}<li>{% status label=part.name|add:" overdue" tone=part.tone %}</li>{% endif %}{% endfor %}
   <li>{% status label=req.get_priority_display|add:" priority" tone=req.priority|priority_tone plain=True %}</li>
   {% if req.is_complaint %}<li>{% status label="Complaint" tone="warning" plain=True %}</li>{% endif %}
@@ -87,6 +88,9 @@ follows the conversation. In the pane it opens just above the conversation.
     {% include "desk/_request_details.html" with service_request=req %}
   {% endpanel %}
 
+  {% if work_only %}{% notice tone="info" label="Assigned work" %}You can open this ticket while a decision or task is yours. Only your assigned work can be changed.{% endnotice %}{% endif %}
+  {% if approval_steps %}{% include "approvals/_work.html" with ticket=req %}{% endif %}
+  {% if not emergency.opened %}{% include "ticket_tasks/_tasks.html" with request=request ticket=req is_member=is_member is_supervisor=is_supervisor only %}{% endif %}
   {% if ticket_pane and not read_only %}{% include "desk/_composer.html" %}{% endif %}
   {% panel title="Conversation" heading_id="conversation-heading" count=entries|length|stringformat:"d"|add:" entries, latest first" %}
     {% regroup entries by created_at|reader_day:reader_zone|date:"Y-m-d" as days %}

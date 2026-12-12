@@ -37,7 +37,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import SimpleLazyObject
 
-from accounts.roles import roles_and_capabilities
+from accounts.roles import ROLES, roles_and_capabilities
+from jobs.actor import is_system_account
 from locations.timezones import additional_laboratories
 
 from . import dashboard_settings
@@ -69,8 +70,8 @@ NOT_COUNTED = "Could not be counted"
 @dataclass(frozen=True)
 class Reading:
     """What one page of a dashboard is counted from, read once: the account as it stands in the
-    page's reading, its roles, the switches of the optional modules, the moment and the
-    laboratory's day of the count, and the dashboards' settings."""
+    page's reading, its roles and whether it is an automated account, the switches of the optional
+    modules, the moment and the laboratory's day of the count, and the dashboards' settings."""
 
     user: object
     roles: frozenset
@@ -82,6 +83,7 @@ class Reading:
     today: object
     settings: object
     multiple_labs: bool = False
+    is_system: bool = False
 
 
 @dataclass(frozen=True)
@@ -343,6 +345,7 @@ def read(request_user, modules, now=None):
         today=timezone.localdate(now, timezone.get_default_timezone()),
         settings=dashboard_settings.current(),
         multiple_labs=additional_laboratories().exists(),
+        is_system=is_system_account(request_user),
     )
 
 
@@ -427,6 +430,22 @@ def _tickets(reading):
 
     # The service clocks are read at the moment of the count, the one the page shows.
     return list_query(reading.user, now=reading.now)
+
+
+def _approvals(reading):
+    from approvals.work_views import todo_query
+
+    return todo_query(reading.user, now=reading.now)
+
+
+def _tasks(reading):
+    from ticket_tasks.views import queue_query
+
+    return queue_query(reading.user, now=reading.now)
+
+
+def human_staff(reading):
+    return bool(reading.roles.intersection(ROLES)) and not reading.is_system
 
 
 def _organizations(reading):
@@ -530,6 +549,43 @@ MY_OPEN = Row(
         Part("overdue", "overdue", _clock("overdue"), {"clock": "overdue"}),
         Part("due_soon", "due soon", _clock("due_soon"), {"clock": "due_soon"}, tone="warning"),
     ),
+)
+TO_DECIDE = Row(
+    key="to-decide",
+    label="To decide",
+    area="desk",
+    route="approvals:todo",
+    params=lambda reading: {},
+    query=_approvals,
+    definition=lambda reading: (
+        "Waiting approval steps you are eligible to decide. "
+        "A step is overdue after its decision deadline."
+    ),
+    icon="check2",
+    tone="hold",
+    unit=("approval", "approvals"),
+    audience=human_staff,
+    parts=(Part("overdue", "overdue", lambda r: Q(due_at__lt=r.now), {"overdue": "1"}),),
+    link_parts=True,
+)
+MY_TASKS = Row(
+    key="my-tasks",
+    label="My tasks",
+    area="desk",
+    route="ticket_tasks:mine",
+    params=lambda reading: {},
+    query=_tasks,
+    definition=lambda reading: (
+        "Open ticket tasks assigned to you. A task is overdue after its due date in the "
+        "ticket's performing laboratory."
+    ),
+    icon="list-check",
+    tone="info",
+    unit=("task", "tasks"),
+    audience=human_staff,
+    status="Open",
+    parts=(Part("overdue", "overdue", lambda r: Q(is_overdue=True), {"overdue": "1"}),),
+    link_parts=True,
 )
 WAITING_FOR_ANSWER = Row(
     key="waiting-for-answer",
@@ -760,6 +816,8 @@ MY_WORK = Dashboard(
             "Your work",
             (
                 MY_OPEN,
+                TO_DECIDE,
+                MY_TASKS,
                 WAITING_FOR_ANSWER,
                 UNASSIGNED,
                 COMPLAINTS_UNDECIDED,

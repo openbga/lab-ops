@@ -547,6 +547,12 @@ def create_request(
     if on_created is not None:
         on_created(request)
     rule_actions.route_new(request, actor=actor, explicit_team=explicit_team)
+    if on_created is not None:
+        from approvals import workflow
+        from ticket_tasks import services as tasks
+
+        tasks.start(request, actor)
+        workflow.start(request, actor)
     clock_hooks.request_created(request)
     for entry in (created, first):
         clock_hooks.entry_added(request, entry)
@@ -577,6 +583,20 @@ def _set_status(request, actor, new):
         after={"status": new},
     )
     return old
+
+
+def _write_entry(request, actor, kind, capacity, body, **fields):
+    """Append to a ticket held and authorized by the reply or decision service."""
+    entry = RequestEntry.objects.create(
+        request=request,
+        kind=kind,
+        author=actor,
+        author_capacity=capacity,
+        body=body,
+        **fields,
+    )
+    record_event(actor=actor, action="entry.added", obj=entry, after={"kind": kind})
+    return entry
 
 
 @acting_change
@@ -629,15 +649,8 @@ def add_entry(*, actor, request, kind, body, expected_revision, contact=None, ne
     if new_status is not None and new_status != request.status:
         events.append(Event.STATUS)
     pending = rule_actions.before_change(request, events) if events else None
-    entry = RequestEntry.objects.create(
-        request=request,
-        kind=kind,
-        author=actor,
-        author_capacity=AuthorCapacity.CLIENT if portal else AuthorCapacity.LABORATORY,
-        body=body,
-        **fields,
-    )
-    record_event(actor=actor, action="entry.added", obj=entry, after={"kind": kind})
+    capacity = AuthorCapacity.CLIENT if portal else AuthorCapacity.LABORATORY
+    entry = _write_entry(request, actor, kind, capacity, body, **fields)
     old_status = _set_status(request, actor, new_status) if new_status else None
     _save(request)
     clock_hooks.entry_added(request, entry)
@@ -993,7 +1006,12 @@ def _change_status(request, actor, new, *, summary="", reason="", event_data=Non
     if old == Status.RESOLVED and new != Status.CLOSED:
         reason = _reason(reason)  # a reopen
     if new == Status.RESOLVED:
+        from approvals import workflow
+        from ticket_tasks import services as tasks
+
         summary = _text(summary, "summary", "A resolution summary")
+        workflow.ensure_resolvable(request)
+        tasks.ensure_resolvable(request)
     events = [Event.STATUS]
     pending = rule_actions.before_change(request, events, revisions=revisions)
     if new == Status.RESOLVED:

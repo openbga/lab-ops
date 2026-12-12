@@ -3,7 +3,7 @@ transactions, with the request already locked; nothing here changes the request 
 
 The rules are in `rules.py`. Due times are worked out at creation and when the category or
 priority changes, from the most specific active target at that moment. A clock copies the
-target's times, calendar, time zone and third-party pause rule. Later target edits apply to
+target's times, calendar, time zone and pause rules. Later target edits apply to
 requests created or recalculated afterwards. The calendar's opening hours and holidays are read
 whenever a due time is next worked out (creation, recalculation, resuming after a pause,
 reopening or a transfer). A transfer takes the destination calendar for the remaining time.
@@ -77,6 +77,7 @@ def _values(target):
         resolution_minutes=target.resolution_minutes,
         calendar_id=target.calendar_id,
         pause_on_third_party=target.pause_on_third_party,
+        pause_on_approval=target.pause_on_approval,
     )
 
 
@@ -118,6 +119,9 @@ def _sync(clock, request, now, calendar):
     sync_status(
         clock,
         request.status,
+        waiting_for_approval=(
+            clock.pause_on_approval and request.approval_states.filter(state="waiting").exists()
+        ),
         start=clock.calendar_started_at or request.created_at,
         now=now,
         calendar=calendar,
@@ -174,10 +178,10 @@ def recalculate(request, now=None):
     return clock
 
 
-def status_changed(request, now=None):
+def status_changed(request, now=None, *, approval_only=False):
     now = now or timezone.now()
     clock = _locked_clock(request)
-    if clock is None:
+    if clock is None or (approval_only and not clock.pause_on_approval):
         return None
     _sync(clock, request, now, _calendar(clock))
     clock.save()

@@ -1,6 +1,7 @@
 """Ticket rule editor, read-only trials, revision checks and ticket-scoped runs."""
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from clients.models import ClientSite
@@ -264,6 +265,96 @@ def test_trial_matches_sample_defaults_with_no_ticket_or_run(client, editor, cat
     assert not ServiceRequest.objects.exists()
     assert not RuleRun.objects.exists()
     assert "no-store" in page.headers["Cache-Control"]
+
+
+def test_approval_conditions_are_specific_to_staff_decisions(client, editor, category):
+    from approvals.models import Step
+    from request_forms.models import RequestTemplate
+    from routing.engine import try_rules
+    from routing.facts import sample_facts
+    from routing.fields import load_catalog
+
+    template = RequestTemplate.objects.create(key="dispatch", name="Dispatch", category=category)
+    Step.objects.create(
+        template=template, key="review", name="Office review", position=1, active=False
+    )
+    post = draft(
+        event="approval",
+        counts="2",
+        t0_0_field="approval_outcome",
+        t0_0_previous="approval_outcome",
+        t0_0_op="eq",
+        t0_0_value="changes",
+        t0_1_field="approval_step",
+        t0_1_previous="approval_step",
+        t0_1_op="eq",
+        t0_1_value="review",
+    )
+    fields = {"approval_outcome", "approval_step"}
+    assert fields.isdisjoint(load_catalog(actor=editor, changes=True))
+    invalid = client.post(url("create"), {**post, "event": "assigned"})
+    assert invalid.context["form"].errors.keys() == {"t0_0_field", "t0_1_field"}
+    preview = client.post(url("create"), {**post, "preview": "1"})
+    assert b"Approval outcome is Approved with changes" in preview.content
+    assert not Rule.objects.exists()
+    assert client.post(url("create"), post).status_code == 302
+    rule = Rule.objects.get()
+    assert b"Approval step key is review" in client.get(url("detail", rule)).content
+    with pytest.raises(ValidationError):
+        add(editor, event="answer", conditions=rule.current.conditions)
+    with pytest.raises(ValidationError):
+        add(
+            editor,
+            event="approval",
+            conditions={"all": [{"field": "to.team", "op": "empty", "value": ""}]},
+        )
+    trial = {"event": "approval", "approval_step": "review", "approval_outcome": "changes"}
+    result = client.post(url("try"), trial)
+    assert result.context["decision"].priority == "urgent"
+    assert fields <= result.context["form"].fields.keys()
+    assert (
+        b"Did not match"
+        in client.post(url("try"), {**trial, "approval_outcome": "approved"}).content
+    )
+    rejected = client.post(
+        url("try"), {**trial, "approval_outcome": "withdrawn", "approval_step": "unknown"}
+    )
+    assert rejected.context["form"].errors.keys() == fields
+    assert fields.isdisjoint(client.post(url("try"), {"event": "priority"}).context["form"].fields)
+    facts = sample_facts({key: trial[key] for key in fields}, result.context["form"].catalog)
+    with pytest.raises(ValidationError):
+        try_rules(actor=editor, facts=facts, event="status")
+    assert not RuleRun.objects.exists()
+
+
+def test_approver_tables_are_unavailable_for_routing(client, editor, category):
+    from decision_tables.services import import_table, preview_import
+    from request_forms.models import RequestTemplate
+
+    template = RequestTemplate.objects.create(key="dispatch", name="Dispatch", category=category)
+    payload = {
+        "actor": editor,
+        "name": "Dispatch reviewers",
+        "content": f"priority,approvers\nhigh,{editor.pk}\n".encode(),
+        "purpose": "approvers",
+        "template": template,
+    }
+    preview = preview_import(**payload)
+    version = import_table(
+        **payload,
+        reason="Name the reviewers.",
+        digest=preview.digest,
+        expected_version=preview.expected_version,
+    )
+    assert b"Dispatch reviewers" not in client.get(url("create")).content
+    post = draft(table=version.table_id, priority="", event="approval", preview="1")
+    assert client.post(url("create"), post).context["form"].errors.keys() == {"table"}
+    # Do not trust even a previously hydrated object, including its table purpose.
+    table = version.table
+    table.purpose = "routing"
+    with pytest.raises(ValidationError, match="ticket routing table"):
+        add(editor, table=table, priority="", event="approval")
+    assert not Rule.objects.exists()
 
 
 def test_try_table_reports_version_row_and_skip(client, editor, category, team):

@@ -22,6 +22,14 @@
       ]
     },
     {
+      "title": "Check an approval decision",
+      "steps": [
+        "Choose [[Approval decision recorded]] as the [[Event]].",
+        "Choose an [[Approval outcome]] and [[Approval step key]]. Include the [[Ticket form]] if your rule uses it.",
+        "Select [[Try rules]] and check which actions would follow the decision."
+      ]
+    },
+    {
       "title": "Check a table match",
       "steps": [
         "Fill in the values for the table’s input columns.",
@@ -40,7 +48,9 @@
     {
       "title": "Sample event",
       "items": [
-        {"label": "Event", "description": "Required. Choose Ticket raised, an assignment, status, priority or category change, a client reply, a corrected form answer, a passed service target or time in state. Refresh choices after changing the event when scripts are unavailable."},
+        {"label": "Event", "description": "Required. Choose Ticket raised, an assignment, status, priority or category change, a client reply, a corrected form answer, an approval decision, a passed service target or time in state. Refresh choices after changing the event when scripts are unavailable."},
+        {"label": "Approval outcome", "description": "For Approval decision recorded, try Approved, Approved with changes or Declined. This represents one staff decision on one step."},
+        {"label": "Approval step key", "description": "For Approval decision recorded, choose the step key to test. Earlier tickets can still use a retired step. A key may appear on several forms. Choose the form separately."},
         {"label": "Service target", "description": "For a passed service target, choose First response or Resolution. The trial assumes that target has passed."},
         {"label": "State", "description": "For a wait, choose Unassigned, Open, Waiting on client, Waiting on third party or Resolved. Enter a sample status separately if a condition reads it."},
         {"label": "Time in state", "description": "For a wait, enter 1 to 525600 whole minutes already elapsed. Only rules whose threshold has been reached qualify."},
@@ -50,17 +60,18 @@
     {
       "title": "Sample ticket",
       "paragraphs": [
-        "Ticket values are optional. Blank fields are unavailable to the rules except for the intake defaults, the region supplied by a country and the empty side of an actual change. The available answer and change fields depend on the saved rules and decision tables for this event."
+        "Ticket values are optional. Blank fields are unavailable to the rules except for the intake defaults, the region supplied by a country, the laboratory supplied by a team and the empty side of an actual change. The available answer and change fields depend on the saved rules and decision tables for this event."
       ],
       "items": [
         {"label": "Team chosen by staff", "description": "Available for new tickets in a single laboratory with no regions. Choose an active team to keep it even when a rule would route elsewhere. Otherwise the category’s team or the laboratory default starts the trial."},
         {"label": "Category, Category group and Priority", "description": "For intake, a selected category supplies its group and default priority when these are blank. To test another combination, choose each explicitly."},
         {"label": "Country and Region", "description": "Available with regions or multiple laboratories. Choose a country and leave Region blank to test its current region. To try the region recorded on an older ticket, choose it explicitly. A placement rule that assigns a team stops the intake check."},
+        {"label": "Performing laboratory", "description": "Available with regions or multiple laboratories. Leave blank to use the starting team’s laboratory or choose the laboratory recorded on an older ticket. The trial uses this value for conditions and for checking a move to another laboratory."},
         {"label": "Channel", "description": "Choose how the ticket arrived, such as Phone or Client portal."},
         {"label": "Organization, Organization type, Parent organization and Organization state", "description": "Enter the organization facts used by the rule or table. Search active organizations in your directory by name or account code."},
         {"label": "Site, Site kind and Site state", "description": "Enter the site facts used by the rule or table. Search active sites in your directory by name, site code or organization."},
         {"label": "Ticket form and answers", "description": "Choose a form separately from its answers. Choose one or more allowed values as offered. Numbers accept up to 14 whole digits and four decimal places. Free text and patient-marked answers are not offered."},
-        {"label": "Team, Assignee and Status", "description": "For an event after intake, choose the current values. If you leave Team blank, the trial skips the check for a move to another laboratory. A closed sample ticket cannot be changed."},
+        {"label": "Team, Assignee and Status", "description": "For an event after intake, choose the current values. If you leave both Team and Performing laboratory blank, the trial skips the check for a move to another laboratory. A closed sample ticket cannot be changed."},
         {"label": "Changed from and changed to", "description": "Enter old and new values for a tested change. One side can be empty. The new value also supplies the current value, which must agree if entered. Two empty or equal values do not describe a change."},
         {"label": "Try rules", "description": "Check active rules for this event and timing. Reuse the form to change the sample. No trial values or results are added to ticket history."},
         {"label": "Cancel", "description": "Return to Ticket rules."}
@@ -81,6 +92,7 @@
     "routing/urls.py", "routing/views.py", "routing/forms.py", "routing/pickers.py",
     "routing/templates/routing/try.html", "routing/templates/routing/event.html",
     "routing/templates/routing/lookup.html", "routing/engine.py", "routing/fields.py",
-    "locations/models.py", "routing/facts.py", "tests/test_routing_ui.py", "e2e/test_ticket_rules.py"
+    "locations/models.py", "routing/facts.py", "approvals/models.py", "approvals/runtime_models.py",
+    "tests/test_routing_ui.py", "tests/test_regional_rule_inputs.py", "e2e/test_ticket_rules.py"
   ]
 }

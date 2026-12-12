@@ -38,7 +38,7 @@
     "The product sets no service levels. With no target there are no clocks, and the presets add none.",
     "A ticket is given its times when it is created and again when its category or priority changes. A clock that was met never moves.",
     "Editing a target does not change tickets that already have their times. It applies to tickets created or recalculated afterwards.",
-    "Waiting on the client always pauses the resolution clock. Waiting on a third party pauses it only when the target says so.",
+    "Waiting on the client always pauses the resolution clock. Other waits pause it only if the target allows them.",
     "When a ticket moves to another laboratory, an existing clock counts only its remaining time on the destination calendar."
   ],
   "sections": [
@@ -92,7 +92,7 @@
         },
         {
           "label": "Resolution",
-          "description": "The time allowed to resolve the ticket, or a dash. A note says pauses for third party when the target pauses while waiting on a third party. Sortable."
+          "description": "The time allowed to resolve the ticket, or a dash. Look for “pauses for third party” and “pauses for approval” to see which waits the clock excludes. Sortable."
         },
         {
           "label": "Calendar",
@@ -131,7 +131,7 @@
     {
       "title": "Moving a ticket to another laboratory",
       "paragraphs": [
-        "The matching target at the destination supplies the calendar and its time zone. Existing clocks keep their original time allowances and pause rule. Business time already counted stays counted. An ongoing pause continues without counting that time twice.",
+        "The matching target at the destination supplies the calendar and its time zone. Existing clocks keep their original time allowances and pause rules. Business time already counted stays counted. An ongoing pause continues without counting that time twice.",
         "For example, if two of six working hours have elapsed, the destination counts the remaining four working hours. Moving again or changing priority later keeps the time counted at earlier laboratories.",
         "The transfer records the calendars, deadlines and any pause with the person and reason. Completed and overdue deadlines stay in place. A ticket that reopens after transfer excludes time spent resolved.",
         "If no destination target matches, the clock keeps its calendar. A ticket with no clock that gains a target starts at the transfer. A first response already given still counts."
@@ -146,7 +146,7 @@
     {
       "title": "Resolution clock",
       "paragraphs": [
-        "Resolution stops when the ticket is Resolved or Closed. Reopening excludes time spent resolved. Waiting on client always pauses this clock. Waiting on third party pauses it only when the target allows that pause."
+        "Resolution stops when the ticket is Resolved or Closed. Reopening excludes time spent resolved. Waiting on client always pauses this clock. The target can also pause it while waiting on a third party or for approval. The clock resumes only when all applicable waits have ended. Overlapping waits count once."
       ]
     },
     {
@@ -166,7 +166,7 @@
         },
         {
           "label": "Paused",
-          "description": "The resolution clock while the ticket waits on the client, or on a third party when the target says so."
+          "description": "The resolution clock while waiting on the client or, if the target allows it, on a third party or for approval."
         },
         {
           "label": "Met",
@@ -219,6 +219,9 @@
     }
   ],
   "sources": [
+    "service_levels/tests/test_approval_timing.py",
+    "service_levels/hooks.py",
+    "approvals/runtime_models.py",
     "service_levels/urls.py",
     "service_levels/views.py",
     "service_levels/rules.py",

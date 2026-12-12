@@ -43,6 +43,12 @@ JOBS = (
         "routing.timers.ticket_rule_timers",
     ),
     Job(
+        "approval_reminders",
+        "Approval reminders",
+        "Reminds approvers and tells supervisors once about a late decision.",
+        "approvals.reminders.notice_reminders",
+    ),
+    Job(
         "count_trends",
         "Count trends",
         "Counts each trend rule of the nonconformance module and records the trends reached. "
@@ -70,6 +76,8 @@ NOTICE_TOPICS = {
     "desk.request": "desk.notifications.prepare_request_notice",
     "desk.breach": "desk.notifications.prepare_breach_notice",
     "routing.rule": "routing.notices.prepare",
+    "approvals.decision": "approvals.notices.prepare",
+    "ticket_tasks.assignment": "ticket_tasks.hooks.prepare",
     "accounts.security": "accounts.security_notices.prepare_security_notice",
     "desk.emergency": "desk.emergency.prepare_emergency_notice",
     "nonconformance.trend": "nonconformance.trends.prepare_trend_notice",

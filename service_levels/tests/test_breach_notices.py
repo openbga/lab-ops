@@ -495,9 +495,10 @@ def test_migration_marks_breaches_that_already_happened(
         )
         assert "first_response_breach_noticed_at" not in {row[0] for row in cursor.fetchall()}
     at_migration("0003_breach_notices")
-    # The current job and model also read the calendar snapshot added by 0004.
-    at_migration("0004_regional_calendars")
+    # Restore the calendar snapshot and the new default-off approval pause.
+    at_migration("0005_approval_pause")
     upgraded = clock_of(paused)
+    assert not upgraded.pause_on_approval and not upgraded.target.pause_on_approval
     assert upgraded.calendar_timezone == NY.key
     assert upgraded.paused_since == past and upgraded.resolution_due_at == past
     assert upgraded.calendar_started_at is None and upgraded.elapsed_before_transfer == timedelta()

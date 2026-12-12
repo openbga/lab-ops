@@ -6,6 +6,7 @@
 {% endblock %}
 {% block page_meta %}
   {% page_meta %}
+    <li>{{ table.get_purpose_display }}</li>
     {% if version %}
     <li>Version {{ version.number }}</li>
     <li>{{ version.row_count|floatformat:"0g" }} row{{ version.row_count|pluralize }}</li>
@@ -27,10 +28,11 @@
     {% if version %}
       {% panel title="Current version" class="mb-3" %}
         <dl class="vr-facts">
+          {% if table.template_id %}{% fact label="Ticket form" value=table.template.name wide=True %}{% endif %}
           {% fact label="Match columns" wide=True %}<ul>{% for key in version.columns %}<li><code class="vr-request-id">{{ key }}</code></li>{% endfor %}</ul>{% endfact %}
           {% fact label="Return columns" wide=True %}<ul>{% for key in version.outputs %}<li><code class="vr-request-id">{{ key }}</code></li>{% endfor %}</ul>{% endfact %}
         </dl>
-        <p class="vr-muted">Ticket rules use the current version when they run. <a href="{% url 'decision_tables:table-reference' %}">CSV column reference</a></p>
+        <p class="vr-muted">{% if table.template_id %}Approval steps use the version in effect when the ticket was raised. Replacing it affects future tickets only.{% else %}Ticket rules use the current version when they run.{% endif %} <a href="{% url 'decision_tables:table-reference' %}">CSV column reference</a></p>
       {% endpanel %}
     {% endif %}
   {% endfill %}

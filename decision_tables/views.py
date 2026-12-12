@@ -22,6 +22,7 @@ from core.concurrency import one_reading, reading_account
 from core.forms import SearchFilter
 from core.grids import GridRequest, active_filters, shown
 from core.lists import list_response
+from core.lookups import role_holders, staff_label
 from request_forms.models import FieldKind
 from routing.fields import load_catalog
 from taxonomy.choices import Priority
@@ -36,11 +37,17 @@ TITLE = "Decision tables"
 REFERENCE_TITLE = "CSV column reference"
 TABLE_COLUMNS = {
     "name": "name",
+    "purpose": "purpose",
     "version": "current_version__number",
     "rows": "current_version__row_count",
     "published": "current_version__created_at",
 }
-OUTPUT_LABELS = {"team": "Set team", "set_priority": "Set priority"}
+OUTPUT_LABELS = {
+    "team": "Set team",
+    "set_priority": "Set priority",
+    "approvers": "Named approvers",
+    "approver_team": "Approver team",
+}
 REFERENCE_COLUMNS = {"code": 0, "label": 1}
 PREVIEW_MINUTES = 15
 
@@ -55,7 +62,9 @@ class PendingImport:
 
 
 def _table(pk):
-    return get_object_or_404(DecisionTable.objects.select_related("current_version"), pk=pk)
+    return get_object_or_404(
+        DecisionTable.objects.select_related("current_version", "template"), pk=pk
+    )
 
 
 @login_required
@@ -64,7 +73,7 @@ def table_list(request):
     require_role(request.user, "admin")
     return list_response(
         request,
-        queryset=DecisionTable.objects.select_related("current_version"),
+        queryset=DecisionTable.objects.select_related("current_version", "template"),
         columns=TABLE_COLUMNS,
         default_sort="name",
         form_class=SearchFilter,
@@ -177,13 +186,28 @@ def _differences(preview):
     }
     teams = dict(Team.objects.filter(pk__in=team_ids).values_list("pk", "name"))
     priorities = dict(Priority.choices)
+
+    ids = {
+        int(code)
+        for change in preview.differences
+        for names in (change.old_people, change.new_people)
+        for code in names.split()
+    }
+    staff = (
+        {str(user.pk): staff_label(user) for user in role_holders().filter(pk__in=ids)}
+        if ids
+        else {}
+    )
+
+    def result(team, priority, people):
+        labels = [f"{staff.get(code, 'Unavailable staff')} (ID {code})" for code in people.split()]
+        return " · ".join(filter(None, (teams.get(team), priorities.get(priority), *labels)))
+
     return [
         {
             "change": change,
-            "old_team": teams.get(change.old_team),
-            "old_priority": priorities.get(change.old_priority),
-            "new_team": teams.get(change.new_team),
-            "new_priority": priorities.get(change.new_priority),
+            "previous": result(change.old_team, change.old_priority, change.old_people),
+            "proposed": result(change.new_team, change.new_priority, change.new_people),
         }
         for change in preview.differences
     ]
@@ -206,7 +230,7 @@ def _confirm_upload(request, table):
         )
     if not valid:
         return _show_upload(request, table, None, pending=pending, confirm=confirm)
-    initial["name"] = pending.name
+    initial.update(name=pending.name, template=pending.preview.template_id)
     try:
         version = services.import_table(
             actor=request.user,
@@ -216,6 +240,8 @@ def _confirm_upload(request, table):
             expected_version=pending.preview.expected_version,
             digest=pending.preview.digest,
             table_id=table_id,
+            purpose=pending.preview.purpose,
+            template=pending.preview.template_id,
         )
     except ValidationError as exc:
         return _show_upload(
@@ -249,9 +275,16 @@ def upload(request, pk=None):
     if form.is_valid():
         name = table.name if table else form.cleaned_data["name"]
         content = form.cleaned_data["file"]
+        template = table.template if table else form.cleaned_data["template"]
+        purpose = DecisionTable.Purpose.APPROVERS if template else DecisionTable.Purpose.ROUTING
         try:
             preview = services.preview_import(
-                actor=request.user, name=name, content=content, table_id=pk
+                actor=request.user,
+                name=name,
+                content=content,
+                table_id=pk,
+                purpose=purpose,
+                template=template,
             )
         except ValidationError as exc:
             field = (
@@ -319,14 +352,23 @@ def table_reference(request):
 @require_safe
 def column_reference(request, column):
     require_role(request.user, "admin")
-    if column == "team":
-        choices = [
-            (str(pk), name)
-            for pk, name in Team.objects.filter(is_active=True).values_list("pk", "name")
-        ]
+    if column == "approvers":
+        choices = [(str(user.pk), staff_label(user)) for user in role_holders()]
         label = OUTPUT_LABELS[column]
         guidance = (
-            "Use an active team's code to set the team. Leave the cell blank to keep the team."
+            "Use one or more staff IDs separated by spaces. Each approval row needs named "
+            "staff, an approver team or both."
+        )
+    elif column in {"team", "approver_team"}:
+        teams = Team.objects.filter(is_active=True)
+        if column == "approver_team":
+            teams = teams.filter(memberships__user__in=role_holders()).distinct()
+        choices = [(str(pk), name) for pk, name in teams.values_list("pk", "name")]
+        label = OUTPUT_LABELS[column]
+        guidance = (
+            "Use one staffed team's code to request a decision from any eligible member."
+            if column == "approver_team"
+            else "Use an active team's code to set the team. Leave the cell blank to keep the team."
         )
     elif column == "set_priority":
         choices = Priority.choices

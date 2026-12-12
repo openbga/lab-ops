@@ -11,7 +11,7 @@ from django.db import OperationalError, transaction
 
 from accounts.models import User
 from accounts.roles import require_role
-from decision_tables.models import DecisionTableRow, DecisionTableVersion
+from decision_tables.models import DecisionTable, DecisionTableRow, DecisionTableVersion
 from decision_tables.services import lookup
 from desk.models import Status
 from jobs.locks import is_lock_unavailable, share_lock
@@ -67,6 +67,8 @@ def _step(revision, facts, explicit_team, looked_up, *, original_team, laborator
         return Step(revision, True, Outcome.CLOSED)
     version = row = None
     if revision.table_id:
+        if revision.table.purpose != DecisionTable.Purpose.ROUTING:
+            raise ValidationError("Choose a published ticket routing table.")
         version = revision.table.current_version
         if version.pk not in looked_up:
             looked_up[version.pk] = lookup(version, facts)
@@ -188,6 +190,8 @@ def try_rules(
     require_role(current, "admin")
     if event not in Event.values or (priority and priority not in Priority.values):
         raise ValidationError("Choose an event and a priority.")
+    if event != Event.APPROVAL and ("approval_outcome" in facts or "approval_step" in facts):
+        raise ValidationError("Choose the approval decision event to try these sample values.")
     timer = validate_timer(event, timer)
     revisions = published([event])
     validate_directory_values(current, facts)
@@ -197,5 +201,6 @@ def try_rules(
         team=team,
         priority=priority,
         explicit_team=explicit_team and event == Event.CREATED,
+        laboratory_id=int(facts["laboratory"]) if "laboratory" in facts else None,
         for_write=False,
     )

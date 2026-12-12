@@ -34,7 +34,9 @@ SEED_APPS = (
     "labeval",
     # The setup dashboard examples need existing teams, grants and tickets.
     "core",
-    # Publish example rules after the story. They apply only to work raised subsequently.
+    # Keep approval and task work on a separate, staff-only example.
+    "approvals",
+    # Publish example rules after all the story tickets. Only subsequent work should run them.
     "routing",
 )
 PHASES = ("seed_setup", "seed_records")

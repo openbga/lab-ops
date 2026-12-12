@@ -13,8 +13,8 @@ Two clocks per request:
   further first response.
 - Resolution stops at Resolved and resumes on reopening; the time spent resolved is added to the
   paused time, so it does not count. It pauses while waiting on the client, and while waiting on
-  a third party when the target says so. A transfer fixes the time already counted on
-  earlier calendars. Only what remains runs on the new calendar.
+  a third party or for approval when the target says so. A transfer fixes the time already counted
+  on earlier calendars. Only what remains runs on the new calendar.
 
 A clock that has been missed stays missed: the flag is set when a clock is met late, and whenever
 a service touches a clock that is already past due (before a pause or a recalculation moves its
@@ -163,13 +163,18 @@ class TargetValues:
     resolution_minutes: int | None
     calendar_id: int | None
     pause_on_third_party: bool
+    pause_on_approval: bool = False
 
 
-def desired_phase(status: str, pause_on_third_party: bool) -> str:
+def desired_phase(status: str, pause_on_third_party: bool, *, approval_pause=False) -> str:
     """'running', 'paused' or 'stopped' for the resolution clock in this request status."""
     if status in STOPPED_STATUSES:
         return "stopped"
-    if status == WAITING_CLIENT or (status == WAITING_THIRD_PARTY and pause_on_third_party):
+    if (
+        approval_pause
+        or status == WAITING_CLIENT
+        or (status == WAITING_THIRD_PARTY and pause_on_third_party)
+    ):
         return "paused"
     return "running"
 
@@ -248,6 +253,7 @@ def apply_target(
         clock.calendar_id = empty.calendar_id
         clock.calendar_timezone = calendar.tz.key if calendar else ""
         clock.pause_on_third_party = empty.pause_on_third_party
+        clock.pause_on_approval = empty.pause_on_approval
         clock.resolution_minutes = empty.resolution_minutes
         clock.resolution_due_at = _resolution_due(clock, start, calendar)
         if clock.resolution_due_at != before:
@@ -305,7 +311,13 @@ def entry_meets_first_response(
 
 
 def sync_status(
-    clock, status: str, *, start: datetime, now: datetime, calendar: Calendar | None
+    clock,
+    status: str,
+    *,
+    start: datetime,
+    now: datetime,
+    calendar: Calendar | None,
+    waiting_for_approval: bool = False,
 ) -> None:
     """Move the resolution clock to the phase the request status asks for, at `now`.
 
@@ -313,7 +325,11 @@ def sync_status(
     if clock.resolution_minutes is None and clock.resolution_due_at is None:
         target_phase = "stopped" if status in STOPPED_STATUSES else "running"
     else:
-        target_phase = desired_phase(status, clock.pause_on_third_party)
+        target_phase = desired_phase(
+            status,
+            clock.pause_on_third_party,
+            approval_pause=waiting_for_approval and clock.pause_on_approval,
+        )
     phase = current_phase(clock)
     if phase != target_phase:
         if phase in ("paused", "stopped"):

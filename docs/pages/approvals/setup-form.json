@@ -1,0 +1,79 @@
+{
+  "id": "approvals-setup-form",
+  "routes": ["approvals:setup-add", "approvals:setup-edit"],
+  "title": "Approval step",
+  "purpose": "Choose who reviews future tickets on this form and when they need to decide.",
+  "summary": "Admins can add or change one of up to three approval steps. A ticket waits for one decision at a time, in the order you set.",
+  "tasks": [
+    {"title": "Ask staff to review a ticket", "steps": [
+      "Enter a [[Name]] and explain [[What to check]].",
+      "Choose [[Named staff]], a [[Team]] or both. One person decides.",
+      "Leave the conditions empty to ask on every ticket.",
+      "Select [[Add approval step]]."
+    ]},
+    {"title": "Ask only on certain tickets", "steps": [
+      "Select [[Add condition]] and choose a [[Field]].",
+      "Choose a [[Comparison]] and a [[Value]]. Repeat for up to three tests that must all match.",
+      "For groups or location and organization details, select [[Use rule conditions]].",
+      "Save, then select [[Try approvals]] on the ticket form."
+    ]},
+    {"title": "Choose approvers from a table", "steps": [
+      "Leave [[Named staff]] and [[Team]] empty.",
+      "Choose an [[Approval table]] published for this form.",
+      "Save and try a ticket that should match a row."
+    ]},
+    {"title": "Change the order", "steps": [
+      "Open the step by name on the ticket form.",
+      "Choose a new [[Position]] and give a [[Reason for change]].",
+      "Select [[Save changes]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Existing tickets keep the steps and table versions they started with. Changes apply to future tickets.",
+    "On restricted tickets, only staff who can open the ticket can decide. On an internal ticket, the person who raised it cannot decide.",
+    "A preset without approvers stays dormant. A configured step that loses all eligible approvers still waits.",
+    "The target can use business hours. Reminders always count elapsed hours. Passing the target never decides the ticket."
+  ],
+  "sections": [
+    {"title": "Step and order", "items": [
+      {"label": "Name", "description": "Required staff label, up to 120 characters. The heading identifies the ticket form."},
+      {"label": "Key", "description": "A permanent code for rules, unique on this form even among inactive steps. Enter up to 60 letters, digits, underscores or hyphens, or leave blank to derive it from the name. Read-only after creation."},
+      {"label": "Position", "description": "Required place among active steps. A new step starts last. Moving it shifts other steps. Each needed step waits for earlier approvals. A decline stops subsequent steps."},
+      {"label": "What to check", "description": "Required instructions shown to the staff deciding this step."}
+    ]},
+    {"title": "Approvers", "items": [
+      {"label": "Named staff", "description": "Search active staff by name, username or email. Each search word must match. More choices load as you scroll. Select any number of staff."},
+      {"label": "Team", "description": "Choose a staffed, active team alone or with named staff. Membership is checked again on the ticket. Any single eligible person may decide."},
+      {"label": "Approval table", "description": "Choose a published table for this form instead of naming staff or a team. You need access to its organizations and sites. The matching row supplies the approvers. No match means the step is not needed."}
+    ], "paragraphs": [
+      "Choose at least one source. Only a preset can keep all three choices empty. The preset then occupies its place but adds no step to new tickets.",
+      "For restricted categories, direct choices must cover the default team’s tickets. Named staff must belong to that team or have supervisor or admin access. When regional limits apply, a direct assignment must cover every region. The actual team and location determine access when the decision is requested."
+    ]},
+    {"title": "Conditions", "items": [
+      {"label": "Add condition", "description": "Start a test. The basic editor accepts up to three tests. All must match. With none, every ticket passes the conditions. A table still needs a matching row."},
+      {"label": "Field", "description": "Test priority or a structured answer on this form. Text, dates, inactive fields and patient information are excluded. An unavailable or retyped field must be chosen again or removed."},
+      {"label": "Comparison and Value", "description": "Use equality, one of a list, or numeric comparisons including at least and at most. Multiple choices and catalog items test whether the answer contains a selected value. Enter numbers with up to 14 whole and 4 decimal digits. A confirmation matches when checked. A missing value fails its test."},
+      {"label": "Use rule conditions", "description": "Keep the tests and add rule options, including channel, category and group, form, organization, its type, parent and state, site, its kind and state, and, where configured, country, region and performing laboratory. Organization and site choices follow your access."},
+      {"label": "Match conditions and groups", "description": "Choose All must match or Any can match. All with no tests matches every ticket. Any requires a test or group."},
+      {"label": "Add group and Match within group", "description": "Add one level of groups. Choose whether all or any tests must match within each group. Each group needs a condition. The limit across the whole rule is 50 tests, with up to 100 values in a list."},
+      {"label": "Remove and Remove group", "description": "Take a test or whole group out of the draft. No changes take effect until saved."},
+      {"label": "Refresh choices", "description": "If choices do not update automatically, refresh after changing a field or comparison. Changing a field clears its old comparison and value."}
+    ]},
+    {"title": "Timing and changes", "items": [
+      {"label": "Decision target", "description": "Optional, 1 to 8,760 whole hours from the request for this decision. A new request starts a fresh target. An overdue step stays waiting."},
+      {"label": "Business calendar", "description": "Requires a target. Around the clock counts all hours. An active calendar counts its opening hours in its time zone, excluding holidays. Choose a target that fits the next three years."},
+      {"label": "Remind every", "description": "Optional, 1 to 8,760 elapsed hours between reminders from the time of the request. Missed intervals produce one reminder. Supervisors get one escalation when a waiting step is overdue."},
+      {"label": "Active", "description": "On edit, clear to remove a step from future tickets. Select again to restore it if there is room. Inactive steps keep their key and history."},
+      {"label": "Reason for change", "description": "Required on edit, up to 1,000 characters. Kept with the change in the form history."},
+      {"label": "Add approval step and Save changes", "description": "Only an admin can save. A form has at most three active steps. If the form changed, reload and review the latest order and choices. A step referring to an organization or site outside your access cannot be edited or displaced."},
+      {"label": "Cancel", "description": "Return to the ticket form without saving."}
+    ]}
+  ],
+  "sources": [
+    "approvals/setup_urls.py", "approvals/setup_views.py", "approvals/setup_forms.py",
+    "approvals/setup.py", "approvals/models.py", "approvals/deadlines.py",
+    "approvals/templates/approvals/setup_form.html", "approvals/tests/test_setup.py",
+    "routing/templates/routing/conditions.html", "routing/editor.py", "routing/conditions.py",
+    "routing/fields.py", "decision_tables/approvers.py", "core/lookups.py"
+  ]
+}

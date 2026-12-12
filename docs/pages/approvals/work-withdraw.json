@@ -1,0 +1,35 @@
+{
+  "id": "approvals-work-withdraw",
+  "routes": ["approvals:withdraw"],
+  "title": "Withdraw request",
+  "purpose": "End a pending approval and record why the request was withdrawn.",
+  "summary": "As the ticket assignee or a supervisor, record that the request was withdrawn. This ends the wait for approval and keeps the ticket open.",
+  "tasks": [
+    {"title": "Record a withdrawal", "steps": [
+      "Check the ticket number and step name.",
+      "Enter why the request was withdrawn in [[Reason]].",
+      "Select [[Withdraw request]]."
+    ]},
+    {"title": "Check an earlier decision before withdrawing", "steps": [
+      "Select [[Cancel]].",
+      "On the ticket, open [[Step history]] under [[Approval steps]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Withdrawal stops later steps that have yet to start. Earlier decisions stay on record.",
+    "A withdrawal cannot be reopened with Ask again.",
+    "The reason is for staff. It does not send a reply to the client."
+  ],
+  "sections": [
+    {"title": "Withdrawing an approval request", "paragraphs": [
+      "Only the ticket assignee or a supervisor with ordinary access can withdraw a waiting request. The ticket must be open or waiting on a client or third party. Being an approver or reading through emergency access is insufficient."
+    ], "items": [
+      {"label": "Ticket and step", "description": "The ticket number and step name identify the active approval. You cannot withdraw an earlier decision."},
+      {"label": "Reason", "description": "Required. Explain why the approval request has ended."},
+      {"label": "Withdraw request", "description": "Records your name, time and reason under Approval steps, ends the wait and stops later unstarted steps. Other work on the ticket can still be outstanding."},
+      {"label": "Cancel", "description": "Returns to the ticket without recording a withdrawal."},
+      {"label": "Review the ticket again", "description": "A change to the ticket prevents the withdrawal. If you still have access, copy any reason you need and reload the ticket to check whether the step is still waiting."}
+    ]}
+  ],
+  "sources": ["approvals/work_urls.py", "approvals/work_views.py", "desk/forms.py", "approvals/templates/approvals/work_action.html", "approvals/templates/approvals/_work.html", "approvals/eligibility.py", "approvals/workflow.py"]
+}

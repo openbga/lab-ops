@@ -16,7 +16,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import OperationalError, connection, transaction
-from django.db.models import OuterRef, Q, Subquery
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.http import Http404, HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -43,6 +43,7 @@ from links.search import request_ids_for_identifier
 from locations.models import locations_enabled
 from locations.timezones import additional_laboratories
 from region_access.clients import staff_clients
+from region_access.scope import ticket_scope
 from service_levels.templatetags.clocks import clock_parts
 from taxonomy import terms
 from taxonomy.models import RequestCategory
@@ -115,9 +116,17 @@ def _request_or_404(user, pk):
 def _openable_or_404(user, pk):
     """The ticket `user` may open on its own page (desk.selectors.openable_requests: one it may
     read, or a restricted ticket it opened with emergency access), or 404."""
+    from approvals.runtime_models import Current
+    from ticket_tasks.models import Task
+
     try:
         return (
             openable_requests(user)
+            .annotate(
+                work_only=~ticket_scope(user),
+                has_tasks=Exists(Task.objects.filter(ticket_id=OuterRef("pk"))),
+                has_approvals=Exists(Current.objects.filter(ticket_id=OuterRef("pk"))),
+            )
             .select_related(
                 "region",
                 "laboratory",
@@ -864,17 +873,29 @@ def _detail_context(request, request_obj, composer=None):
     supervisor = is_supervisor(user)
     # Emergency access in force for this reader, or offered (desk.emergency). A restricted ticket
     # opened by emergency access is drawn with nothing to change (`read_only`).
+    from approvals import work
+    from approvals.selectors import overall_state
+
     emergency_state = emergency.ticket_state(user, request_obj)
     locations = locations_enabled()
+    approval_steps = (
+        work.steps(user, request_obj, emergency=bool(emergency_state["opened"]))
+        if getattr(request_obj, "has_approvals", True)
+        else []
+    )
     return {
         **_nonconformance_context(request, request_obj),
         "emergency": emergency_state,
+        "approval_steps": approval_steps,
+        "approval_state": overall_state(step.attempt.current.state for step in approval_steps),
         "locations": locations,
         "placement": _placement(request_obj) if locations else None,
         "placement_correction": placement_correction(request_obj, entries)
         if locations and not closed
         else "",
-        "read_only": emergency_state["opened"] is not None,
+        "work_only": getattr(request_obj, "work_only", False),
+        "read_only": emergency_state["opened"] is not None
+        or getattr(request_obj, "work_only", False),
         "page_title": f"{request_obj.number} {request_obj.subject}",
         "req": request_obj,
         "entries": entries,

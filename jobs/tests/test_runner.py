@@ -41,6 +41,7 @@ def calls(monkeypatch):
     monkeypatch.setattr("desk.jobs.close_resolved_tickets", fake("close_resolved_tickets"))
     monkeypatch.setattr("service_levels.jobs.notice_breaches", fake("service_target_breaches"))
     monkeypatch.setattr("routing.timers.ticket_rule_timers", fake("ticket_rule_timers"))
+    monkeypatch.setattr("approvals.reminders.notice_reminders", fake("approval_reminders"))
     monkeypatch.setattr("nonconformance.trends.count_trends", fake("count_trends"))
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
@@ -52,6 +53,7 @@ def test_jobs_are_registered_in_run_order():
         "close_resolved_tickets",
         "service_target_breaches",
         "ticket_rule_timers",
+        "approval_reminders",
         "count_trends",
         "send_notices",
         "remove_kept_typing",

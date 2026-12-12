@@ -6,6 +6,7 @@ from dataclasses import replace
 from datetime import timedelta
 
 from django.db.models import Count, Q
+from django.urls import reverse
 
 from accounts.roles import ROLES
 from desk.date_filters import between_dates
@@ -17,6 +18,7 @@ from . import dashboards
 logger = logging.getLogger(__name__)
 
 OPEN = {"view": "all", "oversight": "yes", "status": "active"}
+MEMBER_LINK_HELP = "Select a team name to see its members."
 WORK = (
     ("open", "Open", {}),
     ("unassigned", "Unassigned", {"assignee": "none"}),
@@ -119,6 +121,9 @@ def _table(title, first_column, columns, people, counts):
         "first_column": first_column,
         "headings": [heading for _, heading, _ in columns],
         "rows": rows,
+        "footer": f"{MEMBER_LINK_HELP} Open includes waiting tickets."
+        if first_column == "Team"
+        else "",
     }
 
 
@@ -161,6 +166,50 @@ def _ages(teams, tickets, reading):
         columns.append((key, heading, params))
     counts = _grouped(tickets, "team_id", conditions)
     return _table("Open tickets by age", "Team", columns, teams, counts)
+
+
+def _overdue_work(teams, reading):
+    from approvals import work
+    from ticket_tasks import selectors
+
+    team_ids = [pk for pk, *_ in teams]
+    approvals = work.overdue(work.for_team(reading.user), reading.now).filter(
+        ticket__team_id__in=team_ids
+    )
+    tasks = selectors.visible(reading.user, now=reading.now).filter(
+        team_id__in=team_ids, outcome=""
+    )
+    tasks = selectors.overdue(tasks, now=reading.now)
+    overdue_approvals = _grouped(approvals, "ticket__team_id", {"count": None})
+    overdue_tasks = _grouped(tasks, "team_id", {"count": None})
+    headings = ["Overdue approvals", "Overdue tasks"]
+    rows = [
+        {
+            "label": label,
+            "link": link,
+            "laboratory": laboratory,
+            "cells": [
+                {
+                    "count": overdue_approvals.get(pk, {}).get("count", 0),
+                    "url": dashboards.list_url("approvals:todo", {"team": pk, "overdue": "1"}),
+                    "heading": headings[0],
+                },
+                {
+                    "count": overdue_tasks.get(pk, {}).get("count", 0),
+                    "url": reverse("ticket_tasks:team", args=[pk], query={"overdue": "1"}),
+                    "heading": headings[1],
+                },
+            ],
+        }
+        for pk, label, link, _, laboratory in teams
+    ]
+    return {
+        "title": "Overdue approvals and tasks by team",
+        "first_column": "Team",
+        "headings": headings,
+        "rows": rows,
+        "footer": MEMBER_LINK_HELP,
+    }
 
 
 def _members(team, tickets):
@@ -232,9 +281,14 @@ def details(reading, params):
     if "team" not in params and teams:
         selected = teams[0]
     active = annotate_clock_state(tickets.filter(status__in=ACTIVE), reading.now)
+    show_overdue_work = dashboards.human_staff(reading)
     return {
         "work": _count("work", _work, rows, active),
         "ages": _count("ages", _ages, rows, active, reading),
+        "show_overdue_work": show_overdue_work,
+        "overdue_work": _count("overdue-work", _overdue_work, rows, reading)
+        if show_overdue_work
+        else None,
         "selected": selected,
         "members": _count("members", _members, selected, active),
         "performance": performance(tickets, reading.now),

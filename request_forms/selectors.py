@@ -263,7 +263,9 @@ def staff_values(service_request, user, *, defn=None, current=None, opened=False
         rows=rows,
         missing=missing,
         # A closed request's form values are frozen, as its links are.
-        can_edit=not _closed(service_request) and not opened,
+        can_edit=not _closed(service_request)
+        and not opened
+        and not getattr(service_request, "work_only", False),
     )
 
 

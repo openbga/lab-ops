@@ -1035,7 +1035,14 @@ def correct_values(
         },
         reason=CORRECTION_AUDIT_REASON,
     )
-    rule_actions.after_change(request=locked, actor=actor, pending=pending, events=events)
+    from approvals import hooks, workflow
+
+    previous = {"priority": locked.priority}
+    rule_actions.after_change(
+        request=locked, actor=actor, pending=pending, events=events, clock_pending=True
+    )
+    workflow.corrected(locked, actor, {field.pk for field, *_ in changes})
+    hooks.wait_changed(locked, actor, previous=previous)
     return changed
 
 

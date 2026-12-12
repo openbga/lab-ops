@@ -37,6 +37,7 @@ ALLOWED = {
     # Facts are a projection of one ticket held by the caller, never a staff lookup.
     "routing/facts.py": {"_saved"},
     "service_levels/jobs.py": {"_notice_request"},
+    "approvals/reminders.py": {"_notice_attempt"},
     # A team with unfinished work anywhere cannot change its performing laboratory.
     "teams/services.py": {"update_team"},
     "desk/story.py": {"_fresh", "tell"},

@@ -75,6 +75,8 @@ first). Admin only. Fields have no page of their own: the label opens the edit f
     </table></div>
   {% endlist_results %}
 {% endpanel %}
+{% include "approvals/_steps.html" with request=request template=template only %}
+{% include "ticket_tasks/_recipes.html" with request=request template=template only %}
 {% history_panel events=history newest_first=True empty_title="No recorded changes" empty_body="Changes to this form are listed here with their reasons. Changes to its fields are in each field's history in the audit log." %}{% endhistory_panel %}
 {% endrecord_layout %}
 {% endblock %}
