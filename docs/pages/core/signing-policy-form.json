@@ -77,6 +77,10 @@
           "description": "When selected, the named approver must be someone who neither created the change nor wrote any revision of its proposal. Earlier proposal revisions also count. This independence setting starts off. Every change approval requires a signature."
         },
         {
+          "label": "Checklist run",
+          "description": "When selected, an otherwise eligible signer must have entered none of the results for that run. Earlier entries that were later corrected also count. This independence setting starts off."
+        },
+        {
           "label": "Require an independent signer for",
           "description": "Tick a step to require a signer who did not contribute to the work they sign. The application determines who contributed from the records used by that step. The rest of that step's eligibility rules also apply. Each staff declaration is signed by its assigned person. Audit and access reviews are signed by the reviewer who creates them. Proficiency testing uses its own fixed assignments. The assigned analyst confirms participation and a different assigned director reviews it. The initial policy requires an independent signer for document approval or return, CAPA plan approval or return, CAPA closing, CAPA action verification or return, and the internal audit report."
         }

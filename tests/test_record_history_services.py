@@ -15,6 +15,10 @@ import pytest
 # Every acting_change / atomic service in these modules changes quality records.
 # Export, seed and display code have separate policies and are not on this list.
 SERVICES = (
+    "checklists.records",
+    "checklists.schedule",
+    "checklists.services",
+    "checklists.signing",
     "core.change_reasons",
     "core.signing_policy",
     "documents.changes.services",
@@ -45,6 +49,7 @@ SERVICES = (
 )
 # Work already inside the caller's transaction and locks.
 SCHEDULED_OR_NESTED = {
+    "checklists.schedule": {"_generate"},
     "documents.reading": {"_ask"},
     "nonconformance.trends": {"count_rule"},
 }
@@ -110,6 +115,7 @@ def test_new_quality_mutations_are_reviewed_for_history():
     exports_and_seeds = {"labeval.packages", "labeval.seed"}
     unregistered = set()
     for app in (
+        "checklists",
         "documents",
         "documents.changes",
         "internal_audits",
@@ -125,6 +131,12 @@ def test_new_quality_mutations_are_reviewed_for_history():
                 continue
             for function in ast.parse(path.read_text()).body:
                 if not isinstance(function, ast.FunctionDef):
+                    continue
+                # Links to separate work have their own events and leave the run unchanged.
+                if name == "checklists.followups" and function.name in (
+                    "open_ticket",
+                    "open_nonconformance",
+                ):
                     continue
                 # The download logs access without changing a credential.
                 if name == "training.personnel.evidence" and function.name == "download":

@@ -1,0 +1,133 @@
+{
+  "id": "checklists-template",
+  "routes": [
+    "checklists:template"
+  ],
+  "title": "Checklist template",
+  "purpose": "Read a checklist template's assignment, items and schedule.",
+  "summary": "Check what this template schedules and who receives its runs. You can retire an active template when future work changes.",
+  "tasks": [
+    {
+      "title": "Check the schedule",
+      "steps": [
+        "Review the due dates, assignment and ordered items.",
+        "Open the controlled document if a link is available and you need its instructions."
+      ]
+    },
+    {
+      "title": "End the schedule",
+      "steps": [
+        "Select [[Retire template]].",
+        "Give a reason and confirm with [[Retire template]]."
+      ]
+    },
+    {
+      "title": "Review earlier changes",
+      "steps": [
+        "Select [[Record history]] to see who created or retired the template."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The template is fixed at creation. To change the work, retire it and create a replacement.",
+    "Retirement stops the scheduler from creating further runs under this template.",
+    "Dated runs already created stay available. Staff can finish them or a manager can cancel open runs."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and administrators with access to every region can manage templates. Checklists must be on."
+      ]
+    },
+    {
+      "title": "Details",
+      "items": [
+        {
+          "label": "Template number and title",
+          "description": "Identify the schedule and the title used on its dated runs."
+        },
+        {
+          "label": "Status",
+          "description": "Active schedules can generate runs. Retired templates also show who retired them, when and why."
+        },
+        {
+          "label": "Retired by, Retired at and Reason for retiring",
+          "description": "The account, time and reason recorded when a template is retired."
+        },
+        {
+          "label": "Frequency and First due date",
+          "description": "Together determine the due dates. A short month uses its last day and a later month returns to the original day when it exists."
+        },
+        {
+          "label": "Staff member or Team",
+          "description": "The staff member or team chosen for the runs."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The work location, or Whole organization if no laboratory was selected."
+        },
+        {
+          "label": "Controlled document",
+          "description": "Opens the linked document when Controlled documents is on and you currently have access to it."
+        },
+        {
+          "label": "Items",
+          "description": "The ordered items copied as the checklist for each run."
+        }
+      ]
+    },
+    {
+      "title": "Runs and history",
+      "items": [
+        {
+          "label": "Runs",
+          "description": "Generated runs appear newest due date first, ten per page. Select a Number to open a run. Status and Due date summarize the run. Use the page controls for older runs."
+        },
+        {
+          "label": "No runs yet",
+          "description": "A run appears after the scheduler creates it while the template is active."
+        },
+        {
+          "label": "History",
+          "description": "Shows when the schedule was created or retired, by whom and the reason when recorded."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Checklist templates",
+          "description": "Returns to the templates list."
+        },
+        {
+          "label": "Checklists",
+          "description": "Returns to the dated runs list."
+        },
+        {
+          "label": "Retire template",
+          "description": "Opens the retirement confirmation for an active schedule."
+        },
+        {
+          "label": "New template",
+          "description": "Available on a retired template. Opens a blank form for a replacement schedule."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens earlier revisions with who saved each change, when and any reason. You can compare revisions or download the history."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/views.py",
+    "checklists/forms.py",
+    "checklists/selectors.py",
+    "checklists/models.py",
+    "checklists/history.py",
+    "checklists/templates/checklists/template.html",
+    "checklists/templates/checklists/assignment.html"
+  ]
+}

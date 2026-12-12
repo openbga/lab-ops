@@ -1,0 +1,1 @@
+{% load ui %}<span><time class="vr-nowrap" datetime="{{ run.due_on|date:'Y-m-d' }}">{{ run.due_on|date:"Y-m-d" }}</time>{% if run.status == "Open" %} {% due_pill due=run.due_on today=today plain=plain %}{% endif %}</span>

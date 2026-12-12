@@ -425,6 +425,19 @@ Credential files and earlier copies stay in PostgreSQL. Include them in capacity
 and limit access to backups. Check assignments before recording credentials or enabling
 Due emails. Once personnel records exist the migration refuses reversal.
 
+## Upgrade for recurring checklists
+
+Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.
+Run `python manage.py migrate` and `python manage.py check_history` before restarting
+the workers. **Checklists** starts off. Review the **Checklist run** signing policy
+before setting up schedules. If independent review is required, arrange for someone who
+can see the run and has entered none of its results, including ones later corrected.
+
+When enabling Checklists, review each first due date. The job creates missed dates
+from that day, including dates that passed while the module was off. Retiring a
+template stops generation and leaves existing runs available. The migration refuses
+reversal once checklist records exist.
+
 ## Upgrade for staff declarations
 
 Take a [database backup](#take-a-backup) and drain old web and scheduled workers.
@@ -654,7 +667,8 @@ logs.
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
 same image, settings and database as the web service. One run retries waiting notices, sends
 service target notices, checks timed ticket rules (`ticket_rule_timers`) and approval deadlines
-(`approval_reminders`), prepares dated work notices (`due_reminders`), closes resolved tickets
+(`approval_reminders`), generates dated checklist runs (`generate_checklists`),
+prepares dated work notices (`due_reminders`), closes resolved tickets
 after the period an administrator sets, counts active trend rules when the nonconformance
 module is on, removes typing kept across a sign-out after 24 hours, checks stored signatures,
 and verifies and extends the chain of audit seals.
@@ -668,6 +682,13 @@ counted on save.
 Approval requests remain open when a target passes. A delayed run sends the latest due
 reminder and records any outstanding supervisor escalation. The scheduler never decides a step.
 Typing expires after 24 hours and stays in the database until a job removes it.
+
+The checklist job runs before Due reminders. It uses the laboratory day and creates up
+to 100 runs per invocation, at most ten per template. Busy templates and remaining
+dates wait for the next invocation. To catch up after a long pause, run
+`python manage.py run_scheduled_jobs --job generate_checklists`. Check **Scheduled jobs**
+for the count created and any busy schedules. A new run first appears in Due when
+the job creates it.
 
 Due reminders start off. An administrator with access to every region enters both intervals
 under **Due > Reminders**. The job prepares personal reminders and one notice per overdue item
@@ -822,8 +843,9 @@ staff member's dispatch certificate, which expires in 25 days. Under **Change co
 the supervisor can review a draft callback schedule and an approved planned deviation for
 temporary cover. Under **Staff declarations**, the technical staff member has a dispatch
 statement to sign and the supervisor can review a disclosed outside commitment.
-On an existing demo, rerunning `seed_demo` preserves
-the laboratory's Training records setting.
+A fresh demo also turns on **Checklists**. The technical staff member has a dispatch
+desk run with one failed item to follow up. Rerunning `seed_demo` on an existing demo
+preserves the laboratory's Training records and Checklists settings.
 
 `render.demo.yaml` defines an optional paid cron job for an existing demonstration web
 service and database. The job shares their source revision, database connection and signing

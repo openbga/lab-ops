@@ -1,0 +1,132 @@
+{
+  "id": "checklists-list",
+  "routes": [
+    "checklists:list"
+  ],
+  "title": "Checklists",
+  "purpose": "Find and open dated checklist runs.",
+  "summary": "Find work assigned to you or your team. Supervisors and administrators with access to every region can also see all runs and manage templates.",
+  "tasks": [
+    {
+      "title": "Find a run",
+      "steps": [
+        "On a phone, open [[Filter and sort]]. Enter a number or title in [[Search]].",
+        "Choose [[Status]] or [[Performing laboratory]] to narrow the list.",
+        "Select [[Apply]], then select the number to open the record."
+      ]
+    },
+    {
+      "title": "Set up recurring work",
+      "steps": [
+        "If you manage schedules, select [[Checklist templates]].",
+        "Select [[New template]] to set up recurring work."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Open runs also appear in Due for the staff who can work them.",
+    "A scheduled job creates runs as their dates arrive. Saving a template sets the schedule.",
+    "Signed and cancelled runs stay available in the list."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active staff can open runs assigned to them or to an active team they currently belong to. Supervisors and administrators with access to every region can open any run. Checklists must be on."
+      ]
+    },
+    {
+      "title": "Search and navigation",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Looks for all or part of the run number or checklist title within the runs you can open."
+        },
+        {
+          "label": "Status",
+          "description": "Choose All statuses, Open, Signed or Cancelled."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose All laboratories, select a laboratory, or choose Whole organization for records without a laboratory. An inactive laboratory remains a filter choice."
+        },
+        {
+          "label": "Checklist templates",
+          "description": "Opens the template list for supervisors and administrators with access to every region."
+        },
+        {
+          "label": "Apply and Clear all",
+          "description": "Apply starts the selection from page one. Clear all removes the search and filters. Select an active filter chip to remove that filter alone."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the filter controls and Sort by."
+        }
+      ]
+    },
+    {
+      "title": "Runs",
+      "paragraphs": [
+        "When the selection is empty, widen the filters or check Due for other work. New runs appear after the scheduled job creates them."
+      ],
+      "items": [
+        {
+          "label": "Number",
+          "description": "Opens the run."
+        },
+        {
+          "label": "Title",
+          "description": "The name set when the template was created."
+        },
+        {
+          "label": "Due date",
+          "description": "The scheduled calendar date. An open run is Due today on that date and Overdue after it in the deployment's time zone. The overdue badge includes how many days late it is."
+        },
+        {
+          "label": "Assigned to",
+          "description": "The staff member or team named on the template."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The work location, or Whole organization when no laboratory was selected."
+        },
+        {
+          "label": "Status",
+          "description": "Open accepts results. Signed has a sign-off and locked results. Cancelled was stopped by a manager with a reason."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "By default, open runs come first, then other runs. Within each group they are ordered by due date, earliest first."
+      ],
+      "items": [
+        {
+          "label": "Column heading",
+          "description": "Select a heading to sort. Select it again to reverse its direction."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to display. Number stays visible."
+        },
+        {
+          "label": "Rows per page and Show",
+          "description": "Choose 25, 50 or 100, then select Show. Page controls keep the current search and filters."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/views.py",
+    "checklists/forms.py",
+    "checklists/selectors.py",
+    "checklists/templates/checklists/list.html",
+    "checklists/schedule.py",
+    "locations/quality.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/pagination.html"
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "id": "checklists-templates",
+  "routes": [
+    "checklists:templates"
+  ],
+  "title": "Checklist templates",
+  "purpose": "Find schedules for recurring checklist runs.",
+  "summary": "Find active and retired schedules, open their details or create a template. This list is for supervisors and administrators with access to every region.",
+  "tasks": [
+    {
+      "title": "Find a schedule",
+      "steps": [
+        "On a phone, open [[Filter and sort]]. Enter a number or title in [[Search]].",
+        "Use [[Status]], [[Frequency]] or [[Performing laboratory]] to narrow the list.",
+        "Select [[Apply]], then select the number to open the record."
+      ]
+    },
+    {
+      "title": "Start a schedule",
+      "steps": [
+        "Select [[New template]]."
+      ]
+    },
+    {
+      "title": "Find dated runs",
+      "steps": [
+        "Select [[Checklists]] to return to the runs list."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each active template supplies the same items and assignment to its dated runs.",
+    "To change a schedule, retire the template with a reason and create a replacement.",
+    "Retired templates stay available for reference. Staff can finish runs already created."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and administrators with access to every region can manage templates. Checklists must be on."
+      ]
+    },
+    {
+      "title": "Search and navigation",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Looks for all or part of the template number or title."
+        },
+        {
+          "label": "Status",
+          "description": "Choose All statuses, Active or Retired."
+        },
+        {
+          "label": "Frequency",
+          "description": "Choose All frequencies, Daily, Weekly or Monthly."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose All laboratories, select a laboratory, or choose Whole organization for records without a laboratory. An inactive laboratory remains a filter choice."
+        },
+        {
+          "label": "Checklists",
+          "description": "Returns to the dated runs list."
+        },
+        {
+          "label": "New template",
+          "description": "Opens the form for a new schedule."
+        },
+        {
+          "label": "Apply and Clear all",
+          "description": "Apply starts the selection from page one. Clear all removes the search and filters. Select an active filter chip to remove that filter alone."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the filter controls and Sort by."
+        }
+      ]
+    },
+    {
+      "title": "Templates",
+      "paragraphs": [
+        "When no templates match, widen your filters. If none have been created yet, select New template."
+      ],
+      "items": [
+        {
+          "label": "Number",
+          "description": "Opens the template."
+        },
+        {
+          "label": "Title",
+          "description": "The name that appears on each run."
+        },
+        {
+          "label": "Frequency",
+          "description": "How often a run is due."
+        },
+        {
+          "label": "First due date",
+          "description": "The date that anchors the schedule."
+        },
+        {
+          "label": "Assigned to",
+          "description": "The staff member or team responsible for the runs."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The work location, or Whole organization when no laboratory was selected."
+        },
+        {
+          "label": "Status",
+          "description": "Active schedules can generate runs. Retired schedules keep their details and history."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "By default, rows are sorted by title, A to Z."
+      ],
+      "items": [
+        {
+          "label": "Column heading",
+          "description": "Select a heading to sort. Select it again to reverse its direction."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to display. Number stays visible."
+        },
+        {
+          "label": "Rows per page and Show",
+          "description": "Choose 25, 50 or 100, then select Show. Page controls keep the current search and filters."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/views.py",
+    "checklists/forms.py",
+    "checklists/selectors.py",
+    "checklists/templates/checklists/templates.html",
+    "locations/quality.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/pagination.html"
+  ]
+}

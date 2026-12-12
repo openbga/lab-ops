@@ -132,6 +132,13 @@
       ]
     },
     {
+      "title": "Checklist runs",
+      "paragraphs": [
+        "When Checklists is on, choose Checklist run under Work type. My work shows open runs assigned to you or an active team you belong to. Team views show the selected team's runs and any runs for individual members that you can open.",
+        "Supervisors and administrators with access to every region can see all open runs in Oversight. A run becomes overdue the day after its due date. Open its number to record results or sign. Signing or cancelling the run removes it from Due. Retiring the template leaves existing runs open."
+      ]
+    },
+    {
       "title": "Staff declarations",
       "paragraphs": [
         "With Training records on, choose Staff declaration under Work type. Open the number to see the assignment. Due shows the next signing date and marks it overdue the following day in the laboratory time zone.",
@@ -196,6 +203,7 @@
     "training/personnel/selectors.py",
     "due/quality.py",
     "management_reviews/selectors.py",
+    "checklists/selectors.py",
     "due/indicators.py",
     "due/tickets.py",
     "due/templates/due/work.html",

@@ -36,6 +36,7 @@
 !training/**/*.py
 !internal_audits/**/*.py
 !management_reviews/**/*.py
+!checklists/**/*.py
 !labeval/**/*.py
 !assistants/**/*.py
 !inbound/**/*.py

@@ -1,0 +1,93 @@
+{
+  "id": "checklists-result",
+  "routes": [
+    "checklists:result"
+  ],
+  "title": "Record result",
+  "purpose": "Record or correct a result for one item on an open checklist run.",
+  "summary": "Save what happened for one item. If you are correcting an earlier result, explain the change.",
+  "tasks": [
+    {
+      "title": "Enter the result",
+      "steps": [
+        "Choose [[Done]], [[Failed]] or [[Not applicable]].",
+        "Enter an explanation in [[Comment]] for a failed or inapplicable item.",
+        "Select [[Save result]]."
+      ]
+    },
+    {
+      "title": "Correct an earlier result",
+      "steps": [
+        "Change the result, the comment or both.",
+        "Explain the change in [[Reason for correction]].",
+        "Select [[Save correction]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A failed or inapplicable result always needs an explanation.",
+    "Earlier entries and any follow-up on them stay in the record when you correct a result.",
+    "If the run changes while the form is open, check the current run before you try again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Staff who can work this run can enter or correct results while it is open."
+      ]
+    },
+    {
+      "title": "Result fields",
+      "items": [
+        {
+          "label": "Item",
+          "description": "The template item this result belongs to."
+        },
+        {
+          "label": "Result",
+          "description": "Required. Done records completed work. Failed records a failure. Not applicable records why this item did not apply."
+        },
+        {
+          "label": "Comment",
+          "description": "Required for Failed and Not applicable. Optional for Done. Up to 2,000 characters."
+        },
+        {
+          "label": "Reason for correction",
+          "description": "Required for a correction, up to 2,000 characters. Explain why the result or its comment changed. This reason is saved separately from the comment."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "paragraphs": [
+        "If the run changed while the form was open, return to it and check the latest entries before trying again."
+      ],
+      "items": [
+        {
+          "label": "Save result",
+          "description": "Records the item's first result with the account and time, then returns to the run."
+        },
+        {
+          "label": "Save correction",
+          "description": "Adds the corrected result and keeps the prior entry and its follow-up in the record. Saving requires a change to the result or comment."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the run without saving."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The run has already been signed or cancelled. Return to the run to read its recorded results."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/views.py",
+    "checklists/forms.py",
+    "checklists/selectors.py",
+    "checklists/records.py",
+    "checklists/templates/checklists/form.html"
+  ]
+}

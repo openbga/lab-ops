@@ -7,6 +7,7 @@ from django.db.models import CharField, Q, Value
 from django.db.models.functions import Cast, Concat
 from django.urls import reverse
 
+from checklists import selectors as checklists
 from internal_audits import selectors as audits
 from internal_audits.models import Audit, AuditStatus, ExternalFinding, Finding
 from labeval.history import scheduled_reviews
@@ -36,6 +37,9 @@ def sources(scope):
     if scope.modules.get("internal_audits"):
         yield from _audits(scope)
         yield _external_findings(scope)
+    if scope.modules.get("checklists"):
+        if not scope.supervising or checklists.can_manage(scope.user):
+            yield _checklists(scope)
     if scope.modules.get("management_reviews"):
         if (not scope.team and not scope.supervising) or meetings.can_manage(scope.user):
             actions = meetings.scoped_actions(scope.user).filter(
@@ -211,3 +215,20 @@ def _proficiency(scope):
             "Proficiency evaluation",
             proficiency.filter_state(records, ProficiencyState.EVALUATION),
         )
+
+
+def _checklists(scope):
+    runs = checklists.runs(scope.user).filter(sign_off=None, cancelled_at=None)
+    if scope.team:
+        runs = runs.filter(Q(template__team=scope.team) | Q(template__person_id__in=scope.owners))
+    elif not scope.supervising:
+        assigned_teams = checklists.teams().filter(memberships__user=scope.user)
+        runs = runs.filter(Q(template__person=scope.user) | Q(template__team__in=assigned_teams))
+    return Source(
+        key="checklist-run",
+        label="Checklist run",
+        rows=runs,
+        day="due_on",
+        reference=register_number("RUN-", "pk"),
+        url=lambda obj, target: reverse("checklists:detail", args=[target]),
+    )

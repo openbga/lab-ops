@@ -1,0 +1,70 @@
+{
+  "id": "checklists-retire",
+  "routes": [
+    "checklists:retire"
+  ],
+  "title": "Retire template",
+  "purpose": "Stop a template from generating further dated checklist runs.",
+  "summary": "End future generation for this template. Staff can finish runs that already exist.",
+  "tasks": [
+    {
+      "title": "Retire the template",
+      "steps": [
+        "Check that you have the right template.",
+        "Explain the decision in [[Reason for retiring]].",
+        "Select [[Retire template]]."
+      ]
+    },
+    {
+      "title": "Return to the template",
+      "steps": [
+        "Select [[Cancel]] to return without retiring."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retirement cannot be undone. Create a replacement template to schedule future work.",
+    "Generated runs remain available. Managers cancel individual open runs separately.",
+    "If the template changes while this form is open, return to the template and check its current state."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and administrators with access to every region can manage templates. Checklists must be on. Only an active template can be retired."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "Review the latest template if your submission is refused because its state changed while the form was open."
+      ],
+      "items": [
+        {
+          "label": "Reason for retiring",
+          "description": "Required, up to 2,000 characters. The template keeps your reason, account and the time of retirement."
+        },
+        {
+          "label": "Retire template",
+          "description": "Stops future generation under this template and returns to its record."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the record without saving."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The template has already been retired. Return to its record to read the retirement details."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/views.py",
+    "checklists/forms.py",
+    "checklists/selectors.py",
+    "checklists/services.py",
+    "checklists/templates/checklists/form.html"
+  ]
+}
