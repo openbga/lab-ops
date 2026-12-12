@@ -231,12 +231,20 @@ def test_upgrade_and_reverse_keep_the_preexisting_grants_and_site_assignment():
         access.sites.add(site)
 
         MigrationExecutor(connection).migrate(candidate)
+        upgraded = executor.loader.project_state(candidate).apps
+        grant = upgraded.get_model("clients", "PortalAccess").objects.get(pk=access.pk)
+        assert grant.ends_at is None and grant.revision == 7
+        assert list(grant.sites.values_list("pk", flat=True)) == [site.pk]
+        # Live account and access selectors require the current schema.
+        MigrationExecutor(connection).migrate(leaves)
         current_holder = User.objects.get(pk=holder.pk)
         current_portal = User.objects.get(pk=portal.pk)
         assert not CapabilityEnd.objects.filter(user=current_holder).exists()
         assert has_capability(current_holder, permission.codename)
         effective = current_access(current_portal)
         assert effective.pk == access.pk and effective.ends_at is None and effective.revision == 7
+        assert not effective.approve_organization and not effective.approval_sites.exists()
+        assert not current_portal.client.allow_self_approval
         assert list(effective.sites.values_list("pk", flat=True)) == [site.pk]
 
         # Rolling back populated columns must still preserve the older grant and site rows.

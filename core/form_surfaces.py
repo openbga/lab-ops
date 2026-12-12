@@ -153,6 +153,9 @@ FORM_SURFACES = {
     "teams:team-edit": "lg",
     # Setup and links
     "approvals:decide": "lg",
+    "client_approvals:decide": "lg",
+    "client_approvals:record-external": "lg",
+    "client_approvals:request-change": "lg",
     "approvals:withdraw": "lg",
     "approvals:ask-again": "lg",
     "approvals:setup-add": "xl",

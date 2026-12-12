@@ -1842,19 +1842,34 @@ Ticket intake records the applicable form definitions after routing. Approval sl
 task plans belong to that ticket. An approval attempt records its inputs and the selected
 recipients. Its ending records the outcome, reason and answers at the decision. A separate
 current state points to the active attempt. One ticket can have at most one waiting step.
-Corrections re-evaluate only affected, undecided steps. A changed selection or a newly
-required earlier step can replace the current wait without rewriting the original record.
+Corrections re-evaluate affected, undecided steps and approved client steps with a
+margin. A changed selection or a newly required earlier step can replace the current
+wait without rewriting the original record. For a client step with a margin, the exact
+current value is compared with the answer captured by the last approved ending.
+A repeat can join the order if the saved conditions still apply and the increase
+exceeds the margin.
 
 Decision, correction, withdrawal and resolution take the ticket lock and recheck the
 applicable revision. A transition of the whole plan to approved starts outstanding form
 tasks once, even when a corrected answer removed the last remaining wait. Task completion
 and resolution use the same lock. A temporary assignment is checked on each read and
-action and does not become general edit access. Portal lists, details and notices use
-only the combined approval result.
+action and does not become general edit access. A client step has no staff approver
+source. The portal uses the combined approval result and a dedicated projection of
+the one current client request, limited to its client-facing title, instructions and
+eligible amount. Reading the ticket and acting on its client step are separate checks.
+Approval grants must hold for the same client organization and effective site scope.
+The commit checks the ticket revision and current attempt, rechecks portal access
+and approver eligibility, and applies the ordinary approval transition in the same
+transaction. A decision received elsewhere additionally requires ordinary staff
+access and the absence of an eligible portal approver. Who gave that decision and
+how it arrived are kept in the ending with the staff actor. These decisions do not
+write a signature. A one-off client request appends a ticket-owned slot and joins the
+same state machine as the form's slots.
 
 The reminder job records a unique occurrence for the request and elapsed interval.
 A delayed run sends only the latest missed reminder. The overdue notice has its own
-occurrence. Delivery checks the current step and recipient again.
+occurrence. Portal approval asks and reminders carry the ticket number and a sign-in link.
+Delivery checks the current step and recipient again. Overdue escalation remains staff work.
 
 ## Scheduled jobs
 

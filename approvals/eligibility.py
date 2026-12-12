@@ -8,10 +8,11 @@ from django.db.models import Exists, F, OuterRef, Q
 
 from accounts.models import User
 from core.lookups import role_holders
-from desk.models import Status
+from desk.models import ServiceRequest, Status
 from desk.permissions import SUPERVISOR_ROLES, is_supervisor
 from desk.selectors import patient_grant, staff_requests
 from region_access.scope import ticket_scope_for_id
+from request_forms.models import CLIENT_SEES, FieldKind, FieldValue, TemplateField
 from teams import access as team_access
 from teams.models import TeamMembership, team_access_enabled
 
@@ -32,6 +33,7 @@ def assigned(user):
             Exists(role_holders().filter(pk=user.pk)),
             Q(attempt__people_ids__contains=[user.pk])
             | Q(attempt__team_id__in=teams.values("team_id")),
+            slot__client_approval=False,
             state=State.WAITING,
             ticket__status__in=WORKABLE,
         )
@@ -68,7 +70,7 @@ def approvers(attempt):
     restricted = location & (Exists(supervisors) | Exists(members))
     ordinary = Q(ticket__category__is_restricted=False) & (team_access.policy_off() | location)
     tickets = (
-        Attempt.objects.filter(pk=attempt.pk)
+        Attempt.objects.filter(pk=attempt.pk, slot__client_approval=False)
         .alias(region_id=F("ticket__region_id"), laboratory_id=F("ticket__laboratory_id"))
         .filter(ordinary | restricted)
         .filter(~Q(ticket__category__preset="privacy") | patient_grant(OuterRef(account)))
@@ -87,14 +89,15 @@ def can_decide(user, attempt):
     return _current(attempt, [State.WAITING]) and approvers(attempt).filter(pk=user.pk).exists()
 
 
-def _ordinary_access(user, attempt):
+def _ordinary_tickets(user):
     try:
-        return (
-            staff_requests(user).filter(pk=attempt.ticket_id).exists()
-            and role_holders().filter(pk=user.pk).exists()
-        )
+        return staff_requests(user).filter(Exists(role_holders().filter(pk=user.pk)))
     except PermissionDenied:
-        return False
+        return ServiceRequest.objects.none()
+
+
+def _ordinary_access(user, attempt):
+    return _ordinary_tickets(user).filter(pk=attempt.ticket_id).exists()
 
 
 def can_reply(user, attempt):
@@ -123,4 +126,66 @@ def can_ask_again(user, attempt):
             slot__position__lt=attempt.slot.position,
             state__in=[State.WAITING, State.DECLINED, State.WITHDRAWN],
         ).exists()
+    )
+
+
+def amount_fields(template_id):
+    """Numbers this form can name for the client to approve."""
+    return TemplateField.objects.filter(
+        template_id=template_id,
+        kind=FieldKind.NUMBER,
+        is_active=True,
+        holds_patient_information=False,
+        audience__in=CLIENT_SEES,
+    )
+
+
+def visible_answers(ticket_id, field_id):
+    """Client approval amounts. Apply both audiences before loading a numeric answer."""
+    return FieldValue.objects.filter(
+        filled_form__request_id=ticket_id,
+        field_id=field_id,
+        field__in=amount_fields(OuterRef("filled_form__template_id")),
+        kind=FieldKind.NUMBER,
+        holds_patient_information=False,
+        audience__in=CLIENT_SEES,
+        value__isnull=False,
+    )
+
+
+def current_amount(slot):
+    """The configured amount as it can be shown now, or None if absent or withheld."""
+    return visible_answers(slot.ticket_id, slot.amount_field_id).filter(superseded_at=None).first()
+
+
+def can_request_change(user, ticket):
+    return (
+        _ordinary_tickets(user)
+        .filter(pk=ticket.pk, client__isnull=False, status__in=WORKABLE)
+        .exclude(category__preset="privacy")
+        .exclude(approval_states__state__in=(State.DECLINED, State.WITHDRAWN))
+        .exists()
+    )
+
+
+def can_record_external(user, attempt):
+    from clients.approvers import eligible_approvers
+
+    if not attempt.slot.client_approval:
+        return False
+    ticket = (
+        _ordinary_tickets(user)
+        .filter(
+            pk=attempt.ticket_id,
+            client__isnull=False,
+            status__in=WORKABLE,
+            approval_states__attempt=attempt,
+            approval_states__state=State.WAITING,
+        )
+        .first()
+    )
+    return (
+        ticket is not None
+        and (not attempt.slot.amount_field_id or current_amount(attempt.slot) is not None)
+        and not eligible_approvers(ticket).exists()
     )

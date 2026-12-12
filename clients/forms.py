@@ -71,6 +71,7 @@ class ClientForm(AddressFormMixin, GroupedForm, StyledForm, forms.ModelForm):
                 ("postal_code", "col-md-6"),
             ),
         ),
+        ("Portal approvals", (("allow_self_approval", "col-12"),)),
         ("Notes", (("notes", "col-12"),)),
         ("Status", (("is_active", "col-12"),)),
         ("Change record", (("reason", "col-12"),)),
@@ -116,11 +117,17 @@ class ClientForm(AddressFormMixin, GroupedForm, StyledForm, forms.ModelForm):
             "state",
             "postal_code",
             "notes",
+            "allow_self_approval",
         ]
         labels = {
             "name": "Organization name",
             "notes": "Internal notes",
             "organization_type": "Organization type",
+            "allow_self_approval": "Allow portal approvers to decide tickets they raised",
+        }
+        help_texts = {
+            "allow_self_approval": "Applies only to accounts with approval access for the ticket. "
+            "Leave clear to require another approver."
         }
         widgets = {"notes": forms.Textarea(attrs={"rows": 3}), "phone": TelInput()}
 
@@ -151,8 +158,9 @@ class ClientEditForm(ClientForm):
         fields = [*ClientForm.Meta.fields, "is_active"]
         labels = {**ClientForm.Meta.labels, "is_active": "Active"}
         help_texts = {
+            **ClientForm.Meta.help_texts,
             "is_active": "Clear to stop working with this organization. Its records and history "
-            "stay readable, and its portal accounts keep their own Active setting."
+            "stay readable, and its portal accounts keep their own Active setting.",
         }
 
 
@@ -328,6 +336,11 @@ SCOPE_CHOICES = (
 )
 
 
+class ApprovalSites(SiteChoices):
+    def label_from_instance(self, site):
+        return f"Approve for {super().label_from_instance(site)}"
+
+
 class PortalAccessForm(StyledForm, forms.Form):
     """Linked contact, scope and last day of one portal account
     (clients.services.set_portal_access, which refuses a new last day in the past)."""
@@ -349,6 +362,16 @@ class PortalAccessForm(StyledForm, forms.Form):
     sites = SiteChoices(
         label="Listed sites",
         help_text="With Listed sites only: the sites whose tickets this account sees.",
+    )
+    approve_organization = forms.BooleanField(
+        required=False,
+        label="Approve tickets for the whole organization",
+        help_text="Requires access to the whole organization. Leave clear for site approvals.",
+    )
+    approval_sites = ApprovalSites(
+        label="Approval sites",
+        help_text="Choose active sites whose tickets this account sees. Leave both approval "
+        "options clear to give no approval access.",
     )
     last_day = forms.DateField(
         required=False,
@@ -376,8 +399,23 @@ class PortalAccessForm(StyledForm, forms.Form):
             else []
         )
         self.fields["sites"].limit_to(account.client, chosen)
+        applies = access and access.applies_to(account)
+        approvals = (
+            list(
+                access.approval_sites.filter(client_id=account.client_id).values_list(
+                    "pk", flat=True
+                )
+            )
+            if applies
+            else []
+        )
+        self.fields["approval_sites"].limit_to(account.client, approvals)
         if not self.is_bound:
             self.initial.setdefault("sites", chosen)
+            self.initial.setdefault(
+                "approve_organization", bool(applies and access.approve_organization)
+            )
+            self.initial.setdefault("approval_sites", approvals)
         if access is not None:
             self.fields["expected_revision"].required = True  # editing a grant: never blind
             self.fields["reason"] = forms.CharField(
@@ -393,6 +431,15 @@ class PortalAccessForm(StyledForm, forms.Form):
             data["sites"] = []
         elif "scope" in data and not data.get("sites"):
             self.add_error("sites", "Choose at least one site, or the whole organization.")
+        if data.get("approve_organization"):
+            if not data["whole_organization"]:
+                self.add_error(
+                    "approve_organization", "Choose access to the whole organization first."
+                )
+            if data.get("approval_sites"):
+                self.add_error(
+                    "approval_sites", "Clear the sites to approve for the whole organization."
+                )
         return data
 
 

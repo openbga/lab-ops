@@ -1,0 +1,6 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Approval title" value=review.name wide=True %}
+  {% if review.instructions %}{% fact label="What to approve" value=review.instructions|linebreaksbr wide=True %}{% endif %}
+  {% if review.amount_label %}{% fact label="Amount for approval" wide=True %}{{ review.amount_label }} · <strong>{{ review.amount }}</strong>{% endfact %}{% endif %}
+</dl>

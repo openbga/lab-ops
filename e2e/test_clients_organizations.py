@@ -4,6 +4,7 @@ timeline; tap-to-call links on a phone. Plus the phone sweep of the client pages
 portal, both themes): no sideways scroll, no control under 44 px outside running text."""
 
 import re
+from pathlib import Path
 
 import pytest
 from conftest import View
@@ -14,7 +15,9 @@ from test_phone_layout import check, open_filter_sheet
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
-def test_account_manager_keeps_sites_contacts_and_portal_access(page: Page, demo, view: View):
+def test_account_manager_keeps_sites_contacts_and_portal_access(
+    page: Page, demo, view: View, request
+):
     from clients.models import Client, PortalAccess
 
     viewport = view.viewport
@@ -46,14 +49,27 @@ def test_account_manager_keeps_sites_contacts_and_portal_access(page: Page, demo
     page.get_by_role("button", name="Save changes").click()
     expect(page.get_by_text("Contact saved.")).to_be_visible()
 
-    # Narrow the portal account to two sites.
+    # Read tickets for both plants but approve only for the south plant.
     page.get_by_role("link", name=re.compile("^Set access")).click()
     page.get_by_text("South treatment plant (SOUTH)", exact=True).click()
-    field(page, "Reason for change").fill("Now also samples the south plant")
+    approval = page.get_by_role("checkbox", name="Approve for South treatment plant (SOUTH)")
+    approval.focus()
+    approval.press("Space")
+    expect(approval).to_be_checked()
+    if output := request.config.getoption("--screenshots-dir"):
+        directory = Path(output)
+        directory.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=directory / f"portal-grant-{viewport['width']}-{view.theme}.png")
+    field(page, "Reason for change").fill("Now approves work for the south plant")
     page.get_by_role("button", name="Save access").click()
     expect(page.get_by_text("Portal access saved.")).to_be_visible()
     access = PortalAccess.objects.get(user__username="demo_client_water")
     assert sorted(access.sites.values_list("code", flat=True)) == ["NORTH", "SOUTH"]
+    assert not access.approve_organization
+    assert list(access.approval_sites.values_list("code", flat=True)) == ["SOUTH"]
+    accounts = page.get_by_role("region", name=re.compile("^Portal accounts"))
+    name = "Approves for South treatment plant" if view.phone else "South treatment plant"
+    expect(accounts.get_by_role("cell", name=name, exact=True)).to_be_visible()
 
     # The timeline shows the changes; filtered to organization changes, through the sheet on a
     # phone.

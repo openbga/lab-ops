@@ -1,6 +1,9 @@
 """Publish a form's approval plan without revisiting existing tickets."""
 
+import json
+
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 from django.forms.models import model_to_dict
 from django.utils import timezone
@@ -17,6 +20,7 @@ from routing.locks import hold_rules
 from service_levels.models import BusinessCalendar
 
 from .deadlines import due_at
+from .eligibility import amount_fields
 from .models import Step
 
 MAX_HOURS = 8760
@@ -74,10 +78,38 @@ def _recipients(actor, template, step, people, team, table):
         return validate_table(actor=actor, template=template, table=table)
     if not people and not team:
         if not step.preset:
-            raise ValidationError("Choose staff, a team or an approval table.")
+            raise ValidationError("Choose the client organization, staff, a team or a table.")
         return None
     validate_recipients(template, people, team and team.pk)
     return None
+
+
+def _client_source(step, *, people, team, table, amount_field, margin):
+    if not step.client_approval:
+        if amount_field is not None or margin is not None:
+            raise ValidationError({"client_approval": "Select client approval to use an amount."})
+        return None, None
+    if people or team or table:
+        raise ValidationError(
+            {"client_approval": "Clear the named staff, team and approval table."}
+        )
+    if step.active and step.template.category.preset == "privacy":
+        raise ValidationError({"client_approval": "Privacy tickets cannot use client approval."})
+    if (
+        amount_field is not None
+        and not amount_fields(step.template_id).filter(pk=amount_field.pk).exists()
+    ):
+        raise ValidationError({"amount_field": "Choose an active number field visible to clients."})
+    if margin is not None:
+        if amount_field is None:
+            raise ValidationError({"margin": "Choose an amount field or clear the margin."})
+        try:
+            margin = Step._meta.get_field("margin").clean(margin, step)
+        except ValidationError as exc:
+            raise ValidationError({"margin": exc.messages}) from exc
+        if margin < 0:
+            raise ValidationError({"margin": "Enter zero or a greater number."})
+    return amount_field, margin
 
 
 def _place(actor, step, siblings, position):
@@ -122,6 +154,9 @@ def save_step(
     people=(),
     team=None,
     table=None,
+    client_approval=False,
+    amount_field=None,
+    margin=None,
     conditions=None,
     target_hours=None,
     calendar=None,
@@ -163,7 +198,15 @@ def save_step(
     step.name = name.strip()
     step.instructions = instructions.strip()
     step.active = active
-    step.table = _recipients(actor, template, step, people_ids, team, table)
+    if type(client_approval) is not bool:
+        raise ValidationError({"client_approval": "Choose whether the client decides."})
+    step.client_approval = client_approval
+    step.amount_field, step.margin = _client_source(
+        step, people=people_ids, team=team, table=table, amount_field=amount_field, margin=margin
+    )
+    step.table = (
+        None if client_approval else _recipients(actor, template, step, people_ids, team, table)
+    )
     step.team = team
     if conditions is None or conditions == {} or conditions == EVERY_TICKET:
         step.conditions = {}
@@ -182,12 +225,15 @@ def save_step(
     step.people.set(people_ids)
     template.revision += 1
     template.save(update_fields=["revision"])
+    changes = json.loads(
+        json.dumps({"before": before, "after": _state(step, people_ids)}, cls=DjangoJSONEncoder)
+    )
     record_event(
         actor=actor,
         obj=template,
         action="approval_step.updated" if before else "approval_step.created",
-        before={"step": before, "order": [s.pk for s in current]},
-        after={"step": _state(step, people_ids), "order": [s.pk for s in siblings]},
+        before={"step": changes["before"], "order": [s.pk for s in current]},
+        after={"step": changes["after"], "order": [s.pk for s in siblings]},
         reason=reason,
     )
     return step

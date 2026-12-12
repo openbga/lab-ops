@@ -30,7 +30,9 @@ def _direct(actor_choices, people, team):
 def plan(actor, template, *, trial=False):
     require_setup(actor)
     steps = (
-        template.approval_steps.select_related("team", "table__current_version", "calendar")
+        template.approval_steps.select_related(
+            "team", "table__current_version", "calendar", "amount_field"
+        )
         .prefetch_related("people")
         .order_by("-active", "position", "pk")
     )
@@ -49,8 +51,12 @@ def plan(actor, template, *, trial=False):
             limited |= step.active
             continue
         people = [person.pk for person in step.people.all()]
-        dormant = step.preset and not (people or step.team_id or step.table_id)
-        if step.table_id:
+        dormant = step.preset and not (
+            step.client_approval or people or step.team_id or step.table_id
+        )
+        if step.client_approval:
+            labels, staffed = "Client organization", True  # Eligibility depends on the live ticket.
+        elif step.table_id:
             labels = f"{step.table.name} · Version {step.table.current_version.number}"
             staffed = trial or not has_unstaffed_rows(step.table)
         else:

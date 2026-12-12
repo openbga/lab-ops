@@ -89,6 +89,10 @@ def _refine(queryset, cleaned, *, user):
         queryset = queryset.filter(status=status)
     if cleaned.get("replies") == "new":
         queryset = _with_new_replies(queryset, user)
+    if cleaned.get("approval") == "mine":
+        from clients.approvers import awaiting_decision
+
+        queryset = queryset.filter(pk__in=awaiting_decision(user).values("pk"))
     return queryset
 
 
@@ -175,6 +179,7 @@ QUEUES = (
     QueueDefinition(
         "waiting", "Waiting for you", "portal-waiting", {"status": Status.WAITING_CLIENT}
     ),
+    QueueDefinition("decisions", "Needs my decision", "portal-decisions", {"approval": "mine"}),
     QueueDefinition(
         "new_replies",
         "New replies from the laboratory",

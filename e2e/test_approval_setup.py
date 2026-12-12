@@ -74,3 +74,58 @@ def test_setup_and_try_approvals(page: Page, view: View, sign_in_as):
     dialog.get_by_role("button", name="Save changes").press("Enter")
     expect(panel.get_by_role("link", name="Shipping review")).to_be_visible()
     assert page.console_errors == []
+
+
+def test_set_up_client_approval_with_margin(page: Page, view: View, sign_in_as):
+    from accounts.models import User
+    from request_forms.models import Audience, FieldKind, RequestTemplate
+    from request_forms.services import create_field, create_template
+
+    page.set_viewport_size(
+        {"width": (360 if view.theme == "light" else 430) if view.phone else 1280, "height": 880}
+    )
+    sign_in_as("admin")
+    admin = User.objects.get(username="demo_admin")
+    template = create_template(
+        actor=admin,
+        key="equipment-pickup",
+        name="Equipment pickup",
+        category=RequestTemplate.objects.get(key="pickup").category,
+    )
+    create_field(
+        actor=admin,
+        template_id=template.pk,
+        key="amount",
+        label="Pickup amount",
+        kind=FieldKind.NUMBER,
+        audience=Audience.SHOWN,
+        whole_number=False,
+    )
+    page.goto(f"/setup/request-forms/{template.pk}/")
+    page.get_by_role("link", name="Add approval step").press("Enter")
+    dialog = page.get_by_role("dialog")
+    field(dialog, "Name").fill("Agree to collection")
+    field(dialog, "What to check").fill("Confirm the pickup amount.")
+    field(dialog, "Client organization").press("Space")
+    expect(field(dialog, "Client organization")).to_be_checked()
+    pick(field(dialog, "Amount field"), label="Pickup amount")
+    field(dialog, "Margin").fill("-0.25")
+    dialog.get_by_role("button", name="Add approval step").press("Enter")
+    expect(field(dialog, "Margin")).to_be_focused()
+    expect(field(dialog, "Margin")).to_have_value("-0.25")
+    expect(field(dialog, "Client organization")).to_be_checked()
+    field(dialog, "Margin").fill("0")
+    fit(page)
+    dialog.get_by_role("button", name="Add approval step").press("Enter")
+    panel = page.get_by_role("region", name="Approval steps")
+    expect(panel).to_contain_text("Client organization")
+    expect(panel).to_contain_text("Pickup amount")
+    expect(panel).to_contain_text("Margin · 0")
+    fit(page)
+    panel.get_by_role("link", name="Try approvals").click()
+    page.get_by_role("button", name="Try approvals").click()
+    results = page.get_by_role("region", name="Approval order")
+    expect(results).to_contain_text("Ask first")
+    expect(results).to_contain_text("Client organization")
+    fit(page)
+    assert page.console_errors == []

@@ -20,7 +20,7 @@
     ]}
   ],
   "good_to_know": [
-    "Any one eligible approver can decide. The step then leaves every approver’s list.",
+    "Any one eligible staff approver can decide. Client approvers decide in the portal.",
     "You cannot decide an internal ticket you raised without a client organization.",
     "A missed target does not change the decision or close the ticket.",
     "A team lead or supervisor can review a team’s waits. The team view does not give permission to decide."
@@ -32,7 +32,7 @@
     ]},
     {"title": "Filters and controls", "items": [
       {"label": "Search", "description": "Matches part of a ticket number or step name, ignoring case. Enter up to 200 characters. Answers and reasons are never searched."},
-      {"label": "Team", "description": "Supervisors and team leads can switch from My decisions to the visible tickets of a team they oversee. That view uses ordinary ticket access and includes waits assigned to other approvers."},
+      {"label": "Team", "description": "Supervisors and team leads can switch from My decisions to the visible tickets of a team they oversee. That view uses ordinary ticket access and includes waits assigned to other approvers, including the client organization."},
       {"label": "Due", "description": "Any time includes steps with no target. Overdue limits the list to steps still waiting past their due time."},
       {"label": "Apply and Clear all", "description": "Apply combines the filters. Remove a chip to drop one filter or clear them all to return to your decisions. Correct an invalid filter before viewing results. A team outside your oversight cannot be opened."},
       {"label": "Filter and sort", "description": "On a phone, open this to reach the filters, sort links and Columns. Each heading sorts the whole result. Select again to reverse it. The initial order is earliest due first, with undated steps last."},

@@ -890,7 +890,7 @@ def _detail_context(request, request_obj, composer=None):
     supervisor = is_supervisor(user)
     # Emergency access in force for this reader, or offered (desk.emergency). A restricted ticket
     # opened by emergency access is drawn with nothing to change (`read_only`).
-    from approvals import work
+    from approvals import eligibility, work
     from approvals.selectors import overall_state
 
     emergency_state = emergency.ticket_state(user, request_obj)
@@ -909,6 +909,9 @@ def _detail_context(request, request_obj, composer=None):
         and modules.enabled_for(request, "privacy")
         and ordinary.filter(patient_grant(user.pk), pk=request_obj.pk).exists(),
         "emergency": emergency_state,
+        "can_request_approval": not read_only
+        and request_obj.client_id is not None
+        and eligibility.can_request_change(user, request_obj),
         "approval_steps": approval_steps,
         "approval_state": overall_state(step.attempt.current.state for step in approval_steps),
         "locations": locations,

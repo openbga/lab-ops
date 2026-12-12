@@ -245,8 +245,9 @@ def _portal(account, access):
     if access is None or not access.applies_to(account) or access.over:
         return f"{client}:none", "Only the tickets it raised"
     until = f", last day {access_report._day(access.ends_at)}" if access.ends_at else ""
+    approval, approval_words = access_report.portal_approval(account, access)
     if access.whole_organization:
-        return f"{client}:all", f"Its organization's tickets{until}"
+        return f"{client}:all{approval}", f"Its organization's tickets{until}{approval_words}"
     sites = sorted(access.sites.all(), key=lambda site: (site.name.lower(), site.pk))
     if not sites:
         return f"{client}:none", "Only the tickets it raised"
@@ -254,7 +255,10 @@ def _portal(account, access):
     ids = ",".join(str(site.pk) for site in sorted(sites, key=lambda site: site.pk))
     digest = hashlib.sha256(ids.encode()).hexdigest()[:32]
     names = ", ".join(site.name for site in sites)
-    return f"{client}:sites:{digest}", f"Tickets of {names}, and those it raised{until}"
+    return (
+        f"{client}:sites:{digest}{approval}",
+        f"Tickets of {names}, and those it raised{until}{approval_words}",
+    )
 
 
 def read_grants(accounts_list):
@@ -288,7 +292,7 @@ def read_grants(accounts_list):
             user_id__in=[account.pk for account in accounts_list if account.client_id is not None]
         )
         .annotate(over=has_ended())
-        .prefetch_related("sites")
+        .prefetch_related("sites", "approval_sites")
     }
     regions = access_report.region_items([a.pk for a in accounts_list if a.client_id is None])
     grants = []

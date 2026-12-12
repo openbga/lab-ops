@@ -54,7 +54,7 @@
     {
       "title": "Fields",
       "paragraphs": [
-        "The form is grouped as Organization, Reaching the organization, Mailing address, Notes, Status and Change record. Surrounding spaces are removed from the name, account code, phone, city, state or region and postal code before saving."
+        "The form is grouped as Organization, Reaching the organization, Mailing address, Portal approvals, Notes, Status and Change record. Surrounding spaces are removed from the name, account code, phone, city, state or region and postal code before saving."
       ],
       "items": [
         {
@@ -100,6 +100,10 @@
         {
           "label": "State, province or region, Postal code",
           "description": "For other countries, type the state, province or region in up to 80 characters and the postal code in up to 32 characters. Both are optional. No postal format is required."
+        },
+        {
+          "label": "Allow portal approvers to decide tickets they raised",
+          "description": "Off by default. Select to let portal accounts with approval access for a ticket decide its current client step even when they raised the ticket. Their approval grant and portal ticket access still apply."
         },
         {
           "label": "Internal notes",

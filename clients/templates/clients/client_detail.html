@@ -35,6 +35,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
       {% fact label="Parent organization" empty="None" %}{% if client.parent_visible %}<a href="{% url 'clients:client-detail' client.parent.pk %}">{{ client.parent.name }}</a>{% elif client.parent %}{{ client.parent.name }}{% endif %}{% endfact %}
       {% fact label="Member organizations" empty="None" %}{% for child in children %}<a href="{% url 'clients:client-detail' child.pk %}">{{ child.name }}</a>{% if not child.is_active %} <span class="vr-muted">(inactive)</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
       {% fact label="Account owner" empty="Not assigned" %}{% if client.account_owner %}{{ client.account_owner.get_full_name|default:client.account_owner.get_username }}{% endif %}{% endfact %}
+      {% fact label="Approvers may decide tickets they raised" value=client.allow_self_approval|yesno:"Yes,No" %}
       {% fact label="General email" %}{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% endif %}{% endfact %}
       {% fact label="Main phone" class="vr-nowrap" %}{% if client.phone %}<a href="tel:{{ client.phone|cut:' ' }}">{{ client.phone }}</a>{% endif %}{% endfact %}
       {% fact label="Mailing address" wide=True empty="Not recorded" %}{% for line in client.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
@@ -111,12 +112,17 @@ Contacts have no page of their own: the name links to the edit form for those wh
   {% fill actions %}{% if can_invite %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'admin:accounts_user_add' %}?client={{ client.pk }}">Add portal account</a>{% endif %}{% endfill %}
   {% list_results items=portal_users empty_title="No portal accounts" empty_body="Nobody at this organization can sign in yet." %}
     <div class="vr-table-wrap"><table class="table vr-table">
-      <thead><tr><th scope="col">Name</th><th scope="col">Sees</th><th scope="col">Linked contact</th><th scope="col">Status</th><th scope="col">Last sign-in</th>{% if can_manage_clients %}<th scope="col">Access</th>{% endif %}</tr></thead>
+      <thead><tr><th scope="col">Name</th><th scope="col">Sees</th><th scope="col">Approves for</th><th scope="col">Linked contact</th><th scope="col">Status</th><th scope="col">Last sign-in</th>{% if can_manage_clients %}<th scope="col">Access</th>{% endif %}</tr></thead>
       <tbody>
         {% for account in portal_users %}{% with access=account.current_access %}
         <tr>
           <th scope="row">{{ account.get_full_name|default:account.get_username }}{% if account.email %}<br><span class="vr-muted small">{{ account.email }}</span>{% endif %}</th>
           <td><div>{% include "clients/_portal_scope.html" with access=access %}</div></td>
+          <td>
+            {% if client.is_active and account.is_active and access and not access.ended %}
+              {% if access.approve_organization %}The whole organization{% else %}{% for site in access.approval_sites_in_scope %}{{ site.name }}{% if not site.is_active %} (inactive){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}{% endif %}
+            {% else %}None{% endif %}
+          </td>
           <td>{% if access.contact %}{{ access.contact.name }}{% else %}—{% endif %}</td>
           <td>{% if account.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
           <td class="vr-nowrap">{% if account.last_login %}<time datetime="{% reader_time account.last_login "c" %}" title="{% reader_time account.last_login "Y-m-d H:i T" %}">{% reader_time account.last_login %}</time>{% else %}<span class="vr-muted">Never signed in</span>{% endif %}</td>

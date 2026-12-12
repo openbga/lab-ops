@@ -15,7 +15,10 @@ access.ended: its last day has passed, by the database's clock as the page was r
 {% if not granted %}
 {% notice tone="info" label="Access not set" %}Until its access is saved, this account sees only the tickets it raises itself.{% endnotice %}
 {% elif access.ended %}
-{% notice tone="warning" label="Access ended" %}The last day of this access has passed, so the account sees only the tickets it raised itself. Choose a later last day, or clear it, to give the access again.{% endnotice %}
+{% notice tone="warning" label="Access ended" %}The last day of this access has passed, so the account sees only the tickets it raised itself. Choose a later last day, or clear it, to give the access again, including any approvals selected below.{% endnotice %}
+{% endif %}
+{% if not account.is_active or not client.is_active %}
+{% notice tone="warning" label="Approval unavailable" %}Approval requires an active account and organization. Clear both approval options to remove a grant.{% endnotice %}
 {% endif %}
 {% form_page form=form cancel_url=cancel_url submit_label="Save access" class="vr-narrow" %}
   <fieldset class="vr-form-section">

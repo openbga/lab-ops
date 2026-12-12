@@ -19,12 +19,14 @@ from accounts.passwords import (
 )
 from accounts.roles import ROLE_LABELS, ROLES
 from accounts.setup import seed_snapshot
+from clients.models import Client
 from clients.services import hold_directory
 from core import demo, lab_profile
 from core.announcements import save_announcement
 from core.audit import record_event
 from core.models import Announcement, AuditEvent, Lab, LabCertificate
 from core.seeding import SeedContext, run_seed
+from jobs.locks import share_lock
 from region_access.models import hold_region_policy, region_access_enabled
 from teams.models import team_access_enabled
 
@@ -75,7 +77,11 @@ ANNOUNCED_ACCOUNTS = (
         "technical team lead: technical questions, approves controlled documents; restricted "
         "tickets stay hidden",
     ),
-    ("demo_client", "client portal of a clinic, whole organization"),
+    (
+        "demo_client",
+        "client portal of a clinic, whole organization access and approval of eligible tickets "
+        "raised by others",
+    ),
     ("demo_client_water", "client portal of a water utility, one plant only"),
 )
 
@@ -377,6 +383,9 @@ class Command(BaseCommand):
                 "No demo account uses DEMO_PASSWORD, so there is nothing to announce. "
                 "Nothing was saved."
             )
+        # Account access gates are held. The client's self-approval policy lives on
+        # the organization, so hold those rows too while checking and posting.
+        share_lock(Client, [users[name].client_id for name, _ in shared])
         # Anyone can sign in to these accounts, so none of them may change its own credentials.
         User.objects.filter(username__in=[name for name, _ in shared]).update(
             credentials_locked=True
@@ -438,7 +447,9 @@ def seeded_authority(username):
     built: the staff role in the account's name (this command), the capability grants
     (desk.story; documents.seed for approving documents), team memberships (teams.seed) and the
     portal grant (clients.seed). A portal grant is (account code, linked contact's email, site
-    codes or None for the whole organization). The seed gives no regional grants.
+    codes or None for the whole organization). Approval authority also checks the entire
+    organization grant, specific approval sites and the client's self-approval setting.
+    The seed gives no regional grants.
     """
     from clients.seed import DEMO_PORTAL_ACCOUNTS
     from desk.story import (
@@ -453,10 +464,12 @@ def seeded_authority(username):
     from labeval import seed as software
     from teams.seed import DEMO_MEMBERS
 
-    portal = {row[0]: (row[3], row[4], row[5]) for row in DEMO_PORTAL_ACCOUNTS}
-    grant = portal.get(username)
-    if grant is not None:
-        grant = (grant[0], grant[1], None if grant[2] is None else frozenset(grant[2]))
+    portal = {row[0]: row[3:] for row in DEMO_PORTAL_ACCOUNTS}
+    grant = approval = None
+    if username in portal:
+        account, contact, sites, approves = portal[username]
+        grant = (account, contact, None if sites is None else frozenset(sites))
+        approval = (approves, frozenset(), False)
     roles = {role for role in ROLES if username == f"demo_{role}"}
     return {
         "roles": roles,
@@ -472,6 +485,7 @@ def seeded_authority(username):
             if name == username
         },
         "portal": grant,
+        "portal approval": approval,
         "region grants": set(),
     }
 
@@ -482,13 +496,18 @@ def held_authority(user):
     from clients.models import PortalAccess
 
     access = PortalAccess.objects.filter(user=user).select_related("client", "contact").first()
-    grant = None
+    grant = approval = None
     if access is not None:
         sites = frozenset(access.sites.values_list("code", flat=True))
         grant = (
             access.client.account_number,
             access.contact.email if access.contact_id else None,
             None if access.whole_organization else sites,
+        )
+        approval = (
+            access.approve_organization,
+            frozenset(access.approval_sites.values_list("client__account_number", "code")),
+            access.client.allow_self_approval,
         )
         foreign_sites = access.sites.exclude(client_id=access.client_id).exists()
         if (access.whole_organization and sites) or foreign_sites:
@@ -503,6 +522,7 @@ def held_authority(user):
         "capabilities": held | set(user.user_permissions.values_list("codename", flat=True)),
         "teams": set(user.team_memberships.values_list("team__slug", "is_lead")),
         "portal": grant,
+        "portal approval": approval,
         "region grants": {
             region_grant.region_name
             for region_grant in user.region_grants.current().select_related("region")

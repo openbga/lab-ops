@@ -60,6 +60,8 @@ STAFF_NAV = (
             "desk:request-create",
             "desk:request-find",
             "desk:request-detail",
+            "client_approvals:record-external",
+            "client_approvals:request-change",
             "desk:request-assign",
             "desk:request-status",
             "desk:request-properties",
@@ -641,6 +643,7 @@ PORTAL_NAV = (
             "portal:request-create",
             "portal:request-detail",
             "portal:request-reply",
+            "client_approvals:decide",
             # Ticket forms
             "portal_forms:choose",
             "portal_forms:raise",

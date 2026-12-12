@@ -36,7 +36,7 @@ SEED_APPS = (
     "labeval",
     # The setup dashboard examples need existing teams, grants and tickets.
     "core",
-    # Keep approval and task work on a separate, staff-only example.
+    # Staff approval and tasks have their own example. The client decides a change on a desk ticket.
     "approvals",
     "privacy",
     # Publish example rules after all the story tickets. Only subsequent work should run them.
