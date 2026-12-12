@@ -4,6 +4,7 @@ import json
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
+from itertools import islice
 from uuid import UUID, uuid4
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -23,6 +24,10 @@ from core.concurrency import one_reading
 
 from . import selectors
 from .models import Acknowledgement, Notice, Recipient, Withdrawal
+
+# Posting holds one account gate per recipient until commit, as in access reviews.
+# A type may match the entire directory. Stop before attempting an unbounded lock set.
+MAX_RECIPIENTS = 500
 
 STALE = "The notice or its audience changed. Review the notice again before posting."
 DUPLICATE = "This review has already been posted."
@@ -77,22 +82,23 @@ def _audience(notice):
         clients = clients.filter(organization_type__in=notice.organization_types)
         notice.target_labels = [OrganizationType(code).label for code in notice.organization_types]
 
-    organizations = {client.pk: client for client in clients.order_by("pk")}
     if notice.client_ids:
-        if len(organizations) != len(notice.client_ids):
-            raise ValidationError("Choose active organizations.")
         notice.target_labels = [
-            selectors.client_target_label(client) for client in organizations.values()
+            selectors.client_target_label(client) for client in clients.order_by("pk")
         ]
+        if len(notice.target_labels) != len(notice.client_ids):
+            raise ValidationError("Choose active organizations.")
 
-    users = human_accounts(User.objects.filter(is_active=True, client_id__in=organizations))
+    users = human_accounts(
+        User.objects.filter(is_active=True, client__in=clients).select_related("client")
+    )
     if sites:
         users = (
             users.filter(in_force("portal_access__ends_at"))
             .select_related("portal_access")
             .prefetch_related("portal_access__sites")
         )
-    for user in users.order_by("pk"):
+    for user in users.order_by("pk").iterator(chunk_size=200):
         matched = []
         if sites:
             access = getattr(user, "portal_access", None)
@@ -104,9 +110,7 @@ def _audience(notice):
                 matched = [pk for pk in matched if pk in allowed]
             if not matched:
                 continue
-        yield Recipient(
-            notice=notice, user=user, client=organizations[user.client_id], site_ids=matched
-        )
+        yield Recipient(notice=notice, user=user, client=user.client, site_ids=matched)
 
 
 def _token(notice, recipients):
@@ -185,7 +189,12 @@ def _review(
         organization_types=sorted(set(organization_types)),
         target_labels=[],
     )
-    recipients = list(_audience(notice))
+    recipients = list(islice(_audience(notice), MAX_RECIPIENTS + 1))
+    if len(recipients) > MAX_RECIPIENTS:
+        raise ValidationError(
+            f"A notice can reach up to {MAX_RECIPIENTS} portal accounts. "
+            "Choose a smaller audience and review it again."
+        )
     if not recipients:
         raise ValidationError("No active portal accounts match this audience.")
     notice.recipient_count = len(recipients)

@@ -356,6 +356,20 @@ Reversal is guarded when it would discard newly recorded laboratory contact deta
 or leave contacts or certificates on another laboratory. Use a forward fix to preserve newer
 profile data during recovery.
 
+## Upgrade for client notices
+
+1. Take a [database backup](#take-a-backup). Stop routing requests to the old web workers,
+   drain in-flight writes and pause the scheduled job runner. A worker from the previous
+   release can omit the linked notice number when signing a nonconformance closing.
+2. Run `python manage.py migrate` and `python manage.py check_history` with the new release.
+3. Start web and scheduled workers on the same revision. Check **Client notices** with an
+   authorized account and review **Scheduled jobs** after the next run.
+
+Existing nonconformances have no linked notice. Previously signed facts stay unchanged.
+Use a forward fix after recording notices or linking them as evidence. Earlier code cannot
+include that evidence in a signature or handle the new outbox messages. The migrations guard
+against dropping recorded notices, deliveries, follow-ups or current links during reversal.
+
 ## Upgrade for staff team access
 
 Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.

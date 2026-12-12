@@ -1606,7 +1606,8 @@ Administrators and supervisors with unrestricted region access can post and with
 active client organizations, active sites, or organization types. Use notices for general updates
 such as changes to opening hours. Keep patient information, results, reports and other sensitive
 information out of the title and text. Choose one way to select recipients and review the wording
-and audience before posting. A change to the audience after review requires a fresh review.
+and audience before posting. One notice can reach up to 500 portal accounts. For a larger group,
+choose smaller, separate audiences. A change to the audience after review requires a fresh review.
 
 The post fixes which accounts are recipients, even when its first day is in the future. Selecting
 an organization or organization type includes its active portal accounts, including accounts
