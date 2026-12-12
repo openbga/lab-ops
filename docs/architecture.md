@@ -223,6 +223,20 @@ a deployment's own template-response hook or post-render callback that replaces 
 records with the answer Django ends with, whatever it shows.
 [Access records](../core/access.py)
 
+## Assistant connections
+
+A dedicated, stateless Model Context Protocol endpoint accepts a short-lived access token.
+The authorization page uses the existing browser sign-in and confirmation. The endpoint
+itself never accepts a browser session as authority. Each call intersects the approved
+look-ups and field classes with current laboratory settings, the client registration,
+the account and the domain's current record scope. Tools use explicit response fields
+and bounded pages. The [assistant guide](assistant-access.md) describes the transport,
+registrations, consent and recovery.
+
+The audit review reads call outcomes from the assistant activity records. A ticket read
+also uses the ticket access history. A patient disclosure requires its own approval and
+access record. Request and response bodies stay out of the activity record.
+
 ## Audit review workspace
 
 `audit_review` reads `AuditEvent`, `AccessRecord` and `SignInEvent`. Its lists write only its own

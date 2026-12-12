@@ -34,7 +34,7 @@ with detail naming what changed).
       <tbody>
         {% for fact in group.facts %}
         <tr>
-          <th scope="row" class="vr-wrap">{{ fact.label }}</th>
+          <th scope="row" class="vr-wrap">{% if fact.key == "assistant-access" %}<a href="{% url 'assistants:settings' %}">{{ fact.label }}</a>{% else %}{{ fact.label }}{% endif %}</th>
           <td class="vr-wrap">{{ fact.value }}</td>
           <td>{{ fact.source_label }}{% if fact.setting %}<br><code>{{ fact.setting }}</code>{% endif %}</td>
           <td class="vr-wrap">{% if fact.note %}{{ fact.note }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>

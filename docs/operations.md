@@ -168,6 +168,14 @@ calendar migration refuses reversal if records use an explicit calendar time zon
 scoped to a laboratory or region, or clock transfer history or a saved zone different from the
 organization's. [Workflow setup](workflows.md#12-set-up-the-desk)
 
+## Assistant connections
+
+[Assistant access](assistant-access.md) starts off. Before enabling it, set the public
+origin, check proxy logging and test authorization, reads and disconnection with synthetic
+records. The guide covers changing the origin, ending a connection and recovering from
+interrupted token renewal. Review the list of approved services and their permissions
+whenever the laboratory changes what it shares.
+
 ## Access records
 
 The `core` migration 0009 adds the table `core_accessrecord`, a trigger that refuses to change or

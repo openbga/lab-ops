@@ -1070,6 +1070,19 @@ Reopenings can exceed resolutions. A ticket that changed status several times ap
 the linked list. Client accounts uses 90 laboratory days including today for its service history
 and leaves out restricted categories. Its current work follows the owner's access.
 
+## Assistant access
+
+A laboratory can enable [read-only assistant access](assistant-access.md) for selected
+staff roles and portal accounts. People choose which look-ups to share with an approved
+assistant. Every read needs both the connection grant and current access to the record.
+An administrator or the person who connected the assistant can end its access.
+The application calls no AI model.
+
+Patient information starts off and needs a separate agreement statement, registration,
+staff capability and personal approval. Each permitted read returns one value and leaves
+an access record. The **Assistants** list in Audit review records the outcome of calls
+without keeping the conversation or returned values.
+
 ## Roles and capabilities
 
 | Account or grant | Access |
