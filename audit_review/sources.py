@@ -635,8 +635,8 @@ class ReviewScope:
     def agreement_and_onboarding_events(self):
         # History exports share an action. Use the record and its current
         # assignment, including for previous file versions and reviews.
-        agreements = agreement_selectors.agreements(self.reader)
-        runs = onboarding.runs(self.reader)
+        agreements = agreement_selectors.agreements(self.reader, roles=self.roles)
+        runs = onboarding.runs(self.reader, roles=self.roles)
         allowed = ~(AGREEMENT_EVENTS | ONBOARDING_EVENTS)
         for records in (
             agreement_selectors.suppliers(self.reader),
