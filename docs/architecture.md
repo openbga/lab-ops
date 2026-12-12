@@ -2616,6 +2616,20 @@ The directory import validates CSV rows and presents their proposed changes. On 
 checks the preview against current records and applies the file atomically with audit history.
 The import does not provision accounts. [Importer](../dataimport/importing.py)
 
+### Proficiency testing register
+
+The register records external program events under the nonconformance module. It keeps the
+supplied score as text and the supervisor's outcome as a separate field. Existing quality role
+checks and signing services govern writes. Changes check the event revision and record history in
+the same transaction. The signed facts identify the event, assignments and performing laboratory.
+The director's review also binds the analyst's attestation. A change to an event before evaluation
+clears its current sign-off references. The original receipts remain in the record's history.
+The first unacceptable evaluation opens its linked nonconformance in the same transaction.
+Subsequent evaluation corrections keep that link.
+
+[Register services](../nonconformance/proficiency.py) and
+[record history](../nonconformance/proficiency_history.py).
+
 ## User experience
 
 Django forms and template components provide the same labels, error feedback and keyboard

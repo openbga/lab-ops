@@ -1,0 +1,105 @@
+{
+  "id": "nonconformance-proficiency-director",
+  "routes": [
+    "nonconformance:proficiency-director"
+  ],
+  "title": "Sign as director",
+  "purpose": "Sign to confirm your review of the analyst's attestation.",
+  "summary": "Check the event details and sign to confirm your review of the analyst's attestation. A supervisor or administrator can then record the evaluation.",
+  "tasks": [
+    {
+      "title": "Review the facts",
+      "steps": [
+        "Read [[What you sign]] and check the event number, external program details and assignments.",
+        "Read the [[Analyst attestation]] and [[Changes since the last signature]]."
+      ]
+    },
+    {
+      "title": "Sign the statement",
+      "steps": [
+        "Enter [[Your username]] and [[Your password]], and [[Authenticator code]] if shown.",
+        "Select [[Sign as director]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The analyst and director are two different people. Only the person assigned to the current step can sign.",
+    "If someone corrects the event details, both sign-offs start again. Earlier signatures remain in Record history.",
+    "Enter your signing details each time you sign, even if you recently signed in or confirmed your identity."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only the assigned director can sign this review. Both assigned people must still be eligible and the analyst's signature must verify against the current event.",
+        "Nonconformance and corrective action must be on. The analyst must be active staff and the director must be an active supervisor or administrator."
+      ]
+    },
+    {
+      "title": "What you sign",
+      "paragraphs": [
+        "I reviewed the analyst’s attestation for this event.",
+        "Check the event number, program, external reference, due date, performing laboratory, both assigned people and the statement you will sign. Also review the analyst's signed attestation, identified by signer, time and checksum."
+      ],
+      "items": [
+        {
+          "label": "Analyst attestation",
+          "description": "The exact attestation being reviewed, with Signed by, Signed at, Signature ID and SHA-256 checksum."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Shows available event history since the latest verified signature for this action, or all available changes if this action has no verified revision."
+        }
+      ]
+    },
+    {
+      "title": "Your signature",
+      "items": [
+        {
+          "label": "Meaning and signer",
+          "description": "Check the displayed meaning and statement and the name and username of your current account before signing. The statement is kept as the reason in Record history."
+        },
+        {
+          "label": "Your username",
+          "description": "Enter your current username exactly as it appears on your signed-in account."
+        },
+        {
+          "label": "Your password",
+          "description": "Enter your current password for this signature. Set a password first if your account has none."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Shown and required when the laboratory requires it for signing. Enter a fresh code from your authenticator app. Recovery codes cannot sign."
+        },
+        {
+          "label": "Sign as director",
+          "description": "Records a Reviewed signature with your name, signing time, the signed facts and a checksum. A supervisor or administrator can then record the evaluation."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the event without signing."
+        }
+      ]
+    },
+    {
+      "title": "If signing stops",
+      "paragraphs": [
+        "If the event or signing rules change while the form is open, review the latest form and its history and enter your signing details again.",
+        "Incorrect signing details count toward the laboratory's signing limit. If your account reaches it, wait for its signing pause to end. The application records refused attempts."
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/proficiency_views.py",
+    "nonconformance/templates/nonconformance/proficiency_sign.html",
+    "nonconformance/proficiency_forms.py",
+    "nonconformance/proficiency_signing.py",
+    "nonconformance/proficiency_history.py",
+    "core/signing_forms.py",
+    "core/signing_policy.py",
+    "core/signoffs.py",
+    "templates/includes/signing_fields.html",
+    "templates/includes/signing_history.html"
+  ]
+}

@@ -178,3 +178,10 @@ def signed_watch_pairs(facts):
     from nonconformance.recurrence import signed_pairs
 
     return signed_pairs(facts)
+
+
+@register.filter
+def proficiency_tone(event):
+    if event.acceptable is None:
+        return "progress"
+    return "success" if event.acceptable else "danger"

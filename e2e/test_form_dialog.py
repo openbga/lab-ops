@@ -15,6 +15,7 @@ from mail_dialogs import mail_surfaces
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
 from privacy_dialogs import privacy_surfaces
+from proficiency_dialogs import proficiency_surfaces
 from test_emergency_access import hidden_patient_row
 
 from core.form_surfaces import FORM_SURFACES
@@ -1469,6 +1470,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         labeval_surfaces(),
         mail_surfaces(settings, monkeypatch),
         approval_surfaces(),
+        proficiency_surfaces(),
         privacy_surfaces(),
         disclosure_surfaces(),
         incident_surfaces(),

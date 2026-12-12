@@ -1,11 +1,11 @@
 {% load ui %}
 {% list_results items=table.rows empty_title="No activity this month" %}
   <div class="vr-table-wrap">
-    <table class="table vr-table{% if report.text_columns > 1 %} vr-table-compact{% endif %}{% if report.compact_columns %} vr-approval-steps-table{% endif %}" aria-labelledby="{{ heading_id }}">
+    <table class="table vr-table{% if report.text_columns > 1 %} vr-table-compact{% endif %}{% if report.compact_columns %} vr-report-wide{% endif %}" aria-labelledby="{{ heading_id }}">
       <thead>
         <tr>
           {% for column in table.headers %}
-            <th scope="col"{% if forloop.counter > report.text_columns %} class="text-end"{% endif %}>{{ column }}</th>
+            <th scope="col"{% if forloop.first and report.compact_columns %} class="text-wrap"{% elif forloop.counter > report.text_columns %} class="text-end"{% endif %}>{{ column }}</th>
           {% endfor %}
         </tr>
       </thead>

@@ -1,9 +1,9 @@
 """Monthly desk measures from one ordinary ticket reading, shared by the page and CSV."""
 
 from calendar import monthrange
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from django.core.exceptions import PermissionDenied
 from django.db.models import (
@@ -48,6 +48,7 @@ REPORT_SLUGS = (
     "tickets-team",
     "tickets-category",
     "tickets-client",
+    "client-service",
     "tickets-channel",
     "problem-reasons",
     "targets",
@@ -132,6 +133,8 @@ class DeskReports(MonthlyReports):
     slugs = REPORT_SLUGS
 
     def _table(self, period, slug, page):
+        if slug == "client-service":
+            return _client_service(self._tickets, period, page, self.now)
         if slug == "problem-reasons":
             return problem_reasons(self._tickets, period, page)
         if slug == "targets":
@@ -143,17 +146,25 @@ class DeskReports(MonthlyReports):
         return _breakdown(self._tickets, period, slug, page)
 
 
-def _targets(tickets, period, now):
+def target_counts(period: Month, now: datetime) -> dict[str, Count]:
+    """Aggregate on ordinary, unrestricted tickets, one row per ticket."""
     response = period.dates("clock__first_response_due_at")
     resolution = period.dates("resolved_at")
-    results = tickets.aggregate(
-        due=Count("pk", filter=response & response_result("clock", now)),
-        answered=Count("pk", filter=response & response_result("met", now)),
-        missed=Count("pk", filter=response & response_result("missed", now)),
-        on_time=Count("pk", filter=resolution & resolution_result("met")),
-        late=Count("pk", filter=resolution & resolution_result("missed")),
-    )
-    pending = results["due"] - results["answered"] - results["missed"]
+    return {
+        "response_due": Count("pk", filter=response & response_result("clock", now)),
+        "response_met": Count("pk", filter=response & response_result("met", now)),
+        "response_missed": Count("pk", filter=response & response_result("missed", now)),
+        "resolution_met": Count("pk", filter=resolution & resolution_result("met")),
+        "resolution_missed": Count("pk", filter=resolution & resolution_result("missed")),
+    }
+
+
+def _response_pending(counts: Mapping[str, int]) -> int:
+    return counts["response_due"] - counts["response_met"] - counts["response_missed"]
+
+
+def _targets(tickets, period, now):
+    results = tickets.aggregate(**target_counts(period, now))
     return Table(
         "targets",
         "Service targets",
@@ -163,24 +174,35 @@ def _targets(tickets, period, now):
         "Only tickets with the relevant target and deadline count.",
         ("Target", "Met", "Missed", "Pending"),
         (
-            ("First response", results["answered"], results["missed"], pending),
-            ("Resolution", results["on_time"], results["late"], None),
+            (
+                "First response",
+                results["response_met"],
+                results["response_missed"],
+                _response_pending(results),
+            ),
+            ("Resolution", results["resolution_met"], results["resolution_missed"], None),
         ),
     )
 
 
+def complaint_counts(period: Month) -> dict[str, Count]:
+    """Count each activity independently on ordinary, unrestricted tickets."""
+    complaint = Q(is_complaint=True)
+    return {
+        "complaints_opened": Count("pk", filter=complaint & period.dates("created_at")),
+        "complaints_closed": Count("pk", filter=complaint & period.dates("closed_at")),
+    }
+
+
 def _complaints(tickets, period):
-    results = tickets.filter(is_complaint=True).aggregate(
-        opened=Count("pk", filter=period.dates("created_at")),
-        closed=Count("pk", filter=period.dates("closed_at")),
-    )
+    results = tickets.aggregate(**complaint_counts(period))
     return Table(
         "complaints",
         "Complaints",
         "Tickets currently marked as complaints count by the date they opened and separately "
         "by the date they closed. A ticket can count in both rows.",
         ("Activity", "Complaints"),
-        (("Opened", results["opened"]), ("Closed", results["closed"])),
+        (("Opened", results["complaints_opened"]), ("Closed", results["complaints_closed"])),
     )
 
 
@@ -302,6 +324,63 @@ def _label(dimension, values, repeated):
 class _LabelCount(Aggregate):
     template = "COUNT(*) OVER (PARTITION BY %(expressions)s)"
     output_field = BigIntegerField()
+
+
+def _client_service(tickets, period, page, now):
+    heading, fields = _DIMENSIONS["client"]
+    opened = period.dates("created_at")
+    targets = target_counts(period, now)
+    complaints = complaint_counts(period)
+    # Include earlier tickets with activity this month. The clock is one-to-one.
+    activity = (
+        opened
+        | targets["response_due"].filter
+        | targets["resolution_met"].filter
+        | targets["resolution_missed"].filter
+        | complaints["complaints_closed"].filter
+    )
+    groups = (
+        tickets.filter(activity)
+        .values(*fields)
+        .annotate(tickets_opened=Count("pk", filter=opened), **targets, **complaints)
+        .annotate(names=_LabelCount(fields[0]))
+        .order_by("-tickets_opened", *fields)
+    )
+    columns = (
+        "client-service",
+        "Service by client",
+        "First responses count by due date and resolutions by latest resolution date. "
+        "Only tickets with the relevant target and deadline count toward these measures. "
+        "Pending responses are still within time. Complaints count by opening and closing date.",
+        (
+            heading,
+            "Tickets opened",
+            "First responses met",
+            "First responses missed",
+            "First responses pending",
+            "Resolutions met",
+            "Resolutions missed",
+            "Complaints opened",
+            "Complaints closed",
+        ),
+    )
+
+    def rows(data):
+        for group in data:
+            values = tuple(group[field] for field in fields)
+            yield (
+                _label("client", values, group["names"] > 1),
+                group["tickets_opened"],
+                group["response_met"],
+                group["response_missed"],
+                _response_pending(group),
+                group["resolution_met"],
+                group["resolution_missed"],
+                group["complaints_opened"],
+                group["complaints_closed"],
+            )
+
+    return grouped_table(columns, groups, rows, page)
 
 
 def _breakdown(tickets, period, slug, page):

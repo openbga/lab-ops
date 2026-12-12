@@ -22,6 +22,8 @@ KIND_LABELS = {
     "document_review": "Document review",
     "document_reading": "Document reading acknowledgement",
     "nc_closing": "Nonconformance closing",
+    "proficiency_analyst": "Proficiency testing analyst attestation",
+    "proficiency_director": "Proficiency testing director attestation",
     "capa_plan": "CAPA plan approval or return",
     "capa_closing": "CAPA closing",
     "capa_verification": "CAPA action verification or return",
@@ -35,12 +37,13 @@ KIND_LABELS = {
     "access_review": "Access review",
 }
 
-# These reviews are created by signing a live reading. They have no separate
-# preparer or earlier draft for a second signer to approve.
+# Audit and access reviews sign a live reading with no separate preparer.
+# Only the assigned analyst signs their own participation. A different person
+# must always sign the director review, regardless of the policy.
 INDEPENDENCE_CHOICES = {
     kind: label
     for kind, label in KIND_LABELS.items()
-    if kind not in ("audit_review", "access_review")
+    if kind not in ("audit_review", "access_review", "proficiency_analyst", "proficiency_director")
 }
 
 

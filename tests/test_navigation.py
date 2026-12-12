@@ -306,6 +306,7 @@ COMMON_MENU = {
     "clients",
     "locations",
     "nonconformances",
+    "proficiency",
     "documents",
     "training",
     "internal-audits",

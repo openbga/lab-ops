@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
+  {% if event %}<p class="vr-form-note vr-break-anywhere"><span class="vr-id">{{ event.number }}</span> · {{ event.program }} · {{ event.reference }}</p>{% endif %}
+  {% if form.score %}
+    {% if event.nonconformance_id %}
+      {% notice tone="info" label="Linked nonconformance" %}{{ event.nonconformance.number }} stays linked. Correcting the evaluation leaves that record unchanged.{% endnotice %}
+    {% elif event.laboratory and not event.laboratory.is_active %}
+      {% notice tone="warning" label="Inactive laboratory" %}A new nonconformance will use Whole organization.{% endnotice %}
+    {% endif %}
+    <p class="vr-form-note">Record the external program’s result. Choose the outcome explicitly. The application does not calculate it from the score.</p>
+  {% elif event.analyst_sign_off_id %}
+    {% notice tone="warning" label="New sign-offs required" %}Changing any detail requires the analyst and director to sign again. Earlier signatures stay in the record history.{% endnotice %}
+  {% else %}
+    <p class="vr-form-note">The assigned analyst signs first. The director then reviews the analyst’s attestation.</p>
+  {% endif %}
+  <p class="vr-form-note">Do not enter patient names or identifiers.</p>
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

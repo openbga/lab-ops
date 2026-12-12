@@ -58,6 +58,10 @@
           "description": "The visit's history keeps its details, findings and changes to links. While Nonconformance and corrective action is off, the current values, comparisons and exports omit linked quality records and changes to those links."
         },
         {
+          "label": "Proficiency testing event",
+          "description": "The history keeps the event's details, evaluation and linked nonconformance number. When an event correction restarts sign-offs, the earlier signatures remain in the history."
+        },
+        {
           "label": "History is incomplete",
           "description": "Some earlier events have only the values or reason available in the original audit entry. Some details may also be unavailable within a numbered revision. Comparisons use available numbered revisions and cannot fill in older gaps."
         },
@@ -120,6 +124,7 @@
     "documents/record_history.py",
     "internal_audits/assessment_history.py",
     "internal_audits/record_history.py",
-    "nonconformance/record_history.py"
+    "nonconformance/record_history.py",
+    "nonconformance/proficiency_history.py"
   ]
 }

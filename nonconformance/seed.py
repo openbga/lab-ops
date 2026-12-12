@@ -517,6 +517,20 @@ def seed_records(ctx):
         from core.quality_seed import seed_decisions
 
         seed_decisions(users, now)
+    if ctx.fresh_demo and stories:
+        from . import proficiency
+        from .models import ProficiencyEvent
+
+        if not ProficiencyEvent.objects.exists():
+            proficiency.create_event(
+                actor=users["demo_admin"],
+                program="Example program",
+                reference="SPR-01",
+                due_on=_day(now) + timedelta(days=12),
+                laboratory=ctx.created.get("laboratory"),
+                analyst=users[TECH],
+                director=users[LEAD],
+            )
 
 
 RISK_LEVELS = "Low\nMedium\nHigh"

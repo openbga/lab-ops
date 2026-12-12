@@ -53,7 +53,7 @@ from desk.selectors import staff_requests
 from links.identifiers import url_on_system_host
 from locations.quality import filter_laboratory
 
-from . import capa_selectors, progress, recurrence, selectors, services, signing
+from . import capa_selectors, proficiency, progress, recurrence, selectors, services, signing
 from .forms import (
     NO_PATIENT_DATA,
     NO_PATIENT_FILES,
@@ -959,6 +959,12 @@ def _detail_page(request, pk):
 
     audit_findings = answering_links(request, nc=nc)
     external_findings = assessment_links.answering_links(request, nc=nc)
+    try:
+        proficiency_event = (
+            proficiency.staff_events(user).filter(nonconformance=nc).only("pk").first()
+        )
+    except PermissionDenied:
+        proficiency_event = None
     # The closed CAPAs whose recurrence watch marked it (nonconformance.recurrence).
     marks = list(recurrence.marks_of_nc(nc))
     for mark in marks:
@@ -1021,6 +1027,7 @@ def _detail_page(request, pk):
         "nonconformance/nonconformance_detail.html",
         {
             "page_title": f"{nc.number} {nc.title}",
+            "proficiency_event": proficiency_event,
             "evidence_number": notice_number(nc.notice_evidence_id)
             if nc.notice_evidence_id
             else "",

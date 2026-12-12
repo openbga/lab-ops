@@ -46,6 +46,7 @@ last part ships, then move it to Built in that same change.
 | [Client notices](product.md#client-notices) | Supervisors and administrators with unrestricted region access can post a dated notice to selected organizations, sites or organization types. Portal accounts can acknowledge it. Staff can see pending responses, start a follow-up ticket and reference the notice on a nonconformance. Email can announce its availability without the notice text. |
 | Countries on addresses | Performing laboratories, client organizations and sites accept a country. Client records can be filtered by country and their CSV imports accept country names and two-letter codes. Older addresses keep their blank country until corrected |
 | Regions and performing laboratories | One organization can define regions and operate multiple laboratories. Each team belongs to one laboratory. A ticket keeps its country, region and performing laboratory. Moving work to another laboratory or correcting the country records a reason. Location filters and grouping appear after adding a region or a second laboratory |
+| [Proficiency testing](product.md#proficiency-testing) | Supervisors register an external program’s event, due date, analyst and director. The analyst and director sign in order. Supervisors record the supplied score and evaluation. An unacceptable outcome opens a nonconformance. Due follows the next step. |
 | [External assessments](product.md#external-assessments) | Staff can review inspection and accreditation visits separately from internal audits. Findings name an owner, response date and plan of correction. Authorized staff can open a nonconformance or CAPA and trace the link from either record. Due follows open findings. |
 | Laboratory credentials | In Regions and laboratories, select a laboratory to record its certificates, licences and accreditations. Administrators can assign owners and attach evidence. Staff can review expiry dates and download current records. Due follows the owner and administrators can review all expiries. |
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
@@ -54,6 +55,7 @@ last part ships, then move it to Built in that same change.
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
 | Sample and requisition problem reasons | Administrators maintain a reason list for each of the two ticket categories. Staff can record one reason per ticket. Desk reports and the client record show monthly counts by organization, site, category and reason, excluding restricted tickets for all roles. |
 | [Request and approval counts](product.md#request-and-approval-counts) | Desk reports shows ticket volume by form, approval outcomes and elapsed times, missed deadlines, client decisions and team tasks by month. A form can name one number field for totals by outcome. Each table has an audited CSV. Restricted tickets are excluded for all roles. |
+| [Service by client](product.md#desk-reports) | Desk reports brings together monthly ticket openings, service target outcomes and complaints for each client organization. The table and its CSV include activity on older tickets and exclude restricted tickets for all roles. |
 | Desk reports and list export | Supervisors and administrators see monthly ticket counts, service targets, elapsed times, complaints and corrected time worked within their current ticket scope. Team leads see the teams they lead. Restricted tickets are excluded from every report for every role. Each report table downloads as a CSV. Staff can also export the Tickets queue within their ordinary access, with its current filters and order. Every download is recorded |
 | Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
 | Nonconformance progress | A record shows the date it last reached each step, the first requirement for closing and links to the decisions, actions, CAPA and effectiveness check. The list gives the step number beside the status |
@@ -254,15 +256,6 @@ A small set of desk actions remains in Later.
 
 ## Next
 
-### Proficiency testing
-
-- **Delivers:** a proficiency testing event with its program, due date, analyst, attestation
-  sign-offs by the analyst and the director, score, acceptable or not, and evaluation. An
-  unacceptable result opens a nonconformance.
-- **Basis:** 42 CFR §493.801(b), §493.803 and §493.1236.
-- **Depends on:** nonconformance and corrective action; controlled documents.
-- **Leaves out:** programs' scoring rules and charts.
-
 ### Quality indicators
 
 - **Delivers:** indicators the laboratory defines, each with a name, what it counts, a target, an
@@ -274,11 +267,10 @@ A small set of desk actions remains in Later.
 - **Depends on:** desk reports and list export; nonconformance and corrective action.
 - **Leaves out:** statistical process control and figures pulled from other systems.
 
-### Management review and service report
+### Management review
 
 - **Delivers:** a review record with minutes, decisions and action items, and a summary of counts
-  from the other modules. A service report shows tickets, targets met and complaints by client
-  organization and month.
+  from the other modules.
 - **Basis:** ISO/IEC 17025:2017 §8.9; ISO 15189:2022 §8.9.
 - **Depends on:** full CAPA, part 4; internal audits, part 2; proficiency testing; quality
   indicators.

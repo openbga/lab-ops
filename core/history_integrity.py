@@ -176,6 +176,7 @@ TRIGGERS = {
         "nonconformance_possiblerecurrence",
         "nonconformance_possible_recurrence_history",
     ): BEFORE_CHANGE,
+    ("nonconformance_proficiencyevent", "nonconformance_proficiency_history"): BEFORE_WRITE,
     ("nonconformance_recordfile", "nonconformance_file_immutable"): BEFORE_CHANGE,
     ("nonconformance_recordfileblob", "nonconformance_file_blob_immutable"): BEFORE_CHANGE,
     ("nonconformance_recurrencewatch", "nonconformance_recurrence_watch_history"): BEFORE_WRITE,

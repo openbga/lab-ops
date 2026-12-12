@@ -165,6 +165,20 @@ STAFF_NAV = (
     ),
     # Quality (optional module "nonconformance", core.modules)
     NavItem(
+        "proficiency",
+        "Proficiency testing",
+        "nonconformance:proficiency-list",
+        "list-check",
+        (
+            "nonconformance:proficiency-create",
+            "nonconformance:proficiency-edit",
+            "nonconformance:proficiency-detail",
+            "nonconformance:proficiency-analyst",
+            "nonconformance:proficiency-director",
+            "nonconformance:proficiency-evaluate",
+        ),
+    ),
+    NavItem(
         "nonconformances",
         "Nonconformances",
         "nonconformance:list",
@@ -768,6 +782,7 @@ STAFF_SECTIONS = (
         "Quality",
         (
             "nonconformances",
+            "proficiency",
             "documents",
             "training",
             "internal-audits",
@@ -819,6 +834,7 @@ STAFF_MENU_ROLES = {
     "import": ("account_manager", "client_services"),  # clients.permissions.MANAGE_ROLES
     # Quality: every staff role raises and reads nonconformances, while the module is on
     "nonconformances": ROLES,
+    "proficiency": ROLES,
     # Every staff role reads controlled documents, while the module is on
     "documents": ROLES,
     "training": ROLES,
@@ -861,6 +877,7 @@ STAFF_MENU_ROLES = {
 # Items of an optional module (core.modules key): shown only while the module is on.
 MODULE_ITEMS = {
     "nonconformances": "nonconformance",
+    "proficiency": "nonconformance",
     "documents": "documents",
     "training": "training",
     "internal-audits": "internal_audits",
@@ -1040,6 +1057,7 @@ SHARED_ROUTES = {
         "documents",
         "internal-audits",
         "external-assessments",
+        "proficiency",
         "lab-eval",
         "requests",
         "request-forms",

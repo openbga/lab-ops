@@ -18,6 +18,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Compare monthly service by client organization (2026-12-12, Desk reports)
+
+  Service by client shows each organization’s ticket openings, first responses, resolution targets and complaints in one monthly table. Staff with access to Desk reports can download the full table as CSV.
+
 - **Added:** Exchange ticket replies by email (2026-12-12, Ticket email)
 
   When the laboratory enables Ticket email, recorded contacts can send a new ticket or reply
@@ -101,6 +105,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Apply the Training migrations with the regular database upgrade. The existing Training records
   switch controls access to competency assessments and task authorizations.
+
+  </details>
+
+- **Added:** Record proficiency testing events (2026-12-12, Proficiency testing)
+
+  Register external events, collect analyst and director sign-offs, and record evaluations that open linked nonconformances for unacceptable outcomes.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migration with `python manage.py migrate`. The register uses the existing
+  Nonconformance and corrective action switch. PostgreSQL refuses to reverse the migration once the
+  register contains an event.
 
   </details>
 

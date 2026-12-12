@@ -1,0 +1,154 @@
+{
+  "id": "nonconformance-proficiency-detail",
+  "routes": ["nonconformance:proficiency-detail"],
+  "title": "Proficiency testing event",
+  "purpose": "Read an event's details, sign-offs, evaluation and linked nonconformance, and open the actions available to you.",
+  "summary": "Check the event details and see whose sign-off or evaluation is next. Open the linked nonconformance if one was raised.",
+  "tasks": [
+    {
+      "title": "Check what needs doing",
+      "steps": [
+        "Read the status and check the assigned analyst and director.",
+        "If you are the current signer, select [[Sign as analyst]] or [[Sign as director]] and review the facts before signing."
+      ]
+    },
+    {
+      "title": "Record an evaluation",
+      "steps": [
+        "After both signatures, a supervisor selects [[Record evaluation]].",
+        "Enter the external program's score and the supervisor's outcome and evaluation."
+      ]
+    },
+    {
+      "title": "Correct the record",
+      "steps": [
+        "As a supervisor, open [[Correct event]] before evaluation or [[Correct evaluation]] after it.",
+        "Enter the changed details and explain the correction in [[Reason]]."
+      ]
+    },
+    {
+      "title": "Trace a correction",
+      "steps": [
+        "Select [[Record history]] to see earlier values, reasons and sign-offs.",
+        "Select the linked nonconformance number to review that record's progress."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A correction that changes the event details starts the sign-offs again. Earlier receipts stay in Record history.",
+    "The analyst confirms participation and the director confirms review of that attestation. The supervisor records the evaluation afterward.",
+    "The first unacceptable evaluation opens a nonconformance. It stays linked after a correction, even if the outcome changes to acceptable.",
+    "If a signer loses the required access before the director signs, a supervisor must correct the assignments."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Every current staff role can read the event while Nonconformance and corrective action is on. Supervisors and administrators correct event details and record or correct evaluations. Both signers must be the people assigned on the record and eligible to sign."
+      ]
+    },
+    {
+      "title": "Navigation",
+      "paragraphs": [
+        "The Proficiency testing breadcrumb returns to the register. On this page links to Event details, Sign-offs, Evaluation and History."
+      ]
+    },
+    {
+      "title": "Event details",
+      "items": [
+        {
+          "label": "Event number",
+          "description": "The permanent internal event number, such as PT-000123."
+        },
+        {
+          "label": "Program and External reference",
+          "description": "The heading shows the program name. The external reference is the program's identifier for the event."
+        },
+        {
+          "label": "Due",
+          "description": "The recorded deadline. The summary shows whether open work is due soon or overdue. The Due list shows open work at its current stage."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The selected laboratory or Whole organization. An inactive laboratory is marked beside its name."
+        },
+        {
+          "label": "Analyst and Director",
+          "description": "The two staff members assigned to sign, analyst first and director second."
+        },
+        {
+          "label": "Created",
+          "description": "The person who registered the event and the time."
+        },
+        {
+          "label": "Status",
+          "description": "Awaiting analyst, Awaiting director, Awaiting evaluation, Acceptable or Unacceptable. The last two show the outcome recorded by a supervisor."
+        }
+      ]
+    },
+    {
+      "title": "Sign-offs and evaluation",
+      "items": [
+        {
+          "label": "Analyst attestation and Director review",
+          "description": "Shows who still needs to sign or the current verified receipt. A receipt includes the meaning, name, username, roles, time and SHA-256 checksum."
+        },
+        {
+          "label": "Sign as analyst",
+          "description": "Opens the signing form for the eligible assigned analyst to attest to their participation."
+        },
+        {
+          "label": "Sign as director",
+          "description": "Opens the signing form for the eligible assigned director once the analyst has signed."
+        },
+        {
+          "label": "Correct event",
+          "description": "Available to supervisors and administrators before evaluation. A correction needs a reason. Changed details require both people to sign again."
+        },
+        {
+          "label": "Record evaluation",
+          "description": "Available to supervisors and administrators after both current signatures verify. Shown disabled when the event still needs signatures. Records the score, the chosen outcome and the written evaluation. The first unacceptable outcome opens a nonconformance."
+        },
+        {
+          "label": "Correct evaluation",
+          "description": "Available to supervisors and administrators once an evaluation has been recorded. A correction needs a reason and keeps the existing nonconformance link."
+        },
+        {
+          "label": "Score, Outcome and Evaluation",
+          "description": "The score as supplied by the external program and the outcome and written evaluation as saved by the supervisor. Evaluated shows who last saved the evaluation and when."
+        },
+        {
+          "label": "Nonconformance",
+          "description": "The number and current status of the record raised by the first unacceptable evaluation. Select its number to open it. It follows the ordinary nonconformance workflow."
+        },
+        {
+          "label": "History",
+          "description": "The event's changes in order, with who made them, when and the reason when recorded."
+        },
+        {
+          "label": "Record history",
+          "description": "See what changed, who changed it and why. Compare revisions and view the saved signatures, including earlier receipts after an event correction."
+        },
+        {
+          "label": "Signature verification failed",
+          "description": "A current signature could not be checked against its signed details. The event blocks further signing and evaluation."
+        },
+        {
+          "label": "Check assignments",
+          "description": "A current participant no longer meets the signing requirements. A supervisor can correct the assignments before signing continues."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/proficiency_views.py",
+    "nonconformance/templates/nonconformance/proficiency_detail.html",
+    "nonconformance/templates/nonconformance/includes/proficiency_receipt.html",
+    "nonconformance/proficiency.py",
+    "nonconformance/proficiency_signing.py",
+    "nonconformance/proficiency_history.py",
+    "nonconformance/models.py",
+    "templates/includes/record_history_link.html"
+  ]
+}

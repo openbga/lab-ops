@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable no_required_note=unavailable %}
+  {% if refused %}{% notice tone="warning" label="Not signed" blocking=True %}{{ refused }}{% endnotice %}{% endif %}
+  {% if not unavailable %}
+    <fieldset class="vr-form-section" data-vr-review-first>
+      <legend>What you sign</legend>
+      <dl class="vr-facts">
+        {% fact label="Event" value=facts.number class="vr-id" %}
+        {% fact label="Program" value=facts.program class="vr-verbatim vr-break-anywhere" %}
+        {% fact label="External reference" value=facts.reference class="vr-verbatim vr-break-anywhere" %}
+        {% fact label="Due date" %}<time datetime="{{ facts.due_on }}">{{ facts.due_on }}</time>{% endfact %}
+        {% fact label="Performing laboratory" wide=True %}{{ facts.laboratory.label }}{% if facts.laboratory.id %} (ID {{ facts.laboratory.id }}){% endif %}{% endfact %}
+        {% fact label="Analyst" %}{{ facts.analyst.name }} ({{ facts.analyst.username }}, ID {{ facts.analyst.id }}){% endfact %}
+        {% fact label="Director" %}{{ facts.director.name }} ({{ facts.director.username }}, ID {{ facts.director.id }}){% endfact %}
+      </dl>
+    </fieldset>
+    {% if facts.analyst_attestation %}
+    {% with receipt=facts.analyst_attestation %}
+    <fieldset class="vr-form-section">
+      <legend>Analyst attestation</legend>
+      <p>{{ receipt.statement }}</p>
+      <dl class="vr-facts">
+        {% fact label="Signed by" %}{{ receipt.name }} ({{ receipt.username }}){% endfact %}
+        {% fact label="Signature ID" value=receipt.id %}
+        {% fact label="Signed at" wide=True %}<time datetime="{{ receipt.signed_at }}">{{ receipt.signed_at }}</time>{% endfact %}
+        {% fact label="SHA-256 checksum" value=receipt.checksum wide=True class="vr-break-anywhere" %}
+      </dl>
+    </fieldset>
+    {% endwith %}
+    {% endif %}
+    <fieldset class="vr-form-section">
+      <legend>Your signature</legend>
+      <p><strong>{{ meaning }}</strong> · {{ facts.statement }}</p>
+      <p class="vr-form-note vr-break-anywhere">You sign as {{ signer.get_full_name|default:signer.username }} ({{ signer.username }}). The record keeps your name, username, roles, signing time and a checksum. The score and evaluation are recorded separately.</p>
+      {% include "includes/signing_fields.html" with form=form %}
+    </fieldset>
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% endif %}
+{% endform_page %}
+{% endblock %}

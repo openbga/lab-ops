@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui nonconformance desk %}
+{% block page_actions %}
+{% if create_url %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New proficiency event</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter proficiency events" grid="nonconformance.proficiency" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="proficiency events" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No proficiency events yet" empty_body="A supervisor can register an event from an external program and assign its analyst and director." action_url=create_url action_label="New proficiency event" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="nonconformance.proficiency" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Event" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          <th scope="col" data-vr-col="status">Status</th>
+          {% sort_header label="Program" asc="program" desc="-program" col="program" %}
+          {% sort_header label="External reference" asc="reference" desc="-reference" col="reference" %}
+          {% sort_header label="Due date" asc="due_on" desc="-due_on" col="due_on" %}
+          {% sort_header label="Analyst" asc="analyst" desc="-analyst" col="analyst" %}
+          {% sort_header label="Director" asc="director" desc="-director" col="director" %}
+          {% sort_header label="Performing laboratory" asc="laboratory" desc="-laboratory" col="laboratory" priority="low" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:proficiency-detail' event.pk %}">{{ event.number }}</a></th>
+          <td>{% status label=event.status tone=event|proficiency_tone plain=True %}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ event.program }}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ event.reference }}</td>
+          <td><div><time class="vr-nowrap" datetime="{{ event.due_on|date:'Y-m-d' }}">{{ event.due_on|date:"Y-m-d" }}</time>{% if event.acceptable is None %}<div>{% due_pill due=event.due_on today=today plain=True %}</div>{% endif %}</div></td>
+          <td class="vr-wrap vr-break-anywhere">{{ event.analyst|person }}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ event.director|person }}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ event.laboratory.name|default:"Whole organization" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

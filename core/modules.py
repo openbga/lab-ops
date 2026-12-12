@@ -35,7 +35,8 @@ MODULES = {
         "Nonconformance and corrective action",
         "Records of problems found in the laboratory's work, with containment, the decision on "
         "reported results, root cause, actions with owners and due dates, and an effectiveness "
-        "check.",
+        "check. Track proficiency events, staff attestations and supervisor evaluations. "
+        "The first unacceptable evaluation opens a linked nonconformance.",
     ),
     "documents": (
         "Controlled documents",

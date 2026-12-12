@@ -1,0 +1,145 @@
+{
+  "id": "nonconformance-proficiency-list",
+  "routes": ["nonconformance:proficiency-list"],
+  "title": "Proficiency testing",
+  "purpose": "Find events supplied by external proficiency testing programs and open their sign-offs and evaluations.",
+  "summary": "Find external program events and check which are waiting for a signature or evaluation. Supervisors and administrators can register an event.",
+  "tasks": [
+    {
+      "title": "Find an event",
+      "steps": [
+        "Enter the program or external reference in [[Search]].",
+        "Use [[Status]] to show events at one stage. Choose [[Performing laboratory]] under [[More filters]] to narrow the list by laboratory.",
+        "Select [[Apply]] and open the event number."
+      ]
+    },
+    {
+      "title": "See events you are assigned to",
+      "steps": [
+        "Choose [[Assigned to me]] under [[Assignment]] and select [[Apply]].",
+        "Open an event number to see whether it is ready for you to sign."
+      ]
+    },
+    {
+      "title": "Register an event",
+      "steps": [
+        "Select [[New proficiency event]].",
+        "Enter the external program's details and assign an analyst and a director."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read the register while Nonconformance and corrective action is on.",
+    "An event has two sign-offs in order, analyst first and director second. A supervisor then records the evaluation.",
+    "The external program supplies the score. The register shows the supervisor's recorded outcome."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Current staff can open the register from Quality while Nonconformance and corrective action is on. Supervisors and administrators can register and correct events and record evaluations. Only the assigned signers can sign."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "New proficiency event",
+          "description": "Opens the registration form. Available to supervisors and administrators."
+        },
+        {
+          "label": "Search",
+          "description": "Finds events whose program name or external reference contains the text you type, ignoring letter case."
+        },
+        {
+          "label": "Status",
+          "description": "Any status is the default. Find events Awaiting analyst, Awaiting director, Awaiting evaluation, Acceptable or Unacceptable."
+        },
+        {
+          "label": "Assignment",
+          "description": "Anyone is the default. Assigned to me limits the register to events assigned to you as analyst or director."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Under More filters, choose All laboratories, Whole organization or a named laboratory, including an inactive one."
+        },
+        {
+          "label": "Apply and Clear all",
+          "description": "Apply combines the search and selected filters. Clear all restores the starting view."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search and filter controls."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Event",
+          "description": "Select the permanent event number, such as PT-000123, to open its details."
+        },
+        {
+          "label": "Program",
+          "description": "The external program's name."
+        },
+        {
+          "label": "External reference",
+          "description": "The external program's identifier for the event."
+        },
+        {
+          "label": "Due date",
+          "description": "The event deadline recorded from the program. Events awaiting signing or evaluation also show whether they are due soon or overdue."
+        },
+        {
+          "label": "Analyst and Director",
+          "description": "The two people assigned to sign the event."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The laboratory associated with the event, or Whole organization."
+        },
+        {
+          "label": "Status",
+          "description": "The current signing or evaluation stage. Acceptable and Unacceptable are saved outcomes."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Column headings",
+          "description": "Select a sortable heading to change the order of all matching events. The list starts with open events before evaluated ones and the earliest due dates first in each group."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. Event stays visible."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 rows and select Show. Use the page controls to move through the results."
+        },
+        {
+          "label": "Filter chips",
+          "description": "Remove one search term or filter at a time."
+        }
+      ],
+      "paragraphs": [
+        "No proficiency events yet means the register is empty. An applied filter can leave no results. An invalid filter keeps the list empty until corrected or cleared."
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/templates/nonconformance/proficiency_list.html",
+    "nonconformance/proficiency_forms.py",
+    "core/grids.py",
+    "core/lists.py",
+    "nonconformance/proficiency_views.py",
+    "nonconformance/proficiency.py",
+    "nonconformance/models.py",
+    "locations/quality.py"
+  ]
+}
