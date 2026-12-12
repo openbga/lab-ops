@@ -88,7 +88,7 @@
         },
         {
           "label": "Selected targets, Portal accounts",
-          "description": "Selected targets lists the organizations, sites or organization types you chose. Portal accounts is the total number of accounts that qualify."
+          "description": "Selected targets lists the organizations, sites or organization types you chose. Portal accounts is the total number of accounts that qualify. A notice can reach up to 500 accounts. For a larger group, post to smaller, separate audiences."
         },
         {
           "label": "Recipients",

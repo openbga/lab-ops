@@ -10,5 +10,4 @@ Post updates to selected clients, request portal acknowledgements, and open foll
 
 ## Technical notes
 
-Apply the database migrations and keep the scheduler on the same release as the web service.
-The existing scheduled jobs command now queues email for notices that come into effect.
+Drain old web workers and pause scheduled jobs before migrating. An older worker could omit a linked notice when signing a nonconformance closing. Run the web service and scheduled jobs on the same new release. Use a forward fix once notices are in use.

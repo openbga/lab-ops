@@ -46,6 +46,20 @@ def member(organization):
     return _account("lee", client=organization)
 
 
+def test_audience_limit_applies_at_review_and_before_taking_gates(
+    manager, member, draft, monkeypatch
+):
+    monkeypatch.setattr(services, "MAX_RECIPIENTS", 1)
+    fields = {**draft, "client_ids": [], "organization_types": [OrganizationType.OTHER]}
+    preview = services.preview(manager, **fields)
+    _account("another_reader", client=member.client)
+    with pytest.raises(ValidationError, match="smaller audience"):
+        services.preview(manager, **fields)
+    with pytest.raises(ValidationError, match="smaller audience"):
+        services.publish(manager, token=preview.token, **fields)
+    assert not Notice.objects.exists()
+
+
 def test_organization_notice_and_one_acknowledgement(manager, member):
     notice = post_notice(manager, client=member.client)
     assert notice.recipient_count == 1
