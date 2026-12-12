@@ -27,6 +27,10 @@ ROOT = Path(settings.BASE_DIR)
 OTHER_PROCESS = """
 import json, sys
 import django
+from django.conf import settings
+# Use the parent's disposable database, preserving socket and other connection options.
+database = settings.DATABASES["default"]
+database["NAME"] = database["TEST"]["NAME"]
 django.setup()
 from django.test import Client
 login, password, times = sys.argv[1], sys.argv[2], int(sys.argv[3])
@@ -42,19 +46,10 @@ print(json.dumps({
 
 
 def other_process(login, password, times=1):
-    database = connection.settings_dict
-    url = (
-        f"postgresql://{database['USER']}:{database['PASSWORD']}@{database['HOST']}:"
-        f"{database['PORT']}/{database['NAME']}"
-    )
-    env = {
-        key: value
-        for key, value in os.environ.items()
-        if key not in {"TEST_DATABASE_NAME", "DATABASE_URL"}
-    }
+    env = os.environ.copy()
     env.update(
         DEBUG="true",
-        DATABASE_URL=url,
+        TEST_DATABASE_NAME=connection.settings_dict["NAME"],
         SECRET_KEY=settings.SECRET_KEY,
         DJANGO_SETTINGS_MODULE="config.settings",
     )
