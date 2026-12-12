@@ -58,7 +58,11 @@ def test_review_sign_and_check_step_history(page, view, request, pickup, capable
     page.keyboard.press("Escape")
     expect(opener).to_be_focused()
     opener.press("Enter")
-    dialog.get_by_role("radio", name="Approved with changes").press("Space")
+    # Wait for the dialog to finish opening and place focus on the first option.
+    approved = dialog.get_by_role("radio", name="Approved", exact=True)
+    expect(approved).to_be_focused()
+    approved.press("ArrowDown")
+    expect(dialog.get_by_role("radio", name="Approved with changes")).to_be_checked()
     reason = field(dialog, "Reason")
     page.keyboard.press("Tab")
     expect(reason).to_be_focused()
