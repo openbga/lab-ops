@@ -32,7 +32,7 @@
       "items": [
         {"label": "Assistant", "description": "The assistant's name at approval. Patient information approved marks the account holder's separate consent."},
         {"label": "Account", "description": "The username of the person who approved the connection."},
-        {"label": "Approved ticket actions", "description": "Each ticket action the account holder chose during approval. Read only means the connection allows only its approved look-ups. Each action still depends on current policy and ticket access."},
+        {"label": "Approved ticket actions", "description": "Each ticket action the account holder chose during approval. Read only means the connection allows only its approved look-ups. Log a ticket includes category look-ups. Raise a ticket from the service menu includes looking up eligible forms and sites. Each action and its look-ups depend on current policy and access."},
         {"label": "Approved", "description": "When the account holder granted access. The newest approval appears first by default."},
         {"label": "Last used", "description": "The latest use recorded for the connection. Never means no use has been recorded."},
         {"label": "End", "description": "Due shows the earliest current time limit, including inactivity counted from last use or approval. Expired means a limit passed. Ended shows when the connection was closed."},

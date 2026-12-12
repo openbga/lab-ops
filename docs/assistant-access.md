@@ -103,19 +103,22 @@ ticket actions were offered stay read-only. Any additional action needs a new ap
 | --- | --- | --- |
 | **Add an internal note** (`add_internal_note`) | Staff | Adds a staff-only note to a ticket the account can work, including a closed ticket. |
 | **Take a ticket** (`take_ticket`) | Staff | Assigns a non-closed ticket to the account holder, even if someone else has it. They need active membership of the ticket's current team. |
+| **Log a ticket** (`log_ticket`) | Staff | Opens a ticket for a client organization with a staff-only first note. Portal users may see the ticket and its subject according to their access. |
 | **Reply to a ticket you raised** (`portal_reply`) | Client portal | Posts a reply on a ticket raised by that account. Requires current portal access. The ticket must be **With the laboratory** or **With a third party**. |
+| **Raise a ticket from the service menu** (`portal_raise_ticket`) | Client portal | Submits an eligible service form with its answers to the laboratory. People with access to the ticket can read the first message. Requires current portal access. |
 
 Use the portal on a ticket that is **Waiting for you** or **Resolved**. An ordinary reply there
 returns the ticket to the laboratory. The assistant refuses a reply that would do this. On a
 closed ticket, use **New follow-up ticket** in the portal when it is available.
 
-Every call checks the live account, its approval, the laboratory's policy and current ticket
-access. Restricted tickets and emergency access are excluded. Normal ticket rules still run
-after a reply or assignment and can change routing or priority. If a rule would move the
-ticket outside the acting account's scope, the action is refused and nothing is saved.
-The note and reply actions take message text. Leave patient information out of that text.
-Use the application to attach files, raise tickets, send replies to clients as staff, assign
-others, change status or sign a decision.
+Every call checks the live account, its approval, the laboratory's policy and current access.
+Restricted tickets and emergency access are excluded. Ticket rules still run and can set
+routing or priority. If routing would place a staff ticket outside the acting account's
+scope, the action is refused and nothing is saved. A service form can still start the
+normal approval or task workflow. Decisions stay with the people responsible for them.
+Leave patient information out of ticket text and answers. Use the application to attach files,
+open restricted or privacy tickets, send replies to clients as staff, assign others, change
+status or sign a decision.
 
 ### Patient information
 
@@ -185,8 +188,9 @@ ends the browser session only. Use **End connection** to revoke the approval its
 
 Request `mcp:read` for look-ups. An authorization request that omits `scope` defaults to
 `mcp:read`. To request an action, include its scope alongside `mcp:read`, separated by
-spaces. The action scopes are `mcp:add_internal_note`, `mcp:take_ticket` and
-`mcp:portal_reply`. The token response lists the approved scopes. A token or renewal
+spaces. The action scopes are `mcp:add_internal_note`, `mcp:take_ticket`,
+`mcp:log_ticket`, `mcp:portal_reply` and `mcp:portal_raise_ticket`.
+The token response lists the approved scopes. A token or renewal
 request can omit `scope`. If supplied, the set must match the approval exactly.
 
 The database stores credential digests. Authorization codes are single-use and expire after
@@ -209,7 +213,7 @@ client supports this transport, OAuth discovery and one of these versions before
 [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) ·
 [Legacy initialization](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)
 
-### Call and retry a ticket action
+### Work on an existing ticket
 
 Read the ticket with `get_ticket` (staff) or `portal_get_ticket` (portal) to get its
 current `revision`. Supply that revision, the exact number and a fresh key for the intended
@@ -231,22 +235,117 @@ change. For example, a synthetic `add_internal_note` call takes these arguments.
 | `idempotency_key` | 16 to 128 ASCII letters, digits, periods, underscores, hyphens or colons. Use a different key for each intended change on the connection. |
 | `body` | Required for a note or reply, up to 10,000 characters with some non-whitespace text. The saved entry trims surrounding whitespace. Omit for `take_ticket`. |
 
+If the ticket changed, read it again and review it before sending a new intended action
+with a new key and revision.
+
+### Log a ticket as staff
+
+Identify the active organization and, if the ticket concerns one site, an eligible active
+site. Use known IDs or, with separate **Client organizations** access, find the organization
+with `search_clients` and open it with `get_client`. A connection approved for `log_ticket`
+can receive each site's `site_id` from `get_client`. If it returns `sites_next_offset`, pass
+that value as `sites_offset` to see more sites.
+
+Use `ticket_categories` to find an offered category. It requires approval for `log_ticket`.
+Set `limit` to request up to 50 rows. When the reply has a `next_offset`, pass that as
+`offset` for the next page. The lookup shows the category key and name, whether it is a
+complaint category, and its default team and priority. Copy the `category` and opaque
+`category_terms` from the same result. If the category's terms changed, read the available
+categories again and review the choice before submitting.
+
+A synthetic call to `log_ticket` for a courier schedule inquiry could use these arguments.
+Replace the IDs, category and terms with values from the current deployment.
+
+```json
+{
+  "client_id": 42,
+  "site_id": 8,
+  "channel": "phone",
+  "category": "courier-schedule",
+  "category_terms": "123:0123456789abcdef0123456789abcdef",
+  "subject": "Courier schedule inquiry",
+  "body": "The demonstration site asked about the afternoon pickup window.",
+  "idempotency_key": "synthetic-log-001"
+}
+```
+
+Supply `client_id`, `category`, `category_terms`, `channel`, `subject`, `body` and
+`idempotency_key`. The channel is one of `phone`, `email`, `fax`, `in_person`, `internal`
+or `other`. The subject and note take up to 120 and 10,000 characters respectively.
+Omit `site_id` for a ticket about the organization as a whole. Use the desk to log a ticket
+that needs a staff form or a client-facing first message.
+
+### Raise a ticket from the service menu
+
+1. Call `portal_service_menu` and select an offered form that has a `service_key`. Approval
+   for `portal_raise_ticket` enables those keys and the supporting `portal_get_service` lookup.
+   Use the portal for **Something else** or a follow-up ticket.
+2. Call `portal_get_service` with the `service_key`. Use the field keys, required settings,
+   accepted choices and available site IDs from the reply. Supply an eligible `site_id`
+   if `site_required` is true. Match catalog items to their question by `field_key`.
+   If the reply has a next offset for fields, sites or catalog items, send that offset in
+   the corresponding `fields_offset`, `sites_offset` or `items_offset` argument. Use pages
+   from one `expected_definition`. Fetch them again if the token changes.
+3. If the lookup returns `portal_required: true`, use the returned link to open the form
+   in the portal. The action refuses a form with a required patient-marked answer.
+   Leave optional patient-marked fields out of the call entirely. The lookup never
+   returns those fields, even if the assistant has a separate patient information grant.
+4. Call `portal_raise_ticket` with the service key, exact `expected_definition`,
+   `answers` object and a fresh `idempotency_key`. Supply the site when required.
+   The service provides defaults for omitted `subject` (up to 120 characters) and `body`
+   (up to 10,000 characters). If the call says the form changed, read the service again and
+   review the current fields before sending.
+
+Use the values offered by the current definition. Instructions and field help require
+permission for **Text people wrote**. A submission with a hidden, retired, unknown or
+patient-marked field is refused even when its value is empty.
+
+| Field kind | JSON answer |
+| --- | --- |
+| `short_text`, `long_text` | Text, up to 200 and 4,000 characters respectively. |
+| `number` | Decimal string such as `"2.5"`, within the field's precision and range. Use plain decimal notation. |
+| `date`, `datetime`, `time` | Strings in `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM` or `HH:MM` format respectively. Times use the laboratory's time zone. |
+| `choice`, `multiple_choice` | One exact offered string or an array of distinct offered strings respectively. |
+| `yes_no`, `confirmation` | JSON `true` or `false`. A required confirmation needs `true`. |
+| `items` | Object keyed by item ID strings. Each quantity is a whole JSON number from 1 through 9,999 within the item's limit. |
+
+These synthetic `portal_raise_ticket` arguments show a pickup service with a number
+field, one choice and a catalog item. Copy the actual token and use the current field
+keys, choices and IDs from the lookup.
+
+```json
+{
+  "service_key": "pickup",
+  "expected_definition": "token-from-portal_get_service",
+  "site_id": 8,
+  "answers": {
+    "count": "2",
+    "delivery": "Today",
+    "items": {"12": 3}
+  },
+  "idempotency_key": "synthetic-raise-001"
+}
+```
+
+### Retry an action
+
+The key format is the same for every action. A key names one intended change on one
+connection.
+
 Success returns only the ticket's `number`, the `revision` after the action, and its
 `url` in the staff desk or portal. If the response goes missing, send the same tool and
 arguments with the same key on the same connection. With current access to the ticket, the
-retry returns the saved result from the first success and makes no second change, even if
-the ticket has since advanced beyond the supplied revision. Reusing a successful key with a
-different tool or different arguments is refused.
+retry returns the saved result from the first success and makes no second change or ticket,
+even if the ticket has since advanced. Reusing a successful key with a different tool or
+different arguments is refused.
 
-Tool errors such as a stale revision or a reply that would reopen the ticket return
-`isError: true` with guidance. A ticket outside current access gives the same response
-as a missing ticket. An action outside the connection's current grants is unavailable
-and returns JSON-RPC error `-32602`.
+Tool errors such as a stale revision or definition, a form answer that no longer fits or a reply
+that would reopen the ticket return `isError: true` with guidance. A ticket outside current
+access gives the same response as a missing ticket. An action outside the connection's current
+grants is unavailable and returns JSON-RPC error `-32602`.
 
-If the ticket changed, read it again and review it before sending a new intended action
-with a new key and revision. If the connection ended or a retry was refused after a
-deployment signing-key change, check the ticket in the application before submitting
-a new action.
+If the connection ended or a retry was refused after a deployment signing-key change,
+check the application for the ticket and its entries before submitting a new action.
 
 ### Records and attribution
 
@@ -257,7 +356,7 @@ and patient reads record access under the connection's account. An allowed patie
 records the same kind of change event as a browser reveal. A ticket action credits the
 person who approved the connection. Staff see the approved name on the entry in the
 ticket and its printable staff record, for example **Via assistant Example Helper**.
-Portal readers see the attribution on replies visible to them. Each successful action,
+Portal readers see the attribution on first messages and replies visible to them. Each successful action,
 its change event and its retry receipt commit together before the server sends the reply.
 
 **Audit review workspace → Assistants** shows and exports append-only activity for connection

@@ -119,7 +119,7 @@ last part ships, then move it to Built in that same change.
 | Quality records by performing laboratory | Nonconformances, CAPAs, internal audits, audit programme items and controlled documents record a performing laboratory or Whole organization. Lists filter and sort by laboratory, and the quality and audit summaries count work by laboratory. The document master list and reading reports export filtered views. A document for a named laboratory reaches readers through their teams there. Organization-wide documents can be assigned across laboratories. Quality permissions apply across the deployment and linked tickets use their own access scope. Document versions and effective dates apply to the document as a whole. |
 | Lab eVal | Staff can follow the software register, intended use, risk-rated requirements, signed plans, test results and corrections, evidence, exceptions and release decisions. The owner and quality signer sign the same release record. Each approved version has a printable record and an archive. Changes, periodic reviews with linked nonconformances, and retirement remain in the system history. The module starts off. |
 | [Inbound API](inbound-api.md) | Administrators with access to every region connect a system and issue scoped, expiring tokens. A system can open nonconformances, read statuses and add references. When the module is off its API is hidden. A system can also attach typed references and temporary values to eligible tickets and read permitted order and pickup fields. Grants are explicit. Restricted tickets and patient-marked answers are excluded. Person references need separate permission and are never returned. Audit review shows recorded calls. The laboratory can rotate tokens and revoke them with a reason |
-| [Assistant access](assistant-access.md) | A laboratory can allow selected assistants to read a limited set of records with the signed-in person’s permission. The connection can be ended by the person or an administrator. Patient information has separate controls. Reviewers can trace each call. With separate approval for each action, staff can add internal notes and take tickets. Portal accounts can reply on tickets they raised when no status change is needed. Each entry identifies the assistant. |
+| [Assistant access](assistant-access.md) | A laboratory can allow selected assistants to read a limited set of records with the signed-in person’s permission. The connection can be ended by the person or an administrator. Patient information has separate controls. Reviewers can trace each call. With separate approval for each action, staff can log a ticket for an organization, add an internal note or take a ticket. Portal accounts can raise tickets from their service menu and reply on their own tickets when no status change is needed. Each entry identifies the assistant. Patient-marked answers must be supplied on the site. |
 | [Ticket approvals and tasks](product.md#ticket-approvals-and-tasks) | A form can ask for up to three decisions in order, using conditions and staff, team, table or client organization approvers. Staff have decisions and tasks with deadlines and reminders. Portal approvers can decide the current client step. A configured margin can ask again after an amount increases. Staff can request a client decision on a change or record a decision received elsewhere when no portal approver is eligible. Administrators can start from twelve tracking presets. |
 | [Signed approval decisions](product.md#signed-staff-decisions) | An administrator can require an electronic signature on a staff approval step for future tickets. The approver reviews the disclosed answers and uses fresh signing credentials. Staff see verified evidence in Step history, and ordinary ticket access includes the signed decision in printable and CSV ticket form history. Portal approvals remain attributed decisions. |
 | [Reminders and due lists](product.md#dated-work-and-reminders) | Staff see dated work from the modules in use, subject to the access rules of each source. Team leads see their teams, and supervisors can choose an active team or Oversight. Due includes dated ticket approvals and tasks, corrective actions and CAPA work, audits and findings, document reviews and reading, training renewals, competency reassessments, credential expiry dates, software reviews, scheduled activity and access reviews, privacy requests, and laboratory certificates. Staff and all-portal access review schedules start off. The laboratory can turn on email reminders and one notice to an eligible supervisor per overdue item and deadline. Ticket approval reminders are scheduled separately. |
@@ -255,7 +255,7 @@ accept and whether software is fit for its intended use.
 Assistant access was proposed on 2026-12-09 ([open decision](#open-decisions) 30). It uses
 the Model Context Protocol to let an assistant act as the person who connects it. The
 laboratory decides whether to turn it on and which assistants may connect. Connections and reads followed Lab eVal ([open decision](#open-decisions) 31).
-The first actions work on existing tickets. Opening tickets remains in Next.
+Ticket actions require separate approval for each change the assistant may make.
 
 - Connections come first. They identify the signed-in person and return no ticket or
   quality records. Look-ups then apply the same permissions as the record's page, and
@@ -269,25 +269,6 @@ The first actions work on existing tickets. Opening tickets remains in Next.
 
 ## Next
 
-### Assistant access (MCP): desk actions
-
-- **Delivers:** staff can log a ticket for a client organization. A portal account can raise a
-  ticket using a form from its service menu. Both actions require the laboratory to switch them on
-  and a person to approve each one when connecting. Apply the same checks as on the page. Refuse
-  patient-marked fields and out-of-date forms. Identify the assistant on the entry and the
-  connection in history. Retrying the same request with the same key creates only one ticket.
-- **Basis:** the Model Context Protocol specification, revision 2026-07-28, on tools (a person able
-  to refuse a call is a recommendation to clients, so the server does not rely on it); the
-  Internet-Draft draft-ietf-httpapi-idempotency-key-header, not yet a standard (one key for one
-  request).
-- **Depends on:** assistant actions on existing tickets.
-- **Leaves out:** a reply from staff to a client, a change of status, priority or category,
-  assignment to someone else and closing; anything signed or decided, which is [not
-  planned](#not-planned); changes to quality records, documents and audits; and several tickets in
-  one call.
-
-## Later
-
 ### Outbound webhooks
 
 - **Delivers:** signed notices of ticket events (opened, status changed, closed) to addresses the
@@ -296,6 +277,8 @@ The first actions work on existing tickets. Opening tickets remains in Next.
   it opened, or a CAPA linked to it, changes status, so that OpenBGA QM LIMS need not ask again.
 - **Depends on:** scheduled jobs and the notification outbox; the [inbound API](inbound-api.md).
 - **Leaves out:** payloads with conversation text or patient information.
+
+## Later
 
 ### Single sign-on for staff
 
@@ -445,9 +428,9 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 28 | What routing to a region or to another laboratory means | A deployment serves one organization with one or more performing laboratories. The ticket records its country and region. Its team determines the laboratory at intake. A supervisor or current team lead can transfer work to another laboratory in the deployment with a reason. Transfer between deployments remains outside the scope. |
 | 29 | Who receives a rule's notice and what it contains | A notice provides the ticket number and a sign-in link to eligible accounts with current access. The email-channel work defines any future category-specific mail content. |
 | 30 | Whether an AI assistant may connect to the application | Decided 2026-12-09: yes, through a Model Context Protocol server that is off until the laboratory switches it on and acts as the signed-in person. The application still calls no model itself |
-| 31 | Where assistant access sits in the order | Read-only access followed Lab eVal. Changes to existing tickets came next. Opening tickets remains in Next. |
+| 31 | Where assistant access sits in the order | Read-only access followed Lab eVal. Changes to existing tickets came next, followed by logging and raising tickets. |
 | 32 | Patient information through an assistant | Off. Turned on for one assistant at a time after the laboratory records that an agreement covers it, for holders of the capability only, one value to a call. The inbound API keeps its own rule ([open decision](#open-decisions) 5). |
-| 33 | Whether an assistant may change anything | Allow internal notes, taking a ticket and a portal account's replies on its own tickets. Logging and raising tickets are next. Each action starts off and needs separate approval. Never a signature, a decision, a reply from staff to a client or a change of status |
+| 33 | Whether an assistant may change anything | Allow staff to log tickets, add notes and take tickets. Allow a portal account to raise tickets from its service menu and reply on its own tickets. Each action starts off and needs separate approval. Never a signature, a decision, a reply from staff to a client or a change of status |
 | 34 | Whether a staff role reads every region | No. Supervisors and administrators follow the same location predicate as other staff. Every region is a separate, reviewable grant that also covers tickets without a region. |
 | 35 | Whether earlier readers retain access after a transfer or country correction | Access follows the ticket's current region and laboratory. Readers who lose their only basis for access no longer see the ticket. Its change and access history is preserved. |
 | 36 | Whether quality records are limited by performing laboratory | Records are labelled, filtered and counted by laboratory within one quality system. They retain the existing quality access rules. A ticket linked from a quality record keeps its own scope. |

@@ -1230,9 +1230,15 @@ def test_every_allowlisted_gitleaks_value_still_occurs_in_a_test_or_retry_exampl
     ]
     assert sources, "no test files found"
     corpus = "\n".join(path.read_text() for path in sources)
-    # Only retry headers in the published examples can justify a documentation exception.
+    # Documentation exceptions must be retry identifiers in the published API examples.
     examples = set(
         re.findall(r"(?m)^Idempotency-Key: ([0-9a-f-]{36})$", read("docs/inbound-api.md"))
+    )
+    examples.update(
+        re.findall(
+            r'(?m)^  "idempotency_key": "(synthetic-[a-z]+-[0-9]{3})",?$',
+            read("docs/assistant-access.md"),
+        )
     )
     stale = [value for value in values if value not in corpus and value not in examples]
     assert not stale, f"Remove unused examples from .gitleaks.toml: {stale}"

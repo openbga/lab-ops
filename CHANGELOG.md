@@ -111,6 +111,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Let an approved assistant open tickets (2026-12-12, Assistant access)
+
+  Staff can log a ticket for a client organization with an internal note. Portal accounts can raise a ticket from their own service menu. Each action needs separate approval. The conversation names the assistant beside the person who opened the ticket.
+
+  An assistant cannot supply a patient-marked answer. Use the portal when one is required. If the form or category changes, review the new details before trying again.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `assistants.0004_intake_actions`. Both actions start off and require new approvals. Retrying the same request on the connection with the same key creates only one ticket.
+
+  </details>
+
 - **Added:** Log service disruptions and continuity exercises (2026-12-12, Service disruptions)
 
   Supervisors and administrators with access to every region can record an outage or limited service and update it when service returns. Link a client notice to see the announcement and the internal record together on the staff pages. Record the date, scenario and lessons of each continuity exercise separately. Corrections keep a reason and the earlier values.

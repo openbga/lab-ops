@@ -651,7 +651,7 @@
         },
         {
           "label": "Via assistant",
-          "description": "Appears beside the author when an assistant added the note, sent a client portal reply or took the ticket under that person's account. The name is the one shown at connection approval."
+          "description": "Appears beside the author when an assistant logged the opening note, sent the client's first message or a reply, added an internal note or took the ticket under that person's account. The name is the one shown at connection approval."
         },
         {
           "label": "Logged contact, internal",
@@ -820,6 +820,7 @@
     "desk/templates/desk/tagging/_tags.html",
     "desk/tagging/services.py",
     "desk/visibility.py",
-    "assistants/desk_actions.py"
+    "assistants/desk_actions.py",
+    "assistants/mutations.py"
   ]
 }

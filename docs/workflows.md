@@ -58,11 +58,13 @@ authorize and choose **Approve connection**. Leave the boxes clear for a read-on
 Check what you approved later under **Assistant connections**, or select **End connection**
 to stop use of that approval.
 
-Staff can allow the assistant to add an internal note or take a ticket as themselves. Portal
-users with current access can allow a reply on a ticket they raised. Check **Conversation** for
-the entry and the assistant's name. Reviewers can check the outcome in **Audit review →
-Assistants**. See the [assistant guide](assistant-access.md) for action requirements and how
-a client retries a call.
+Staff can allow the assistant to log a ticket for a client organization, add an internal note or
+take a ticket as themselves. To log a ticket, check the organization, site and available category
+in the assistant. The ticket follows the laboratory's routing rules and starts with a staff-only
+note. Portal users with current access can allow a reply on a ticket they raised or use a service
+form to raise a ticket. Check **Conversation** for the entry and the assistant's name. Reviewers
+can check the outcome in **Audit review → Assistants**. See the [assistant guide](assistant-access.md)
+for action requirements and how a client retries a call.
 
 ## Staff journeys
 
@@ -1211,6 +1213,12 @@ asked. Fill the required details, include an order or sample number in **Your re
 relevant and send. Keep the ticket number for follow-up. If the form is still available to your
 organization, **Request again** on a previous ticket starts another with eligible answers copied.
 Check them and enter any dates, times, confirmations or patient details again.
+
+If you approved an assistant to raise tickets, choose an offered service, confirm the site when
+required and check your answers in the assistant before sending. The first message appears under
+**Conversation** with the assistant's name. Use the portal for **Something else**, a follow-up
+ticket or a service that requires a patient-marked answer. Leave patient information out of an
+assistant request.
 
 ### 22. Follow a ticket and reply
 

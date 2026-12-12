@@ -171,10 +171,13 @@ def test_older_settings_callers_preserve_the_action_choices(admin):
     assert base.current_policy().actions == [DeskAction.NOTE]
 
 
-def test_settings_require_tickets_and_save_the_individual_action_choices(admin, client):
+@pytest.mark.parametrize(
+    "actions", [(DeskAction.NOTE, DeskAction.TAKE), (DeskAction.LOG, DeskAction.RAISE)]
+)
+def test_settings_require_tickets_and_save_the_individual_action_choices(admin, client, actions):
     client.force_login(admin)
     edit = reverse("assistants:edit")
-    draft = {**POST, "actions": [DeskAction.TAKE, DeskAction.NOTE]}
+    draft = {**POST, "actions": list(reversed(actions)), "allow_portal": "on"}
     response = client.post(edit, {**draft, "groups": []})
     form = response.context["form"]
     assert "Tickets" in form.errors["actions"][0]
@@ -183,14 +186,45 @@ def test_settings_require_tickets_and_save_the_individual_action_choices(admin, 
 
     overview = reverse("assistants:settings")
     assert client.post(edit, draft).url == overview
-    actions = [DeskAction.NOTE, DeskAction.TAKE]
+    actions = list(actions)
     assert base.current_policy().actions == actions
     event = AuditEvent.objects.get(action=policy.POLICY_ACTION)
     assert event.before["actions"] == [] and event.after["actions"] == actions
     assert client.get(edit).context["form"]["actions"].value() == actions
     response = client.get(overview)
     assert response.context["action_names"] == [item.label for item in actions]
-    assert "Look-ups and actions" in response.content.decode()
+    assert "Look-ups and actions" in response.text
+    lookups = {row["name"]: row for row in response.context["catalog"]}
+    for name, action in (
+        ("ticket_categories", DeskAction.LOG),
+        ("portal_get_service", DeskAction.RAISE),
+    ):
+        assert lookups[name]["enabled"] == (action in actions)
+        assert f"Included with “{action.label}” approval." in response.text
+
+
+def test_intake_actions_end_only_the_connections_that_approved_them(admin):
+    update(
+        admin,
+        is_enabled=True,
+        roles=["admin"],
+        allow_portal=True,
+        groups=["tickets"],
+        actions=[DeskAction.LOG, DeskAction.RAISE],
+    )
+    portal = account("writer", client=Organization.objects.create(name="Sample"))
+    log = connect(admin, tools=[DeskAction.LOG, "ticket_categories"])
+    raise_ticket = connect(portal, tools=[DeskAction.RAISE, "portal_get_service"])
+    reader = connect(admin, tools=["get_ticket"])
+
+    update(admin, actions=[DeskAction.RAISE])
+    assert set(Connection.objects.filter(ended_at=None)) == {raise_ticket, reader}
+
+    update(admin, actions=[DeskAction.LOG])
+    assert set(Connection.objects.filter(ended_by=admin, end_reason=REASON)) == {
+        log,
+        raise_ticket,
+    }
 
 
 def test_longer_limits_do_not_revive_inactive_connections(admin):

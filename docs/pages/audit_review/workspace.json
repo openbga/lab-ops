@@ -96,7 +96,7 @@
         },
         {
           "label": "Assistants",
-          "description": "Connection approvals and refusals, authorization exchanges, renewals, ended connections and requests, including failures. The history remains available when assistant access is off. It omits arguments, retry keys, searches, answers and credentials. Read notes and replies made through an assistant on the ticket."
+          "description": "Connection approvals and refusals, authorization exchanges, renewals, ended connections and requests, including failures. The history remains available when assistant access is off. It omits arguments, retry keys, searches, answers and credentials. A successful ticket action identifies the ticket. Read the opening note or message and later entries made through an assistant on the ticket."
         },
         {
           "label": "Inbound API",

@@ -15,7 +15,10 @@ from tests.conftest import PASSWORD
 
 pytestmark = pytest.mark.django_db
 ISSUER = "https://lab.example"
-ALL_SCOPES = "mcp:read mcp:add_internal_note mcp:take_ticket mcp:portal_reply"
+ALL_SCOPES = (
+    "mcp:read mcp:add_internal_note mcp:take_ticket mcp:portal_reply "
+    "mcp:log_ticket mcp:portal_raise_ticket"
+)
 DESTINATION = "https://reader.example/connect?theme=light"
 LOCAL = "http://127.0.0.1:52801/connect"
 REQUEST = {
@@ -233,26 +236,31 @@ def test_identity_only_approval_does_not_offer_unrelated_classes(client, person)
 
 
 @pytest.mark.confirmation
-def test_staff_approve_actions_individually_after_confirmation(client, person):
+@pytest.mark.parametrize("approved", [DeskAction.NOTE, DeskAction.LOG])
+def test_staff_approve_actions_individually_after_confirmation(client, person, approved):
     Policy.objects.update(actions=DeskAction.values)
     page = start(client, scope=ALL_SCOPES)
     assert "It cannot make changes" not in page.text
     assert "Changes in your name" in page.text and "Ticket actions (optional)" in page.text
     form = page.context["form"]
-    for action in (DeskAction.NOTE, DeskAction.TAKE):
+    for action in (DeskAction.NOTE, DeskAction.TAKE, DeskAction.LOG):
         assert action.label in page.text
         assert not form[action].value()
-    assert DeskAction.REPLY not in form.fields
-    missing = decide(client, page, add_internal_note="on")
-    assert missing.context["form"][DeskAction.NOTE].value()
+    assert {DeskAction.REPLY, DeskAction.RAISE}.isdisjoint(form.fields)
+    assert "routing choices" in page.text and "staff-only first note" in page.text
+    assert "ticket_categories" not in page.context["offer"].tools
+    missing = decide(client, page, **{approved: "on"})
+    assert missing.context["form"][approved].value()
     assert not Connection.objects.exists()
-    decision = decide(client, missing, confirm_password=PASSWORD, add_internal_note="on")
+    decision = decide(client, missing, confirm_password=PASSWORD, **{approved: "on"})
     assert "code" in answer(decision)
     row = Connection.objects.get()
-    assert set(row.tools).intersection(DeskAction) == {DeskAction.NOTE}
+    assert set(row.tools).intersection(DeskAction) == {approved}
+    assert ("ticket_categories" in row.tools) == (approved == DeskAction.LOG)
+    assert {"portal_get_service", "get_client"}.isdisjoint(row.tools)
     assert row.classes == ["facts"] and not row.patient
     summary = client.get(reverse("assistants:connections"))
-    assert f"<td>{DeskAction.NOTE.label}</td>" in summary.text
+    assert f"<td>{approved.label}</td>" in summary.text
 
 
 def test_only_explicitly_requested_and_enabled_actions_are_offered(client, person):
@@ -266,10 +274,14 @@ def test_only_explicitly_requested_and_enabled_actions_are_offered(client, perso
     assert "It cannot make changes" in page.text
     assert "code" in answer(decide(client, page))
     assert "code" in answer(decide(client, start(client, scope=ALL_SCOPES)))
-    assert not Connection.objects.filter(tools__overlap=DeskAction.values).exists()
+    assert not Connection.objects.filter(
+        tools__overlap=[*DeskAction.values, "ticket_categories", "portal_get_service"]
+    ).exists()
     for submission in (
         {"add_internal_note": "on"},
         {"portal_reply": "on"},
+        {"log_ticket": "on"},
+        {"portal_raise_ticket": "on"},
         {"take_ticket": "yes"},
     ):
         page = start(client, scope="mcp:read mcp:take_ticket")
@@ -291,7 +303,8 @@ def test_signed_review_binds_the_action_offer(client, person):
     assert not Connection.objects.exists()
 
 
-def test_portal_can_only_approve_replies(client, person):
+@pytest.mark.parametrize("approved", [DeskAction.REPLY, DeskAction.RAISE])
+def test_portal_can_only_approve_portal_ticket_actions(client, person, approved):
     organization = Organization.objects.create(name="Example clinic")
     portal = User.objects.create_user("portal", "portal@example.invalid", client=organization)
     PortalAccess.objects.create(user=portal, client=organization, whole_organization=True)
@@ -299,8 +312,14 @@ def test_portal_can_only_approve_replies(client, person):
     client.force_login(portal)
     page = start(client, scope=ALL_SCOPES)
     form = page.context["form"]
-    assert set(form.fields).intersection(DeskAction) == {DeskAction.REPLY}
-    assert not form[DeskAction.REPLY].value() and "reopen the ticket" in page.text
-    assert "code" in answer(decide(client, page, portal_reply="on"))
+    actions = {DeskAction.REPLY, DeskAction.RAISE}
+    assert set(form.fields).intersection(DeskAction) == actions
+    assert all(not form[action].value() for action in actions)
+    assert "reopen the ticket" in page.text
+    assert "fields without a patient mark" in page.text and "available sites" in page.text
+    assert "portal_get_service" not in page.context["offer"].tools
+    assert "code" in answer(decide(client, page, **{approved: "on"}))
     row = Connection.objects.get()
-    assert row.user == portal and set(row.tools).intersection(DeskAction) == {DeskAction.REPLY}
+    assert row.user == portal and set(row.tools).intersection(DeskAction) == {approved}
+    assert ("portal_get_service" in row.tools) == (approved == DeskAction.RAISE)
+    assert "ticket_categories" not in row.tools

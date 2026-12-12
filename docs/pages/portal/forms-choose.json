@@ -39,11 +39,11 @@
       "items": [
         {
           "label": "Form tiles",
-          "description": "One tile for each active ticket form the laboratory offers to your organization in a category clients may raise, in the laboratory's order. A form can be open to all clients, offered to organizations of your current type, or offered to your organization by name. With more than seven forms, the tiles are grouped under headings, one per group of ticket topics. Each shows the form's picture, its client name and, when it has one, a short description. Selecting a tile opens that form. Featured forms also appear on the portal home's service menu; this page lists every offered form."
+          "description": "One tile for each active ticket form the laboratory offers to your organization in a category clients may raise, in the laboratory's order. A form can be open to all clients, offered to organizations of your current type, or offered to your organization by name. With more than seven forms, the tiles are grouped by ticket topic. Each shows the form's picture, client name and short description when provided. Selecting a tile opens that form. This page lists every offered form. An assistant you approved to raise tickets can use eligible featured forms from the home page's service menu."
         },
         {
           "label": "Something else",
-          "description": "The last tile, under Anything else when the forms are grouped. Its description reads “Contact the laboratory about something else.” Choose it to open a ticket, select a topic and describe what you need."
+          "description": "The last tile, under Anything else when the forms are grouped. Its description reads “Contact the laboratory about something else.” Choose it to open a ticket, select a topic and describe what you need. You can send this general form in the portal."
         },
         {
           "label": "Tickets",
@@ -56,6 +56,7 @@
     "request_forms/portal_urls.py",
     "request_forms/portal_views.py",
     "request_forms/selectors.py",
+    "assistants/portal_intake.py",
     "request_forms/templates/request_forms/portal/choose.html",
     "request_forms/templates/request_forms/_service_grid.html",
     "request_forms/templates/request_forms/_portal_menu.html",

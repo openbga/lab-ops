@@ -13,6 +13,7 @@ template and field keys and value row ids, never values.
 """
 
 import json
+import re
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
@@ -24,6 +25,7 @@ from django.utils import timezone
 from accounts.acting import acting_change, hold_actor
 from accounts.roles import require_role, require_staff
 from clients.models import Client, OrganizationType
+from clients.portal import current_access
 from core.audit import record_event, snapshot
 from core.change_reasons import resolve_reason
 from core.models import AuditEvent
@@ -965,6 +967,80 @@ def attach_values(
     return _store(actor, request, defn, rows, missing, details_not_known)
 
 
+def assistant_fields(defn, actor):
+    """After the portal offer check, restrict the same reading to menu forms and
+    ordinary answers. None means the client must complete this form in the portal."""
+    if current_access(actor) is None or not defn.template.featured or defn.category.is_restricted:
+        raise OfferWithdrawn
+    fields = defn.fillable(actor)
+    if any(field.required and field.holds_patient_information for field in fields):
+        return None
+    return {field.key: field for field in fields if not field.holds_patient_information}
+
+
+# The browser already parses these with its widgets. Accept only the corresponding
+# JSON strings, with no exponent expansion, time zone conversion or lost seconds.
+_ANSWER_PATTERNS = {
+    FieldKind.NUMBER: r"-?[0-9]+(?:\.[0-9]+)?",
+    FieldKind.DATE: r"[0-9]{4}-[0-9]{2}-[0-9]{2}",
+    FieldKind.TIME: r"[0-9]{2}:[0-9]{2}",
+    FieldKind.DATETIME: r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}",
+}
+
+
+def _assistant_answer(field, value):
+    """Check JSON types before coercion. validate_values still checks the choices,
+    catalog items, per-item limits and required fields from the locked definition."""
+    kind = field.kind
+    if kind in kinds.TEXT_LIMITS:
+        if isinstance(value, str) and len(value) <= kinds.TEXT_LIMITS[kind]:
+            return kinds.form_field(field).clean(value)
+    elif kind in _ANSWER_PATTERNS:
+        if (
+            isinstance(value, str)
+            and len(value) <= 16
+            and re.fullmatch(_ANSWER_PATTERNS[kind], value)
+        ):
+            return kinds.form_field(field).clean(value)
+    elif kind == FieldKind.CHOICE:
+        if isinstance(value, str) and value in field.choices:
+            return value
+    elif kind == FieldKind.MULTIPLE_CHOICE:
+        if (
+            isinstance(value, list)
+            and len(value) <= len(field.choices)
+            and all(isinstance(choice, str) for choice in value)
+            and len(set(value)) == len(value)
+        ):
+            return value
+    elif kind in (FieldKind.YES_NO, FieldKind.CONFIRMATION):
+        if isinstance(value, bool):
+            return value
+    elif kind == FieldKind.ITEMS:
+        if isinstance(value, dict) and all(
+            isinstance(key, str)
+            and re.fullmatch(r"[1-9][0-9]{0,18}", key)
+            and type(quantity) is int
+            and 1 <= quantity <= kinds.MAX_ITEM_QUANTITY
+            for key, quantity in value.items()
+        ):
+            return value
+    raise ValidationError("Check the answer format.")
+
+
+def _assistant_rows(defn, actor, values):
+    fields = assistant_fields(defn, actor)
+    if fields is None:
+        raise ValidationError("Complete this form in the portal.", code="portal_required")
+    try:
+        if not isinstance(values, dict) or not values.keys() <= fields.keys():
+            raise ValidationError("Choose only the offered fields.")
+        cleaned = {key: _assistant_answer(fields[key], value) for key, value in values.items()}
+        return validate_values(defn, actor, cleaned)
+    except ValidationError:
+        raise ValidationError("Check the answers.", code="invalid_answers") from None
+
+
 @acting_change
 def create_request_with_form(
     *,
@@ -975,11 +1051,14 @@ def create_request_with_form(
     details_not_known=False,
     subject="",
     first_entry_body="",
+    assistant_connection_id=None,
     **create_request_kwargs,
 ):
     """Raise a request with `template` and its values in one transaction; return the request.
 
-    `values` maps field keys to cleaned values (ValuesForm.values()); `expected_definition` is the
+    For an assistant connection, accept JSON answers only on an unrestricted portal menu
+    form and return the ticket and its opening entry for the receipt. Other callers supply
+    cleaned values (ValuesForm.values()) and receive just the ticket. `expected_definition` is the
     token of the definition the page was drawn from (ValuesForm.posted_definition): a form
     retired or changed since (its fields, catalogs, items and category included) is refused and
     nothing is saved, as is a form not offered to the request's organization. The definition is
@@ -1000,7 +1079,11 @@ def create_request_with_form(
         category=template.category,
     )
     defn = _usable_definition(actor, template, details_not_known, expected_definition)
-    rows, missing = validate_values(defn, actor, values, enforce_required=not details_not_known)
+    if assistant_connection_id is not None:
+        rows, missing = _assistant_rows(defn, actor, values)
+        create_request_kwargs["assistant_connection_id"] = assistant_connection_id
+    else:
+        rows, missing = validate_values(defn, actor, values, enforce_required=not details_not_known)
 
     def store(request):
         _check_offer(defn, request)

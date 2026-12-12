@@ -70,6 +70,8 @@ def test_metadata_describes_only_the_supported_flow(browser, enabled):
             "mcp:add_internal_note",
             "mcp:take_ticket",
             "mcp:portal_reply",
+            "mcp:log_ticket",
+            "mcp:portal_raise_ticket",
         ],
         "code_challenge_methods_supported": ["S256"],
         "authorization_response_iss_parameter_supported": True,
@@ -95,10 +97,12 @@ def test_only_a_single_utf8_form_is_accepted(browser, enabled, settings):
         assert "no-store" in answer["Cache-Control"]
 
 
-@pytest.mark.parametrize("actions", [[], ["add_internal_note", "take_ticket"]])
+@pytest.mark.parametrize(
+    "actions", [[], ["add_internal_note", "take_ticket"], ["log_ticket"], ["portal_raise_ticket"]]
+)
 def test_code_exchange_and_refresh_are_bound_to_the_approved_request(browser, enabled, actions):
-    Policy.objects.update(groups=["tickets"], actions=["add_internal_note", "take_ticket"])
-    granted = "mcp:read mcp:add_internal_note mcp:take_ticket" if actions else "mcp:read"
+    Policy.objects.update(groups=["tickets"], actions=actions)
+    granted = " ".join(["mcp:read", *(f"mcp:{action}" for action in actions)])
     mismatch = "mcp:read mcp:take_ticket"
     callback = "https://reader.example/approve?screen=lab"
     client = Client.objects.create(
