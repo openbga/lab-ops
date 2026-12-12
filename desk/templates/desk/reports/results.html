@@ -5,7 +5,7 @@
       <thead>
         <tr>
           {% for column in table.headers %}
-            <th scope="col"{% if forloop.counter > report.text_columns %} class="text-end"{% endif %}>{{ column }}</th>
+            <th scope="col"{% if forloop.first and report.compact_columns %} class="text-wrap"{% elif forloop.counter > report.text_columns %} class="text-end"{% endif %}>{{ column }}</th>
           {% endfor %}
         </tr>
       </thead>

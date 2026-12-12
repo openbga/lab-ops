@@ -158,16 +158,21 @@ def test_current_lead_scope_is_checked_again_and_admin_trends_exclude_restricted
     assert _table(_page(client), "tickets-team").rows == ((accessioning.name, 1),)
     _, rows = _read(_download(client, "tickets-team", month=MONTH))
     assert rows == [["Team", "Tickets"], [accessioning.name, "1"]]
+    _, service = _read(_download(client, "client-service", month=MONTH))
+    assert service[1:] == [["No client organization", "1", "0", "0", "0", "0", "0", "0", "0"]]
     lead.is_lead = False
     lead.save(update_fields=["is_lead"])
     assert _page(client).status_code == 403
     assert _download(client, "tickets-team", month=MONTH).status_code == 403
-    assert AuditEvent.objects.filter(action=ACTION, actor=agent).count() == 1
+    assert _download(client, "client-service", month=MONTH).status_code == 403
+    assert AuditEvent.objects.filter(action=ACTION, actor=agent).count() == 2
 
     client.force_login(admin)
     assert _table(_page(client), "tickets-team").rows == ((accessioning.name, 1), (quality.name, 1))
     _, rows = _read(_download(client, "tickets-team", month=MONTH))
     assert rows == [["Team", "Tickets"], [accessioning.name, "1"], [quality.name, "1"]]
+    _, service = _read(_download(client, "client-service", month=MONTH))
+    assert service[1:] == [["No client organization", "2", "0", "0", "0", "0", "0", "0", "0"]]
     assert _download(client, "unknown", month=MONTH).status_code == 404
 
     client.force_login(clinic_portal)
@@ -206,11 +211,19 @@ def test_paginated_groups_keep_month_and_export_every_row(
     assert (
         b"?month=2026-10&amp;page-tickets-client=2#report-tickets-client-heading" in first.content
     )
-    second = _page(client, month=MONTH, **{"page-tickets-client": 2})
+    assert b"?month=2026-10&amp;page-client-service=2#client-service" in first.content
+    second = _page(client, month=MONTH, **{"page-tickets-client": 2, "page-client-service": 2})
     assert _table(second, "tickets-client").rows == ((organizations[-1].name, 1),)
     assert _table(second, "tickets-client").total == PAGE_SIZE + 1
     _, rows = _read(_download(client, "tickets-client", month=MONTH))
     assert rows == [
         ["Client organization", "Tickets"],
         *([organization.name, "1"] for organization in organizations),
+    ]
+    service = _table(second, "client-service")
+    assert service.rows == ((organizations[-1].name, 1, 0, 0, 0, 0, 0, 0, 0),)
+    _, rows = _read(_download(client, service.slug, month=MONTH))
+    assert rows == [
+        list(service.headers),
+        *([org.name, "1", "0", "0", "0", "0", "0", "0", "0"] for org in organizations),
     ]

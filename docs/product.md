@@ -1564,6 +1564,11 @@ ticket opening to the recorded response or resolution, and include waiting time.
 opened and closed use the dates of those events. Time worked uses the work date and the current
 corrected minutes, grouped by person, team, category or client organization.
 
+**Service by client** puts each client organization’s openings, first response and resolution
+outcomes and complaints in one row. It includes organizations with activity on older tickets
+even if they opened no tickets that month. Tickets with no organization have their own row.
+The same dates and access limits apply to the table and its CSV.
+
 **Problem reasons** counts eligible tickets once in the month they opened, using each ticket's
 current client organization, site, category and reason. It includes closed tickets, reasons
 later retired, and tickets in the eligible categories with no reason recorded. Staff can see the
