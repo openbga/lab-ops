@@ -79,7 +79,11 @@ def _signature_rows(record_history):
         for signature in entry.signatures
     }
     return [
-        (signature, revision_by_signature.get(signature.id), KIND_LABELS.get(signature.kind))
+        (
+            signature,
+            revision_by_signature.get(signature.id),
+            " · ".join(filter(None, (KIND_LABELS.get(signature.kind), signature.action))),
+        )
         for signature in record_history.signatures
     ]
 
@@ -200,6 +204,7 @@ def _csv_rows(record_history, signature_rows):
         yield {
             "Row type": "Signature",
             "Revision": revision,
+            "Action": signature.action,
             "Signature ID": signature.id,
             "Signature kind": signature.kind,
             "Meaning": signature.meaning,

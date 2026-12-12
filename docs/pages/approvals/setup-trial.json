@@ -8,7 +8,7 @@
     {"title": "Check a sample ticket", "steps": [
       "Set [[Priority]] and any other details as they would stand after routing.",
       "Select [[Try approvals]].",
-      "Read [[Approval order]] from the top."
+      "Read [[Approval order]] from the top. Look for [[Signature required]] beside staff assignments."
     ]},
     {"title": "Check a boundary", "steps": [
       "Enter a sample answer just below a threshold and select [[Try approvals]].",
@@ -34,7 +34,7 @@
       {"label": "Step", "description": "The active steps in order. Select the name to edit a step. With none, add one on the ticket form."},
       {"label": "When needed", "description": "The conditions in words. Every ticket passes an empty condition list. An unavailable test fails. Table steps also need a matching row."},
       {"label": "Result", "description": "Ask first identifies the first needed decision. Ask after earlier approvals depends on those decisions. A decline ends later steps. Not needed shows a failed condition or a lookup miss. Dormant means a preset has no approvers. A hit identifies the version and row, counting the header as row one."},
-      {"label": "Approvers", "description": "Named staff or the team for needed staff steps. Client organization identifies a portal step. The trial cannot confirm who will be eligible to decide the live ticket. One eligible person decides. An unavailable account cannot act. No eligible approver warns of a step that would wait with nobody available. Check the assignments, team membership and location access."}
+      {"label": "Approvers", "description": "Named staff or the team for needed staff steps. Signature required indicates a staff step that will ask for signing on a new ticket. Client organization identifies a portal step. The trial cannot confirm who will be eligible to decide the live ticket. One eligible person decides. An unavailable account cannot act. No eligible approver warns of a step that would wait with nobody available. Check the assignments, team membership and location access."}
     ]}
   ],
   "sources": [

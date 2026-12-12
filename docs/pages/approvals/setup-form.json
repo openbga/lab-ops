@@ -8,7 +8,7 @@
     {"title": "Ask staff to review a ticket", "steps": [
       "Enter a [[Name]] and explain [[What to check]].",
       "Choose [[Named staff]], a [[Team]] or both. One person decides.",
-      "Leave the conditions empty to ask on every ticket.",
+      "Tick [[Require signature]] if staff should sign the decision. Leave the conditions empty to ask on every ticket.",
       "Select [[Add approval step]]."
     ]},
     {"title": "Ask the client to approve", "steps": [
@@ -51,7 +51,8 @@
       {"label": "Client organization", "description": "Ask one eligible portal approver for the ticket's organization or site. Leave Named staff, Team and Approval table empty. Available on forms outside privacy categories, including staff-only forms. Tickets without an organization skip this step."},
       {"label": "Named staff", "description": "Search active staff by name, username or email. Each search word must match. More choices load as you scroll. Select any number of staff."},
       {"label": "Team", "description": "Choose a staffed, active team alone or with named staff. Membership is checked again on the ticket. Any single eligible person may decide."},
-      {"label": "Approval table", "description": "Choose a published table for this form instead of naming staff or a team. You need access to its organizations and sites. The matching row supplies the approvers. No match means the step is not needed."}
+      {"label": "Approval table", "description": "Choose a published table for this form instead of naming staff or a team. You need access to its organizations and sites. The matching row supplies the approvers. No match means the step is not needed."},
+      {"label": "Require signature", "description": "Optional for a staff step, initially clear. Tick to require a signature for Approved, Approved with changes or Declined on future tickets. To save a client step, clear this choice. A preset without approvers stays dormant even if this is ticked. Set signing factors and independence under Electronic signatures in Security settings."}
     ], "paragraphs": [
       "Choose at least one source. Only a preset can keep all approver choices empty. The preset then occupies its place but adds no step to new tickets.",
       "For restricted categories, direct choices must cover the default team’s tickets. Named staff must belong to that team or have supervisor or admin access. When regional limits apply, a direct assignment must cover every region. The actual team and location determine access when the decision is requested. Approvers on privacy forms also need Can view patient information."
@@ -85,6 +86,6 @@
     "approvals/setup.py", "approvals/models.py", "approvals/eligibility.py", "approvals/workflow.py", "approvals/deadlines.py",
     "approvals/templates/approvals/setup_form.html", "approvals/tests/test_setup.py",
     "routing/templates/routing/conditions.html", "routing/editor.py", "routing/conditions.py",
-    "routing/fields.py", "decision_tables/approvers.py", "core/lookups.py"
+    "routing/fields.py", "decision_tables/approvers.py", "core/lookups.py", "core/signing_policy.py"
   ]
 }

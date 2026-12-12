@@ -83,6 +83,24 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Require signatures on staff ticket approvals (2026-12-12, Ticket approvals)
+
+  Administrators can require a signature on a staff approval step for future tickets. Approvers review
+  the available form answers and enter fresh signing credentials. Staff can see verified signatures
+  in Step history and include them in ticket form history exports.
+
+  <details><summary>Technical notes</summary>
+
+  Migration `approvals.0006_signed_decisions` adds the optional signature setting to ticket form
+  steps and pins it to the approval slot on the ticket. It adds an optional link from the immutable
+  approval ending to its shared sign-off. The `approval_end_signature` trigger checks that a signed
+  staff decision has a matching sign-off and that other endings have no signature link. Existing
+  tickets and decisions keep their prior evidence. Reversal is refused while a signature requirement
+  is configured or pinned. The signing policy adds Ticket approval decision as an optional
+  independence requirement, initially off.
+
+  </details>
+
 - **Added:** Track quality records by laboratory (2026-12-12, Controlled documents)
 
   Record the performing laboratory on quality work, filter lists and document exports by laboratory, and see laboratory counts in summaries.

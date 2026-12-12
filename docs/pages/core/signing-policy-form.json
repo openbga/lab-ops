@@ -69,6 +69,10 @@
       "title": "Independence",
       "items": [
         {
+          "label": "Ticket approval decision",
+          "description": "When selected, a staff step that requires a signature needs an otherwise eligible signer who neither raised the ticket nor entered or corrected any form answer. Earlier, cleared and protected answers also count. This policy starts off for ticket approvals. The ticket form’s Require signature setting determines whether the staff step requires signing."
+        },
+        {
           "label": "Require an independent signer for",
           "description": "Tick a step to require a signer who did not contribute to the work they sign. The application determines who contributed from the records used by that step. The rest of that step's eligibility rules also apply. The initial policy requires an independent signer for document approval or return, CAPA plan approval or return, CAPA closing, CAPA action verification or return, and the internal audit report."
         }
@@ -110,6 +114,7 @@
     "core/signature_policy_views.py",
     "core/signing.py",
     "core/signing_policy.py",
+    "approvals/signing.py",
     "templates/core/_signing_policy_form.html",
     "tests/test_signing_policy_settings.py"
   ]

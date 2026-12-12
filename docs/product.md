@@ -299,7 +299,9 @@ returns, CAPA plan approval and signed rejection, CAPA closing, CAPA action veri
 return, and internal audit report approval. An administrator can choose which kinds require
 independence and gives a reason for each change. The policy adds to each workflow's eligibility
 rules. Those rules still apply when a kind's independence setting is turned off. Audit reviews
-and access reviews are signed as they are created and have no separate preparer.
+and access reviews are signed as they are created and have no separate preparer. Independence
+is initially off for **Ticket approval decision**. When enabled, it excludes the ticket creator
+and all contributors to its form answers, including earlier, cleared and protected answers.
 
 ## Record history
 
@@ -322,7 +324,8 @@ change.
 Ticket form history draws on the stored answers and their corrections. Only staff with ordinary
 access to the ticket can open or export it. Patient-marked fields, including their earlier values,
 are excluded. A correction solely to protected answers does not appear, and a shared reason is
-hidden if a field involved in the change is later marked as patient information.
+hidden if a field involved in the change is later marked as patient information. Ticket form history
+also includes verified signatures from staff approval decisions.
 
 Signing forms for covered quality decisions show the available changes since the latest
 applicable verified signature tied to a revision. If no such signature exists, the form shows
@@ -341,9 +344,9 @@ example answers. Each step can use conditions. Its approvers can come from named
 an approver table or the ticket's client organization. Administrators can start with the tracking forms
 in the preset library. Their approval steps stay dormant until someone selects approvers.
 
-A ticket keeps the rules, instructions and table versions it started with. Only the first
-needed step waits. One eligible person decides it. A person who raised an internal ticket
-without a client cannot decide its staff steps. If no one is eligible, the ticket shows the
+A ticket keeps the rules, instructions, signature requirements and table versions it started with.
+Only the first needed step waits. One eligible person decides it. A person who raised an internal
+ticket without a client cannot decide its staff steps. If no one is eligible, the ticket shows the
 problem and still waits. The assignee or a supervisor can withdraw the request with a reason.
 
 | Decision | Effect |
@@ -369,6 +372,27 @@ An optional approval target follows the selected calendar. Reminders use elapsed
 from the request. After a target passes, supervisors receive one overdue notice for that
 request. Time alone never makes a decision. The laboratory can pause a resolution clock
 while a decision is pending. This setting starts off.
+
+### Signed staff decisions
+
+Select **Require signature** on a staff approval step to ask eligible staff to sign their decision.
+The option starts off and applies to new tickets. Client organization steps use a separate approval
+workflow. Earlier unsigned decisions remain in the record as attributed decisions.
+
+**Sign approval decision** shows the step instructions and the **Form answers** available to the
+reviewer. Patient-marked answers are withheld. The signature binds the ticket, exact step and
+approval request, the outcome and reason, and evidence of the form answers shown. **Approved**
+and **Approved with changes** carry the meaning Approved. **Declined** carries the meaning
+Rejected. Under **Your signature**, enter your username, password and a fresh authenticator
+code if the current policy requires one. If the ticket or available answers change while the form
+is open, review the current step and answers before trying again.
+
+Under **Approval steps > Step history**, staff can find the signer's name and roles as signed, the
+time and time zone, the meaning and the checksum for each verified signature. Correcting an answer
+or asking again preserves the earlier decision and signature. The ticket form's **Printable history**
+and **Download CSV** include verified signatures for staff with ordinary ticket access. The broader
+ticket record export, including the conversation and files, is planned.
+[Ticket record export](roadmap.md#ticket-record-export)
 
 ### Client decisions
 

@@ -13,7 +13,12 @@
               <th scope="row" class="vr-wrap"><a class="vr-row-link" href="{% url 'approvals:setup-edit' row.step.pk %}">{{ row.step.name }}</a></th>
               <td class="vr-wrap">{{ row.criteria }}</td>
               <td>{{ row.result }}{% if row.note %}<div class="vr-muted">{{ row.note }}</div>{% endif %}</td>
-              <td class="vr-wrap">{% if row.needed %}{{ row.labels }}{% if row.unstaffed %} {% status label="No eligible approver" tone="warning" plain=True %}{% endif %}{% else %}—{% endif %}</td>
+              <td class="vr-wrap"><div>
+                {% if row.needed %}
+                  {{ row.labels }}{% if row.unstaffed %} {% status label="No eligible approver" tone="warning" plain=True %}{% endif %}
+                  {% if row.step.require_signature %}<div class="vr-muted">Signature required</div>{% endif %}
+                {% else %}—{% endif %}
+              </div></td>
             </tr>
           {% endfor %}
         </tbody>

@@ -28,6 +28,7 @@ TRIGGERS = {
     ("accounts_signinevent", "accounts_sign_in_event_immutable"): BEFORE_CHANGE,
     ("approvals_attempt", "approval_attempt_immutable"): BEFORE_CHANGE,
     ("approvals_end", "approval_end_immutable"): BEFORE_CHANGE,
+    ("approvals_end", "approval_end_signature"): BEFORE | INSERT,
     ("approvals_reminder", "approval_reminder_immutable"): BEFORE_CHANGE,
     ("approvals_slot", "approval_slot_immutable"): BEFORE_CHANGE,
     ("assistants_activity", "assistant_activity_history"): BEFORE_CHANGE,
