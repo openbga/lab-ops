@@ -1,10 +1,6 @@
 """Independent verification of the required-second-factor fixes on synthetic accounts.
 
-Written by the independent reviewer (Codex) verifying round 1 at 6dfd23e and adopted unchanged,
-except two strict xfails for behaviour of allauth's own sign-in steps that predates this change
-and is documented in docs/architecture.md ("Required second factor"): an account without a password
-whose recovery codes are all used, and the help shown on a setup form resumed after a
-re-authentication. The original is archived in
+The original verification at 6dfd23e is archived in
 .local/review-history/required-second-factor-round-1-verification-original/."""
 
 import json
@@ -465,13 +461,6 @@ def test_waiting_mfa_overview_only_offers_recovery_actions_that_can_open(client,
     assert all(location != SETUP for _, location in choices), choices
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "allauth's re-authentication offers the recovery codes record however many codes are "
-        "left; predates this change (docs/architecture.md, Required second factor)"
-    ),
-)
 def test_code_only_account_with_spent_codes_gets_assisted_recovery_guidance(
     client, make_user, settings
 ):
@@ -489,17 +478,9 @@ def test_code_only_account_with_spent_codes_gets_assisted_recovery_guidance(
         return
     assert prompt.resolver_match.view_name == "mfa_reauthenticate"
     visible = " ".join(strip_tags(prompt.content.decode()).casefold().split())
-    assert any(word in visible for word in ("administrator", "contact your", "contact the lab"))
+    assert "contact your laboratory administrator" in visible
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "page help follows the route resolved, the re-authentication page's, when allauth resumes "
-        "the posted setup form; predates this change (docs/architecture.md, Required second "
-        "factor)"
-    ),
-)
 @pytest.mark.parametrize("method", ["password", "recovery"])
 def test_resumed_activation_validation_shows_help_for_the_form_on_screen(
     client, make_user, settings, method, monkeypatch
@@ -600,7 +581,7 @@ def test_setup_guidance_with_no_unused_recovery_codes(client, make_user):
     completed = client.post(activate, {"code": code_for(client.session[SECRET_SESSION_KEY])})
     assert completed.url == reverse("mfa_index")
     overview = client.get(completed.url)
-    assert b"0 out of" in overview.content
+    assert f"0 of {len(codes.generate_codes())} recovery codes left".encode() in overview.content
     # The setup instructions should tell this person how to obtain usable backups.
     instructions = strip_tags(
         page.content.decode().split("How to set it up", 1)[1].split("</ol>", 1)[0]

@@ -2229,7 +2229,7 @@ details. Account permissions are set separately.
 The Security settings page, for administrators, lists what protects sign-in, sessions and patient
 information in the running deployment and who sets each item: this release's code, the
 application's configuration, a deployment setting, each person, the admin console or a setup page.
-It shows the password rule, the failed sign-in limit, sign-in with an emailed code, whether staff
+It shows the password rule, the failed sign-in limit, sign-in with a passkey or emailed code, whether staff
 single sign-on is configured and whether it satisfies the second factor, what changing
 access and security settings asks for, the session limits and what ends a session, how many active staff accounts with a role can view patient information, use emergency access or review access and audit records,
 whether staff confirm it is them before the first reveal of patient information in a session,

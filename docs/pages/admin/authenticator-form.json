@@ -22,7 +22,7 @@
   ],
   "good_to_know": [
     "Removing an authenticator app or key leaves the user's recovery codes. Remove each record that should stop working.",
-    "The secret and recovery codes are never displayed.",
+    "The key name, authenticator secrets and recovery codes are kept private.",
     "Django's History is separate from the account's audit history."
   ],
   "sections": [

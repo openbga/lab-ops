@@ -36,7 +36,7 @@
           "description": "Opens the browser prompt. Prove access to a key on the signed-in account. Follow the browser to select or verify the key."
         },
         {
-          "label": "Other confirmation options",
+          "label": "Alternative options",
           "description": "Use a code opens code reauthentication when you have an authenticator app or recovery codes. Use your password appears when your account has a usable password."
         }
       ]

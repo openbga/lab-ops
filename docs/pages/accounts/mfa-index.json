@@ -10,7 +10,7 @@
     {
       "title": "Turn on two-factor authentication",
       "steps": [
-        "Under [[Authenticator App]], select [[Activate]] and follow the setup."
+        "Under [[Authenticator app]], select [[Activate]] and follow the setup."
       ]
     },
     {
@@ -23,19 +23,19 @@
     {
       "title": "See or save your recovery codes",
       "steps": [
-        "Under [[Recovery Codes]], select [[Show codes]] or [[Download]]."
+        "Under [[Recovery codes]], select [[Show codes]] or [[Download]]."
       ]
     },
     {
       "title": "Replace your recovery codes",
       "steps": [
-        "Under [[Recovery Codes]], select [[Generate]] and confirm. The old codes stop working."
+        "Under [[Recovery codes]], select [[Generate]] and confirm. The old codes stop working."
       ]
     },
     {
       "title": "Turn off the authenticator app",
       "steps": [
-        "Under [[Authenticator App]], select [[Deactivate]] and confirm."
+        "Under [[Authenticator app]], select [[Deactivate]] and confirm."
       ]
     }
   ],
@@ -57,7 +57,7 @@
       "title": "Sections and actions",
       "items": [
         {
-          "label": "Authenticator App",
+          "label": "Authenticator app",
           "description": "Displays whether an app is active. Activate opens QR/secret enrollment; Deactivate opens removal confirmation."
         },
         {
@@ -65,7 +65,7 @@
           "description": "Add a key opens setup. If you have registered keys, Manage keys opens the list with each key's name, sign-in use, dates and actions to rename or remove it."
         },
         {
-          "label": "Recovery Codes",
+          "label": "Recovery codes",
           "description": "Shows the unused count out of ten when a set exists, or No recovery codes set up. Each is an eight-digit, single-use backup for signing in with a second factor."
         },
         {
@@ -81,7 +81,7 @@
     {
       "title": "Enrollment and sensitive actions",
       "paragraphs": [
-        "Adding an app or key creates recovery codes if none exist and opens their page. Sensitive MFA actions and code viewing/downloading require recent reauthentication, normally within five minutes. The overview itself does not require a fresh check. An unverified email address does not stop activation: sign-up is closed, so every account is one the laboratory created.",
+        "Adding an app or key creates recovery codes if none exist and opens their page. Sensitive MFA actions and code viewing/downloading require recent reauthentication, normally within five minutes. The overview itself does not require a fresh check. If the page opened after a key confirmation in a separate tab, return to the original tab. An unverified email address does not stop activation: sign-up is closed, so every account is one the laboratory created.",
         "When the laboratory requires a second factor of your account and this session was sent to set one up, this page opens while the rest stays closed, and once you have an app or key it shows Continue, which goes on to the page you were opening when you signed in. Removing the last app or key in such a session sends it back to Set up a second sign-in factor.",
         "Adding or removing an app or key, renaming a key, and generating new recovery codes each record an audit event on your account (with the factor's type and time) and, where the deployment sends email, email you a notice of the change, whatever you chose on Email notices. Viewing or downloading codes sends nothing."
       ]

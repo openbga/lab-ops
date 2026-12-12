@@ -1,18 +1,17 @@
 {
   "id": "accounts-mfa-authenticate",
   "routes": [
-    "mfa_authenticate",
-    "mfa_reauthenticate"
+    "mfa_authenticate"
   ],
   "title": "Two-Factor Authentication",
-  "purpose": "Confirm a sign-in or a sensitive action with an enrolled second factor.",
-  "summary": "Finish signing in with your enrolled second factor. Use a passkey, a security key or a code when available. Use the code form for reauthentication when asked.",
+  "purpose": "Confirm your second factor to finish signing in.",
+  "summary": "Finish signing in with an enrolled passkey, security key or code when available.",
   "tasks": [
     {
       "title": "Finish signing in",
       "steps": [
-        "Type the six-digit code from your app, or an unused eight-digit recovery code, in [[Authenticator or recovery code]].",
-        "Select [[Sign In]]. To give up, select [[Cancel]] to return to sign-in."
+        "Type a current app code or unused recovery code in [[Authenticator or recovery code]]. Use [[Recovery code]] if that is the field shown.",
+        "Select [[Sign In]]."
       ]
     },
     {
@@ -23,9 +22,9 @@
       ]
     },
     {
-      "title": "Confirm a sensitive action",
+      "title": "Return to sign-in",
       "steps": [
-        "Type the code in [[Authenticator or recovery code]] and select [[Confirm]]. The action you started then continues."
+        "Select [[Cancel]] to abandon this sign-in and return to [[Sign in]]."
       ]
     }
   ],
@@ -33,14 +32,14 @@
     "A recovery code works only once.",
     "The same app code cannot be used twice. Wait for the next one if it was just accepted.",
     "Wrong codes are rate limited.",
-    "A confirmed code counts as recent for five minutes.",
+    "If you cannot use an enrolled method, contact your laboratory administrator.",
     "If you cancel the key prompt, you can try again or use an available code."
   ],
   "sections": [
     {
-      "title": "Page variants",
+      "title": "When this page appears",
       "paragraphs": [
-        "The sign-in variant requires a pending sign-in for an account with an enabled second factor. For staff single sign-on you see this page when you have an enrolled factor and the laboratory still requires a local check. Without a pending sign-in, the page returns to sign-in. The reauthentication variant requires a signed-in account with an available enrolled code method and may be opened without a stored pending operation. These pages verify existing factors; they do not enroll or reset one."
+        "You reach this page while signing in to an account with a local second-factor check. Staff single sign-on uses it when you have an enrolled factor and the laboratory still requires a local check. Without a sign-in in progress, this page returns to sign-in."
       ]
     },
     {
@@ -48,42 +47,27 @@
       "items": [
         {
           "label": "Authenticator or recovery code",
-          "description": "The field can read Recovery code if you have no authenticator app. If you cannot use a code or registered key, contact the laboratory administrator. Enter the current six-digit authenticator code or unused eight-digit recovery code. A recovery code is consumed after use. App codes change every 30 seconds and cannot be accepted twice. Invalid attempts are rate limited."
+          "description": "Enter your current six-digit authenticator code or an unused eight-digit recovery code. The field reads Recovery code if you have no authenticator app. A recovery code is used up after it is accepted. App codes change every 30 seconds and cannot be accepted twice."
         },
         {
           "label": "Use a passkey or security key",
-          "description": "Shown when the pending sign-in has an enrolled key. Opens the browser prompt. Follow it to use the key. If it is accepted, the sign-in continues. During code reauthentication, this option opens key reauthentication instead."
+          "description": "Appears when the account already has a registered key. The browser opens a prompt to use it. If your browser cannot use a key or JavaScript is off, you can use a code when available."
         },
         {
           "label": "Sign In",
-          "description": "Sign-in variant: validates the factor, records usage and completes the pending stage. If a staff single sign-on link was removed or cannot be used by the time this check finishes, you return to sign-in."
+          "description": "Checks the code and completes the sign-in when the account and method still qualify. The check can be refused after too many failures."
         },
         {
           "label": "Cancel",
-          "description": "Sign-in variant only: posts sign-out, abandons the stage and returns to sign-in. The reauthentication form does not have this button."
-        },
-        {
-          "label": "Confirm",
-          "description": "Reauthentication variant: records a recent factor check, then resumes the protected action or returns to the application destination."
-        },
-        {
-          "label": "Alternative options",
-          "description": "In code reauthentication, Use your password appears when you have a usable password. Use a passkey or security key appears when you have an enrolled key."
+          "description": "Ends the sign-in attempt and returns to the sign-in page."
         }
-      ]
-    },
-    {
-      "title": "Limits",
-      "paragraphs": [
-        "A successful code proves this account’s enrolled factor, not a laboratory qualification or role. The committed configuration does not offer trusted-browser skipping. Reauthentication is considered recent for five minutes; normal sign-in and sensitive-action policies remain distinct."
       ]
     },
     {
       "title": "Sign-in activity",
       "paragraphs": [
-        "In the sign-in variant, a rejected code records a failed sign-in in the deployment’s application logs. Completing all required sign-in stages records one successful sign-in. Logs name the stored username and never include the code. Canceling an unfinished sign-in does not record a sign-out for an authenticated session. These logs follow the deployment’s retention and survive database resets. The reauthentication variant does not create a new sign-in or sign-out event.",
-        "Both variants also keep a code that was not accepted, and a code the failed sign-in limit refused before it was checked, in the account's Sign-in history: Sign-in failed or Re-authentication failed (Authenticator or recovery code not accepted), or Too many failed attempts (Refused before the code was checked; at most once a minute for the same address). The code itself is never kept. A completed sign-in is kept there with what it proved, such as Password and recovery code.",
-        "A rejected key during the second step can be recorded as Sign-in failed, with Passkey or security key not accepted. A refusal before the key was checked can appear as Too many failed attempts. A key accepted during sign-in is recorded along with the method used before it."
+        "A rejected code or key during the second step can appear as Sign-in failed, with Authenticator or recovery code not accepted or Passkey or security key not accepted. A refusal before checking can appear as Too many failed attempts, at most once a minute for the same step and address.",
+        "A completed sign-in is kept with what it proved, such as Password and recovery code or Password and passkey or security key. The deployment's sign-in log names the stored username and omits codes and key data. Canceling an unfinished sign-in does not add a sign-out for an authenticated session."
       ]
     }
   ],

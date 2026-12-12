@@ -788,8 +788,8 @@ offers that type. The challenge page directs people who cannot use any offered m
 laboratory administrator. The account overview offers Generate when the account has an app or
 key. If a required-enrollment session opens Generate before it has an app or key, the view
 returns it to setup. If an account without a password has spent all its recovery codes and cannot confirm,
-a superuser can remove the stored code record in the admin console (Authenticators). After a
-re-authentication that resumes a posted setup form, the help shown is the re-authentication page's. allauth's
+a superuser can remove the stored code record in the admin console (Authenticators). When a
+confirmation resumes a factor change, Help follows the form on screen. The allauth
 refusal to add an authenticator while an address record is unverified is off
 (`MFA_ALLOW_UNVERIFIED_EMAIL`): sign-up is closed, and on a deployment without outgoing email a
 required account holding an unverified address could otherwise never enrol (an account with no

@@ -275,7 +275,8 @@ def test_using_the_last_code_to_confirm_setup_leaves_the_appropriate_backup_inst
     assert result.url == reverse("mfa_activate_totp")
     destination, _secret = activate_app(client)
     assert destination.url == reverse("mfa_index")
-    assert b"0 out of" in client.get(destination.url).content
+    overview = client.get(destination.url)
+    assert f"0 of {len(record.generate_codes())} recovery codes left".encode() in overview.content
     instructions = strip_tags(steps).lower()
     assert "recovery codes stay as they are" not in instructions or "last code" in instructions
 

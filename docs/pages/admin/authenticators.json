@@ -23,7 +23,7 @@
     }
   ],
   "good_to_know": [
-    "Secrets and recovery codes are never shown here.",
+    "The key name, authenticator secrets and recovery codes are kept private.",
     "Factors cannot be added or edited. Users enroll their own on their Two-factor authentication pages.",
     "Each removal is recorded in the account's audit history.",
     "Removing someone's factor is the laboratory's recovery decision. Removing a key leaves the account's separate recovery-code record.",

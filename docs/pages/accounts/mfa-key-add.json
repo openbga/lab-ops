@@ -63,7 +63,7 @@
         "Sign in to add a key to your own account. A recent reauthentication may be required. Shared demonstration accounts cannot add a key.",
         "A successful setup opens new recovery codes if the account has no set yet. If a set already exists, the codes stay in place and Two-factor authentication opens. If the session was waiting for setup, Continue takes you to the page you were opening.",
         "The change is recorded in account audit history. Where your laboratory sends email, you get a security notice about the new key.",
-        "If the browser cannot open the prompt or the key is rejected, follow the message on the page. A key already registered on the account cannot be added again. You can return to Two-factor authentication to set up an authenticator app."
+        "The browser needs JavaScript and access to a compatible device or key. If the prompt cannot open or the key is rejected, follow the message on the page. A key already registered on the account cannot be added again. You can return to Two-factor authentication to set up an authenticator app."
       ]
     }
   ],

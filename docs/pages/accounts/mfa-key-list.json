@@ -29,7 +29,7 @@
     }
   ],
   "good_to_know": [
-    "The list shows your own account's keys.",
+    "A changed or removed key can make a page in another tab go out of date.",
     "Add a backup sign-in method before removing a key you rely on.",
     "Removing the last key also removes your recovery codes if you have no authenticator app.",
     "A passwordless key can sign you in by itself. A key set up for two-factor sign-in is used after your password or another sign-in method."

@@ -126,7 +126,17 @@ def _factor_change(request):
         raise
 
 
-class ActivateTOTPView(totp_views.ActivateTOTPView):
+class FactorPage:
+    def render_to_response(self, context, **response_kwargs):
+        # allauth can resume the original form during a reauthentication POST. Help
+        # belongs to the page the person sees, even when the URL still names that POST.
+        self.request.documentation_page = (self.help_route, self.kwargs)
+        return super().render_to_response(context, **response_kwargs)
+
+
+class ActivateTOTPView(FactorPage, totp_views.ActivateTOTPView):
+    help_route = "mfa_activate_totp"
+
     @sensitive_variables()
     def get_form(self, form_class=None):
         # allauth uses the session to keep the setup secret between form display and POST.
@@ -163,7 +173,9 @@ class ActivateTOTPView(totp_views.ActivateTOTPView):
         return response
 
 
-class DeactivateTOTPView(totp_views.DeactivateTOTPView):
+class DeactivateTOTPView(FactorPage, totp_views.DeactivateTOTPView):
+    help_route = "mfa_deactivate_totp"
+
     def form_valid(self, form):
         with _factor_change(self.request) as account:
             before = _factors(account, [TOTP, RECOVERY_CODES])
@@ -201,7 +213,9 @@ class RegistrationForm(AddWebAuthnForm):
         return data
 
 
-class AddWebAuthnView(key_views.AddWebAuthnView):
+class AddWebAuthnView(FactorPage, key_views.AddWebAuthnView):
+    help_route = "mfa_add_webauthn"
+
     form_class = RegistrationForm
 
     def get_context_data(self, **kwargs):
@@ -246,7 +260,9 @@ class ExistingKey:
             return redirect("mfa_list_webauthn")
 
 
-class RemoveWebAuthnView(ExistingKey, key_views.RemoveWebAuthnView):
+class RemoveWebAuthnView(FactorPage, ExistingKey, key_views.RemoveWebAuthnView):
+    help_route = "mfa_remove_webauthn"
+
     def form_valid(self, form):
         before = [_snapshot(self.object), *_factors(self.account, [RECOVERY_CODES])]
         response = super().form_valid(form)
@@ -254,7 +270,9 @@ class RemoveWebAuthnView(ExistingKey, key_views.RemoveWebAuthnView):
         return response
 
 
-class EditWebAuthnView(ExistingKey, key_views.EditWebAuthnView):
+class EditWebAuthnView(FactorPage, ExistingKey, key_views.EditWebAuthnView):
+    help_route = "mfa_edit_webauthn"
+
     def form_valid(self, form):
         if form.cleaned_data["name"] == self.object.wrap().name:
             return HttpResponseRedirect(self.get_success_url())
@@ -273,7 +291,9 @@ class EditWebAuthnView(ExistingKey, key_views.EditWebAuthnView):
         return response
 
 
-class GenerateRecoveryCodesView(recovery_code_views.GenerateRecoveryCodesView):
+class GenerateRecoveryCodesView(FactorPage, recovery_code_views.GenerateRecoveryCodesView):
+    help_route = "mfa_generate_recovery_codes"
+
     def get(self, request, *args, **kwargs):
         # During required setup the account has no eligible app or key yet.
         if request.vr_second_factor_pending:

@@ -48,7 +48,7 @@
       "title": "Access and outcome",
       "paragraphs": [
         "You can rename only a key on your own account. Shared demonstration accounts cannot rename keys.",
-        "If the key has already been removed, return to the list to see your current keys. A successful rename records a change in account audit history and sends a security notice where the laboratory sends email. The notice omits the key name."
+        "If the key was removed while this form was open, saving takes you back to the list. A successful rename records a change in account audit history and sends a security notice where the laboratory sends email. The notice omits the key name."
       ]
     }
   ],
