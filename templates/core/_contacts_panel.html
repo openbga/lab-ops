@@ -22,7 +22,7 @@ and contacts_note then replace the panel's title, heading id and footer.
       <tbody>
         {% for c in contacts %}
         <tr>
-          <th scope="row">{% if can_edit_contacts %}<a class="vr-row-link" href="{% url 'lab-contact-edit' c.kind %}{% if contact_from %}?from={{ contact_from|urlencode }}{% endif %}">{{ c.get_kind_display }}</a>{% else %}{{ c.get_kind_display }}{% endif %}</th>
+          <th scope="row">{% if can_edit_contacts %}<a class="vr-row-link" href="{% url 'lab-contact-edit' c.laboratory_id c.kind %}{% if contact_from %}?from={{ contact_from|urlencode }}{% endif %}">{{ c.get_kind_display }}</a>{% else %}{{ c.get_kind_display }}{% endif %}</th>
           <td class="vr-wrap">{% if c.name %}{{ c.name }}{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
           <td class="vr-wrap">{% if c.title %}{{ c.title }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% else %}<span class="vr-muted">—</span>{% endif %}</td>

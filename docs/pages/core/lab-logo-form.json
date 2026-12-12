@@ -4,8 +4,8 @@
     "lab-logo-edit"
   ],
   "title": "Upload logo",
-  "purpose": "Upload the laboratory's logo, or replace the current one. The title reads Replace logo when a logo is already set. The logo is shown on the profile and on the client portal home.",
-  "summary": "Upload the laboratory's logo, or replace the current one. It is shown on the profile and the client portal home.",
+  "purpose": "Upload the laboratory's logo, or replace the current one. The title reads Replace logo when a logo is already set. The logo is shown on the selected laboratory's profile.",
+  "summary": "Upload or replace the selected laboratory's logo. Only administrators can do this.",
   "tasks": [
     {
       "title": "Upload the logo",
@@ -23,6 +23,7 @@
   ],
   "good_to_know": [
     "A replaced logo stays stored, so the profile history can show it.",
+    "The client portal home uses the original performing laboratory's current logo.",
     "CMYK images, damaged files and sizes out of range are refused with the reason, and nothing changes.",
     "The file type is read from the image itself, not its name."
   ],
@@ -35,7 +36,7 @@
       "items": [
         {
           "label": "Logo image",
-          "description": "Required. A PNG or JPEG file of at most 512 KiB, each side between 32 and 2000 pixels, in RGB or greyscale colour. The file is checked by reading the whole image; its type comes from the image itself, not from the file name. A file that cannot be read, is too large, has sides out of range or uses another colour mode (for example CMYK) is refused with the reason, and nothing changes. So is an image whose pixels or orientation data are damaged. An accepted file is kept exactly as uploaded; the size shown on the Laboratory profile is the displayed size, after any rotation the file's own orientation data asks for."
+          "description": "Required. A PNG or JPEG file of at most 512 KiB, each side between 32 and 2000 pixels, in RGB or greyscale colour. The file is checked by reading the whole image; its type comes from the image itself, not from the file name. A file that cannot be read, is too large, has sides out of range or uses another colour mode (for example CMYK) is refused with the reason, and nothing changes. So is an image whose pixels or orientation data are damaged. An accepted file is kept exactly as uploaded; the size shown on the selected laboratory's profile is the displayed size, after any rotation the file's own orientation data asks for."
         }
       ]
     },
@@ -44,11 +45,11 @@
       "items": [
         {
           "label": "Upload logo / Replace logo",
-          "description": "Makes the image the logo and returns to the Laboratory profile. The change is audited. Uploading the image that is already the logo returns with No changes to save. Uploading an image used before reuses the stored copy."
+          "description": "Makes the image the logo and returns to the selected laboratory's profile. The change is audited. Uploading the image that is already the logo returns with No changes to save. Uploading an image used before reuses the stored copy."
         },
         {
           "label": "Cancel",
-          "description": "Returns to the Laboratory profile without changing the logo."
+          "description": "Returns to the selected laboratory's profile without changing the logo."
         },
         {
           "label": "Earlier logos",

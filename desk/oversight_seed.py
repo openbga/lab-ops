@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from clients.models import Client
+from locations.models import locations_enabled
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
@@ -18,7 +19,7 @@ def seed():
     """Run only with a newly created story. Log each ticket at its original time."""
     now = timezone.now()
     technician = User.objects.get(username=TECH)
-    team = Team.objects.get(slug="technical")
+    team = None if locations_enabled() else Team.objects.get(slug="technical")
     client = Client.objects.get(account_number="EXGEN")
     for age, category, assigned, subject, body in (
         (
@@ -55,7 +56,7 @@ def seed():
                 actor=technician,
                 client=client,
                 team=team,
-                assignee=technician if assigned else None,
+                assignee=technician if team and assigned else None,
                 category=RequestCategory.objects.get(key=category),
                 subject=subject,
                 channel=Channel.EMAIL,

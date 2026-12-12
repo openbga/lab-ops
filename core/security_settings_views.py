@@ -7,11 +7,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from accounts.roles import ROLE_LABELS, require_role
+from locations.models import INITIAL_LABORATORY_ID
 
 from . import (
     lab_profile,
@@ -171,6 +173,12 @@ def history(limit=HISTORY_LIMIT):
             )
         )
         .exclude(action=CONTACT_ACTION, after__kind="director")
+        # Before profiles were attached to laboratories, all contacts served the deployment.
+        .filter(
+            ~Q(action=CONTACT_ACTION)
+            | Q(after__laboratory=INITIAL_LABORATORY_ID)
+            | (~Q(after__has_key="laboratory") & ~Q(before__has_key="laboratory"))
+        )
         .select_related("actor")
         .order_by("-occurred_at")[:limit]
     )

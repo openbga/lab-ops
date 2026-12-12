@@ -4,9 +4,23 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-11)
+## December 2026 (2026-12-01 to 2026-12-12)
 
 ### High impact
+
+- **Changed:** Open profiles for individual laboratories (2026-12-12, Regions and laboratories)
+
+  Select a laboratory in Regions and laboratories to see its contact details, logo, director,
+  certificates and history.
+
+  <details><summary>Technical notes</summary>
+
+  Stop old web and scheduled-job writers before migrating with the new release. Existing
+  certificates, contacts, logo and profile history carry forward to the original performing
+  laboratory. The upgrade keeps any address already recorded there and copies the old shared
+  address only if the laboratory address is wholly blank. Restart writers on the new release.
+
+  </details>
 
 - **Added:** Act on ticket changes and elapsed time (2026-12-11, Ticket rules)
 

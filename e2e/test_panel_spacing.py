@@ -9,14 +9,17 @@ which qa also runs on any page: page.evaluate(Path("e2e/panel_spacing.js").read_
 from pathlib import Path
 
 import pytest
+from django.urls import reverse
 from helpers import sign_in
 from playwright.sync_api import Page
+
+from locations.models import INITIAL_LABORATORY_ID
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 CHECK = (Path(__file__).parent / "panel_spacing.js").read_text()
 LISTS = ["/clients/", "/lab/announcements/"]
-FIXED = ["/", "/lab/profile/", "/lab/record-retention/", "/whats-new/"]
+FIXED = ["/", "/lab/record-retention/", "/whats-new/"]
 
 
 def first_record(page: Page, list_path: str):
@@ -29,7 +32,10 @@ def first_record(page: Page, list_path: str):
 def test_panels_keep_their_inset_and_stack(page: Page, demo, width):
     page.set_viewport_size({"width": width, "height": 900})
     sign_in(page, "demo_admin", demo.password)
-    pages = FIXED + LISTS + [href for path in LISTS if (href := first_record(page, path))]
+    locations = reverse("locations:overview")
+    profile = reverse("lab-profile", args=[INITIAL_LABORATORY_ID])
+    pages = [*FIXED, locations, profile, reverse("locations:certificates"), *LISTS]
+    pages += [href for path in LISTS if (href := first_record(page, path))]
     problems = []
     for path in pages:
         page.goto(path)

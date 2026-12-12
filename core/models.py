@@ -8,6 +8,8 @@ from django.core.validators import URLValidator
 from django.db import models
 from django.db.models.functions import Now
 
+from locations.models import INITIAL_LABORATORY_ID
+
 from .addresses import PostalAddress
 from .request_logging import current_request_id
 
@@ -54,6 +56,12 @@ class LabLogo(models.Model):
 
 
 class Lab(PostalAddress):
+    """Deployment name, time zone and retention policy.
+
+    Address, contact details and logo remain for upgrades. The current profile belongs to
+    the performing laboratory.
+    """
+
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     name = models.CharField(max_length=160)
     timezone = models.CharField(max_length=64, default="America/New_York")
@@ -63,7 +71,6 @@ class Lab(PostalAddress):
         help_text="Laboratory-entered electronic record-retention policy; no automatic deletion.",
     )
     record_retention_revision = models.PositiveIntegerField(default=1)
-    # The laboratory's identity as staff and clients see it (core.lab_profile).
     phone = models.CharField(max_length=40, blank=True)
     email = models.EmailField(blank=True)
     website = models.CharField(
@@ -87,6 +94,13 @@ class LabCertificate(models.Model):
     may change one.
     """
 
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        on_delete=models.PROTECT,
+        related_name="certificates",
+        default=INITIAL_LABORATORY_ID,
+        db_default=INITIAL_LABORATORY_ID,
+    )
     authority = models.CharField("Issuing authority", max_length=160)
     program = models.CharField("Program or scope", max_length=160, blank=True)
     number = models.CharField("Certificate or laboratory ID", max_length=80)
@@ -126,7 +140,14 @@ class LabContact(models.Model):
         # is checked against it and it gives no account any right.
         DIRECTOR = "director", "Laboratory director"
 
-    kind = models.CharField(max_length=20, choices=Kind.choices, unique=True)
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        on_delete=models.PROTECT,
+        related_name="contacts",
+        default=INITIAL_LABORATORY_ID,
+        db_default=INITIAL_LABORATORY_ID,
+    )
+    kind = models.CharField(max_length=20, choices=Kind.choices)
     name = models.CharField("Name or office", max_length=160, blank=True)
     title = models.CharField("Title or role", max_length=160, blank=True)
     email = models.EmailField(blank=True)
@@ -136,11 +157,12 @@ class LabContact(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(fields=["laboratory", "kind"], name="lab_contact_kind_unique"),
             models.CheckConstraint(
                 condition=models.Q(name__gt="") | models.Q(title="", email="", phone=""),
                 name="lab_contact_named",
                 violation_error_message="Give the name of the person or office.",
-            )
+            ),
         ]
 
     def __str__(self):

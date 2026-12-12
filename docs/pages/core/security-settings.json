@@ -48,13 +48,13 @@
     "A shorter limit applies from each session's next request: a session already idle longer is signed out then.",
     "A second-factor rule applies at each account's next sign-in; sessions it did not cover at sign-in are not interrupted.",
     "The page reads the current settings when it opens. Signature integrity shows when the last full checksum check finished.",
-    "Staff see the contacts on the laboratory profile. Client portal accounts do not see them."
+    "Staff can read these contacts on the original performing laboratory's profile."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Only the admin laboratory role can open this page, and the Setup menu lists it only for that role. Other staff roles, client portal accounts and a superuser without a laboratory role are refused. Every staff role reads the contacts on the laboratory profile instead."
+        "Only the admin laboratory role can open this page, and the Setup menu lists it only for that role. Other staff roles, client portal accounts and a superuser without a laboratory role are refused. Every staff role can read the contacts on the original performing laboratory's profile in Regions and laboratories."
       ],
       "items": [
         {
@@ -256,7 +256,7 @@
       "items": [
         {
           "label": "History",
-          "description": "The most recent 20 changes are listed from oldest to newest within that set. Each entry gives the administrator, the time and the reason. It shows the previous and new values for the security and privacy contacts, session limits, the second-factor rule, the confirmation before revealing patient information, or the signing policy. The laboratory profile also lists the contact changes."
+          "description": "The most recent 20 changes are listed from oldest to newest within that set. Each entry gives the administrator, the time and the reason. It shows the previous and new values for the security and privacy contacts, session limits, the second-factor rule, the confirmation before revealing patient information, or the signing policy. The original performing laboratory's profile also lists these contact changes."
         }
       ]
     }

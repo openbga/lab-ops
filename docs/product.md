@@ -38,8 +38,17 @@ or current team lead can move work to another performing laboratory by assigning
 team there and recording a reason. The ticket keeps its number and history through the move.
 
 Adding a region or another performing laboratory enables location fields and filters in the
-desk. Staff can filter and group tickets by region or performing laboratory. The organization
-profile remains the shared record for certificates, contacts and retention.
+desk. Staff can filter and group tickets by region or performing laboratory.
+
+Every staff role can open a laboratory's profile by selecting its name in **Regions and
+laboratories**. Each laboratory has its own location, contact details, logo, security and privacy
+contacts, director, certificates and profile history. Administrators can edit these records and
+see the regions served and active teams. The **Laboratory setup** dashboard counts expiring and
+expired certificates across all laboratories, and its count opens the matching certificates.
+
+The original performing laboratory supplies the name, address, phone, email and current logo on
+the client portal home. The deployment name used in the application header, the retention
+statement and the deployment time zone apply to the organization.
 
 ## Ticket taxonomy and presets
 
@@ -325,9 +334,10 @@ while a decision is pending. This setting starts off.
 
 ## Optional modules
 
-An administrator switches optional modules on or off on the laboratory profile, with a reason.
-The change is recorded in the profile's history. A module that is off shows no page, menu entry,
-link or action, and its addresses do not exist. Its records are kept and reappear when it is
+An administrator switches optional modules on or off for the deployment in **Regions and
+laboratories**, with a reason. The change is recorded in that page's recent changes. A module
+that is off shows no page, menu entry, link or action, and its addresses do not exist. Its
+records are kept and reappear when it is
 switched on again. History elsewhere keeps what it recorded: a ticket's timeline and a complaint's
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
@@ -337,7 +347,7 @@ internal audits, Privacy records and Lab eVal for software validation.
 ### Privacy records
 
 Privacy records is an administrative module for privacy requests, identity and authority checks,
-disclosures and security incidents. An administrator turns it on in **Laboratory profile**.
+disclosures and security incidents. An administrator turns it on in **Regions and laboratories**.
 For request intake, load the **Privacy requests** preset from **Ticket categories**. It adds staff
 forms and restricted categories for access to records, amendment, restriction, confidential
 communication, accounting of disclosures and privacy complaints. The preset routes new tickets
@@ -863,9 +873,9 @@ only what every staff role already reads: versions not in effect, versions in re
 history are not in it. A cell a spreadsheet would read as a formula starts with an apostrophe. The
 file is named documents-master-list-YYYYMMDD-HHMMSS.csv in the laboratory's time.
 
-The application sends no notice
-about documents. A document's page and the approval form show the laboratory director named on the
-laboratory profile, for reference (Security settings and contacts, below).
+The application sends no notice about documents. A document's page and the approval form show
+the director named on the original performing laboratory's profile for reference (Security
+settings and contacts, below).
 
 #### Reading
 
@@ -1359,10 +1369,11 @@ codes keeps them), new recovery codes are issued (earlier ones stop working) or
 the app is removed with its recovery codes on the person's own two-factor pages. The notice names
 the laboratory, the account's username, what changed and when (in UTC), and says "an
 administrator" where a superuser made the change. It tells the person to contact the laboratory's
-security contact, with the name, email address and phone number on the profile when the notice is
-sent, or "your laboratory's administrator" when none is recorded, if they did not make or expect
-the change. After a compromised mark it also says what to do next: sign in with the second factor
-and choose a new password, or use Forgot your password? (or an emailed sign-in code, where offered)
+security contact on the original performing laboratory's profile if they did not make or expect
+the change. The notice uses the name, email address and phone number recorded when it is sent, or
+says "your laboratory's administrator" when no security contact is recorded. After a compromised
+mark it also says what to do next: sign in with the second factor and choose a new password, or
+use Forgot your password? (or an emailed sign-in code, where offered)
 without one, or that a new password has been chosen since. It carries no code, secret, network
 address, browser or ticket content, and its only link is the site's address. These notices are
 sent whatever the person chose under Email notices, and are not sent to an inactive account or one
@@ -1398,19 +1409,17 @@ see organization-wide totals for ticket jobs. The demonstration has no scheduler
 
 ## Security settings and contacts
 
-The laboratory profile records the laboratory's security contact and privacy contact: a name or
-office, a title, an email address and a phone number. Every staff member reads them on the
-profile. An administrator records, changes or clears a contact with a reason, and the change is
-kept in the profile's history with the details before and after. The application designates no
-one and checks nothing against a contact. Email notices about a person's sign-in factors name the
-security contact as whom to contact. Staff use the recorded contacts to route reports under the
-laboratory's own procedure. Contact details give no account a permission.
+Each performing laboratory's profile records its security and privacy contacts, with a name or
+office, title, email address and phone number. Every staff member reads them on the profile. An
+administrator records, changes or clears a contact with a reason, and the profile history keeps
+the details before and after. Staff use the contacts to route reports under the laboratory's own
+procedure. **Security settings** shows the original performing laboratory's security and privacy
+contacts and their history. Notices about a person's sign-in factors use that security contact.
 
-The profile also names the laboratory director, in a panel of its own, with the same details. An
-administrator records, changes or clears it the same way, with a reason. It is not listed on
-Security settings, neither among the contacts nor in that page's history. Naming a director gives
-no account any right: controlled documents show the name beside approvals for reference, and the
-application checks nothing against it.
+Each laboratory's director has a separate panel on its profile and the same fields and change
+history as the other contacts. Controlled documents show the original performing laboratory's
+director beside approvals for reference. These entries document contact details. Account
+permissions are set separately.
 
 The Security settings page, for administrators, lists what protects sign-in, sessions and patient
 information in the running deployment and who sets each item: this release's code, the
@@ -1559,7 +1568,8 @@ recorded, and what else they typed, new passwords aside, stays on the form. A pa
 their Sign-in history and counts toward the failed sign-in limit; what they type is never stored or
 logged. An account with neither a password nor an authenticator cannot make these changes. Ending an
 account's sessions does not ask, so it stays quick when a device is lost, and neither do the
-laboratory's profile, contacts, logo, certificates, modules, retention statement or announcements.
+changes to laboratory profiles, contacts, logos, certificates, optional modules, the retention
+statement or announcements.
 A person's own Change password asks for the current password instead, and their own two-factor
 pages ask with their own confirmation, which counts here when it covers every factor the account
 has.

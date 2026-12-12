@@ -138,7 +138,7 @@ def _from_complaint(users, now, ticket):
     ticket = _fresh(ticket)
     with transaction.atomic(), clock.at(minutes=20):
         nc = services.open_from_complaint(
-            actor=agent,
+            actor=ticket.complaint_review.decided_by,
             request=ticket,
             expected_revision=ticket.revision,
             title="Results reached one clinic late three times in a month",

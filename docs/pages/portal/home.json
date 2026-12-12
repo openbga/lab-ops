@@ -145,11 +145,11 @@
       "items": [
         {
           "label": "Logo",
-          "description": "The laboratory's current logo, when it has set one."
+          "description": "The current logo of the laboratory that was originally set up for this portal, when it has one."
         },
         {
           "label": "Laboratory, Phone, Email, Address",
-          "description": "Select the laboratory’s phone number to call or its email address to write. Blank values are left empty or shown as Not recorded. The laboratory’s address includes its country when recorded."
+          "description": "Use the phone number to call or the email address to write to the laboratory that was originally set up for this portal. Blank values are left empty or shown as Not recorded. The address includes its country when recorded."
         }
       ]
     },

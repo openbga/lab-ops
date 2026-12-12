@@ -12,6 +12,7 @@ from core.models import LabContact, LabModule, SignOff
 from documents import services
 from documents.models import Version
 from documents.tests.conftest import signed_submission
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
 from .conftest import PASSWORD, grant
 
@@ -196,7 +197,14 @@ def test_a_supervisor_adds_a_document_and_uploads_a_version(client, module_on, l
 @pytest.mark.django_db
 def test_an_approver_signs_with_the_password_entered_again(client, document, lead, director, pdf):
     version = submitted(lead, document, pdf)
-    LabContact.objects.create(kind="director", name="Dr. Example Director", title="CLIA director")
+    LabContact.objects.create(
+        laboratory_id=INITIAL_LABORATORY_ID,
+        kind="director",
+        name="Dr. Example Director",
+        title="CLIA director",
+    )
+    remote = PerformingLaboratory.objects.create(name="Example satellite laboratory", code="SAT")
+    LabContact.objects.create(laboratory=remote, kind="director", name="Dr. Satellite Director")
     signed_in(client, director)
     page = client.get(reverse("documents:detail", args=[document.pk]))
     assert url_of_approval(document, version).encode() in page.content
@@ -204,6 +212,7 @@ def test_an_approver_signs_with_the_password_entered_again(client, document, lea
     form = client.get(url)
     assert form.status_code == 200
     assert version.sha256.encode() in form.content and b"Dr. Example Director" in form.content
+    assert b"Dr. Satellite Director" not in form.content
     wrong = client.post(
         url,
         signed_submission(
@@ -454,13 +463,15 @@ def test_the_director_is_on_the_profile_and_not_on_security_settings(client, adm
     from core.models import Lab
 
     Lab.objects.get_or_create(pk=1, defaults={"name": "Example Laboratory"})
-    LabContact.objects.create(kind="director", name="Dr. Example Director")
+    LabContact.objects.create(
+        laboratory_id=INITIAL_LABORATORY_ID, kind="director", name="Dr. Example Director"
+    )
     signed_in(client, admin)
-    profile = client.get(reverse("lab-profile"))
+    profile = client.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     assert b"Laboratory director" in profile.content and b"Dr. Example Director" in profile.content
     settings_page = client.get(reverse("security-settings"))
     assert settings_page.status_code == 200 and b"Dr. Example Director" not in settings_page.content
-    form = client.get(reverse("lab-contact-edit", args=["director"]))
+    form = client.get(reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "director"]))
     assert form.status_code == 200 and b"laboratory director" in form.content.lower()
 
 

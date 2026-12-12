@@ -20,6 +20,7 @@ from core import (
     views,
 )
 from desk.notification_views import email_notices
+from locations import views as location_views
 
 
 @never_cache
@@ -99,33 +100,50 @@ urlpatterns = [
         name="announcement-withdraw",
     ),
     path("lab/scheduled-jobs/", include("jobs.urls")),
-    path("lab/profile/", lab_profile_views.lab_profile, name="lab-profile"),
-    path("lab/profile/edit/", lab_profile_views.lab_profile_edit, name="lab-profile-edit"),
-    path("lab/profile/logo/", lab_profile_views.lab_logo_edit, name="lab-logo-edit"),
-    path("lab/profile/logo/remove/", lab_profile_views.lab_logo_remove, name="lab-logo-remove"),
+    path("lab/profile/", location_views.original_profile),
+    path(
+        "setup/locations/laboratories/<int:laboratory_id>/",
+        lab_profile_views.lab_profile,
+        name="lab-profile",
+    ),
+    path(
+        "setup/locations/laboratories/<int:laboratory_id>/contact-details/",
+        lab_profile_views.lab_profile_edit,
+        name="lab-profile-edit",
+    ),
+    path(
+        "setup/locations/laboratories/<int:laboratory_id>/logo/",
+        lab_profile_views.lab_logo_edit,
+        name="lab-logo-edit",
+    ),
+    path(
+        "setup/locations/laboratories/<int:laboratory_id>/logo/remove/",
+        lab_profile_views.lab_logo_remove,
+        name="lab-logo-remove",
+    ),
     path(
         "lab/profile/logo/<str:sha256>/",
         lab_profile_views.lab_logo_image,
         name="lab-logo-image",
     ),
     path(
-        "lab/profile/certificates/new/",
+        "setup/locations/laboratories/<int:laboratory_id>/certificates/new/",
         lab_profile_views.lab_certificate_edit,
         name="lab-certificate-create",
     ),
     path(
-        "lab/profile/certificates/<int:pk>/",
+        "setup/locations/laboratories/<int:laboratory_id>/certificates/<int:pk>/",
         lab_profile_views.lab_certificate_edit,
         name="lab-certificate-edit",
     ),
     path(
-        "lab/profile/certificates/<int:pk>/remove/",
+        "setup/locations/laboratories/<int:laboratory_id>/certificates/<int:pk>/remove/",
         lab_profile_views.lab_certificate_remove,
         name="lab-certificate-remove",
     ),
     path("lab/modules/<slug:key>/", lab_profile_views.lab_module, name="lab-module"),
     path(
-        "lab/contacts/<slug:kind>/",
+        "setup/locations/laboratories/<int:laboratory_id>/contacts/<slug:kind>/",
         lab_profile_views.lab_contact_edit,
         name="lab-contact-edit",
     ),

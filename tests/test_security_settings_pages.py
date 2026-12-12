@@ -11,7 +11,9 @@ from accounts.models import User
 from accounts.roles import ROLES
 from clients.models import Client
 from core import lab_profile, security_settings
+from core.concurrency import record_token
 from core.models import AuditEvent, Lab, LabContact
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
 pytestmark = pytest.mark.django_db
 
@@ -47,14 +49,17 @@ def portal_account(db):
     )
 
 
-def contact_data(**changes):
+def contact_data(form=None, **changes):
     data = {
         "name": "Example Privacy Office",
         "title": "Privacy official",
         "email": "privacy@example.invalid",
         "phone": "555-0144",
         "reason": "Named by the laboratory director.",
-        "expected_revision": "0",
+        "expected_revision": form["expected_revision"].value() if form else 0,
+        "original_state": form["original_state"].value()
+        if form
+        else record_token(LabContact(kind="privacy")),
     }
     return data | changes
 
@@ -71,9 +76,13 @@ def record(admin, kind="security", **values):
     return saved
 
 
+def contact_url(kind):
+    return reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, kind])
+
+
 def routes():
     page = reverse("security-settings")
-    form = reverse("lab-contact-edit", args=["privacy"])
+    form = contact_url("privacy")
     return [page, form, form + "?from=security"]
 
 
@@ -131,7 +140,7 @@ def test_an_inactive_admin_is_signed_out(client, lab, admin):
 
 
 def test_an_unknown_contact_is_not_found(client, lab, admin, staff):
-    url = reverse("lab-contact-edit", args=["billing"])
+    url = contact_url("billing")
     client.force_login(admin)
     assert client.get(url).status_code == 404
     assert client.post(url, contact_data()).status_code == 404
@@ -159,9 +168,46 @@ def test_admin_sees_every_group_both_contacts_and_edit_links(client, lab, admin)
                 assert f"<code>{fact.setting}</code>" in text
     assert "Example Security Office" in text and "security@example.invalid" in text
     assert "Privacy contact" in text and "Not recorded" in text
-    form = reverse("lab-contact-edit", args=["security"])
-    assert f'href="{form}?from=security"' in text
-    assert f'href="{reverse("lab-contact-edit", args=["privacy"])}?from=security"' in text
+    for kind in ("security", "privacy"):
+        assert f'href="{contact_url(kind)}?from=security"' in text
+
+
+def test_security_settings_only_show_the_initial_laboratory_contacts_and_history(
+    client, lab, admin
+):
+    former = LabContact.objects.create(kind="security", name="Former Security Office", revision=1)
+    legacy = AuditEvent.objects.create(
+        actor=admin,
+        action="lab.contact_changed",
+        object_type="core.labcontact",
+        object_id=str(former.pk),
+        after={"kind": former.kind, "name": former.name},
+        reason="Previous appointment",
+    )
+    initial = record(admin)
+    other = PerformingLaboratory.objects.create(name="West laboratory", code="WEST")
+    for kind in ("security", "privacy"):
+        lab_profile.save_contact(
+            actor=admin,
+            laboratory_id=other.pk,
+            kind=kind,
+            values={"name": f"West {kind} office"},
+            expected_revision=0,
+            reason="West appointment",
+        )
+    client.force_login(admin)
+    page = client.get(reverse("security-settings"))
+    assert [c.laboratory_id for c in page.context["contacts"]] == [INITIAL_LABORATORY_ID] * 2
+    assert {event.reason for event in page.context["history"]} == {
+        "Synthetic reason for the test.",
+        legacy.reason,
+    }
+    text = page.content.decode()
+    assert initial.name in text and "Former Security Office" in text
+    assert "West appointment" not in text
+    for kind in ("security", "privacy"):
+        assert f"West {kind} office" not in text
+        assert reverse("lab-contact-edit", args=[other.pk, kind]) not in text
 
 
 def test_page_reads_the_contacts_once(client, lab, admin):
@@ -181,8 +227,8 @@ def test_page_without_a_laboratory_offers_no_edit(client, admin):
     client.force_login(admin)
     response = client.get(reverse("security-settings"))
     assert response.status_code == 200
-    assert reverse("lab-contact-edit", args=["security"]) not in response.content.decode()
-    form = client.post(reverse("lab-contact-edit", args=["security"]), contact_data())
+    assert contact_url("security") not in response.content.decode()
+    form = client.post(contact_url("security"), contact_data())
     assert form.status_code == 200 and b"No laboratory configured" in form.content
     assert not LabContact.objects.exists()
 
@@ -215,14 +261,14 @@ def test_history_holds_at_most_twenty_changes(client, lab, admin):
 
 def test_form_saves_and_returns_to_the_profile(client, lab, admin):
     client.force_login(admin)
-    url = reverse("lab-contact-edit", args=["privacy"])
+    url = contact_url("privacy")
     page = client.get(url)
     assert page.status_code == 200 and page.context["page_title"] == "Edit privacy contact"
     assert page.context["form"]["expected_revision"].value() == 0
-    response = client.post(url, contact_data(), follow=True)
-    assert response.redirect_chain == [(reverse("lab-profile"), 302)]
+    response = client.post(url, contact_data(page.context["form"]), follow=True)
+    assert response.redirect_chain == [(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]), 302)]
     assert "Privacy contact saved." in response.content.decode()
-    contact = LabContact.objects.get(kind="privacy")
+    contact = LabContact.objects.get(laboratory_id=INITIAL_LABORATORY_ID, kind="privacy")
     assert (contact.name, contact.email, contact.revision) == (
         "Example Privacy Office",
         "privacy@example.invalid",
@@ -234,22 +280,24 @@ def test_form_saves_and_returns_to_the_profile(client, lab, admin):
 
 def test_form_opened_from_security_settings_returns_there(client, lab, admin):
     client.force_login(admin)
-    url = reverse("lab-contact-edit", args=["security"]) + "?from=security"
+    url = contact_url("security") + "?from=security"
     page = client.get(url)
     assert page.context["cancel_url"] == reverse("security-settings")
     assert page.context["page_title"] == "Edit security contact"
-    response = client.post(url, contact_data(name="Example Security Office"))
+    response = client.post(url, contact_data(page.context["form"], name="Example Security Office"))
     assert response.status_code == 302 and response["Location"] == reverse("security-settings")
     # Any other marker returns to the profile; no address is taken from the request.
-    other = reverse("lab-contact-edit", args=["security"]) + "?from=https://example.invalid/"
-    response = client.post(other, contact_data(expected_revision="1", phone="555-0199"))
-    assert response.status_code == 302 and response["Location"] == reverse("lab-profile")
+    other = contact_url("security") + "?from=https://example.invalid/"
+    response = client.post(other, contact_data(client.get(other).context["form"], phone="555-0199"))
+    assert response.status_code == 302 and response["Location"] == reverse(
+        "lab-profile", args=[INITIAL_LABORATORY_ID]
+    )
 
 
 def test_form_shows_the_current_values_and_revision(client, lab, admin):
     record(admin, title="Security official")
     client.force_login(admin)
-    form = client.get(reverse("lab-contact-edit", args=["security"])).context["form"]
+    form = client.get(contact_url("security")).context["form"]
     assert form["name"].value() == "Example Security Office"
     assert form["title"].value() == "Security official"
     assert form["expected_revision"].value() == 1
@@ -257,17 +305,23 @@ def test_form_shows_the_current_values_and_revision(client, lab, admin):
     assert form.fields["email"].widget.input_type == "email"
 
 
-def test_a_stale_form_keeps_the_input_and_writes_nothing(client, lab, admin):
+@pytest.mark.parametrize(
+    "revision,message",
+    [(0, "was changed after you opened this form"), (1, "This record changed after you opened it")],
+)
+def test_a_stale_form_keeps_the_input_and_writes_nothing(client, lab, admin, revision, message):
     client.force_login(admin)
-    url = reverse("lab-contact-edit", args=["privacy"])
-    assert client.post(url, contact_data()).status_code == 302
+    url = contact_url("privacy")
+    form = client.get(url).context["form"]
+    assert client.post(url, contact_data(form)).status_code == 302
     before = AuditEvent.objects.count()
-    response = client.post(
-        url, contact_data(name="Typed Office Name", reason="Typed reason.", expected_revision="0")
-    )
+    # Supplying the new revision alone cannot make the original state current.
+    draft = contact_data(form, name="Typed Office Name", reason="Typed reason.")
+    response = client.post(url, draft | {"expected_revision": revision})
     assert response.status_code == 200
     text = response.content.decode()
-    assert "was changed after you opened this form" in text
+    assert message in text
+    assert response.context["form"]["original_state"].value() == draft["original_state"]
     assert "Typed Office Name" in text and "Typed reason." in text
     assert LabContact.objects.get(kind="privacy").name == "Example Privacy Office"
     assert AuditEvent.objects.count() == before
@@ -285,7 +339,7 @@ def test_field_errors_show_under_their_field_with_input_kept(
     client, lab, admin, changes, field, message
 ):
     client.force_login(admin)
-    url = reverse("lab-contact-edit", args=["privacy"])
+    url = contact_url("privacy")
     response = client.post(url, contact_data(title="Typed Title", **changes))
     assert response.status_code == 200
     assert message in response.context["form"].errors[field]
@@ -296,10 +350,10 @@ def test_field_errors_show_under_their_field_with_input_kept(
 def test_no_change_says_so(client, lab, admin):
     record(admin, kind="privacy", name="Example Privacy Office")
     client.force_login(admin)
-    url = reverse("lab-contact-edit", args=["privacy"])
+    url = contact_url("privacy")
     response = client.post(
         url,
-        contact_data(title="", email="", phone="", expected_revision="1"),
+        contact_data(client.get(url).context["form"], title="", email="", phone=""),
         follow=True,
     )
     assert "No changes to save." in response.content.decode()
@@ -308,7 +362,7 @@ def test_no_change_says_so(client, lab, admin):
 
 def test_form_responses_are_never_cached(client, lab, admin):
     client.force_login(admin)
-    url = reverse("lab-contact-edit", args=["privacy"])
+    url = contact_url("privacy")
     for response in (client.get(url), client.post(url, contact_data(email="bad"))):
         assert "no-store" in response["Cache-Control"]
 
@@ -337,18 +391,18 @@ def test_profile_shows_contacts_to_every_staff_role_and_edit_to_admin(client, la
     admin = staff("security-profile-admin", "admin")
     record(admin, email="security@example.invalid", phone="555-0143")
     client.force_login(staff(f"security-profile-{role}", role) if role != "admin" else admin)
-    text = client.get(reverse("lab-profile")).content.decode()
+    text = client.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID])).content.decode()
     assert "Security and privacy contacts" in text
     assert "Example Security Office" in text and "555-0143" in text
     assert "Privacy contact" in text and "Not recorded" in text
-    edit = reverse("lab-contact-edit", args=["security"])
+    edit = contact_url("security")
     assert (f'href="{edit}"' in text) == (role == "admin")
 
 
 def test_profile_history_names_the_contact(client, lab, admin):
     record(admin, kind="privacy", name="Example Privacy Office")
     client.force_login(admin)
-    response = client.get(reverse("lab-profile"))
+    response = client.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     event = next(e for e in response.context["history"] if e.action == "lab.contact_changed")
     assert event.detail.startswith("Privacy contact")
     assert "Synthetic reason for the test." in response.content.decode()

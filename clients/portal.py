@@ -19,7 +19,7 @@ from django.views.decorators.cache import never_cache
 from accounts.grant_ends import database_today, last_day_of
 from core.concurrency import one_reading, reading_account
 from core.lab_profile import logo_facts
-from core.models import Lab
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
 from .models import ClientContact, PortalAccess
 
@@ -101,6 +101,7 @@ def home(request):
             raise PermissionDenied("The client portal is for client accounts.")
         counted_at = timezone.now()
         client = reader.client
+        laboratory = PerformingLaboratory.objects.filter(pk=INITIAL_LABORATORY_ID).first()
         queues = home_queues(reader)
         sections = [
             (item.queue.anchor, item.queue.title)
@@ -120,7 +121,8 @@ def home(request):
                 "counted_at": counted_at,
                 "client": client,
                 "contacts": portal_contacts(reader).order_by("name", "pk"),
-                "logo": logo_facts(Lab.objects.filter(pk=1).first()),
+                "laboratory": laboratory,
+                "logo": logo_facts(laboratory),
                 "access_last_day": _access_ending(reader),
                 "portal_sections": sections,
             },

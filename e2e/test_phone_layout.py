@@ -6,8 +6,11 @@ import re
 
 import pytest
 from conftest import Lab, View
+from django.urls import reverse
 from helpers import contrast_ratio, grid_search, sign_in
 from playwright.sync_api import Page, expect
+
+from locations.models import INITIAL_LABORATORY_ID
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -27,17 +30,12 @@ STAFF = [
     "/setup/locations/",
     "/setup/region-access/",
     "/teams/access/",
-    "/lab/profile/",
     "/validation/",
     "/validation/reviews/",
     "/training/",
     "/training/people/",
     "/training/{training}/",
     "/training/people/{attendee}/",
-    "/lab/profile/edit/",
-    "/lab/profile/logo/",
-    "/lab/profile/certificates/new/",
-    "/lab/contacts/privacy/",
     "/lab/security/",
     "/lab/security/reasons/",
     "/lab/announcements/",
@@ -102,6 +100,17 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
         page.goto(url.format(clinic=clinic, training=training, attendee=attendee))
         check(page, url, problems)
 
+    for route, args in (
+        ("lab-profile", []),
+        ("lab-profile-edit", []),
+        ("lab-logo-edit", []),
+        ("lab-certificate-create", []),
+        ("lab-contact-edit", ["privacy"]),
+    ):
+        url = reverse(route, args=[INITIAL_LABORATORY_ID, *args])
+        assert page.goto(url).status == 200
+        check(page, url, problems)
+
     # Surfaces that open over a page: the navigation drawer, page help and a form dialog.
     page.goto("/clients/")
     page.get_by_role("navigation", name="Quick actions").get_by_role("button", name="Menu").click()
@@ -145,6 +154,7 @@ LISTS = [
     "/clients/",
     "/teams/",
     "/setup/categories/",
+    "/setup/locations/certificates/",
     "/lab/announcements/",
     "/lab/security/reasons/",
     "/quality/nonconformances/",
@@ -168,7 +178,7 @@ LISTS = [
 # the demonstration gives demo_supervisor. They have no search box, and only People sorts.
 LIST_ACCOUNTS = {url: "demo_supervisor" for url in LISTS if url.startswith("/audit-review/")}
 UNSORTED = (set(LIST_ACCOUNTS) - {"/audit-review/people/"}) | {"/teams/", "/setup/categories/"}
-NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/"}
+NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/", "/setup/locations/certificates/"}
 # To read lists the signed-in person's own requests: client services is asked to read the privacy
 # policy. It has a search box and sorts like the others.
 LIST_ACCOUNTS["/documents/to-read/"] = "demo_client_services"

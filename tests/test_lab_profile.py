@@ -16,6 +16,8 @@ from PIL import Image, ImageFile
 from core import lab_profile
 from core.concurrency import record_token
 from core.models import MAX_LOGO_BYTES, AuditEvent, Lab, LabCertificate, LabLogo
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory, Region
+from locations.services import save_laboratory
 
 pytestmark = pytest.mark.django_db
 
@@ -24,7 +26,8 @@ TODAY = date(2026, 11, 12)
 
 @pytest.fixture
 def lab():
-    return Lab.objects.create(name="Example Reference Laboratory")
+    Lab.objects.create(name="Example Reference Laboratory")
+    return PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID)
 
 
 @pytest.fixture
@@ -273,3 +276,148 @@ def test_certificates_show_their_state_on_a_date(lab, admin):
         "EXPIRED": "expired",
         "UPCOMING": "not_yet_valid",
     }
+
+
+@pytest.fixture
+def other(lab):
+    return PerformingLaboratory.objects.create(name="Second laboratory", code="SECOND")
+
+
+def test_profile_and_location_edits_share_an_address_and_reject_stale_forms(lab, other, admin):
+    region = Region.objects.create(name="West")
+    other.all_regions = False
+    other.save()
+    other.regions.add(region)
+    before = record_token(other)
+    changed, _ = lab_profile.save_identity(
+        actor=admin,
+        laboratory_id=other.pk,
+        values={"city": "Example Town", "phone": "555-0101"},
+        expected_state=before,
+    )
+    assert changed.pk == other.pk and changed.revision == other.revision + 1
+    location_edit = dict(
+        actor=admin,
+        laboratory_id=other.pk,
+        name=other.name,
+        code=other.code,
+        all_regions=False,
+        regions=[region],
+        city="New Town",
+        reason="Moved",
+    )
+    with pytest.raises(ValidationError, match="record changed"):
+        save_laboratory(**location_edit, expected_revision=other.revision)
+    changed, _ = lab_profile.set_logo(actor=admin, laboratory_id=other.pk, uploaded=image_file())
+    token = record_token(changed)
+    moved = save_laboratory(**location_edit, expected_revision=changed.revision)
+    assert moved.city == "New Town" and moved.phone == "555-0101"
+    assert moved.logo_id and moved.logo_id == changed.logo_id
+    with pytest.raises(ValidationError, match="changed after"):
+        lab_profile.save_identity(
+            actor=admin,
+            laboratory_id=other.pk,
+            values={"city": "Old Town"},
+            expected_state=token,
+        )
+    lab.refresh_from_db()
+    assert not lab.city and not lab.phone and not lab.logo_id
+    assert not Lab.objects.get().city
+    assert not lab_profile.history()
+    assert [entry.action for entry in lab_profile.history(laboratory_id=other.pk)] == [
+        "lab.logo_changed",
+        "lab.profile_changed",
+    ]
+
+
+def test_forms_cannot_be_reused_for_another_laboratory(lab, other, admin):
+    opened = record_token(lab)
+    kwargs = {"actor": admin, "laboratory_id": other.pk, "expected_state": opened}
+    with pytest.raises(ValidationError, match="changed after"):
+        lab_profile.save_identity(**kwargs, values={"city": "Example"})
+    with pytest.raises(ValidationError, match="changed after"):
+        lab_profile.set_logo(**kwargs, uploaded=image_file())
+    with pytest.raises(ValidationError, match="changed after"):
+        lab_profile.remove_logo(**kwargs)
+    with pytest.raises(ValidationError, match="changed after"):
+        lab_profile.save_certificate(**kwargs, instance=certificate())
+    with pytest.raises(ValidationError, match="changed after"):
+        lab_profile.save_contact(
+            actor=admin,
+            laboratory_id=other.pk,
+            kind="director",
+            expected_revision=0,
+            expected_state=record_token(lab_profile.director()),
+            values={"name": "Example director"},
+            reason="Appointment",
+        )
+    assert not AuditEvent.objects.exists()
+
+
+def test_certificate_ownership_limits_and_history_survive_removal(lab, other, admin, monkeypatch):
+    monkeypatch.setattr(lab_profile, "MAX_CERTIFICATES", 1)
+    first, _ = lab_profile.save_certificate(actor=admin, instance=certificate())
+    second, _ = lab_profile.save_certificate(
+        actor=admin, laboratory_id=other.pk, instance=certificate(number="SECOND")
+    )
+    assert lab_profile.certificates_with_state(TODAY) == [first]
+    assert lab_profile.certificates_with_state(
+        TODAY, LabCertificate.objects.all(), laboratory_id=other.pk
+    ) == [second]
+    with pytest.raises(ValidationError, match="at most"):
+        lab_profile.save_certificate(actor=admin, laboratory_id=other.pk, instance=certificate())
+    second.laboratory = lab
+    second.number = "CHANGED"
+    with pytest.raises(ValidationError, match="no longer exists"):
+        lab_profile.save_certificate(actor=admin, instance=second)
+    with pytest.raises(ValidationError, match="no longer exists"):
+        lab_profile.remove_certificate(actor=admin, pk=second.pk)
+    second.refresh_from_db()
+    assert second.laboratory == other and second.number == "SECOND"
+    lab_profile.remove_certificate(actor=admin, laboratory_id=other.pk, pk=second.pk)
+    assert [event.object_id for event in lab_profile.history()] == [str(first.pk)]
+    assert [event.action for event in lab_profile.history(laboratory_id=other.pk)] == [
+        "lab.certificate_removed",
+        "lab.certificate_added",
+    ]
+
+
+def test_contacts_and_logos_are_independent_with_each_change_attributed(lab, other, admin):
+    for site in (lab, other):
+        blank = lab_profile.director(laboratory_id=site.pk)
+        assert blank.laboratory_id == site.pk and blank.revision == 0
+        for kind in ("security", "director", "privacy"):
+            lab_profile.save_contact(
+                actor=admin,
+                laboratory_id=site.pk,
+                kind=kind,
+                expected_revision=0,
+                expected_state=record_token(lab_profile.contact(kind, laboratory_id=site.pk)),
+                values={"name": site.name},
+                reason="Appointment",
+            )
+        lab_profile.set_logo(actor=admin, laboratory_id=site.pk, uploaded=image_file())
+    assert LabLogo.objects.count() == 1
+    lab_profile.remove_logo(actor=admin, laboratory_id=other.pk)
+    lab.refresh_from_db()
+    other.refresh_from_db()
+    assert lab.logo_id and not other.logo_id
+    assert lab_profile.director().name == lab.name
+    assert lab_profile.director(laboratory_id=other.pk).name == other.name
+    assert lab_profile.contact("security").name == lab.name
+    assert [row.name for row in lab_profile.contacts(laboratory_id=other.pk)] == [other.name] * 2
+    for site in (lab, other):
+        events = list(lab_profile.history(laboratory_id=site.pk))
+        assert len(events) == (4 if site == lab else 5)
+        contacts = [
+            event.after["name"] for event in events if event.action == "lab.contact_changed"
+        ]
+        assert contacts == [site.name] * 3
+
+
+def test_profile_changes_recheck_the_acting_account(lab, admin):
+    assert lab_profile.can_manage(admin)
+    admin.groups.clear()
+    with pytest.raises(PermissionDenied):
+        lab_profile.save_identity(actor=admin, values={"city": "Example"})
+    assert not AuditEvent.objects.exists()

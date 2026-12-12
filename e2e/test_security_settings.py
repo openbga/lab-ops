@@ -6,10 +6,12 @@ import re
 
 import pytest
 from conftest import DESKTOP, NARROW
+from django.urls import reverse
 from helpers import field, sign_in, sign_out
 from playwright.sync_api import Page, expect
 
 from core.models import AuditEvent, LabContact
+from locations.models import INITIAL_LABORATORY_ID
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -44,11 +46,14 @@ def test_admin_edits_a_contact_and_staff_read_it_on_the_profile(page: Page, demo
     expect(row).to_contain_text("Example Privacy Desk")
     expect(row).to_contain_text("privacy-desk@example.invalid")
     expect(main).to_contain_text("The privacy desk took over from the compliance office.")
-    assert LabContact.objects.get(kind="privacy").name == "Example Privacy Desk"
+    assert (
+        LabContact.objects.get(laboratory_id=INITIAL_LABORATORY_ID, kind="privacy").name
+        == "Example Privacy Desk"
+    )
     event = AuditEvent.objects.filter(action="lab.contact_changed").latest("occurred_at")
     assert event.actor.username == "demo_admin" and event.after["kind"] == "privacy"
 
-    page.goto("/lab/profile/")
+    page.goto(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     expect(page.get_by_role("main")).to_contain_text("Example Privacy Desk")
     assert page.console_errors == []
 
@@ -65,7 +70,7 @@ def test_admin_edits_a_contact_and_staff_read_it_on_the_profile(page: Page, demo
 
     # Other staff read the contacts on the profile, without the form's links and the menu item.
     sign_in(page, "demo_supervisor", demo.password)
-    page.goto("/lab/profile/")
+    page.goto(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     profile = page.get_by_role("main")
     contacts = profile.get_by_role("region", name="Security and privacy contacts")
     expect(contacts).to_contain_text("Information Security Office")

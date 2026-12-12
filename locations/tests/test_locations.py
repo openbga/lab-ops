@@ -260,7 +260,10 @@ def test_pages_record_changes_and_require_explicit_laboratory(client, admin):
     edit_lab = reverse("locations:laboratory-edit", args=[lab.pk])
     changed = {**values, "is_active": "on", "expected_revision": 1, "name": "Shore"}
     assert "reason" in client.post(edit_lab, changed).context["form"].errors
-    assert client.post(edit_lab, {**changed, "reason": "Simplify"}).url == url
+    profile = reverse("lab-profile", args=[lab.pk])
+    assert response.url == profile
+    assert client.get(edit_lab).context["cancel_url"] == profile
+    assert client.post(edit_lab, {**changed, "reason": "Simplify"}).url == profile
     page = client.get(url).content.decode()
     assert "Shore" in page and "Atlantic" in page and "France" in page
     create = reverse("teams:team-create")
@@ -274,8 +277,13 @@ def test_pages_record_changes_and_require_explicit_laboratory(client, admin):
 def test_non_admin_cannot_read_or_write_setup(client):
     supervisor = staff("supervisor", "supervisor")
     client.force_login(supervisor)
+    directory = client.get(reverse("locations:overview"))
+    assert directory.status_code == 200
+    assert "regions" not in directory.context and "modules" not in directory.context
+    assert "history" not in directory.context
+    assert reverse("lab-profile", args=[1]) in directory.content.decode()
     for name, args in (
-        ("overview", []),
+        ("certificates", []),
         ("region-create", []),
         ("region-edit", [999]),
         ("laboratory-create", []),
@@ -283,7 +291,7 @@ def test_non_admin_cannot_read_or_write_setup(client):
     ):
         url = reverse("locations:" + name, args=args)
         assert client.get(url).status_code == 403
-        if name != "overview":
+        if name != "certificates":
             assert client.post(url, {}).status_code == 403
     with pytest.raises(PermissionDenied):
         services.save_region(actor=supervisor, name="North", countries=[])
