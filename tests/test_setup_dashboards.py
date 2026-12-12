@@ -155,14 +155,12 @@ def test_certificate_dates_are_inclusive_and_drill_down_to_the_same_counts(clien
     response = dashboard(client, "laboratory-setup")
     row = queues(response)["certificates-ending"]
     assert row.count == 3
-    assert row.url.endswith("#certificates-heading")
-    assert client.get(row.url).context["total"] == 3
+    assert row.url.startswith(reverse("locations:certificates"))
+    assert client.get(row.url).context["page_obj"].paginator.count == 3
     for part, expected in zip(row.parts, (1, 2), strict=True):
         assert part["count"] == expected
-        assert client.get(part["url"]).context["total"] == expected
-    # The panel sorts by position and authority, and punctuation collates differently
-    # between PostgreSQL locales. The status belongs to the actual end date.
-    certificates = client.get(row.url).context["certificates"]
+        assert client.get(part["url"]).context["page_obj"].paginator.count == expected
+    certificates = client.get(row.url).context["page_obj"]
     assert {item.valid_until: item.state for item in certificates} == {
         day - timedelta(days=1): "expired",
         day: "current",

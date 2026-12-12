@@ -16,14 +16,14 @@
     ]},
     {"title": "Stop using a laboratory", "steps": [
       "In [[Teams]], reassign or deactivate each active team at this laboratory.",
-      "Return to the laboratory, clear [[Active]], give the reason and select [[Save changes]]."
+      "Open the laboratory's profile and select [[Edit laboratory]]. Clear [[Active]], give the reason and select [[Save changes]]."
     ]}
   ],
   "good_to_know": [
     "A laboratory’s address and the regions it serves can differ. Choose its coverage separately.",
     "This laboratory’s time zone sets the calendar day for its tickets. Each business calendar has its own time zone for opening hours and holidays.",
     "Earlier tickets keep their laboratory, even when you deactivate it.",
-    "Editing a performing laboratory leaves the organization’s profile unchanged."
+    "Use [[Edit contact details]] on the laboratory's profile to change the phone, email or website."
   ],
   "sections": [
     {"title": "Performing laboratory", "items": [
@@ -43,8 +43,8 @@
       {"label": "Selected regions", "description": "Select at least one active region if the laboratory serves a limited area. Add any missing region on Regions and laboratories first."},
       {"label": "Active", "description": "Edit only. New laboratories start active. An inactive laboratory cannot take a new team. If deactivation fails, move or deactivate its active teams first. One laboratory must stay active."},
       {"label": "Reason for change", "description": "Required on edit. Kept with the change, who made it and when."},
-      {"label": "Add laboratory / Save changes", "description": "Save and return to Regions and laboratories. Edits must change at least one detail. Validation errors keep your entries. If the laboratory changed since you opened it, reload and review the current details."},
-      {"label": "Cancel", "description": "Leave without saving."}
+      {"label": "Add laboratory / Save changes", "description": "Save and open the selected laboratory's profile. Edits must change at least one detail. Validation errors keep your entries. If the laboratory changed since you opened it, reload and review the current details."},
+      {"label": "Cancel", "description": "Leaves without saving. When adding, returns to Regions and laboratories. When editing, returns to the laboratory's profile."}
     ]}
   ],
   "sources": ["locations/urls.py", "locations/views.py", "locations/models.py", "locations/forms.py", "locations/timezones.py", "locations/services.py", "locations/tests/test_locations.py", "core/addresses.py", "core/address_forms.py", "templates/core/record_form.html", "teams/services.py"]

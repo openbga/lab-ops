@@ -26,7 +26,7 @@ from clients.models import Client as ClientOrganization
 from core import lab_profile, modules, signoffs
 from core import signing as signing_service
 from core.management.commands import seed_demo
-from core.models import Announcement, AuditEvent, Lab, LabContact, SignOff, UserPreference
+from core.models import Announcement, AuditEvent, LabContact, SignOff, UserPreference
 from documents import services, views
 from documents.models import Document, Version
 from documents.tests import test_flow as flow_examples
@@ -367,12 +367,8 @@ def test_approval_refusal_names_the_signer_whose_name_will_be_recorded(
         return result
 
     monkeypatch.setattr(signing_service, "check_factors", during_refusal)
-    refused = signing.post(
-        address,
-        signed_submission(
-            opened, "incorrect", reason="Reviewed the document and its current version."
-        ),
-    )
+    reason = "Reviewed the document and its current version."
+    refused = signing.post(address, signed_submission(opened, "incorrect", reason=reason))
     # Django test clients broadcast template-render signals across threads. Inspect the
     # actual response delivered to the signing browser, which contains only its own form.
     assert refused.status_code == 200
@@ -380,6 +376,7 @@ def test_approval_refusal_names_the_signer_whose_name_will_be_recorded(
     revision_input = re.search(r'<input[^>]+name="expected_revision"[^>]+>', body)
     next_revision = int(re.search(r'value="(\d+)"', revision_input.group()).group(1))
     assert "Incorrect password" in body and "Updated title" in body
+    assert reason in body
     assert not SignOff.objects.exists()
     retry = signing.post(
         address,
@@ -388,12 +385,14 @@ def test_approval_refusal_names_the_signer_whose_name_will_be_recorded(
             "confirm_username": director.username,
             "confirm_password": first_round.PASSWORD,
             "expected_revision": next_revision,
+            "reason": reason,
         },
     )
     assert retry.status_code == 302
     version.refresh_from_db()
     assert version.approval.signer_name == "Morgan Sample"
     assert version.approval.signer_name in body
+    assert AuditEvent.objects.get(action="document.version_approved").reason == reason
 
 
 # Adapted (coordinator): a documented limit (docs/architecture.md, Sign-offs and controlled
@@ -1001,6 +1000,7 @@ def test_document_schema_round_trip_inside_a_transaction_that_created_an_account
             assert foreign_keys == {
                 ("document_id",): ("documents_document", "id"),
                 ("approval_id",): ("core_signoff", "id"),
+                ("rejection_id",): ("core_signoff", "id"),
                 **{
                     (f"{action}_by_id",): ("accounts_user", "id")
                     for action in ("created", "submitted", "withdrawn", "scheduled")
@@ -1109,19 +1109,19 @@ def test_architecture_describes_the_seed_leaving_the_director_unnamed(
 
 
 @pytest.mark.django_db
-def test_release_note_accounts_for_profile_switch_and_access_review_before_activation(
+def test_release_note_accounts_for_module_switch_and_access_review_before_activation(
     client, staff, settings
 ):
-    Lab.objects.create(name="Example upgrade laboratory")
     admin = staff("verify-upgrade", "admin")
     admin.user_permissions.add(
         Permission.objects.get(content_type__app_label="accounts", codename="review_audit_records")
     )
     client.force_login(admin)
-    profile = client.get(reverse("lab-profile"))
-    switch = next(row for row in profile.context["modules"] if row["key"] == "documents")
+    directory = client.get(reverse("locations:overview"))
+    assert directory.status_code == 200
+    switch = next(row for row in directory.context["modules"] if row["key"] == "documents")
     assert switch["name"] == "Controlled documents" and not switch["is_enabled"]
-    assert f'href="{reverse("lab-module", args=["documents"])}"'.encode() in profile.content
+    assert f'href="{reverse("lab-module", args=["documents"])}"'.encode() in directory.content
     report = client.get(reverse("access_review:accounts"))
     assert report.status_code == 200
     for codename in (

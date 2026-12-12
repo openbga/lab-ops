@@ -183,7 +183,7 @@ Keep them protected for their applicable retention periods.
 
 ## Set up Privacy records
 
-1. On **Laboratory profile**, turn on **Privacy records** and give a reason. A superuser
+1. In **Regions and laboratories**, turn on **Privacy records** and give a reason. A superuser
    grants **Can view patient information** in the admin console. Check the recipients' team
    and location access. Supervisors with the capability can record incidents.
 2. For request intake, use **Ticket categories** to **Load presets** and select **Privacy
@@ -192,8 +192,10 @@ Keep them protected for their applicable retention periods.
    laboratory handles and add its approved identity and authority check methods. A request
    needs a configured period before it can be registered, and a check needs an active
    method for each of its two parts.
-4. On **Laboratory profile**, record the **Privacy contact** and **Security contact** so staff
-   can route reports to the right person or office under the laboratory's procedure.
+4. Open the original performing laboratory's profile from **Regions and laboratories** or use
+   **Security settings** to record the deployment's **Privacy contact** and **Security contact**.
+   Use each laboratory's own profile to record its local contacts. Staff use the contacts to
+   route reports under the laboratory's procedure.
 
 When someone reports a privacy issue, staff can send it to the privacy or security contact
 using the laboratory's approved channel. Use a ticket or order reference and keep patient
@@ -330,6 +332,29 @@ The country migrations refuse reversal once an affected address has a country. T
 calendar migration refuses reversal if records use an explicit calendar time zone, a target
 scoped to a laboratory or region, or clock transfer history or a saved zone different from the
 organization's. [Workflow setup](workflows.md#12-set-up-the-desk)
+
+## Upgrade for laboratory profiles
+
+1. Schedule a maintenance window and take a [database backup](#take-a-backup) with writes
+   suspended. Stop traffic to the old web application, drain in-flight requests and stop any
+   other old writers, including the scheduled job runner, before migrating. An older process
+   can still write to the old shared profile fields on the expanded schema, where the new
+   application no longer reads them.
+2. Run `python manage.py migrate` once with the new image. The migrations attach existing
+   certificates and security, privacy and director contacts to the original performing
+   laboratory and copy the old phone, email, website and logo there. They copy the old address
+   only when every address field on that laboratory is blank. An address with any recorded
+   field stays as entered. Earlier profile change events remain in the original laboratory's
+   history. The deployment keeps its name, time zone and retention statement.
+3. Start the new web revision and check `/ready/`. In **Regions and laboratories**, open the
+   original laboratory and verify its address, contacts, logo, certificates and history.
+   Review the deployment contacts in **Security settings** and, if applicable, check the
+   client portal home and the director displayed in **Controlled documents**. Start the
+   scheduled job runner on the new revision.
+
+Reversal is guarded when it would discard newly recorded laboratory contact details or logos,
+or leave contacts or certificates on another laboratory. Use a forward fix to preserve newer
+profile data during recovery.
 
 ## Upgrade for staff team access
 

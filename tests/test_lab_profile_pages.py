@@ -14,7 +14,9 @@ from PIL import Image
 from accounts.models import User
 from clients.models import Client
 from core import lab_profile
-from core.models import AuditEvent, Lab, LabCertificate, LabLogo
+from core.models import AuditEvent, Lab, LabCertificate, LabContact, LabLogo
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory, Region
+from teams.models import Team
 
 pytestmark = pytest.mark.django_db
 
@@ -30,7 +32,8 @@ def plain_static_storage(settings):
 
 @pytest.fixture
 def lab():
-    return Lab.objects.create(name="Example Reference Laboratory")
+    Lab.objects.create(name="Example Reference Laboratory")
+    return PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID)
 
 
 @pytest.fixture
@@ -56,11 +59,6 @@ def image_file(name="logo.png", image_format="PNG", size=(120, 60)):
 
 def identity_data(**changes):
     data = {
-        "address_line1": "100 Example Way",
-        "address_line2": "",
-        "city": "Testville",
-        "state": "NY",
-        "postal_code": "10000",
         "phone": "555-0100",
         "email": "lab@example.invalid",
         "website": "https://lab.example.invalid",
@@ -94,15 +92,18 @@ def test_other_staff_read_without_controls_and_cannot_change_anything(
     lab_profile.set_logo(actor=admin, uploaded=image_file())
     sha = LabLogo.objects.get().sha256
     before = AuditEvent.objects.count()
-    page_url = reverse("lab-profile")
+    page_url = reverse("lab-profile", args=[lab.pk])
     image_url = reverse("lab-logo-image", args=[sha])
     forms = [
-        reverse("lab-profile-edit"),
-        reverse("lab-logo-edit"),
-        reverse("lab-certificate-create"),
-        reverse("lab-certificate-edit", args=[listed.pk]),
+        reverse("lab-profile-edit", args=[lab.pk]),
+        reverse("lab-logo-edit", args=[lab.pk]),
+        reverse("lab-certificate-create", args=[lab.pk]),
+        reverse("lab-certificate-edit", args=[lab.pk, listed.pk]),
     ]
-    actions = [reverse("lab-logo-remove"), reverse("lab-certificate-remove", args=[listed.pk])]
+    actions = [
+        reverse("lab-logo-remove", args=[lab.pk]),
+        reverse("lab-certificate-remove", args=[lab.pk, listed.pk]),
+    ]
 
     technician = staff("profile-page-technical", "technical")
     client.force_login(technician)
@@ -163,14 +164,15 @@ def test_a_portal_account_fetches_only_the_current_logo(client, lab, admin, port
 
 def test_forms_save_through_the_service_and_refuse_a_stale_edit(client, lab, admin):
     client.force_login(admin)
-    edit = reverse("lab-profile-edit")
+    edit = reverse("lab-profile-edit", args=[lab.pk])
     stale = token(client, edit)
-    saved = client.post(edit, identity_data() | {"original_state": stale})
-    assert saved.status_code == 302 and saved["Location"] == reverse("lab-profile")
+    assert "address_line1" not in client.get(edit).context["form"].fields
+    saved = client.post(edit, identity_data(city="Other city", original_state=stale))
+    assert saved.status_code == 302 and saved["Location"] == reverse("lab-profile", args=[lab.pk])
     lab.refresh_from_db()
-    assert (lab.city, lab.state, lab.phone) == ("Testville", "NY", "555-0100")
+    assert (lab.city, lab.phone) == ("", "555-0100")
     event = AuditEvent.objects.get(action="lab.profile_changed")
-    assert event.actor == admin and event.after["city"] == "Testville"
+    assert event.actor == admin and event.after["phone"] == "555-0100"
 
     fresh = token(client, edit)
     unchanged = client.post(edit, identity_data() | {"original_state": fresh}, follow=True)
@@ -178,11 +180,11 @@ def test_forms_save_through_the_service_and_refuse_a_stale_edit(client, lab, adm
     assert AuditEvent.objects.count() == 1
 
     # A form opened before that change is refused and keeps what was typed.
-    refused = client.post(edit, identity_data(city="Typed City") | {"original_state": stale})
+    refused = client.post(edit, identity_data(phone="555-0123") | {"original_state": stale})
     assert refused.status_code == 200
-    assert b"changed after you opened it" in refused.content and b"Typed City" in refused.content
+    assert b"changed after you opened it" in refused.content and b"555-0123" in refused.content
     lab.refresh_from_db()
-    assert lab.city == "Testville"
+    assert lab.phone == "555-0100"
 
     invalid = client.post(
         edit, identity_data(website="ftp://x.example.invalid") | {"original_state": fresh}
@@ -190,17 +192,25 @@ def test_forms_save_through_the_service_and_refuse_a_stale_edit(client, lab, adm
     assert invalid.status_code == 200 and "website" in invalid.context["form"].errors
 
     # Certificates: add, change, refuse a stale change, remove.
-    create = reverse("lab-certificate-create")
+    create = reverse("lab-certificate-create", args=[lab.pk])
     assert (
         client.post(
-            create, certificate_data(valid_from="2026-02-01", valid_until="2026-01-01")
+            create,
+            certificate_data(
+                original_state=token(client, create),
+                valid_from="2026-02-01",
+                valid_until="2026-01-01",
+            ),
         ).status_code
         == 200
     )
-    assert client.post(create, certificate_data()).status_code == 302
+    assert (
+        client.post(create, certificate_data(original_state=token(client, create))).status_code
+        == 302
+    )
     row = LabCertificate.objects.get()
     assert row.number == "EX-00001"
-    url = reverse("lab-certificate-edit", args=[row.pk])
+    url = reverse("lab-certificate-edit", args=[lab.pk, row.pk])
     cert_token = token(client, url)
     assert (
         client.post(
@@ -215,12 +225,12 @@ def test_forms_save_through_the_service_and_refuse_a_stale_edit(client, lab, adm
     assert row.number == "EX-00002"
     # Removal carries the token of the row the administrator saw: none, or one from before a
     # change, is refused.
-    remove = reverse("lab-certificate-remove", args=[row.pk])
+    remove = reverse("lab-certificate-remove", args=[lab.pk, row.pk])
     for stale in ({}, {"original_state": cert_token}):
         refused = client.post(remove, stale, follow=True)
         assert "changed after you opened it" in refused.content.decode()
     assert LabCertificate.objects.filter(pk=row.pk).exists()
-    seen = client.get(reverse("lab-profile")).context["certificates"][0].token
+    seen = client.get(reverse("lab-profile", args=[lab.pk])).context["certificates"][0].token
     assert client.post(remove, {"original_state": seen}).status_code == 302
     assert not LabCertificate.objects.exists()
     assert [e.action for e in AuditEvent.objects.order_by("occurred_at")][1:] == [
@@ -230,21 +240,21 @@ def test_forms_save_through_the_service_and_refuse_a_stale_edit(client, lab, adm
     ]
 
     # Logo: upload, then a removal based on a stale page is refused, a current one succeeds.
-    logo_url = reverse("lab-logo-edit")
-    page_token = client.get(reverse("lab-profile")).context["lab_token"]
+    logo_url = reverse("lab-logo-edit", args=[lab.pk])
+    page_token = client.get(reverse("lab-profile", args=[lab.pk])).context["lab_token"]
     upload = client.post(
         logo_url, {"logo": image_file(), "original_state": token(client, logo_url)}
     )
     assert upload.status_code == 302
     lab.refresh_from_db()
     assert lab.logo_id is not None
-    remove = reverse("lab-logo-remove")
+    remove = reverse("lab-logo-remove", args=[lab.pk])
     for stale in ({}, {"original_state": page_token}):
         refused = client.post(remove, stale, follow=True)
         assert "changed after you opened it" in refused.content.decode()
     lab.refresh_from_db()
     assert lab.logo_id is not None
-    current = client.get(reverse("lab-profile")).context["lab_token"]
+    current = client.get(reverse("lab-profile", args=[lab.pk])).context["lab_token"]
     assert client.post(remove, {"original_state": current}).status_code == 302
     lab.refresh_from_db()
     assert lab.logo_id is None
@@ -255,7 +265,7 @@ def test_forms_save_through_the_service_and_refuse_a_stale_edit(client, lab, adm
 
 def test_an_invalid_upload_shows_the_service_message(client, lab, admin):
     client.force_login(admin)
-    url = reverse("lab-logo-edit")
+    url = reverse("lab-logo-edit", args=[lab.pk])
     for upload, message in (
         (SimpleUploadedFile("logo.png", b"not an image"), "This file could not be read"),
         (image_file(size=(10, 10)), "Each side must be between"),
@@ -286,7 +296,7 @@ def test_page_shows_state_and_escapes_lab_text(client, lab, admin, staff):
             ),
         )
     client.force_login(staff("profile-page-reader", "supervisor"))
-    page = client.get(reverse("lab-profile"))
+    page = client.get(reverse("lab-profile", args=[lab.pk]))
     text = page.content.decode()
     assert "<script>alert" not in text and "&lt;script&gt;alert(1)&lt;/script&gt;" in text
     assert "<i>Authority</i>" not in text and "<b>Own</b>" not in text
@@ -300,16 +310,19 @@ def test_removal_confirmation_names_the_certificate_as_recorded(client, lab, adm
         actor=admin, instance=LabCertificate(authority="123", number="456")
     )
     client.force_login(admin)
-    text = client.get(reverse("lab-profile")).content.decode()
+    text = client.get(reverse("lab-profile", args=[lab.pk])).content.decode()
     assert "Remove certificate 123 456?" in text and "certificate 579" not in text
 
 
 def test_page_without_a_laboratory_offers_no_changes(client, admin):
     client.force_login(admin)
-    page = client.get(reverse("lab-profile"))
+    page = client.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     assert page.status_code == 200 and b"No laboratory configured" in page.content
-    assert f'href="{reverse("lab-profile-edit")}"'.encode() not in page.content
-    form = client.post(reverse("lab-profile-edit"), identity_data())
+    assert (
+        f'href="{reverse("lab-profile-edit", args=[INITIAL_LABORATORY_ID])}"'.encode()
+        not in page.content
+    )
+    form = client.post(reverse("lab-profile-edit", args=[INITIAL_LABORATORY_ID]), identity_data())
     assert form.status_code == 200 and b"No laboratory configured" in form.content
     assert not Lab.objects.exists()
 
@@ -328,3 +341,161 @@ def test_image_route_serves_the_stored_bytes(client, lab, admin, staff):
     assert "private" in response["Cache-Control"] and "immutable" in response["Cache-Control"]
     assert client.get(reverse("lab-logo-image", args=["0" * 64])).status_code == 404
     assert client.get(reverse("lab-logo-image", args=["not-a-hash"])).status_code == 404
+
+
+def test_selected_profile_scopes_the_record_and_its_actions(client, lab, admin, staff, portal_user):
+    other = PerformingLaboratory.objects.create(
+        name="Northern laboratory",
+        code="NTH",
+        timezone="Europe/Paris",
+        city="North City",
+        country="FR",
+        all_regions=False,
+    )
+    other.regions.add(Region.objects.create(name="Northern region"))
+    Team.objects.create(name="Northern team", slug="north", laboratory=other)
+    client.force_login(admin)
+    profile = reverse("lab-profile", args=[other.pk])
+    for route, data in (
+        ("lab-profile-edit", identity_data(phone="555-0198")),
+        ("lab-logo-edit", {"logo": image_file()}),
+        ("lab-certificate-create", certificate_data(number="NTH-1234")),
+    ):
+        url = reverse(route, args=[other.pk])
+        response = client.post(url, data | {"original_state": token(client, url)})
+        assert response.status_code == 302 and response.url == profile
+    for kind in LabContact.Kind.values:
+        url = reverse("lab-contact-edit", args=[other.pk, kind]) + "?from=security"
+        response = client.post(
+            url,
+            {
+                "name": f"Northern {kind}",
+                "expected_revision": 0,
+                "reason": "Office confirmed",
+                "original_state": token(client, url),
+            },
+        )
+        assert response.status_code == 302 and response.url == profile
+
+    page = client.get(profile)
+    text = page.content.decode()
+    assert page.context["page_title"] == other.name
+    assert page.context["lab"].name == "Example Reference Laboratory"
+    assert reverse("locations:overview") in text and "Regions and laboratories" in text
+    assert reverse("locations:laboratory-edit", args=[other.pk]) in text
+    assert "Northern team" in text and "Northern region" in text
+    assert "Optional modules" not in text
+    logo_url = reverse("lab-logo-image", args=[LabLogo.objects.get().sha256])
+    details = (
+        "North City",
+        "France",
+        "Europe/Paris",
+        "NTH-1234",
+        "555-0198",
+        "Northern security",
+        "Northern privacy",
+        "Northern director",
+        logo_url,
+    )
+    assert all(value in text for value in details)
+    assert len(page.context["history"]) == 6
+    initial = client.get(reverse("lab-profile", args=[lab.pk]))
+    assert not initial.context["history"]
+    assert all(value not in initial.content.decode() for value in details)
+    client.force_login(staff("profiles-reader", "technical"))
+    text = client.get(profile).content.decode()
+    assert all(value in text for value in details)
+    assert "Northern team" not in text and "Northern region" not in text
+    for route in ("locations:laboratory-edit", "lab-profile-edit"):
+        assert f'href="{reverse(route, args=[other.pk])}"' not in text
+    assert client.get(logo_url).status_code == 200
+    client.force_login(portal_user)
+    assert client.get(profile).status_code == 403
+    assert client.get(logo_url).status_code == 404
+
+
+def test_a_form_for_one_laboratory_cannot_change_another(client, lab, admin):
+    other = PerformingLaboratory.objects.create(name="West laboratory", code="WEST")
+    lab_profile.set_logo(actor=admin, laboratory_id=other.pk, uploaded=image_file())
+    certificate, _ = lab_profile.save_certificate(
+        actor=admin, instance=LabCertificate(authority="East authority", number="E-1")
+    )
+    before = AuditEvent.objects.count()
+    client.force_login(admin)
+    for route, args, data in (
+        ("lab-profile-edit", [], identity_data()),
+        ("lab-logo-edit", [], {"logo": image_file(size=(90, 90))}),
+        ("lab-certificate-create", [], certificate_data()),
+        (
+            "lab-contact-edit",
+            ["privacy"],
+            {"name": "West", "expected_revision": 0, "reason": "Office change"},
+        ),
+    ):
+        old = reverse(route, args=[lab.pk, *args])
+        new = reverse(route, args=[other.pk, *args])
+        response = client.post(new, data | {"original_state": token(client, old)})
+        assert response.status_code == 200
+        assert b"changed after you opened it" in response.content
+
+    edit = reverse("lab-certificate-edit", args=[lab.pk, certificate.pk])
+    state = {"original_state": token(client, edit)}
+    wrong = reverse("lab-certificate-edit", args=[other.pk, certificate.pk])
+    assert client.get(wrong).status_code == 404
+    assert client.post(wrong, certificate_data() | state).status_code == 404
+    client.post(reverse("lab-certificate-remove", args=[other.pk, certificate.pk]), state)
+    initial_state = client.get(reverse("lab-profile", args=[lab.pk])).context["lab_token"]
+    client.post(reverse("lab-logo-remove", args=[other.pk]), {"original_state": initial_state})
+    other.refresh_from_db()
+    assert other.logo_id is not None and not other.phone
+    assert not LabContact.objects.exists()
+    assert LabCertificate.objects.get().number == "E-1"
+    assert AuditEvent.objects.count() == before
+    assert client.get(reverse("lab-profile", args=[999999])).status_code == 404
+
+
+def test_original_profile_bookmark_keeps_filters_and_never_redirects_a_write(client, lab, admin):
+    client.force_login(admin)
+    path = "/lab/profile/?certificates=ending&per_page=50"
+    target = reverse("lab-profile", args=[lab.pk], query={"certificates": "ending", "per_page": 50})
+    response = client.get(path)
+    assert response.status_code == 302 and response.url == target
+    assert client.post(path, identity_data()).status_code == 405
+
+
+def test_all_certificates_link_to_their_laboratory_and_keep_grid_scope(
+    client, lab, admin, staff, portal_user
+):
+    other = PerformingLaboratory.objects.create(name="Alpine laboratory", code="ALPINE")
+    today = timezone.localdate(timezone=timezone.get_default_timezone())
+    records = LabCertificate.objects.bulk_create(
+        [
+            LabCertificate(
+                laboratory=lab if index % 2 else other,
+                authority=f"Authority {index:02}",
+                number=f"EX-{index:02}",
+                valid_until=today + timedelta(days=index - 1),
+            )
+            for index in range(26)
+        ]
+    )
+    url = reverse("locations:certificates")
+    client.force_login(admin)
+    first = client.get(url)
+    assert list(first.context["page_obj"]) == records[:25]
+    for owner in (lab, other):
+        link = reverse("lab-profile", args=[owner.pk]) + "#certificates-heading"
+        assert f'href="{link}"' in first.content.decode()
+    assert list(client.get(url, {"page": 2}).context["page_obj"]) == records[25:]
+    for size in (50, 100):
+        page = client.get(url, {"per_page": size, "sort": "-authority"}).context["page_obj"]
+        assert page.paginator.per_page == size
+        assert list(page) == records[::-1]
+    sorted_page = client.get(url, {"sort": "laboratory"}).context["page_obj"]
+    assert sorted_page[0].laboratory == other
+    filtered = client.get(url, {"certificates": "expired"})
+    assert list(filtered.context["page_obj"]) == [records[0]]
+    assert client.get(url, {"per_page": "5000"}).status_code == 400
+    for denied in (staff("no-certificate-directory", "supervisor"), portal_user):
+        client.force_login(denied)
+        assert client.get(url).status_code == 403

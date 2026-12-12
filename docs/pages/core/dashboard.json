@@ -314,7 +314,7 @@
         },
         {
           "label": "Certificates expired or ending within 90 days",
-          "description": "Opens the matching certificates on the laboratory profile. A certificate is valid through its last day. Undated certificates do not count."
+          "description": "Opens Laboratory certificates, filtered to matching certificates across performing laboratories. A certificate is valid through its last day. Certificates without an end date are omitted."
         },
         {
           "label": "Background work",

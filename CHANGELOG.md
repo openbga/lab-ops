@@ -39,6 +39,20 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Changed:** Open profiles for individual laboratories (2026-12-12, Regions and laboratories)
+
+  Select a laboratory in Regions and laboratories to see its contact details, logo, director,
+  certificates and history.
+
+  <details><summary>Technical notes</summary>
+
+  Stop old web and scheduled-job writers before migrating with the new release. Existing
+  certificates, contacts, logo and profile history carry forward to the original performing
+  laboratory. The upgrade keeps any address already recorded there and copies the old shared
+  address only if the laboratory address is wholly blank. Restart writers on the new release.
+
+  </details>
+
 - **Added:** Verify audit history with seals (2026-12-12, Security settings)
 
   Administrators can see whether the scheduled check verified sealed change history, sensitive access records, sign-in events and sign-offs.

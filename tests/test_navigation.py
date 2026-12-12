@@ -298,7 +298,7 @@ COMMON_MENU = {
     "my-tasks",
     "teams",
     "clients",
-    "lab-profile",
+    "locations",
     "nonconformances",
     "documents",
     "training",

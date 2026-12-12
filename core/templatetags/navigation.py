@@ -396,6 +396,14 @@ STAFF_NAV = (
             "locations:region-edit",
             "locations:laboratory-create",
             "locations:laboratory-edit",
+            "locations:certificates",
+            "lab-profile",
+            "lab-profile-edit",
+            "lab-logo-edit",
+            "lab-certificate-create",
+            "lab-certificate-edit",
+            "lab-module",
+            "lab-contact-edit",
         ),
     ),
     NavItem(
@@ -581,21 +589,6 @@ STAFF_NAV = (
             "request_forms:item-edit",
         ),
     ),
-    # Setup: laboratory profile and the frame's own items
-    NavItem(
-        "lab-profile",
-        "Laboratory profile",
-        "lab-profile",
-        "sliders",
-        (
-            "lab-profile-edit",
-            "lab-logo-edit",
-            "lab-certificate-create",
-            "lab-certificate-edit",
-            "lab-module",
-            "lab-contact-edit",
-        ),
-    ),
     NavItem(
         "assistant-access",
         "Assistant access",
@@ -691,7 +684,6 @@ STAFF_SECTIONS = (
             "privacy-settings",
             "ticket-email",
             "team-access",
-            "lab-profile",
             "assistant-access",
             "security-settings",
             "record-retention",
@@ -728,7 +720,7 @@ STAFF_MENU_ROLES = {
     "business-calendars": ("admin",),
     "external-systems": ("admin",),
     "request-forms": ("admin",),
-    "locations": ("admin",),
+    "locations": ROLES,
     "region-access": ("admin",),
     "privacy-requests": ROLES,
     "disclosures": ROLES,
@@ -737,7 +729,6 @@ STAFF_MENU_ROLES = {
     "held-email": ("supervisor",),
     "privacy-settings": ("admin",),
     "team-access": ("admin",),
-    "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "assistant-access": ("admin",),
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "record-retention": ("admin",),

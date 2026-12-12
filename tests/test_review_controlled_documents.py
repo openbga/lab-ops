@@ -41,6 +41,7 @@ from documents.tests import test_flow as flow_examples
 from documents.tests import test_pages as page_examples
 from documents.tests.conftest import signed_submission
 from jobs.actor import system_account
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 from teams.models import Team
 
 # Keep the document app's fixtures local to this review module.
@@ -215,8 +216,8 @@ def route_states(at_stage, director):
         "version-withdraw": document_url("version-withdraw", review, review_version),
         "version-schedule": document_url("version-schedule", approved, approved_version),
         "version-file": document_url("version-file", review, review_version),
-        "profile": reverse("lab-profile"),
-        "director": reverse("lab-contact-edit", args=["director"]),
+        "profile": reverse("lab-profile", args=[INITIAL_LABORATORY_ID]),
+        "director": reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "director"]),
         "security": reverse("security-settings"),
     }
 
@@ -1186,7 +1187,10 @@ def test_documents_upgrade_and_rollback_preserve_existing_contacts_accounts_and_
         old_contacts = old.get_model("core", "LabContact").objects
         for kind in ["privacy", "security"]:
             old_contacts.create(kind=kind, name=f"Example {kind} office", revision=7)
-        contacts_before = list(old_contacts.order_by("pk").values())
+        expected_contacts = [
+            {**row, "laboratory_id": INITIAL_LABORATORY_ID}
+            for row in old_contacts.order_by("pk").values()
+        ]
         review_migrate()
         upgraded = User.objects.get(pk=account.pk)
         assert (upgraded.username, upgraded.email, upgraded.first_name) == (
@@ -1194,7 +1198,7 @@ def test_documents_upgrade_and_rollback_preserve_existing_contacts_accounts_and_
             account.email,
             account.first_name,
         )
-        assert list(LabContact.objects.order_by("pk").values()) == contacts_before
+        assert list(LabContact.objects.order_by("pk").values()) == expected_contacts
         assert not modules.is_enabled("documents")
         new_grants = Permission.objects.filter(
             content_type__app_label="accounts", codename__in=DEMO_APPROVER_CAPABILITIES
@@ -1218,7 +1222,7 @@ def test_documents_upgrade_and_rollback_preserve_existing_contacts_accounts_and_
         review_migrate()
         assert not new_grants.filter(user=upgraded).exists()
         assert not new_grants.filter(group=group).exists()
-        assert list(LabContact.objects.order_by("pk").values()) == contacts_before
+        assert list(LabContact.objects.order_by("pk").values()) == expected_contacts
     finally:
         review_migrate()
 
@@ -1263,8 +1267,18 @@ def test_rollback_refuses_to_remove_recorded_document_signoff_or_director(kept):
             assert Document.objects.filter(pk=record.pk).values_list("number", flat=True).get() == (
                 "REVIEW-1"
             )
+        elif kept == "director":
+            # The assignment migration has already rolled back when the director guard refuses.
+            assert LabContact.objects.filter(pk=record.pk).values("kind", "name").get() == {
+                "kind": record.kind,
+                "name": record.name,
+            }
         else:
-            record.refresh_from_db()
+            # The signing evidence migration has already rolled back at the sign-off guard.
+            assert SignOff.objects.filter(pk=record.pk).values("content", "checksum").get() == {
+                "content": record.content,
+                "checksum": record.checksum,
+            }
     finally:
         review_migrate()
 
@@ -1394,25 +1408,29 @@ def test_director_form_keeps_concurrent_changes_and_records_who_changed_it(staff
     second_admin = staff("second-profile-editor", "admin")
     first.force_login(first_admin)
     second.force_login(second_admin)
-    path = reverse("lab-contact-edit", args=["director"])
-    first_revision = first.get(path).context["form"]["expected_revision"].value()
-    second_revision = second.get(path).context["form"]["expected_revision"].value()
-    assert first_revision == second_revision == 0
+    laboratory = PerformingLaboratory.objects.create(name="Example review site", code="REVIEW")
+    profile_url = reverse("lab-profile", args=[laboratory.pk])
+    path = reverse("lab-contact-edit", args=[laboratory.pk, "director"])
+    first_form = first.get(path).context["form"].initial
+    second_form = second.get(path).context["form"].initial
+    assert first_form["expected_revision"] == second_form["expected_revision"] == 0
     values = {"name": "Example Director", "reason": "Synthetic appointment"}
-    assert first.post(path, {**values, "expected_revision": first_revision}).status_code == 302
+    saved = first.post(path, {**first_form, **values})
+    assert saved.status_code == 302 and saved.url == profile_url
     stale_values = {"name": "Example Second Director", "reason": "Correction"}
-    stale = second.post(path, {**stale_values, "expected_revision": second_revision})
+    stale = second.post(path, {**second_form, **stale_values})
     assert stale.status_code == 200
     assert "changed after you opened" in str(stale.context["form"].non_field_errors())
     assert stale.context["form"]["name"].value() == stale_values["name"]
-    current = lab_profile.director()
+    current = lab_profile.director(laboratory_id=laboratory.pk)
     assert (current.name, current.revision) == (values["name"], 1)
+    assert not lab_profile.director().is_recorded
     event = AuditEvent.objects.get(action="lab.contact_changed")
     assert event.actor_id == first_admin.pk and event.reason == values["reason"]
     assert event.after["kind"] == "director" and event.after["name"] == current.name
-    assert event.pk in {
-        change.pk for change in first.get(reverse("lab-profile")).context["history"]
-    }
+    assert event.pk in {change.pk for change in first.get(profile_url).context["history"]}
+    initial_profile = reverse("lab-profile", args=[INITIAL_LABORATORY_ID])
+    assert event.pk not in {change.pk for change in first.get(initial_profile).context["history"]}
     assert event.pk not in {
         change.pk for change in first.get(reverse("security-settings")).context["history"]
     }
@@ -1422,7 +1440,7 @@ def test_director_form_keeps_concurrent_changes_and_records_who_changed_it(staff
 def test_contact_form_help_places_director_history_on_the_laboratory_profile(client, staff):
     Lab.objects.create(name="Example review laboratory")
     client.force_login(staff("review-profile-help", "admin"))
-    response = client.get(reverse("lab-contact-edit", args=["director"]))
+    response = client.get(reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "director"]))
     help_text = response.context["page_documentation"]
     history_item = next(
         item
@@ -1430,11 +1448,10 @@ def test_contact_form_help_places_director_history_on_the_laboratory_profile(cli
         for item in section.get("items", [])
         if item["label"] == "History"
     )
-    description = history_item["description"]
-    assert "laboratory profile" in description.lower()
-    assert "on Security settings. A change to the laboratory director is listed there too" not in (
-        description
-    )
+    description = history_item["description"].lower()
+    assert "selected laboratory" in description and "profile history" in description
+    assert "security settings" in description and "security and privacy contact" in description
+    assert "original performing laboratory" in description
 
 
 def test_stale_edit_shows_current_owner_separately_from_the_edit_being_kept(
@@ -1721,7 +1738,7 @@ def test_upgrade_release_note_accounts_for_visible_profile_changes_with_module_o
     Lab.objects.create(name="Existing laboratory")
     assert not modules.is_enabled("documents")
     session = review_session(admin)
-    profile = session.get(reverse("lab-profile"))
+    profile = session.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     assert profile.status_code == 200 and b'id="director-heading"' in profile.content
     assert session.get(document_url("list")).status_code == 404
     release_note = (

@@ -1,6 +1,7 @@
 """A second laboratory, its region and its team, from the starter configuration."""
 
 import pytest
+from django.urls import reverse
 from helpers import field, pick
 from playwright.sync_api import Page, expect
 
@@ -9,7 +10,8 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 def test_set_up_regional_team(page: Page, sign_in_as):
     sign_in_as("admin")
-    page.goto("/setup/locations/")
+    overview = reverse("locations:overview")
+    page.goto(overview)
     dialog = page.get_by_role("dialog")
     add = page.get_by_role("link", name="Add region", exact=True).first
     add.focus()
@@ -26,6 +28,8 @@ def test_set_up_regional_team(page: Page, sign_in_as):
     field(dialog, "Serve all regions").uncheck()
     pick(field(dialog, "Selected regions"), label="Northern")
     dialog.get_by_role("button", name="Add laboratory").click()
+    expect(page.get_by_role("heading", level=1, name="Harbor laboratory")).to_be_visible()
+    page.goto(overview)
     expect(page.get_by_role("link", name="Harbor laboratory")).to_be_visible()
     expect(page.get_by_text("Nova Scotia, Canada", exact=True)).to_be_visible()
     for width in (360, 430, 1280):

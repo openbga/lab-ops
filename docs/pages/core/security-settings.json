@@ -48,13 +48,13 @@
     "New session limits apply at the next request. A second-factor rule applies at the next sign-in.",
     "Under [[Audit seals]], check when the sealing job last finished and how many records were still waiting for a seal.",
     "Under Patient information, [[Field encryption at rest]] shows whether the deployment has an encryption key. Contact your deployment operator to enable it.",
-    "Staff see the contacts on the laboratory profile. Client portal accounts do not see them."
+    "Staff can read these contacts on the original performing laboratory's profile. Client portal accounts do not see them."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Only the admin laboratory role can open this page, and the Setup menu lists it only for that role. Other staff roles, client portal accounts and a superuser without a laboratory role are refused. Every staff role reads the contacts on the laboratory profile instead."
+        "Only the admin laboratory role can open this page, and the Setup menu lists it only for that role. Other staff roles, client portal accounts and a superuser without a laboratory role are refused. Every staff role can read the contacts on the original performing laboratory's profile in Regions and laboratories."
       ],
       "items": [
         {
@@ -301,7 +301,7 @@
       "items": [
         {
           "label": "History",
-          "description": "The most recent 20 changes are listed from oldest to newest within that set. Each entry gives the administrator, the time and the reason. It shows the previous and new values for the security and privacy contacts, session limits, the second-factor rule, the confirmation before revealing patient information, or the signing policy. The laboratory profile also lists the contact changes."
+          "description": "The most recent 20 changes are listed from oldest to newest within that set. Each entry gives the administrator, the time and the reason. It shows the previous and new values for the security and privacy contacts, session limits, the second-factor rule, the confirmation before revealing patient information, or the signing policy. The original performing laboratory's profile also lists these contact changes."
         }
       ]
     }

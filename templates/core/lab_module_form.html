@@ -5,11 +5,11 @@ Turn an optional module on or off (the admin role), with a reason: an action for
 form dialog, a full page without script. The form carries the state it asks for (enable) and the
 switch's revision the page showed; a switch in between is refused. Context: page_title, form
 (core.lab_profile_forms.ModuleSwitchForm), module (name, description from core.modules.states()),
-enable, submit_label. Saving returns to the laboratory profile.
+enable, submit_label. Saving returns to Regions and laboratories.
 {% endcomment %}
-{% block breadcrumbs %}{% url 'lab-profile' as profile_url %}{% breadcrumbs section="Laboratory profile" section_url=profile_url %}{% endblock %}
+{% block breadcrumbs %}{% url 'locations:overview' as overview_url %}{% breadcrumbs section="Regions and laboratories" section_url=overview_url %}{% endblock %}
 {% block content %}
-{% url 'lab-profile' as cancel_url %}
+{% url 'locations:overview' as cancel_url %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=enable|yesno:",1" %}
   <p class="vr-form-note">{{ module.description }}</p>
   {% if enable %}

@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -17,6 +18,7 @@ from accounts.roles import ROLE_LABELS, require_role
 from jobs.models import JobOutcome, JobState
 from jobs.registry import AUDIT_SEAL_JOB_NAME
 from jobs.selectors import STALE_AFTER
+from locations.models import INITIAL_LABORATORY_ID
 from region_access.scope import unrestricted_regions
 
 from . import (
@@ -215,6 +217,12 @@ def history(limit=HISTORY_LIMIT):
             )
         )
         .exclude(action=CONTACT_ACTION, after__kind="director")
+        # Before profiles were attached to laboratories, all contacts served the deployment.
+        .filter(
+            ~Q(action=CONTACT_ACTION)
+            | Q(after__laboratory=INITIAL_LABORATORY_ID)
+            | (~Q(after__has_key="laboratory") & ~Q(before__has_key="laboratory"))
+        )
         .select_related("actor")
         .order_by("-occurred_at")[:limit]
     )

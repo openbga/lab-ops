@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from django.db import connection, models
 from django.db.models import Exists, Q
 from django.db.models.functions import Upper
@@ -60,6 +61,18 @@ class PerformingLaboratory(PostalAddress):
     name = models.CharField(max_length=160)
     code = models.CharField("Short code", max_length=16)
     timezone = models.CharField("Time zone", max_length=64, blank=True)
+    phone = models.CharField(max_length=40, blank=True, default="", db_default="")
+    email = models.EmailField(blank=True, default="", db_default="")
+    website = models.CharField(
+        max_length=200,
+        blank=True,
+        default="",
+        db_default="",
+        validators=[URLValidator(schemes=["http", "https"])],
+    )
+    logo = models.ForeignKey(
+        "core.LabLogo", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     all_regions = models.BooleanField("Serve all regions", default=True)
     regions = models.ManyToManyField(
         Region, related_name="laboratories", blank=True, verbose_name="Selected regions"

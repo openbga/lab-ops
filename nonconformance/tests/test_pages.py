@@ -11,6 +11,7 @@ from django.utils import timezone
 from core.models import LabModule
 from desk import services as desk_services
 from desk.models import ComplaintReview
+from locations.models import INITIAL_LABORATORY_ID
 from nonconformance import services
 from nonconformance.models import Nonconformance, Status, TicketLink
 
@@ -405,9 +406,12 @@ class TestTicketPage:
 class TestModuleSwitch:
     def test_admin_turns_it_on_with_a_reason(self, client, admin):
         client.force_login(admin)
-        profile = text(client.get(reverse("lab-profile")))
-        assert "Nonconformance and corrective action" in profile
+        overview_url = reverse("locations:overview")
+        directory = client.get(overview_url)
+        assert directory.status_code == 200
         url = reverse("lab-module", args=["nonconformance"])
+        assert f'href="{url}"' in main(directory)
+        assert "Nonconformance and corrective action" in main(directory)
         page = text(client.get(url))
         assert 'name="enabled" value="1"' in page and 'name="expected_revision" value="0"' in page
         refused = client.post(url, {"expected_revision": 0, "enabled": "1", "reason": ""})
@@ -415,7 +419,7 @@ class TestModuleSwitch:
         response = client.post(
             url, {"expected_revision": 0, "enabled": "1", "reason": "Quality manual v3."}
         )
-        assert response.status_code == 302
+        assert response.status_code == 302 and response.url == overview_url
         assert LabModule.objects.get(key="nonconformance").is_enabled
 
     def test_a_switch_in_between_is_refused_not_inverted(self, client, admin):
@@ -437,6 +441,9 @@ class TestModuleSwitch:
             client.post(url, {"expected_revision": 0, "enabled": "1", "reason": "x"}).status_code
             == 403
         )
-        assert "Turn on" not in main(client.get(reverse("lab-profile")))
+        directory = client.get(reverse("locations:overview"))
+        assert directory.status_code == 200 and f'href="{url}"' not in main(directory)
+        profile = client.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
+        assert profile.status_code == 200 and f'href="{url}"' not in main(profile)
         client.force_login(admin)
         assert client.get(reverse("lab-module", args=["no-such-module"])).status_code == 404

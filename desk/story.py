@@ -25,6 +25,7 @@ from django.utils import timezone
 from accounts.models import User
 from clients.models import Client, ClientContact, ClientSite
 from core.audit import record_event
+from locations.models import locations_enabled
 from service_levels.business_time import add_business_seconds, business_seconds_between
 from service_levels.models import BusinessCalendar
 from taxonomy.models import RequestCategory
@@ -1040,12 +1041,21 @@ def _fresh(request):
     return ServiceRequest.objects.get(pk=request.pk)
 
 
-def _step(request, step, users):
+def _step(request, step, users, *, automatic):
     from links.seed import seed_request_link
 
     action, _minute, who, *args = step
     actor = users[who]
     request = _fresh(request)
+    if automatic and action in ("decide", "record"):
+        # The agent can take their team's complaint. Otherwise the administrator
+        # records it, leaving the supervisor independent for the review.
+        if action == "decide" and request.team.memberships.filter(user=actor).exists():
+            request = services.take(
+                actor=actor, request=request, expected_revision=request.revision
+            )
+        if request.assignee_id != actor.pk:
+            actor = users["demo_admin"]
     revision = request.revision
     if action in ("reply", "note"):
         body, *status = args
@@ -1082,12 +1092,18 @@ def _step(request, step, users):
         )
     elif action == "assign":
         team, assignee = args
+        person = users[assignee] if assignee else None
+        if automatic and (
+            request.team.slug != team
+            or (person and not request.team.memberships.filter(user=person).exists())
+        ):
+            return
         services.assign(
             actor=actor,
             request=request,
             expected_revision=revision,
             team=Team.objects.get(slug=team),
-            assignee=users[assignee] if assignee else None,
+            assignee=person,
         )
     elif action == "status":
         services.change_status(
@@ -1184,7 +1200,7 @@ def _step(request, step, users):
         raise ValueError(f"Unknown story step {action!r}.")
 
 
-def _create(spec, users, by_key):
+def _create(spec, users, by_key, *, automatic):
     client = Client.objects.filter(account_number=spec["org"]).first() if "org" in spec else None
     site = ClientSite.objects.get(client=client, code=spec["site"]) if spec.get("site") else None
     contact = (
@@ -1194,6 +1210,7 @@ def _create(spec, users, by_key):
     )
     portal = spec["channel"] == "portal"
     actor = users[spec.get("by", AGENT)]
+    manual = not portal and not automatic
     common = dict(
         first_entry_kind=EntryKind.REPLY if portal else EntryKind.NOTE,
         channel=spec["channel"],
@@ -1202,8 +1219,8 @@ def _create(spec, users, by_key):
         contact=None if portal else contact,
         reported_by=spec.get("reported_by", ""),
         priority=spec.get("priority"),
-        team=None if portal or "team" not in spec else Team.objects.get(slug=spec["team"]),
-        assignee=None if portal or "assignee" not in spec else users[spec["assignee"]],
+        team=Team.objects.get(slug=spec["team"]) if manual and "team" in spec else None,
+        assignee=users[spec["assignee"]] if manual and "assignee" in spec else None,
         client_reference=spec.get("reference", ""),
         follow_up_of=_fresh(by_key[spec["follow_up_of"]]) if "follow_up_of" in spec else None,
     )
@@ -1261,6 +1278,9 @@ def tell(day=None):
     users = User.objects.in_bulk(list(usernames), field_name="username")
     calendar = _calendar()
     now = timezone.now()
+    # Configured locations require automatic intake. Keep the selected queue even
+    # when the example would later have assigned someone on a different team.
+    automatic = locations_enabled()
     by_key = {}
     for spec in STORY:
         if "due_in" in spec:
@@ -1268,8 +1288,8 @@ def tell(day=None):
         else:
             start, step_calendar = started(spec["age"], now, calendar), calendar
         with transaction.atomic(), happened_at(start):
-            by_key[spec["key"]] = _create(spec, users, by_key)
+            by_key[spec["key"]] = _create(spec, users, by_key, automatic=automatic)
         for step in spec["steps"]:
             with transaction.atomic(), happened_at(_when(start, step[1], step_calendar, now)):
-                _step(by_key[spec["key"]], step, users)
+                _step(by_key[spec["key"]], step, users, automatic=automatic)
     return by_key

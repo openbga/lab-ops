@@ -32,7 +32,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Anyone with a laboratory role can read the register. Client accounts cannot. An administrator switches Lab eVal on or off in the laboratory profile. Switching it off hides these pages and keeps the records."
+        "Anyone with a laboratory role can read the register. Client accounts cannot. An administrator switches Lab eVal on or off in Regions and laboratories. Switching it off hides these pages and keeps the records."
       ]
     },
     {

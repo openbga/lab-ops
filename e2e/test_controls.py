@@ -15,6 +15,8 @@ from helpers import LAB_TZ, choose, expect_chosen, field, pick
 from PIL import Image
 from playwright.sync_api import Page, expect
 
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
+
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
@@ -187,7 +189,7 @@ def test_date_picker_shortcut_and_typed_dates_in_the_certificate_dialog(page: Pa
     from core.models import LabCertificate
 
     sign_in_as("admin")
-    page.goto(reverse("lab-profile"))
+    page.goto(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     page.get_by_role("link", name="Add certificate", exact=True).first.click()
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
@@ -227,10 +229,8 @@ def png(size, colour):
 
 
 def test_file_component_names_the_chosen_file_and_accepts_a_drop(page: Page, sign_in_as):
-    from core.models import Lab as LabProfile
-
     sign_in_as("admin")
-    page.goto(reverse("lab-logo-edit"))
+    page.goto(reverse("lab-logo-edit", args=[INITIAL_LABORATORY_ID]))
     dialog = page.locator("#vr-form-dialog")
     form = dialog if dialog.is_visible() else page
     zone = form.locator("[data-vr-file]")
@@ -260,7 +260,7 @@ def test_file_component_names_the_chosen_file_and_accepts_a_drop(page: Page, sig
     expect(zone.locator("[data-vr-file-name]")).to_contain_text("dropped.png")
     form.get_by_role("button", name="Replace logo", exact=True).click()
     expect(page.get_by_text("Logo saved.")).to_be_visible()
-    assert LabProfile.objects.get().logo.width == 80
+    assert PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID).logo.width == 80
 
 
 def test_clear_button_and_keys_reset_a_filter_and_an_optional_dialog_field(page: Page, sign_in_as):

@@ -12,7 +12,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | --- | --- |
 | `config` | Runtime settings, URL configuration and logging |
 | `accounts` | User identities, roles, capabilities, authentication, sessions and their limits, and initial setup |
-| `core` | Laboratory profile and contacts (the laboratory director included), the security settings facts and session limits, optional module switches, audit events, sign-offs, navigation, preferences, page help, announcements, What's new, shared controls and demonstration commands |
+| `core` | Deployment identity and retention statement, laboratory profile services, security settings facts and session limits, optional module switches, audit events, sign-offs, navigation, preferences, page help, announcements, What's new, shared controls and demonstration commands |
 | `clients` | Organization directory, sites, contacts and portal access grants |
 | `locations` and `region_access` | Country-to-region mapping, performing laboratories, local time zones and optional regional staff grants and scope |
 | `teams` and `taxonomy` | Team membership, team access policy, ticket categories, priorities and laboratory presets |
@@ -47,12 +47,35 @@ What's new mark, only while the account has none) is saved after the snapshot
 (`core.concurrency.after_reading`).
 After its last lock a change reads the acting account and its scope again before it writes. The
 deployment's `TIME_ZONE` defines organization-wide dates and form input unless a form specifies
-another zone. The laboratory profile records this zone at setup. With more than one performing
-laboratory, `locations.timezones.reader_zone` resolves display once per request. Staff can choose
+another zone. Setup records this zone on the deployment's `core.Lab` row. With more than one
+performing laboratory, `locations.timezones.reader_zone` resolves display once per request. Staff can choose
 a named zone or follow the common effective zone of their active teams. Portal accounts and
 staff whose teams have no common zone use `TIME_ZONE`. Display formatting is independent of
 deadline and form calculations. `desk.local_days` computes per-ticket age and auto-close
 eligibility in the ticket's performing laboratory zone when a second laboratory exists.
+
+## Laboratory profiles
+
+`locations.PerformingLaboratory` holds each laboratory's identity, address, time zone, routing
+settings and public contact details and logo. Its security contact, privacy contact, director and
+certificates are related rows. Each contact kind is unique within a laboratory. The singleton
+`core.Lab` holds the installation name, retention statement and recorded deployment time zone.
+Older profile fields on that row are retained for upgrades.
+
+Staff open the selected profile from the **Regions and laboratories** directory. The directory's
+region setup, coverage, active teams, module switches and recent setup changes are limited to
+administrators. The profile services hold the acting administrator and the selected laboratory,
+check the submitted state and write the change and audit event together. Each profile's history
+uses the laboratory on the audit event, so the history still includes removed certificates.
+Earlier shared profile events are read under the original laboratory. Deployment-wide module
+events appear on the directory page and location edits appear in its setup history.
+
+The original performing laboratory (`locations.models.INITIAL_LABORATORY_ID`) supplies the
+portal home's contact details and logo, both contacts on **Security settings**, the security
+contact for account security notices, and the director for controlled documents. Staff bookmarks
+to `/lab/profile/` redirect to this laboratory's profile. The logo image route lets staff
+read stored images for history, and allows portal accounts to fetch the original laboratory's
+current logo. [Deployment upgrade](operations.md#upgrade-for-laboratory-profiles)
 
 ## Authorization
 
@@ -132,9 +155,9 @@ ticket notices apply ordinary scope when either access policy is on.
 ### Location scope
 
 `locations` owns an optional country-to-region mapping and the performing laboratory records.
-Migrations create the original laboratory from the deployment profile, assign existing teams
-and tickets to it and leave existing ticket countries and regions blank. A ticket stores the
-intake country, the region of that country at intake and the laboratory of the selected team.
+The first location migration creates the original laboratory from the deployment record, assigns
+existing teams and tickets to it and leaves existing ticket countries and regions blank. A ticket
+stores the intake country, the region of that country at intake and the laboratory of the selected team.
 The saved ticket location changes through a country correction or a laboratory transfer.
 A country correction resolves the current region in the same transaction. An authorized team
 transfer changes the laboratory and service clock together and records both laboratories and
@@ -667,11 +690,12 @@ cases (bytecode compiled in unchecked-hash mode, or a source replaced within the
 same size). The image writes no bytecode for its own source. When a deployment loads another settings module, the page names that module
 instead of the files. When a deployment changes one, the fact says so and names it instead of
 describing it. Whoever changes either file checks the
-facts and updates the pinned digest (a test fails until then). The page and the
-laboratory profile read in one snapshot (`core.concurrency.one_reading`) and are drawn after it. A laboratory setting
-on that page is a row with a revision, written the first time it is saved: its change holds the
-acting account (`accounts.acting`), takes its lock, checks the revision the form showed and the
-role as the account is held, requires a reason and records one audit event, as the session limits do in `core.session_limits`. The page also reads
+facts and updates the pinned digest (a test fails until then). Security settings and laboratory
+profiles each read in one snapshot (`core.concurrency.one_reading`) and are drawn after it. A
+deployment setting on Security settings is a row with a revision, written the first time it is
+saved. Its change holds the acting account (`accounts.acting`), takes the setting's lock, checks the
+submitted revision and the actor's role, requires a reason and records one audit event. The
+session limits in `core.session_limits` follow this pattern. The page also reads
 the signing policy and the persisted scheduled signature check results. It does not start a scan.
 Only an administrator with access to every region can see the laboratory-wide check results.
 [Security settings](../core/security_settings.py)
@@ -1470,11 +1494,9 @@ includes (`may_manage`); approving needs a laboratory role and the type's capabi
 three with a review period and two reviews that found a revision needed, assigns four of them
 for reading to teams and the analyser's operator's manual to the Technical staff role (nobody is
 asked for it yet, since no version of it is in effect) and has some people acknowledge versions in effect, leaving the retired
-procedure's request lapsed; it
-leaves the laboratory director unnamed (the profile's own seed records contacts only on a profile
-never changed). A form refused and drawn again rereads the document, the version and the account,
-on that day's date, and says the document changed when its revision is no longer the one the form
-was sent with. Under `ATOMIC_REQUESTS`, which this project does not use, the list and a redrawn form
+procedure's request lapsed. The demonstration leaves the original performing laboratory's director
+unnamed. A form refused and drawn again rereads the document, the version and the account on that
+day's date. It says the document changed when its revision has moved on from the submitted revision. Under `ATOMIC_REQUESTS`, which this project does not use, the list and a redrawn form
 read inside the request's transaction at READ COMMITTED, so their parts can come from different
 moments; every save is still decided under the document's lock against the revision it posts. [Controlled documents](../documents/services.py) and [sign-offs](../core/signoffs.py)
 
@@ -1833,7 +1855,8 @@ and the reference "Account". allauth's Activate, Generate and Deactivate views a
 allauth's URLs), running allauth's flow in one transaction that locks the account's row first and
 records the audit event and the notice with it. At each attempt the handler holds the account's
 row shared and sends only while it exists, is active and has an email address, worded from a fixed
-allow-list with the security contact read then; the person's notice preferences do not apply.
+allow-list with the original performing laboratory's security contact read then. Account security
+notices are sent independently of the person's notice preferences.
 [Security notices](../accounts/security_notices.py) and [two-factor views](../accounts/mfa_views.py)
 
 ## Ticket events and decisions
