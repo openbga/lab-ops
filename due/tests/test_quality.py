@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from core.models import LabModule
 from due import quality
-from due.sources import combine, scope_for
+from due.sources import combine, filter_choices, scope_for
 from internal_audits import services as audits
 from internal_audits.tests.conftest import (  # noqa: F401
     admin,
@@ -315,6 +315,7 @@ def test_indicator_review_selects_the_first_gap_with_current_access(
     assert not rows(sup, now=january)
     [first] = rows(sup, now=february)
     assert first["kind"] == "indicator-review"
+    assert first["kind"] in filter_choices(scope_for(sup, now=february))
     assert first["number"] == indicator.number
     assert first["deadline"] == date(2024, 2, 29)
     assert not first["late"]
@@ -352,6 +353,8 @@ def test_indicator_review_selects_the_first_gap_with_current_access(
     RegionPolicy.objects.update_or_create(pk=1, defaults={"is_enabled": True})
     assert not rows(sup, now=november)
     assert not rows(admin, now=november, supervising=True)
+    assert first["kind"] not in filter_choices(scope_for(sup, now=november))
+    assert first["kind"] not in filter_choices(scope_for(admin, now=november, supervising=True))
 
 
 def test_indicator_retirement_truncates_the_last_period_and_stops_future_reminders(

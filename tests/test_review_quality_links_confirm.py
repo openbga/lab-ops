@@ -32,7 +32,12 @@ from nonconformance.tests.test_links import audit_state, fresh, link, main, nc_u
 from nonconformance.tests.test_links import lis as lis
 from nonconformance.tests.test_links import owned as owned
 from nonconformance.tests.test_links import second as second
-from tests.test_review_quality_links import quality_post_drawn, record_input, while_uncommitted
+from tests.test_review_quality_links import (
+    quality_post_drawn,
+    record_input,
+    relation_input,
+    while_uncommitted,
+)
 from tests.test_review_quality_links import race_system as race_system
 from tests.test_review_quality_links_verify import post_around_record_read
 
@@ -103,7 +108,7 @@ def test_retry_of_a_field_refusal_after_a_competing_save_explains_the_stale_revi
         quality_post_drawn(
             supervisor,
             nc_url("relation-add", owned.pk),
-            {"other": second.number, "relation": "related"},
+            relation_input(second),
         )
 
     with monkeypatch.context() as paused:
@@ -229,6 +234,7 @@ def test_existing_shared_links_on_add_forms_check_the_typed_scheme_before_reuse(
     if carrier == "ticket":
         fields["expected_revision"] = drawn.context["ticket_revision"]
     elif carrier == "quality":
+        fields["reason"] = "Link the supporting records."
         fields["expected_revision"] = drawn.context["form"]["expected_revision"].value()
     before = (
         AuditEvent.objects.count(),
@@ -367,7 +373,8 @@ def test_shared_link_checks_typed_metadata_before_reuse_and_keeps_the_rejected_v
     else:
         address = reverse("nonconformance:record-link", args=[owned.pk])
         revision = {
-            "expected_revision": client.get(address).context["form"]["expected_revision"].value()
+            "reason": "Link the supporting records.",
+            "expected_revision": client.get(address).context["form"]["expected_revision"].value(),
         }
         resulting_rows = ExternalLink.objects.filter(nonconformance=owned)
     entered = {

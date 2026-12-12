@@ -175,7 +175,8 @@ def test_file_pin_withholds_all_configuration_derived_rows(monkeypatch):
     monkeypatch.setattr(security_settings, "module_digest", lambda name: "synthetic changed digest")
     for group in security_settings.in_force():
         for row in group.facts:
-            if group.key == "patient-information":
+            # This group combines live account and form facts with one deployment setting.
+            if group.key == "patient-information" and row.key != "field-encryption":
                 assert row.value != CHANGED
             else:
                 assert row.value == CHANGED and row.source == "configuration"

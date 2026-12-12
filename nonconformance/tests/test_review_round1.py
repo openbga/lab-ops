@@ -227,8 +227,25 @@ def routes(owned, action, linked, complaint, stored_file, linked_record=None, re
         targets[name] = ((owned.pk,), WORKERS)
     # The CAPA routes have their own table (test_capa_pages.test_direct_capa_pages), the trend
     # routes theirs (test_trends.test_the_routes_by_audience), the recurrence routes theirs
-    # (test_recurrence_pages).
-    assert set(targets) == {
+    # (test_recurrence_pages). The indicator and proficiency page suites check these actions
+    # in test_access_and_module_switch and test_staff_only_and_module_gated respectively.
+    separate = {
+        "indicator-list",
+        "indicator-detail",
+        "indicator-create",
+        "indicator-edit",
+        "indicator-retire",
+        "indicator-value",
+        "indicator-review",
+        "proficiency-list",
+        "proficiency-detail",
+        "proficiency-create",
+        "proficiency-edit",
+        "proficiency-analyst",
+        "proficiency-director",
+        "proficiency-evaluate",
+    }
+    assert set(targets) | separate == {
         route.name
         for route in urlpatterns
         if not route.name.startswith(("capa-", "trend-", "recurrence-"))

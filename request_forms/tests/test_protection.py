@@ -90,7 +90,7 @@ def test_later_mark_keeps_previous_answers_encrypted(settings, portal_user, pick
     key = f"answer.{row.field_id}"
     attempt = SimpleNamespace(answer_ids=[row.pk])
     assert ticket_facts(ticket)[key] == Decimal(3)
-    assert _answers(ticket, [attempt])[1][row.pk] == (row.label, ["3"])
+    assert _answers(ticket, [attempt], signed={})[1][row.pk] == (row.label, ["3"])
     update_field(
         actor=admin,
         field_id=row.field_id,
@@ -100,7 +100,7 @@ def test_later_mark_keeps_previous_answers_encrypted(settings, portal_user, pick
     )
     assert stored() == before
     assert key not in ticket_facts(ticket)
-    assert _answers(ticket, [attempt])[1] == {}
+    assert _answers(ticket, [attempt], signed={})[1] == {}
     assert staff_values(ticket, agent).rows[0].hidden
 
 

@@ -36,9 +36,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import SimpleLazyObject
 
+from accounts.directory import human_accounts
 from accounts.models import User
 from accounts.roles import ROLES, roles_and_capabilities
-from jobs.actor import is_system_account
 from locations.timezones import additional_laboratories
 
 from . import dashboard_settings
@@ -332,12 +332,13 @@ def read(request_user, modules, now=None):
 
     now = now or timezone.now()
     roles, capabilities = roles_and_capabilities(request_user)
-    # Read both audience flags in one statement, including for a user with no clients.
+    # Read all audience flags in one statement, including for a user with no clients.
     owned = staff_clients(request_user, roles=roles).filter(
         account_owner=request_user, is_active=True
     )
-    owns_clients, multiple_labs = User.objects.values_list(
-        Exists(owned), Exists(additional_laboratories())
+    person = human_accounts(User.objects.filter(pk=request_user.pk))
+    owns_clients, multiple_labs, human = User.objects.values_list(
+        Exists(owned), Exists(additional_laboratories()), Exists(person)
     ).get(pk=request_user.pk)
     return Reading(
         user=request_user,
@@ -354,7 +355,7 @@ def read(request_user, modules, now=None):
         today=timezone.localdate(now, timezone.get_default_timezone()),
         settings=dashboard_settings.current(),
         multiple_labs=multiple_labs,
-        is_system=is_system_account(request_user),
+        is_system=not human,
     )
 
 

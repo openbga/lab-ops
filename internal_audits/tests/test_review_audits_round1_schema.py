@@ -199,8 +199,10 @@ def test_installed_row_guards_reject_sql_changes_to_frozen_business_fields(
     from psycopg import sql
 
     from internal_audits.tests.test_pages import record
+    from locations.models import PerformingLaboratory
 
-    audit = make_audit()
+    laboratory = PerformingLaboratory.objects.create(code="SYN", name="Example laboratory")
+    audit = make_audit(laboratory=laboratory)
     services.save_settings(
         actor=sup, expected_revision=0, action_classes="", other_classes="Observation"
     )
@@ -251,10 +253,15 @@ def test_installed_row_guards_reject_sql_changes_to_frozen_business_fields(
     )
     go(services.acknowledge, manager, audit, reason="I have reviewed the approved report.")
 
+    # This field has its own conditional UPDATE trigger. Probe it with that condition in place.
+    with pytest.raises(DatabaseError) as refused, transaction.atomic():
+        Audit.objects.filter(pk=audit.pk).update(laboratory=None)
+    assert refused.value.__cause__.sqlstate == "P0001"
+
     # Each recorded step is checked in a state where it has been taken. A live finding's
     # withdrawal attribution and a withdrawn finding's closure are covered on their counterparts.
     items = [
-        (audit, {"updated_at", "revision"}),
+        (audit, {"updated_at", "revision", "laboratory"}),
         (services.live_auditors(audit).get(), set()),
         (question, set()),
         (finding, {"withdrawn_by", "withdrawal_reason"}),
@@ -272,9 +279,10 @@ def test_installed_row_guards_reject_sql_changes_to_frozen_business_fields(
                   FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid
                   JOIN pg_namespace ns ON ns.oid = p.pronamespace
                  WHERE t.tgrelid = to_regclass(%s) AND NOT t.tgisinternal
-                   AND t.tgenabled IN ('O', 'A') AND (t.tgtype::int & 16) <> 0
-                   -- Adapted (what was examined): the row guard, not the signing guard of 0002.
-                   AND p.proname <> 'internal_audits_signing_guard'
+                   AND t.tgenabled IN ('O', 'A')
+                   -- The original unconditional row guard handles both UPDATE and DELETE.
+                   AND (t.tgtype::int & (1 | 2 | 8 | 16)) = (1 | 2 | 8 | 16)
+                   AND t.tgqual IS NULL
                 """,
                 [original],
             )

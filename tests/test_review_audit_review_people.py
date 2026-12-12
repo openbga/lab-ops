@@ -749,13 +749,16 @@ def test_year_of_people_uses_one_grouped_query_per_source_at_both_sizes(client, 
 
 
 @pytest.mark.parametrize("source", ("changes", "access", "sign-ins", "uses"))
-def test_earlier_list_query_counts_on_an_unfiltered_get(client, reviewer, source):
+@pytest.mark.parametrize("configured", [True, False], ids=["profile", "no-profile"])
+def test_earlier_list_query_counts_on_an_unfiltered_get(client, reviewer, source, configured):
     from django.db import connection
     from django.test.utils import CaptureQueriesContext
     from django.urls import reverse
 
-    from service_levels.models import BusinessCalendar
+    from core.models import Lab
 
+    if configured:
+        Lab.objects.create(name="Example laboratory")
     BusinessCalendar.objects.create(name="Review weekday", hours={"mon": [["09:00", "17:00"]]})
     client.force_login(reviewer)
     address = reverse(f"audit_review:{source}")
@@ -763,22 +766,17 @@ def test_earlier_list_query_counts_on_an_unfiltered_get(client, reviewer, source
     with CaptureQueriesContext(connection) as queries:
         response = client.get(address)
     assert response.status_code == 200
-    print(
-        source,
-        len(queries),
-        [
-            entry["sql"][:93]
-            for entry in queries
-            if 'FROM "service_levels_businesscalendar"' in entry["sql"]
-        ],
-    )
-
     # Same warmed GET and synthetic database on 1d785a7, before the calendar filter shipped.
     base_queries = {"changes": 16, "access": 16, "sign-ins": 18, "uses": 18}
-    # adapted (accepted, round 1): the lists with "Outside the hours of" read the active
-    # calendars for its choices, one statement a page whatever the rows; Workspace use has none.
-    added = {"changes": 1, "access": 1, "sign-ins": 1, "uses": 0}
-    assert len(queries) <= base_queries[source] + added[source]
+    # Each list with "Outside the hours of" reads its active calendar choices once.
+    calendars = int(source != "uses")
+    assert sum('FROM "service_levels_businesscalendar"' in q["sql"] for q in queries) == calendars
+    # Changes checks the quality module switch to scope retained inbound calls.
+    inbound_scope = int(source == "changes")
+    # Without a deployment profile the workspace cannot read the report and additional
+    # laboratory flags as annotations on that row, so it checks them separately.
+    fallback = 0 if configured else 2
+    assert len(queries) <= base_queries[source] + calendars + inbound_scope + fallback
 
 
 class _PeopleLinks(HTMLParser):

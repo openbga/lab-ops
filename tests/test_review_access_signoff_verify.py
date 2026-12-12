@@ -747,14 +747,16 @@ def test_signed_usernames_are_preserved_separately_from_contact_email(client, re
     create = reverse("access_review:review-create")
     form = client.get(create)
     assert form.status_code == 200
-    assert b"no email address field is copied" in form.content
+    assert b"email address fields are excluded" in form.content
+    assert b"even where the username is an address" in form.content
     assert signer_handle.encode() in form.content and member_handle.encode() in form.content
     response = client.post(create, posted(form, decide="remove"))
     assert response.status_code == 302
     record = AccessReview.objects.get()
     item = record.items.get(account_id=subject.pk)
     assert item.account_username == member_handle
-    assert record.signer_username == signer_handle
+    assert record.signer_username == record.sign_off.signer_username == signer_handle
+    assert member_handle in record.sign_off.content
     change = AuditEvent.objects.get(action=access_reviews.SIGNED)
     assert change.after["signer_username"] == signer_handle
     assert member_handle in {removal["account"] for removal in change.after["removed"]}
@@ -783,6 +785,7 @@ def test_signed_usernames_are_preserved_separately_from_contact_email(client, re
     assert {r["Username"] for r in grant_rows} == {signer_handle, member_handle}
     assert record.number.encode() in changes.content and record.number.encode() in uses.content
     aggregate = [form.content.decode(), *(answer.content.decode("utf-8-sig") for answer in answers)]
+    aggregate.append(record.sign_off.content)
     aggregate.append(json.dumps(change.after))
     aggregate.append(json.dumps(list(WorkspaceUse.objects.values_list("filters", flat=True))))
     for email in [*original_contacts, reviewer.email, subject.email]:

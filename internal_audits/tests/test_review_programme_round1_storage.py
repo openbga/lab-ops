@@ -23,6 +23,7 @@ from internal_audits.tests.test_programme_services import (
     update,
     write,
 )
+from locations.models import PerformingLaboratory
 
 pytestmark = pytest.mark.django_db
 
@@ -107,10 +108,12 @@ def test_approved_revision_counter_and_item_first_approval(draft, approved_item,
 
 def test_every_column_of_a_removed_item_stays_fixed(draft, approved_item, sup, aud):
     other = write(aud)
+    laboratory = PerformingLaboratory.objects.create(code="SYN", name="Example laboratory")
     removed = remove(draft, sup, approved_item)
     changes = {
         "id": removed.pk + 1000,
         "programme_id": other.pk,
+        "laboratory_id": laboratory.pk,
         "number": 7,
         "area": "Retitled",
         "processes": "Other process",

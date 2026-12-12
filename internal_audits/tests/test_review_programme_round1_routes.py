@@ -125,6 +125,7 @@ def filled_forms(records, signer):
         "period_to": date(2027, 11, 30),
     }
     plan = {**drawing.get(pages["plan"]).context["form"].initial, "title": "Changed plan"}
+    plan["laboratory"] = plan["laboratory"] or ""
     revision = {"expected_revision": programme.revision}
     return {
         "programme-create": details,
@@ -285,7 +286,10 @@ def test_plan_displays_the_reason_when_its_only_offered_item_is_removed(
     # The new audit needs its people and dates filled in. Both forms name the one offered item.
     data = {**client.get(url("plan", audit.pk)).context["form"].initial, **form.initial}
     data.update(
-        title="Audit with selected item", items=[item.pk], reason="Check the approved area."
+        title="Audit with selected item",
+        laboratory=data["laboratory"] or "",
+        items=[item.pk],
+        reason="Check the approved area.",
     )
     colleague = Client()
     colleague.force_login(sup)
@@ -309,9 +313,12 @@ def test_every_staff_audience_reads_the_programme_and_plan_changes(client, reque
     client.force_login(aud)
     edit = client.get(pages["programme-item-edit"]).context["form"].initial
     reason = "Clarify the scope for the next review."
-    edit.update(area="Revised synthetic area", change_reason=reason)
+    edit.update(
+        area="Revised synthetic area", laboratory=edit["laboratory"] or "", change_reason=reason
+    )
     assert client.post(pages["programme-item-edit"], edit).status_code == 302
     plan = client.get(pages["plan"]).context["form"].initial
+    plan["laboratory"] = plan["laboratory"] or ""
     assert (
         client.post(pages["plan"], {**plan, "items": [], "reason": "Remove this item."}).status_code
         == 302
