@@ -168,6 +168,8 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     from documents.services import laboratory_today
     from documents.tests.conftest import PDF, grant
     from documents.tests.test_reviews import in_effect, new_document
+    from nonconformance import capa_services
+    from nonconformance.models import CapaOrigin
     from request_forms.models import FieldKind, RequestTemplate, TemplateField
     from taxonomy.models import RequestCategory
     from teams.models import Team, TeamMembership
@@ -304,6 +306,15 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
         )
         for label in labels
     ]
+    capas = [
+        capa_services.raise_capa(
+            actor=admin,
+            title=label,
+            problem="One courier covers the route.",
+            origin=CapaOrigin.PREVENTIVE,
+        )
+        for label in labels
+    ]
     directories = {
         "clients": (reader, organizations),
         "active-clients": (reader, organizations),
@@ -333,6 +344,8 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
         "external-assessment-owners": (admin, matching_staff),
         "management-action-owners": (admin, matching_staff),
         "indicator-owners": (admin, matching_managers),
+        "risk-owners": (admin, matching_staff),
+        "risk-capas": (admin, capas[::-1]),
         "proficiency-analysts": (admin, matching_staff),
         "proficiency-directors": (admin, matching_managers),
         "change-approvers": (admin, matching_managers),
