@@ -17,6 +17,7 @@ from django.views.decorators.cache import never_cache
 
 from accounts.grant_ends import has_ended, last_day_of
 from accounts.models import User
+from agreements import selectors as contracts
 from checklists.onboarding import selectors as onboarding
 from core import access, modules
 from core.addresses import US_FORMAT
@@ -306,7 +307,22 @@ def _onboarding(user, client):
     }
 
 
-def _toc(*, onboarding, **counts):
+def _agreements(user, client):
+    if not modules.is_enabled("agreements"):
+        return None
+    records = contracts.agreements(user).filter(client=client)
+    can_start = client.is_active and contracts.can_manage_client(user, client)
+    count = records.count()
+    if not count and not can_start:
+        return None
+    return {
+        "can_start": can_start,
+        "count": count,
+        "recent": records.select_related("reviewer").order_by("-created_at", "-pk")[:5],
+    }
+
+
+def _toc(*, onboarding, agreements, **counts):
     """On-this-page anchors of the organization page, in page order, with counts."""
     sections = [
         ("organization-heading", "Organization"),
@@ -315,6 +331,8 @@ def _toc(*, onboarding, **counts):
     ]
     if onboarding:
         sections.append(("onboarding-heading", f"Onboarding ({onboarding['count']})"))
+    if agreements:
+        sections.append(("agreements-heading", f"Agreements ({agreements['count']})"))
     return sections + [
         ("sites-heading", f"Sites ({counts['sites']})"),
         ("contacts-heading", f"Contacts ({counts['contacts']})"),
@@ -376,6 +394,7 @@ def client_detail(request, pk):
     sites = list(client.sites.order_by("-is_active", "name", "pk"))
     overview = _requests_overview(request, client)
     onboarding_panel = _onboarding(request.user, client)
+    agreement_panel = _agreements(request.user, client)
     return render(
         request,
         "clients/client_detail.html",
@@ -398,8 +417,10 @@ def client_detail(request, pk):
             "inactive_notice": INACTIVE_NOTICE,
             "history": _history("clients.client", client.pk, RECENT),
             "onboarding": onboarding_panel,
+            "agreements": agreement_panel,
             "toc": _toc(
                 onboarding=onboarding_panel,
+                agreements=agreement_panel,
                 requests=overview["open_count"],
                 sites=len(sites),
                 contacts=len(contacts),

@@ -24,6 +24,8 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from .models import RecordRevision
 
 _MODULES = {
+    "agreements.history": ("agreement",),
+    "agreements.supplier_history": ("supplier",),
     "equipment.history": ("equipment",),
     "checklists.history": ("checklist_template", "checklist_run"),
     "checklists.onboarding.history": ("client_onboarding",),
@@ -100,6 +102,7 @@ def owner_module(family):
     """Optional module whose access gate applies before resolving the shared view."""
     app = _MODULE.get(family, "").partition(".")[0]
     modules = {
+        "agreements",
         "checklists",
         "nonconformance",
         "internal_audits",

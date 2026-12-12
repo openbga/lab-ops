@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import CAPABILITIES, ROLES, has_capability, has_role
+from agreements.models import Agreement, Supplier
 from approvals.models import Attempt, State
 from audit_review.seed import UNUSED_USERNAME
 from checklists.models import ChecklistRun, Outcome
@@ -190,6 +191,8 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         assert not ChangeRecord.objects.exists()
         assert not DeclarationAssignment.objects.exists()
         assert not ChecklistRun.objects.exists()
+        assert not Supplier.objects.exists()
+        assert not Agreement.objects.exists()
         assert not Asset.objects.exists()
         assert not OnboardingRun.objects.exists()
     else:
@@ -210,6 +213,12 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         maintenance = asset.events.get()
         assert maintenance.kind == Kind.MAINTENANCE
         assert asset.maintenance_due_on == maintenance.next_due_on
+        supplier = Supplier.objects.get()
+        assert supplier.name == "Example Dispatch Partners"
+        assert supplier.agreements.get().files.get().extension == "txt"
+        contract = Agreement.objects.get(client__account_number="EXCLIN")
+        assert contract.review_due_on and contract.reviewer.username == "demo_supervisor"
+        assert contract.files.count() == 1
         onboarding = OnboardingRun.objects.get()
         assert onboarding.client.account_number == "EXCLIN"
         assert (
@@ -233,6 +242,8 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
             expected_revision=1,
             reason="Pause the synthetic training register.",
         )
+    supplier_ids = set(Supplier.objects.values_list("pk", flat=True))
+    agreement_ids = set(Agreement.objects.values_list("pk", flat=True))
     onboarding_ids = set(OnboardingRun.objects.values_list("pk", flat=True))
     asset_ids = set(Asset.objects.values_list("pk", flat=True))
     run_ids = set(ChecklistRun.objects.values_list("pk", flat=True))
@@ -266,6 +277,8 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     assert LabModule.objects.filter(key="training").exists() is not existing_group
     assert set(ChecklistRun.objects.values_list("pk", flat=True)) == run_ids
     assert set(Asset.objects.values_list("pk", flat=True)) == asset_ids
+    assert set(Agreement.objects.values_list("pk", flat=True)) == agreement_ids
+    assert set(Supplier.objects.values_list("pk", flat=True)) == supplier_ids
     assert set(OnboardingRun.objects.values_list("pk", flat=True)) == onboarding_ids
     assert set(DeclarationAssignment.objects.values_list("pk", flat=True)) == declaration_ids
     assert set(ChangeRecord.objects.values_list("pk", flat=True)) == change_ids

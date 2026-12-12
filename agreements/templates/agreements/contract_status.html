@@ -1,0 +1,6 @@
+{% load ui %}
+{% if agreement.ended_at %}
+  {% status label="Ended" tone="neutral" plain=plain %}
+{% else %}
+  {% status label="Open" tone="progress" plain=plain %}
+{% endif %}

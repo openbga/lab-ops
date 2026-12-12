@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% include "agreements/contract_status.html" with agreement=agreement only %}</li>
+  <li class="vr-break-anywhere">{{ agreement.title }}</li>
+  <li class="vr-break-anywhere">{% if agreement.client_id %}{{ agreement.client.name }}{% else %}{{ agreement.supplier.name }}{% endif %}</li>
+  {% if agreement.client_id and not agreement.ended_at %}
+    <li>{% if agreement.review_due_on %}Review due <time datetime="{{ agreement.review_due_on|date:'Y-m-d' }}">{{ agreement.review_due_on|date:"Y-m-d" }}</time> {% due_pill due=agreement.review_due_on today=today %}{% else %}No review scheduled{% endif %}</li>
+  {% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if can_manage and not agreement.ended_at %}<a class="btn btn-outline-danger" href="{% url 'agreements:end' agreement.pk %}">End agreement</a>{% endif %}
+  {% include "includes/record_history_link.html" with history_family="agreement" history_pk=agreement.pk only %}
+  {% if can_manage and not agreement.ended_at %}<a class="btn btn-outline-secondary" href="{% url 'agreements:change' agreement.pk %}">Edit agreement</a>{% endif %}
+  {% if can_review and not agreement.ended_at %}<a class="btn btn-primary" href="{% url 'agreements:review' agreement.pk %}">Record review</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if reviewer_unavailable %}
+  {% notice tone="warning" label="Reviewer unavailable" %}The named reviewer can no longer record a review. Edit the agreement to choose another staff member.{% endnotice %}
+{% endif %}
+{% if agreement.client_id and not agreement.client.is_active %}
+  {% notice tone="warning" label="Inactive client" %}This organization is inactive.{% if not agreement.ended_at %} The agreement remains open.{% endif %}{% endnotice %}
+{% elif agreement.supplier.retired_at %}
+  {% notice tone="warning" label="Retired supplier" %}This supplier has retired.{% if not agreement.ended_at %} The agreement remains open.{% endif %}{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Agreement details" %}
+      <dl class="vr-facts">
+        {% fact label="Starts on" %}<time datetime="{{ agreement.starts_on|date:'Y-m-d' }}">{{ agreement.starts_on|date:"Y-m-d" }}</time>{% endfact %}
+        {% fact label="Ends on" empty="No end date" %}{% if agreement.ends_on %}<time datetime="{{ agreement.ends_on|date:'Y-m-d' }}">{{ agreement.ends_on|date:"Y-m-d" }}</time>{% if not agreement.ended_at and agreement.ends_on < today %} {% status label="Term passed" tone="warning" %}{% endif %}{% endif %}{% endfact %}
+        {% if agreement.client_id %}
+          {% fact label="Reviewer" value=agreement.reviewer|person class="vr-break-anywhere" %}
+          {% fact label="Latest outcome" value=reviews.0.get_outcome_display empty="No review recorded" %}
+        {% endif %}
+        {% fact label="Added by" value=agreement.created_by|person class="vr-break-anywhere" %}
+        {% fact label="Added at" %}<time datetime="{% reader_time agreement.created_at 'c' %}">{% reader_time agreement.created_at %}</time>{% endfact %}
+        {% if agreement.ended_at %}
+          {% fact label="Ended by" value=agreement.ended_by|person class="vr-break-anywhere" %}
+          {% fact label="Ended at" %}<time datetime="{% reader_time agreement.ended_at 'c' %}">{% reader_time agreement.ended_at %}</time>{% endfact %}
+          {% fact label="Reason for ending" value=agreement.end_reason class="vr-verbatim" wide=True %}
+        {% endif %}
+      </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Files" table=True count=files|length class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" aria-label="Files">
+        <thead><tr>
+          <th scope="col">File</th><th scope="col">Status</th><th scope="col">Uploaded by</th>
+          <th scope="col">Uploaded at</th><th scope="col" class="text-end">Size</th>
+        </tr></thead>
+        <tbody>
+          {% for file in files %}
+          <tr>
+            <th scope="row"><a class="vr-row-link" href="{% url 'agreements:download' agreement.pk file.pk %}">Download file {{ file.pk }}</a> · {{ file.extension|upper }}</th>
+            <td>{% if forloop.first %}Current{% else %}Earlier{% endif %}</td>
+            <td class="vr-wrap vr-break-anywhere">{{ file.uploaded_by|person }}</td>
+            <td><time datetime="{% reader_time file.uploaded_at 'c' %}">{% reader_time file.uploaded_at %}</time></td>
+            <td class="text-end vr-nowrap">{{ file.size|filesizeformat }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% if agreement.client_id %}
+    {% panel title="Reviews" table=True count=reviews|length class="mb-3" %}
+      {% list_results items=reviews empty_title="No reviews recorded" %}
+        <div class="vr-table-wrap">
+          <table class="table table-hover vr-table" aria-label="Reviews">
+            <thead><tr>
+              <th scope="col">Reviewed on</th><th scope="col">Reviewed by</th><th scope="col">Outcome</th>
+              <th scope="col">Note</th><th scope="col">File reviewed</th><th scope="col">Next review due on</th>
+            </tr></thead>
+            <tbody>
+              {% for review in reviews %}
+              <tr>
+                <th scope="row"><time class="vr-nowrap" datetime="{{ review.reviewed_on|date:'Y-m-d' }}">{{ review.reviewed_on|date:"Y-m-d" }}</time></th>
+                <td class="vr-wrap vr-break-anywhere">{{ review.reviewed_by|person }}</td>
+                <td>{{ review.get_outcome_display }}</td>
+                <td class="vr-wrap vr-break-anywhere"><span class="vr-verbatim">{{ review.note }}</span></td>
+                <td><a href="{% url 'agreements:download' agreement.pk review.file_id %}">File {{ review.file_id }}</a></td>
+                <td>{% if review.next_due_on %}<time class="vr-nowrap" datetime="{{ review.next_due_on|date:'Y-m-d' }}">{{ review.next_due_on|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">Not scheduled</span>{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endlist_results %}
+    {% endpanel %}
+  {% endif %}
+{% endrecord_layout %}
+{% history_panel events=events %}
+  {% for event in events %}
+    {% history_item title=event.action at=event.at actor_name=event.actor reason=event.reason %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=agreement.number %}{% endblock %}

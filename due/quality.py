@@ -7,6 +7,7 @@ from django.db.models import CharField, Q, Value
 from django.db.models.functions import Cast, Concat
 from django.urls import reverse
 
+from agreements import selectors as agreements
 from checklists import selectors as checklists
 from checklists.onboarding import selectors as onboarding
 from clients.permissions import MANAGE_ROLES
@@ -40,6 +41,9 @@ def sources(scope):
     if scope.modules.get("internal_audits"):
         yield from _audits(scope)
         yield _external_findings(scope)
+    if scope.modules.get("agreements"):
+        if not scope.supervising or scope.roles.intersection(MANAGE_ROLES):
+            yield _agreements(scope)
     if scope.modules.get("equipment"):
         if not scope.supervising or equipment.can_manage(scope.user):
             yield from _equipment(scope)
@@ -259,6 +263,21 @@ def _onboarding(scope):
         ),
         url=lambda obj, target: reverse("checklists:onboarding-detail", args=[target]),
         reminder_owner="assignee_id",
+    )
+
+
+def _agreements(scope):
+    records = agreements.agreements(scope.user).filter(client__isnull=False, ended_at=None)
+    if not scope.supervising:
+        records = records.filter(reviewer_id__in=scope.owners)
+    return Source(
+        key="agreement-review",
+        label="Agreement review",
+        rows=records,
+        day="review_due_on",
+        reference=register_number("AGR-", "pk"),
+        url=lambda obj, target: reverse("agreements:detail", args=[target]),
+        reminder_owner="reviewer_id",
     )
 
 

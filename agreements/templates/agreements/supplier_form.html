@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+  {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive no_submit=blocked no_required_note=blocked keep=keep keep_id=keep_id %}
+    {% if blocked %}{% notice tone="warning" label="Action unavailable" blocking=True %}This supplier is retired and its record is read-only.{% endnotice %}{% endif %}
+    {% if supplier %}<p class="vr-form-note vr-break-anywhere"><span class="vr-id">{{ supplier.number }}</span> · {{ supplier.name }}</p>{% endif %}
+    {% if form.groups and not blocked %}
+      {% include "includes/grouped_fields.html" with form=form only %}
+    {% else %}
+      <fieldset class="vr-form-section"{% if blocked %} disabled{% endif %}>
+        {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+      </fieldset>
+    {% endif %}
+  {% endform_page %}
+{% endblock %}

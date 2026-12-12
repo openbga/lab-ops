@@ -34,6 +34,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `management_reviews` | Optional meeting minutes, decisions, assigned follow-up and live counts across enabled modules |
 | `checklists` | Optional recurring checklist schedules, dated runs, result history, sign-offs and linked follow-up, plus client onboarding runs with dated step assignments and attributed results |
 | `equipment` | Optional equipment register, calibration and maintenance events and current due dates, attributed history and nonconformance links |
+| `agreements` | Optional supplier register, supplier and client agreements, versioned files and assigned client agreement reviews |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews and their schedules, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -1206,6 +1207,41 @@ equipment link changes only while both modules are on.
 [Equipment selectors](../equipment/selectors.py)
 [Equipment services](../equipment/services.py)
 [Equipment history](../equipment/history.py)
+
+### Suppliers and referral laboratories
+
+The Suppliers and agreements switch gates the supplier register and its agreements, including
+history, exports and file downloads. Active human supervisors and administrators with access to
+every region can read and manage suppliers. A supplier belongs to the deployment. Its register
+number is stable across approval changes, evaluations and retirement. Retirement blocks new
+agreements on that supplier. Existing agreements follow their own end state.
+
+An agreement belongs to exactly one supplier or client organization for its lifetime. The
+service checks the parent revision when adding an agreement and the agreement revision on
+subsequent writes. Transactions recheck access and state under locks and store the change with
+its attributed audit event and history snapshot. PostgreSQL protects record identity, revisions
+and file history. New uploads pass through attachment inspection. Each accepted version has
+its own digest, and downloading any version rechecks current access and file integrity.
+
+[Register services](../agreements/suppliers.py) [Agreement services](../agreements/services.py)
+[File downloads](../agreements/evidence.py)
+
+### Client agreements and their review
+
+Client agreements use the same switch and the staff client directory's current organization
+scope. Within that scope, staff client managers manage agreements and current named reviewers
+can read their assignments and record outcomes. A manager who is the named reviewer can record
+the outcome under that same rule. History, exports and downloads require current access to the
+agreement. Portal and machine accounts have no access.
+
+Creation requires an active organization, an eligible reviewer, a due date and an inspected
+file. Deactivating the client blocks creation. Explicit ending closes an agreement. The term
+dates and the review outcome are recorded separately from that action. Each stored review
+keeps its reviewer, review date, outcome and note, the file version and any next due date.
+Record history retains the attributed changes, and general audit events use record metadata.
+Due and reminders follow current reviewer and agreement access.
+
+[Agreement selectors](../agreements/selectors.py) [Agreement history](../agreements/history.py)
 
 ## Ticket queues and split view
 

@@ -502,7 +502,7 @@ record still show the number of a nonconformance, without a link. The desk works
 module off. A new installation starts with every module off. The optional modules are
 nonconformance and corrective action (including CAPA, quality indicators and proficiency testing),
 controlled documents, training records, internal audits, management reviews, Privacy records,
-Lab eVal for software validation, Equipment and Checklists.
+Lab eVal for software validation, Equipment, Checklists, and Suppliers and agreements.
 
 ### Privacy records
 
@@ -1638,6 +1638,42 @@ equipment from current work and preserves its record, events and history.
 With Nonconformance and corrective action also on, the owner or a supervisor can link equipment
 from an open nonconformance. Staff can open the linked record from either page. Retirement
 keeps those links. [Workflow](workflows.md#equipment-register)
+
+### Suppliers and referral laboratories
+
+With Suppliers and agreements on, supervisors and administrators with access to every region
+can use **Suppliers** under **Quality**. The register covers suppliers, service providers and
+referral laboratories. Keep the service description, approval status, evaluation date and notes,
+and an optional certificate number. The laboratory makes the approval decision and enters the
+certificate number from its own records.
+
+A supplier can have several agreements, each with its own term and file. Staff can replace a
+file and still open earlier versions. Corrections and retirement require a reason and preserve
+earlier values in **Record history**. Retirement prevents adding an agreement to that supplier.
+Existing agreements stay available for updates and can be ended with a reason.
+[Workflow](workflows.md#suppliers-and-referral-laboratories)
+
+### Client agreements and their review
+
+With Suppliers and agreements on, eligible staff see **Agreements** on the client organization.
+Account managers, client services staff and administrators who can open the organization can add,
+edit and end its agreements. Other staff who can open the organization can read only agreements
+currently assigned to them. The same access covers earlier files and history. Client portal
+accounts cannot open these records.
+
+A new client agreement needs an active organization, a file, a named reviewer with current
+access to the organization and a first review date. Only the current named reviewer records a
+review. The review keeps the file current at the time, the outcome, the note and the next date
+if one was entered. Further reviews preserve earlier reviews. The **End recommended** outcome
+records the reviewer's recommendation. An agreement ends when a manager uses **End agreement**
+and enters a reason. An inactive organization keeps its agreements and eligible staff can
+continue existing work.
+
+While an open agreement has a review date, the reviewer can find **Agreement review** in **Due**
+under **My work**. Team views include reviews assigned to team members on agreements the
+reader can open. Supervisors who can manage clients can see those reviews in **Oversight**
+within their organization access. Only the current eligible reviewer receives reminders.
+[Workflow](workflows.md#client-agreements-and-their-review)
 
 ## Dashboards
 

@@ -14,8 +14,13 @@ from .. import selectors as checklists
 from .models import OnboardingRun, OnboardingStep
 
 
-def _managers(actor):
-    return checklists.people().filter(pk=actor.pk, groups__name__in=("admin", *MANAGE_ROLES))
+def client_managers(actor):
+    """Check the switch and management role. Callers also apply organization scope."""
+    return checklists.people().filter(
+        checklists._enabled(),
+        pk=getattr(actor, "pk", None),
+        groups__name__in=("admin", *MANAGE_ROLES),
+    )
 
 
 def _clients(actor):
@@ -38,7 +43,7 @@ def client_for(actor, pk):
 def can_manage(actor, client):
     return bool(
         getattr(actor, "pk", None)
-        and _clients(actor).filter(Exists(_managers(actor)), pk=client.pk).exists()
+        and _clients(actor).filter(Exists(client_managers(actor)), pk=client.pk).exists()
     )
 
 
@@ -47,7 +52,7 @@ def runs(actor):
         return OnboardingRun.objects.none()
     assigned = OnboardingStep.objects.filter(run_id=OuterRef("pk"), assignee_id=actor.pk)
     return OnboardingRun.objects.filter(
-        Exists(_managers(actor)) | Exists(assigned), client__in=_clients(actor)
+        Exists(client_managers(actor)) | Exists(assigned), client__in=_clients(actor)
     )
 
 
@@ -61,7 +66,7 @@ def people(actor, client):
         return checklists.people().none()
     country = Client.objects.filter(pk=client.pk).values("country")
     return checklists.people().filter(
-        Exists(_managers(actor)),
+        Exists(client_managers(actor)),
         Exists(_clients(actor).filter(pk=client.pk)),
         client_readers(client.pk, Subquery(country)),
     )

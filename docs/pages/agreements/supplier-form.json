@@ -1,0 +1,120 @@
+{
+  "id": "agreements-supplier-form",
+  "routes": [
+    "agreements:create",
+    "agreements:edit"
+  ],
+  "title": "Register or edit supplier",
+  "purpose": "Register a supplier or update the service and evaluation details with a reason.",
+  "summary": "Record what a supplier provides and the laboratory's approval decision. When you edit an existing supplier, enter a reason for the change.",
+  "tasks": [
+    {
+      "title": "Register a supplier",
+      "steps": [
+        "Enter its [[Name]], choose its [[Kind]] and describe the [[Service]].",
+        "Enter the evaluation details you have, then select [[Register supplier]]."
+      ]
+    },
+    {
+      "title": "Record a new evaluation",
+      "steps": [
+        "When editing, set [[Approval]] and [[Evaluated on]] and enter any [[Evaluation notes]].",
+        "Enter the reason and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Pending is the starting approval status.",
+    "Choose an evaluation date when recording an approval other than Pending.",
+    "A correction or new evaluation preserves earlier details and the reason in [[Record history]]."
+  ],
+  "sections": [
+    {
+      "title": "Supplier details",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 160 characters. Use the name your laboratory uses to identify the supplier."
+        },
+        {
+          "label": "Kind",
+          "description": "Required. Choose Supplier, Service provider or Referral laboratory."
+        },
+        {
+          "label": "Service",
+          "description": "Required, up to 1,000 characters. Describe the supply or service."
+        },
+        {
+          "label": "Certificate number",
+          "description": "Optional, up to 100 characters. Enter the number recorded by the laboratory."
+        }
+      ]
+    },
+    {
+      "title": "Evaluation",
+      "items": [
+        {
+          "label": "Approval",
+          "description": "The laboratory's latest recorded choice of Pending, Approved, Declined or Suspended. Approval and retirement are tracked separately."
+        },
+        {
+          "label": "Evaluated on",
+          "description": "Enter the date the laboratory evaluated the supplier. Required for Approved, Declined and Suspended. The date can be today or earlier."
+        },
+        {
+          "label": "Evaluation notes",
+          "description": "Optional, up to 2,000 characters. Record the laboratory's evaluation notes."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Only active staff supervisors and administrators with access to every region can use the supplier register while Suppliers and agreements is on."
+      ],
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required on edit, up to 2,000 characters. Type a reason or insert a saved reason if offered. The history keeps the reason with the earlier values and your name."
+        },
+        {
+          "label": "Register supplier",
+          "description": "Creates the record with its permanent number and begins its history."
+        },
+        {
+          "label": "Save changes",
+          "description": "Updates the current supplier and keeps earlier details in its history. Change at least one detail before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leave the form without saving."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "If the supplier has retired, the edit form is read-only. Return to the record to read its details and agreements."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "Typing comes back in the same browser when you sign in again within 24 hours and can still open the form. A form opened in a dialog returns on its own page. If the supplier changed, review the latest details before saving again."
+        },
+        {
+          "label": "Changes made while the form was open",
+          "description": "If saving is refused because the record changed, check the latest record before opening the form again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "agreements/urls.py",
+    "agreements/selectors.py",
+    "agreements/models.py",
+    "agreements/views.py",
+    "agreements/templates/agreements/supplier_form.html",
+    "agreements/forms.py",
+    "agreements/suppliers.py",
+    "agreements/tests/test_supplier_pages.py",
+    "core/form_surfaces.py",
+    "core/change_reasons.py",
+    "accounts/kept.py"
+  ]
+}

@@ -87,6 +87,10 @@ Contacts have no page of their own: the name links to the edit form for those wh
   {% include "clients/onboarding_panel.html" with onboarding=onboarding client=client only %}
 {% endif %}
 
+{% if agreements %}
+  {% include "clients/agreements_panel.html" with agreements=agreements client=client only %}
+{% endif %}
+
 {% panel title="Sites" heading_id="sites-heading" count=sites|length table=True class="mb-3" %}
   {% fill actions %}{% if can_manage_clients %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clients:site-create' client.pk %}">Add site</a>{% endif %}{% endfill %}
   {% list_results items=sites empty_title="No sites" empty_body="Add the offices, departments, collection sites, plants or sampling locations of this organization when tickets or portal access need narrowing to them." %}

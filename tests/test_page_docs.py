@@ -29,6 +29,7 @@ NON_PAGE_ROUTES = {
     "labeval:run-evidence": "Binary evidence recorded with a software test result",
     "labeval:requirement-evidence": "Binary evidence accepted for a software requirement",
     "attachments:download": "Binary file download from a ticket entry's file list",
+    "agreements:download": "Binary file download from an agreement's files or reviews",
     "training:personnel:file": "Binary evidence download from a personnel credential",
     "documents:version-file": "Binary file download of a controlled document's version",
     "documents:master-list": "CSV download of the controlled documents' master list",
@@ -158,6 +159,9 @@ def test_shared_form_routes_resolve_to_one_guide_for_create_and_edit():
         ("clients:contact-create", "clients:contact-edit"),
         ("lab-certificate-create", "lab-certificate-edit"),
         ("announcement-create", "announcement-edit"),
+        ("agreements:create", "agreements:edit"),
+        ("agreements:client-create", "agreements:change"),
+        ("agreements:supplier-create", "agreements:change"),
     ):
         guide = document_for_route(create, {})
         assert guide is not None, create
@@ -414,6 +418,83 @@ def test_equipment_link_help_requires_both_modules(client, staff):
         response = client.get(url)
         assert response.status_code == 404
         assert b'data-vr-documentation-id="equipment-' not in response.content
+
+
+@pytest.mark.django_db
+def test_agreement_help_follows_pages_dialogs_and_module_access(client, staff):
+    from django.utils import timezone
+
+    from agreements import services, suppliers
+    from agreements.models import Kind
+    from attachments.inspection import inspect_bytes
+    from clients.models import Client
+    from core.models import LabModule
+
+    switch = LabModule.objects.create(key="agreements", is_enabled=True, revision=1)
+    manager = staff("agreement-help-manager", "account_manager")
+    lead = staff("agreement-help-lead", "supervisor")
+    organization = Client.objects.create(name="Example Office Services")
+    supplier = suppliers.create(
+        actor=lead, name="Example Dispatch Partners", kind=Kind.SERVICE, service="Courier service"
+    )
+    today = timezone.localdate()
+    agreement = services.create(
+        actor=manager,
+        client=organization,
+        expected_revision=organization.revision,
+        title="Client contact agreement",
+        starts_on=today,
+        reviewer=manager,
+        review_due_on=today,
+        files=[inspect_bytes("agreement.txt", b"Example agreement")],
+    )
+
+    client.force_login(lead)
+    for route, args, page in (
+        ("list", (), "supplier-list"),
+        ("supplier", (supplier.pk,), "supplier-detail"),
+    ):
+        url = reverse(f"agreements:{route}", args=args)
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.context["page_documentation"]["id"] == f"agreements-{page}"
+    for route, args, page in (
+        ("create", (), "supplier-form"),
+        ("edit", (supplier.pk,), "supplier-form"),
+        ("retire", (supplier.pk,), "supplier-retire"),
+        ("supplier-create", (supplier.pk,), "agreement-form"),
+    ):
+        url = reverse(f"agreements:{route}", args=args)
+        response = client.get(url, HTTP_X_VR_FORM="1")
+        assert response.status_code == 200
+        assert b"data-vr-documentation-source" in response.content
+        assert f'data-vr-documentation-id="agreements-{page}"'.encode() in response.content
+
+    client.force_login(manager)
+    for route, pk, page in (
+        ("client-list", organization.pk, "agreement-list"),
+        ("detail", agreement.pk, "agreement-detail"),
+    ):
+        url = reverse(f"agreements:{route}", args=[pk])
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.context["page_documentation"]["id"] == f"agreements-{page}"
+    for route, pk, page in (
+        ("client-create", organization.pk, "agreement-form"),
+        ("change", agreement.pk, "agreement-form"),
+        ("review", agreement.pk, "agreement-review"),
+        ("end", agreement.pk, "agreement-end"),
+    ):
+        url = reverse(f"agreements:{route}", args=[pk])
+        response = client.get(url, HTTP_X_VR_FORM="1")
+        assert response.status_code == 200
+        assert b"data-vr-documentation-source" in response.content
+        assert f'data-vr-documentation-id="agreements-{page}"'.encode() in response.content
+
+    LabModule.objects.filter(pk=switch.pk).update(is_enabled=False)
+    response = client.get(reverse("agreements:review", args=[agreement.pk]))
+    assert response.status_code == 404
+    assert b'data-vr-documentation-id="agreements-agreement-review"' not in response.content
 
 
 @pytest.mark.django_db
