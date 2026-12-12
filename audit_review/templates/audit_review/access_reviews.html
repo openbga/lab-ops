@@ -31,7 +31,7 @@ export_url, export_limit, exportable, create_url. Showing a page is recorded (Wo
           <td class="vr-number">{{ review.grants }}</td>
           <td class="vr-number">{% if review.removals %}{{ review.removals }}{% else %}<span class="vr-muted">0</span>{% endif %}</td>
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ review.signer_name }}<span class="d-block vr-muted small">{{ review.signer_roles }}</span></span></td>
-          <td class="vr-nowrap"><time datetime="{{ review.signed_at|date:'c' }}">{{ review.signed_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="vr-nowrap"><time datetime="{% reader_time review.signed_at "c" %}">{% reader_time review.signed_at %}</time></td>
         </tr>
         {% endfor %}
       </tbody>

@@ -79,7 +79,7 @@
         },
         {
           "label": "Signed",
-          "description": "The date and time of the signing, to the second, by the application's clock, in the laboratory's time zone."
+          "description": "The date and time of the signing, to the second, by the application's clock, in your display time zone."
         },
         {
           "label": "SHA-256 checksum",

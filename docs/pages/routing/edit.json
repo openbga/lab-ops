@@ -1,0 +1,108 @@
+{
+  "id": "routing-edit",
+  "routes": ["routing:rule-create", "routing:rule-change"],
+  "title": "New ticket rule or Edit ticket rule",
+  "purpose": "Choose the event, conditions and actions for a ticket rule and give a reason for the change.",
+  "summary": "Administrators use this form to add a rule or change how an active rule works. You can preview the conditions and actions before saving.",
+  "tasks": [
+    {
+      "title": "Route new tickets",
+      "steps": [
+        "Enter a [[Name]] and choose [[Ticket raised]] as the event.",
+        "Select [[Add condition]], choose a field and comparison, then choose or enter the value.",
+        "Choose [[Set team]], [[Set priority]] or both. To use a table instead, select it in [[Look up in decision table]].",
+        "Give a [[Reason]], select [[Preview rule]] and check the effect. Select [[Create ticket rule]] or [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Allow more than one alternative",
+      "steps": [
+        "Set [[Match conditions and groups]] to [[All must match]]. Add the conditions every ticket must meet.",
+        "Select [[Add group]]. Within the group choose [[Any can match]].",
+        "Complete the first condition, then use [[Add condition]] inside that group to add an alternative."
+      ]
+    },
+    {
+      "title": "Tell a team lead about unassigned work",
+      "steps": [
+        "Choose [[Time in state passed]] and [[Unassigned]].",
+        "Enter the number of minutes. Check [[Count business hours only]] if the wait should follow the service calendar.",
+        "Choose [[Team leads]] under [[Notify by role]].",
+        "Give a [[Reason]], check the preview and save."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "With no conditions, [[All must match]] covers every ticket for this event. A group inside it must have a condition.",
+    "Changing the team of a restricted ticket changes which staff can read it. Check the destination before saving.",
+    "Rules test the same starting values. A later rule can replace a team or priority unless an earlier rule stops the list.",
+    "Business time requires a service target. A target without a calendar counts all hours.",
+    "A new rule goes last. Use [[Move rule]] on the saved rule to change its position."
+  ],
+  "sections": [
+    {
+      "title": "When to run",
+      "paragraphs": [
+        "The admin role can add a rule or edit an active one. Changes apply to future events, including events on existing tickets. Rules do not start other rules. A closed ticket stays unchanged.",
+        "Scheduled jobs check the two timed events. A check happens when the job runs after the time is reached. A rule is considered once for each stay in the state or each occurrence of the passed target."
+      ],
+      "items": [
+        {"label": "Name", "description": "Required, up to 120 characters. Use a name that explains the purpose to supervisors as well as administrators."},
+        {"label": "Event", "description": "Required. Ticket raised is the default. Other events cover assignment to a person or team, a change of status, priority or category, a client reply, a corrected form answer, a service target passed and time in a state."},
+        {"label": "Service target", "description": "For Service target passed, choose First response or Resolution. The chosen clock must still be running and past its due time. A priority change does not start a second occurrence. Reopening begins a new cycle."},
+        {"label": "State", "description": "For Time in state passed, choose Unassigned, Open, Waiting on client, Waiting on third party or Resolved. The wait starts when the ticket opens or enters that state. A team change alone does not restart an unassigned wait."},
+        {"label": "Time in state", "description": "Required for a state wait. Enter 1 to 525600 whole minutes. The rule is due once at least this much time has passed."},
+        {"label": "Count business hours only", "description": "Off by default. When selected, count the ticket’s service calendar hours and holidays in laboratory time. A service target without a calendar counts all hours. A ticket with no target does not qualify."}
+      ]
+    },
+    {
+      "title": "Conditions",
+      "paragraphs": [
+        "Use up to 50 tests across all groups. When scripts are unavailable, select Refresh choices after changing an event, field or comparison. Adding, removing and refreshing do not save the rule."
+      ],
+      "items": [
+        {"label": "Match conditions and groups", "description": "All must match requires each direct condition and each group to pass. Any can match needs at least one condition or group to pass. With no conditions, only All must match is allowed."},
+        {"label": "Add condition", "description": "Add one test to the main conditions or inside the chosen group. Remove takes out just that test."},
+        {"label": "Add group", "description": "Add a group one level inside the main conditions. Match within group starts at Any can match. You can change it to All must match. Remove group takes out the group and all its tests."},
+        {"label": "Field", "description": "Choose a category or group, channel, priority, organization, its type, parent or state, site, its kind or state, ticket form or supported answer. Only available choices, multiple choices, numbers, yes or no answers, confirmations and catalog items are offered. Free text and patient-marked answers are excluded."},
+        {"label": "Country and Region", "description": "Available when you have regions or multiple laboratories. These conditions test the values recorded on the ticket. Reassigning a country to another region leaves earlier tickets in their recorded region."},
+        {"label": "Organizations and sites", "description": "You can choose active organizations, parents and sites in your directory. To edit a rule, you need access to every organization and site in its current conditions. Organization state and Site state apply only to addresses in the United States or with no country recorded."},
+        {"label": "Changed from and changed to", "description": "After intake you can also test the current team, assignee and status, or an actual change in one of these, priority, category, group or an eligible answer. An unchanged field supplies neither side of a change."},
+        {"label": "Comparison", "description": "Choose an exact match or, for choices, one of several values. A multiple answer can include one value or any of several. Numbers also support greater than, at least, less than and at most. On a change, is empty checks for a missing value on that side."},
+        {"label": "Value", "description": "Choose one value or up to 100 for a list. Enter a plain decimal with up to 14 whole digits and four decimal places for a number. An empty comparison needs no value. Changing the field clears the earlier value. Replace or remove an unavailable test before saving."}
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Choose at least one action. At intake, rules can set a team or priority directly or by lookup. For later events, notes and notices are also available. A rule whose destination team is inactive or whose table finds no row takes no action."
+      ],
+      "items": [
+        {"label": "Set team", "description": "Choose an active team or leave the team unchanged. Where staff can choose a team at intake, that choice takes precedence. With regions or multiple laboratories, a placement rule that assigns a team stops the list before these rules run. After intake, a move to another laboratory needs review. If the saved team is inactive, replace it or explicitly leave the team unchanged before saving."},
+        {"label": "Set priority", "description": "Choose Low, Normal, High or Urgent, or leave priority unchanged. A rule can replace the requested priority."},
+        {"label": "Look up in decision table", "description": "Leave both direct actions unchanged and choose a published table. Its current version supplies the matching row’s team, priority or both. Use Decision tables from Ticket rules to manage the versions."},
+        {"label": "Internal note", "description": "Optional after intake. Enter up to 4000 characters of fixed text to record for staff on each match."},
+        {"label": "Notify by role", "description": "For a later event, select any combination of the assignee, team members, team leads or the organization’s account owner. The team and assignee are taken after routing."},
+        {"label": "Notify named staff", "description": "For a later event, search for up to 100 active staff. Each person receives at most one notice per rule even if selected in several ways. The notice carries the ticket number without its content. Access, recipient selection and notice settings are checked again at delivery."},
+        {"label": "Stop after this rule applies", "description": "Off by default. When selected, a successful action ends this pass. A skipped rule allows later rules to run. Stopping alone does not count as an action."}
+      ]
+    },
+    {
+      "title": "Record the change",
+      "items": [
+        {"label": "Reason", "description": "Required for a save, up to 1000 characters. Kept with the author, time and revision."},
+        {"label": "Preview rule", "description": "Complete the form, including the reason, to check the proposed event, conditions, actions and warnings without saving. To try the saved list on a sample, use Try rules from Ticket rules."},
+        {"label": "Create ticket rule", "description": "Save and activate a new rule at the end of the list."},
+        {"label": "Save changes", "description": "Publish a changed rule in its existing position. If someone has changed the rule, keep a copy of your entries and reopen the rule to review the latest revision before trying again."},
+        {"label": "Cancel", "description": "Leave without saving. The list or the rule you were editing is shown again."}
+      ]
+    }
+  ],
+  "sources": [
+    "routing/urls.py", "routing/views.py", "routing/forms.py", "routing/editor.py",
+    "routing/pickers.py", "routing/templates/routing/edit.html", "routing/templates/routing/event.html",
+    "routing/facts.py", "routing/fields.py", "routing/conditions.py", "routing/services.py", "routing/notices.py",
+    "routing/engine.py", "routing/timers.py", "static/js/ticket-rules.js",
+    "tests/test_routing_ui.py", "e2e/test_ticket_rules.py"
+  ]
+}

@@ -71,7 +71,7 @@ label and Reveal, without a link to the link page or actions; removed ones stay 
       <summary>Removed links ({{ removed|length }})</summary>
       <ul class="list-unstyled mb-0 mt-2">
         {% for row in removed %}
-        <li class="mb-2">{% if row.placeholder %}{{ row.placeholder.text }}{% else %}{% if link_pages %}<a href="{% url 'link_records:link-detail' row.link_id %}">{{ row.label }}</a>{% else %}{{ row.label }}{% endif %} <span class="vr-muted">· {{ row.record_type_label }} · removed by {{ row.removed_by }} <time datetime="{{ row.removed_at|date:'c' }}">{{ row.removed_at|date:"Y-m-d H:i" }}</time>: {{ row.removal_reason }}{% if row.removal_note %} ({{ row.removal_note }}){% endif %}</span>{% endif %}</li>
+        <li class="mb-2">{% if row.placeholder %}{{ row.placeholder.text }}{% else %}{% if link_pages %}<a href="{% url 'link_records:link-detail' row.link_id %}">{{ row.label }}</a>{% else %}{{ row.label }}{% endif %} <span class="vr-muted">· {{ row.record_type_label }} · removed by {{ row.removed_by }} <time datetime="{% reader_time row.removed_at "c" %}">{% reader_time row.removed_at %}</time>: {{ row.removal_reason }}{% if row.removal_note %} ({{ row.removal_note }}){% endif %}</span>{% endif %}</li>
         {% endfor %}
       </ul>
     </details>

@@ -27,8 +27,9 @@
     return window.vrUi ? window.vrUi.icon(name) : "";
   }
 
-  function fragment(html) {
-    return document.createRange().createContextualFragment(html);
+  // Tom Select's custom renderers use strings. Let the browser serialize the icon.
+  function iconMarkup(name) {
+    return window.vrUi ? window.vrUi.icon(name).outerHTML : "";
   }
 
   function settling(element) {
@@ -224,8 +225,11 @@
 
   function remoteSettings(select) {
     var base = select.getAttribute("data-vr-lookup");
+    var ownerFor = select.getAttribute("data-vr-owner-for");
+    var country = ownerFor && select.form.elements.country;
     function url(query, page) {
-      return base + (base.indexOf("?") === -1 ? "?" : "&") + "q=" + encodeURIComponent(query) + "&page=" + page;
+      var scope = country ? "&owner_for=" + encodeURIComponent(ownerFor) + "&country=" + encodeURIComponent(country.value) : "";
+      return base + (base.indexOf("?") === -1 ? "?" : "&") + "q=" + encodeURIComponent(query) + "&page=" + page + scope;
     }
     return {
       valueField: "value",
@@ -241,6 +245,10 @@
         fetch(address, { credentials: "same-origin", headers: { Accept: "application/json" } })
           .then(function (response) { return response.ok ? response.json() : Promise.reject(response.status); })
           .then(function (data) {
+            if (country && new URL(address, window.location.href).searchParams.get("country") !== country.value) {
+              callback();
+              return;
+            }
             if (data.more) {
               var page = Number(new URL(address, window.location.href).searchParams.get("page")) || 1;
               picker.setNextUrl(query, url(query, page + 1));
@@ -308,7 +316,7 @@
     button.type = "button";
     button.className = "vr-ts-clear";
     button.setAttribute("aria-label", "Clear " + (label || "selection"));
-    button.append(fragment(icon("x")));
+    button.append(icon("x"));
     picker.wrapper.classList.add("vr-clearable");
     picker.wrapper.append(button);
 
@@ -358,7 +366,7 @@
         title: "",
         // Pointer shortcut only; keyboard removal is Backspace or Delete.
         html: function (data) {
-          return '<span class="' + data.className + '" aria-hidden="true">' + icon("x") + "</span>";
+          return '<span class="' + data.className + '" aria-hidden="true">' + iconMarkup("x") + "</span>";
         },
       };
     } else if (searchable) {
@@ -380,7 +388,7 @@
         // The chosen option carries a tick (shown by CSS on .selected), as well as its weight.
         option: function (data, escape) {
           return '<div><span class="vr-ts-text">' + escape(data[this.settings.labelField]) + "</span>" +
-            '<span class="vr-ts-check">' + icon("check2") + "</span></div>";
+            '<span class="vr-ts-check">' + iconMarkup("check2") + "</span></div>";
         },
         no_results: function (data, escape) {
           return '<div class="no-results">No matches for “' + escape(data.input) + "”.</div>";
@@ -401,6 +409,15 @@
     }
     var picker = new window.TomSelect(select, settings);
     if (remote) {
+      if (select.hasAttribute("data-vr-owner-for")) {
+        // The organization may gain or lose eligible owners as its address changes.
+        // Keep the selection for validation and refresh the choices on the next open.
+        select.form.elements.country.addEventListener("change", function () {
+          picker.clearOptions();
+          picker.clearPagination();
+          picker.vrLoaded = false;
+        });
+      }
       // The first page loads when the menu opens, not on focus: a load that finishes while the
       // control has focus would open the menu by itself (a dialog's first field is focused).
       picker.on("dropdown_open", function () {
@@ -417,7 +434,7 @@
       var caret = document.createElement("span");
       caret.className = "vr-ts-caret";
       caret.setAttribute("aria-hidden", "true");
-      caret.append(fragment(icon("chevron-down")));
+      caret.append(icon("chevron-down"));
       picker.wrapper.append(caret);
     }
     addClear(select, picker, multiple, label);
@@ -427,7 +444,7 @@
       picker.control_input.setAttribute("placeholder", "Type to filter");
       picker.control_input.setAttribute("aria-label", "Filter options");
       picker.control_input.classList.add("form-control", "form-control-sm");
-      picker.control_input.before(fragment(icon("search")));
+      picker.control_input.before(icon("search"));
     }
   }
 
@@ -600,7 +617,7 @@
     button.className = "vr-date-icon";
     button.tabIndex = -1; // Keyboard: Alt+Down, or Enter in an empty field, opens the calendar.
     button.setAttribute("aria-hidden", "true");
-    button.append(fragment(icon("calendar3")));
+    button.append(icon("calendar3"));
     button.disabled = native.disabled || native.readOnly;
 
     // Format and keys for assistive technology (the placeholder shows the format); a date-time
@@ -954,7 +971,7 @@
   function arrowIcons(calendar) {
     calendar.context.mainElement.querySelectorAll("[data-vc-arrow]").forEach(function (arrow) {
       if (!arrow.querySelector(".vr-icon")) {
-        arrow.append(fragment(icon(arrow.getAttribute("data-vc-arrow") === "prev" ? "chevron-left" : "chevron-right")));
+        arrow.append(icon(arrow.getAttribute("data-vc-arrow") === "prev" ? "chevron-left" : "chevron-right"));
       }
     });
   }
@@ -1073,7 +1090,7 @@
     button.type = "button";
     button.className = "vr-search-clear";
     button.setAttribute("aria-label", "Clear text");
-    button.append(fragment(icon("x")));
+    button.append(icon("x"));
     function sync() {
       button.hidden = !input.value || input.disabled;
     }
@@ -1126,6 +1143,56 @@
     }
   });
 
+  // Keep one state control in the form and the other in an inert template. Swapping
+  // the actual nodes preserves typed values and Tom Select's bindings across changes.
+  function initAddress(country) {
+    if (country.vrAddress || settling(country)) {
+      return;
+    }
+    var section = country.closest("fieldset") || country.form;
+    var region = section.querySelector("[data-vr-address-region]");
+    var postal = section.querySelector("[data-vr-postal-length]");
+    if (!region || !postal) {
+      return;
+    }
+    // HTMX can parse a noscript as live markup before inserting a dialog.
+    region.querySelector("noscript")?.remove();
+    var alternate = region.querySelector("template");
+    var label = region.closest(".vr-field").querySelector("label");
+    var postalLabel = postal.closest(".vr-field").querySelector("label");
+    function update() {
+      var international = country.value !== "" && country.value !== "US";
+      var active = region.firstElementChild;
+      if (international !== active.matches("input")) {
+        var replacement = alternate.content.firstElementChild;
+        var current = document.createDocumentFragment();
+        while (region.firstElementChild !== alternate) {
+          current.append(region.firstElementChild);
+        }
+        region.insertBefore(alternate.content, alternate);
+        alternate.content.append(current);
+        label.htmlFor = replacement.tomselect ? replacement.tomselect.focus_node.id : replacement.id;
+        label.textContent = international ? "State, province or region" : "State";
+        if (replacement.matches("select")) {
+          initSelect(replacement);
+        }
+      }
+      postalLabel.textContent = international ? "Postal code" : "ZIP code";
+      var length = international ? postal.dataset.vrPostalLength : postal.dataset.vrZipLength;
+      postal.maxLength = Number(length);
+    }
+    // The inactive state select is inside a template, outside HTMX's cleanup walk.
+    region.addEventListener("htmx:beforeCleanupElement", function (event) {
+      var state = alternate.content.querySelector("select");
+      if (event.target === region && state && state.tomselect) {
+        state.tomselect.destroy();
+      }
+    });
+    country.vrAddress = true;
+    country.addEventListener("change", update);
+    update();
+  }
+
   // ---------------------------------------------------------------- teardown
 
   // Before HTMX removes content: release enhancements that hold listeners or open popups.
@@ -1149,6 +1216,7 @@
     scope = scope || document;
     each(scope, "form", function (form) { form.noValidate = true; });
     each(scope, "select", initSelect);
+    each(scope, "[data-vr-address-country]", initAddress);
     each(scope, "input[data-vr-suggest]", initSuggest);
     each(scope, "input[data-vr-date]", initDate);
     each(scope, "[data-vr-file]", initFile);

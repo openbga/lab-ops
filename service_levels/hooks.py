@@ -16,6 +16,11 @@ def request_created(request):
     clocks.start(request)
 
 
+def laboratory_transferred(request, *, before, after):
+    """After a change of laboratory, include the clock change in the same audit event."""
+    clocks.transfer(request, before=before, after=after)
+
+
 def request_changed(request, *, previous):
     """Status, priority or category of `request` changed. `previous` maps each changed field
     name ("status", "priority", "category_id") to its old value. A category or priority change

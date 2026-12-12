@@ -30,7 +30,7 @@
   "good_to_know": [
     "Users, groups, email addresses and authenticators need Superuser status. A laboratory admin role alone does not open them.",
     "Staff and Superuser status are technical flags. They grant no laboratory role and no capability.",
-    "Recent actions lists your latest administration actions only. It is not the laboratory's audit history.",
+    "Recent actions lists your own changes. With region access on, some actions are hidden, including changes to accounts outside your current access.",
     "[[Log out]] signs out at once, without asking first."
   ],
   "sections": [
@@ -38,7 +38,8 @@
       "title": "Scope and available modules",
       "paragraphs": [
         "The administration site requires an active account with Staff status. User, group, email address and authenticator pages additionally require Superuser status; a laboratory admin role alone or individual model permissions do not open them. These technical flags do not themselves confer operational roles or capabilities.",
-        "The home page lists only modules and records this account can access. An app heading opens a module-specific list; its route shows that module instead of the full index. No client or other operational record editing tools are registered here; those are in the application."
+        "The home page lists only modules and records this account can access. An app heading opens a module-specific list; its route shows that module instead of the full index. No client or other operational record editing tools are registered here; those are in the application.",
+        "With region access on, you can manage portal accounts only for organizations you can read. Recent actions omits accounts outside your access and changes to sign-in email addresses and authenticators. Staff accounts and groups remain available across the laboratory."
       ],
       "items": [
         {
@@ -115,6 +116,8 @@
     "config/settings.py",
     "uv.lock",
     "templates/admin/base_site.html",
-    "static/js/admin-theme-sync.js"
+    "static/js/admin-theme-sync.js",
+    "accounts/directory.py",
+    "accounts/tests/test_region_admin.py"
   ]
 }

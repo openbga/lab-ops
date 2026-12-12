@@ -12,6 +12,7 @@ from django.db.models import CharField, F, Q, Value
 from django.db.models.functions import Cast, LPad
 
 from core.models import AuditEvent
+from region_access.clients import require_client
 
 from .models import ClientContact, ClientSite, PortalAccess
 
@@ -97,6 +98,7 @@ def timeline_page(user, client, *, kinds=None, site=None, page=1, per_page=PAGE_
     """
     from desk.models import RequestEntry
 
+    require_client(user, client.pk)
     kinds = set(kinds or KIND_LABELS)
     entries = (
         _entries(user, client, kinds, site)

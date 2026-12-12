@@ -8,8 +8,8 @@ from django.core.validators import URLValidator
 from django.db import models
 from django.db.models.functions import Now
 
+from .addresses import PostalAddress
 from .request_logging import current_request_id
-from .vocabulary import US_STATES
 
 MAX_LOGO_BYTES = 512 * 1024
 
@@ -53,7 +53,7 @@ class LabLogo(models.Model):
         ]
 
 
-class Lab(models.Model):
+class Lab(PostalAddress):
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     name = models.CharField(max_length=160)
     timezone = models.CharField(max_length=64, default="America/New_York")
@@ -64,11 +64,6 @@ class Lab(models.Model):
     )
     record_retention_revision = models.PositiveIntegerField(default=1)
     # The laboratory's identity as staff and clients see it (core.lab_profile).
-    address_line1 = models.CharField("Street address", max_length=160, blank=True)
-    address_line2 = models.CharField("Suite, building or PO box", max_length=160, blank=True)
-    city = models.CharField(max_length=80, blank=True)
-    state = models.CharField(max_length=2, blank=True, choices=US_STATES)
-    postal_code = models.CharField("ZIP code", max_length=12, blank=True)
     phone = models.CharField(max_length=40, blank=True)
     email = models.EmailField(blank=True)
     website = models.CharField(
@@ -82,20 +77,6 @@ class Lab(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(id=1), name="single_lab")]
-
-    @property
-    def address_lines(self):
-        """Address as display lines; empty when no part is recorded."""
-        locality = " ".join(
-            part
-            for part in (
-                f"{self.city}," if self.city and self.state else self.city,
-                self.state,
-                self.postal_code,
-            )
-            if part
-        )
-        return [line for line in (self.address_line1, self.address_line2, locality) if line]
 
 
 class LabCertificate(models.Model):

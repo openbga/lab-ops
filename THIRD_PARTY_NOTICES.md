@@ -7,6 +7,7 @@ files in the image. Do not strip those files or the notices in bundled browser a
 
 | Component | Upstream license / source |
 | --- | --- |
+| English country names and codes (subset of [Unicode CLDR 48.2.3](https://github.com/unicode-org/cldr-json/blob/48.2.3/cldr-json/cldr-localenames-full/main/en/territories.json)) | Unicode-3.0, Copyright © 2015-2024 Unicode, Inc. See [copyright and permission notice](core/CLDR-LICENSE.txt). |
 | Django | BSD-3-Clause; https://github.com/django/django/blob/main/LICENSE |
 | django-allauth | MIT; https://github.com/pennersr/django-allauth/blob/main/LICENSE |
 | fido2 (via django-allauth[mfa]) | BSD-2-Clause OR Apache-2.0 OR MPL-2.0 (Yubico); retain COPYING, COPYING.APLv2, COPYING.MPLv2 |

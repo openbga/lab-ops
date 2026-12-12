@@ -11,7 +11,9 @@
           <tbody>
             {% for row in table.rows %}
               <tr>
-                <th scope="row" class="vr-wrap">{% if row.link %}<a class="vr-row-link" href="{{ row.link }}">{{ row.label }}<span class="visually-hidden"> members</span></a>{% else %}{{ row.label }}{% endif %}</th>
+                <th scope="row" class="vr-wrap">
+                  {% if row.laboratory %}{% ifchanged row.laboratory %}<span class="vr-sub">{{ row.laboratory }}</span>{% else %}<span class="visually-hidden">{{ row.laboratory }}</span>{% endifchanged %}{% endif %}
+                  {% if row.link %}<a class="vr-row-link" href="{{ row.link }}">{{ row.label }}<span class="visually-hidden"> members</span></a>{% else %}{{ row.label }}{% endif %}</th>
                 {% for cell in row.cells %}
                   <td class="text-end"><a href="{{ cell.url }}">{{ cell.count|floatformat:"0g" }}<span class="visually-hidden"> {{ cell.heading }} · {{ row.label }}</span></a></td>
                 {% endfor %}

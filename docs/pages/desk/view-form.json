@@ -104,7 +104,7 @@
         },
         {
           "label": "What a view stores",
-          "description": "The queue, filters, search text and the order the list showed are saved. Opening the view shows that order without changing your own saved sort, unless you sort it another way or follow a view link saved before this was the case. The view's audit events record that it keeps a search, not the search text (events recorded before this change keep it). Your column choices and page size are separate list preferences."
+          "description": "The queue, filters, search text and the order the list showed are saved. Opening the view shows that order without changing your own saved sort, unless you sort it another way or follow a view link saved before this was the case. The view's audit events record that it keeps a search, not the search text (events recorded before this change keep it). Your column choices and page size are separate list preferences. A saved view also keeps Region, Performing laboratory and Group by when chosen. Each reader sees the tickets in their own scope."
         }
       ]
     }
@@ -120,6 +120,7 @@
     "desk/models.py",
     "desk/templates/desk/view_form.html",
     "desk/templates/desk/request_list.html",
-    "desk/templates/desk/view_delete.html"
+    "desk/templates/desk/view_delete.html",
+    "desk/tests/test_ticket_locations.py"
   ]
 }

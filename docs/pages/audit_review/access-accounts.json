@@ -4,8 +4,8 @@
     "access_review:accounts"
   ],
   "title": "Access review",
-  "purpose": "List every account with what it holds now: its kind and status, admin console access, roles, capabilities, teams, portal access, second factor and last sign-in, with who gave each role, capability and admin console access, and when. For holders of the review capability only.",
-  "summary": "Every account and what it holds now, with who gave each role, capability and admin console access, and when, as the change history records it.",
+  "purpose": "Review the roles and access held by staff, portal accounts and the accounts used by scheduled jobs and ticket rules.",
+  "summary": "Check what each account holds now and who gave its roles, capabilities, region grants and admin console access.",
   "tasks": [
     {
       "title": "Check who holds a role or capability",
@@ -43,15 +43,15 @@
   "good_to_know": [
     "Not in the change history means no recorded change gave it, or a later one took it away and it came back some other way. Check how the account got it.",
     "The list shows accounts as they stand when each page is drawn. Open the page again to see a change made since.",
-    "A deactivated account still shows its roles and capabilities. They give it nothing until it is made active again.",
-    "A capability or portal access whose last day has passed still shows, marked ended. It gives nothing, and the Capability filter does not match it.",
+    "A deactivated account keeps its roles and access grants. They give access again if the account is made active before the grants end.",
+    "A capability, region grant or portal access whose last day has passed still shows, marked ended. It gives nothing.",
     "Each page you open here and each export is recorded, and other reviewers see it under Workspace use in [[Audit review]]."
   ],
   "sections": [
     {
       "title": "The Accounts tab",
       "paragraphs": [
-        "The first tab of Access review, under Oversight in the sidebar, beside Unused accounts, Reviews and Emergency access. It lists every account, staff, client portal and the scheduled jobs' own, active or deactivated, with what it holds as it stands when the page is drawn. It shows no password, second factor secret or code, the account's email address or anything of a ticket. A username is shown as it was chosen, even where it is an email address. The tab is read-only: roles, capabilities and admin console access are changed in the account administration. To record a decision to keep or remove each grant, with your sign-off, use the Reviews tab.",
+        "The first tab of Access review, under Oversight in the sidebar, beside Unused accounts, Reviews and Emergency access. It lists staff, client portal accounts you can review, and the Scheduled jobs and Automation rules accounts, active or deactivated, with what each account holds when you open the page. It shows no password, second factor secret or code, the account's email address or anything of a ticket. A username is shown as it was chosen, even where it is an email address. The tab is read-only: roles, capabilities and admin console access are changed in the account administration. To record a decision to keep or remove each grant, with your sign-off, use the Reviews tab.",
         "When the laboratory has set an unused account period, the note under the table says how many days without a sign-in list an account under Unused accounts."
       ]
     },
@@ -64,7 +64,7 @@
         },
         {
           "label": "Account",
-          "description": "The kind and the status. Kind is Staff, Client portal, or Scheduled jobs for the account the scheduled jobs act as, whose status is Nobody signs in. Status is Active or Deactivated; a deactivated account shows who deactivated it and when, when the change history records it. Below, Admin console when the account can open the admin console and Superuser when it is one, each with who gave it."
+          "description": "The kind and the status. Kind is Staff, Client portal, Scheduled jobs or Automation rules. The two automated accounts show Nobody signs in. Other accounts show Active or Deactivated. A deactivated account shows who deactivated it and when, when the change history records it. Below, Admin console when the account can open the admin console and Superuser when it is one, each with who gave it."
         },
         {
           "label": "Roles",
@@ -72,7 +72,11 @@
         },
         {
           "label": "Capabilities",
-          "description": "Can view patient information, Can review access and audit records, Can use emergency access, Can approve procedures, Can approve policies, Can approve forms and Can approve external documents, each once for every way the account holds it. Directly: granted to the account, with who gave it; with a last day it reads Directly, last day YYYY-MM-DD. A capability given directly whose last day has passed by the database's clock is listed as the name followed by (ended), for example Can view patient information (ended), with Directly, ended after YYYY-MM-DD, gives nothing: it stays on the account until it is removed or a later day is set. A capability given through a role or group has no last day. Through a role or a group: granted to that role or group, with who granted it to the role or group and who gave the account the role or group. None when it holds none of them."
+          "description": "Can view patient information, Can review access and audit records, Can use emergency access, Can approve procedures, Can approve policies, Can approve forms, Can approve external documents, and Can conduct internal audits, each once for every way the account holds it. Directly: granted to the account, with who gave it; with a last day it reads Directly, last day YYYY-MM-DD. A capability given directly whose last day has passed by the database's clock is listed as the name followed by (ended), for example Can view patient information (ended), with Directly, ended after YYYY-MM-DD, gives nothing: it stays on the account until it is removed or a later day is set. A capability given through a role or group has no last day. Through a role or a group: granted to that role or group, with who granted it to the role or group and who gave the account the role or group. None when it holds none of them."
+        },
+        {
+          "label": "Region access",
+          "description": "Each region or Every region is a separate grant. You see who gave it, when, the original reason if recorded and any last day in the laboratory’s time zone. Shown when locations are in use or the list includes a grant. An ended grant stays marked ended until removed or extended. A removed grant disappears. A grant limits which tickets you can read only when region access is on."
         },
         {
           "label": "Teams",
@@ -88,7 +92,7 @@
         },
         {
           "label": "Last sign-in",
-          "description": "The account's last accepted sign-in, in the laboratory's time zone, or Never."
+          "description": "The account's last accepted sign-in, in your display time zone, or Never."
         }
       ]
     },
@@ -122,11 +126,11 @@
       "items": [
         {
           "label": "Kind",
-          "description": "Any kind, Staff or Client portal. The scheduled jobs' account shows only with Any kind."
+          "description": "Any kind, Staff or Client portal. The two automated accounts appear only with Any kind."
         },
         {
           "label": "Status",
-          "description": "Any status, Active or Deactivated. The scheduled jobs' account is never listed as Deactivated."
+          "description": "Any status, Active or Deactivated. The two automated accounts appear only with Any status."
         },
         {
           "label": "Role",
@@ -138,7 +142,7 @@
         },
         {
           "label": "Person",
-          "description": "Under More filters: one account, staff or client portal, active or not. Type part of a name, username or email address."
+          "description": "Under More filters: one staff, client portal, or automated account. Type part of a name, username or email address."
         },
         {
           "label": "Team",
@@ -179,7 +183,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "A spreadsheet file of every account listed, in the order shown: Person, Username, Kind, Client organization, Status, Deactivated, Admin console, Roles, Capabilities, Teams, Portal access, Second factor, Required by the rule, Last sign-in and Created, with who gave each item in brackets. Last days and ended grants read as on the page. Shown when 1 to 10,000 accounts are listed; when more are listed the export is refused and you narrow the filters. A cell that a spreadsheet would read as a formula starts with an apostrophe."
+          "description": "A spreadsheet file of every account listed, in the order shown: Person, Username, Kind, Client organization, Status, Deactivated, Admin console, Roles, Capabilities, Teams, Portal access, Second factor, Required by the rule, Last sign-in and Created, with who gave each item in brackets. Sign-in, creation, grant and deactivation times use your display time zone. Grant last days follow the laboratory's time zone. Shown when 1 to 10,000 accounts are listed; when more are listed the export is refused and you narrow the filters. A cell that a spreadsheet would read as a formula starts with an apostrophe. When the report includes Region access, the file adds that column after Created."
         }
       ]
     },
@@ -187,13 +191,17 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, directly or through a group, as for the Audit review workspace. Everyone else is refused, and nothing is recorded for them.",
+        "When region access is on, the list and export include portal accounts only for client organizations you can read now. Staff accounts remain visible.",
         "Each page shown and each export is recorded under Workspace use in Audit review, as Access review: accounts, before it is sent: the filters as applied, the sort when it is not by person A to Z, the page, and how many accounts were listed. If the record cannot be written, nothing is shown or exported. These records are never changed or deleted."
       ]
     }
   ],
   "sources": [
+    "jobs/actor.py",
+    "routing/actor.py",
     "audit_review/access_report.py",
     "audit_review/access_views.py",
+    "locations/timezones.py",
     "audit_review/access_forms.py",
     "audit_review/access_urls.py",
     "audit_review/sources.py",
@@ -205,6 +213,10 @@
     "accounts/grant_ends.py",
     "core/second_factor.py",
     "core/templatetags/navigation.py",
-    "accounts/roles.py"
+    "accounts/roles.py",
+    "audit_review/tests/test_regions.py",
+    "region_access/models.py",
+    "region_access/clients.py",
+    "desk/selectors.py"
   ]
 }

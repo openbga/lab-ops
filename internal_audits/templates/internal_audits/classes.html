@@ -10,7 +10,7 @@ can_keep (the reader is a supervisor).
 {% endcomment %}
 {% block breadcrumbs %}{% url 'internal_audits:list' as list_url %}{% breadcrumbs section="Internal audits" section_url=list_url current=page_title %}{% endblock %}
 {% block content %}
-{% if settings_row.updated_at %}<p class="vr-muted small">Last changed <time datetime="{{ settings_row.updated_at|date:'c' }}">{{ settings_row.updated_at|date:"Y-m-d H:i" }}</time> by {{ settings_row.updated_by|person }}. Each change is kept in the change history.</p>{% endif %}
+{% if settings_row.updated_at %}<p class="vr-muted small">Last changed <time datetime="{% reader_time settings_row.updated_at "c" %}">{% reader_time settings_row.updated_at %}</time> by {{ settings_row.updated_by|person }}. Each change is kept in the change history.</p>{% endif %}
 {% if can_keep %}
 {% url 'internal_audits:list' as list_url %}
 {% form_page form=form cancel_url=list_url submit_label="Save classes" %}

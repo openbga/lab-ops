@@ -31,7 +31,7 @@ from core.ids import whole_number
 
 from . import access_reviews
 from .access_review_forms import AccessReviewForm, ScopeForm, shown
-from .models import AccessReview, Decision, Source, UseKind, WorkspaceUse
+from .models import AccessScope, Decision, GrantKind, Source, UseKind, WorkspaceUse
 from .permissions import require_reviewer
 from .review_views import _errors, _form_reading, _refused, _render
 from .sources import EXPORT_LIMIT, PAGE_SIZE
@@ -64,15 +64,18 @@ def _use(request, kind, rows, **filters):
     )
 
 
-def _upto(request):
+def _upto(request, account):
     """What the list is drawn as of: `upto` from the address, never beyond the newest review now."""
-    now = AccessReview.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+    now = (
+        access_reviews.visible_reviews(account).order_by("-pk").values_list("pk", flat=True).first()
+        or 0
+    )
     upto = whole_number(request.GET.get("upto", ""), max_digits=19)
     return now if upto is None else min(upto, now)
 
 
-def _records(upto):
-    return AccessReview.objects.filter(pk__lte=upto).order_by("-pk")
+def _records(upto, account):
+    return access_reviews.visible_reviews(account).filter(pk__lte=upto).order_by("-pk")
 
 
 def _stamp():
@@ -106,8 +109,8 @@ def reviews_page(request):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        upto = _upto(request)
-        page_obj = Paginator(_records(upto), PAGE_SIZE).get_page(request.GET.get("page"))
+        upto = _upto(request, account)
+        page_obj = Paginator(_records(upto, account), PAGE_SIZE).get_page(request.GET.get("page"))
         total = page_obj.paginator.count
         query = request.GET.copy()
         query["upto"] = str(upto)
@@ -119,7 +122,7 @@ def reviews_page(request):
                 "page_title": LIST_TITLE,
                 "page_obj": page_obj,
                 "total": total,
-                "last": access_reviews.latest(),
+                "last": access_reviews.latest(account),
                 "export_url": f"{reverse('access_review:reviews-export')}?"
                 f"{urlencode({'upto': upto})}",
                 "export_limit": EXPORT_LIMIT,
@@ -156,8 +159,8 @@ def reviews_export(request):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        upto = _upto(request)
-        records = _records(upto)
+        upto = _upto(request, account)
+        records = _records(upto, account)
         total = records.count()
         if total > EXPORT_LIMIT:
             messages.error(
@@ -192,8 +195,8 @@ def reviews_export(request):
 # ------------------------------------------------------------------------------ one review
 
 
-def _review(pk):
-    review = AccessReview.objects.filter(pk=pk).first()
+def _review(pk, account):
+    review = access_reviews.visible_reviews(account).filter(pk=pk).first()
     if review is None:
         raise Http404("No such access review.")
     return review
@@ -208,7 +211,7 @@ def review_page(request, pk):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        review = _review(pk)
+        review = _review(pk, account)
         items = list(review.items.order_by("position"))
         held = access_reviews.still_held(item for item in items if item.decision == Decision.REMOVE)
         groups = access_reviews.by_account(items)
@@ -223,6 +226,7 @@ def review_page(request, pk):
                 "review": review,
                 "accounts": groups,
                 "removals": removals,
+                "show_regions": any(item.kind == GrantKind.REGION for item in items),
                 "still_held": sum(1 for _item, is_held in removals if is_held),
                 "intact": access_reviews.intact(review, items),
                 "list_url": _list_url(),
@@ -255,7 +259,7 @@ def review_export(request, pk):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        review = _review(pk)
+        review = _review(pk, account)
         items = list(review.items.order_by("position"))
         held = access_reviews.still_held(item for item in items if item.decision == Decision.REMOVE)
         out, writer = _writer()
@@ -297,10 +301,11 @@ def review_create(request):
             {
                 "scope": request.POST.get("scope", ""),
                 "organization": request.POST.get("organization", ""),
-            }
+            },
+            reader=request.user,
         )
     else:
-        choice = ScopeForm(request.GET or None)
+        choice = ScopeForm(request.GET or None, reader=request.user)
     scope, organization = choice.chosen()
     current = access_reviews.reading(scope, organization)
     if request.method == "POST":
@@ -341,6 +346,8 @@ def review_create(request):
                 else:
                     _errors(form, exc)
             except PermissionDenied as exc:
+                if scope == AccessScope.PORTAL:
+                    raise
                 form.add_error(None, _refused(request, exc))
             else:
                 messages.success(request, f"Access review {review.number} signed.")
@@ -356,6 +363,9 @@ def review_create(request):
             grants=current.grants,
             request=request,
         )
+    if request.method == "POST" and scope == AccessScope.PORTAL:
+        # Recheck on a refusal too, including after a password check or a lock wait.
+        access_reviews.check_portal_scope(request.user, organization)
     title = "Record an access review"
     response = _render(
         request,
@@ -367,6 +377,7 @@ def review_create(request):
             "scope": scope,
             "organization": organization,
             "reading": current,
+            "show_regions": any(grant.kind == GrantKind.REGION for grant in current.grants),
             "accounts": form.accounts(),
             "undecided": form.undecided(),
             "signer": request.user,

@@ -97,12 +97,18 @@ def staff_label(user):
     return f"{full_name} ({user.username})" if full_name else user.username
 
 
+def _clients(request):
+    from region_access.clients import staff_clients
+
+    return staff_clients(request.user)
+
+
 CLIENT_SEARCH = ("name", "account_number", "email", "city")
 
 register(
     Lookup(
         "clients",
-        staff(lambda request: model("clients.Client").objects.all()),
+        _clients,
         CLIENT_SEARCH,
         ("name", "pk"),
     )
@@ -110,7 +116,7 @@ register(
 register(
     Lookup(
         "active-clients",
-        staff(lambda request: model("clients.Client").objects.filter(is_active=True)),
+        lambda request: _clients(request).filter(is_active=True),
         CLIENT_SEARCH,
         ("name", "pk"),
     )
@@ -126,10 +132,18 @@ register(
         label=lambda contact: contact.name,
     )
 )
+
+
+def _active_staff():
+    from accounts.directory import human_accounts
+
+    return human_accounts(get_user_model().objects.filter(is_active=True, client__isnull=True))
+
+
 register(
     Lookup(
         "staff",
-        staff(lambda request: get_user_model().objects.filter(is_active=True, client__isnull=True)),
+        staff(lambda request: _active_staff()),
         ("username", "first_name", "last_name", "email"),
         ("first_name", "last_name", "username"),
         label=staff_label,
@@ -138,21 +152,32 @@ register(
 
 
 def role_holders():
-    """Active laboratory accounts with a laboratory role: who may own an organization's account
-    (clients.services._held_owner decides again under its locks)."""
+    """Active laboratory accounts with a laboratory role."""
     from accounts.roles import ROLES
 
-    return (
-        get_user_model()
-        .objects.filter(is_active=True, client__isnull=True, groups__name__in=ROLES)
-        .distinct()
-    )
+    return _active_staff().filter(groups__name__in=ROLES).distinct()
+
+
+def _role_holders(request):
+    from core.ids import whole_number
+    from region_access.clients import client_readers
+
+    accounts = role_holders()
+    target = request.GET.get("owner_for")
+    if target is None:
+        return accounts
+    client_id = None
+    if target != "new":
+        client_id = whole_number(target)
+        if not _clients(request).filter(pk=client_id).exists():
+            raise Http404
+    return accounts.filter(client_readers(client_id, request.GET.get("country", "")))
 
 
 register(
     Lookup(
         "role-holders",
-        staff(lambda request: role_holders()),
+        staff(_role_holders),
         ("username", "first_name", "last_name", "email"),
         ("first_name", "last_name", "username"),
         label=staff_label,

@@ -34,7 +34,7 @@
       "title": "Take or assign the ticket",
       "steps": [
         "Select [[Take it]] to assign it to yourself (team members only).",
-        "Or select [[Assign]], choose a team or a person, add an optional reason and save."
+        "Or select [[Assign]] and choose a team or person. Only a supervisor or current team lead can override a placement rule or change the performing laboratory. Both moves need a reason."
       ]
     },
     {
@@ -57,11 +57,12 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Every active staff role can open a ticket it may read. A ticket outside your scope, such as one in a restricted category whose team you do not belong to, answers Not found, as if it did not exist. Supervisors (and the admin role) read restricted tickets. Client portal accounts cannot open this page. Opened from the Tickets list, the page keeps the list's filters and the order it showed, so Previous in list and Next in list can step through it and the Tickets breadcrumb returns to it. Opened any other way, such as from Find or the dashboard, it shows no Previous or Next, and the breadcrumb opens the Tickets list with your saved sort and page size.",
+        "Every active staff role can open a ticket it may read. A ticket outside your scope, such as one in a restricted category whose team you do not belong to, answers Not found, as if it did not exist. Supervisors and administrators can read restricted tickets within their scope. Client portal accounts cannot open this page. Opened from the Tickets list, the page keeps the list's filters and the order it showed, so Previous in list and Next in list can step through it and the Tickets breadcrumb returns to it. Opened any other way, such as from Find or the dashboard, it shows no Previous or Next, and the breadcrumb opens the Tickets list with your saved sort and page size.",
         "A restricted ticket you opened with emergency access opens for you too, until that use ends, read-only: see Emergency access below. It is in none of your lists or search results; open it again by its number in Find.",
         "The page is read at one moment: its details, conversation, links and the ticket revision its forms send agree with each other, and your roles are checked in the same reading. A change saved from it is refused as stale only if the ticket changed after the page opened. When an entry is refused, the page is shown again read the same way, and the entry form keeps what you typed and the revision it was opened with.",
         "If a complaint's reviewer is later assigned the ticket, or has recorded or revised its decision, the review no longer counts: the Complaint section says so, closing is refused, and another supervisor reviews it again.",
-        "Each time the page is drawn for you, also when it is drawn again after a refused entry, the application records that you opened the ticket, with the time and your account, never what the page showed. Downloading a file and revealing a patient-marked answer or a person-level key are recorded the same way. Supervisors read these records on Who opened it. On a restricted ticket you opened with emergency access, each of these records also names that use."
+        "Each time the page is drawn for you, also when it is drawn again after a refused entry, the application records that you opened the ticket, with the time and your account, never what the page showed. Downloading a file and revealing a patient-marked answer or a person-level key are recorded the same way. Supervisors read these records on Who opened it. On a restricted ticket you opened with emergency access, each of these records also names that use.",
+        "When regional access is on, you need the ticket’s region or membership of a team at its performing laboratory. A grant for every region also includes tickets with no region. Emergency access cannot set aside these limits."
       ]
     },
     {
@@ -73,7 +74,7 @@
         },
         {
           "label": "Take it",
-          "description": "Shown only when you are a member of the ticket's team, the ticket is not closed and it is not already yours. It assigns the ticket to you at once. Staff outside the team move it to one of their teams first with Assign."
+          "description": "Shown only when you are a member of the ticket's team, the ticket is not closed and it is not already yours. It assigns the ticket to you at once. If you can move the ticket, use Assign to choose a person on another team."
         },
         {
           "label": "Assign",
@@ -102,6 +103,10 @@
         {
           "label": "Closed notice",
           "description": "On a closed ticket: This ticket is closed. Internal notes can still be added; for anything the client needs, log a new ticket. On a restricted ticket you opened with emergency access it says only This ticket is closed."
+        },
+        {
+          "label": "Correct country",
+          "description": "Under More once a region or a second laboratory has been added. Staff who can work the ticket can correct or clear its country with a reason until it closes. This recalculates the region and leaves the team and laboratory unchanged."
         }
       ]
     },
@@ -120,6 +125,14 @@
           "description": "The client site, or No site."
         },
         {
+          "label": "Country",
+          "description": "Recorded from the site, then the client organization, then any country chosen at intake. Later address changes leave it alone."
+        },
+        {
+          "label": "Region",
+          "description": "The active region for the recorded country at intake or the most recent country correction. No region appears when no active region matched at that time. A later change to the region's countries does not rewrite tickets."
+        },
+        {
           "label": "Contact",
           "description": "The contact's name with their phone and email as tap-to-call and tap-to-email links, or No contact."
         },
@@ -130,6 +143,18 @@
         {
           "label": "Category",
           "description": "The category's group, then the category."
+        },
+        {
+          "label": "Original placement",
+          "description": "When a placement rule chose the team at intake, this shows that team and the name and revision of the rule that ran. The record survives changes to the rule and later assignments. A supervisor or a lead of the current team can use Assign to change teams with a reason. The conversation identifies the exception and the audit history keeps the reason."
+        },
+        {
+          "label": "Review placement",
+          "description": "When locations are in use, a country correction or a change to a form choice that is free of patient information leaves the team and laboratory in place. A notice asks a supervisor to check the placement, even if no placement rule matched. It clears when someone records a placement exception, transfers the ticket to another laboratory or closes the ticket. Changing only the assignee leaves it in place."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The laboratory of the team when work was placed there. Use Assign for a transfer. The conversation shows both laboratories and the supervisor’s audit history keeps the reason."
         },
         {
           "label": "Arrived by",
@@ -263,7 +288,7 @@
         },
         {
           "label": "Emergency access",
-          "description": "A banner at the top of the page while emergency access of yours is in force on this ticket, ending at the time it shows, in the laboratory's time zone. On a restricted ticket you opened with it: You opened this restricted ticket with emergency access until the time it ends. You can read it and download its files; changes are left to its team and supervisors. What you open is recorded, and this use waits for a review by someone other than you. With emergency access to the patient information: You can reveal the patient information on this ticket until the time it ends. Each reveal is recorded, and this use waits for a review by someone other than you. Both banners show when both uses are in force. After its time, the ticket answers Not found when opened only by that use, and Reveal and Reveal key answer Not found, also on a page opened before it."
+          "description": "A banner at the top of the page while emergency access of yours is in force on this ticket, ending at the time it shows, in your display time zone. On a restricted ticket you opened with it: You opened this restricted ticket with emergency access until the time it ends. You can read it and download its files; changes are left to its team and supervisors. What you open is recorded, and this use waits for a review by someone other than you. With emergency access to the patient information: You can reveal the patient information on this ticket until the time it ends. Each reveal is recorded, and this use waits for a review by someone other than you. Both banners show when both uses are in force. After its time, the ticket answers Not found when opened only by that use, and Reveal and Reveal key answer Not found, also on a page opened before it."
         },
         {
           "label": "What emergency access to the patient information gives",
@@ -333,7 +358,8 @@
     {
       "title": "Conversation",
       "paragraphs": [
-        "Read the newest entry first. Each date heads a group of entries. The time and author appear beside each entry, and replies from a client are marked (client). Entries cannot be edited or deleted."
+        "Read the newest entry first. Each date heads a group of entries. The time and author appear beside each entry, and replies from a client are marked (client). Entries cannot be edited or deleted.",
+        "The timeline gives the name and revision of each rule that acted. A later change made by a rule is attributed to Automation rules. A rule may move a ticket to another team at the same performing laboratory, change its priority, add a private note or notify staff. Assignment rules leave a placement exception or laboratory transfer in place during that change. Once locations are in use, rules cannot move a ticket in response to a form correction. A change made by a rule cannot trigger another rule. If a change puts the ticket outside your access, you return to the ticket list."
       ],
       "items": [
         {
@@ -354,7 +380,7 @@
         },
         {
           "label": "Events",
-          "description": "One-line records of what changed: logged, status changes, assignment (moved to a team, assigned to a person, assignee cleared), category or priority changes, complaint marked or unmarked, the complaint decision, record update and review, a withdrawn reply, and, with the optional nonconformance module, a nonconformance opened from this complaint, linked to the ticket or no longer linked. They show who and when. Nonconformance events keep their number if the module is turned off later. A ticket closed by the scheduled jobs shows Status: Resolved → Closed (closed automatically N days after it was resolved), by the Scheduled jobs account."
+          "description": "One-line records of what changed: logged, status changes, assignment (moved to a team, assigned to a person, assignee cleared), category or priority changes, complaint marked or unmarked, the complaint decision, record update and review, a withdrawn reply, and, with the optional nonconformance module, a nonconformance opened from this complaint, linked to the ticket or no longer linked. They show who and when. Nonconformance events keep their number if the module is turned off later. A ticket closed by the scheduled jobs shows Status: Resolved → Closed (closed automatically N days after it was resolved), by the Scheduled jobs account. With several laboratories, the period ends at the same local time in the ticket’s performing laboratory. Scheduled jobs explains how clock changes affect that time."
         },
         {
           "label": "Follow-up tickets",
@@ -448,6 +474,16 @@
     "desk/emergency_views.py",
     "desk/templates/desk/emergency_open.html",
     "desk/opened.py",
-    "desk/tests/test_emergency_restricted.py"
+    "desk/tests/test_emergency_restricted.py",
+    "routing/actions.py",
+    "routing/engine.py",
+    "locations/models.py",
+    "region_access/scope.py",
+    "desk/tests/test_ticket_locations.py",
+    "desk/tests/test_placement_history.py",
+    "request_forms/models.py",
+    "request_forms/services.py",
+    "routing/models.py",
+    "desk/local_days.py"
   ]
 }

@@ -1,4 +1,4 @@
-"""The account the scheduled jobs act as.
+"""The scheduled jobs account and the safeguards it shares with Automation rules (routing.actor).
 
 Timeline entries and audit events always name an account. A change a scheduled job makes (a
 resolved ticket closed after the laboratory's period, a breached service target noticed) names
@@ -70,78 +70,91 @@ def locked_settings(nowait=False):
         raise
 
 
-def _identity():
-    """A name and address for the jobs' account that no saved account holds, in any letter case.
+def free_identity(base):
+    """A name and address for an automated account that no saved account holds, in any letter case.
     The check cannot see an account not committed yet (an insert with its name would wait for it,
     and a case variant would be saved beside it); the random suffix, from the operating system's
     secure source, is what keeps one being saved at this moment from holding it."""
     from accounts.models import User
 
     for _attempt in range(5):
-        username = f"{USERNAME}-{secrets.token_hex(4)}"
+        username = f"{base}-{secrets.token_hex(4)}"
         email = f"{username}@{EMAIL_DOMAIN}"
         taken = Q(username__iexact=username) | Q(email__iexact=email)
         if not User.objects.filter(taken).exists():
             return username, email
-    raise RuntimeError("No free name for the scheduled jobs' account.")
+    raise RuntimeError("No free name for the automated account.")
+
+
+def _identity():
+    return free_identity(USERNAME)
 
 
 def system_account(nowait=False):
     """The scheduled jobs' account, created on first use. With `nowait`, None at once when it
     must be created while someone is saving or creating the job settings, instead of waiting."""
+    return get_system_account(
+        field="system_account",
+        name="Scheduled jobs",
+        identity=_identity,
+        action="jobs.system_account_created",
+        reason="Created for the scheduled jobs; nobody signs in as it.",
+        nowait=nowait,
+    )
+
+
+def get_system_account(*, field, name, identity, action, reason, nowait):
+    """Each automated actor has a permanent, protected reference in JobSettings. Take the
+    settings lock only for creation. A busy first use rolls back just its own savepoint."""
     from accounts.models import User
 
-    # Once created, its id never changes: read it without the settings row's lock, which an
-    # administrator saving the job settings holds, so a job does not wait for them.
-    existing = system_account_id()
-    if existing is not None:
-        user = User.objects.filter(pk=existing).first()
-        if user is not None:
-            return user
+    stored = JobSettings.objects.filter(pk=1).values_list(field, flat=True).first()
+    if stored is not None:
+        return User.objects.get(pk=stored)
     try:
-        return _create_system_account(nowait)
+        with transaction.atomic():
+            settings_row = locked_settings(nowait=nowait)
+            if getattr(settings_row, f"{field}_id") is not None:
+                return getattr(settings_row, field)
+            user = _new_account(name, identity)
+            setattr(settings_row, field, user)
+            settings_row.save(update_fields=[field])
+            record_event(
+                actor=user,
+                action=action,
+                obj=user,
+                after={"username": user.username, "is_active": False},
+                reason=reason,
+            )
+            return user
     except SettingsBusy:
         if not nowait:
             raise
         return None
 
 
-def _create_system_account(nowait):
+def _new_account(name, identity):
     from accounts.models import User
 
-    with transaction.atomic():
-        settings_row = locked_settings(nowait=nowait)
-        if settings_row.system_account_id is not None:
-            return User.objects.get(pk=settings_row.system_account_id)
-        for attempt in range(5):
-            # A name and address nobody holds (_identity); should an account saved since the
-            # check hold one of them, the next attempt chooses again.
-            username, email = _identity()
-            user = User(
-                username=username,
-                email=email,
-                first_name="Scheduled",
-                last_name="jobs",
-                is_active=False,
-            )
-            user.set_unusable_password()
-            try:
-                with transaction.atomic():
-                    user.save()
-                break
-            except IntegrityError:
-                if attempt == 4:
-                    raise
-        settings_row.system_account = user
-        settings_row.save(update_fields=["system_account"])
-        record_event(
-            actor=user,
-            action="jobs.system_account_created",
-            obj=user,
-            after={"username": user.username, "is_active": False},
-            reason="Created for the scheduled jobs; nobody signs in as it.",
+    first_name, last_name = name.split(" ", 1)
+    for attempt in range(5):
+        # If someone saved the name or address since the check, choose again.
+        username, email = identity()
+        user = User(
+            username=username,
+            email=email,
+            first_name=first_name,
+            last_name=last_name,
+            is_active=False,
         )
-        return user
+        user.set_unusable_password()
+        try:
+            with transaction.atomic():
+                user.save()
+            return user
+        except IntegrityError:
+            if attempt == 4:
+                raise
 
 
 def system_account_id():
@@ -149,8 +162,26 @@ def system_account_id():
     return JobSettings.objects.filter(pk=1).values_list("system_account_id", flat=True).first()
 
 
+def system_accounts():
+    """Automated account ids and their labels, for the access report and staff exclusions."""
+    ids = (
+        JobSettings.objects.filter(pk=1).values_list("system_account_id", "rule_account_id").first()
+    )
+    if ids is None:
+        return {}
+    return {
+        pk: label
+        for pk, label in zip(ids, ("Scheduled jobs", "Automation rules"), strict=True)
+        if pk is not None
+    }
+
+
+def system_account_ids():
+    return set(system_accounts())
+
+
 def is_system_account(user):
-    """True only for the account recorded as the scheduled jobs' own."""
+    """Neither automated account can sign in or be given a person's work."""
     if user is None or getattr(user, "pk", None) is None:
         return False
-    return JobSettings.objects.filter(pk=1, system_account_id=user.pk).exists()
+    return user.pk in system_account_ids()

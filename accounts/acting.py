@@ -26,8 +26,10 @@ state and is refused:
   membership FOR UPDATE first);
 - changing portal access (clients.services locks the account FOR UPDATE first).
 
-Additions made on their own wait for nothing: a capability added to a role, a role added to an
-account in code, or a member added to a team only widens what the reading allows. (setup_lab,
+A capability added to a role, a role added to an account in code or a new team member only
+widens access. Adding a role also changes who needs coverage when enabling region access, so
+it shares the region policy lock. Every access gate takes that lock shared first. Changes to
+region grants close the recipient’s gate before writing the grant. (setup_lab,
 giving an existing account a role it lacks, takes the gate as the account page does, so that the
 two record their own additions.) The account page and the portal access form take the gate on
 every save, widening included, so any save there waits for the person's change under way. Paths
@@ -78,6 +80,11 @@ def _gate(user_ids, *, shared):
     """The gates of these accounts, in key order. The second key is the account id, folded into
     PostgreSQL's integer range: an id beyond it shares a gate with a smaller one, which only makes
     the two wait for each other."""
+    # A policy activation or a transfer of a team to another laboratory can narrow
+    # access for several accounts at once. Hold it stable before any personal gate.
+    from region_access.models import hold_region_policy
+
+    hold_region_policy()
     function = "pg_advisory_xact_lock_shared" if shared else "pg_advisory_xact_lock"
     keys = sorted({pk % INT4 for pk in user_ids if pk is not None})
     with connection.cursor() as cursor:
@@ -122,6 +129,10 @@ def try_hold_access(user_ids):
     changes to the accounts, and assignments to them, do not wait for the gates."""
     if not connection.in_atomic_block:
         raise RuntimeError("An access gate is held for a transaction; open one first.")
+    from region_access.models import hold_region_policy
+
+    if not hold_region_policy(nowait=True):
+        return False
     keys = sorted({pk % INT4 for pk in user_ids if pk is not None})
     with connection.cursor() as cursor:
         for key in keys:
@@ -329,9 +340,17 @@ def role_members(group_ids):
 
 
 def _on_roles_or_grants(sender, instance, action, reverse, model, pk_set, **kwargs):
-    """A role (group membership) or a capability grant removed from accounts."""
+    """Group membership changes and capability grants removed from accounts."""
     from django.contrib.auth.models import Group
 
+    from .models import User
+
+    if action == "pre_add" and sender is User.groups.through and pk_set:
+        # A first role can add an account to the active staff checked at switch-on.
+        from region_access.models import hold_region_policy
+
+        hold_region_policy()
+        return
     if action not in ("pre_remove", "pre_clear"):
         return
     if not reverse:  # account.groups / account.user_permissions
@@ -340,8 +359,6 @@ def _on_roles_or_grants(sender, instance, action, reverse, model, pk_set, **kwar
         users = pk_set if action == "pre_remove" else role_members([instance.pk])
         close_access(users)
     else:  # permission.user_set
-        from .models import User
-
         users = (
             pk_set
             if action == "pre_remove"

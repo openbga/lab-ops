@@ -4,8 +4,8 @@ Two states qualify, and nothing else:
 
 - **empty**: no business record at all. Every application table is empty except the schema's own
   descriptions (content types, permissions) and the rows this release's migrations create (the
-  default team, the starter external system), each exactly as the migration created it: a starter
-  row that was renamed, re-addressed or otherwise edited is the laboratory's own configuration;
+  default team, its laboratory and the starter external system), each exactly as created. A
+  starter row that was renamed or otherwise edited is the laboratory's own configuration;
 - **sealed**: the laboratory was created by `seed_demo` starting from an empty database, and the
   seed recorded a `demo.seeded` audit event carrying a seal: an HMAC of the laboratory's id and
   name and the seeding account, keyed with the deployment's SECRET_KEY (or one of
@@ -17,6 +17,7 @@ Two states qualify, and nothing else:
 from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from django.core.management.base import CommandError
 from django.db import connection
 from django.utils.crypto import constant_time_compare, salted_hmac
 
@@ -27,12 +28,14 @@ SCHEMA_TABLES = {ContentType._meta.db_table, Permission._meta.db_table}
 
 def migration_starters():
     """The rows this release's migrations create in an empty database, as unsaved instances
-    (teams/0002_default_team, links/0002_starter_system). Each field not named takes its
-    model default, as it did when the migration ran."""
+    (teams/0002_default_team, locations/0001_initial, links/0002_starter_system). Unnamed fields
+    take their model defaults, as they did when the migration ran."""
     from links.models import ExternalSystem, SystemKind
+    from locations.models import STARTER, PerformingLaboratory
     from teams.models import DEFAULT_TEAM_NAME, DEFAULT_TEAM_SLUG, Team
 
     return (
+        PerformingLaboratory(**STARTER),
         Team(slug=DEFAULT_TEAM_SLUG, name=DEFAULT_TEAM_NAME, is_default=True, is_active=True),
         ExternalSystem(key="lis", name="Laboratory information system", kind=SystemKind.LIS),
     )
@@ -103,17 +106,24 @@ def lock_application_tables():
     itself, so two seeds take turns) but not with reads, and never with this transaction's own
     writes. In READ COMMITTED each later statement sees everything committed before the lock.
 
-    The organization directory lock comes first (clients.services.hold_directory): an import
-    takes it before it writes, and the seed creates organizations, which takes it too, so the
-    seed waits for an import under way before it holds the tables the import writes to."""
+    Take the region policy, organization directory and locations locks before the tables, in
+    the order used by directory writes. Policy changes and location edits take their advisory
+    lock before writing. An import takes the directory lock before writing its organizations.
+    The settings creation lock also comes before the tables because the seed writes a new
+    settings row. Once the tables are held, take the ticket rules lock without waiting.
+    An editor or a ticket change holding that lock may need one of the locked tables.
+    """
     if not connection.in_atomic_block:
         raise RuntimeError("lock_application_tables() needs a transaction.")
     from clients.services import hold_directory
     from jobs.actor import hold_settings_creation
+    from locations.models import hold_locations
+    from region_access.models import hold_region_policy
+    from routing.locks import hold_rules
 
+    hold_region_policy()
     hold_directory()
-    # A fresh demonstration sets the portal's close period. Take the creation
-    # gate before the table locks, in the same order as a first settings save.
+    hold_locations()
     hold_settings_creation()
     quote = connection.ops.quote_name
     tables = connection.introspection.django_table_names(only_existing=True)
@@ -121,6 +131,8 @@ def lock_application_tables():
         cursor.execute(
             f"LOCK TABLE {', '.join(quote(t) for t in tables)} IN SHARE ROW EXCLUSIVE MODE"
         )
+    if not hold_rules(writing=True, nowait=True):
+        raise CommandError("Ticket rules are in use. Try the demonstration command again shortly.")
 
 
 def nonempty_tables():
@@ -129,11 +141,17 @@ def nonempty_tables():
     quote = connection.ops.quote_name
     found = []
     with connection.cursor() as cursor:
-        for table in business_tables():
+        tables = business_tables()
+        for table in tables:
             if table in starters:
                 starter = starters[table]
-                rows = [_content(row) for row in type(starter).objects.all()[:2]]
-                if rows not in ([], [_content(starter)]):
+                # During a rollback before locations.0001, the earlier team starter has
+                # exactly the same fields except for the performing laboratory.
+                expected = _content(starter)
+                if table == "teams_team" and "locations_performinglaboratory" not in tables:
+                    expected.pop("laboratory_id")
+                rows = list(type(starter).objects.values(*expected)[:2])
+                if rows not in ([], [expected]):
                     found.append(table)
                 continue
             cursor.execute(f"SELECT EXISTS (SELECT 1 FROM {quote(table)})")

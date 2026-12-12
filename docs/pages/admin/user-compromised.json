@@ -35,7 +35,8 @@
     {
       "title": "Access",
       "paragraphs": [
-        "The administration site requires an active account with Staff status. This page additionally requires an active Superuser with Staff status, checked again when you save; a laboratory admin role alone does not open it. The Scheduled jobs account, which nobody signs in as, has no such page."
+        "The administration site requires an active account with Staff status. This page additionally requires an active Superuser with Staff status, checked again when you save; a laboratory admin role alone does not open it. The Scheduled jobs and Automation rules accounts have no such page.",
+        "When region access is on, you can open a portal account only while you can read its client organization. Staff accounts remain available across the laboratory."
       ]
     },
     {
@@ -121,6 +122,8 @@
     }
   ],
   "sources": [
+    "jobs/actor.py",
+    "routing/actor.py",
     "accounts/admin.py",
     "accounts/compromised.py",
     "accounts/models.py",
@@ -134,6 +137,8 @@
     "templates/admin/includes/confirm_identity.html",
     "accounts/tests/test_confirm_identity.py",
     "accounts/security_notices.py",
-    "accounts/tests/test_security_notices.py"
+    "accounts/tests/test_security_notices.py",
+    "accounts/directory.py",
+    "accounts/tests/test_region_admin.py"
   ]
 }

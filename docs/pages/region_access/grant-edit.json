@@ -1,0 +1,34 @@
+{
+  "id": "region-access-edit",
+  "routes": ["region_access:grant-edit"],
+  "title": "Edit last day",
+  "purpose": "Change when one region grant ends or renew a grant that has ended.",
+  "summary": "Administrators can change the last day of a listed grant for an active staff account. Check the username and region above the form before saving.",
+  "tasks": [
+    {"title": "Give temporary coverage an end date", "steps": [
+      "Enter the [[Last day]] the person should have this access.",
+      "Enter the [[Reason]] and confirm your identity if asked.",
+      "Select [[Save changes]]."
+    ]},
+    {"title": "Renew a grant", "steps": [
+      "Set [[Last day]] to today or later, or clear it for no end.",
+      "Give the [[Reason]], confirm your identity if asked and select [[Save changes]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Renewing an ended grant gives the account this access again while region access is on.",
+    "A grant covers its full last day. To end it immediately, use [[Remove region grant]] on [[Region access]].",
+    "Changing this date leaves the account’s other grants and teams alone."
+  ],
+  "sections": [
+    {"title": "Grant duration", "items": [
+      {"label": "Account and region", "description": "Read-only username, region or Every region and the recorded last day or No end. Remove the grant and add a different grant to change the region."},
+      {"label": "Last day", "description": "Starts at the current value. Clear it for no end or enter a new date from today through 100 years ahead in YYYY-MM-DD. Access ends at the start of the following day in the time zone shown. A later time zone change may change the displayed date but keeps the stored moment."},
+      {"label": "Reason", "description": "Required, up to 2,000 characters. The history records the reason, earlier and new end, administrator and time. The grant keeps who first gave it and when."},
+      {"label": "Confirm it is you", "description": "When asked, enter Your password and any required Authenticator or recovery code. Accounts without a password use the code alone. Recent confirmation in the same session counts."},
+      {"label": "Save changes", "description": "Requires a different last day or a change to No end. Returns to Region access. If the grant changed or was removed, return to the list and review it before trying again. Accounts without an active staff role cannot have the date changed."},
+      {"label": "Cancel", "description": "Returns to Region access without changing the grant."}
+    ]}
+  ],
+  "sources": ["region_access/urls.py", "region_access/views.py", "region_access/services.py", "region_access/models.py", "region_access/forms.py", "region_access/templates/region_access/form.html", "accounts/confirmation.py", "accounts/grant_ends.py", "region_access/tests/test_grants.py"]
+}

@@ -12,10 +12,11 @@
   };
 
   window.vrUi = {
-    // Decorative sprite icon as markup (for innerHTML and Tom Select render strings).
+    // Clone the same server-rendered icon as the surrounding page. Only the named
+    // templates in includes/script_icons.html are available to progressive controls.
     icon: function (name) {
-      var sprite = document.body.getAttribute("data-vr-icons") || "";
-      return '<svg class="vr-icon" aria-hidden="true" focusable="false"><use href="' + sprite + "#i-" + name + '"></use></svg>';
+      var template = document.getElementById("vr-script-icon-" + name);
+      return template && template.content ? template.content.firstElementChild.cloneNode(true) : "";
     },
     // <button type="button"> in a standard role; small for table cells, card headers and dialogs.
     button: function (label, role, small) {
@@ -345,7 +346,7 @@
         if (state) {
           var label = (th.getAttribute("data-vr-col-label") || link.textContent).replace(/\s+/g, " ").trim();
           state.append(document.createTextNode(" \u00b7 Sorted by " + label + " "));
-          state.insertAdjacentHTML("beforeend", window.vrUi.icon(direction === "ascending" ? "arrow-up" : "arrow-down"));
+          state.append(window.vrUi.icon(direction === "ascending" ? "arrow-up" : "arrow-down"));
           var spoken = document.createElement("span");
           spoken.className = "visually-hidden";
           spoken.textContent = direction;

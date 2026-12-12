@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if form.position %}
+  {% notice tone="info" %}<strong>{{ rule.current.name }}</strong> is at position {{ rule.position }}. The rules between the two positions will shift by one. The later rule decides any value set twice.{% endnotice %}
+{% else %}
+  {% notice tone="warning" %}<strong>{{ rule.current.name }}</strong> will stop running for future events. Its revisions and earlier runs will remain available.{% endnotice %}
+{% endif %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive %}
+  <fieldset class="vr-form-section">
+    {{ form.expected_revision }}{{ form.expected_order }}
+    {% if form.position %}{{ form.position.as_field_group }}{% endif %}
+    {{ form.reason.as_field_group }}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

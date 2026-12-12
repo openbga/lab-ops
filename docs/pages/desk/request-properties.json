@@ -5,7 +5,7 @@
   ],
   "title": "Edit category and priority",
   "purpose": "Change a ticket's category or priority, with an optional reason.",
-  "summary": "Correct the ticket's category or priority. It does not move the ticket to the new category's team, and moving it into a complaint category makes it a complaint.",
+  "summary": "Correct the category or priority. A complaint category marks the ticket as a complaint. A ticket rule can change the team or priority when you save.",
   "tasks": [
     {
       "title": "Change the priority",
@@ -70,6 +70,9 @@
           "label": "Service clocks",
           "description": "When service targets are configured, the clock targets are worked out again when category or priority changes. This page sets no targets."
         }
+      ],
+      "paragraphs": [
+        "Changing category leaves the team in place unless a rule moves the ticket. The final priority determines which service targets apply. If a change puts the ticket outside your access, you return to the ticket list."
       ]
     }
   ],
@@ -80,6 +83,7 @@
     "desk/services.py",
     "desk/selectors.py",
     "desk/templates/desk/request_action.html",
-    "desk/templates/desk/request_detail.html"
+    "desk/templates/desk/request_detail.html",
+    "routing/actions.py"
   ]
 }

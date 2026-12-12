@@ -26,13 +26,15 @@
     "Accounts are never deleted. Clear Active on the account instead, so its history keeps its name.",
     "Roles shows the account's groups. The admin group also covers the supervisor, client services, account manager and technical roles.",
     "Capabilities (such as Can view patient information) need an explicit permission, directly or through a group. Neither Superuser status nor the admin role gives one.",
-    "A client-linked account cannot have staff flags, groups or permissions."
+    "A client-linked account cannot have staff flags, groups or permissions.",
+    "With region access on, portal accounts appear only for organizations you can currently read."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "The administration site requires an active account with Staff status. User and group pages additionally require Superuser status; a laboratory admin role alone or individual model permissions do not open them. These technical flags do not themselves confer operational roles or capabilities."
+        "The administration site requires an active account with Staff status. User and group pages additionally require Superuser status; a laboratory admin role alone or individual model permissions do not open them. These technical flags do not themselves confer operational roles or capabilities.",
+        "With region access on, the list, its counts, searches and organization filter include only portal accounts and client organizations you can read now. A superuser without a laboratory role can still manage staff accounts and groups."
       ]
     },
     {
@@ -115,6 +117,8 @@
     "uv.lock",
     "accounts/tests/test_admin.py",
     "templates/admin/base_site.html",
-    "accounts/confirmation.py"
+    "accounts/confirmation.py",
+    "accounts/directory.py",
+    "accounts/tests/test_region_admin.py"
   ]
 }

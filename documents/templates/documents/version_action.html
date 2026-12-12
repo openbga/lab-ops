@@ -16,7 +16,7 @@ after a refusal: no submit is offered; what was typed stays in its fields to cop
     {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
     {% fact label="Version" value=version.label %}
     {% fact label="Status" %}{% status label=version.status_label tone=version.status_tone plain=True %}{% endfact %}
-    {% fact label="Uploaded" %}<time datetime="{{ version.created_at|date:'c' }}">{{ version.created_at|date:"Y-m-d H:i" }}</time> by {{ version.created_by|person }}{% endfact %}
+    {% fact label="Uploaded" %}<time datetime="{% reader_time version.created_at "c" %}">{% reader_time version.created_at %}</time> by {{ version.created_by|person }}{% endfact %}
     {% fact label="Change summary" wide=True value=version.change_summary|linebreaksbr %}
   </dl>
   {% if form.visible_fields %}<fieldset class="vr-form-section">

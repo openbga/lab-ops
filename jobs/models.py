@@ -131,6 +131,14 @@ class JobSettings(models.Model):
         on_delete=models.PROTECT,
         related_name="+",
     )
+    # A separate actor for ticket rules, including those run by scheduled jobs.
+    rule_account = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
     revision = models.PositiveIntegerField(default=1)
 
     class Meta:

@@ -38,19 +38,19 @@
     "A holiday closes the whole day. Clocks on this calendar do not run on it.",
     "A calendar cannot be made inactive while active targets still count in it.",
     "Removing a holiday does not move due times that were already worked out.",
-    "Hours and holidays are read in the laboratory's time zone."
+    "Opening hours and holiday dates use the calendar’s time zone. The organization’s zone is the default."
   ],
   "sections": [
     {
       "title": "Header",
       "items": [
         {
-          "label": "Status, holidays and targets",
-          "description": "The header shows Active or Inactive, the number of holidays and the number of targets counting in this calendar (active and inactive)."
+          "label": "Status, time zone, holidays and targets",
+          "description": "The header shows Active or Inactive and counts holidays and all targets, including inactive ones. When a region or another laboratory has been added it also shows the zone for the calendar’s hours and holidays."
         },
         {
           "label": "Edit calendar",
-          "description": "Opens the calendar form with the current name, hours and Active setting."
+          "description": "Opens the form to change the calendar’s name, opening hours, Active setting and time zone when shown."
         },
         {
           "label": "Inactive notice",
@@ -61,7 +61,7 @@
     {
       "title": "Weekly opening hours",
       "paragraphs": [
-        "Monday to Sunday, each with its intervals written as HH:MM-HH:MM, or Closed. These are local times of the laboratory. An overnight shift appears as two intervals, one ending at 24:00 and one starting at 00:00 the next day."
+        "Monday to Sunday, each with its intervals written as HH:MM-HH:MM, or Closed. These are local times in the zone shown here or, when none is shown, the organization’s zone. An overnight shift appears as two intervals, one ending at 24:00 and one starting at 00:00 the next day."
       ]
     },
     {
@@ -84,7 +84,7 @@
     {
       "title": "Targets counting in this calendar",
       "paragraphs": [
-        "A table of the service targets that use this calendar: Target (opens its edit form), First response, Resolution and Status. No targets use this calendar means no target counts its times here yet."
+        "Each row shows the target name, first response and resolution times and status. A target limited to a laboratory or region shows those choices under its name. Select the name to edit it. An empty table means no target uses this calendar yet."
       ]
     },
     {
@@ -101,6 +101,7 @@
     "service_levels/services.py",
     "service_levels/business_time.py",
     "service_levels/templates/service_levels/calendar_detail.html",
-    "service_levels/tests/test_setup.py"
+    "service_levels/tests/test_setup.py",
+    "locations/models.py"
   ]
 }

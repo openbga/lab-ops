@@ -5,7 +5,7 @@
   ],
   "title": "Access review: emergency access",
   "purpose": "See each use of emergency access, who used it, on which ticket, what it gave and why, and which uses wait for a review. For holders of the review capability only.",
-  "summary": "Every use of emergency access, newest first: who used it, on which ticket and what it gave, why, when it started, and whether it is in force, waiting for review or reviewed.",
+  "summary": "Uses of emergency access you can review, newest first: who used it, on which ticket and what it gave, why, when it started, and whether it is in force, waiting for review or reviewed.",
   "tasks": [
     {
       "title": "Find the uses that wait for a review",
@@ -31,7 +31,8 @@
     "A use is listed as soon as it starts. It can be reviewed only once it has ended, and only by someone other than the person who used it.",
     "Nobody can use emergency access until a superuser gives Can use emergency access to someone, so the tab stays empty until then.",
     "A use and its review cannot be changed or removed, by you or anyone else.",
-    "Each page you open here is recorded, and other reviewers see it under Workspace use in [[Audit review]]."
+    "Each page you open here is recorded, and other reviewers see it under Workspace use in [[Audit review]].",
+    "When region access is on, you can see and review uses only on tickets you can read now. The waiting count follows the same rule. A move can take a use out of your list without changing its history."
   ],
   "sections": [
     {
@@ -70,7 +71,7 @@
         },
         {
           "label": "Started",
-          "description": "The date and time it started, in the laboratory's time zone, by the database's clock."
+          "description": "The date and time it started, in your display time zone, by the database's clock."
         },
         {
           "label": "In force",
@@ -111,6 +112,7 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, as for the rest of Access review. A supervisor or the admin role without it is refused, and so are client portal accounts.",
+        "When region access is on, you can see and review uses only on tickets you can read now. The waiting count follows the same rule. A move can take a use out of your list without changing its history.",
         "Each page of this list is recorded under Workspace use in Audit review, with the source Access review: emergency access and how many uses were listed. If the record cannot be written, nothing is shown."
       ]
     }
@@ -128,6 +130,8 @@
     "desk/models.py",
     "desk/tests/test_emergency_access.py",
     "desk/migrations/0009_emergency_restricted_ticket.py",
-    "desk/tests/test_emergency_restricted.py"
+    "desk/tests/test_emergency_restricted.py",
+    "audit_review/tests/test_regions.py",
+    "desk/selectors.py"
   ]
 }

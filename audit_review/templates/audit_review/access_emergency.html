@@ -40,8 +40,8 @@ some use exists), total, waiting (uses waiting for review now). Showing a page i
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ use.user_name }}<span class="d-block vr-muted small">{{ use.user_roles }}</span></span></td>
           <td class="vr-wrap"><span class="vr-id">{{ use.ticket.number }}</span><span class="d-block vr-muted small">{{ use.get_kind_display }}</span></td>
           <td class="vr-wrap">{{ use.get_reason_display }}</td>
-          <td class="vr-nowrap"><time datetime="{{ use.started_at|date:'c' }}">{{ use.started_at|date:"Y-m-d H:i" }}</time></td>
-          <td class="vr-wrap">{% if use.status == "in_force" %}{% status label="In force" tone="progress" %}<span class="d-block vr-muted small">until <time datetime="{{ use.ends_at|date:'c' }}">{{ use.ends_at|date:"H:i" }}</time></span>{% elif use.status == "waiting" %}{% status label="Waiting for review" tone="warning" %}{% else %}{% status label="Reviewed" tone="success" %}<span class="d-block vr-muted small">{{ use.review.get_outcome_display }}</span>{% endif %}</td>
+          <td class="vr-nowrap"><time datetime="{% reader_time use.started_at "c" %}">{% reader_time use.started_at %}</time></td>
+          <td class="vr-wrap">{% if use.status == "in_force" %}{% status label="In force" tone="progress" %}<span class="d-block vr-muted small">until <time datetime="{% reader_time use.ends_at "c" %}">{% reader_time use.ends_at "H:i" %}</time></span>{% elif use.status == "waiting" %}{% status label="Waiting for review" tone="warning" %}{% else %}{% status label="Reviewed" tone="success" %}<span class="d-block vr-muted small">{{ use.review.get_outcome_display }}</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

@@ -4,8 +4,8 @@
 A dashboard (core.dashboards, core.views.dashboard): its sections as panels, work first, each with
 its rows in area groups. A row links to the list it counts. It shows its count, its parts
 (overdue, due soon) and the age of its oldest. Tabs when the account sees more than one dashboard.
-Counted on each visit; the dateline gives the time of the count. The view draws the page in the
-laboratory's time zone. Context: board, tabs, sections, queues (every counted row), queues_clear,
+Counted on each visit; the dateline gives the time of the count. Times use the reader’s
+display zone. Context: board, tabs, sections, queues (every counted row), queues_clear,
 counted_at, details (the chosen dashboard’s tables and summaries), settings, can_change_settings (the Dashboard settings button; the Definitions sheet
 carries no link to that form, which would open a dialog over the sheet), and can_manage_clients
 from the context processor (New organization, the page's primary action for those who add them).
@@ -15,6 +15,7 @@ from the context processor (New organization, the page's primary action for thos
 {% block content %}
 {% if tabs %}{% include "includes/section_tabs.html" with tabs=tabs label="Dashboards" %}{% endif %}
 {% announcements %}
+{% if reader_zone %}<p class="vr-form-note">Ticket ages and waits use each performing laboratory’s dates. Dated tasks and reporting periods use {{ organization_zone }}.</p>{% endif %}
 {% if sections %}
 <div class="vr-dashboard{% if board.template %} mb-3{% endif %}">
   <div class="vr-dashboard-panels">
@@ -31,7 +32,7 @@ from the context processor (New organization, the page's primary action for thos
                 <span class="vr-queue-icon">{% icon name=row.row.icon %}</span>
                 <span class="vr-queue-copy">
                   <strong>{{ row.label }}</strong>
-                  {% if row.details %}<small>{% for item in row.details %}{% if item.part %}<span class="vr-queue-part" data-tone="{{ item.part.tone }}">{{ item.part.count|floatformat:"0g" }} {{ item.part.label }}</span>{% elif item.oldest %}{{ row.row.oldest_label }} {% if row.oldest_is_date %}<time datetime="{{ row.oldest_at|date:'Y-m-d' }}">{{ row.oldest_at|date:"Y-m-d" }}</time>{% else %}<time datetime="{{ row.oldest_at|date:'c' }}">{{ row.oldest_at|timesince:counted_at }}</time> ago{% endif %}{% else %}{{ item.text }}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</small>{% endif %}
+                  {% if row.details %}<small>{% for item in row.details %}{% if item.part %}<span class="vr-queue-part" data-tone="{{ item.part.tone }}">{{ item.part.count|floatformat:"0g" }} {{ item.part.label }}</span>{% elif item.oldest %}{{ row.row.oldest_label }} {% if row.oldest_is_date %}<time datetime="{{ row.oldest_at|date:'Y-m-d' }}">{{ row.oldest_at|date:"Y-m-d" }}</time>{% else %}<time datetime="{% reader_time row.oldest_at "c" %}">{% if row.oldest_age %}{{ row.oldest_age }}{% else %}{{ row.oldest_at|timesince:counted_at }} ago{% endif %}</time>{% endif %}{% else %}{{ item.text }}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</small>{% endif %}
                 </span>
                 <span class="vr-queue-count">{% if row.failed %}<span aria-hidden="true">–</span><span class="visually-hidden">not counted</span>{% else %}{{ row.count|floatformat:"0g" }}<span class="visually-hidden"> {{ row.unit }}</span>{% endif %}</span>
                 {% icon name="chevron-right" class="vr-queue-chevron" %}
@@ -54,9 +55,9 @@ from the context processor (New organization, the page's primary action for thos
   </div>
 </div>
 {% sheet id="dashboard-definitions" title="Definitions" %}
-  <p>Each figure counts what its list shows when you open it, read through the same permissions. A ticket can be counted in more than one row. Counted at <time datetime="{{ counted_at|date:'c' }}">{{ counted_at|exact_time }}</time>; open the page again to count again.</p>
+  <p>Each figure counts what its list shows when you open it, read through the same permissions. A ticket can be counted in more than one row. Counted at <time datetime="{% reader_time counted_at "c" %}">{% reader_time counted_at "exact" %}</time>; open the page again to count again.</p>
   <dl class="vr-dashboard-definitions">{% for row in queues %}
-    {% fact label=row.label %}{{ row.definition }}{% if row.failed %} It could not be counted this time.{% elif row.oldest_at %} {{ row.row.oldest_label }}: {% if row.oldest_is_date %}<time datetime="{{ row.oldest_at|date:'Y-m-d' }}">{{ row.oldest_at|date:"Y-m-d" }}</time>{% else %}<time datetime="{{ row.oldest_at|date:'c' }}">{{ row.oldest_at|exact_time }}</time>{% endif %}.{% endif %}{% endfact %}
+    {% fact label=row.label %}{{ row.definition }}{% if row.failed %} It could not be counted this time.{% elif row.oldest_at %} {{ row.row.oldest_label }}: {% if row.oldest_is_date %}<time datetime="{{ row.oldest_at|date:'Y-m-d' }}">{{ row.oldest_at|date:"Y-m-d" }}</time>{% else %}<time datetime="{% reader_time row.oldest_at "c" %}">{% reader_time row.oldest_at "exact" %}</time>{% endif %}.{% endif %}{% endfact %}
   {% endfor %}</dl>
 {% endsheet %}
 {% endif %}
@@ -64,7 +65,7 @@ from the context processor (New organization, the page's primary action for thos
   {% if details is None %}
     {% notice tone="warning" %}Additional figures could not be counted. Reload the page to try again.{% endnotice %}
   {% else %}
-    {% include board.template with request=request details=details counted_at=counted_at only %}
+    {% include board.template with request=request details=details counted_at=counted_at reader_zone=reader_zone only %}
   {% endif %}
 {% endif %}
 {% endblock %}

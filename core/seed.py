@@ -23,7 +23,13 @@ TEAM_NAME = "Example intake cover"
 EXPLANATION = "The on-call colleague needed to confirm the location of an urgent example ticket."
 
 
+def seed_setup(ctx):
+    """These cases use the configuration established by the rest of the story."""
+
+
 def seed_records(ctx):
+    if not ctx.fresh_demo or not ctx.created.get("requests"):
+        return
     admin = User.objects.get(username="demo_admin")
     if not can_manage_teams(admin):
         return
@@ -81,13 +87,21 @@ def _seed_emergency_review_queue(admin):
             reason=EmergencyReason.OTHER,
             explanation=EXPLANATION,
         )
-        for notice in Notice.objects.filter(topic=emergency.TOPIC, object_id=use.pk):
+        notices = Notice.objects.filter(topic=emergency.TOPIC, object_id=use.pk)
+        for notice in notices:
             for _ in range(outbox.MAX_ATTEMPTS):
                 if outbox.attempt(notice.pk, now=notice.next_attempt_at) != "retrying":
                     break
                 notice.refresh_from_db(fields=["next_attempt_at"])
 
-        if Notice.objects.filter(
-            topic=emergency.TOPIC, object_id=use.pk, status=NoticeStatus.WAITING
-        ).exists():
-            raise RuntimeError("A synthetic emergency notice would still be waiting to send.")
+        if (
+            not notices
+            or notices.exclude(
+                status=NoticeStatus.FAILED,
+                attempts=outbox.MAX_ATTEMPTS,
+                last_error=TimeoutError.__name__,
+            ).exists()
+        ):
+            raise RuntimeError(
+                "The synthetic emergency notices did not record the expected failure."
+            )

@@ -4,12 +4,12 @@ factors (docs/safeguards.md).
 
 Which changes ask. Every save in account administration that changes an account (adding one,
 its page, its password page, marking its password as compromised, deactivating it on Deactivate,
-removing its authenticator) or
-a role (adding one or its page), and a change to the session limits, the second-factor rule or the
-confirmation before revealing patient information on Security settings; and, where the laboratory
-asks for it, the first reveal of patient information in a session (core.reveal_confirmation, on a
-page of its own). Ending an account's sessions does not ask: it takes access away and stays quick
-when a device is lost. Nor do the laboratory's contacts, its profile or its modules.
+removing its authenticator) or a role (adding one or its page) asks for confirmation. So do
+region access and grant changes, the session limits, the second-factor rule and the confirmation
+before revealing patient information on Security settings. The laboratory can also require
+confirmation for the first reveal of patient information in a session (core.reveal_confirmation,
+on a page of its own). Ending an account's sessions stays quick when a device is lost. Neither
+that action nor changes to the laboratory's contacts, profile or modules ask for confirmation.
 
 How. Each form that makes such a change mixes in ConfirmIdentity. When it is built, it asks
 current() whether this browser's session confirmed recently enough; if not, it adds Your password

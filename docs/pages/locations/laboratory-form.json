@@ -1,0 +1,51 @@
+{
+  "id": "locations-laboratory-form",
+  "routes": ["locations:laboratory-create", "locations:laboratory-edit"],
+  "title": "Performing laboratory form",
+  "purpose": "Record a laboratory’s local details and the regions it serves.",
+  "summary": "Add or edit a performing laboratory. Enter its name and short code and choose which regions it serves. Only administrators can do this.",
+  "tasks": [
+    {"title": "Add a laboratory that serves every region", "steps": [
+      "Enter the [[Name]] and [[Short code]]. Add address details if known.",
+      "Leave [[Serve all regions]] checked and [[Selected regions]] empty.",
+      "Select [[Add laboratory]]."
+    ]},
+    {"title": "Limit coverage to named regions", "steps": [
+      "Uncheck [[Serve all regions]] and choose one or more [[Selected regions]].",
+      "When editing, give the [[Reason for change]]. Save the form."
+    ]},
+    {"title": "Stop using a laboratory", "steps": [
+      "In [[Teams]], reassign or deactivate each active team at this laboratory.",
+      "Return to the laboratory, clear [[Active]], give the reason and select [[Save changes]]."
+    ]}
+  ],
+  "good_to_know": [
+    "A laboratory’s address and the regions it serves can differ. Choose its coverage separately.",
+    "This laboratory’s time zone sets the calendar day for its tickets. Each business calendar has its own time zone for opening hours and holidays.",
+    "Earlier tickets keep their laboratory, even when you deactivate it.",
+    "Editing a performing laboratory leaves the organization’s profile unchanged."
+  ],
+  "sections": [
+    {"title": "Performing laboratory", "items": [
+      {"label": "Name", "description": "Required, up to 160 characters. Each name must be unique, ignoring capitalization, including inactive laboratories."},
+      {"label": "Short code", "description": "Required, up to 16 characters. Each code must also be unique, ignoring capitalization."}
+    ]},
+    {"title": "Address", "items": [
+      {"label": "Street address / Suite, building or PO box", "description": "Two optional lines of up to 160 characters each."},
+      {"label": "Country", "description": "Optional. Select the country from the list or leave it blank if unknown. This choice changes the state and postal fields."},
+      {"label": "City", "description": "Optional, up to 80 characters."},
+      {"label": "State / State, province or region", "description": "Optional. For the United States or no country, choose a state or territory. Otherwise enter up to 80 characters."},
+      {"label": "ZIP code / Postal code", "description": "Optional. Up to 12 characters with the United States or no country. Up to 32 characters for another country."},
+      {"label": "Time zone", "description": "Optional. Follow the organization’s time zone or choose a named zone. The laboratory’s local day determines ticket age and automatic closure. With multiple laboratories, staff can follow their active teams’ time zone or choose one in their account menu."}
+    ]},
+    {"title": "Coverage and changes", "items": [
+      {"label": "Serve all regions", "description": "Checked for new laboratories. Applies to every region, including ones added later. Clear all individual selections when using this option."},
+      {"label": "Selected regions", "description": "Select at least one active region if the laboratory serves a limited area. Add any missing region on Regions and laboratories first."},
+      {"label": "Active", "description": "Edit only. New laboratories start active. An inactive laboratory cannot take a new team. If deactivation fails, move or deactivate its active teams first. One laboratory must stay active."},
+      {"label": "Reason for change", "description": "Required on edit. Kept with the change, who made it and when."},
+      {"label": "Add laboratory / Save changes", "description": "Save and return to Regions and laboratories. Edits must change at least one detail. Validation errors keep your entries. If the laboratory changed since you opened it, reload and review the current details."},
+      {"label": "Cancel", "description": "Leave without saving."}
+    ]}
+  ],
+  "sources": ["locations/urls.py", "locations/views.py", "locations/models.py", "locations/forms.py", "locations/timezones.py", "locations/services.py", "locations/tests/test_locations.py", "core/addresses.py", "core/address_forms.py", "templates/core/record_form.html", "teams/services.py"]
+}

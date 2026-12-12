@@ -35,7 +35,7 @@
     }
   ],
   "good_to_know": [
-    "Restricted tickets never count for anyone. If a new restriction takes a trend below its threshold, it disappears and no decision is due.",
+    "Restricted tickets never count. You see a ticket or complaint trend only if enough tickets you can open reach its threshold.",
     "While a trend of a rule and group waits for its decision, that group reaches no other trend of the rule.",
     "Every staff role reads the trends. Only a supervisor records the CAPA decision.",
     "Rules are counted by the scheduled job and each time a rule is saved. Without a scheduler, nothing new is counted between saves.",
@@ -48,7 +48,7 @@
         "This page exists only while the optional nonconformance module is on; otherwise it answers Not found and every rule and trend is kept unchanged. Every staff role can open it. Accounts without a staff role and client portal accounts are refused.",
         "It is the Trends tab, reached from Nonconformances under Quality in the sidebar. The tabs are Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends (this list), Recurrences and Summary.",
         "When no trend rule is in use, a notice above the list says No rules in use: nothing new is counted, and a supervisor writes the rules under Trend rules.",
-        "Restricted tickets never count, including for supervisors and team members. A restriction on either the original category or the current one removes the ticket from displayed totals and links. If fewer unrestricted tickets remain than the original threshold, the trend disappears from the list and no decision is due. Counting the rule again withdraws such a pending trend. A new trend then needs tickets the rule has never counted."
+        "Restricted tickets never count, even for supervisors and team members. Both the original and current categories must be unrestricted. Rules count across the organization, using its time zone. You see a trend only if the tickets you can open still reach its original threshold. Your totals and links include only those tickets. A change in your regions or teams can hide a trend from you while it stays open for others. The next count withdraws a pending trend only if too few unrestricted tickets remain across the organization."
       ]
     },
     {
@@ -64,7 +64,7 @@
         },
         {
           "label": "Show",
-          "description": "Waiting for a decision (the default): trends whose CAPA decision is not recorded yet. Decided: trends with a decision. All: every trend."
+          "description": "Waiting for a decision (the default): trends whose CAPA decision is not recorded yet. Decided: trends with a decision. All includes every trend you can open."
         },
         {
           "label": "Decision",
@@ -104,7 +104,7 @@
         },
         {
           "label": "Records",
-          "description": "Number of records and the period in laboratory days, for example 4 in 14 days. For ticket trends the displayed count and sort include only tickets whose original and current categories are both unrestricted."
+          "description": "Number of records and the period in days in the organization's time zone. Ticket totals and sorting include only tickets you can open whose original and current categories are unrestricted."
         },
         {
           "label": "Reached",
@@ -135,6 +135,8 @@
     }
   ],
   "sources": [
+    "region_access/scope.py",
+    "desk/selectors.py",
     "config/urls.py",
     "nonconformance/urls.py",
     "nonconformance/trend_views.py",

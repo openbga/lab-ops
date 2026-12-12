@@ -26,13 +26,13 @@
     {
       "title": "Remove what you decided to remove",
       "steps": [
-        "After signing, ask a superuser to remove the role, capability or admin console access, or deactivate the portal account, on the account's page in the admin console.",
+        "Ask an administrator to remove a region grant in [[Region access]]. Ask a superuser to remove other grants or deactivate a portal account in the admin console.",
         "The access review's page then shows each removal as No longer held."
       ]
     }
   ],
   "good_to_know": [
-    "Signing removes nothing. A grant is removed where it is given, in the admin console, by a superuser.",
+    "Signing records your choices. An administrator removes a region grant on Region access. A superuser removes other grants in the admin console.",
     "If an account or its grants change while you work, signing is refused and the list is drawn again. Decide the grants marked [[New or changed]] and sign again.",
     "A wrong password signs nothing and keeps your decisions. It counts as a failed attempt toward the failed sign-in limit.",
     "There are no drafts, and a signed access review cannot be changed or removed. Check every decision before you sign.",
@@ -44,11 +44,11 @@
       "items": [
         {
           "label": "Accounts to review",
-          "description": "Staff accounts (the default) or Client portal accounts. Staff accounts are the active staff accounts, leaving out the scheduled jobs' own account and accounts that hold no role, group, capability or admin console access. A capability given directly whose last day has passed counts as not held, so an account whose only grant it was is not listed. Client portal accounts are the active portal accounts. Deactivated accounts are never listed."
+          "description": "Staff accounts is the default. It lists active staff accounts with a role, group, current capability, current region grant or admin console access. It excludes Scheduled jobs and Automation rules. Client portal accounts lists active portal accounts within your review scope."
         },
         {
           "label": "Organization",
-          "description": "For client portal accounts: Every organization, or one organization's portal accounts. Choosing one with Staff accounts is refused with Choose an organization only for client portal accounts, and the staff accounts are listed until it is corrected."
+          "description": "For client portal accounts: Every organization, or one organization's portal accounts. Choosing one with Staff accounts is refused with Choose an organization only for client portal accounts, and the staff accounts are listed until it is corrected. When region access is on, choose one organization you can read. Only a holder of Every region can review all organizations together. Your access is checked again at signing."
         },
         {
           "label": "Show",
@@ -88,7 +88,11 @@
         },
         {
           "label": "A capability given directly",
-          "description": "Can view patient information, Can review access and audit records, Can use emergency access, Can approve procedures, Can approve policies, Can approve forms or Can approve external documents granted to the account itself, with Given directly below, or Given directly, last day YYYY-MM-DD when it has a last day. One whose last day has passed by the database's clock gives nothing and is not listed. A capability held only through a group is part of that group's grant."
+          "description": "Can view patient information, Can review access and audit records, Can use emergency access, Can approve procedures, Can approve policies, Can approve forms, Can approve external documents, or Can conduct internal audits granted to the account itself, with Given directly below, or Given directly, last day YYYY-MM-DD when it has a last day. One whose last day has passed by the database's clock gives nothing and is not listed. A capability held only through a group is part of that group's grant."
+        },
+        {
+          "label": "Region access",
+          "description": "Each region or Every region is a separate grant. You see who gave it, when, the original reason if recorded and any last day in the laboratory’s time zone. Decide only grants in force. A replacement always needs a new decision, even if the name and last day stay the same."
         },
         {
           "label": "Portal account",
@@ -147,6 +151,8 @@
     }
   ],
   "sources": [
+    "jobs/actor.py",
+    "routing/actor.py",
     "audit_review/access_reviews.py",
     "audit_review/access_review_forms.py",
     "audit_review/access_review_views.py",
@@ -159,6 +165,10 @@
     "accounts/confirmation.py",
     "accounts/roles.py",
     "accounts/grant_ends.py",
-    "audit_review/tests/test_grant_ends.py"
+    "audit_review/tests/test_grant_ends.py",
+    "audit_review/tests/test_regions.py",
+    "region_access/models.py",
+    "region_access/clients.py",
+    "desk/selectors.py"
   ]
 }

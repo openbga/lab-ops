@@ -25,6 +25,7 @@ from core.announcements import save_announcement
 from core.audit import record_event
 from core.models import Announcement, AuditEvent, Lab, LabCertificate
 from core.seeding import SeedContext, run_seed
+from region_access.models import hold_region_policy, region_access_enabled
 
 DEMO_LAB_NAME = "Example Reference Laboratory"
 # An invented emblem for the demonstration laboratory; not the product's mark.
@@ -191,6 +192,8 @@ class Command(BaseCommand):
             # record an import needs while it waits for the import, and a seed that waited sees
             # the accounts the one before made.
             demo.hold_seed_lock()
+            # Hold the policy even before there are any accounts to take access gates for.
+            hold_region_policy()
             actors = hold_actors(User.objects.filter(username__in=SEED_ACTORS))
             with scope(actors):
                 hold_directory()
@@ -255,6 +258,11 @@ class Command(BaseCommand):
                 reason="Demonstration laboratory created by seed_demo",
             )
         self._seed_profile()
+        if created:
+            from locations.bootstrap import initialize_laboratory
+
+            lab.refresh_from_db()
+            initialize_laboratory(lab)
         run_seed(
             SeedContext(
                 password=password,
@@ -333,6 +341,11 @@ class Command(BaseCommand):
             raise CommandError(
                 "Refusing to publish DEMO_PASSWORD: this laboratory was not created by the "
                 "demonstration seed. Nothing was saved."
+            )
+        if region_access_enabled():
+            raise CommandError(
+                "REFUSING TO PUBLISH DEMO_PASSWORD: regional ticket access is enabled. "
+                "The demo account announcement describes access with that policy off."
             )
         admin = User.objects.get(username="demo_admin")
         if admin.check_password(password):
@@ -415,9 +428,8 @@ def seeded_authority(username):
     Derived from the seed's own definitions, so the announcement can only describe what the seed
     built: the staff role in the account's name (this command), the capability grants
     (desk.story; documents.seed for approving documents), team memberships (teams.seed) and the
-    portal grant (clients.seed). A portal
-    grant is (account code, linked contact's email, site codes or None for the whole
-    organization).
+    portal grant (clients.seed). A portal grant is (account code, linked contact's email, site
+    codes or None for the whole organization). The seed gives no regional grants.
     """
     from clients.seed import DEMO_PORTAL_ACCOUNTS
     from desk.story import (
@@ -449,6 +461,7 @@ def seeded_authority(username):
             if name == username
         },
         "portal": grant,
+        "region grants": set(),
     }
 
 
@@ -479,6 +492,10 @@ def held_authority(user):
         "capabilities": held | set(user.user_permissions.values_list("codename", flat=True)),
         "teams": set(user.team_memberships.values_list("team__slug", "is_lead")),
         "portal": grant,
+        "region grants": {
+            region_grant.region_name
+            for region_grant in user.region_grants.current().select_related("region")
+        },
     }
 
 

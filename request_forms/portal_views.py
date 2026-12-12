@@ -27,7 +27,7 @@ from .services import FORM_CHANGED, create_request_with_form, is_form_changed, o
 
 # The request's own fields, kept when a changed form is drawn again (they mean the same whatever
 # the form's definition); the form's answers are not.
-KEPT_ON_CHANGE = ("subject", "description", "client_reference", "site", "urgent")
+KEPT_ON_CHANGE = ("subject", "description", "client_reference", "site", "country", "urgent")
 
 # More forms than this: the chooser groups them under their category groups' client labels.
 GROUP_ABOVE = 7
@@ -68,7 +68,15 @@ def _common_errors(form, exc):
     if not hasattr(exc, "message_dict"):
         form.add_error(None, exc)
         return
-    common = {"site", "subject", "client_reference", "priority", "first_entry_body", "category"}
+    common = {
+        "site",
+        "country",
+        "subject",
+        "client_reference",
+        "priority",
+        "first_entry_body",
+        "category",
+    }
     renamed = {"first_entry_body": "description", "priority": "urgent", "category": None}
     for name, errors in exc.message_dict.items():
         if name in common:
@@ -139,6 +147,7 @@ def raise_request(request, key):
                     first_entry_kind=EntryKind.REPLY,
                     channel="portal",
                     site=data.get("site"),
+                    country=data.get("country", ""),
                     client_reference=data["client_reference"],
                     priority=Priority.HIGH if data["urgent"] else None,
                 )

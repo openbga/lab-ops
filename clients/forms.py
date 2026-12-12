@@ -1,10 +1,15 @@
 from django import forms
 from django.db import models
 
+from core.address_forms import AddressFormMixin
+from core.countries import COUNTRIES
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StaffChoiceField, StyledForm
 from core.lookups import RemoteSelect, role_holders
 from core.vocabulary import US_STATES
 from core.widgets import ListOrOtherField, TelInput
+from region_access.clients import client_readers, staff_clients
+from region_access.models import region_access_enabled
+from region_access.scope import region_grants
 
 from .account_filters import AccountOwnerFilter
 from .models import Client, ClientContact, ClientSite, OrganizationType, Responsibility
@@ -22,7 +27,7 @@ CONTACT_ROLES = (
 class ParentField(forms.ModelChoiceField):
     def __init__(self, **kwargs):
         super().__init__(
-            queryset=Client.objects.all(),
+            queryset=Client.objects.none(),
             required=False,
             empty_label="No parent organization",
             widget=RemoteSelect("clients"),
@@ -32,7 +37,7 @@ class ParentField(forms.ModelChoiceField):
         )
 
 
-class ClientForm(GroupedForm, StyledForm, forms.ModelForm):
+class ClientForm(AddressFormMixin, GroupedForm, StyledForm, forms.ModelForm):
     parent = ParentField()
     account_owner = StaffChoiceField(
         queryset=role_holders().order_by("first_name", "last_name", "username"),
@@ -60,15 +65,39 @@ class ClientForm(GroupedForm, StyledForm, forms.ModelForm):
             (
                 ("address_line1", "col-md-7"),
                 ("address_line2", "col-md-5"),
-                ("city", "col-md-5"),
-                ("state", "col-md-4"),
-                ("postal_code", "col-md-3"),
+                ("country", "col-md-6"),
+                ("city", "col-md-6"),
+                ("state", "col-md-6"),
+                ("postal_code", "col-md-6"),
             ),
         ),
         ("Notes", (("notes", "col-12"),)),
         ("Status", (("is_active", "col-12"),)),
         ("Change record", (("reason", "col-12"),)),
     )
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user is None:
+            return
+        clients = staff_clients(user).exclude(pk=self.instance.pk)
+        if self.instance.parent_id:
+            # An existing parent may still be named and kept after leaving scope.
+            clients = clients | Client.objects.filter(pk=self.instance.parent_id)
+        self.fields["parent"].queryset = clients
+        if not region_access_enabled():
+            return
+        if not self.instance.pk and not region_grants(user).filter(region=None).exists():
+            self.fields["country"].required = True
+            self.fields["country"].help_text = "Choose a country in one of your regions."
+        owner = self.fields["account_owner"]
+        owner.help_text = (
+            "Choose Country first. Only staff who can open the organization are offered."
+        )
+        owner.widget.attrs["data-vr-owner-for"] = self.instance.pk or "new"
+        owner.queryset = owner.queryset.filter(
+            client_readers(self.instance.pk, self["country"].value() or "")
+        )
 
     class Meta:
         model = Client
@@ -82,6 +111,7 @@ class ClientForm(GroupedForm, StyledForm, forms.ModelForm):
             "phone",
             "address_line1",
             "address_line2",
+            "country",
             "city",
             "state",
             "postal_code",
@@ -103,8 +133,6 @@ class ClientEditForm(ClientForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.instance.pk:  # the service refuses deeper loops; this keeps itself off the list
-            self.fields["parent"].queryset = Client.objects.exclude(pk=self.instance.pk)
         owner_id = self.instance.account_owner_id
         if owner_id is not None:
             # The current owner stays shown and chosen after leaving, so saving other details
@@ -112,7 +140,7 @@ class ClientEditForm(ClientForm):
             # and the service checks one that is set or changed).
             field = self.fields["account_owner"]
             field.queryset = field.queryset.model.objects.filter(
-                models.Q(pk__in=role_holders().values("pk")) | models.Q(pk=owner_id)
+                models.Q(pk__in=field.queryset.values("pk")) | models.Q(pk=owner_id)
             ).order_by("first_name", "last_name", "username")
             name = field.label_from_instance
             field.label_from_instance = lambda user: (
@@ -203,7 +231,7 @@ class ContactEditForm(ContactForm):
         labels = {"is_active": "Active"}
 
 
-class SiteForm(GroupedForm, StyledForm, forms.ModelForm):
+class SiteForm(AddressFormMixin, GroupedForm, StyledForm, forms.ModelForm):
     groups = (
         (
             "Site",
@@ -214,9 +242,10 @@ class SiteForm(GroupedForm, StyledForm, forms.ModelForm):
             (
                 ("address_line1", "col-md-7"),
                 ("address_line2", "col-md-5"),
-                ("city", "col-md-5"),
-                ("state", "col-md-4"),
-                ("postal_code", "col-md-3"),
+                ("country", "col-md-6"),
+                ("city", "col-md-6"),
+                ("state", "col-md-6"),
+                ("postal_code", "col-md-6"),
                 ("phone", "col-md-5"),
             ),
         ),
@@ -233,6 +262,7 @@ class SiteForm(GroupedForm, StyledForm, forms.ModelForm):
             "kind",
             "address_line1",
             "address_line2",
+            "country",
             "city",
             "state",
             "postal_code",
@@ -273,11 +303,17 @@ class ClientFilter(AccountOwnerFilter, ActiveFilter):
         required=False,
         widget=forms.DateInput(attrs={"type": "date"}),
     )
+    region = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any region"), ("none", "No region")],
+        label="Region",
+    )
     organization_type = forms.ChoiceField(
         required=False,
         choices=[("", "Any type"), *OrganizationType.choices],
         label="Organization type",
     )
+    country = forms.ChoiceField(required=False, choices=[("", "Any country"), *COUNTRIES])
     state = forms.ChoiceField(required=False, choices=[("", "Any state"), *US_STATES])
     contacts = forms.ChoiceField(
         required=False,

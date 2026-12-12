@@ -47,7 +47,7 @@ def _scheduler(reading, params):
     from jobs import selectors
 
     state, latest = selectors.scheduler_status(selectors.job_rows(), reading.now)
-    counts = selectors.notice_counts(reading.now)
+    counts = selectors.notice_counts(reading.user, reading.now)
     return {"state": state, "latest": latest, "attention": counts["attention"]}
 
 
@@ -208,8 +208,8 @@ def boards():
                             definition=lambda reading: (
                                 "Active staff and portal accounts whose last sign-in, or creation "
                                 "if they never signed in, is older than the laboratory's unused "
-                                "account period. The scheduled jobs' account is excluded. When no "
-                                "period has been set, the list is off."
+                                "account period. Scheduled jobs and Automation rules are excluded. "
+                                "When no period has been set, the list is off."
                             ),
                             icon="person-circle",
                             tone="warning",

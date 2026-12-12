@@ -249,3 +249,39 @@ def test_forty_organizations_have_fixed_cost_and_ten_rows_per_page(client, owner
     assert "dashboard=client-accounts&amp;page=2" in many.text
     page4 = board(client, page=4).context["details"]["service"]
     assert len(page4) == 10 and page4.number == 4
+
+
+def test_regional_ownership_and_ticket_visibility_govern_every_breakdown(
+    client, regional_network, owner, clinic, water, ticket
+):
+    from region_access.models import RegionGrant, RegionPolicy
+
+    water.account_owner = owner
+    water.save()
+    region = regional_network.regions["NORTH"]
+    away = regional_network.regions["SOUTH"]
+    mine = ticket(clinic, region=region, is_complaint=True)
+    hidden = ticket(clinic, region=away, is_complaint=True)
+    other = ticket(water, region=away)
+    grant = RegionGrant.objects.create(user=owner, region=region, granted_by=regional_network.admin)
+    RegionPolicy.objects.create(is_enabled=True)
+    client.force_login(owner)
+    page = board(client)
+    assert page.status_code == 200 and water.name not in page.text
+    assert (
+        mine.number in page.text
+        and hidden.number not in page.text
+        and other.number not in page.text
+    )
+    for key in ("account-tickets", "account-complaints"):
+        queue = row(page, key)
+        assert queue.count == 1 and listed(client, queue.url) == {mine.pk}
+    [org] = page.context["details"]["service"]
+    assert org["pk"] == clinic.pk
+    for figure in org["counts"]:
+        expected = set() if figure["label"] == "Resolved late" else {mine.pk}
+        assert figure["count"] == len(expected) and listed(client, figure["url"]) == expected
+    grant.revoked_at = timezone.now()
+    grant.revoked_by = regional_network.admin
+    grant.save()
+    assert board(client).status_code == 404

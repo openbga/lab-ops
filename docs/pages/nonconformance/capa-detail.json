@@ -200,7 +200,7 @@
       "title": "Trends",
       "paragraphs": [
         "Shown only when the CAPA answers a trend: the trends a supervisor opened this CAPA for or linked it to, from the trend's page, oldest reached first, with their count in the heading. A trend is linked once, as its CAPA decision, and the link is never removed. Linking a trend does not link the nonconformances it counted; they are listed on the trend's page.",
-        "Ticket trends list only tickets still unrestricted. A trend below its original threshold disappears from this panel. The CAPA and its history stay available, including the fact that a supervisor linked the trend."
+        "Ticket and complaint trends appear only if the unrestricted tickets you can open still reach the original threshold. The CAPA and its history remain available to every staff role. The history shows the trend number only to readers who can open it."
       ],
       "items": [
         {
@@ -209,7 +209,7 @@
         },
         {
           "label": "Counted",
-          "description": "The number of nonconformances or currently unrestricted tickets counted, with the group as recorded when the trend was reached."
+          "description": "The number of nonconformances or unrestricted tickets you can open, with the group as recorded when the trend was reached."
         },
         {
           "label": "Decided",
@@ -507,7 +507,7 @@
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the day the check can be done from (Check from), the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Trend linked adds the trend's number, Plan approved and signed adds the revision's number, Effectiveness check recorded adds the check's number and result (Check 2: Not effective), Closed adds the signed closing's number (Signed closing 1), Recurrence watch started adds the period and the last day watched (180 days, to 2027-05-29), Possible recurrence marked adds the nonconformance's number, and Recurrence decision recorded adds it with the decision (NC-000031: A recurrence) and the note as the reason, action entries, evidence entries included, add the action's kind and due date (never a file's name, a description or a record's label or identifier), and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
+        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the day the check can be done from (Check from), the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Trend linked adds the trend's number if you can open it, Plan approved and signed adds the revision's number, Effectiveness check recorded adds the check's number and result (Check 2: Not effective), Closed adds the signed closing's number (Signed closing 1), Recurrence watch started adds the period and the last day watched (180 days, to 2027-05-29), Possible recurrence marked adds the nonconformance's number, and Recurrence decision recorded adds it with the decision (NC-000031: A recurrence) and the note as the reason, action entries, evidence entries included, add the action's kind and due date (never a file's name, a description or a record's label or identifier), and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
       ],
       "items": [
         {
@@ -559,6 +559,8 @@
     }
   ],
   "sources": [
+    "region_access/scope.py",
+    "desk/selectors.py",
     "nonconformance/urls.py",
     "nonconformance/capa_views.py",
     "nonconformance/capa_forms.py",

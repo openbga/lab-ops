@@ -1,0 +1,86 @@
+{
+  "id": "routing-try",
+  "routes": ["routing:rule-try"],
+  "title": "Try rules",
+  "purpose": "Try the active ticket rules on sample values and see which rules apply.",
+  "summary": "Administrators can check the team and priority a sample ticket would receive. The trial does not create or change a ticket, write a run, add a note or send a notice.",
+  "tasks": [
+    {
+      "title": "Check an intake decision",
+      "steps": [
+        "Choose [[Ticket raised]] as the [[Event]].",
+        "Fill in the [[Category]], [[Channel]] and any other sample values your rules use.",
+        "Select [[Try rules]]. Check [[Result]] for the final team and priority, then read [[Rules checked]]."
+      ]
+    },
+    {
+      "title": "Check a change",
+      "steps": [
+        "Select the appropriate [[Event]].",
+        "Enter the sample values after the change. If you see fields for the old and new values, enter the two sides of the change.",
+        "Select [[Try rules]] and review the matching rules in order."
+      ]
+    },
+    {
+      "title": "Check a table match",
+      "steps": [
+        "Fill in the values for the table’s input columns.",
+        "Select [[Try rules]] and find the rule in [[Rules checked]].",
+        "Read [[Lookup]] to see which version and row supplied the result."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use invented values. This page never opens a real ticket.",
+    "An organization or site does not fill in its other details. Choose the type, parent, kind and states separately if the rule needs them.",
+    "Only saved active rules are checked. A successful rule can stop the list early.",
+    "All rules see the same sample. A team or priority shown on an earlier row can change again later."
+  ],
+  "sections": [
+    {
+      "title": "Sample event",
+      "items": [
+        {"label": "Event", "description": "Required. Choose Ticket raised, an assignment, status, priority or category change, a client reply, a corrected form answer, a passed service target or time in state. Refresh choices after changing the event when scripts are unavailable."},
+        {"label": "Service target", "description": "For a passed service target, choose First response or Resolution. The trial assumes that target has passed."},
+        {"label": "State", "description": "For a wait, choose Unassigned, Open, Waiting on client, Waiting on third party or Resolved. Enter a sample status separately if a condition reads it."},
+        {"label": "Time in state", "description": "For a wait, enter 1 to 525600 whole minutes already elapsed. Only rules whose threshold has been reached qualify."},
+        {"label": "Count business hours only", "description": "Select this to try rules measuring business time. Supply minutes already counted on that basis. The trial does not read a ticket calendar."}
+      ]
+    },
+    {
+      "title": "Sample ticket",
+      "paragraphs": [
+        "Ticket values are optional. Blank fields are unavailable to the rules except for the intake defaults, the region supplied by a country and the empty side of an actual change. The available answer and change fields depend on the saved rules and decision tables for this event."
+      ],
+      "items": [
+        {"label": "Team chosen by staff", "description": "Available for new tickets in a single laboratory with no regions. Choose an active team to keep it even when a rule would route elsewhere. Otherwise the category’s team or the laboratory default starts the trial."},
+        {"label": "Category, Category group and Priority", "description": "For intake, a selected category supplies its group and default priority when these are blank. To test another combination, choose each explicitly."},
+        {"label": "Country and Region", "description": "Available with regions or multiple laboratories. Choose a country and leave Region blank to test its current region. To try the region recorded on an older ticket, choose it explicitly. A placement rule that assigns a team stops the intake check."},
+        {"label": "Channel", "description": "Choose how the ticket arrived, such as Phone or Client portal."},
+        {"label": "Organization, Organization type, Parent organization and Organization state", "description": "Enter the organization facts used by the rule or table. Search active organizations in your directory by name or account code."},
+        {"label": "Site, Site kind and Site state", "description": "Enter the site facts used by the rule or table. Search active sites in your directory by name, site code or organization."},
+        {"label": "Ticket form and answers", "description": "Choose a form separately from its answers. Choose one or more allowed values as offered. Numbers accept up to 14 whole digits and four decimal places. Free text and patient-marked answers are not offered."},
+        {"label": "Team, Assignee and Status", "description": "For an event after intake, choose the current values. If you leave Team blank, the trial skips the check for a move to another laboratory. A closed sample ticket cannot be changed."},
+        {"label": "Changed from and changed to", "description": "Enter old and new values for a tested change. One side can be empty. The new value also supplies the current value, which must agree if entered. Two empty or equal values do not describe a change."},
+        {"label": "Try rules", "description": "Check active rules for this event and timing. Reuse the form to change the sample. No trial values or results are added to ticket history."},
+        {"label": "Cancel", "description": "Return to Ticket rules."}
+      ]
+    },
+    {
+      "title": "Result and rules checked",
+      "items": [
+        {"label": "Team and Priority", "description": "The result shows the final values. No team or No priority means the trial started without that value and no rule supplied one. In the rows a dash marks a value that rule did not set."},
+        {"label": "Rule", "description": "Select the name to review its settings. Rows show the event and revision in the order checked. A successful stop ends the pass. If no rule qualifies for this event and timing, there are no rows."},
+        {"label": "Conditions", "description": "Whether the sample met this rule’s tests."},
+        {"label": "Result", "description": "Applied or the reason for skipping the rule. A successful rule can also show that it would add a note, request notifications or stop the list. A match may have no table row, an inactive destination team, a team kept from intake or a closed ticket. A move to another laboratory after intake needs review. Where placement rules are available, a change of team after a form correction also needs review."},
+        {"label": "Lookup", "description": "The table version checked and the matching row if found. The header counts as row 1. A dash means no lookup."}
+      ]
+    }
+  ],
+  "sources": [
+    "routing/urls.py", "routing/views.py", "routing/forms.py", "routing/pickers.py",
+    "routing/templates/routing/try.html", "routing/templates/routing/event.html",
+    "routing/templates/routing/lookup.html", "routing/engine.py", "routing/fields.py",
+    "locations/models.py", "routing/facts.py", "tests/test_routing_ui.py", "e2e/test_ticket_rules.py"
+  ]
+}

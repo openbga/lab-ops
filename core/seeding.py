@@ -31,6 +31,10 @@ SEED_APPS = (
     "documents",
     # After nonconformance, whose records two of its findings link.
     "internal_audits",
+    # The setup dashboard examples need existing teams, grants and tickets.
+    "core",
+    # Publish example rules after the story. They apply only to work raised subsequently.
+    "routing",
 )
 PHASES = ("seed_setup", "seed_records")
 
@@ -53,10 +57,3 @@ def run_seed(ctx):
     for phase in PHASES:
         for app in SEED_APPS:
             getattr(import_module(f"{app}.seed"), phase)(ctx)
-
-    # These dashboard examples need the desk's grant and ticket records. Only add
-    # them to the newly seeded story, never to a demonstration somebody has edited.
-    if ctx.fresh_demo and ctx.created.get("requests"):
-        from . import setup_seed
-
-        setup_seed.seed_records(ctx)

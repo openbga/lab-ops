@@ -8,6 +8,7 @@ from core.forms import REASON_HELP, GroupedForm, StyledForm
 from core.ids import whole_number
 from core.lookups import RemoteSelectMultiple
 from desk.portal_forms import RaiseRequestForm as PortalRaiseBase
+from region_access.clients import staff_clients
 from taxonomy.models import RequestCategory
 
 from . import definition, kinds
@@ -442,8 +443,20 @@ class TemplateForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
             "clients": RemoteSelectMultiple("active-clients"),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if user is not None:
+            scope = staff_clients(user)
+            field = self.fields["clients"]
+            field.queryset = scope
+            if self.instance.pk and self.instance.clients.exclude(pk__in=scope).exists():
+                # Empty means every organization. Never replace a partial selection.
+                field.disabled = True
+                field.help_text = (
+                    "Some organizations are outside your access. Someone who can open "
+                    "all of them can change this list."
+                )
+                self.initial["clients"] = self.instance.clients.filter(pk__in=scope)
         categories = RequestCategory.objects.filter(parent__isnull=False)
         current = self.instance.category_id if self.instance.pk else None
         active = categories.filter(is_active=True, parent__is_active=True)
@@ -453,6 +466,13 @@ class TemplateForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
             "parent__position", "parent__name", "position", "name"
         )
         self.fields["category"].empty_label = "Choose a category"
+
+    def clean_clients(self):
+        if self.fields["clients"].disabled:
+            if self.add_prefix("clients") in self.data:
+                raise forms.ValidationError("The organization list is outside your access.")
+            return None
+        return self.cleaned_data["clients"]
 
 
 class TemplateEditForm(_EditMixin, TemplateForm):
@@ -736,13 +756,13 @@ class PortalRaiseForm(ValuesMixin, PortalRaiseBase):
         self.fields["description"].help_text = ""
 
     def site_fields(self):
-        return [self["site"]] if "site" in self.fields else []
+        return [self[name] for name in ("site", "country") if name in self.fields]
 
     def common_fields(self):
         """The generic raise form's own visible fields, in its order, after the form's fields:
         reference, subject, description, urgent, and any field that form gains later (an
         upload, say), so it appears here without a change to this form."""
-        own = {field_name(f.key) for f in self.template_fields} | {"site", NOT_KNOWN}
+        own = {field_name(f.key) for f in self.template_fields} | {"site", "country", NOT_KNOWN}
         return [field for field in self.visible_fields() if field.name not in own]
 
 

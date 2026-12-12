@@ -14,9 +14,14 @@
 !clients/**/*.py
 !config/**/*.py
 !core/**/*.py
+!core/CLDR-LICENSE.txt
+!locations/**/*.py
+!region_access/**/*.py
 !core/demo_assets/*.png
 !dataimport/**/*.py
 !desk/**/*.py
+!routing/**/*.py
+!decision_tables/**/*.py
 !jobs/**/*.py
 !links/**/*.py
 !nonconformance/**/*.py

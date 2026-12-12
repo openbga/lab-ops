@@ -25,7 +25,8 @@
     "Only account managers, client services staff and the admin role can open import pages.",
     "Importing the same file again changes nothing and records nothing.",
     "The import never creates sign-in accounts or portal access, sends no email and takes no patient data.",
-    "Keys stay inside one organization: a site or contact row never moves a record to another organization."
+    "Keys stay inside one organization: a site or contact row never moves a record to another organization.",
+    "You can import changes only for organizations you can open. A row outside your access blocks the whole file."
   ],
   "sections": [
     {
@@ -52,13 +53,16 @@
     {
       "title": "Before you import",
       "paragraphs": [
-        "Files are CSV UTF-8 with the header row first, up to 1024 KiB and 2000 rows. Header names ignore letter case. A file in another encoding is refused rather than guessed. Columns that would hold patient data (such as patient_name, mrn or dob) are refused."
+        "Files are CSV UTF-8 with the header row first, up to 1024 KiB and 2000 rows. Header names ignore letter case. A file in another encoding is refused rather than guessed. Columns that would hold patient data (such as patient_name, mrn or dob) are refused.",
+        "Region access applies to all four files. The checks run in the preview and again when saving the file."
       ]
     }
   ],
   "sources": [
     "dataimport/views.py",
     "dataimport/importing.py",
-    "dataimport/templates/dataimport/index.html"
+    "dataimport/templates/dataimport/index.html",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

@@ -110,10 +110,11 @@ def test_staff_accounts_list_every_grant_in_order_and_leave_out_what_holds_nothi
     assert "nobody" not in names and "gone" not in names
 
 
-def test_the_scheduled_jobs_account_is_not_reviewed(reviewer, monkeypatch):
-    from audit_review import access_report
+@pytest.mark.parametrize("field", ["system_account", "rule_account"])
+def test_an_automated_account_is_not_reviewed(reviewer, field):
+    from jobs.models import JobSettings
 
-    monkeypatch.setattr(access_report, "system_account_id", lambda: reviewer.pk)
+    JobSettings.objects.create(**{field: reviewer})
     assert all(
         grant.account_id != reviewer.pk
         for grant in access_reviews.reading(AccessScope.STAFF).grants

@@ -147,6 +147,27 @@ whose session starts ended because its account was deactivated while it was unde
 as `signout.deactivated` once that commits (a refusal before any session starts adds no line);
 its other lines are unchanged.
 
+## Upgrade for regions and performing laboratories
+
+Apply the migrations and replace web and scheduled-job workers before configuring the new rules
+or enabling **Region access**. The upgrade creates one performing laboratory from the existing
+profile and assigns existing teams and tickets to it. Existing address countries and ticket
+countries and regions are blank. No regions, placement rules or region grants are installed.
+Existing service targets remain general across laboratories and regions. Existing business
+clocks keep their deadlines and their original deployment time zone.
+
+For a regional deployment, configure the country map, laboratories and their teams before
+adding placement rules and local service targets. Prepare named region grants or **Every
+region** grants, and check staff access on both sides of a transfer before turning on the
+policy. Regional access starts off. Keep application access and database access independently
+controlled. The regional policy applies to requests served by the application. Backup,
+restore and database access cover the entire deployment.
+
+The country migrations refuse reversal once an affected address has a country. The service
+calendar migration refuses reversal if records use an explicit calendar time zone, a target
+scoped to a laboratory or region, or clock transfer history or a saved zone different from the
+organization's. [Workflow setup](workflows.md#12-set-up-the-desk)
+
 ## Access records
 
 The `core` migration 0009 adds the table `core_accessrecord`, a trigger that refuses to change or
@@ -240,20 +261,20 @@ rest for the next run.
 
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
 same image, settings and database as the web service. One run retries waiting notices, sends
-service target notices, closes resolved tickets after the period an administrator sets (none
-by default), counts the nonconformance module's trend rules (`count_trends`, before
-`send_notices`, so the supervisors' notices of a trend it reaches go out in the same run; nothing
-while the module is off) and removes typing kept across a sign-out once 24 hours have passed since
-that sign-out. Without it, notices are still sent once right after each change, nothing else
-happens, a trend rule is counted only when a supervisor saves it, and kept typing is no longer
-given back after its 24 hours but stays in the database until a run removes it.
+service target notices, checks timed ticket rules (`ticket_rule_timers`), closes resolved tickets
+after the period an administrator sets, counts active trend rules when the nonconformance
+module is on, and removes typing kept across a sign-out after 24 hours. `count_trends` runs
+before `send_notices` so its notices can go out in the same run. Without the scheduler, notices
+are attempted once after a change, and a trend rule is counted only when a supervisor saves it.
+Typing expires after 24 hours and stays in the database until a job removes it.
 
 - Overlap is safe: a run that starts while another holds the lock prints that nothing was done and
   exits normally.
 - A failed job exits with an error status, so the scheduler can alert. The `lab_ops.jobs` logger
   records each job's counts and any error's class and frames.
 - The Scheduled jobs page (Setup) shows each job's last run and warns when no run started in the
-  last 30 minutes.
+  last 30 minutes. With region access on, job results that cover tickets across the organization
+  require **Every region**. Ticket notices follow the administrator's ticket access.
 - Use `--job <name>` to run one job by hand, for example `--job send_notices`.
 
 On Render, a cron job with the web service's image works: schedule `*/5 * * * *`, command
@@ -300,8 +321,9 @@ The project's checks cover its source and image, not your host, configuration or
 Use a dedicated deployment with synthetic data. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
-permissions, organization and site access. It publishes credentials only when it can verify
-that the demonstration was initialized from an empty database.
+permissions, organization and site access. Publishing credentials requires a demonstration
+initialized from an empty database, with regional ticket access off and no regional grants
+on the shared accounts.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset erases application records, including sessions, sign-in history, audit history and access records, and reseeds in

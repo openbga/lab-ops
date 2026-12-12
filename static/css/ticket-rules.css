@@ -1,0 +1,16 @@
+.vr-rule-condition {
+  padding-block: var(--vr-space-3);
+  border-top: var(--vr-border-width) solid var(--vr-border);
+}
+
+.vr-rule-subgroup {
+  margin-top: var(--vr-space-4);
+  padding: var(--vr-space-3);
+  border-left: var(--vr-space-1) solid var(--vr-border);
+  background: var(--vr-surface-2);
+}
+
+.vr-rule-subgroup > legend {
+  float: none;
+  font-weight: var(--vr-font-weight-semibold);
+}

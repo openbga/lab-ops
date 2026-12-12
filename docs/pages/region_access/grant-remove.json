@@ -1,0 +1,33 @@
+{
+  "id": "region-access-remove",
+  "routes": ["region_access:grant-remove"],
+  "title": "Remove region grant",
+  "purpose": "Withdraw a region grant immediately or remove an ended grant from the list.",
+  "summary": "Administrators can remove a listed grant while keeping its history. Check the username and region before confirming.",
+  "tasks": [
+    {"title": "Withdraw a grant", "steps": [
+      "Check the username, region and last day above the form.",
+      "Give the [[Reason]] and confirm your identity if asked.",
+      "Select [[Remove region grant]]."
+    ]},
+    {"title": "Change the end date instead", "steps": [
+      "Select [[Cancel]].",
+      "On [[Region access]], find the grant and choose [[Edit last day]] under [[Actions]]."
+    ]}
+  ],
+  "good_to_know": [
+    "A person may still read the same ticket through a team at its performing laboratory.",
+    "Removing someone’s last grant can leave them without access. Region access stays on until an administrator turns it off.",
+    "Removed grants cannot be renewed. Use [[Add region grant]] for a new grant."
+  ],
+  "sections": [
+    {"title": "Removal", "items": [
+      {"label": "Account and region", "description": "Read-only username, region or Every region and recorded last day or No end. An administrator can also remove a grant from a deactivated account or one that no longer has a staff role."},
+      {"label": "Reason", "description": "Required. Enter up to 2,000 characters. The reason, administrator, time and grant details stay in the history."},
+      {"label": "Confirm it is you", "description": "When asked, enter Your password and any required Authenticator or recovery code. Accounts without a password use the code alone. Recent confirmation in the same session counts."},
+      {"label": "Remove region grant", "description": "Confirms immediate removal of the displayed grant and returns to Region access. Other grants and team memberships stay in place. If the grant has changed or was removed, return to the list to review the current record."},
+      {"label": "Cancel", "description": "Returns to Region access without removing the grant."}
+    ]}
+  ],
+  "sources": ["region_access/urls.py", "region_access/views.py", "region_access/services.py", "region_access/models.py", "region_access/forms.py", "region_access/templates/region_access/form.html", "accounts/confirmation.py", "region_access/tests/test_grants.py"]
+}

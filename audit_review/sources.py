@@ -11,9 +11,10 @@ opens the list filtered to the rows it counted.
 A row says who did what to which record and when, and never what was shown or changed: no snapshot
 of a change, no reason, text, value, file name or key, as the ticket's own pages keep them. Names
 are read as they stand now (a record keeps an account's id, not its name). A ticket is shown by its
-number and its client organization, whatever its category: the ticket's own pages still decide who
-may open it. The browser and address of a sign-in of a shared demonstration account (one whose
-credentials are locked) are left out: they may be another visitor's.
+number and its client organization. With region access on, ReviewScope limits the lists and exports
+to tickets and clients the reader can see now. The browser and address of a sign-in of a shared
+demonstration account (one whose credentials are locked) are left out: they may be another
+visitor's.
 """
 
 from dataclasses import dataclass, field
@@ -21,15 +22,17 @@ from datetime import UTC, date, datetime, time, timedelta
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
-from django.db.models import CharField, Q
+from django.db.models import CharField, Prefetch, Q
+from django.db.models.fields.json import KT
 from django.db.models.functions import Cast
 from django.utils import timezone
 
 from accounts import signin_history
 from accounts.models import SignInEvent
+from accounts.roles import expand_roles
 from accounts.session_list import browser_label
 from attachments.models import Attachment
-from clients.models import Client, ClientContact, ClientSite, PortalAccess
+from clients.models import ClientContact, ClientSite, PortalAccess
 from core.models import AccessKind, AccessRecord, AuditEvent
 from core.templatetags.ui import action_label
 from desk import opened
@@ -38,9 +41,12 @@ from desk.models import (
     ComplaintReview,
     EmergencyAccess,
     RequestEntry,
-    ServiceRequest,
 )
-from links.models import LinkAttachment
+from desk.selectors import review_requests
+from links.models import ExternalRecordLink, LinkAttachment
+from region_access.clients import staff_clients
+from region_access.models import region_access_enabled
+from region_access.scope import policy_off
 from request_forms.models import FilledForm
 from service_levels.models import BusinessCalendar, RequestClock
 from teams.models import Team
@@ -182,7 +188,7 @@ ACCOUNT = {
 }
 
 
-def action_choices(source):
+def action_choices(source, scope=None):
     """The Action filter's choices for `source`. For Changes, the actions recorded so far. For
     Access records and Sign-ins, each kind, then the choices that stand for several (GROUPS)."""
     groups = [(code, label) for code, (label, _kinds) in GROUPS.get(source, {}).items()]
@@ -192,14 +198,16 @@ def action_choices(source):
         return [*SignInEvent.Kind.choices, *groups]
     if source == Source.USES:
         return list(UseKind.choices)
-    codes = AuditEvent.objects.order_by("action").values_list("action", flat=True).distinct()
+    codes = (
+        records_for(source, scope).order_by("action").values_list("action", flat=True).distinct()
+    )
     return [(code, action_label(code)) for code in codes]
 
 
 # ------------------------------------------------------------------------------ reading
 
 
-def newest(source):
+def newest(source, scope=None):
     """What a first page of `source` is drawn as of (`upto`): for a list whose rows have ids given
     out in the order they are written (access records, sign-in events, workspace uses), the newest
     id now, or 0; for Changes, whose ids are random, the moment now, in whole microseconds since
@@ -208,7 +216,7 @@ def newest(source):
     passed."""
     if source == Source.CHANGES:
         return to_marker(timezone.now())
-    return MODELS[source].objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+    return records_for(source, scope).order_by("-pk").values_list("pk", flat=True).first() or 0
 
 
 def to_marker(moment):
@@ -220,14 +228,14 @@ def from_marker(marker):
     return datetime(1970, 1, 1, tzinfo=UTC) + timedelta(microseconds=marker)
 
 
-def rows_for(source, cleaned, upto):
+def rows_for(source, cleaned, upto, scope=None):
     """The records of `source` the filters `cleaned` (ReviewFilter.cleaned_data) select, as of
     `upto` (newest), newest first."""
-    model = MODELS[source]
+    records = records_for(source, scope)
     if source == Source.CHANGES:
-        records = model.objects.filter(occurred_at__lte=from_marker(upto))
+        records = records.filter(occurred_at__lte=from_marker(upto))
     else:
-        records = model.objects.filter(pk__lte=upto)
+        records = records.filter(pk__lte=upto)
     if person := cleaned.get("person"):
         records = records.filter(**{ACCOUNT[source]: person.pk})
     if action := cleaned.get("action"):
@@ -247,15 +255,20 @@ def rows_for(source, cleaned, upto):
     organization = cleaned.get("organization")
     if source == Source.CHANGES:
         if ticket is not None:
-            records = records.filter(ticket_objects(ServiceRequest.objects.filter(pk=ticket.pk)))
+            records = records.filter(ticket_objects(scope.tickets.filter(pk=ticket.pk)))
         if organization is not None:
-            records = records.filter(organization_objects(organization))
+            records = records.filter(
+                organization_objects(
+                    scope.clients.filter(pk=organization.pk),
+                    scope.tickets.filter(client=organization),
+                )
+            )
     elif source == Source.ACCESS:
         if ticket is not None:
             records = records.filter(ticket_id=ticket.pk)
         if organization is not None:
             records = records.filter(
-                ticket_id__in=ServiceRequest.objects.filter(client=organization).values("pk")
+                ticket_id__in=scope.tickets.filter(client=organization).values("pk")
             )
     elif source == Source.SIGN_INS and organization is not None:
         records = records.filter(
@@ -300,18 +313,13 @@ def _day_start(day):
         return timezone.make_aware(midnight)
 
 
-def _text_ids(model, **lookup):
-    return (
-        model.objects.filter(**lookup)
-        .annotate(text_id=Cast("pk", output_field=CharField()))
-        .values("text_id")
-    )
+def _text_ids(queryset):
+    return queryset.annotate(text_id=Cast("pk", output_field=CharField())).values("text_id")
 
 
 # Change events about a ticket: on the ticket itself or one of its parts (its entries, complaint
 # record, files, links, form and service clock), by the part's model.
 TICKET_PARTS = {
-    "desk.servicerequest": (ServiceRequest, "pk__in"),
     "desk.requestentry": (RequestEntry, "request__in"),
     "desk.complaintreview": (ComplaintReview, "request__in"),
     "attachments.attachment": (Attachment, "request__in"),
@@ -321,47 +329,134 @@ TICKET_PARTS = {
     "desk.emergencyaccess": (EmergencyAccess, "ticket__in"),
 }
 # The column naming each part's ticket, where it is not `request_id`.
-TICKET_COLUMNS = {"desk.servicerequest": "pk", "desk.emergencyaccess": "ticket_id"}
+TICKET_COLUMNS = {"desk.emergencyaccess": "ticket_id"}
 
 
 def ticket_objects(tickets):
     """Change events on the tickets of `tickets` (a ServiceRequest queryset) or one of their parts
     (TICKET_PARTS)."""
-    condition = Q()
+    condition = Q(object_type="desk.servicerequest", object_id__in=_text_ids(tickets))
     for object_type, (model, lookup) in TICKET_PARTS.items():
         condition |= Q(
             object_type=object_type,
-            object_id__in=_text_ids(model, **{lookup: tickets.values("pk")}),
+            object_id__in=_text_ids(model.objects.filter(**{lookup: tickets.values("pk")})),
         )
     return condition
 
 
-def organization_objects(organization):
-    """Change events on the client organization, its contacts, sites, portal access, portal
-    accounts and links, and on its tickets (ticket_objects)."""
-    condition = ticket_objects(ServiceRequest.objects.filter(client=organization))
-    condition |= Q(object_type="clients.client", object_id=str(organization.pk))
-    for object_type, model in (
-        ("clients.clientcontact", ClientContact),
-        ("clients.clientsite", ClientSite),
-        ("clients.portalaccess", PortalAccess),
-        ("links.linkattachment", LinkAttachment),
-    ):
-        condition |= Q(object_type=object_type, object_id__in=_text_ids(model, client=organization))
-    condition |= Q(
-        object_type=get_user_model()._meta.label_lower,
-        object_id__in=_text_ids(get_user_model(), client=organization),
-    )
+CLIENT_PARTS = (ClientContact, ClientSite, PortalAccess, LinkAttachment, get_user_model())
+
+
+def organization_objects(clients, tickets):
+    """Events of the clients' directory records and of their readable tickets."""
+    condition = ticket_objects(tickets)
+    condition |= Q(object_type="clients.client", object_id__in=_text_ids(clients))
+    for model in CLIENT_PARTS:
+        condition |= Q(
+            object_type=model._meta.label_lower,
+            object_id__in=_text_ids(model.objects.filter(client__in=clients)),
+        )
     return condition
+
+
+class ReviewScope:
+    """One authorized workspace reading. Even an old page or CSV link reads today's scope."""
+
+    def __init__(self, reader, *, enabled=None):
+        from .access_reviews import visible_reviews
+
+        roles = expand_roles(group.name for group in reader.groups.all())
+        self.enabled = region_access_enabled() if enabled is None else enabled
+        self.tickets = review_requests(reader, roles=roles)
+        self.clients = staff_clients(reader, roles=roles)
+        self.reviews = visible_reviews(reader, roles=roles)
+
+    def changes(self):
+        from nonconformance.trends import visible_trends
+
+        # A client can be visible while some of its tickets are not. Apply each
+        # relationship to its own object, never widen a ticket through its client.
+        managed = {
+            "desk.servicerequest",
+            "clients.client",
+            *TICKET_PARTS,
+            *(model._meta.label_lower for model in CLIENT_PARTS),
+            ExternalRecordLink._meta.label_lower,
+            AccessReview._meta.label_lower,
+        }
+        allowed = ~Q(object_type__in=managed)
+        allowed |= organization_objects(self.clients, self.tickets)
+        allowed |= Q(
+            object_type=get_user_model()._meta.label_lower,
+            object_id__in=_text_ids(get_user_model().objects.filter(client__isnull=True)),
+        )
+        allowed |= Q(
+            object_type=AccessReview._meta.label_lower, object_id__in=_text_ids(self.reviews)
+        )
+        links = ExternalRecordLink.objects.filter(
+            Q(attachments__request__in=self.tickets)
+            | Q(attachments__client__in=self.clients)
+            | Q(attachments__isnull=True)
+        )
+        allowed |= Q(
+            object_type=ExternalRecordLink._meta.label_lower, object_id__in=_text_ids(links)
+        )
+        # A person-level link can be on more than one ticket. Each reveal is
+        # specific to the ticket in the event, even if another copy is visible.
+        # Quality records are shared. Their ticket and trend links still follow the
+        # reader's scope, including a removal recorded in the old values.
+        tickets = _text_ids(self.tickets)
+        trends = _text_ids(visible_trends(self.tickets))
+        return AuditEvent.objects.alias(
+            revealed_ticket=KT("after__request"),
+            linked_ticket=KT("after__request_id"),
+            unlinked_ticket=KT("before__request_id"),
+            linked_trend=KT("after__trend_id"),
+        ).filter(
+            allowed,
+            ~Q(action="external_link.person_revealed") | Q(revealed_ticket__in=tickets),
+            ~Q(action="nonconformance.ticket_linked") | Q(linked_ticket__in=tickets),
+            ~Q(action="nonconformance.ticket_unlinked") | Q(unlinked_ticket__in=tickets),
+            ~Q(object_type="nonconformance.trend") | Q(object_id__in=trends),
+            ~Q(action="capa.trend_linked") | Q(linked_trend__in=trends),
+        )
+
+    def uses(self):
+        """An old filter or an individual review may point outside today's scope."""
+        records = WorkspaceUse.objects.all()
+        for key, rows in (
+            ("ticket", self.tickets),
+            ("organization", self.clients),
+            ("access_review", self.reviews),
+            ("emergency_use", EmergencyAccess.objects.filter(ticket__in=self.tickets)),
+        ):
+            records = records.alias(selected=KT(f"filters__{key}")).filter(
+                ~Q(filters__has_key=key) | Q(selected__in=_text_ids(rows))
+            )
+        return records
+
+
+def records_for(source, scope):
+    """Shared by the list, export, markers, saved filter choices and People counts."""
+    if scope is None and source != Source.SIGN_INS:
+        return MODELS[source].objects.filter(policy_off())
+    if scope and scope.enabled:
+        if source == Source.CHANGES:
+            return scope.changes()
+        if source == Source.ACCESS:
+            return AccessRecord.objects.filter(ticket_id__in=scope.tickets)
+        if source == Source.USES:
+            return scope.uses()
+    return MODELS[source].objects.all()
 
 
 # ------------------------------------------------------------------------------ describing
 
 
-def describe(source, records):
+def describe(source, records, scope):
     """`records` (one page, or an export) as Row objects."""
     records = list(records)
-    accounts = _accounts({getattr(record, ACCOUNT[source]) for record in records})
+    accounts = _accounts({getattr(record, ACCOUNT[source]) for record in records}, scope)
     describe_rows = {
         Source.CHANGES: _changes,
         Source.ACCESS: _access,
@@ -369,7 +464,7 @@ def describe(source, records):
         Source.USES: _uses,
     }[source]
     rows = []
-    for record, cells in zip(records, describe_rows(records, accounts), strict=True):
+    for record, cells in zip(records, describe_rows(records, accounts, scope), strict=True):
         for cell, column in zip(cells, COLUMNS[source], strict=True):
             cell.code = column.code
         person, username = _person(accounts, getattr(record, ACCOUNT[source]))
@@ -377,8 +472,13 @@ def describe(source, records):
     return rows
 
 
-def _accounts(ids):
-    return get_user_model().objects.filter(pk__in=ids).select_related("client").in_bulk()
+def _accounts(ids, scope):
+    # Sign-ins cover every account. The organization named beside an account still
+    # follows the same current directory scope as the client filter.
+    users = get_user_model().objects.filter(pk__in=ids)
+    if scope.enabled:
+        return users.prefetch_related(Prefetch("client", queryset=scope.clients)).in_bulk()
+    return users.select_related("client").in_bulk()
 
 
 def _person(accounts, account_id):
@@ -392,8 +492,8 @@ def _request_cell(request_ref):
     return Cell(request_ref) if request_ref else Cell(NOT_RECORDED, missing=True)
 
 
-def _tickets(ids):
-    return ServiceRequest.objects.filter(pk__in=ids).select_related("client").in_bulk()
+def _tickets(ids, scope):
+    return scope.tickets.filter(pk__in=ids).select_related("client").in_bulk()
 
 
 def _ticket_cell(ticket, ticket_id):
@@ -407,12 +507,16 @@ ACCESS_REVIEW_TYPE = AccessReview._meta.label_lower
 EMERGENCY_TYPE = "desk.emergencyaccess"  # desk.models.EmergencyAccess
 
 
-def _changes(events, _accounts_read):
+def _changes(events, _accounts_read, scope):
     # The ticket each event's object belongs to, read by the object's model.
     by_type = {}
     for event in events:
         by_type.setdefault(event.object_type, set()).add(event.object_id)
-    owner = {}  # (object_type, object_id) -> ticket id
+    owner = {
+        ("desk.servicerequest", pk): int(pk)
+        for pk in by_type.get("desk.servicerequest", ())
+        if pk.isdigit()
+    }
     for object_type, (model, _lookup) in TICKET_PARTS.items():
         ids = [int(pk) for pk in by_type.get(object_type, ()) if pk.isdigit()]
         if not ids:
@@ -421,8 +525,8 @@ def _changes(events, _accounts_read):
         for pk, ticket_id in model.objects.filter(pk__in=ids).values_list("pk", column):
             if ticket_id is not None:
                 owner[(object_type, str(pk))] = ticket_id
-    tickets = _tickets(set(owner.values()))
-    organizations = _organizations(by_type)
+    tickets = _tickets(set(owner.values()), scope)
+    organizations = _organizations(by_type, scope)
     # A review record is named by its number, which never changes.
     review_type = Review._meta.label_lower
     numbers = dict(
@@ -469,11 +573,11 @@ def _changes(events, _accounts_read):
     return cells
 
 
-def _organizations(by_type):
+def _organizations(by_type, scope):
     """The client organization of each event object that belongs to one and not to a ticket."""
     found = {}
     clients = [int(pk) for pk in by_type.get("clients.client", ()) if pk.isdigit()]
-    for client in Client.objects.filter(pk__in=clients):
+    for client in scope.clients.filter(pk__in=clients):
         found[("clients.client", str(client.pk))] = client.name
     user_type = get_user_model()._meta.label_lower
     for object_type, model in (
@@ -501,9 +605,9 @@ def _type_label(object_type):
     return str(model._meta.verbose_name).capitalize()
 
 
-def _access(records, _accounts_read):
+def _access(records, _accounts_read, scope):
     described = opened.describe(records)
-    tickets = _tickets({record.ticket_id for record in records})
+    tickets = _tickets({record.ticket_id for record in records}, scope)
     return [
         [
             Cell(row.what, row.detail),
@@ -515,7 +619,7 @@ def _access(records, _accounts_read):
     ]
 
 
-def _sign_ins(events, accounts):
+def _sign_ins(events, accounts, scope=None):
     cells = []
     for event in events:
         account = accounts.get(event.user_id)
@@ -539,14 +643,24 @@ def _sign_ins(events, accounts):
     return cells
 
 
-def _uses(uses, accounts):
+def _uses(uses, accounts, scope):
     people = _accounts(
-        {int(use.filters["person"]) for use in uses if str(use.filters.get("person", "")).isdigit()}
+        {
+            int(use.filters["person"])
+            for use in uses
+            if str(use.filters.get("person", "")).isdigit()
+        },
+        scope,
     )
     tickets = _tickets(
-        {int(use.filters["ticket"]) for use in uses if str(use.filters.get("ticket", "")).isdigit()}
+        {
+            int(use.filters["ticket"])
+            for use in uses
+            if str(use.filters.get("ticket", "")).isdigit()
+        },
+        scope,
     )
-    clients = Client.objects.in_bulk(
+    clients = scope.clients.in_bulk(
         {
             int(use.filters["organization"])
             for use in uses
@@ -579,7 +693,9 @@ def _uses(uses, accounts):
             [
                 Cell(use.get_kind_display(), use.get_source_display()),
                 Cell(describe_filters(use, people, tickets, clients, calendars, reviews, teams)),
-                Cell(f"{use.rows:,}"),
+                Cell("Not shown", missing=True)
+                if scope.enabled and use.source not in (Source.SIGN_INS, Source.REVIEWS)
+                else Cell(f"{use.rows:,}"),
                 _request_cell(use.request_ref),
             ]
         )

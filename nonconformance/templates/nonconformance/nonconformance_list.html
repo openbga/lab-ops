@@ -47,7 +47,7 @@ show, status, severity, source), q, sort, per_page, active_filters and the toolb
           <td>{% status label=nc.get_severity_display tone=nc.severity|severity_tone plain=True %}</td>
           <td>{{ nc.get_source_display }}</td>
           <td>{% if nc.owner %}{{ nc.owner|person }}{% else %}<span class="vr-muted">No owner yet</span>{% endif %}</td>
-          <td class="vr-nowrap"><time datetime="{{ nc.raised_at|date:'c' }}">{{ nc.raised_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="vr-nowrap"><time datetime="{% reader_time nc.raised_at "c" %}">{% reader_time nc.raised_at %}</time></td>
           <td>{% if nc.has_overdue_actions %}{% status label="Overdue action" tone="danger" plain=True %}{% elif nc.has_open_actions %}<span class="vr-muted">Open actions</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
         </tr>
         {% endfor %}

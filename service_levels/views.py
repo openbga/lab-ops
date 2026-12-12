@@ -2,15 +2,18 @@
 check again. Request clocks render through the slot templates (`_request_clock.html`,
 `_clock_badge.html`) on the desk's pages."""
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Value
+from django.db.models.functions import Coalesce, NullIf
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from core.lists import list_response
 from core.models import AuditEvent
+from locations.models import locations_enabled
 
 from .forms import (
     CalendarEditForm,
@@ -85,19 +88,29 @@ def _form(request, form, *, title, submit_label, crumbs, cancel_url, obj=None):
 @login_required
 def target_list(request):
     require_setup(request.user)
+    regional = locations_enabled()
+    columns = TARGET_COLUMNS
+    search = ("name", "category__name", "calendar__name")
+    if regional:
+        columns = {**columns, "laboratory": "laboratory__name", "region": "region__name"}
+        search += ("laboratory__name", "region__name")
     return list_response(
         request,
-        queryset=ServiceTarget.objects.select_related("category", "category__parent", "calendar"),
-        columns=TARGET_COLUMNS,
+        queryset=ServiceTarget.objects.select_related(
+            "category", "calendar", "laboratory", "region"
+        ),
+        columns=columns,
         default_sort="name",
         form_class=TargetFilter,
-        search_fields=("name", "category__name", "calendar__name"),
+        search_fields=search,
         filter_fields={},
         template="service_levels/target_list.html",
         title=TARGETS_TITLE,
-        placeholder="Target, category or calendar",
+        placeholder="Target, category, calendar, laboratory or region"
+        if regional
+        else "Target, category or calendar",
         inline=("active",),
-        extra={"precedence": PRECEDENCE},
+        extra={"precedence": PRECEDENCE, "regional": regional},
     )
 
 
@@ -164,22 +177,28 @@ def target_edit(request, pk):
 @login_required
 def calendar_list(request):
     require_setup(request.user)
+    regional = locations_enabled()
     queryset = BusinessCalendar.objects.annotate(
         holiday_count=Count("holidays", distinct=True),
         target_count=Count("targets", filter=Q(targets__is_active=True), distinct=True),
     )
+    if regional:
+        queryset = queryset.annotate(
+            zone_name=Coalesce(NullIf("timezone", Value("")), Value(settings.TIME_ZONE)),
+        )
     return list_response(
         request,
         queryset=queryset,
-        columns=CALENDAR_COLUMNS,
+        columns={**CALENDAR_COLUMNS, "timezone": "zone_name"} if regional else CALENDAR_COLUMNS,
         default_sort="name",
         form_class=TargetFilter,
-        search_fields=("name",),
+        search_fields=("name", "zone_name") if regional else ("name",),
         filter_fields={},
         template="service_levels/calendar_list.html",
         title=CALENDARS_TITLE,
-        placeholder="Calendar name",
+        placeholder="Calendar name or time zone" if regional else "Calendar name",
         inline=("active",),
+        extra={"regional": regional},
     )
 
 
@@ -210,9 +229,10 @@ def calendar_detail(request, pk):
         {
             "page_title": calendar.name,
             "calendar": calendar,
+            "regional": locations_enabled(),
             "weekly_hours": calendar.weekly_hours(),
             "holidays": holidays,
-            "targets": calendar.targets.select_related("category").order_by("name"),
+            "targets": calendar.targets.select_related("laboratory", "region").order_by("name"),
             "history": events,
         },
     )
@@ -285,6 +305,8 @@ def holiday_create(request, pk):
     calendar = get_object_or_404(BusinessCalendar, pk=pk)
     record_url = reverse("service_levels:calendar-detail", args=[calendar.pk])
     form = HolidayForm(request.POST or None)
+    if locations_enabled():
+        form.fields["date"].help_text = f"The whole day closes in {calendar.effective_timezone}."
     if request.method == "POST" and form.is_valid():
         try:
             add_holiday(actor=request.user, calendar_id=calendar.pk, **form.cleaned_data)
@@ -329,6 +351,7 @@ def holiday_remove(request, pk):
             "page_title": "Remove holiday",
             "form": form,
             "holiday": holiday,
+            "regional": locations_enabled(),
             "crumbs": [
                 (CALENDARS_TITLE, reverse("service_levels:calendar-list")),
                 (calendar.name, record_url),

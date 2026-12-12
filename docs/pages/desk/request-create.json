@@ -5,13 +5,14 @@
   ],
   "title": "New ticket",
   "purpose": "Log a ticket that reached the laboratory by phone, email, fax, in person or from inside the laboratory, with the client's words as its first entry.",
-  "summary": "Log a ticket from a call, an email, a walk-in or a problem found inside the laboratory. Choose the category first; it shows the intake guidance and where the ticket goes.",
+  "summary": "Log a call, email, visit or internal problem. The category proposes a team and priority. The laboratory's ticket rules run when you save.",
   "tasks": [
     {
       "title": "Log a ticket from a call",
       "steps": [
         "Choose the [[Category]]. Its intake guidance and the team and priority it proposes appear.",
         "Find the [[Organization]], or the [[Contact]] who called. Leave them empty for an anonymous caller or an internal problem.",
+        "If [[Country]] appears and neither the site nor the organization has a country, choose one if known.",
         "Type a [[Subject]] and what the caller asked in [[What the client asked]], then select [[Log ticket]]."
       ]
     },
@@ -32,8 +33,8 @@
     {
       "title": "Send it to a person",
       "steps": [
-        "Choose a person under [[Assign to]]. People are listed under their team, and the ticket goes to that team.",
-        "Leave it on the default entry to use the category's team, or the default team."
+        "If [[Assign to]] appears, choose an active team or a person under their team.",
+        "Leave the default selected for automatic routing. With regions or multiple laboratories, all team choices are automatic at intake."
       ]
     }
   ],
@@ -53,11 +54,11 @@
       "items": [
         {
           "label": "Category",
-          "description": "Required. Active categories listed under their group; a group itself cannot be chosen. Choosing one loads its intake guidance and a line saying which team and priority it proposes, and whether tickets in it are complaints or restricted. It only proposes: Priority and Assign to keep what you choose. Categories are managed in setup, not on this form."
+          "description": "Required. Choose an active category under a group to see intake guidance, the suggested team and priority and whether the category is restricted or marks a complaint. A group cannot be selected."
         },
         {
           "label": "Priority",
-          "description": "Low, Normal, High or Urgent. Left on The category's priority, the ticket gets the category's default priority."
+          "description": "Low, Normal, High or Urgent. The category supplies the starting priority when you leave this blank. A rule can change the priority on save."
         },
         {
           "label": "Ticket form",
@@ -73,7 +74,7 @@
         },
         {
           "label": "Organization",
-          "description": "Optional. Searches active client organizations by name or account code. Leave it empty for an anonymous caller or a problem found inside the laboratory. When the page address names an organization, it is filled in for you."
+          "description": "Optional. Searches active client organizations by name or account code. Leave it empty for an anonymous caller or a problem found inside the laboratory. When the page address names an organization, it is filled in for you. The organization, site and contact choices are limited to organizations you can read."
         },
         {
           "label": "Site",
@@ -82,6 +83,10 @@
         {
           "label": "Contact",
           "description": "Optional. The person who raised it; searches active contacts by name, role, email or organization. Choosing a contact fills in the organization when it is empty; a contact of another organization is refused."
+        },
+        {
+          "label": "Country",
+          "description": "Optional, shown after a region or a second performing laboratory has been added. The selected site's recorded country takes precedence, followed by the organization's country and then your choice. Intake records the active region for that country, when there is one."
         },
         {
           "label": "Reported by",
@@ -113,11 +118,11 @@
         },
         {
           "label": "Assign to",
-          "description": "Optional. The category's team (or the default team when the category names none), or an active team, or a member of an active team. Choosing a team alone leaves nobody assigned; choosing a person assigns them and sets the team."
+          "description": "Optional and shown only before a region or second performing laboratory has been added. Choose an active team or one of its active members. Choosing a team alone leaves the ticket unassigned within it. The default entry lets intake choose the team automatically."
         },
         {
           "label": "Log ticket",
-          "description": "Creates the ticket with its number (such as REQ-000123), its first entry and a timeline event, in one step, and opens it. If you are not allowed to read the ticket you just logged (a restricted category routed to a team you are not in), you return to the list with the confirmation instead."
+          "description": "Creates the ticket with its number (such as REQ-000123), its first entry and a timeline event, in one step, and opens it. If you are not allowed to read the ticket you just logged (a restricted category routed to a team you are not in), you return to the list with the confirmation instead. Regional access can also limit which tickets you can open after saving."
         },
         {
           "label": "Cancel",
@@ -140,6 +145,10 @@
           "label": "Record of the change",
           "description": "Who logged the ticket and when are recorded in the ticket's timeline and audit history. Entries cannot be edited or deleted afterwards."
         }
+      ],
+      "paragraphs": [
+        "With regions or multiple laboratories, the desk chooses the team at intake. A matching placement rule sets the team. It can match the recorded country or region, the category or category group, and a choice on the ticket form. If no placement rule chooses a team, the desk uses the ordinary ticket rules, then the category's team, then the default team. The ticket records the chosen team's performing laboratory.",
+        "Before locations are configured, choosing an active team or member in Assign to keeps the chosen team. Leaving the default allows the ordinary ticket rules to choose. A rule can set the priority and the service clocks use the final priority."
       ]
     },
     {
@@ -166,6 +175,12 @@
     "docs/workflows.md",
     "request_forms/intake.py",
     "request_forms/services.py",
-    "request_forms/templates/request_forms/_intake.html"
+    "request_forms/templates/request_forms/_intake.html",
+    "routing/engine.py",
+    "routing/facts.py",
+    "locations/models.py",
+    "region_access/clients.py",
+    "desk/tests/test_ticket_locations.py",
+    "routing/actions.py"
   ]
 }

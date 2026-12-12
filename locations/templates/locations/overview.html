@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+{% url "locations:region-create" as region_url %}
+{% url "locations:laboratory-create" as laboratory_url %}
+{% panel title="Regions" table=True count=regions|length class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ region_url }}">Add region</a>{% endfill %}
+  {% list_results items=regions empty_title="No regions yet" empty_body="Group countries into regions to use them in routing. Each country can belong to one region." action_url=region_url action_label="Add region" %}
+  <div class="vr-table-wrap"><table class="table table-hover vr-table">
+    <thead><tr><th scope="col">Region</th><th scope="col">Status</th><th scope="col">Countries</th></tr></thead>
+    <tbody>
+      {% for region in regions %}
+      <tr>
+        <th scope="row"><a class="vr-row-link" href="{% url 'locations:region-edit' region.pk %}">{{ region.name }}</a></th>
+        <td>{% if region.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
+        <td class="vr-wrap">{% with countries=region.countries.all %}{% if countries|length > 4 %}<details><summary>{{ countries|length }} countries</summary>{{ countries|join:", " }}</details>{% else %}{{ countries|join:", "|default:"—" }}{% endif %}{% endwith %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% panel title="Performing laboratories" table=True count=laboratories|length class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ laboratory_url }}">Add laboratory</a>{% endfill %}
+  {% list_results items=laboratories empty_title="No laboratories yet" action_url=laboratory_url action_label="Add laboratory" %}
+  <div class="vr-table-wrap"><table class="table table-hover vr-table">
+    <thead><tr><th scope="col">Laboratory</th><th scope="col">Status</th><th scope="col">Short code</th><th scope="col">Address</th><th scope="col">Regions served</th><th scope="col">Active teams</th></tr></thead>
+    <tbody>
+      {% for lab in laboratories %}
+      <tr>
+        <th scope="row"><a class="vr-row-link" href="{% url 'locations:laboratory-edit' lab.pk %}">{{ lab.name }}</a></th>
+        <td>{% if lab.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
+        <td>{{ lab.code }}</td>
+        <td class="vr-wrap">{{ lab.address_lines|join:", "|default:"—" }}</td>
+        <td class="vr-wrap">{% if lab.all_regions %}All regions{% else %}{{ lab.regions.all|join:", " }}{% endif %}</td>
+        <td class="vr-wrap">{{ lab.active_teams|join:", "|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% history_panel events=history title="Recent changes" %}
+  {% for event in history reversed %}
+    {% history_item title=event.action|action_label detail=event.after.name at=event.occurred_at actor=event.actor reason=event.reason %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  <fieldset class="vr-form-section">
+    <legend>Rule and destination</legend>
+    {{ form.expected_revision }}
+    {{ form.name.as_field_group }}
+    {{ form.team.as_field_group }}
+    <p class="vr-form-note">This team determines the performing laboratory and who can read restricted tickets.</p>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Conditions</legend>
+    <p class="vr-form-note">All selected conditions must match. Leave all three at Any to place every remaining ticket.</p>
+    <div class="row g-3">
+      <div class="col-12 col-md-6">{{ form.place.as_field_group }}</div>
+      <div class="col-12 col-md-6">{{ form.scope.as_field_group }}</div>
+      <div class="col-12">{{ form.answer.as_field_group }}</div>
+    </div>
+
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Record the change</legend>
+    <p class="vr-form-note">The list orders rules by place, then category, then answer. Saving affects only new tickets.</p>
+    {{ form.reason.as_field_group }}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

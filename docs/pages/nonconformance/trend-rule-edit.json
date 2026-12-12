@@ -60,7 +60,7 @@
         },
         {
           "label": "Save changes",
-          "description": "Saves the change and counts the rule at once. When nothing is reached it returns to Trend rules with Trend rule changed. When groups reach the threshold, each becomes a trend waiting for a CAPA decision, the page goes to the Trends list and also says It reached TRD-000012, which waits for a CAPA decision. (or how many trends it reached)."
+          "description": "Counts the updated rule at once. You return to Trend rules with Trend rule changed unless a new trend is visible to you. In that case the Trends list opens and the message names one visible trend or gives the number you can open."
         },
         {
           "label": "Cancel",
@@ -93,12 +93,14 @@
         },
         {
           "label": "Ticket restrictions",
-          "description": "Restricted tickets never count, including for supervisors and team members. A restriction on either the original category or the current one removes the ticket from displayed totals and links. If fewer unrestricted tickets remain than the original threshold, the trend disappears from the list and no decision is due. Counting the rule again withdraws such a pending trend. A new trend then needs tickets the rule has never counted."
+          "description": "Restricted tickets never count, even for supervisors and team members. Both the original and current categories must be unrestricted. Rules count across the organization, using its time zone. You see a trend only if the tickets you can open still reach its original threshold. Your totals and links include only those tickets. A change in your regions or teams can hide a trend from you while it stays open for others. The next count withdraws a pending trend only if too few unrestricted tickets remain across the organization."
         }
       ]
     }
   ],
   "sources": [
+    "region_access/scope.py",
+    "desk/selectors.py",
     "nonconformance/urls.py",
     "nonconformance/trend_views.py",
     "nonconformance/trend_forms.py",

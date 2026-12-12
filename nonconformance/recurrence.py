@@ -423,15 +423,15 @@ def clean_days(value):
 def _owner_to_tell(capa, actor):
     """`capa`'s owner as it stands, read again here (marking holds the watches' lock, which a
     change of the CAPA's owner holds exclusively, so it stands until the mark commits), when an
-    active staff account with an address who wants notices, other than `actor` and the scheduled
-    jobs' account; None otherwise."""
+    active staff account with an address who wants notices, other than `actor` and automated
+    accounts. None otherwise."""
     from accounts.models import User
     from accounts.roles import ROLES, has_role
     from desk.notifications import wants_notices
-    from jobs.actor import system_account_id
+    from jobs.actor import system_account_ids
 
     owner_id = Capa.objects.filter(pk=capa.pk).values_list("owner_id", flat=True).first()
-    if owner_id is None or owner_id in {actor.pk, system_account_id()}:
+    if owner_id is None or owner_id in {actor.pk, *system_account_ids()}:
         return None
     person = (
         User.objects.filter(pk=owner_id, is_active=True, client_id__isnull=True)

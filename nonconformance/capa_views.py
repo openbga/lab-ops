@@ -401,7 +401,7 @@ def _coded(names, value):
     return names.get(value, value)
 
 
-def _history(capa, actions):
+def _history(capa, actions, visible_trends):
     """The CAPA's audit events and those of its actions, oldest first, as history items: coded
     values only, never the stored text."""
     from accounts.models import User
@@ -453,7 +453,8 @@ def _history(capa, actions):
         if event.action in LINK_EVENTS:
             detail = numbers.get((after or before).get("nonconformance_id"), "")
         elif event.action == "capa.trend_linked":
-            detail = str(after.get("trend_number", ""))
+            # The CAPA keeps its history, but the link names only an openable trend.
+            detail = visible_trends.get(after.get("trend_id"), "")
         elif event.action == "capa.recurrence_watch_started":
             detail = f"{after.get('period_days', '')} days, to {after.get('ends_on', '')}"
         elif event.action in ("capa.possible_recurrence", "capa.recurrence_decided"):
@@ -765,7 +766,7 @@ def _detail_page(request, pk):
             "next_step": next_step,
             "has_own_actions": any(action.can_finish for action in actions),
             "has_own_evidence": any(action.can_add_evidence for action in actions),
-            "history": _history(capa, actions),
+            "history": _history(capa, actions, {trend.pk: trend.number for trend in trends}),
             "toc": toc,
         },
     )

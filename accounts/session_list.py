@@ -221,19 +221,24 @@ def end_account_sessions(*, actor, account_id, reason, current=None):
     the session they act through (`current`) stays open. Returns the ids ended."""
     from jobs.actor import is_system_account
 
+    from .acting import share_access
+    from .directory import hold_organizations
+
     reason = (reason or "").strip()
     if not reason:
         raise ValidationError({"reason": "A reason is required."})
     with transaction.atomic():
         lock_endings(getattr(actor, "pk", None), account_id)
+        share_access([getattr(actor, "pk", None), account_id])
         held = hold_actor(actor)
         if held is None or not can_end_sessions(held):
             raise PermissionDenied("Only a superuser can end an account's sessions.")
         account = User.objects.filter(pk=account_id).first()
         if account is None:
             raise User.DoesNotExist
+        hold_organizations(held, account.client_id)
         if is_system_account(account):
-            raise PermissionDenied("Nobody signs in as the scheduled jobs' account.")
+            raise PermissionDenied("Nobody signs in as this automated account.")
         keep = _valid_id(current) if account.pk == held.pk else None
         ids = end_session_ids(account, Ending.ADMINISTRATOR, keep=keep)
         if ids:

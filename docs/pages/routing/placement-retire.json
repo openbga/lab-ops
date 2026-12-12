@@ -1,0 +1,30 @@
+{
+  "id": "routing-placement-retire",
+  "routes": ["routing:placement-retire"],
+  "title": "Retire placement rule",
+  "purpose": "Stop a placement rule from assigning future tickets.",
+  "summary": "Administrators can retire a placement rule when its destination or exception is no longer needed. Past decisions remain available.",
+  "tasks": [
+    {"title": "End a placement rule", "steps": [
+      "Check the rule name in the warning.",
+      "Enter the [[Reason]] and select [[Retire placement rule]]."
+    ]},
+    {"title": "Verify the new destination", "steps": [
+      "After retirement, select [[Try placement]] on the list.",
+      "Try a sample that used to match the retired rule and check its team and laboratory."
+    ]}
+  ],
+  "good_to_know": [
+    "Another rule may now handle a ticket that this rule used to place.",
+    "Existing tickets keep their original team and decision history.",
+    "Retirement is permanent. Create a new rule if you need the same conditions later."
+  ],
+  "sections": [
+    {"title": "Retire an active rule", "items": [
+      {"label": "Reason", "description": "Required. Explain why this rule should stop in up to 1,000 characters."},
+      {"label": "Retire placement rule", "description": "Records a final revision with your name, time and reason. Later positions move up. If the rule has changed, reopen the list and check its latest revision first. The rule moves to Retired and keeps its earlier runs."},
+      {"label": "Cancel", "description": "Return without retiring the rule."}
+    ]}
+  ],
+  "sources": ["routing/urls.py", "routing/placement_views.py", "routing/forms.py", "routing/placement.py", "routing/templates/routing/action.html", "tests/test_placement_ui.py"]
+}

@@ -92,6 +92,9 @@
           "label": "Client replies",
           "description": "A client's reply on a ticket that waits on the client, or is resolved, reopens it. That is automatic and not a staff action."
         }
+      ],
+      "paragraphs": [
+        "A status rule can change the team or priority, add an internal note or notify staff. Rules cannot close a ticket. If a change puts the ticket outside your access, you return to the ticket list."
       ]
     }
   ],
@@ -101,6 +104,7 @@
     "desk/forms.py",
     "desk/services.py",
     "desk/templates/desk/request_action.html",
-    "docs/product.md"
+    "docs/product.md",
+    "routing/actions.py"
   ]
 }

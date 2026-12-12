@@ -11,7 +11,8 @@
     {
       "title": "Create an organization",
       "steps": [
-        "Enter the [[Organization name]]; everything else is optional.",
+        "Enter the [[Organization name]].",
+        "Choose [[Country]] before entering the state or region. If your region access is limited, choose a country in one of your regions.",
         "Select [[Create organization]]. The organization's page opens, ready for its sites and contacts."
       ]
     },
@@ -44,7 +45,7 @@
   ],
   "good_to_know": [
     "Only account managers, client services staff and the admin role can open this form.",
-    "An organization cannot sit under itself or under one of its own member organizations. Such a parent is refused.",
+    "Choose [[Country]] before [[Account owner]]. The choices include active staff who can open the organization with the address you enter.",
     "The account owner must be an active laboratory staff account. The account code must be unique when given.",
     "A saved change needs a reason and at least one changed detail. Both go in the organization's history.",
     "If someone else changed the organization after you opened the form, saving is refused and your input stays. Reload and review first."
@@ -53,7 +54,7 @@
     {
       "title": "Fields",
       "paragraphs": [
-        "The form is grouped as Organization, Reaching the organization, Mailing address, Notes, Status and Change record. Surrounding spaces are removed from the name, account code, phone, city and ZIP code before saving."
+        "The form is grouped as Organization, Reaching the organization, Mailing address, Notes, Status and Change record. Surrounding spaces are removed from the name, account code, phone, city, state or region and postal code before saving."
       ],
       "items": [
         {
@@ -70,11 +71,11 @@
         },
         {
           "label": "Parent organization",
-          "description": "Optional. The health system, utility or sponsor this organization belongs to; choose No parent organization for none. You pick from existing organizations by typing part of a name. An organization cannot be its own parent, and cannot be placed under one of its own member organizations at any depth: saving is refused with a message that the parent would make the organization part of its own group. When editing, the organization itself is not offered. The parent is checked when it is set or changed, against what an import or another change of a group saved at that moment: saving waits for it."
+          "description": "Optional. The health system, utility or sponsor this organization belongs to; choose No parent organization for none. You pick from existing organizations by typing part of a name. An organization cannot be its own parent, and cannot be placed under one of its own member organizations at any depth: saving is refused with a message that the parent would make the organization part of its own group. When editing, the organization itself is not offered. The parent is checked when it is set or changed, against what an import or another change of a group saved at that moment: saving waits for it. Choose a parent you can open. You can keep an existing parent outside your access."
         },
         {
           "label": "Account owner",
-          "description": "Optional. The laboratory staff member who looks after the relationship; choose No account owner for none. It must be an active laboratory staff account (an account with a laboratory role); a client portal account or an inactive account is refused. The owner is checked when it is set or changed, on the account as it stands when the save is made: a person deactivated, or whose laboratory role was removed, while your save waited for an import or another organization change is refused with this message. Once the save has checked the owner, a deactivation or role change of that person waits for it to finish. An owner who has since left stays shown, marked inactive, and saving other changes keeps them; the list offers only active laboratory staff with a laboratory role to choose instead."
+          "description": "Optional. The laboratory staff member who looks after the relationship; choose No account owner for none. It must be an active laboratory staff account (an account with a laboratory role); a client portal account or an inactive account is refused. The owner is checked when it is set or changed, on the account as it stands when the save is made: a person deactivated, or whose laboratory role was removed, while your save waited for an import or another organization change is refused with this message. Once the save has checked the owner, a deactivation or role change of that person waits for it to finish. An owner who has since left stays shown, marked inactive, and saving other changes keeps them; the list offers only active laboratory staff with a laboratory role to choose instead. When region access is on, the new owner must be able to open the organization through the proposed country, an active site, a readable ticket or Every region. The assignment itself gives no access."
         },
         {
           "label": "General email",
@@ -89,8 +90,16 @@
           "description": "Optional, up to 160 characters each."
         },
         {
+          "label": "Country",
+          "description": "With region access on, a new organization needs a country in one of your regions unless you hold Every region. Otherwise you can leave it blank if unknown. An address change can move an organization out of your access."
+        },
+        {
           "label": "City, State, ZIP code",
-          "description": "Optional. City takes up to 80 characters, State is chosen from the US states and territories, and ZIP code takes up to 12 characters."
+          "description": "City is optional and takes up to 80 characters. With United States or a blank country, choose a US state or territory and enter a ZIP code of up to 12 characters. Both are optional."
+        },
+        {
+          "label": "State, province or region, Postal code",
+          "description": "For other countries, type the state, province or region in up to 80 characters and the postal code in up to 32 characters. Both are optional. No postal format is required."
         },
         {
           "label": "Internal notes",
@@ -111,7 +120,7 @@
       "items": [
         {
           "label": "Create organization / Save changes",
-          "description": "Saves and opens the organization's page. Each creation and change is audited with the person, the time and, for changes, the values before and after, including the type, parent and account owner. A submission with no change is refused with Change at least one detail before saving. If your role to manage client organizations is taken away while you save, the save is refused."
+          "description": "Saves and opens the organization's page. Each creation and change is audited with the person, the time and, for changes, the values before and after, including the type, parent and account owner. A submission with no change is refused with Change at least one detail before saving. If your role to manage client organizations is taken away while you save, the save is refused. If the new country takes the organization out of your access, you return to the client list."
         },
         {
           "label": "Cancel",
@@ -139,6 +148,14 @@
     "core/forms.py",
     "templates/core/record_form.html",
     "templates/includes/grouped_fields.html",
-    "desk/tests/test_decisions_read_before_a_wait.py"
+    "desk/tests/test_decisions_read_before_a_wait.py",
+    "core/addresses.py",
+    "core/countries.py",
+    "core/address_forms.py",
+    "templates/django/forms/widgets/address_region.html",
+    "static/js/controls.js",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py",
+    "core/lookups.py"
   ]
 }

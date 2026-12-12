@@ -3,7 +3,7 @@ every account with what it holds, and the list of active accounts unused for a p
 laboratory sets. Read-only, apart from the period. For holders of "Can review access and audit
 records" with a laboratory role (audit_review.permissions), as the audit review workspace is.
 
-The report. For each account: its kind (staff, client portal, or the scheduled jobs' own) and
+The report. For each account: its kind (staff, client portal, or an automated account) and
 whether it is active, its admin console access (staff status, superuser), its roles (the role
 groups of accounts.roles.ROLES) and capabilities (accounts.roles.CAPABILITIES, granted to the
 account, with the grant's last day or shown as ended, or through one of its groups), its teams,
@@ -47,9 +47,10 @@ from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.db.models import CharField, Exists, F, OuterRef, Q, Subquery, Value
-from django.db.models.functions import Coalesce, Concat, Lower, NullIf, Trim
+from django.db.models.functions import Cast, Coalesce, Concat, Lower, NullIf, Trim
 from django.utils import timezone
 
+from accounts import directory
 from accounts.grant_ends import ended, has_ended, last_day_of
 from accounts.models import CapabilityEnd
 from accounts.roles import CAPABILITIES, ROLE_LABELS, ROLES, direct_grants
@@ -57,6 +58,9 @@ from clients.models import PortalAccess
 from core import second_factor
 from core.audit import record_event
 from core.models import AuditEvent
+from jobs.actor import system_accounts
+from locations.timezones import display_time
+from region_access.models import RegionGrant
 from teams.models import TeamMembership
 
 from .models import UnusedPeriod
@@ -96,7 +100,6 @@ BATCH = 500
 KIND_STAFF = "staff"
 KIND_PORTAL = "portal"
 KIND_LABELS = {KIND_STAFF: "Staff", KIND_PORTAL: "Client portal"}
-SYSTEM_KIND = "Scheduled jobs"
 NOT_RECORDED = "Not in the change history"
 
 SORTS = {
@@ -119,12 +122,12 @@ class Given:
     username: str
     at: object
 
-    def plain(self):
-        when = timezone.localtime(self.at).strftime("%Y-%m-%d %H:%M")
+    def plain(self, zone=""):
+        when = display_time(self.at, zone)
         return f"{self.by} ({self.username}) on {when}"
 
-    def text(self):
-        return f"by {self.plain()}"
+    def text(self, zone=""):
+        return f"by {self.plain(zone)}"
 
 
 @dataclass
@@ -135,6 +138,13 @@ class Item:
     note: str = ""
     # Nothing was recorded for the note: shown muted.
     missing: bool = False
+
+
+@dataclass
+class RegionItem(Item):
+    grant_id: int = 0
+    ends_at: object = None
+    ended: bool = False
 
 
 @dataclass
@@ -149,6 +159,7 @@ class AccountRow:
     console: list = field(default_factory=list)
     roles: list = field(default_factory=list)
     capabilities: list = field(default_factory=list)
+    regions: list = field(default_factory=list)
     teams: list = field(default_factory=list)
     portal: str = ""
     second_factor: bool = False
@@ -158,20 +169,14 @@ class AccountRow:
 
     @property
     def status(self):
-        if self.kind == SYSTEM_KIND:
+        if self.kind not in KIND_LABELS.values():
             return "Nobody signs in"
         return "Active" if self.active else "Deactivated"
 
 
-def system_account_id():
-    from jobs.actor import system_account_id as stored
-
-    return stored()
-
-
-def kind_of(account, system_id):
-    if system_id is not None and account.pk == system_id:
-        return SYSTEM_KIND
+def kind_of(account, systems):
+    if account.pk in systems:
+        return systems[account.pk]
     return KIND_LABELS[KIND_PORTAL if account.client_id is not None else KIND_STAFF]
 
 
@@ -213,10 +218,9 @@ def has_second_factor():
     )
 
 
-def _kind(queryset, kind, system_id):
+def _kind(queryset, kind):
     if kind == KIND_STAFF:
-        queryset = queryset.filter(client__isnull=True)
-        return queryset.exclude(pk=system_id) if system_id is not None else queryset
+        return queryset.filter(client__isnull=True)
     if kind == KIND_PORTAL:
         return queryset.filter(client__isnull=False)
     return queryset
@@ -241,21 +245,21 @@ def ordered(queryset, sort):
     return ordered(queryset, DEFAULT_SORT)
 
 
-def accounts(filters, sort=DEFAULT_SORT):
+def report_accounts(reader):
+    """Staff and the portal accounts of the organizations the reviewer can currently read."""
+    return directory.accounts(reader).select_related("client")
+
+
+def accounts(filters, sort=DEFAULT_SORT, *, reader=None):
     """Every account the filters (AccountFilter's cleaned data) keep, in `sort` order."""
-    system_id = system_account_id()
-    queryset = _kind(
-        get_user_model().objects.select_related("client"), filters.get("kind"), system_id
-    )
+    kind, status = filters.get("kind"), filters.get("status")
+    queryset = _kind(report_accounts(reader), kind)
+    if kind in KIND_LABELS or status in ("active", "deactivated"):
+        queryset = directory.human_accounts(queryset)
     if person := filters.get("person"):
         queryset = queryset.filter(pk=person.pk)
-    status = filters.get("status")
-    if status == "active":
-        queryset = queryset.filter(is_active=True)
-    elif status == "deactivated":
-        queryset = queryset.filter(is_active=False)
-        if system_id is not None:
-            queryset = queryset.exclude(pk=system_id)
+    if status in ("active", "deactivated"):
+        queryset = queryset.filter(is_active=status == "active")
     if role := filters.get("role"):
         queryset = queryset.filter(holds_role(role))
     if capability := filters.get("capability"):
@@ -294,26 +298,21 @@ def unused_since():
     return Coalesce("last_login", "date_joined")
 
 
-def unused_accounts(days, filters, now=None):
+def unused_accounts(days, filters, now=None, *, reader=None):
     """Active accounts with no sign-in in the last `days` days: a last sign-in before then, or none
     and created before then. Longest unused first (unused_since), the account's id breaking ties."""
-    from jobs.models import JobSettings
-
-    queryset = get_user_model().objects.select_related("client").filter(is_active=True)
+    queryset = directory.human_accounts(report_accounts(reader).filter(is_active=True))
     if days is None:
         return queryset.none()
     before = cutoff(days, now)
-    system_accounts = JobSettings.objects.filter(system_account_id__isnull=False).values(
-        "system_account_id"
-    )
-    queryset = queryset.exclude(pk__in=system_accounts).filter(
-        Q(last_login__lt=before) | Q(last_login__isnull=True, date_joined__lt=before)
+    queryset = queryset.filter(
+        Q(last_login__lt=before) | Q(last_login__isnull=True, date_joined__lt=before),
     )
     return filter_unused_accounts(queryset, filters).order_by(unused_since().asc(), "pk")
 
 
 def filter_unused_accounts(queryset, filters):
-    queryset = _kind(queryset, filters.get("kind"), None)
+    queryset = _kind(queryset, filters.get("kind"))
     if role := filters.get("role"):
         queryset = queryset.filter(holds_role(role))
     if capability := filters.get("capability"):
@@ -447,10 +446,10 @@ def grant_history(account_ids, group_ids):
 # ------------------------------------------------------------------------------ describing rows
 
 
-def _given_item(text, given, how=""):
+def _given_item(text, given, zone, how=""):
     if given is None:
         return Item(text, f"{how}; {NOT_RECORDED.lower()}" if how else NOT_RECORDED, missing=True)
-    return Item(text, f"{how}, given {given.text()}" if how else f"Given {given.text()}")
+    return Item(text, f"{how}, given {given.text(zone)}" if how else f"Given {given.text(zone)}")
 
 
 def _role_label(name):
@@ -510,19 +509,53 @@ def direct_words(ends_at, over):
     return f"Directly, last day {_day(ends_at)}"
 
 
-def describe(rows, *, history=True):
+def region_items(user_ids, *, zone=""):
+    """Current grants, with the reason from the grant's own event. Ended grants are
+    retained on the report and deactivation record but omitted from signing."""
+    event = AuditEvent.objects.filter(
+        object_type=RegionGrant._meta.label_lower,
+        object_id=Cast(OuterRef("pk"), CharField()),
+        action="region.granted",
+    )
+    grants = (
+        RegionGrant.objects.current()
+        .filter(user_id__in=user_ids)
+        .select_related("region", "granted_by")
+        .annotate(over=has_ended(), reason=Subquery(event.values("reason")[:1]))
+        .order_by("region_id", "pk")
+    )
+    items = {}
+    for grant in grants:
+        actor = grant.granted_by
+        given = Given(person_name(actor), actor.username, grant.granted_at)
+        note = f"Given {given.text(zone)}"
+        if grant.ends_at:
+            day = _day(grant.ends_at)
+            note += f", ended after {day}" if grant.over else f", last day {day}"
+        if grant.reason:
+            note += f". Reason: {grant.reason}"
+        label = f"Region “{grant.region_name}”" if grant.region_id else grant.region_name
+        if grant.over:
+            label += " (ended)"
+        items.setdefault(grant.user_id, []).append(
+            RegionItem(label, note, grant_id=grant.pk, ends_at=grant.ends_at, ended=grant.over)
+        )
+    return items
+
+
+def describe(rows, *, history=True, zone=""):
     """AccountRow for each account of `rows` (a list), with what it holds read in a few queries.
     `history`: also who gave each role, capability and admin console access, and when."""
     described = []
     for start in range(0, len(rows), BATCH):
-        described.extend(_describe(rows[start : start + BATCH], history))
+        described.extend(_describe(rows[start : start + BATCH], history, zone))
     return described
 
 
-def _describe(accounts_list, history):
+def _describe(accounts_list, history, zone):
     User = get_user_model()
     ids = [account.pk for account in accounts_list]
-    system_id = system_account_id()
+    systems = system_accounts()
     memberships = {}
     group_ids = set()
     for user_id, group_id, name in User.groups.through.objects.filter(user_id__in=ids).values_list(
@@ -542,6 +575,7 @@ def _describe(accounts_list, history):
         group_id__in=group_ids, permission__in=_capability_permissions(list(CAPABILITIES))
     ).values_list("group_id", "permission__codename"):
         group_grants.setdefault(group_id, set()).add(codename)
+    regions = region_items(ids, zone=zone)
     teams = {}
     for membership in (
         TeamMembership.objects.filter(user_id__in=ids)
@@ -580,7 +614,7 @@ def _describe(accounts_list, history):
         mine = tracked.get(account.pk, _Tracked())
         held = sorted(memberships.get(account.pk, ()), key=_group_order)
         role_items = [
-            _given_item(_role_label(name), mine.groups.get(name))
+            _given_item(_role_label(name), mine.groups.get(name), zone)
             if history
             else Item(_role_label(name))
             for _group_id, name in held
@@ -594,7 +628,9 @@ def _describe(accounts_list, history):
                 text = f"{label} (ended)" if over else label
                 given = mine.permissions.get(f"accounts.{codename}")
                 capability_items.append(
-                    _given_item(text, given, how) if history else Item(text, how, missing=over)
+                    _given_item(text, given, zone, how)
+                    if history
+                    else Item(text, how, missing=over)
                 )
             for group_id, name in held:
                 if codename not in group_grants.get(group_id, ()):
@@ -610,10 +646,10 @@ def _describe(accounts_list, history):
                 whose = "role" if name in ROLES else "group"
                 parts = [
                     how,
-                    f"granted to the {whose} {to_group.text()}"
+                    f"granted to the {whose} {to_group.text(zone)}"
                     if to_group
                     else f"granted to the {whose}: {NOT_RECORDED.lower()}",
-                    f"{whose} given {member.text()}"
+                    f"{whose} given {member.text(zone)}"
                     if member
                     else f"{whose} given: {NOT_RECORDED.lower()}",
                 ]
@@ -624,7 +660,7 @@ def _describe(accounts_list, history):
         for flag, label in CONSOLE:
             if getattr(account, flag):
                 given = mine.flags.get(flag)
-                console_items.append(_given_item(label, given) if history else Item(label))
+                console_items.append(_given_item(label, given, zone) if history else Item(label))
         access = portal.get(account.pk)
         sites = (
             sorted(site.name for site in access.sites.all())
@@ -636,13 +672,14 @@ def _describe(accounts_list, history):
                 account=account,
                 name=person_name(account),
                 username=account.username,
-                kind=kind_of(account, system_id),
+                kind=kind_of(account, systems),
                 active=account.is_active,
                 deactivated=mine.deactivated if not account.is_active else None,
                 organization=account.client.name if account.client_id is not None else "",
                 console=console_items,
                 roles=role_items,
                 capabilities=capability_items,
+                regions=regions.get(account.pk, []),
                 teams=teams.get(account.pk, []),
                 portal=_portal_text(account, access, sites),
                 second_factor=account.pk in with_factor,

@@ -45,7 +45,7 @@ Review with note_count), total, export_url, export_limit, exportable. Showing a 
           <td class="vr-nowrap"><span><time datetime="{{ review.period_from|date:'Y-m-d' }}">{{ review.period_from|date:"Y-m-d" }}</time> to <time datetime="{{ review.period_to|date:'Y-m-d' }}">{{ review.period_to|date:"Y-m-d" }}</time></span></td>
           <td class="vr-wrap">{% if review.outcome == "follow_up" %}{% status label=review.get_outcome_display tone="warning" plain=True %}{% else %}{{ review.get_outcome_display }}{% endif %}</td>
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ review.signer_name }}<span class="d-block vr-muted small">{{ review.signer_roles }}</span></span></td>
-          <td class="vr-nowrap"><time datetime="{{ review.signed_at|date:'c' }}">{{ review.signed_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="vr-nowrap"><time datetime="{% reader_time review.signed_at "c" %}">{% reader_time review.signed_at %}</time></td>
           <td class="vr-number">{% if review.note_count %}{{ review.note_count }}{% else %}<span class="vr-muted">0</span>{% endif %}</td>
         </tr>
         {% endfor %}

@@ -4,13 +4,15 @@ through a group. No role implies it, the admin role and superuser status include
 portal account never holds it. A grant to an account without a role opens nothing, as for the
 patient-information capability."""
 
+from django.core.exceptions import PermissionDenied
+
 from accounts.roles import (
+    CAPABILITIES,
     REVIEW_CAPABILITY,
     ROLES,
     has_capability,
     has_role,
-    require_capability,
-    require_staff,
+    roles_and_capabilities,
 )
 
 
@@ -19,5 +21,10 @@ def may_review(user):
 
 
 def require_reviewer(user):
-    require_staff(user)
-    require_capability(user, REVIEW_CAPABILITY)
+    roles, capabilities = roles_and_capabilities(user)
+    if not roles.intersection(ROLES):
+        raise PermissionDenied("Your role does not permit this action.")
+    if REVIEW_CAPABILITY not in capabilities:
+        raise PermissionDenied(
+            f"This needs an explicit permission: {CAPABILITIES[REVIEW_CAPABILITY]}."
+        )

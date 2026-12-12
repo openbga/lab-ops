@@ -11,14 +11,14 @@ page asks for one. Context: grid, page_obj (a Page of access_report.AccountRow, 
 last sign-in counts, or None), now, export_url, export_limit, exportable, total and the toolbar
 context. Showing a page is recorded (WorkspaceUse).
 {% endcomment %}
-{% block page_intro %}<p class="vr-page-intro">{% if period.days %}Active accounts with no sign-in for {{ period.days }} day{{ period.days|pluralize }}, the period the laboratory set: none since <time datetime="{{ since|date:'c' }}">{{ since|date:"j F Y, H:i" }}</time>.{% else %}Active accounts with no sign-in for a period the laboratory sets. No period is set yet.{% endif %}</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">{% if period.days %}Active accounts with no sign-in for {{ period.days }} day{{ period.days|pluralize }}, the period the laboratory set: none since <time datetime="{% reader_time since "c" %}">{% reader_time since "j F Y, H:i" %}</time>.{% else %}Active accounts with no sign-in for a period the laboratory sets. No period is set yet.{% endif %}</p>{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'access_review:unused-period' %}">{% if period.days %}Change the period{% else %}Set the period{% endif %}</a>{% if exportable %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export CSV</a>{% endif %}{% endblock %}
 {% block content %}
 {% section_tabs "access-review" %}
 {% panel title=page_title table=True hidden_title=True class="mb-3" %}
   {% if period.days %}
   {% grid_toolbar label="Filter unused accounts" no_search=True invalid=filter_form.errors chips=active_filters grid=grid %}
-  {% list_results items=page_obj noun="accounts" filtered=active_filters invalid=filter_form.errors clear_url=request.path paginate=False error_body="Correct the highlighted filter above. Nothing is listed until every filter is valid." no_results_title="No unused account matches these filters" no_results_body="Clear a filter to see every unused account." empty_title="No unused accounts" empty_body="No active account, the scheduled jobs' own aside, has a last sign-in, or a creation if it never signed in, older than the period." %}
+  {% list_results items=page_obj noun="accounts" filtered=active_filters invalid=filter_form.errors clear_url=request.path paginate=False error_body="Correct the highlighted filter above. Nothing is listed until every filter is valid." no_results_title="No unused account matches these filters" no_results_body="Clear a filter to see every unused account." empty_title="No unused accounts" empty_body="The list checks active staff and client portal accounts you can review. Each signed in within the period or was created within it and has never signed in." %}
   <div class="vr-table-wrap">
     <table class="table vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-label="{{ page_title }}">
       <thead><tr>
@@ -34,7 +34,7 @@ context. Showing a page is recorded (WorkspaceUse).
           <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ row.name }}<span class="d-block vr-muted small">{{ row.username }}</span>{% if row.organization %}<span class="d-block vr-muted small">{{ row.organization }}</span>{% endif %}</span></th>
           <td>{{ row.kind }}</td>
           <td class="vr-wrap"><div>{% for item in row.roles %}<span class="d-block">{{ item.text }}</span>{% endfor %}{% for item in row.capabilities %}<span class="d-block">{{ item.text }}<span class="vr-muted small"> · {{ item.note }}</span></span>{% endfor %}{% if not row.roles and not row.capabilities %}<span class="vr-muted">None</span>{% endif %}</div></td>
-          <td>{% if row.last_sign_in %}<time datetime="{{ row.last_sign_in|date:'c' }}"><span class="vr-nowrap">{{ row.last_sign_in|date:"Y-m-d" }}</span> <span class="vr-nowrap">{{ row.last_sign_in|date:"H:i" }}</span></time>{% else %}<span class="vr-muted">Never</span>{% endif %}</td>
+          <td>{% if row.last_sign_in %}<time datetime="{% reader_time row.last_sign_in "c" %}"><span class="vr-nowrap">{{ row.last_sign_in|reader_day:reader_zone|date:"Y-m-d" }}</span> <span class="vr-nowrap">{% reader_time row.last_sign_in "H:i" %}</span></time>{% else %}<span class="vr-muted">Never</span>{% endif %}</td>
           <td class="vr-nowrap"><time datetime="{{ row.joined|date:'c' }}">{{ row.joined|date:"Y-m-d" }}</time></td>
         </tr>
         {% endfor %}

@@ -5,13 +5,13 @@
     "service_levels:calendar-edit"
   ],
   "title": "Business calendar form",
-  "purpose": "Create a business calendar or change its name, weekly opening hours and whether it is active. Editing needs a reason.",
-  "summary": "Name a calendar and type its opening hours for each weekday. Editing needs a reason. Only the admin role can open this form.",
+  "purpose": "Create a business calendar or change its name, time zone, opening hours or active status.",
+  "summary": "Set the time zone and weekly opening hours that service clocks use. Only administrators can change a calendar, and an edit needs a reason.",
   "tasks": [
     {
       "title": "Create a calendar",
       "steps": [
-        "Enter the [[Calendar name]].",
+        "Enter the [[Calendar name]]. If [[Time zone]] appears, choose the zone for the place that works these hours.",
         "Type the opening hours for each weekday, for example 7-19, and leave closed days empty.",
         "Select [[Create calendar]]. Then add its holidays."
       ]
@@ -34,7 +34,7 @@
     "Give at least one opening interval. A calendar with no hours at all is refused.",
     "Typed times can be short: 7-19, 0700-1900 and 07:00-19:00 all mean the same. They are shown as HH:MM after saving.",
     "A calendar used by active service targets cannot be made inactive. Change those targets first.",
-    "Changed hours apply to tickets created or recalculated afterwards."
+    "Changing the time zone leaves running clocks in their saved zone. Opening hours and holidays are read again when a clock resumes."
   ],
   "sections": [
     {
@@ -43,6 +43,10 @@
         {
           "label": "Calendar name",
           "description": "Required, up to 120 characters, unique among calendars. Surrounding spaces are removed."
+        },
+        {
+          "label": "Time zone",
+          "description": "Optional. Shown after an administrator adds a region or another laboratory. Choose a time zone by name or keep Organization to follow the organization’s time zone. Opening intervals and whole-day holidays use local dates in this zone. Daylight saving changes count the actual time elapsed."
         },
         {
           "label": "Monday to Sunday",
@@ -63,7 +67,8 @@
       "paragraphs": [
         "Each interval is start-end in 24-hour time. The start and end can be separated with a hyphen, an en or em dash, or the word to. Hours alone (7) and four digits (0700) are accepted, and minutes must be 00 to 59. 24:00 is allowed only as an end.",
         "An interval must end after it starts, so one cannot run past midnight. Split a night shift at midnight. Intervals on a day must be in time order and must not overlap; they may touch, such as 08:00-12:00 then 12:00-17:00.",
-        "A message beside the weekday field names the part that cannot be read. When any day has a problem, nothing is saved and what you typed stays."
+        "A message beside the weekday field names the part that cannot be read. When any day has a problem, nothing is saved and what you typed stays.",
+        "New clocks and clocks recalculated after a category or priority change take the current zone. A transfer takes the destination calendar’s zone when a target matches there. Other running clocks keep their saved zone and use current hours and holidays when they resume."
       ]
     },
     {
@@ -96,6 +101,11 @@
     "service_levels/models.py",
     "service_levels/business_time.py",
     "templates/core/record_form.html",
-    "service_levels/tests/test_setup.py"
+    "service_levels/tests/test_setup.py",
+    "service_levels/clocks.py",
+    "service_levels/rules.py",
+    "service_levels/tests/test_regional_calendars.py",
+    "locations/timezones.py",
+    "locations/models.py"
   ]
 }

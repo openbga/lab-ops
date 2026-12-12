@@ -295,7 +295,7 @@
     {
       "title": "Linked tickets",
       "paragraphs": [
-        "The tickets this nonconformance concerns. Only tickets you may open now are listed and counted; a ticket in a restricted category you cannot open is left out without a trace, so two people can see different lists. With none you can open, No linked tickets."
+        "Only tickets you can open appear here and in the history. When region access is on, a ticket must be in one of your regions or assigned to one of your performing laboratories. Category restrictions still apply. With none you can open, you see No linked tickets."
       ],
       "items": [
         {
@@ -562,6 +562,9 @@
     }
   ],
   "sources": [
+    "nonconformance/tests/test_ticket_trends.py",
+    "region_access/scope.py",
+    "desk/selectors.py",
     "nonconformance/urls.py",
     "nonconformance/views.py",
     "nonconformance/forms.py",

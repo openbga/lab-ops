@@ -32,7 +32,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
   {% panel title="Organization" heading_id="organization-heading" class="h-100" %}
     <dl class="vr-facts">
       {% fact label="Organization type" value=client.get_organization_type_display empty="Not recorded" %}
-      {% fact label="Parent organization" empty="None" %}{% if client.parent %}<a href="{% url 'clients:client-detail' client.parent.pk %}">{{ client.parent.name }}</a>{% endif %}{% endfact %}
+      {% fact label="Parent organization" empty="None" %}{% if client.parent_visible %}<a href="{% url 'clients:client-detail' client.parent.pk %}">{{ client.parent.name }}</a>{% elif client.parent %}{{ client.parent.name }}{% endif %}{% endfact %}
       {% fact label="Member organizations" empty="None" %}{% for child in children %}<a href="{% url 'clients:client-detail' child.pk %}">{{ child.name }}</a>{% if not child.is_active %} <span class="vr-muted">(inactive)</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
       {% fact label="Account owner" empty="Not assigned" %}{% if client.account_owner %}{{ client.account_owner.get_full_name|default:client.account_owner.get_username }}{% endif %}{% endfact %}
       {% fact label="General email" %}{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% endif %}{% endfact %}
@@ -59,7 +59,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
           <td class="vr-nowrap">{{ item.get_status_display }}</td>
           <td>{{ item.site.name|default:"—" }}</td>
           <td>{{ item.team.name }}{% if item.assignee %}<br><span class="vr-muted small">{{ item.assignee.get_full_name|default:item.assignee.get_username }}</span>{% endif %}</td>
-          <td class="vr-nowrap"><time datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="vr-nowrap"><time datetime="{% reader_time item.updated_at "c" %}">{% reader_time item.updated_at %}</time></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -79,7 +79,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
           <td class="vr-id">{{ site.code|default:"—" }}</td>
           <td>{{ site.get_kind_display }}</td>
           <td class="vr-nowrap">{% if site.phone %}<a href="tel:{{ site.phone|cut:' ' }}">{{ site.phone }}</a>{% else %}—{% endif %}</td>
-          <td>{{ site.address_line1|default:"—" }}{% if site.city %}, {{ site.city }}{% endif %}</td>
+          <td class="vr-wrap">{{ site.address_lines|join:", "|default:"—" }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -119,7 +119,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
           <td><div>{% include "clients/_portal_scope.html" with access=access %}</div></td>
           <td>{% if access.contact %}{{ access.contact.name }}{% else %}—{% endif %}</td>
           <td>{% if account.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
-          <td class="vr-nowrap">{% if account.last_login %}<time datetime="{{ account.last_login|date:'c' }}" title="{{ account.last_login|date:'Y-m-d H:i T' }}">{{ account.last_login|date:"Y-m-d H:i" }}</time>{% else %}<span class="vr-muted">Never signed in</span>{% endif %}</td>
+          <td class="vr-nowrap">{% if account.last_login %}<time datetime="{% reader_time account.last_login "c" %}" title="{% reader_time account.last_login "Y-m-d H:i T" %}">{% reader_time account.last_login %}</time>{% else %}<span class="vr-muted">Never signed in</span>{% endif %}</td>
           {% if can_manage_clients %}<td><a href="{% url 'clients:portal-access-edit' client.pk account.pk %}">Set access<span class="visually-hidden"> for {{ account.get_full_name|default:account.get_username }}</span></a></td>{% endif %}
         </tr>
         {% endwith %}{% endfor %}

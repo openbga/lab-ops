@@ -11,7 +11,7 @@ from django.db import models
 from django.db.models import F
 from django.db.models.functions import Upper
 
-from core.vocabulary import US_STATES
+from core.addresses import PostalAddress
 
 
 class OrganizationType(models.TextChoices):
@@ -40,7 +40,7 @@ class Responsibility(models.TextChoices):
     GENERAL = "general", "General"
 
 
-class Client(models.Model):
+class Client(PostalAddress):
     name = models.CharField(max_length=160)
     organization_type = models.CharField(
         max_length=20, blank=True, choices=OrganizationType.choices
@@ -72,11 +72,6 @@ class Client(models.Model):
         "General email", blank=True, help_text="The organization's shared address, if any."
     )
     phone = models.CharField("Main phone", max_length=40, blank=True)
-    address_line1 = models.CharField("Street address", max_length=160, blank=True)
-    address_line2 = models.CharField("Suite, building or PO box", max_length=160, blank=True)
-    city = models.CharField(max_length=80, blank=True)
-    state = models.CharField(max_length=2, blank=True, choices=US_STATES)
-    postal_code = models.CharField("ZIP code", max_length=12, blank=True)
     notes = models.TextField(blank=True, help_text="Internal notes. Not shown to the client.")
     is_active = models.BooleanField(default=True)
     revision = models.PositiveIntegerField(default=1)
@@ -101,20 +96,6 @@ class Client(models.Model):
 
     def __str__(self):
         return self.name
-
-    @property
-    def address_lines(self):
-        """Mailing address as display lines; empty when no part is recorded."""
-        locality = " ".join(
-            part
-            for part in (
-                f"{self.city}," if self.city and self.state else self.city,
-                self.state,
-                self.postal_code,
-            )
-            if part
-        )
-        return [line for line in (self.address_line1, self.address_line2, locality) if line]
 
 
 class ClientContact(models.Model):
@@ -163,7 +144,7 @@ class ClientContact(models.Model):
         return [labels.get(code, code) for code in self.responsibilities]
 
 
-class ClientSite(models.Model):
+class ClientSite(PostalAddress):
     """A place a client organization works from or the laboratory serves: an office, a hospital
     department, a collection site, a plant, a sampling location. Requests and portal access can
     be narrowed to sites. Deactivated, never deleted."""
@@ -186,11 +167,6 @@ class ClientSite(models.Model):
     )
     name = models.CharField(max_length=160)
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.OFFICE)
-    address_line1 = models.CharField("Street address", max_length=160, blank=True)
-    address_line2 = models.CharField("Suite, building or PO box", max_length=160, blank=True)
-    city = models.CharField(max_length=80, blank=True)
-    state = models.CharField(max_length=2, blank=True, choices=US_STATES)
-    postal_code = models.CharField("ZIP code", max_length=12, blank=True)
     phone = models.CharField(max_length=40, blank=True)
     instructions = models.TextField(
         blank=True, help_text="Internal instructions. Not shown to the client."

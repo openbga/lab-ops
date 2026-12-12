@@ -26,7 +26,8 @@
     "Secrets and recovery codes are never shown here.",
     "Factors cannot be added or edited. Users enroll their own on their Two-factor authentication pages.",
     "Each removal is recorded in the account's audit history.",
-    "Removing someone's factor is the laboratory's recovery decision. A stored security key, which this deployment does not offer, blocks password sign-in when it is the only one."
+    "Removing someone's factor is the laboratory's recovery decision. A stored security key, which this deployment does not offer, blocks password sign-in when it is the only one.",
+    "With region access on, portal accounts appear only for organizations you can currently read."
   ],
   "sections": [
     {
@@ -34,7 +35,8 @@
       "paragraphs": [
         "Requires an active account with both Staff and Superuser status. A laboratory admin role, Staff status alone or individual authenticator or email-address model permissions granted to a user or group do not open this page.",
         "These are Django administration tables, not operational grids. The server uses 100 records per page, with numbered page links and a total count. Show all appears when the filtered result count is at most 200 and exceeds one page. There is no Rows per page selector, Columns dialog, row checkbox or bulk action. Linked sortable headings change order; repeated heading clicks change direction or remove that ordering. The sidebar navigation filter only filters module links, not table records.",
-        "Factor secrets and recovery codes are never shown on any administration page."
+        "Factor secrets and recovery codes are never shown on any administration page.",
+        "With region access on, you can see or remove a portal user’s authenticator only while you can read their client organization. The same limit applies to its history. You can still manage staff authenticators across the laboratory."
       ],
       "items": [
         {
@@ -90,6 +92,8 @@
     "core/admin.py",
     "config/settings.py",
     "uv.lock",
-    "accounts/enrolment.py"
+    "accounts/enrolment.py",
+    "accounts/directory.py",
+    "accounts/tests/test_region_admin.py"
   ]
 }

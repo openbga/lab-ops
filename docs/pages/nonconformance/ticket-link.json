@@ -56,7 +56,7 @@
       "items": [
         {
           "label": "Tickets you cannot open",
-          "description": "A number that does not exist, and one for a ticket you may not open, such as one in a restricted category, get the same answer: No ticket with that number you can open."
+          "description": "A missing ticket, a ticket outside your regions and laboratories when region access is on, or a restricted ticket you cannot open all give the same message. No ticket with that number you can open."
         },
         {
           "label": "Already linked",
@@ -78,6 +78,9 @@
     }
   ],
   "sources": [
+    "nonconformance/tests/test_ticket_trends.py",
+    "region_access/scope.py",
+    "desk/selectors.py",
     "nonconformance/urls.py",
     "nonconformance/views.py",
     "nonconformance/forms.py",

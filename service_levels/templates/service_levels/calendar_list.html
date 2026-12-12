@@ -5,7 +5,7 @@ Business calendars (S1). Context (core.lists.list_response): page_obj (BusinessC
 with holiday_count and target_count, the active targets using it), filter_form, q, sort,
 per_page, active_filters and the toolbar context. Admin only.
 {% endcomment %}
-{% block page_intro %}<p class="vr-page-intro">Opening hours and holidays that service targets count in.</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">{% if regional %}Opening hours and holidays follow each calendar’s time zone.{% else %}Opening hours and holidays that service targets count in.{% endif %}</p>{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'service_levels:target-list' %}">Service targets</a><a class="btn btn-primary" href="{% url 'service_levels:calendar-create' %}">{% icon name="plus-lg" %}New business calendar</a>{% endblock %}
 {% block content %}
 {% url 'service_levels:calendar-create' as create_url %}
@@ -17,6 +17,7 @@ per_page, active_filters and the toolbar context. Admin only.
       <thead>
         <tr>
           {% sort_header label="Calendar" asc="name" desc="-name" col="name" locked=True %}
+          {% if regional %}{% sort_header label="Time zone" asc="timezone" desc="-timezone" col="timezone" %}{% endif %}
           <th scope="col" data-vr-col="hours">Opening hours</th>
           <th scope="col" data-vr-col="holidays" class="text-end">Holidays</th>
           <th scope="col" data-vr-col="targets" class="text-end">Active targets</th>
@@ -27,7 +28,8 @@ per_page, active_filters and the toolbar context. Admin only.
         {% for calendar in page_obj %}
         <tr>
           <th scope="row"><a class="vr-row-link" href="{% url 'service_levels:calendar-detail' calendar.pk %}">{{ calendar.name }}</a></th>
-          <td>{% for day, hours in calendar.weekly_hours %}{% if hours %}<span class="vr-nowrap">{{ day|slice:":3" }} {{ hours }}</span>{% if not forloop.last %}; {% endif %}{% endif %}{% endfor %}</td>
+          {% if regional %}<td>{{ calendar.zone_name }}</td>{% endif %}
+          <td>{% for day, hours in calendar.weekly_hours %}{% if hours %}<span class="vr-nowrap">{{ day|slice:":3" }} {{ hours }}</span> {% endif %}{% endfor %}</td>
           <td class="text-end">{{ calendar.holiday_count }}</td>
           <td class="text-end">{{ calendar.target_count }}</td>
           <td>{% if calendar.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>

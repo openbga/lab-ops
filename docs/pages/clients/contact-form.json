@@ -102,6 +102,9 @@
           "label": "Contact history",
           "description": "When editing, the changes recorded for this contact are listed below the form, oldest first, with the reason for each."
         }
+      ],
+      "paragraphs": [
+        "You can open and save this form only for an organization you can read. The contact belongs to the whole organization. Choosing the sites the contact serves never grants staff access."
       ]
     }
   ],
@@ -115,6 +118,8 @@
     "clients/templates/clients/contact_form.html",
     "core/widgets.py",
     "clients/tests/test_organization_structure.py",
-    "clients/templates/clients/client_detail.html"
+    "clients/templates/clients/client_detail.html",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

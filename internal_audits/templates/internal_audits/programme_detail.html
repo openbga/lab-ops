@@ -39,7 +39,7 @@ checks every change again.
       {% fact label="Period" %}<time datetime="{{ programme.period_from|date:'Y-m-d' }}">{{ programme.period_from|date:"Y-m-d" }}</time> to <time datetime="{{ programme.period_to|date:'Y-m-d' }}">{{ programme.period_to|date:"Y-m-d" }}</time>{% endfact %}
       {% fact label="Status" value=programme.get_status_display %}
       {% fact label="Methods, responsibilities and reporting" wide=True %}<span class="vr-break-anywhere">{{ programme.approach|linebreaksbr }}</span>{% endfact %}
-      {% fact label="Written" %}<time datetime="{{ programme.created_at|date:'c' }}">{{ programme.created_at|date:"Y-m-d H:i" }}</time> by {{ programme.created_by|person }}{% endfact %}
+      {% fact label="Written" %}<time datetime="{% reader_time programme.created_at "c" %}">{% reader_time programme.created_at %}</time> by {{ programme.created_by|person }}{% endfact %}
     </dl>
   {% endpanel %}
   {% endfill %}
@@ -109,7 +109,7 @@ checks every change again.
           <tr>
             <th scope="row"><a href="{% url 'internal_audits:programme-revision' programme.pk approval.number %}">Revision {{ approval.number }}</a></th>
             <td class="vr-wrap">{% if approval.sign_off %}<span class="vr-break-anywhere">{{ approval.sign_off.signer_name }}</span>{% endif %}</td>
-            <td class="vr-nowrap"><div>{% if approval.sign_off %}<time datetime="{{ approval.sign_off.signed_at|date:'c' }}">{{ approval.sign_off.signed_at|date:"Y-m-d H:i" }}</time>{% endif %}{% if not approval.holds %}<br>{% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</div></td>
+            <td class="vr-nowrap"><div>{% if approval.sign_off %}<time datetime="{% reader_time approval.sign_off.signed_at "c" %}">{% reader_time approval.sign_off.signed_at %}</time>{% endif %}{% if not approval.holds %}<br>{% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</div></td>
           </tr>
           {% endfor %}
         </tbody>

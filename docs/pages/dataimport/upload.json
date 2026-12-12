@@ -25,10 +25,11 @@
     }
   ],
   "good_to_know": [
-    "One error anywhere blocks the whole file; nothing is saved until every row is clean.",
+    "One error blocks the whole file, including a row that would change an organization outside your access.",
     "If the file, its name, a record it changes or the organization a code points to changed after the preview, the import is refused and a fresh preview is shown.",
     "A cell starting with =, +, - or @ is flagged because spreadsheet programs treat it as a formula. It is imported as text, unchanged.",
-    "Every created or changed record keeps the file name and its SHA-256 in its history, and the file adds one summary entry."
+    "Every created or changed record keeps the file name and its SHA-256 in its history, and the file adds one summary entry.",
+    "For organizations and sites, enter the country name or its two-letter code, such as Canada or CA. [[Problems]] lists rows with an unknown country."
   ],
   "sections": [
     {
@@ -93,9 +94,12 @@
     {
       "title": "Rules by file",
       "paragraphs": [
+        "For organizations and sites, country accepts an ISO 3166-1 two-letter code or a name from the Country list, ignoring case. The preview shows the code. Omit the column to keep the recorded country, or leave a cell blank to clear it. With US or no country, state takes a two-letter US state or territory code and postal_code takes up to 12 characters. Otherwise state takes a state, province or region up to 80 characters and postal_code takes up to 32 characters in any format. When changing or clearing a country, update the other fields if needed.",
         "Organizations: a parent_account_code must name an organization that exists or comes in an earlier row; a loop is refused. A new organization with the name of an existing one is refused; use that organization's account code instead. account_owner is the username of an active laboratory staff account; every owner the file names is held from before the first row is read until the import finishes, so a deactivation or role change of that person waits for the import or, if it came first, the row is refused. An account created or renamed after the file started to be read is not taken: the row says no account has that username, and uploading the file again finds it.",
         "Sites and contacts are always found inside the organization their row names, so a row never moves a site or contact to another organization. site_codes lists sites of that same organization. A contact known only by name gains the email address the row gives it.",
-        "External identifiers: each row links an organization to a record in an external system by the system's key, the record type, an optional identifier scheme and the identifier, in a role (related unless given). An identifier that is already recorded is attached as it is: the import never changes a recorded link's label or address, which other organizations and tickets may share, and lists any difference on the row as Not applied; change it on the link's page instead. Patient, participant and donor identifiers are refused and never shown in the preview: they belong on a ticket, behind the patient-information permission. An address is accepted only when the system has a base address, and must then be https on that host. An import takes turns with another import, with creating an organization, with changing an organization's name or account code or placing it under a parent organization, with changing a site's code, and with adding a contact or changing a contact's email or name: whichever starts second waits for the first to be saved, then reads the records as the first left them. A file that then names an account code or a site code no longer in use, a new organization with a name now taken, or an email that now matches more than one contact, is refused; preview it again. Other changes to an organization, such as taking it out of its group, wait only for an import whose file names that organization or one of the organizations in its group below it. If the database still has to stop the import because it and another change are waiting for each other, the page says so and nothing is imported; upload it again."
+        "External identifiers: each row links an organization to a record in an external system by the system's key, the record type, an optional identifier scheme and the identifier, in a role (related unless given). An identifier that is already recorded is attached as it is: the import never changes a recorded link's label or address, which other organizations and tickets may share, and lists any difference on the row as Not applied; change it on the link's page instead. Patient, participant and donor identifiers are refused and never shown in the preview: they belong on a ticket, behind the patient-information permission. An address is accepted only when the system has a base address, and must then be https on that host. An import takes turns with another import, with creating an organization, with changing an organization's name or account code or placing it under a parent organization, with changing a site's code, and with adding a contact or changing a contact's email or name: whichever starts second waits for the first to be saved, then reads the records as the first left them. A file that then names an account code or a site code no longer in use, a new organization with a name now taken, or an email that now matches more than one contact, is refused; preview it again. Other changes to an organization, such as taking it out of its group, wait only for an import whose file names that organization or one of the organizations in its group below it. If the database still has to stop the import because it and another change are waiting for each other, the page says so and nothing is imported; upload it again.",
+        "The preview and import both check that you can open the organization already using each account code, even when a row gives it a new country. A site or contact cannot give you access to an organization you cannot open. A refused row blocks the whole file.",
+        "When region access is on, new organizations need a country in one of your regions unless you hold Every region. A parent must be an organization you can open. A new account owner must be able to read the organization with its proposed country."
       ]
     }
   ],
@@ -105,6 +109,11 @@
     "dataimport/forms.py",
     "dataimport/templates/dataimport/upload.html",
     "links/services.py",
-    "desk/tests/test_decisions_read_before_a_wait.py"
+    "desk/tests/test_decisions_read_before_a_wait.py",
+    "core/addresses.py",
+    "core/countries.py",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py",
+    "clients/services.py"
   ]
 }

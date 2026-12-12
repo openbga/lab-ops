@@ -39,21 +39,33 @@ from core.grids import PageSizeForm, chosen_query
 register = template.Library()
 
 
+@register.simple_tag(takes_context=True)
+def reader_time(context, moment, fmt="Y-m-d H:i"):
+    """Display an instant in the reader’s zone. Use "c" in a time element’s datetime.
+    Context.request survives isolated includes, even when a loop variable is called request."""
+    from locations.timezones import display_time, reader_zone
+
+    request = getattr(context, "request", None)
+    zone = reader_zone(request) if request else context.get("reader_zone", "")
+    return display_time(moment, zone, fmt)
+
+
 @register.filter
-def exact_time(moment):
-    """A moment as date, time and zone abbreviation in the laboratory's time zone
-    (settings.TIME_ZONE): "2026-12-10 08:28 EST". During the hour a clock change repeats, its
-    offset from UTC follows, "2026-11-01 01:57 EDT (UTC-04:00)": Django's date format leaves the
-    zone out there, and an abbreviation alone can be the same on both passes of that hour."""
+def reader_day(moment, zone):
+    """Group instants by the day shown to the reader, including across a local midnight."""
+    from zoneinfo import ZoneInfo
+
     from django.utils import timezone
 
-    if not moment:
-        return ""
-    local = timezone.localtime(moment, timezone.get_default_timezone())
-    text = f"{local:%Y-%m-%d %H:%M} {local.tzname()}"
-    if local.replace(fold=0).utcoffset() != local.replace(fold=1).utcoffset():
-        text += f" (UTC{local:%:z})"  # the offset as the zone gives it, seconds included
-    return text
+    return timezone.localdate(moment, ZoneInfo(zone) if zone else None) if moment else None
+
+
+@register.simple_tag
+def viewed_at():
+    """One instant for the visible and machine-readable parts of the record footer."""
+    from django.utils import timezone
+
+    return timezone.now()
 
 
 # The one mapping from a status tone (includes/status.html) to a Bootstrap alert variant and the

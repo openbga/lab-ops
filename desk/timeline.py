@@ -1,13 +1,21 @@
 """Words for a request's timeline events (RequestEntry of kind event), from their codes and ids.
 Event data holds ids and codes only; names are looked up here, for the page that shows them."""
 
+from datetime import datetime
+
 from accounts.models import User
+from core.countries import COUNTRIES
+from locations.models import PerformingLaboratory, Region
+from locations.timezones import display_time, reader_zone
+from request_forms.models import CHOICE_KINDS, FieldValue
+from routing.models import RuleRevision
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
 from .models import Channel, ComplaintDecision, EntryKind, Status
 
+COUNTRY = {"": "No country recorded", **dict(COUNTRIES)}
 STATUS = dict(Status.choices)
 PRIORITY = dict(Priority.choices)
 CHANNEL = dict(Channel.choices)
@@ -18,24 +26,90 @@ def _name(user):
     return (user.get_full_name() or user.get_username()) if user else "nobody"
 
 
+def placement_correction(ticket, entries):
+    """Newest first. A reasoned move settles earlier changes, an assignee change does not."""
+    fields = set()
+    for entry in entries:
+        if entry.event_action == "laboratory_transferred" or entry.event_data.get(
+            "placement_revision_id"
+        ):
+            break
+        if entry.event_action == "country_corrected":
+            return "the country was corrected"
+        if entry.event_action == "form_values_changed":
+            fields.update(entry.event_data["fields"])
+    if (
+        fields
+        and FieldValue.objects.filter(
+            filled_form__request=ticket,
+            key__in=fields,
+            kind__in=CHOICE_KINDS,
+            holds_patient_information=False,
+            field__holds_patient_information=False,
+            superseded_at__isnull=True,
+        ).exists()
+    ):
+        return "a form choice changed"
+    return ""
+
+
 def describe(entries):
     """Attach `.phrase` to every event entry of `entries` (a list) and return the list."""
     events = [e for e in entries if e.kind == EntryKind.EVENT]
-    team_ids, user_ids = set(), set()
+    team_ids, user_ids, laboratory_ids = set(), set(), set()
     for event in events:
         data = event.event_data
+        if event.event_action == "laboratory_transferred":
+            laboratory_ids.update((data["old_laboratory_id"], data["laboratory_id"]))
         team_ids.update(v for k, v in data.items() if k.endswith("team_id") and v)
         user_ids.update(v for k, v in data.items() if k.endswith("assignee_id") and v)
     teams = Team.objects.in_bulk(team_ids)
     users = User.objects.in_bulk(user_ids)
+    laboratories = PerformingLaboratory.objects.in_bulk(laboratory_ids)
+    rules = _rule_names(
+        {e.event_data.get(k) for e in events for k in ("rule_revision_id", "placement_revision_id")}
+    )
     for event in events:
-        event.phrase = _phrase(event.event_action, event.event_data, teams, users)
+        if event.event_action == "rule_applied":
+            data = event.event_data
+            phrases = [rules.get(data.get("rule_revision_id"), "Ticket rule")]
+            if data.get("team_id") in teams:
+                phrases.append(f"team {teams[data['team_id']]}")
+            if data.get("priority") in PRIORITY:
+                phrases.append(f"priority {PRIORITY[data['priority']]}")
+            if data.get("note_id"):
+                phrases.append("internal note added")
+            if "notified" in data:
+                phrases.append(f"notices requested {data['notified']}")
+            event.phrase = " · ".join(phrases)
+        else:
+            event.phrase = _phrase(event.event_action, event.event_data, teams, users, laboratories)
+            if revision := event.event_data.get("placement_revision_id"):
+                event.phrase += f" · Exception to {rules[revision]}"
     return entries
 
 
-def _phrase(action, data, teams, users):
+def _rule_names(ids):
+    """Resolve names as published, in one read for every event on the page."""
+    return {
+        pk: f"{name} (revision {number})"
+        for pk, name, number in RuleRevision.objects.filter(pk__in=ids - {None}).values_list(
+            "pk", "name", "number"
+        )
+    }
+
+
+def _phrase(action, data, teams, users, laboratories):
     if action == "created":
         return f"Logged ({CHANNEL.get(data.get('channel'), 'other')})"
+    if action == "country_corrected":
+        return (
+            f"Country corrected from {COUNTRY[data['old_country']]} to {COUNTRY[data['country']]}"
+        )
+    if action == "laboratory_transferred":
+        old = laboratories[data["old_laboratory_id"]]
+        new = laboratories[data["laboratory_id"]]
+        return f"Performing laboratory changed from {old} to {new}"
     if action == "assigned":
         team = teams.get(data.get("team_id"))
         person = users.get(data.get("assignee_id"))
@@ -87,7 +161,39 @@ def _phrase(action, data, teams, users):
     return action.replace("_", " ").replace(".", " ").capitalize()
 
 
-def audit_changes(events):
+def _clock_changes(event, request):
+    """Show the recorded service calendar and what changed when remaining work moved."""
+    old, new = event.before.get("clock"), event.after.get("clock")
+    if not new:
+        return
+
+    def calendar(clock):
+        if not clock:
+            return "No target"
+        zone = clock.get("timezone")
+        return clock["calendar_name"] + (f" ({zone})" if zone else "")
+
+    if calendar(old) != calendar(new):
+        yield "Service calendar", calendar(old), calendar(new)
+    old = old or {}
+    for key, label in (
+        ("first_response_due_at", "First response due"),
+        ("resolution_due_at", "Resolution due"),
+        ("paused_since", "Paused since"),
+    ):
+        start, end = old.get(key), new.get(key)
+        if start != end:
+            zone = reader_zone(request)
+            yield (
+                label,
+                display_time(datetime.fromisoformat(start), zone) if start else "None",
+                display_time(datetime.fromisoformat(end), zone) if end else "None",
+            )
+    if old.get("paused_seconds", 0) != new["paused_seconds"]:
+        yield "Seconds paused", str(old.get("paused_seconds", 0)), str(new["paused_seconds"])
+
+
+def audit_changes(events, *, request):
     """Display only recorded, operational changes on the supervisor's ticket history.
 
     Audit snapshots also contain free text and references to linked records with separate
@@ -95,7 +201,9 @@ def audit_changes(events):
     """
     events = list(events)
     fields_by_action = {
-        "request.assigned": ("team_id", "assignee_id"),
+        "request.rule_applied": ("rule_revision_id", "team_id", "priority"),
+        "request.assigned": ("team_id", "assignee_id", "placement_revision_id"),
+        "request.country_corrected": ("country", "region_id"),
         "request.updated": ("category_id", "priority"),
         "request.status_changed": ("status",),
         "request.complaint_marked": ("is_complaint",),
@@ -117,8 +225,14 @@ def audit_changes(events):
     people = {
         user.pk: _name(user) for user in User.objects.filter(pk__in=user_ids, client__isnull=True)
     }
+    rules = _rule_names(
+        values.get("rule_revision_id", set()) | values.get("placement_revision_id", set())
+    )
     labels = {
+        "rule_revision_id": ("Ticket rule", rules),
         "team_id": ("Team", names(Team, "team_id")),
+        "country": ("Country", COUNTRY),
+        "region_id": ("Region", {None: "No region", **names(Region, "region_id")}),
         "assignee_id": ("Assigned to", {None: "Nobody assigned", **people}),
         "category_id": ("Category", names(RequestCategory, "category_id")),
         "priority": ("Priority", PRIORITY),
@@ -129,8 +243,22 @@ def audit_changes(events):
     }
     for event in events:
         event.changes = []
+        event.placement_exception = ""
+        if event.action == "request.laboratory_transferred":
+            # Use the names recorded on the day, even after a laboratory is renamed.
+            event.changes.append(
+                (
+                    "Performing laboratory",
+                    event.before["laboratory_name"],
+                    event.after["laboratory_name"],
+                )
+            )
+            event.changes.extend(_clock_changes(event, request))
         for key in fields_by_action.get(event.action, ()):
             if key not in event.after or event.before.get(key) == event.after[key]:
+                continue
+            if key == "placement_revision_id":
+                event.placement_exception = f"Exception to {rules[event.after[key]]}"
                 continue
             name, options = labels[key]
             before = (

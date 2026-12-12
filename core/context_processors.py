@@ -1,10 +1,12 @@
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import DisallowedHost
+from django.db.models import Exists
 from django.templatetags.static import static
 
-from accounts.roles import roles_and_capabilities
+from accounts.roles import ROLES, roles_and_capabilities
 from clients.permissions import MANAGE_ROLES as CLIENT_ROLES
+from locations.timezones import additional_laboratories, reader_zone
 
 from .form_surfaces import form_route_patterns, surface_for_request
 from .models import Lab
@@ -42,11 +44,18 @@ def workspace(request):
     roles, capabilities = roles_and_capabilities(getattr(request, "user", AnonymousUser()))
     second_factor_pending = _second_factor_pending(request)
     password_change_pending = not second_factor_pending and _password_change_pending(request)
+    # Check for a second laboratory with the existing profile read.
+    lab = Lab.objects.annotate(multiple_labs=Exists(additional_laboratories())).first()
+    staff = bool(roles.intersection(ROLES))
+    zone = reader_zone(request, staff=staff, multiple=lab.multiple_labs if lab else None)
     return {
+        "reader_zone": zone,
+        "can_choose_zone": bool(zone and staff),
+        "organization_zone": settings.TIME_ZONE,
         "outbound_email_enabled": settings.EMAIL_BACKEND
         != "django.core.mail.backends.dummy.EmailBackend",
         "link_preview_image": link_preview_image(request),
-        "lab": Lab.objects.first(),
+        "lab": lab,
         "user_roles": roles,
         "user_capabilities": capabilities,
         "can_manage_clients": bool(roles & set(CLIENT_ROLES)),

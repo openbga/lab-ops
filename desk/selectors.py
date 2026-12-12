@@ -6,18 +6,19 @@ opened with emergency access (desk.emergency)."""
 from django.core.exceptions import PermissionDenied
 from django.db.models import Exists, OuterRef, Q
 
-from accounts.roles import ROLES, require_staff
+from accounts.roles import ROLES, effective_roles
+from region_access.scope import policy_off, ticket_scope, ticket_scope_for_id
 from teams.models import TeamMembership
 
 from .models import ServiceRequest
-from .permissions import SUPERVISOR_ROLES, is_supervisor
+from .permissions import SUPERVISOR_ROLES
 
 
 def staff_requests(user, roles=None):
     """Requests this staff account may read. Raises PermissionDenied for anyone else.
 
-    Every staff role reads every request except those in a restricted category, which need
-    membership of the request's team or the supervisor role (admin implies it).
+    Region and performing laboratory limits apply to all roles. Within them a restricted
+    category also needs membership of the request's team or the supervisor role.
 
     `roles`, when given, are the account's roles as the caller read and holds them
     (accounts.roles.held_roles), and the decision takes them from that reading; otherwise they
@@ -40,21 +41,56 @@ def openable_requests(user):
     return _staff_scope(user, None, opened=opened_ticket_ids(user))
 
 
-def _staff_scope(user, roles, opened=None):
+def emergency_requests(user):
+    """Candidates for the restricted ticket opening form only. An eligible reader can set
+    aside the category restriction on one ticket, never its region or laboratory limits."""
+    from .emergency import is_eligible
+
+    if not is_eligible(user):
+        return ServiceRequest.objects.none()
+    return ServiceRequest.objects.filter(ticket_scope(user))
+
+
+def review_requests(user, roles=None):
+    """For the audit workspace and its notices after checking reviewer access. Until regional
+    access is enabled, reviewers retain their existing view of all tickets."""
+    return _staff_scope(user, roles, review=True)
+
+
+def reads_client_ticket(client_id):
+    """An Exists condition on User for the choice of an organization's account owner. The
+    outer account may reach the client through a ticket only if it can read that ticket."""
+    from accounts.models import User
+
+    account_id = OuterRef(OuterRef("pk"))
+    roles = User.groups.through.objects.filter(
+        user_id=account_id, user__is_active=True, user__client_id=None, group__name__in=ROLES
+    )
+    supervisor = Exists(roles.filter(group__name__in=("admin", *SUPERVISOR_ROLES)))
+    member = Exists(TeamMembership.objects.filter(team_id=OuterRef("team_id"), user_id=account_id))
+    tickets = ServiceRequest.objects.filter(
+        Exists(roles),
+        ticket_scope_for_id(account_id),
+        Q(category__is_restricted=False) | supervisor | member,
+        client_id=client_id,
+    )
+    return Exists(tickets)
+
+
+def _staff_scope(user, roles, *, opened=None, review=False):
     if roles is None:
-        require_staff(user)
-        supervisor = is_supervisor(user)
-    else:
-        if not roles.intersection(ROLES):
-            raise PermissionDenied("Your role does not permit this action.")
-        supervisor = bool(roles.intersection(SUPERVISOR_ROLES))
-    requests = ServiceRequest.objects.all()
-    if supervisor:
+        roles = effective_roles(user)
+    if not roles.intersection(ROLES):
+        raise PermissionDenied("Your role does not permit this action.")
+    requests = ServiceRequest.objects.filter(ticket_scope(user))
+    if roles.intersection(SUPERVISOR_ROLES):
         return requests
     member = TeamMembership.objects.filter(team=OuterRef("team"), user=user)
     readable = Q(category__is_restricted=False) | Exists(member)
     if opened is not None:
         readable |= Q(pk__in=opened)
+    if review:
+        readable |= policy_off()
     return requests.filter(readable)
 
 
@@ -71,8 +107,8 @@ def locked_in_scope(scope, request_id):
     drop out as if it had left the reader's scope. The first reading answers a reader who may not
     open the ticket before any lock is taken.
 
-    `scope` was built from the reader's account before the wait (for a supervisor it filters
-    nothing), so the caller reads the account again right after this lock (desk.services.settle,
+    `scope` was built from the reader's account before the wait,
+    so the caller reads the account again right after this lock (desk.services.settle,
     settle_portal), before deciding anything about the ticket."""
     if not scope.filter(pk=request_id).exists():
         raise ServiceRequest.DoesNotExist("No such ticket.")

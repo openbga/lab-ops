@@ -33,6 +33,7 @@ PROFILE_ROLES = ("admin",)
 IDENTITY_FIELDS = (
     "address_line1",
     "address_line2",
+    "country",
     "city",
     "state",
     "postal_code",

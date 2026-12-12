@@ -198,7 +198,12 @@ def test_never_run_notice_and_every_job_listed(signed_in):
     text = page_text(signed_in.get(reverse(OVERVIEW)))
     assert NEVER in text and "python manage.py run_scheduled_jobs" in text
     assert STALE_NOTICE not in text
-    for label in ("Close resolved tickets", "Service target breaches", "Send email notices"):
+    for label in (
+        "Close resolved tickets",
+        "Service target breaches",
+        "Timed ticket rules",
+        "Send email notices",
+    ):
         assert label in text
     assert text.count("Never") >= 3
 
@@ -228,11 +233,18 @@ def test_no_notice_while_running_and_outcomes_in_words(signed_in):
         last_error="OperationalError",
         consecutive_failures=2,
     )
+    state(
+        "ticket_rule_timers",
+        now,
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={"ticket_rules": 2, "busy": 1},
+    )
     state("send_notices", now, last_outcome=JobOutcome.RUNNING)
     text = page_text(signed_in.get(reverse(OVERVIEW)))
     assert NEVER not in text and STALE_NOTICE not in text
     assert "Succeeded" in text
     assert "3 tickets closed, 1 ticket kept open until its complaint review" in text
+    assert "2 ticket rules checked, 1 left for the next run" in text
     assert "Failed OperationalError, 2 runs in a row" in text
     assert "Running" in text
 

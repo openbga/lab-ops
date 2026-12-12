@@ -27,7 +27,7 @@ the toolbar context (core.lists.toolbar_context). Showing a page is recorded (Wo
       <tbody>
         {% for row in page_obj %}
         <tr>
-          <th scope="row" class="vr-nowrap"><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"Y-m-d H:i:s" }}</time></th>
+          <th scope="row" class="vr-nowrap"><time datetime="{% reader_time row.occurred_at "c" %}">{% reader_time row.occurred_at "Y-m-d H:i:s" %}</time></th>
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.person }}<span class="d-block vr-muted small">{{ row.username }}</span></span></td>
           {% for cell in row.cells %}
           <td class="vr-wrap">{% if cell.missing %}<span class="vr-muted">{{ cell.text }}</span>{% elif cell.code %}<code class="vr-request-id">{{ cell.text }}</code>{% else %}<span class="vr-break-anywhere">{{ cell.text }}{% if cell.note %}<span class="d-block vr-muted small">{{ cell.note }}</span>{% endif %}</span>{% endif %}</td>

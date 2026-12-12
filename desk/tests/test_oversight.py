@@ -27,7 +27,7 @@ PARAMS = {"dashboard": "desk-oversight"}
 
 def linked(user, url, now):
     query = QueryDict(urlsplit(url).query)
-    assert lists.RequestFilter(query).is_valid()
+    assert lists.RequestFilter(query, user=user).is_valid()
     return set(lists.view_queryset(user, query, now=now).values_list("pk", flat=True))
 
 
@@ -225,3 +225,55 @@ def test_one_grouped_query_fails_without_hiding_other_figures(
     assert data["work"] is None
     assert data["members"]["rows"] and data["ages"]["rows"]
     assert all(metric["figures"] for metric in data["performance"])
+
+
+def test_team_groups_and_links_use_scoped_tickets_and_their_own_days(
+    regional_network, client, category, settings
+):
+    from region_access.models import RegionGrant, RegionPolicy
+
+    settings.TIME_ZONE = "UTC"
+    admin = regional_network.admin
+    north, south = [regional_network.teams[key] for key in ("NORTH", "SOUTH")]
+    category.is_complaint = True
+    category.default_team = north
+    category.save()
+    # January 1 in Toronto but January 2 in Sydney. By the reading, both are on January 9.
+    with happened_at(datetime(2026, 1, 2, 2, tzinfo=UTC)):
+        older = new_request(admin, category, country="CA")
+        category.default_team = south
+        category.save()
+        newer = new_request(admin, category, country="CA")
+        new_request(admin, category, country="AU")
+    RegionGrant.objects.create(
+        user=admin, region=regional_network.regions["NORTH"], granted_by=admin
+    )
+    RegionPolicy.objects.create(is_enabled=True)
+    save_settings(
+        actor=admin,
+        waiting_on_client_days=7,
+        complaint_days=7,
+        expected_revision=0,
+        reason="A week to decide.",
+    )
+    now = datetime(2026, 1, 9, 6, tzinfo=UTC)
+    client.force_login(admin)
+    with happened_at(now):
+        page = client.get(reverse("dashboard"), PARAMS)
+        rows = {item.row.key: item for item in page.context["queues"]}
+        row = rows["complaints-over-age"]
+        assert row.count == 1 and row.params["age_min"] == 8 and row.oldest_age == "8 days ago"
+        assert linked(admin, row.url, now) == {older.pk}
+        details = page.context["details"]
+        for key in ("work", "ages"):
+            labs = [row["laboratory"] for row in details[key]["rows"]]
+            assert labs == sorted(labs)
+            assert all(name in page.text for name in labs)
+        assert sum(row["cells"][0]["count"] for row in details["work"]["rows"]) == 2
+        ages = {row["label"]: row["cells"] for row in details["ages"]["rows"]}
+        assert sum(cell["count"] for cells in ages.values() for cell in cells) == 2
+        for team, ticket, index in [(north, older, 2), (south, newer, 1)]:
+            cell = ages[team.name][index]
+            assert cell["count"] == 1
+            assert "age_min=" in cell["url"] and "age_max=" in cell["url"]
+            assert linked(admin, cell["url"], now) == {ticket.pk}

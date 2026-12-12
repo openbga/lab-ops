@@ -11,7 +11,6 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
@@ -21,6 +20,7 @@ from core import access, reveal_confirmation, reveal_confirmation_views
 from core.models import AccessKind
 from desk.models import ServiceRequest, Status
 from desk.selectors import staff_requests
+from locations.timezones import display_time, reader_zone
 
 from . import kinds
 from .forms import CorrectionForm
@@ -35,7 +35,7 @@ def request_url(service_request):
     return f"{reverse('desk:request-detail', args=[service_request.pk])}#form-details-heading"
 
 
-def _earlier_values(filled, user):
+def _earlier_values(filled, user, zone):
     """Superseded values, newest first, as this staff account may see them. A patient-information
     row never shows its value; without the capability it is a bare placeholder (no person, time
     or reason), with it the reason code and note."""
@@ -69,11 +69,11 @@ def _earlier_values(filled, user):
             label = replacement.get_reason_code_display()
             reason = f"{label}. {reason}" if reason and reason != label else label
         who = row.entered_by.get_full_name() or row.entered_by.get_username()
-        entered = timezone.localtime(row.entered_at)
+        entered = display_time(row.entered_at, zone)
         rows.append(
             {
                 "title": f"{row.label}: {shown}",
-                "detail": f"Entered by {who} on {entered:%Y-%m-%d %H:%M}",
+                "detail": f"Entered by {who} on {entered}",
                 "replaced_at": row.superseded_at,
                 "replaced_by": replacement.entered_by if replacement else None,
                 "reason": reason,
@@ -121,6 +121,9 @@ def edit_values(request, number):
                 request,
                 f"{len(changed)} value{'s' * (len(changed) != 1)} recorded on {number}.",
             )
+            if not staff_requests(request.user).filter(pk=service_request.pk).exists():
+                messages.info(request, f"{number} is now outside what you can see.")
+                return redirect("desk:request-list")
             return redirect(back)
     if changed:
         # The form changed since the page was drawn, whichever layer noticed: a fresh page from
@@ -144,7 +147,7 @@ def edit_values(request, number):
             "filled": filled,
             "form": form,
             "details": details,
-            "earlier": _earlier_values(filled, request.user),
+            "earlier": _earlier_values(filled, request.user, reader_zone(request)),
             # From the form's own definition read, as its controls are.
             "hidden_fields": any(
                 f.holds_patient_information for f in form.definition.value_fields()

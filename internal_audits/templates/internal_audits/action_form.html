@@ -28,17 +28,17 @@ reason, unless what a session limit kept of it was typed against an earlier revi
   </dl>{% endif %}
   {% if link %}<dl class="vr-facts">
     {% fact label="Record" %}<span class="vr-id">{{ link.record.number }}</span> <span class="vr-break-anywhere">{{ link.record.title }}</span>{% endfact %}
-    {% fact label="Linked" %}<time datetime="{{ link.added_at|date:'c' }}">{{ link.added_at|date:"Y-m-d H:i" }}</time> by {{ link.added_by|person }}{% endfact %}
+    {% fact label="Linked" %}<time datetime="{% reader_time link.added_at "c" %}">{% reader_time link.added_at %}</time> by {{ link.added_by|person }}{% endfact %}
   </dl>{% endif %}
   {% if examined %}<dl class="vr-facts">
     {% fact label=examined.get_kind_display wide=True %}{% include "internal_audits/includes/examined_record.html" with row=examined linked=False %}{% endfact %}
     {% if examined.note %}{% fact label="Note" wide=True %}<span class="vr-break-anywhere">{{ examined.note|linebreaksbr }}</span>{% endfact %}{% endif %}
-    {% fact label="Added" %}<time datetime="{{ examined.added_at|date:'c' }}">{{ examined.added_at|date:"Y-m-d H:i" }}</time> by {{ examined.added_by|person }}{% endfact %}
+    {% fact label="Added" %}<time datetime="{% reader_time examined.added_at "c" %}">{% reader_time examined.added_at %}</time> by {{ examined.added_by|person }}{% endfact %}
   </dl>{% endif %}
   {% if audit_file %}<dl class="vr-facts">
     {% fact label="File" wide=True %}<span class="vr-break-anywhere">{{ audit_file.original_name }}</span> <span class="vr-muted small">{{ audit_file.size|file_size }}</span>{% endfact %}
     {% fact label="Description" wide=True %}<span class="vr-break-anywhere">{{ audit_file.description }}</span>{% endfact %}
-    {% fact label="Added" %}<time datetime="{{ audit_file.added_at|date:'c' }}">{{ audit_file.added_at|date:"Y-m-d H:i" }}</time> by {{ audit_file.added_by|person }}{% endfact %}
+    {% fact label="Added" %}<time datetime="{% reader_time audit_file.added_at "c" %}">{% reader_time audit_file.added_at %}</time> by {{ audit_file.added_by|person }}{% endfact %}
   </dl>{% endif %}
   {% if closing %}<dl class="vr-facts">
     {% fact label="Records answering it" wide=True empty="None linked" %}{% for link in links %}<span class="vr-id">{{ link.record.number }}</span> {{ link.record.get_status_display }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}

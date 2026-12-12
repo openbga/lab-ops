@@ -17,6 +17,7 @@ from django.db import transaction
 
 from core.audit import record_event, snapshot
 from core.models import Lab
+from locations.bootstrap import initialize_laboratory
 
 from .models import User
 from .passwords import laboratory_named
@@ -198,6 +199,8 @@ def setup_lab(
     retime = bool(lab and sync_timezone and lab.timezone != settings.TIME_ZONE)
 
     # Attribution: every audited change needs a real account.
+    from jobs.actor import is_system_account
+
     actor = None
     if username:
         actor = User.objects.filter(username=username).first()
@@ -209,7 +212,7 @@ def setup_lab(
             roles = roles or ["admin"]
         elif actor.client_id is not None:
             _fail("That account belongs to a client; it cannot administer the lab.")
-        elif not actor.is_active:
+        elif not actor.is_active or is_system_account(actor):
             _fail("That account is inactive.")
     if (needs_lab or renames_lab or retime or missing_groups or roles) and actor is None:
         _fail("Name the administrator with --admin-username so the changes are attributed.")
@@ -220,6 +223,9 @@ def setup_lab(
     if needs_lab:
         lab = Lab.objects.create(pk=1, name=lab_name.strip(), timezone=settings.TIME_ZONE)
         events.append(("setup.lab_created", lab, {}, snapshot(lab)))
+        laboratory = initialize_laboratory(lab)
+        if laboratory:
+            events.append(("performing_laboratory.created", laboratory, {}, snapshot(laboratory)))
         result.did(f"Created lab '{lab.name}' (time zone {lab.timezone}).")
     elif renames_lab or retime:
         before = snapshot(lab)

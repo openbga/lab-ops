@@ -1,0 +1,50 @@
+{
+  "id": "locations-overview",
+  "routes": ["locations:overview"],
+  "title": "Regions and laboratories",
+  "purpose": "Group countries into regions and record the laboratories where teams work.",
+  "summary": "See which countries make up each region, which regions each laboratory serves and where your teams work. Only administrators can open this page.",
+  "tasks": [
+    {"title": "Set up the first region", "steps": [
+      "Select [[Add region]], name it and choose its countries.",
+      "Select [[Add region]] to save."
+    ]},
+    {"title": "Add another laboratory", "steps": [
+      "Select [[Add laboratory]], enter its name and short code and complete the available address details.",
+      "Choose whether it serves all regions or a selection and save.",
+      "Open [[Teams]] to assign teams to this laboratory."
+    ]},
+    {"title": "Check what would prevent deactivation", "steps": [
+      "Read [[Active teams]] for the laboratory. Move or deactivate these teams first.",
+      "For a region, check which laboratories list it under [[Regions served]]. Remove it from those selections before deactivating it."
+    ]}
+  ],
+  "good_to_know": [
+    "Adding a region or another laboratory makes the location fields visible on teams and tickets.",
+    "Editing these lists never moves an existing ticket.",
+    "The original laboratory starts with the profile’s details. Later edits here leave the organization’s profile, certificates and retention statement alone.",
+    "Inactive records stay available for history. You can activate them again."
+  ],
+  "sections": [
+    {"title": "Regions", "items": [
+      {"label": "Add region", "description": "Open the form to name a region and choose countries. No regions yet appears until you add the first."},
+      {"label": "Region", "description": "Select a name to change it, its countries or its active status. A change needs a reason."},
+      {"label": "Status", "description": "Active or Inactive. Inactive regions no longer take countries."},
+      {"label": "Countries", "description": "The current countries in each region, in country code order. Expand a count above four to see them. A dash means none. Countries you have not placed belong to no region."}
+    ]},
+    {"title": "Performing laboratories", "items": [
+      {"label": "Add laboratory", "description": "Record another laboratory. The organization starts with one laboratory even before you add regions."},
+      {"label": "Laboratory", "description": "Select a name to edit the laboratory, with a reason."},
+      {"label": "Status", "description": "An active laboratory can take teams. An inactive one keeps its record and history."},
+      {"label": "Short code", "description": "The laboratory’s unique short identifier."},
+      {"label": "Address", "description": "The address details recorded for this laboratory, including country where known. A dash means no address was entered."},
+      {"label": "Regions served", "description": "All regions includes future regions. Otherwise the column lists each region selected for this laboratory."},
+      {"label": "Active teams", "description": "Names of the active teams assigned to this laboratory, or a dash when there are none. Use Teams to change an assignment."}
+    ]},
+    {"title": "Order and history", "paragraphs": [
+      "Each table includes all records, active ones first, then by name. The heading counts active and inactive records. Neither list has filters or paging.",
+      "Recent changes shows the last 20 recorded changes to regions and laboratories in time order, including who made each change, when, the name at the time and any reason. An empty history says no changes have been recorded."
+    ]}
+  ],
+  "sources": ["locations/urls.py", "locations/views.py", "locations/models.py", "locations/services.py", "locations/bootstrap.py", "locations/templates/locations/overview.html", "locations/tests/test_locations.py", "teams/services.py"]
+}

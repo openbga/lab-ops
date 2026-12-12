@@ -1,0 +1,40 @@
+{
+  "id": "routing-placement-try",
+  "routes": ["routing:placement-try"],
+  "title": "Try placement",
+  "purpose": "Check which team and laboratory would receive a sample ticket.",
+  "summary": "Administrators can test the active rules on invented values and trace how the team was chosen. No ticket or run is saved.",
+  "tasks": [
+    {"title": "Try an exception", "steps": [
+      "Choose a [[Category]] and a [[Country]].",
+      "If the rule tests a choice, select its [[Form answer]].",
+      "Select [[Try placement]] and check the team and laboratory under [[Placement result]]."
+    ]},
+    {"title": "Understand a destination", "steps": [
+      "Look at [[Team chosen by]] to see what decided the team.",
+      "Follow [[Rules checked]] in order. Select a rule name to review its history.",
+      "Change one sample value and select [[Try placement]] again to compare."
+    ]}
+  ],
+  "good_to_know": [
+    "A blank country or answer represents a missing value on this ticket. It does not try every possible value.",
+    "The first placement that assigns a team ends the check. Later rules do not appear in the result.",
+    "Other ticket rules may depend on facts such as the organization or channel. This sample leaves those facts out."
+  ],
+  "sections": [
+    {"title": "Sample ticket", "items": [
+      {"label": "Category", "description": "Required. Choose an active category. It supplies its group, initial priority and usual team. The default team covers a category without an available team."},
+      {"label": "Country", "description": "Optional. Choose a country to include it and its current region, if assigned."},
+      {"label": "Form answer", "description": "Optional. Choose one listed answer on a form for this category. The choice includes the form and field name. A multiple-choice field receives just this selection. Fields marked as patient information stay hidden."},
+      {"label": "Try placement", "description": "Check the active rules for a new ticket. The form keeps your selections so you can change them and repeat. Correct an incompatible choice before trying again."},
+      {"label": "Cancel", "description": "Return to Placement rules without changing anything."}
+    ]},
+    {"title": "Placement result", "items": [
+      {"label": "Team and Laboratory", "description": "The final team and its performing laboratory. A missing destination appears as No team or No laboratory."},
+      {"label": "Team chosen by", "description": "The last rule to assign the team, with a link and its revision number. Otherwise the category team or default team remains."},
+      {"label": "Region and Priority", "description": "The region derived from the selected country, or No region, and the final priority after any ticket rules."},
+      {"label": "Rules checked", "description": "Rule links to the history. Result explains each revision’s match, skipped action or stop. Team and Priority show what that step set. Lookup identifies a decision table version and matching row when used. A dash means no value for that step. An empty list means no active rules for new tickets."}
+    ]}
+  ],
+  "sources": ["routing/urls.py", "routing/placement_views.py", "routing/placement_forms.py", "routing/placement.py", "routing/engine.py", "routing/templates/routing/placement_try.html", "routing/templates/routing/lookup.html", "tests/test_placement_ui.py"]
+}

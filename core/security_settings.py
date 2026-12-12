@@ -59,7 +59,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "f78171135c622daf9b88ea22e31caf81e01a7b32503e183194dfc428ffcd400d"
+RELEASE_SETTINGS_SHA256 = "b59a1752b30e11715ab4fa88f86898b38208f0e7a90b1caeff12c4cc500cb1d8"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)

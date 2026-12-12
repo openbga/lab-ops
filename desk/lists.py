@@ -4,8 +4,8 @@ previous/next links of the request page, saved views and the dashboard counts.
 Every query starts from desk.selectors.staff_requests(user); filters only narrow it.
 """
 
-from datetime import timedelta
-from functools import cache
+from datetime import date
+from functools import cache, cached_property, partial
 
 from django import forms
 from django.contrib.postgres.fields import ArrayField
@@ -25,6 +25,7 @@ from django.db.models import (
 )
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast, Coalesce
+from django.db.models.lookups import GreaterThanOrEqual
 from django.utils import timezone
 
 from clients.account_filters import AccountOwnerFilter, filter_owner
@@ -33,12 +34,15 @@ from core.forms import SearchFilter, StaffChoiceField
 from core.grids import GridRequest
 from core.lists import list_rows
 from core.lookups import RemoteSelect
+from locations.models import PerformingLaboratory, Region, locations_enabled
+from region_access.clients import staff_clients
 from service_levels.selectors import CLOCK_STATES, annotate_clock_state, filter_clock_state
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
 from .date_filters import between_dates, laboratory_day_start
+from .local_days import after_days, age_days
 from .models import (
     REACHED_OUTCOMES,
     AuthorCapacity,
@@ -79,6 +83,8 @@ COLUMNS = {
     "status": "status",
     "priority": "priority_rank",
     "team": "team__name",
+    "region": "region__name",
+    "laboratory": "laboratory__name",
     "assignee": "assignee__first_name",
     "created_at": "created_at",
     "updated_at": "updated_at",
@@ -207,11 +213,8 @@ def waiting_for_answer(queryset):
     )
 
 
-def waiting_on_client_before(queryset, day):
-    """Tickets waiting on the client since before `day` (a laboratory day): their latest change
-    to Waiting on client, as the timeline records it, came before that day began. Annotated
-    `client_waiting_since`, the time of that change (the ticket's creation where none is
-    recorded)."""
+def _waiting_on_client(queryset):
+    """Measure from the latest change to Waiting on client, or creation if none was recorded."""
     changed = RequestEntry.objects.filter(
         request=OuterRef("pk"),
         kind=EntryKind.EVENT,
@@ -220,7 +223,7 @@ def waiting_on_client_before(queryset, day):
     ).order_by("-created_at", "-pk")
     return queryset.annotate(
         client_waiting_since=Coalesce(Subquery(changed.values("created_at")[:1]), F("created_at"))
-    ).filter(status=Status.WAITING_CLIENT, client_waiting_since__lt=laboratory_day_start(day))
+    ).filter(status=Status.WAITING_CLIENT)
 
 
 def complaint_undecided():
@@ -244,7 +247,8 @@ def _view_conditions(user, now=None):
         "complaints-review": needs_review() & ~Q(status=Status.CLOSED),
         "resolved": Q(status=Status.RESOLVED),
         "recently-closed": Q(
-            status=Status.CLOSED, closed_at__gte=now - timedelta(days=RECENTLY_CLOSED_DAYS)
+            GreaterThanOrEqual(after_days("closed_at", RECENTLY_CLOSED_DAYS), now),
+            status=Status.CLOSED,
         ),
         "all": Q(),
     }
@@ -293,6 +297,62 @@ CLOCK_LABELS = {
 }
 
 
+LOCATION_FILTERS = ("region", "laboratory", "group_by")
+LOCATION_GROUPS = [
+    ("", "No grouping"),
+    ("region", "Region"),
+    ("laboratory", "Performing laboratory"),
+]
+
+
+def grouped_columns(group_by):
+    """One ordering for pagination, next and previous, including a column's own groups."""
+    if group_by not in ("region", "laboratory"):
+        return COLUMNS
+    group = COLUMNS[group_by]
+    columns = COLUMNS.copy()
+    for key, field in COLUMNS.items():
+        if key != group_by:
+            columns[key] = (group, *field) if isinstance(field, tuple) else (group, field)
+    return columns
+
+
+class FilterChoices:
+    """Lazy choices shared by the filters counted in one reading of the queue picker."""
+
+    def __init__(self, user):
+        self.user = user
+
+    @cached_property
+    def clients(self):
+        return staff_clients(self.user)
+
+    @cached_property
+    def locations(self):
+        return locations_enabled()
+
+    @cached_property
+    def regions(self):
+        return [
+            ("", "Any region"),
+            ("none", "No region"),
+            *((str(pk), name) for pk, name in Region.objects.values_list("pk", "name")),
+        ]
+
+
+DAY_FILTERS = ("waiting_over", "age_min", "age_max")
+
+
+def _days_field(label):
+    return forms.IntegerField(
+        label=label,
+        required=False,
+        min_value=0,
+        max_value=date.max.toordinal() - 1,
+        widget=forms.NumberInput(attrs={"unit": "days"}),
+    )
+
+
 class RequestFilter(AccountOwnerFilter, PerformanceFilter, SearchFilter):
     # Carried by the toolbar's hidden inputs (grid_toolbar hidden=filter_form.hidden_fields), so
     # Apply keeps the system view, the sort and the page size.
@@ -308,6 +368,14 @@ class RequestFilter(AccountOwnerFilter, PerformanceFilter, SearchFilter):
     team = forms.ModelChoiceField(
         required=False, queryset=Team.objects.all(), empty_label="Any team"
     )
+    region = forms.ChoiceField(required=False)
+    laboratory = forms.ModelChoiceField(
+        label="Performing laboratory",
+        required=False,
+        queryset=PerformingLaboratory.objects.all(),
+        empty_label="Any performing laboratory",
+    )
+    group_by = forms.ChoiceField(required=False, choices=LOCATION_GROUPS)
     assignee = forms.ChoiceField(required=False, choices=ASSIGNEE_FILTERS, label="Assigned to")
     person = StaffChoiceField(required=False, label="Person", empty_label="Any person")
     category = forms.ModelChoiceField(
@@ -318,14 +386,14 @@ class RequestFilter(AccountOwnerFilter, PerformanceFilter, SearchFilter):
     priority = forms.ChoiceField(required=False, choices=[("", "Any priority"), *Priority.choices])
     client = forms.ModelChoiceField(
         required=False,
-        queryset=Client.objects.all(),
+        queryset=Client.objects.none(),
         widget=RemoteSelect("clients"),
         label="Organization",
         empty_label="Any organization",
     )
     site = forms.ModelChoiceField(
         required=False,
-        queryset=ClientSite.objects.select_related("client"),
+        queryset=ClientSite.objects.none(),
         widget=RemoteSelect("desk-sites"),
         empty_label="Any site",
     )
@@ -351,14 +419,36 @@ class RequestFilter(AccountOwnerFilter, PerformanceFilter, SearchFilter):
         label="Waiting on client since before",
         widget=forms.DateInput(attrs={"type": "date"}),
     )
+    waiting_over = _days_field("Waiting on client longer than")
+    age_min = _days_field("Minimum ticket age")
+    age_max = _days_field("Maximum ticket age")
     created_from = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     created_to = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     date_ranges = ("created", *PERFORMANCE_DATES)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user, choices_for=FilterChoices, **kwargs):
         super().__init__(*args, **kwargs)
+        self.options = choices_for(user)
+        self.fields["region"].choices = lambda: self.options.regions
+        # The remote choices need a scoped query only for a selected value. In
+        # particular, a dashboard count without a client filter needs no directory read.
+        if self.data.get("client") or self.data.get("site"):
+            clients = self.options.clients
+            self.fields["client"].queryset = clients
+            self.fields["site"].queryset = ClientSite.objects.filter(
+                client__in=clients
+            ).select_related("client")
         self.fields["created_from"].label = "Created from"
         self.fields["created_to"].label = "Created to"
+
+    def clean(self):
+        data = super().clean()
+        lo, hi = data.get("age_min"), data.get("age_max")
+        if lo is not None and hi is not None and lo > hi:
+            self.add_error("age_max", "Maximum age must be at least the minimum age.")
+        if any(data.get(key) for key in LOCATION_FILTERS) and not self.options.locations:
+            raise forms.ValidationError("Regions and performing laboratories are not configured.")
+        return data
 
 
 # Filters a saved view may store: the list's own and its system view, not sort or page size.
@@ -385,13 +475,21 @@ MORE = (
     "created_to",
     *PERFORMANCE_FIELDS,
 )
-FILTER_FIELDS = {"team": "team", "person": "assignee", "category": "category", "client": "client"}
+FILTER_FIELDS = {
+    "team": "team",
+    "laboratory": "laboratory",
+    "person": "assignee",
+    "category": "category",
+    "client": "client",
+}
 
 
 def base_queryset(user):
     return (
         staff_requests(user)
-        .select_related("client", "site", "contact", "category", "team", "assignee")
+        .select_related(
+            "client", "site", "contact", "category", "team", "assignee", "region", "laboratory"
+        )
         .annotate(
             priority_rank=Case(
                 When(priority=Priority.URGENT, then=Value(4)),
@@ -445,6 +543,8 @@ def refine(user, now=None, *, counts_only=False):
         if cleaned.get("unrestricted") == "yes":
             queryset = queryset.filter(category__is_restricted=False)
         queryset = filter_owner(queryset, cleaned, user, prefix="client__")
+        if region := cleaned.get("region"):
+            queryset = queryset.filter(region_id=None if region == "none" else region)
         complaint = cleaned.get("complaint")
         if complaint == "yes":
             queryset = queryset.filter(is_complaint=True)
@@ -458,14 +558,32 @@ def refine(user, now=None, *, counts_only=False):
             queryset = filter_clock_state(queryset, cleaned["clock"], moment)
         if cleaned.get("answer") == "waiting":
             queryset = waiting_for_answer(queryset)
-        if cleaned.get("waiting_before"):
-            queryset = waiting_on_client_before(queryset, cleaned["waiting_before"])
+        before, over = cleaned.get("waiting_before"), cleaned.get("waiting_over")
+        if before or over is not None:
+            queryset = _waiting_on_client(queryset)
+            if before:
+                queryset = queryset.filter(client_waiting_since__lt=laboratory_day_start(before))
+            if over is not None:
+                queryset = queryset.alias(wait_age=age_days("client_waiting_since", moment)).filter(
+                    wait_age__gt=over
+                )
+        lo, hi = cleaned.get("age_min"), cleaned.get("age_max")
+        if lo is not None or hi is not None:
+            queryset = queryset.alias(ticket_age=age_days("created_at", moment)).filter(
+                ticket_age__gte=lo or 0
+            )
+            if hi is not None:
+                queryset = queryset.filter(ticket_age__lte=hi)
         if cleaned.get("created_from") or cleaned.get("created_to"):
             queryset = queryset.filter(
                 between_dates("created_at", cleaned.get("created_from"), cleaned.get("created_to"))
             )
         queryset = filter_performance(queryset, cleaned, moment)
-        return queryset if counts_only else annotate_clock_state(queryset, moment)
+        if counts_only:
+            return queryset
+        if group := cleaned.get("group_by"):
+            queryset = queryset.annotate(location_group=F(group))
+        return annotate_clock_state(queryset, moment)
 
     return apply
 
@@ -479,7 +597,7 @@ def ordered_requests(user, params):
         return ServiceRequest.objects.none()
     data = params.copy()
     data["q"] = grid.query
-    form = RequestFilter(data)
+    form = RequestFilter(data, user=user)
     if not form.is_valid():
         return ServiceRequest.objects.none()
     queryset = base_queryset(user)
@@ -493,7 +611,7 @@ def ordered_requests(user, params):
         if cleaned.get(param):
             queryset = queryset.filter(**{field: cleaned[param]})
     queryset = refine(user)(queryset, cleaned)
-    return grid.ordered(queryset, COLUMNS)
+    return grid.ordered(queryset, grouped_columns(cleaned.get("group_by")))
 
 
 def list_query(user, now=None, *, counts_only=False):
@@ -503,7 +621,7 @@ def list_query(user, now=None, *, counts_only=False):
     only to render a ticket, retaining all the ones its filters use."""
     return {
         "queryset": base_queryset(user),
-        "form_class": RequestFilter,
+        "form_class": partial(RequestFilter, user=user),
         "search_fields": SEARCH_FIELDS,
         "filter_fields": FILTER_FIELDS,
         "refine": refine(user, now, counts_only=counts_only),

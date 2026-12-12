@@ -68,7 +68,7 @@ with the reason beside it. The server checks every change again.
   {% panel title="Details" heading_id="details-heading" %}
     <dl class="vr-facts">
       {% fact label="Opened for" value=capa.get_origin_display %}
-      {% fact label="Opened" %}<time datetime="{{ capa.raised_at|date:'c' }}">{{ capa.raised_at|date:"Y-m-d H:i" }}</time> by {{ capa.raised_by|person }}{% endfact %}
+      {% fact label="Opened" %}<time datetime="{% reader_time capa.raised_at "c" %}">{% reader_time capa.raised_at %}</time> by {{ capa.raised_by|person }}{% endfact %}
       {% fact label="Owner" value=capa.owner|person empty="No owner yet" %}
       {% fact label="Plan" value=plan_state %}
       {% fact label="Problem statement" wide=True value=capa.problem|linebreaksbr %}
@@ -164,7 +164,7 @@ with the reason beside it. The server checks every change again.
     {% panel_section %}<p class="vr-form-note mb-0">{{ plan_state }}.{% if can_work and plan_refusal %} <span id="plan-unavailable">The plan cannot change now: {{ plan_refusal }}</span>{% elif can_work and submit_refusal and not is_closed and capa.status != "plan_approval" and plan_pending %} Before it goes for approval: {{ submit_refusal }}{% endif %}</p>{% endpanel_section %}
     {% list_results items=actions empty_title="No actions yet" empty_body="Add each correction, corrective action or preventive action, with a person, a due date and what will show it is done. A supervisor approves the plan before its actions open." %}
     <div class="vr-table-wrap">
-      <table class="table vr-table" aria-labelledby="plan-heading">
+      <table class="table vr-table vr-table-compact" aria-labelledby="plan-heading">
         <thead><tr>
           <th scope="col">Action</th>
           <th scope="col">Kind</th>
@@ -179,7 +179,7 @@ with the reason beside it. The server checks every change again.
           <tr>
             <th scope="row" class="vr-wrap vr-break-anywhere"><span>{% if action.state == "removed" %}<s>{{ action.description|linebreaksbr }}</s>{% else %}{{ action.description|linebreaksbr }}{% endif %}</span><br><span class="vr-muted small">Done when: {{ action.done_when }}</span>{% if action.attached_files or action.linked_records %}<br><span class="vr-muted small">Evidence: {% if action.attached_files %}{{ action.attached_files|length }} file{{ action.attached_files|length|pluralize }}{% if action.linked_records %}, {% endif %}{% endif %}{% if action.linked_records %}{{ action.linked_records|length }} linked record{{ action.linked_records|length|pluralize }}{% endif %}</span>{% endif %}{% if action.returned_at and not action.finished_at and action.state != "removed" %}<br><span class="small">Not verified <time datetime="{{ action.returned_at|date:'c' }}">{{ action.returned_at|date:"Y-m-d" }}</time> by {{ action.returned_by|person }}: {{ action.return_reason|linebreaksbr }}</span>{% endif %}</th>
             <td>{{ action.get_kind_display }}</td>
-            <td>{{ action.owner|person }}</td>
+            <td class="text-wrap vr-break-anywhere">{{ action.owner|person }}</td>
             <td><div><time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% if action.state == "open" and not is_closed %} <br>{% due_pill due=action.due_on today=today plain=True %}{% endif %}{% if action.extension_count %}<br><span class="vr-muted small">Extended {{ action.extension_count }} time{{ action.extension_count|pluralize }},</span> <br><span class="vr-muted small">first due <time datetime="{{ action.first_due_on|date:'Y-m-d' }}">{{ action.first_due_on|date:"Y-m-d" }}</time></span>{% endif %}{% if action.waiting %}<br>{% status label="More time asked" tone="warning" plain=True %} <br><span class="vr-muted small">to <time datetime="{{ action.waiting.new_due_on|date:'Y-m-d' }}">{{ action.waiting.new_due_on|date:"Y-m-d" }}</time></span>{% endif %}</div></td>
             <td>{% status label=action.get_state_display tone=action.state|capa_action_tone plain=True %}{% if action.approved_in %}<br><span class="vr-muted small">Revision {{ action.approved_in }}</span>{% endif %}</td>
             <td class="vr-wrap"><div class="vr-break-anywhere">{% if action.finished_at %}Done <time datetime="{{ action.finished_at|date:'c' }}">{{ action.finished_at|date:"Y-m-d" }}</time> by {{ action.finished_by|person }}<br><span class="vr-muted small">{{ action.finish_note|linebreaksbr }}</span>{% if action.verified_at %}<br>Verified <time datetime="{{ action.verified_at|date:'c' }}">{{ action.verified_at|date:"Y-m-d" }}</time> by {{ action.verified_by|person }}{% if action.verification_note %}<br><span class="vr-muted small">{{ action.verification_note|linebreaksbr }}</span>{% endif %}{% endif %}{% elif action.removed_at %}Removed <time datetime="{{ action.removed_at|date:'c' }}">{{ action.removed_at|date:"Y-m-d" }}</time> by {{ action.removed_by|person }}<br><span class="vr-muted small">{{ action.removal_reason|linebreaksbr }}</span>{% elif action.returned_at %}Done before it was returned:<br><span class="vr-muted small">{{ action.returned_finish_note|linebreaksbr }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</div></td>
@@ -228,7 +228,7 @@ with the reason beside it. The server checks every change again.
   {% panel title="More time" heading_id="extensions-heading" count=extensions|length table=True flush=True class="mb-3" %}
     {% list_results items=extensions empty_title="No requests for more time" empty_body="The person of an open action, the CAPA's owner or a supervisor asks for more time with a reason and a new date. A supervisor other than whoever asked grants or refuses it." %}
     <div class="vr-table-wrap">
-      <table class="table vr-table" aria-labelledby="extensions-heading">
+      <table class="table vr-table vr-table-compact" aria-labelledby="extensions-heading">
         <thead><tr>
           <th scope="col">Action</th>
           <th scope="col">Dates</th>
@@ -260,7 +260,7 @@ with the reason beside it. The server checks every change again.
       {% if not approval.intact %}{% notice tone="danger" label="Does not match" %}The sign-off stored for this revision is not its approval as written: its checksum, its meaning, the CAPA or the revision it names differ. What it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
       {% if approval.sign_off %}<dl class="vr-facts">
         {% fact label=approval.intact|yesno:"Approved by,Signed by" %}<span class="vr-break-anywhere">{{ approval.sign_off.signer_name }}</span> ({{ approval.sign_off.signer_username }}{% if approval.sign_off.signer_roles %}, {{ approval.sign_off.signer_roles }}{% endif %}){% endfact %}
-        {% fact label="Signed" %}<time datetime="{{ approval.sign_off.signed_at|date:'c' }}">{{ approval.sign_off.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ approval.sign_off.get_meaning_display }}{% endfact %}
+        {% fact label="Signed" %}<time datetime="{% reader_time approval.sign_off.signed_at "c" %}">{% reader_time approval.sign_off.signed_at %}</time>, meaning {{ approval.sign_off.get_meaning_display }}{% endfact %}
         {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ approval.sign_off.checksum }}</span>{% endfact %}
       </dl>{% endif %}
       {% if approval.intact %}<details class="vr-disclosure">
@@ -303,7 +303,7 @@ with the reason beside it. The server checks every change again.
     <section class="vr-form-section" aria-labelledby="check-{{ check.number }}">
       <h3 class="h6" id="check-{{ check.number }}">Check {{ check.number }}: {{ check.get_result_display|lower }}</h3>
       <dl class="vr-facts">
-        {% fact label="Checked" %}<time datetime="{{ check.checked_at|date:'c' }}">{{ check.checked_at|date:"Y-m-d H:i" }}</time> by {{ check.checked_by|person }}{% endfact %}
+        {% fact label="Checked" %}<time datetime="{% reader_time check.checked_at "c" %}">{% reader_time check.checked_at %}</time> by {{ check.checked_by|person }}{% endfact %}
         {% fact label="Plan revision" value=check.plan_revision %}
         {% fact label="What was checked" wide=True value=check.note|linebreaksbr %}
         {% fact label="Planned" wide=True empty="Not planned: approved before checks were planned" %}{% if check.planned %}{{ check.planned|linebreaksbr }}<br><span class="vr-muted">From <time datetime="{{ check.planned_from|date:'Y-m-d' }}">{{ check.planned_from|date:"Y-m-d" }}</time></span>{% endif %}{% endfact %}
@@ -316,7 +316,7 @@ with the reason beside it. The server checks every change again.
     {% fill actions %}{% if close_refusal %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="close-unavailable">Close CAPA</button>{% endif %}{% endfill %}
     {% if is_closed %}
     <dl class="vr-facts">
-      {% fact label="Closed" %}<time datetime="{{ capa.closed_at|date:'c' }}">{{ capa.closed_at|date:"Y-m-d H:i" }}</time> by {{ capa.closed_by|person }}{% endfact %}
+      {% fact label="Closed" %}<time datetime="{% reader_time capa.closed_at "c" %}">{% reader_time capa.closed_at %}</time> by {{ capa.closed_by|person }}{% endfact %}
       {% fact label="Closing note" wide=True value=capa.closure_note|linebreaksbr %}
     </dl>
     {% if not closings %}<p class="vr-form-note">Closed before closings were signed: no signature is kept for this closing.</p>{% endif %}
@@ -330,7 +330,7 @@ with the reason beside it. The server checks every change again.
       {% if not closing.intact %}{% notice tone="danger" label="Does not match" %}The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the CAPA or the closing it names differ, or what it holds is incomplete or contradicts itself. What it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
       {% if closing.sign_off %}<dl class="vr-facts">
         {% fact label=closing.intact|yesno:"Closed and signed by,Signed by" %}<span class="vr-break-anywhere">{{ closing.sign_off.signer_name }}</span> ({{ closing.sign_off.signer_username }}{% if closing.sign_off.signer_roles %}, {{ closing.sign_off.signer_roles }}{% endif %}){% endfact %}
-        {% fact label="Signed" %}<time datetime="{{ closing.sign_off.signed_at|date:'c' }}">{{ closing.sign_off.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ closing.sign_off.get_meaning_display }}{% endfact %}
+        {% fact label="Signed" %}<time datetime="{% reader_time closing.sign_off.signed_at "c" %}">{% reader_time closing.sign_off.signed_at %}</time>, meaning {{ closing.sign_off.get_meaning_display }}{% endfact %}
         {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ closing.sign_off.checksum }}</span>{% endfact %}
       </dl>{% endif %}
       {% if closing.intact %}<details class="vr-disclosure">
@@ -344,7 +344,7 @@ with the reason beside it. The server checks every change again.
   {% panel title="Recurrence watch" heading_id="recurrence-heading" count=marks|length table=True flush=True class="mb-3" %}
     {% panel_section %}
     {% for watch in watches %}{% timezone watch.laboratory_zone %}
-    <p class="{% if forloop.last %}mb-0{% else %}mb-2{% endif %}"><strong>{% if watch.in_force %}Watching{% elif watch.ended_at %}Ended when it was reopened{% else %}Ended{% endif %}</strong>: from closing {{ watch.closing.number }} on <time datetime="{{ watch.started_on|date:'Y-m-d' }}">{{ watch.started_on|date:"Y-m-d" }}</time> to <time datetime="{{ watch.last_day|date:'Y-m-d' }}">{{ watch.last_day|date:"Y-m-d" }}</time> ({{ watch.period_days }} day{{ watch.period_days|pluralize }}{% if watch.ended_at %}, ended <time datetime="{{ watch.ended_at|date:'c' }}">{{ watch.ended_at|date:"Y-m-d H:i" }}</time>{% if watch.ended_by %} by {{ watch.ended_by|person }}{% endif %}{% endif %}), for new nonconformances in:</p>
+    <p class="{% if forloop.last %}mb-0{% else %}mb-2{% endif %}"><strong>{% if watch.in_force %}Watching{% elif watch.ended_at %}Ended when it was reopened{% else %}Ended{% endif %}</strong>: from closing {{ watch.closing.number }} on <time datetime="{{ watch.started_on|date:'Y-m-d' }}">{{ watch.started_on|date:"Y-m-d" }}</time> to <time datetime="{{ watch.last_day|date:'Y-m-d' }}">{{ watch.last_day|date:"Y-m-d" }}</time> ({{ watch.period_days }} day{{ watch.period_days|pluralize }}{% if watch.ended_at %}, ended <time datetime="{% reader_time watch.ended_at "c" %}">{% reader_time watch.ended_at %}</time>{% if watch.ended_by %} by {{ watch.ended_by|person }}{% endif %}{% endif %}), for new nonconformances in:</p>
     <ul class="{% if forloop.last %}mb-0{% else %}mb-2{% endif %}">{% for pair in watch.pairs %}<li><span class="vr-verbatim vr-break-anywhere">{{ pair.area }}</span>, {{ pair.source|nc_source_label }}</li>{% endfor %}</ul>{% endtimezone %}
     {% empty %}
     <p class="vr-form-note mb-0">{% if is_closed %}Its closing started no recurrence watch: the laboratory had set no watch period, no linked nonconformance had an area, or it closed before watches existed.{% elif watch_days %}When it closes, new nonconformances raised in the next {{ watch_days }} day{{ watch_days|pluralize }} with the same area and source as one linked to it are marked as possible recurrences.{% else %}No watch starts when it closes: the laboratory has set no recurrence watch period. A supervisor sets it under CAPA lists.{% endif %}</p>

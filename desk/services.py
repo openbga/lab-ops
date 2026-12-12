@@ -10,9 +10,18 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
-from accounts.acting import acting_change
+from accounts.acting import acting_change, try_hold_access
 from accounts.roles import require_staff
+from clients.models import Client, ClientContact, ClientSite
 from core.audit import record_event, snapshot
+from core.countries import country_code
+from jobs.locks import share_lock
+from locations.models import hold_locations, locations_enabled, region_for_country
+from region_access.clients import staff_clients
+from region_access.scope import may_read_location
+from routing import actions as rule_actions
+from routing.engine import published
+from routing.models import Event, Outcome, RuleRun
 from service_levels import hooks as clock_hooks
 from taxonomy import terms
 from taxonomy.choices import Priority
@@ -34,7 +43,7 @@ from .models import (
     ServiceRequest,
     Status,
 )
-from .permissions import is_supervisor
+from .permissions import is_supervisor, may_transfer
 from .portal_scope import check_portal_site, portal_requests
 from .selectors import locked_in_scope, staff_requests
 
@@ -84,7 +93,6 @@ def _check_category(category, *, portal, drawn_terms=None):
     )
     if current is None or current.parent_id is None:
         raise ValidationError({"category": "Choose a category, not a group."})
-    from jobs.locks import share_lock
 
     # Its group held too (FOR SHARE, after the category, as a request form's definition holds
     # it), so a group retired meanwhile either came first and is read here, or waits.
@@ -98,7 +106,27 @@ def _check_category(category, *, portal, drawn_terms=None):
     return current
 
 
-def _check_organization(client, site, contact):
+def _held_record(model, record, field):
+    if record is None:
+        return None
+    if not share_lock(model, [record.pk]):
+        raise ValidationError({field: "This record is no longer available."})
+    return model.objects.get(pk=record.pk)
+
+
+def _country(value):
+    code = country_code(value) if isinstance(value, str) else None
+    if code is None:
+        raise ValidationError({"country": "Choose a country from the list."})
+    return code
+
+
+def _intake_country(client, site, contact, country):
+    # Forms and callers can carry old copies. Hold the rows before taking the ticket's
+    # snapshot so a concurrent directory edit either comes first or waits for the ticket.
+    client = _held_record(Client, client, "client")
+    site = _held_record(ClientSite, site, "site")
+    contact = _held_record(ClientContact, contact, "contact")
     if client is not None and not client.is_active:
         raise ValidationError({"client": "This organization is inactive."})
     if site is not None and (client is None or site.client_id != client.pk):
@@ -109,6 +137,7 @@ def _check_organization(client, site, contact):
         raise ValidationError({"contact": "Choose a contact of the ticket's organization."})
     if contact is not None and not contact.is_active:
         raise ValidationError({"contact": "This contact is inactive."})
+    return _country((site and site.country) or (client and client.country) or country)
 
 
 def _locked_team(team):
@@ -370,6 +399,7 @@ def create_request(
     channel,
     client=None,
     site=None,
+    country="",
     contact=None,
     reported_by="",
     priority=None,
@@ -391,7 +421,8 @@ def create_request(
     for values another app keeps with the request (request-type fields). Whatever it raises undoes
     the whole creation.
 
-    Staff: any staff role; any channel; the first entry is a reply or a note. A client portal
+    Staff: any staff role; any channel; the first entry is a reply or a note. With locations
+    configured, intake never chooses a team or assignee. A client portal
     account: the organization is its own, the channel is the portal, the first entry is a reply,
     the category must be one clients may raise, the site must be in its scope, priority may only
     be raised to High ("urgent"), and team and assignee are not its to choose.
@@ -427,7 +458,16 @@ def create_request(
     # Routing, the default priority and the complaint flag come from the category as it stands
     # at write time, never from the caller's copy.
     category = _check_category(category, portal=portal, drawn_terms=drawn_terms)
-    _check_organization(client, site, contact)
+    explicit_team = team is not None or assignee is not None
+    if not portal and client and not staff_clients(actor).filter(pk=client.pk).exists():
+        raise ValidationError({"client": "Choose an available organization."})
+    country = _intake_country(client, site, contact, country)
+    hold_locations()
+    if explicit_team and locations_enabled():
+        raise ValidationError(
+            "Teams are now assigned automatically. Review the ticket and try again."
+        )
+    region = region_for_country(country)
     team, assignee = _team_and_assignee(team, held, category)
     if priority is not None and priority not in Priority.values:
         raise ValidationError({"priority": "Choose a priority."})
@@ -440,10 +480,14 @@ def create_request(
             raise ValidationError({"follow_up_of": "Only a closed ticket takes a follow-up."})
         if follow_up_of.client_id != (client.pk if client else None):
             raise ValidationError({"follow_up_of": "A follow-up stays with the organization."})
-    _creator_after_locks(actor, portal=portal, site=site)
+    creator = _creator_after_locks(actor, portal=portal, site=site)
+    if not portal and client and not staff_clients(creator).filter(pk=client.pk).exists():
+        raise ValidationError({"client": "Choose an available organization."})
     request = ServiceRequest.objects.create(
         client=client,
         site=site,
+        country=country,
+        region=region,
         contact=contact,
         reported_by="" if portal else (reported_by or "").strip()[:160],
         channel=channel,
@@ -466,6 +510,9 @@ def create_request(
         "created",
         channel=channel,
         team_id=team.pk,
+        country=request.country,
+        region_id=request.region_id,
+        laboratory_id=request.laboratory_id,
         assignee_id=assignee.pk if assignee else None,
     )
     first = RequestEntry.objects.create(
@@ -485,6 +532,9 @@ def create_request(
             "category": category.key,
             "priority": request.priority,
             "team_id": team.pk,
+            "country": request.country,
+            "region_id": request.region_id,
+            "laboratory_id": request.laboratory_id,
             "assignee_id": assignee.pk if assignee else None,
             "client_id": request.client_id,
             "site_id": request.site_id,
@@ -496,6 +546,7 @@ def create_request(
     record_event(actor=actor, action="entry.added", obj=first, after={"kind": first.kind})
     if on_created is not None:
         on_created(request)
+    rule_actions.route_new(request, actor=actor, explicit_team=explicit_team)
     clock_hooks.request_created(request)
     for entry in (created, first):
         clock_hooks.entry_added(request, entry)
@@ -573,23 +624,33 @@ def add_entry(*, actor, request, kind, body, expected_revision, contact=None, ne
             fields = _contact_fields(contact)
         elif contact is not None:
             raise ValidationError({"kind": "Contact details belong to a logged contact."})
+    body = _text(body, "body", "The text")
+    events = [Event.CLIENT_REPLY] if portal else []
+    if new_status is not None and new_status != request.status:
+        events.append(Event.STATUS)
+    pending = rule_actions.before_change(request, events) if events else None
     entry = RequestEntry.objects.create(
         request=request,
         kind=kind,
         author=actor,
         author_capacity=AuthorCapacity.CLIENT if portal else AuthorCapacity.LABORATORY,
-        body=_text(body, "body", "The text"),
+        body=body,
         **fields,
     )
     record_event(actor=actor, action="entry.added", obj=entry, after={"kind": kind})
     old_status = _set_status(request, actor, new_status) if new_status else None
-    request.revision += 1
-    request.save()
+    _save(request)
     clock_hooks.entry_added(request, entry)
-    notifications.entry_added(request, entry)
     if old_status is not None:
-        clock_hooks.request_changed(request, previous={"status": old_status})
-        notifications.status_changed(request, old=old_status, new=request.status, actor=actor)
+        _after_status(request, actor, old_status)
+    if events:
+        previous_priority = request.priority
+        rule_actions.after_change(request=request, actor=actor, pending=pending, events=events)
+        if not portal and request.priority != previous_priority:
+            # A reply meets an existing first response before the priority changes.
+            # If only the new priority has a target, meet that new clock as well.
+            clock_hooks.entry_added(request, entry)
+    notifications.entry_added(request, entry)
     return entry
 
 
@@ -685,29 +746,172 @@ def _visible_request(actor, request):
     return found
 
 
-def _assign(request, actor, team, held, reason):
-    """Move `request` to `team` and the assignee read by _hold_assignment (`held`; None leaves it
-    with the team). Returns whether anything changed. Called with the request locked, after the
-    person's rows; the team is locked here, after the ticket."""
+@acting_change
+def correct_country(*, actor, request, expected_revision, country, reason):
+    """Correct the recorded country and snapshot its region again, without moving the work."""
+    request = _staff_request(actor, request, expected_revision)
+    hold_locations()
+    actor = settle(actor, request)
+    if not locations_enabled():
+        raise PermissionDenied("Country corrections are not enabled.")
     if request.status == Status.CLOSED:
+        raise ValidationError("A closed ticket cannot change.")
+    reason = _reason(reason)
+    country = _country(country)
+    if request.country == country:
+        raise ValidationError({"country": "Choose a different country."})
+    before = {"country": request.country, "region_id": request.region_id}
+    request.country = country
+    request.region = region_for_country(country)
+    after = {"country": request.country, "region_id": request.region_id}
+    _event(
+        request,
+        actor,
+        "country_corrected",
+        old_country=before["country"],
+        old_region_id=before["region_id"],
+        **after,
+    )
+    record_event(
+        actor=actor,
+        action="request.country_corrected",
+        obj=request,
+        before=before,
+        after=after,
+        reason=reason,
+    )
+    _save(request)
+    return request
+
+
+def transfer_laboratory(*, request, actor, team, reason, initial=False):
+    """Apply a team change to a locked ticket, before setting its new team.
+
+    The caller holds the locations and destination team, authorizes the move and saves
+    the ticket. Initial routing has no previous placement. A change of assignee within
+    one team keeps the ticket's laboratory even if the team itself has moved since.
+    """
+    if not connection.in_atomic_block:
+        raise RuntimeError("A transfer shares the assignment transaction.")
+    if initial:
+        request.laboratory_id = team.laboratory_id
+        return
+    if request.team_id == team.pk or request.laboratory_id == team.laboratory_id:
+        return
+    reason = _reason(reason)
+    before = {"laboratory_id": request.laboratory_id, "laboratory_name": request.laboratory.name}
+    request.laboratory = team.laboratory
+    after = {"laboratory_id": request.laboratory_id, "laboratory_name": request.laboratory.name}
+    clock_hooks.laboratory_transferred(request, before=before, after=after)
+    _event(
+        request,
+        actor,
+        "laboratory_transferred",
+        old_laboratory_id=before["laboratory_id"],
+        laboratory_id=request.laboratory_id,
+    )
+    record_event(
+        actor=actor,
+        action="request.laboratory_transferred",
+        obj=request,
+        before=before,
+        after=after,
+        reason=reason,
+    )
+
+
+def placement_runs(requests):
+    """The terminal placement for each already scoped ticket, even after a rule retires."""
+    return RuleRun.objects.filter(
+        request__in=requests, event=Event.CREATED, rule__placement=True, outcome=Outcome.APPLIED
+    )
+
+
+def _assign(requests, actor, team, held, reason):
+    """Assign one or more locked tickets to the same team and optional person.
+
+    Lock the team once, after the tickets and before reading the rules, in the same order
+    for individual and bulk changes. Return the number of tickets that actually moved.
+    """
+    if any(request.status == Status.CLOSED for request in requests):
         raise ValidationError("A closed ticket cannot be reassigned.")
+    hold_locations()
     try:
         team = _current_team(team)
         assignee = _eligible_assignee(held, team) if held is not None else None
     except ValidationError:
-        settle(actor, request)  # who asks is decided before what is wrong with the choice
+        # Recheck the whole selection before reporting a problem with the choice.
+        for request in requests:
+            settle(actor, request)
         raise
-    settle(actor, request)  # the team's lock came after the ticket's
+    assignee_id = assignee.pk if assignee else None
+    moving = [request for request in requests if request.team_id != team.pk]
+    placements = dict(placement_runs(moving).values_list("request_id", "revision_id"))
+    changed = []
+    for request in requests:
+        current = settle(actor, request)  # the team's lock came after the ticket's
+        if team.pk != request.team_id or assignee_id != request.assignee_id:
+            placement_id = placements.get(request.pk)
+            _check_transfer(request, current, team, assignee, placement_id)
+            if placement_id:
+                _reason(reason)
+            changed.append(request)
+    if changed:
+        revisions = published([Event.ASSIGNED])
+        for request in changed:
+            _save_assignment(
+                request,
+                actor,
+                reason,
+                revisions,
+                team=team,
+                assignee=assignee,
+                placement_id=placements.get(request.pk),
+            )
+    return len(changed)
+
+
+def _check_transfer(request, current, team, assignee, placement_id):
+    """Authorize each destination before saving any member of the batch."""
+    if team.pk == request.team_id and assignee and request.laboratory_id != team.laboratory_id:
+        # The team's own laboratory may have changed since intake. Membership then
+        # does not by itself give the assignee access to this ticket's laboratory.
+        if not try_hold_access([assignee.pk]):
+            raise ValidationError({"assignee": "This person's access is changing. Try again."})
+        if not may_read_location(assignee, request.region_id, request.laboratory_id):
+            raise ValidationError({"assignee": "Choose a person who can read this ticket."})
+    if placement_id:
+        if not may_transfer(current, request):
+            raise PermissionDenied(
+                "Only a supervisor or current team lead can make a placement exception."
+            )
+    elif team.pk != request.team_id and request.laboratory_id != team.laboratory_id:
+        if not may_transfer(current, request):
+            raise PermissionDenied(
+                "Only a supervisor or current team lead can transfer work between laboratories."
+            )
+
+
+def _save_assignment(
+    request, actor, reason, revisions, *, team=None, assignee=None, placement_id=None
+):
+    """Record an authorized assignment or release. A release keeps the current team."""
+    events = [Event.ASSIGNED]
+    pending = rule_actions.before_change(request, events, revisions=revisions)
     old_team_id, old_assignee_id = request.team_id, request.assignee_id
-    if team.pk == old_team_id and (assignee.pk if assignee else None) == old_assignee_id:
-        return False
-    request.team, request.assignee = team, assignee
+    old_lab_id = request.laboratory_id
+    if team is not None:
+        transfer_laboratory(request=request, actor=actor, team=team, reason=reason)
+        request.team = team
+    request.assignee = assignee
+    after = {"team_id": request.team_id, "assignee_id": request.assignee_id}
+    if placement_id:
+        after["placement_revision_id"] = placement_id
     _event(
         request,
         actor,
         "assigned",
-        team_id=team.pk,
-        assignee_id=assignee.pk if assignee else None,
+        **after,
         old_team_id=old_team_id,
         old_assignee_id=old_assignee_id,
     )
@@ -716,12 +920,21 @@ def _assign(request, actor, team, held, reason):
         action="request.assigned",
         obj=request,
         before={"team_id": old_team_id, "assignee_id": old_assignee_id},
-        after={"team_id": team.pk, "assignee_id": assignee.pk if assignee else None},
+        after=after,
         reason=reason,
     )
-    if assignee is not None and assignee.pk != old_assignee_id and assignee != actor:
+    _save(request)
+    rule_actions.after_change(
+        request=request,
+        actor=actor,
+        pending=pending,
+        events=events,
+        keep_team=bool(placement_id) or request.laboratory_id != old_lab_id,
+    )
+    # Access to a restricted ticket follows the saved team. A rule moving the ticket
+    # again may also have cleared the assignment before it could take effect.
+    if request.assignee_id and request.assignee_id != old_assignee_id and assignee != actor:
         notifications.assigned(request, assignee=assignee, actor=actor)
-    return True
 
 
 @acting_change
@@ -730,9 +943,8 @@ def assign(*, actor, request, expected_revision, team, assignee=None, reason="")
     _visible_request(actor, request)
     held = _hold_assignment(team, assignee)  # before the ticket's lock (_hold_assignment)
     request = _staff_request(actor, request, expected_revision)
-    if not _assign(request, actor, team, held, _reason(reason, required=False)):
+    if not _assign([request], actor, team, held, _reason(reason, required=False)):
         raise ValidationError("Choose another team or person.")
-    _save(request)
     return request
 
 
@@ -751,14 +963,13 @@ def take(*, actor, request, expected_revision):
         raise ValidationError(
             f"Only members of {request.team} can take it. Move it to one of your teams first."
         )
-    if not _assign(request, actor, request.team, held, ""):
+    if not _assign([request], actor, request.team, held, ""):
         raise ValidationError("This ticket is already yours.")
-    _save(request)
     return request
 
 
-def _change_status(request, actor, new, *, summary="", reason="", event_data=None):
-    """Move a locked request to status `new` under the life-cycle rules; returns the old one.
+def _change_status(request, actor, new, *, summary="", reason="", event_data=None, revisions=None):
+    """Move a locked request to status `new` under the life-cycle rules.
     `event_data` (ids and codes only) is added to the timeline event."""
     old = request.status
     if new not in Status.values:
@@ -782,7 +993,11 @@ def _change_status(request, actor, new, *, summary="", reason="", event_data=Non
     if old == Status.RESOLVED and new != Status.CLOSED:
         reason = _reason(reason)  # a reopen
     if new == Status.RESOLVED:
-        request.resolution_summary = _text(summary, "summary", "A resolution summary")
+        summary = _text(summary, "summary", "A resolution summary")
+    events = [Event.STATUS]
+    pending = rule_actions.before_change(request, events, revisions=revisions)
+    if new == Status.RESOLVED:
+        request.resolution_summary = summary
         request.resolved_at = timezone.now()
     elif new == Status.CLOSED:
         request.closed_at = timezone.now()
@@ -798,7 +1013,9 @@ def _change_status(request, actor, new, *, summary="", reason="", event_data=Non
         after={"status": new},
         reason=(reason or "").strip(),
     )
-    return old
+    _save(request)
+    _after_status(request, actor, old)
+    rule_actions.after_change(request=request, actor=actor, pending=pending, events=events)
 
 
 def _after_status(request, actor, old):
@@ -811,9 +1028,7 @@ def change_status(*, actor, request, expected_revision, status, summary="", reas
     """Set the status. Resolved needs a summary; reopening a resolved request needs a reason;
     Closed only follows Resolved, and a complaint closes only after its review."""
     request = _staff_request(actor, request, expected_revision)
-    old = _change_status(request, actor, status, summary=summary, reason=reason)
-    _save(request)
-    _after_status(request, actor, old)
+    _change_status(request, actor, status, summary=summary, reason=reason)
     return request
 
 
@@ -827,19 +1042,24 @@ def update_properties(*, actor, request, expected_revision, priority, category, 
     if priority not in Priority.values:
         raise ValidationError({"priority": "Choose a priority."})
     previous = {}
+    events = []
     if priority != request.priority:
         previous["priority"] = request.priority
-        request.priority = priority
+        events.append(Event.PRIORITY)
     if category.pk != request.category_id:
         category = _check_category(category, portal=False)  # as it stands now, not the copy
         settle(actor, request)  # the category lock came after the ticket's
         previous["category_id"] = request.category_id
+        events.append(Event.CATEGORY)
+    if not previous:
+        raise ValidationError("Change the priority or the category before saving.")
+    pending = rule_actions.before_change(request, events)
+    request.priority = priority
+    if Event.CATEGORY in events:
         request.category = category
         if category.is_complaint and not request.is_complaint:
             request.is_complaint = True
             _event(request, actor, "complaint_marked", by_category=True)
-    if not previous:
-        raise ValidationError("Change the priority or the category before saving.")
     after = {"priority": request.priority, "category_id": request.category_id}
     _event(request, actor, "updated", fields=sorted(previous), **after)
     record_event(
@@ -851,7 +1071,17 @@ def update_properties(*, actor, request, expected_revision, priority, category, 
         reason=_reason(reason, required=False),
     )
     _save(request)
-    clock_hooks.request_changed(request, previous=previous)
+    rule_actions.after_change(
+        request=request, actor=actor, pending=pending, events=events, clock_pending=True
+    )
+    # Never apply an intermediate target. A shorter one can permanently mark the
+    # clock missed, and changing its due time would start another breach notice.
+    if request.priority != priority:
+        previous.setdefault("priority", priority)
+    if previous.get("priority") == request.priority:
+        del previous["priority"]
+    if previous:
+        clock_hooks.request_changed(request, previous=previous)
     return request
 
 
@@ -1131,12 +1361,8 @@ def bulk_assign(*, actor, selected, team, assignee=None, reason=""):
     The person's rows are locked before the tickets (_hold_assignment)."""
     wanted = _bulk_selection(actor, selected)
     held = _hold_assignment(team, assignee)
-    changed = 0
-    for request in _bulk_requests(actor, wanted):
-        if _assign(request, actor, team, held, _reason(reason, required=False)):
-            _save(request)
-            changed += 1
-    return changed
+    requests = _bulk_requests(actor, wanted)
+    return _assign(requests, actor, team, held, _reason(reason, required=False))
 
 
 BULK_STATUSES = frozenset({Status.OPEN, Status.WAITING_CLIENT, Status.WAITING_THIRD_PARTY})
@@ -1153,12 +1379,11 @@ def bulk_status(*, actor, selected, status):
         raise ValidationError(
             f"Resolved or closed tickets change status one at a time: {', '.join(blocked)}."
         )
+    revisions = published([Event.STATUS])
     changed = 0
     for request in requests:
         if request.status != status:
-            old = _change_status(request, actor, status)
-            _save(request)
-            _after_status(request, actor, old)
+            _change_status(request, actor, status, revisions=revisions)
             changed += 1
     return changed
 
@@ -1168,13 +1393,12 @@ def bulk_close(*, actor, selected):
     """Close several resolved requests. All or nothing: a request that is not resolved, or a
     complaint without its review, stops the whole action."""
     requests = _bulk_requests(actor, _bulk_selection(actor, selected))
+    revisions = published([Event.STATUS])
     for request in requests:
         try:
-            old = _change_status(request, actor, Status.CLOSED)
+            _change_status(request, actor, Status.CLOSED, revisions=revisions)
         except ValidationError as exc:
             raise ValidationError(f"{request.number}: {' '.join(exc.messages)}") from exc
-        _save(request)
-        _after_status(request, actor, old)
     return len(requests)
 
 
@@ -1195,29 +1419,13 @@ def release_assignments(*, actor, user, team=None, reason):
     the person's rows come before the tickets, as in an assignment (_hold_assignment)."""
     if not connection.in_atomic_block:
         raise RuntimeError("Release assignments in the transaction that ends the membership.")
-    released = 0
-    for request in open_assignments(user, team).select_for_update(of=("self",)).order_by("pk"):
-        _event(
-            request,
-            actor,
-            "assigned",
-            team_id=request.team_id,
-            assignee_id=None,
-            old_team_id=request.team_id,
-            old_assignee_id=user.pk,
-        )
-        record_event(
-            actor=actor,
-            action="request.assigned",
-            obj=request,
-            before={"team_id": request.team_id, "assignee_id": user.pk},
-            after={"team_id": request.team_id, "assignee_id": None},
-            reason=reason,
-        )
-        request.assignee = None
-        _save(request)
-        released += 1
-    return released
+    requests = open_assignments(user, team).select_for_update(of=("self",)).order_by("pk")
+    if not requests:
+        return 0
+    revisions = published([Event.ASSIGNED])
+    for request in requests:
+        _save_assignment(request, actor, reason, revisions)
+    return len(requests)
 
 
 def close_resolved_automatically(*, actor, request_id, now=None):
@@ -1234,36 +1442,36 @@ def close_resolved_automatically(*, actor, request_id, now=None):
     request, so no person's scope applies. Returns "closed", "not_due" or "busy"; raises
     ValidationError when a rule keeps the request open (a complaint awaiting its review).
     """
-    from datetime import timedelta
-
-    from jobs.actor import is_system_account
+    from jobs.actor import system_account_id
     from jobs.models import JobSettings
+
+    from .local_days import after_days
 
     if not connection.in_atomic_block:
         raise RuntimeError("Close a resolved ticket inside the job's transaction.")
-    if not is_system_account(actor):
+    if not getattr(actor, "pk", None) or actor.pk != system_account_id():
         raise PermissionDenied("Only the scheduled jobs close tickets automatically.")
     now = now or timezone.now()
     settings_row = JobSettings.objects.select_for_update(no_key=True).filter(pk=1).first()
     days = settings_row.close_resolved_after_days if settings_row else None
     if not days:
         return "not_due"
+    hold_locations()  # keep the ticket’s laboratory zone stable through the close
     request = (
         ServiceRequest.objects.select_for_update(of=("self",), skip_locked=True)
+        .annotate(close_due=after_days("resolved_at", days))
         .filter(pk=request_id)
         .first()
     )
     if request is None:
         return "busy"
-    if request.status != Status.RESOLVED or request.resolved_at > now - timedelta(days=days):
+    if request.status != Status.RESOLVED or request.close_due > now:
         return "not_due"
-    old = _change_status(
+    _change_status(
         request,
         actor,
         Status.CLOSED,
         reason=f"Closed automatically {days} day{'' if days == 1 else 's'} after it was resolved.",
         event_data={"automatic": True, "after_days": days},
     )
-    _save(request)
-    _after_status(request, actor, old)
     return "closed"

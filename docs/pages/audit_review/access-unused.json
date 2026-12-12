@@ -39,7 +39,7 @@
     {
       "title": "The Unused accounts tab",
       "paragraphs": [
-        "The second tab of Access review, between Accounts and Reviews. It lists the active staff and client portal accounts with no sign-in for the period the laboratory set, as they stand when the page is drawn. The line above the table names the period and the moment before which a last sign-in counts. The scheduled jobs' account is never listed. The tab is read-only.",
+        "The second tab of Access review, between Accounts and Reviews. It lists the active staff and client portal accounts with no sign-in for the period the laboratory set, as they stand when the page is drawn. The line above the table names the period and the moment before which a last sign-in counts. Scheduled jobs and Automation rules are never listed. The tab is read-only.",
         "An account is unused when its last sign-in is older than the period, counted back from now by the application's clock, or when it never signed in and was created before then."
       ]
     },
@@ -52,7 +52,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "A spreadsheet file of every account listed, in the order shown: Person, Username, Kind, Client organization, Roles, Capabilities, Last sign-in (Never when it never signed in), Created, Days without a sign-in (whole days since the last sign-in, or since it was created) and Unused after (days). Shown when 1 to 10,000 accounts are listed; when more are listed the export is refused and you narrow the filters. Not offered while no period is set. A cell that a spreadsheet would read as a formula starts with an apostrophe."
+          "description": "A spreadsheet file of every account listed, in the order shown: Person, Username, Kind, Client organization, Roles, Capabilities, Last sign-in (Never when it never signed in), Created, Days without a sign-in (whole days since the last sign-in, or since it was created) and Unused after (days). Last sign-in and Created use your display time zone. Shown when 1 to 10,000 accounts are listed; when more are listed the export is refused and you narrow the filters. Not offered while no period is set. A cell that a spreadsheet would read as a formula starts with an apostrophe."
         }
       ]
     },
@@ -73,7 +73,7 @@
         },
         {
           "label": "Last sign-in",
-          "description": "The last accepted sign-in, in the laboratory's time zone, or Never."
+          "description": "The last accepted sign-in, in your display time zone, or Never."
         },
         {
           "label": "Created",
@@ -114,7 +114,7 @@
         },
         {
           "label": "No unused accounts",
-          "description": "No active account, the scheduled jobs' own aside, has a last sign-in, or a creation if it never signed in, older than the period."
+          "description": "The list checks active staff and client portal accounts you can review. Each signed in within the period or was created within it and has never signed in."
         }
       ]
     },
@@ -122,18 +122,25 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, as for the Audit review workspace. Everyone else is refused, and nothing is recorded for them.",
+        "When region access is on, the list and export include portal accounts only for client organizations you can read now. Staff accounts remain visible.",
         "Each page shown and each export is recorded under Workspace use in Audit review, as Access review: unused accounts, before it is sent: the filters as applied, the period in days (or that none was set), the page, and how many accounts were listed. If the record cannot be written, nothing is shown or exported. These records are never changed or deleted."
       ]
     }
   ],
   "sources": [
+    "jobs/actor.py",
+    "routing/actor.py",
     "audit_review/access_report.py",
     "audit_review/access_views.py",
+    "locations/timezones.py",
     "audit_review/access_forms.py",
     "audit_review/access_urls.py",
     "audit_review/sources.py",
     "audit_review/models.py",
     "audit_review/templates/audit_review/access_unused.html",
-    "audit_review/tests/test_access_report.py"
+    "audit_review/tests/test_access_report.py",
+    "audit_review/tests/test_regions.py",
+    "region_access/clients.py",
+    "desk/selectors.py"
   ]
 }

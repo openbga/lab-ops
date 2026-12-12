@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if preview %}
+  {% notice tone="info" label="Preview" %}Check the new rules in file order. Import adds them in placement order and keeps all existing rules. No changes have been saved.{% endnotice %}
+  {% panel title="New rules" count=preview.rows|length table=True class="mb-3" %}
+    <div class="vr-table-wrap"><table class="table vr-table">
+      <thead><tr>
+        <th scope="col">Rule</th><th scope="col">Line</th><th scope="col">Conditions</th>
+        <th scope="col">Team</th><th scope="col">Laboratory</th>
+      </tr></thead>
+      <tbody>
+        {% for row in preview.rows %}
+          <tr>
+            <th scope="row" class="text-wrap vr-break-anywhere">{{ row.name }}</th>
+            <td>{{ row.line }}</td>
+            <td class="text-wrap vr-break-anywhere">{{ row.criteria }}
+              {% if row.warning %}<div>{% status tone="warning" plain=True label="Needs review" %} {{ row.warning }}</div>{% endif %}
+            </td>
+            <td class="text-wrap vr-break-anywhere">{{ row.team }}</td>
+            <td class="text-wrap vr-break-anywhere">{{ row.team.laboratory }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endpanel %}
+  {% form_page form=form cancel_url=cancel_url submit_label="Import placement rules" %}
+    <fieldset class="vr-form-section">
+      {{ form.step }}{{ form.token }}
+      {{ form.reason.as_field_group }}
+      <p class="vr-form-note">The preview expires after {{ preview_minutes }} minutes. Import checks the rules and destinations again.</p>
+    </fieldset>
+    {% fill actions %}<a class="btn btn-link" href="{{ request.path }}">Check another file</a>{% endfill %}
+  {% endform_page %}
+{% else %}
+  {% if errors %}
+    {% notice tone="danger" label="Import blocked" blocking=True %}
+      <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    {% endnotice %}
+  {% endif %}
+  {% panel title="CSV codes" collapsible=True class="mb-3" %}
+    <dl class="vr-facts">
+      {% for label, rows in reference.items %}
+        {% if rows %}
+          {% fact label=label wide=True %}
+            <ul>{% for code, name in rows %}<li class="vr-break-anywhere"><code class="vr-request-id">{{ code }}</code> · {{ name }}</li>{% endfor %}</ul>
+          {% endfact %}
+        {% endif %}
+      {% endfor %}
+    </dl>
+  {% endpanel %}
+  {% form_page form=form multipart=True cancel_url=cancel_url submit_label="Check file" %}
+    <fieldset class="vr-form-section">
+      <legend>Add new rules</legend>
+      {{ form.file.as_field_group }}{{ form.reason }}
+      <p class="vr-form-note">Include the name and team columns. Use the team code from CSV codes above. Other columns are optional. Blank conditions match any value.</p>
+      <code class="vr-request-id">{{ columns }}</code>
+      <p class="vr-form-note">Use a country code or name, or a region name. Use a category or group key. Pair a field (form-key.field-key) with an exact answer. Check the file to preview the rules before importing.</p>
+    </fieldset>
+  {% endform_page %}
+{% endif %}
+{% endblock %}

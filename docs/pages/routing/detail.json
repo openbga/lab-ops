@@ -1,0 +1,80 @@
+{
+  "id": "routing-detail",
+  "routes": ["routing:rule-detail"],
+  "title": "Ticket rule",
+  "purpose": "Review what one ticket rule did and which revision ran for each ticket.",
+  "summary": "Read the runs for tickets you can open. Administrators can also check the current settings and earlier revisions, move or edit an active rule, or retire it.",
+  "tasks": [
+    {
+      "title": "Understand a run",
+      "steps": [
+        "Find the ticket in [[Runs]]. Check the time, event and revision.",
+        "Read [[Conditions]] and [[Result]]. A match can still leave the ticket unchanged.",
+        "Select the ticket number to check its timeline."
+      ]
+    },
+    {
+      "title": "Find the settings in force at the time",
+      "steps": [
+        "As an administrator, find the run’s revision in [[History]].",
+        "Check the recorded event, conditions, actions, author and reason.",
+        "For a table lookup use the version and row in [[Runs]]. The current table may have changed."
+      ]
+    },
+    {
+      "title": "Change a rule for future events",
+      "steps": [
+        "As an administrator, select [[Edit ticket rule]] to change settings or [[Move rule]] to change the order.",
+        "Give a reason and save. Check the new order with [[Try rules]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A later rule can replace a team or priority set by this rule. Check the ticket to see the final result.",
+    "Only tickets you may open now appear here. No ticket text or answer values appear in the run list.",
+    "An inactive destination team or missing table row skips the entire rule, even when the conditions match.",
+    "The number of notices requested does not confirm delivery. Staff access and notice settings are checked again before sending."
+  ],
+  "sections": [
+    {
+      "title": "Rule and actions",
+      "paragraphs": [
+        "Administrators and supervisors see the name and whether the rule is active or retired. Position is the current order among active rules. Retired rules keep their runs and revisions and can no longer be edited, moved or tried. Ticket rules returns to the list.",
+        "For a placement rule, this page is read-only. Administrators can return to Placement rules to manage it.",
+        "A condition that names an organization or site outside your directory is unavailable here and in earlier revisions. The rule still runs. Editing the current rule requires access to every organization and site its conditions name.",
+        "Administrators also see the current revision number, event and timing, conditions, actions and any internal note. The Decision table link opens its versions. An unavailable condition or inactive team needs review. Moving a restricted ticket can change which team may read it."
+      ],
+      "items": [
+        {"label": "Edit ticket rule", "description": "Administrators can save revised conditions, actions or timing with a reason. Earlier runs keep their revision."},
+        {"label": "Move rule", "description": "Administrators can change this rule’s position with a reason. The intervening rules shift by one. The action is unavailable if there is only one active rule."},
+        {"label": "Retire rule", "description": "Administrators can stop future runs with a reason. Retirement is permanent."},
+        {"label": "Try rules", "description": "Administrators can try the active list with sample values. No ticket changes or run records result."}
+      ]
+    },
+    {
+      "title": "Runs",
+      "paragraphs": [
+        "Newest runs appear first. Choose 25, 50 or 100 rows with Rows per page and Show, then use the page links. No runs to show means no recorded runs are visible to you. There is no search or alternate sort."
+      ],
+      "items": [
+        {"label": "Ticket", "description": "Permanent number. Select it to open that ticket."},
+        {"label": "Checked", "description": "Local date and time, event and rule revision considered on this occasion."},
+        {"label": "Conditions", "description": "Matched means all required tests passed. Did not match means the rule took no action."},
+        {"label": "Result", "description": "Applied shows values the rule set, whether staff received an internal note and the number of notices requested. Other results explain why no change was made. A laboratory transfer needs review means the rule would move an existing ticket to another laboratory or change teams after a form correction where placement rules are available. The ticket may have been closed, staff may have selected its team at intake, the team may be inactive or the table may have no matching row."},
+        {"label": "Lookup", "description": "Version of the table consulted and, if found, the row number with the header counted as row 1. A dash means no table was consulted."}
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "Administrators see each addition, edit, move and retirement in order, oldest first. Each entry includes who acted, when, why and the rule’s settings and position at that revision. A different rule’s move or retirement can shift the current position without revising this rule. Names are shown using available setup labels."
+      ]
+    }
+  ],
+  "sources": [
+    "routing/conditions.py", "routing/fields.py", "routing/urls.py", "routing/views.py", "routing/templates/routing/detail.html",
+    "routing/templates/routing/history.html", "routing/templates/routing/lookup.html",
+    "routing/presentation.py", "routing/models.py", "routing/engine.py", "routing/services.py",
+    "routing/notices.py", "desk/selectors.py", "tests/test_routing_ui.py"
+  ]
+}

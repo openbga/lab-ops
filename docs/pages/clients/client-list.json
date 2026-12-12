@@ -5,7 +5,7 @@
   ],
   "title": "Client organizations",
   "purpose": "Find the organizations the laboratory serves and open their contact details, contacts and portal accounts.",
-  "summary": "The organizations the laboratory serves. Open one to see its contacts and portal accounts.",
+  "summary": "Find the client organizations you can open. Check their contacts and portal accounts, or find organizations without an active contact.",
   "tasks": [
     {
       "title": "Find an organization",
@@ -17,7 +17,7 @@
     {
       "title": "Add an organization",
       "steps": [
-        "Select [[New organization]], enter at least the name, and save. Then add its contacts."
+        "Select [[New organization]] and enter the name. If your region access is limited, select a country in one of your regions. Save, then add sites and contacts."
       ]
     },
     {
@@ -35,17 +35,17 @@
       ]
     },
     {
-      "title": "List organizations of one type",
+      "title": "List organizations by type, country or state",
       "steps": [
-        "Open [[More filters]], choose the [[Organization type]] and select [[Apply]]."
+        "Open [[More filters]]. Choose an [[Organization type]], [[Country]] or [[State]] and select [[Apply]]."
       ]
     }
   ],
   "good_to_know": [
     "Every staff role can read this list. Only account managers and client services staff, and the admin role, add and change organizations.",
-    "An inactive organization stays in the list and keeps its records and history.",
+    "When region access is on, you can open organizations in your regions and those with a ticket you can read. An active site can put an organization in your region.",
     "Search does not look at contacts' names, the mailing address lines or internal notes.",
-    "One organization may have several accounts whose access ends before the day you choose. The list shows that organization once.",
+    "[[Country]] uses the organization’s own mailing address. A site in that country alone does not count.",
     "Selecting an email address opens your email application. Nothing is sent from here."
   ],
   "sections": [
@@ -54,7 +54,7 @@
       "items": [
         {
           "label": "Search",
-          "description": "Matches the organization name, account code, general email, main phone or city, ignoring case. It does not search contacts, street address lines, ZIP code or notes."
+          "description": "Matches the organization name, account code, general email, main phone or city, ignoring case. It does not search contacts, street address lines, country, postal code or notes."
         },
         {
           "label": "Status",
@@ -65,8 +65,16 @@
           "description": "More filters: Any type or one organization type (Healthcare facility or system, Physician practice or clinic, Referring laboratory, Employer or program administrator, Utility or municipality, Engineering or consulting firm, Manufacturer or food producer, Research sponsor or institution, Internal department, Other). Organizations with no recorded type do not match a chosen type."
         },
         {
+          "label": "Country",
+          "description": "Any country includes organizations without a recorded country. Choosing a country matches only the country recorded in the organization’s mailing address."
+        },
+        {
           "label": "State",
-          "description": "More filters: Any state or one state of the organization's mailing address (the 50 states, the District of Columbia and the territories, shown by name). Organizations with no recorded state do not match a chosen state."
+          "description": "Select a US state or territory for organizations with that state and either United States or a blank country. Any state leaves the state unrestricted."
+        },
+        {
+          "label": "Region",
+          "description": "With region access on and a grant of Every region, choose No region under More filters to find organizations whose own country and active sites put them in no active region. This includes missing countries and countries outside the region map. Any region removes this filter."
         },
         {
           "label": "Contacts",
@@ -96,6 +104,9 @@
           "label": "Email link",
           "description": "Opens your email application; this page does not send an email."
         }
+      ],
+      "paragraphs": [
+        "With region access on, each organization belongs to the active regions covering its country and the countries of its active sites. You can also open the organization if you can read one of its tickets, even a closed one. Every region includes organizations without a region. An account owner gets no extra access from that assignment."
       ]
     },
     {
@@ -127,7 +138,7 @@
         },
         {
           "label": "City, State",
-          "description": "Mailing address city and state, or a dash. Each is sortable."
+          "description": "City shows the mailing address city with the country underneath when recorded. State shows the state, province or region. Sort by city or by state. Missing values show a dash."
         }
       ]
     },
@@ -147,7 +158,7 @@
         },
         {
           "label": "More filters",
-          "description": "Opens the organization type, state, contact, account owner and portal access filters. Stays open while any of them is active or invalid."
+          "description": "Opens the Organization type, Country, Region, State, Contacts, account owner and portal access filters when available. Stays open while any of them is active or invalid."
         },
         {
           "label": "Clear all / filter chips",
@@ -208,6 +219,10 @@
     "clients/templates/clients/client_list.html",
     "templates/includes/grid_columns_dialog.html",
     "static/js/grid.js",
-    "clients/tests/test_organization_structure.py"
+    "clients/tests/test_organization_structure.py",
+    "core/addresses.py",
+    "core/countries.py",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

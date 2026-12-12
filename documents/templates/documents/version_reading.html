@@ -49,7 +49,7 @@ the same rows).
           <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ request.person|person }}</span></th>
           <td class="vr-wrap"><span>{% status label=request.status_label tone=request.status_tone plain=True %}{% if request.status == "lapsed" %}<br><span class="vr-muted small">From <time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time></span>{% endif %}</span></td>
           <td class="vr-nowrap"><time datetime="{{ request.asked_on|date:'Y-m-d' }}">{{ request.asked_on|date:"Y-m-d" }}</time></td>
-          <td class="vr-wrap">{% if request.sign_off %}<span><span class="vr-break-anywhere">{{ request.sign_off.signer_name }}</span>, <span class="vr-nowrap"><time datetime="{{ request.sign_off.signed_at|date:'c' }}">{{ request.sign_off.signed_at|date:"Y-m-d H:i" }}</time></span>{% if not request.sign_off_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td class="vr-wrap">{% if request.sign_off %}<span><span class="vr-break-anywhere">{{ request.sign_off.signer_name }}</span>, <span class="vr-nowrap"><time datetime="{% reader_time request.sign_off.signed_at "c" %}">{% reader_time request.sign_off.signed_at %}</time></span>{% if not request.sign_off_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

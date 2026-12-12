@@ -66,6 +66,9 @@
           "label": "New follow-up ticket",
           "description": "Shown only on a closed ticket. Opens the ticket form with this ticket's number carried along."
         }
+      ],
+      "paragraphs": [
+        "A reply can trigger a rule that moves the ticket to another team at the same performing laboratory. The rule does not read your message text."
       ]
     },
     {
@@ -97,6 +100,10 @@
         {
           "label": "Follow-up of, Followed up in",
           "description": "Follow-up of links to the closed ticket this one follows up. Followed up in lists up to three follow-up tickets raised from this one. Both show only tickets your account can see."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The laboratory handling the ticket. Shown when regions or multiple laboratories are configured. The displayed laboratory changes when staff transfer the ticket."
         }
       ]
     },
@@ -217,6 +224,9 @@
     "accounts/kept.py",
     "static/js/kept-typing.js",
     "templates/includes/kept_typing.html",
-    "core/access.py"
+    "core/access.py",
+    "routing/actions.py",
+    "locations/models.py",
+    "desk/tests/test_ticket_locations.py"
   ]
 }

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_intro %}<p class="vr-page-intro">Choose how times appear on your pages. This leaves deadlines and calendar days unchanged.</p>{% endblock %}
+{% block content %}
+{% form_page form=form submit_label="Save" class="vr-narrow" %}{% endform_page %}
+{% endblock %}

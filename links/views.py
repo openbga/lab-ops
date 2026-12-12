@@ -19,7 +19,6 @@ from django.views.decorators.http import require_POST
 
 from accounts.acting import hold_actor
 from accounts.roles import require_staff
-from clients.models import Client
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import reading_account
 from core.ids import whole_number
@@ -28,6 +27,7 @@ from core.models import AccessKind, AuditEvent
 from desk.emergency import sees_patient_information
 from desk.forms import ticket_revision
 from desk.selectors import openable_requests, staff_requests
+from region_access.clients import staff_clients
 
 from .forms import (
     LinkEditForm,
@@ -276,7 +276,7 @@ def request_link_add(request, pk):
 @login_required
 def client_link_add(request, pk):
     require_staff(request.user)
-    client = get_object_or_404(Client, pk=pk)
+    client = get_object_or_404(staff_clients(request.user), pk=pk)
     back = reverse("clients:client-detail", args=[client.pk])
     form = LinkForm(request.POST or None, allow_person=False, for_request=False)
     if request.method == "POST" and form.is_valid():
@@ -315,6 +315,8 @@ def _attachment_for(user, pk, *, reveal=False):
     )
     if attachment.request_id is not None:
         _readable_request(user, attachment.request_id, opened=reveal)
+    elif not staff_clients(user).filter(pk=attachment.client_id).exists():
+        raise Http404
     if attachment.is_person and not can_see_person_links(user):
         if not (
             reveal
@@ -480,7 +482,7 @@ def link_detail(request, pk):
     link = _link_for(request.user, pk)
     readable = staff_requests(request.user).values("pk")
     attachments = list(
-        link.attachments.filter(Q(request__isnull=True) | Q(request__in=readable))
+        link.attachments.filter(Q(client__in=staff_clients(request.user)) | Q(request__in=readable))
         .select_related("request", "client", "added_by", "removed_by")
         .order_by("added_at", "pk")
     )

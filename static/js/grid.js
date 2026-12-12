@@ -241,7 +241,7 @@
           button.setAttribute("data-vr-col-id", id);
           button.setAttribute("aria-label", "Move " + col.label + " " + spec[0]);
           button.disabled = spec[2];
-          button.innerHTML = window.vrUi.icon(spec[1]);
+          button.append(window.vrUi.icon(spec[1]));
           item.append(button);
         });
       }

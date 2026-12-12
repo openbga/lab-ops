@@ -1,8 +1,6 @@
 """The Person filter's remote option list (core.lookups): every account, staff or client portal,
 active or not, for holders of the review capability only."""
 
-from django.contrib.auth import get_user_model
-
 from core.lookups import Lookup, register
 
 from .permissions import require_reviewer
@@ -20,7 +18,9 @@ def _label(account):
 
 def _accounts(request):
     require_reviewer(request.user)
-    return get_user_model().objects.select_related("client")
+    from .access_report import report_accounts
+
+    return report_accounts(request.user)
 
 
 register(

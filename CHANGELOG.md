@@ -8,13 +8,67 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Act on ticket changes and elapsed time (2026-12-11, Ticket rules)
+
+  Rules can change a team or priority, add an internal note and notify staff after a ticket changes, a service target passes or a ticket stays in a state for a chosen period. Each action names the rule responsible.
+
+  <details><summary>Technical notes</summary>
+
+  Apply jobs.0002_rule_account with the routing migrations. The existing scheduler runs Timed ticket rules. The first automated change creates an account named Automation rules that cannot sign in. The public demonstration has no scheduler.
+
+  </details>
+
 - **Added:** Check setup and records review from Dashboard (2026-12-11, Dashboard)
 
   Administrators can check routing, certificates and scheduled jobs. Reviewers can see when audit reviews are due and follow up on emergency access and unused accounts.
 
+- **Added:** Choose the performing laboratory for new tickets (2026-12-11, Ticket rules)
+
+  Administrators can route new tickets by country, region, category or a choice on a form. Try an example or preview a CSV file before saving. Placement rules show which team will take the ticket and which rules need review.
+
+  <details><summary>Technical notes</summary>
+
+  Apply routing migration 0003 with the location and ticket migrations. Existing tickets stay with their recorded laboratory. Reversal is blocked after a placement rule or a placement review has been recorded.
+
+  </details>
+
 - **Added:** Follow decisions on Quality work (2026-12-11, Dashboard)
 
   Supervisors, document approvers and internal auditors can open pending decisions, overdue work and period summaries from the Dashboard.
+
+- **Added:** Limit client organizations by region (2026-12-11, Client organizations)
+
+  With region access on, staff can open organizations in their regions and those with a ticket they can read.
+
+  <details><summary>Technical notes</summary>
+
+  The directory uses the current countries of each organization and its active sites. An import checks access for every row at preview and again when saved. Portal accounts keep their organization and site access.
+
+  </details>
+
+- **Added:** Limit staff access by region and laboratory (2026-12-11, Region access)
+
+  Administrators can grant staff named regions or every region, set a last day and check who still needs access.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the region_access migration with the release. Region access starts off. Give each active staff account a region or team before switching it on. No role automatically grants every region.
+
+  </details>
+
+- **Changed:** Manage portal accounts within your regions (2026-12-11, Administration)
+
+  With region access on, superusers can manage portal accounts only for client organizations they can read. To move an account, they need access to both organizations.
+
+- **Added:** Review and sign region grants (2026-12-11, Access review)
+
+  Reviewers can sign off on each region grant. With region access on, Audit review follows the reviewer’s current ticket and client access.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before signing region grants. The new decision type preserves existing signed reviews.
+
+  </details>
 
 - **Added:** Review service for your client accounts (2026-12-11, Dashboard)
 
@@ -29,6 +83,74 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   Apply core migration 0014 before deploying the new code. The complaint threshold starts at 5 laboratory days.
   Administrators can choose 1 to 60 days in Dashboard settings. Rolling back the migration removes this
   setting and retains its audit history.
+
+  </details>
+
+- **Added:** Route new tickets with rules (2026-12-11, Ticket rules)
+
+  Administrators can try and order rules that choose a new ticket's team and priority. The ticket keeps the rule revision that acted. Administrators and supervisors can review runs for tickets they can open.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the routing and decision_tables migrations and deploy the updated web and job workers together. No routing rule is installed on an existing desk. A new synthetic demonstration includes example pickup rules.
+
+  </details>
+
+- **Added:** Set service calendars by laboratory and region (2026-12-11, Service targets)
+
+  Set local opening hours and holidays for each laboratory. Transferred tickets count the time left on the destination calendar.
+
+  <details><summary>Technical notes</summary>
+
+  Run the database migrations before starting the application. Existing targets still cover
+  all laboratories and regions. Existing business clocks keep the organization’s time zone
+  and their deadlines. The migration refuses reversal if a calendar has an explicit time
+  zone, a target names a laboratory or region, or a clock records a transfer or a time zone
+  different from the organization’s.
+
+  </details>
+
+- **Added:** Set up decision tables for ticket rules (2026-12-11, Decision tables)
+
+  Administrators can preview and import CSV tables that set a ticket's team or priority and export any published version.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the decision table migrations to add versioned tables and indexed row matching.
+
+  </details>
+
+- **Added:** Set up regions and performing laboratories (2026-12-11, Regions and laboratories)
+
+  Administrators can group countries into regions, record which regions each laboratory serves and assign teams to laboratories.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before starting the updated application. The locations migration creates one
+  laboratory from the existing profile. The teams migration assigns every team to that laboratory.
+  No regions are added. To move a team, reassign or close its outstanding tickets first.
+
+  </details>
+
+- **Changed:** Ticket access follows the work (2026-12-11, Tickets)
+
+  With region access on, tickets leave your lists, counts and notices when they move beyond your regions and laboratories.
+
+  <details><summary>Technical notes</summary>
+
+  Region access starts off. When enabled, the same limits apply to supervisors and to emergency access.
+  The Scheduled jobs page shows organization-wide totals for ticket jobs only to administrators with Every region.
+
+  </details>
+
+- **Added:** Track the laboratory handling each ticket (2026-12-11, Tickets)
+
+  Staff can group tickets by region or performing laboratory and record why work moved between laboratories.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before starting the updated application. Existing tickets keep the original laboratory
+  and have no country or region. The new controls appear after adding a region or a second laboratory.
 
   </details>
 
@@ -178,6 +300,14 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Choose your display time zone (2026-12-11)
+
+  With multiple performing laboratories, staff can follow their teams’ time zone or choose one from the account menu.
+
+- **Changed:** Count ticket days by performing laboratory (2026-12-11, Tickets)
+
+  With several laboratories, ticket ages, waits and automatic closing now follow each ticket’s performing laboratory time zone.
+
 - **Added:** Find new replies on portal home (2026-12-11, Client portal)
 
   Clients can find new laboratory replies, check when resolved tickets can close and see when their portal access is due to end.
@@ -185,6 +315,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 - **Changed:** Find sections on long staff pages (2026-12-11)
 
   On this page highlights your section beside the darker staff menu on wide screens and opens from a button on smaller screens.
+
+- **Added:** Record countries on addresses (2026-12-11, Client organizations)
+
+  Record countries on laboratory, organization and site addresses, filter organizations by country, and import countries by name or two-letter code.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving this release. The core and clients country migrations leave existing countries blank and widen the state and postal code fields. They refuse reversal while any affected address has a recorded country.
+
+  </details>
 
 - **Added:** See progress on nonconformances (2026-12-11, Nonconformances)
 

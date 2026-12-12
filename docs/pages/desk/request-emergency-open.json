@@ -33,7 +33,8 @@
     "It lasts 60 minutes and covers this ticket only. You can read the ticket and download its files, but you cannot change it.",
     "Its patient information stays hidden unless you can view patient information. Where it holds patient information hidden from you, Use emergency access on the ticket starts a separate use for that.",
     "Each time you open the ticket or download one of its files, the record names this use. Reviewers read your explanation, so keep patient information out of it.",
-    "Supervisors and reviewers with an email address are sent a notice, where the deployment sends email. The use then waits for a review by someone other than you."
+    "Where email is on, supervisors and reviewers with access receive a notice. Someone else reviews your use after it ends.",
+    "Emergency access cannot open a ticket outside your regions and performing laboratories. If a ticket moves out of your scope, access stops immediately."
   ],
   "sections": [
     {
@@ -66,7 +67,7 @@
         },
         {
           "label": "Open with emergency access",
-          "description": "Reads your account and the ticket again as they stand. Nothing starts if you can now open the ticket without emergency access (the page then shows Not needed) or no longer hold Can use emergency access (Not found, or not permitted when you can read the ticket). Otherwise it records, together, the use (your name, username and roles as they are now, the ticket, what it gives, the reason, the explanation, the start and the end), a change event Emergency access started (the ticket, what it gives, the reason, the start and the end, never the explanation) and an email notice for each supervisor and reviewer. The ticket opens with a message such as Emergency access started. You can read REQ-000123 until 14:05, in the laboratory's time zone."
+          "description": "Reads your account and the ticket again as they stand. Nothing starts if you can now open the ticket without emergency access (the page then shows Not needed) or no longer hold Can use emergency access (Not found, or not permitted when you can read the ticket). Otherwise it records, together, the use (your name, username and roles as they are now, the ticket, what it gives, the reason, the explanation, the start and the end), a change event Emergency access started (the ticket, what it gives, the reason, the start and the end, never the explanation) and an email notice for each eligible supervisor and reviewer. The ticket opens with a message such as Emergency access started. You can read REQ-000123 until 14:05, in your display time zone."
         },
         {
           "label": "Cancel",
@@ -85,6 +86,7 @@
     {
       "title": "Who is told",
       "paragraphs": [
+        "With region access on, only supervisors and reviewers who can read the ticket receive a notice. The application checks again before sending. A reviewer needs membership of the ticket's team or a supervisor role for a restricted category.",
         "Starting a use records an email notice to each supervisor (the supervisor or admin role) and to each staff member with a laboratory role who holds Can review access and audit records, except you, whose account is active and has an email address. It gives the ticket number, a fixed sentence saying that a member of staff used emergency access to open this restricted ticket, the laboratory's name and a sign-in link: for a reviewer, to the use's page under Access review; for a supervisor who is not a reviewer, to the ticket's Who opened it page. It never holds your name, reason or explanation.",
         "The notice is sent whatever each recipient chose for their own email notices. Before each attempt the application checks again that the recipient is still an active staff account with an email address and still a supervisor or a reviewer, and drops the notice otherwise. Where the deployment does not send email, as on the public demonstration, the notices are recorded as not sent. On Scheduled jobs, a notice that needs attention reads Emergency access used to open a restricted ticket."
       ]
@@ -93,7 +95,8 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold Can use emergency access, given to the person or to a role group by a superuser in the admin console; whether you hold Can view patient information does not matter here. Nobody holds it until a superuser gives it, so emergency access is off until then. A capability given directly can have a last day, after which it gives nothing. Client portal accounts are refused.",
-        "To staff who cannot use emergency access, the page answers Not found for a ticket they cannot open, as for a number no ticket has, so it says nothing about which tickets exist; for a ticket they can read, it answers that they are not permitted. A number no ticket has answers Not found to every staff account with a laboratory role. Someone not signed in is sent to sign in, and a client portal account or a staff account without a laboratory role is told it is not permitted, whether or not the ticket exists. Each of these is decided before Confirm it is you, so a refused request checks no password."
+        "To staff who cannot use emergency access, the page answers Not found for a ticket they cannot open, as for a number no ticket has, so it says nothing about which tickets exist; for a ticket they can read, it answers that they are not permitted. A number no ticket has answers Not found to every staff account with a laboratory role. Someone not signed in is sent to sign in, and a client portal account or a staff account without a laboratory role is told it is not permitted, whether or not the ticket exists. Each of these is decided before Confirm it is you, so a refused request checks no password.",
+        "When region access is on, you need a grant that covers the ticket's region or membership of a team at its performing laboratory. If the ticket has no region, you need that membership or the Every region grant. These limits apply throughout the use, including to files and reveals."
       ]
     },
     {
@@ -125,6 +128,7 @@
     "audit_review/emergency.py",
     "core/access.py",
     "core/form_surfaces.py",
-    "jobs/views.py"
+    "jobs/views.py",
+    "region_access/scope.py"
   ]
 }

@@ -1,0 +1,52 @@
+{
+  "id": "routing-placement-list",
+  "routes": ["routing:placement-list"],
+  "title": "Placement rules",
+  "purpose": "See how new tickets reach a team and its performing laboratory.",
+  "summary": "Administrators can check the order of placement rules, try an example and change where new tickets go. Placement is available once the laboratory has a region or another performing laboratory.",
+  "tasks": [
+    {"title": "Check where a ticket would go", "steps": [
+      "Select [[Try placement]].",
+      "Choose a category and any sample country or answer, then select [[Try placement]]."
+    ]},
+    {"title": "Find rules that cannot place a ticket", "steps": [
+      "Set [[Status]] to [[Needs review]] and select [[Apply]].",
+      "Read the reason under the rule’s name. Use [[Actions]] to edit or retire it."
+    ]},
+    {"title": "Set up placement", "steps": [
+      "Select [[New placement rule]] for one rule or [[Import placement rules]] to check a CSV file.",
+      "After saving, check the positions and try a sample ticket."
+    ]},
+    {"title": "Follow an earlier decision", "steps": [
+      "Search for the rule and select its name.",
+      "Find the ticket in [[Runs]] and check which revision applied."
+    ]}
+  ],
+  "good_to_know": [
+    "The first match with an active team ends the check. A country rule can beat a region rule even if only the region rule names the exact category.",
+    "The list keeps its evaluation order even when you filter it. A hidden rule can still place tickets.",
+    "With no matching placement, ordinary ticket rules can still change the team. Otherwise the category’s team applies, then the default team.",
+    "Changing the rules never moves tickets already placed."
+  ],
+  "sections": [
+    {"title": "Order and actions", "items": [
+      {"label": "Position", "description": "Country comes before region, then any place. At the same level of place, category precedes group, then any category. Within each of those levels a specific answer comes first. Earlier creation breaks remaining ties. The order updates automatically."},
+      {"label": "Rule", "description": "Select the name to review revisions and runs for tickets you can open. Retired rules follow active ones and have no position."},
+      {"label": "Conditions", "description": "All must match. Every ticket means no conditions. An unavailable condition hides a test that the current setup no longer supports."},
+      {"label": "Team and Laboratory", "description": "The assigned team determines the performing laboratory. A placement that assigns a team stops the new ticket rules. Ticket rules opens the list checked if placement does not assign one."},
+      {"label": "Needs review", "description": "The team is unavailable, the conditions have changed or match no active ticket, or earlier rules cover every possible match. The warning link shows all affected rules. Warnings consider the full active list."},
+      {"label": "Actions", "description": "On an active rule, Edit placement rule changes the conditions, name or destination. Retire placement rule stops future checks. Both require a reason. Retired rules keep their history."},
+      {"label": "New placement rule", "description": "Create a rule for new tickets. The same combination of conditions cannot be active twice."},
+      {"label": "Import placement rules", "description": "Preview and add new rules together from a CSV file. Existing rules stay in place."},
+      {"label": "Try placement", "description": "See which team would take a sample ticket and which rules were checked. Nothing is saved."}
+    ]},
+    {"title": "Find a rule", "items": [
+      {"label": "Search", "description": "Find part of a rule, team or laboratory name, ignoring case. Enter up to 200 characters."},
+      {"label": "Status", "description": "All rules is the default. Active includes rules needing review. Needs review shows just those warnings. Retired shows past rules only."},
+      {"label": "Apply", "description": "Apply the search and status together. Correct invalid filters before results appear. Remove a filter or use Clear all or Clear filters to see more results."},
+      {"label": "Filter and sort", "description": "Opens the controls on a phone. The order is fixed. Columns changes the visible columns and their layout. Rule, Position and Actions stay visible."},
+      {"label": "Rows per page", "description": "Choose 25, 50 or 100 rules and use the page links. With no placement rules yet, use New placement rule to start."}
+    ]}
+  ],
+  "sources": ["routing/urls.py", "routing/placement_views.py", "routing/placement_forms.py", "routing/placement.py", "routing/engine.py", "routing/templates/routing/placement_list.html", "templates/includes/grid_toolbar.html", "core/grids.py", "tests/test_placement_ui.py"]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "region-access-add",
+  "routes": ["region_access:grant-add"],
+  "title": "Add region grant",
+  "purpose": "Give one staff account access to a named region or every region, with an optional last day.",
+  "summary": "Administrators can grant a staff account one named region at a time or every region at once. You can prepare grants before turning region access on.",
+  "tasks": [
+    {"title": "Give someone a region", "steps": [
+      "Check or choose the [[Staff account]].",
+      "Choose the named region in [[Region]]. For temporary coverage, enter the [[Last day]].",
+      "Enter the [[Reason]] and confirm your identity if asked.",
+      "Select [[Add region grant]]. Repeat for any other named regions."
+    ]},
+    {"title": "Give access to every region", "steps": [
+      "First remove any named grants for this account on [[Region access]], including ended ones.",
+      "Check the [[Staff account]] and select [[Every region]] in [[Region]].",
+      "Enter a [[Last day]] if needed and the [[Reason]].",
+      "Confirm your identity if asked and select [[Add region grant]]."
+    ]}
+  ],
+  "good_to_know": [
+    "[[Every region]] covers future regions and tickets without a region. It cannot be combined with a named region.",
+    "The person still needs permission for restricted categories.",
+    "If the grant already appears under [[Region grants]], use [[Edit last day]] there to extend or renew it."
+  ],
+  "sections": [
+    {"title": "Account and region", "items": [
+      {"label": "Staff account", "description": "Required. A selection from the missing coverage warning starts with that account selected. Search by name, username or email. Each word must match. Results show active staff role holders by first name, last name and username in groups of 20. Client portal accounts cannot receive a grant."},
+      {"label": "Region", "description": "Required. Choose one active region by name or explicitly choose Every region. Every region includes records without a region. A blank choice gives no access. Duplicate grants and mixing Every region with named grants are refused, even when a listed grant has ended."},
+      {"label": "Last day", "description": "Optional. Leave empty for no end, or choose today through 100 years ahead. Use YYYY-MM-DD in the time zone shown. Access ends at the start of the following day. A later time zone change leaves the stored end in place."},
+      {"label": "Reason", "description": "Required. Enter up to 2,000 characters. The reason goes into the history with the staff account, grant, administrator and time."},
+      {"label": "Confirm it is you", "description": "When asked, enter Your password and any required Authenticator or recovery code. Accounts without a password use the code alone. Recent confirmation in the same session counts."},
+      {"label": "Add region grant", "description": "Checks the account, region and existing grants again, records the grant and returns to Region access. The grant affects access while the limit is on. Correct any errors and try again."},
+      {"label": "Cancel", "description": "Returns to Region access without granting access."}
+    ]}
+  ],
+  "sources": ["region_access/urls.py", "region_access/views.py", "region_access/services.py", "region_access/models.py", "region_access/forms.py", "region_access/templates/region_access/form.html", "core/lookups.py", "accounts/confirmation.py", "accounts/grant_ends.py", "region_access/tests/test_grants.py"]
+}

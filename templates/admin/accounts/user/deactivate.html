@@ -36,7 +36,7 @@ unless they did recently.
 <p>Deactivating it:</p>
 <ul>
 <li>ends every session of the account at once ({% if open_count %}{{ open_count }} session{{ open_count|pluralize }} {{ open_count|pluralize:"is,are" }} open now{% else %}none is open now{% endif %}), and anything typed there and not saved is lost;</li>
-<li>returns the open tickets assigned to it to their team queues ({% if open_tickets %}{{ open_tickets }} open ticket{{ open_tickets|pluralize }} now{% else %}none now{% endif %});</li>
+<li>returns the open tickets assigned to it to their team queues{% if open_tickets != None %} ({% if open_tickets %}{{ open_tickets }} open ticket{{ open_tickets|pluralize }} now{% else %}none now{% endif %} in your view){% endif %};</li>
 <li>stops it signing in. What it holds stays on the account and gives nothing until it is made active again with Active on the account's page, which gives back each grant whose last day has not passed: review them then;</li>
 <li>records what it holds, as listed above, with your reason, on the account's page.</li>
 </ul>

@@ -441,3 +441,56 @@ def test_signed_in_upload_page_has_help_and_columns(client, manager):
     assert client.login(username=manager.username, password=PASSWORD)
     html = client.get(reverse("dataimport:upload", args=["contacts"])).content.decode()
     assert "site_codes" in html and "contacts-template.csv" in html
+
+
+def test_import_countries_by_code_and_name_and_update_without_country(manager):
+    organizations = (
+        "account_code,name,state,country,postal_code\r\n"
+        "EXA,Example North,Québec, cAnADa ,Example code 123\r\n"
+        "EXB,Example South,ny,us,12345\r\n"
+    )
+    run(ORGANIZATIONS, organizations, manager)
+    north = Client.objects.get(account_number="EXA")
+    assert north.address_lines == ["Québec Example code 123", "Canada"]
+    assert Client.objects.get(account_number="EXB").address_lines == ["NY 12345", "United States"]
+    sites = (
+        "account_code,site_code,name,country,state\r\n"
+        "EXA,N,Example Office,de,Bayern\r\n"
+        "EXB,S,Example Annex,Canada,Ontario\r\n"
+    )
+    run(SITES, sites, manager)
+    assert ClientSite.objects.get(code="N").country == "DE"
+    assert ClientSite.objects.get(code="S").country == "CA"
+    assert (
+        run(SITES, sites.replace("de,Bayern", "Germany,Bayern"), manager).counts["unchanged"] == 2
+    )
+    run(SITES, "account_code,site_code,state\r\nEXA,N,Berlin\r\n", manager, reason="Moved")
+    assert ClientSite.objects.get(code="N").address_lines == ["Berlin", "Germany"]
+    run(ORGANIZATIONS, "account_code,state\r\nEXA,Alberta\r\n", manager, reason="Moved")
+    north.refresh_from_db()
+    assert north.address_lines == ["Alberta Example code 123", "Canada"]
+    data = b"account_code,country\r\nEXA,\r\n"
+    preview = preview_file(ORGANIZATIONS, actor=manager, data=data, filename="change.csv")
+    assert not preview.ok  # Existing region and postal code are incompatible with clearing.
+    assert {e.split(":")[0] for e in preview.rows[0].errors} == {"state", "postal_code"}
+
+
+@pytest.mark.parametrize("record_type", [ORGANIZATIONS, SITES], ids=lambda t: t.slug)
+def test_unknown_countries_name_every_failed_row_and_block_import(manager, record_type):
+    Client.objects.create(name="Example A", account_number="A")
+    extra = "site_code," if record_type is SITES else ""
+    text = f"account_code,{extra}country,name\r\n"
+    for i, country in enumerate(("ZZ", "canada", "Exampleland")):
+        key = f"A,S{i}" if record_type is SITES else f"X{i}"
+        text += f"{key},{country},Example {i}\r\n"
+    args = {"actor": manager, "data": text.encode(), "filename": "countries.csv"}
+    preview = preview_file(record_type, **args)
+    assert not preview.ok
+    errors = [(row.line, row.errors) for row in preview.rows if row.errors]
+    assert [line for line, _ in errors] == [2, 4]
+    for (_, messages), value in zip(errors, ("ZZ", "Exampleland"), strict=True):
+        assert any(message.startswith("country:") and value in message for message in messages)
+    with pytest.raises(ValidationError):
+        commit_file(record_type, state_token=preview.state_token, reason="", **args)
+    assert Client.objects.count() == 1
+    assert not ClientSite.objects.exists()

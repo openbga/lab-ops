@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'decision_tables:table-list' as list_url %}
+  {% breadcrumbs section="Decision tables" section_url=list_url %}
+{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Find exact CSV headers and the values each column accepts.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'decision_tables:column-reference' 'team' %}">Set team</a>
+  <a class="btn btn-outline-secondary" href="{% url 'decision_tables:column-reference' 'set_priority' %}">Set priority</a>
+{% endblock %}
+{% block content %}
+  {% panel title="Match columns" table=True class="mb-3" %}
+    {% grid_toolbar label="Filter match columns" grid="decision_tables.columns" placeholder="Column name or header" %}
+    {% list_results items=page_obj noun="columns" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" aria-labelledby="match-columns-heading" data-vr-grid="decision_tables.columns" data-vr-grid-version="1">
+          <thead><tr>
+            {% sort_header label="Column" asc="label" desc="-label" col="label" locked=True %}
+            {% sort_header label="CSV header" asc="code" desc="-code" col="code" %}
+          </tr></thead>
+          <tbody>
+            {% for code, label in page_obj %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'decision_tables:column-reference' code %}">{{ label }}</a></th>
+              <td><code class="vr-request-id">{{ code }}</code></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% panel title="File format" %}
+    <p>Use one to {{ max_columns }} match columns and at least one return column. Leave a match cell blank to match any value, including a missing one. Each row must set a team, a priority or both.</p>
+    <p>Every ticket can match at most one row. If two rows overlap, narrow one or both rows before importing.</p>
+    <pre aria-label="Example CSV">client_state,set_priority
+NY,high
+PA,normal</pre>
+  {% endpanel %}
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block extra_js %}<script src="{% static 'js/ticket-rules.js' %}" defer></script>{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if decision %}
+  {% panel title="Result" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Team" value=decision.team empty="No team" %}
+      {% fact label="Priority" value=priority empty="No priority" %}
+    </dl>
+  {% endpanel %}
+  {% panel title="Rules checked" table=True class="mb-3" %}
+    {% list_results items=steps empty_title="No rules to check" empty_body="There are no active rules for this event and timing." %}
+      <div class="vr-table-wrap"><table class="table vr-table">
+        <thead><tr>
+          <th scope="col">Rule</th><th scope="col">Conditions</th><th scope="col">Result</th>
+          <th scope="col">Team</th><th scope="col">Priority</th><th scope="col">Lookup</th>
+        </tr></thead>
+        <tbody>
+          {% for row in steps %}
+            <tr>
+              <th scope="row"><a class="vr-row-link" href="{% url 'routing:rule-detail' row.step.revision.rule_id %}">{{ row.step.revision.name }}</a><div class="vr-muted">{{ row.event }} · Revision {{ row.step.revision.number }}</div></th>
+              <td>{{ row.step.matched|yesno:"Matched,Did not match" }}</td>
+              <td>{{ row.outcome }}
+                {% if row.step.outcome == "applied" %}
+                  {% if row.step.revision.note %}<div>Would add an internal note</div>{% endif %}
+                  {% if row.step.revision.notify %}<div>Would request notifications</div>{% endif %}
+                  {% if row.step.revision.stop %}<div>Stops the list</div>{% endif %}
+                {% endif %}
+              </td>
+              <td>{{ row.step.team|default:"—" }}</td>
+              <td>{{ row.priority|default:"—" }}</td>
+              <td>{% include "routing/lookup.html" with item=row.step only %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endif %}
+{% form_page form=form id="rule-trial" class="vr-form-wide" cancel_url=cancel_url submit_label=submit_label %}
+  <fieldset class="vr-form-section" data-rule-focus="{{ form.focus }}">
+    <legend>Sample event</legend>
+    <p class="vr-form-note">Use invented values. Trying the active rules creates no tickets, notes, notices or run records.</p>
+    {% include "routing/event.html" with form=form only %}
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Sample ticket</legend>
+    {% if not form.changes %}
+      <p class="vr-form-note">The category fills in its group and default priority when left blank. Choose organization and site details separately.</p>
+    {% else %}
+      <p class="vr-form-note">Enter the values after the event. Where a rule tests a change, the new value also supplies the current value.</p>
+    {% endif %}
+    <div class="row g-3">
+      {% if form.chosen_team %}<div class="col-12 col-md-6">{{ form.chosen_team.as_field_group }}</div>{% endif %}
+      {% for field in form.visible_fields %}
+        {% if field.name in form.samples %}<div class="col-12 col-md-6">{{ field.as_field_group }}</div>{% endif %}
+      {% endfor %}
+    </div>
+  </fieldset>
+{% endform_page %}
+{% endblock %}

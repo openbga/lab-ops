@@ -7,9 +7,9 @@ Each part carries its state, target and applicable deadline, pause or completion
   {% for part in parts %}{% if part.state != "none" %}
   <li>
     <div class="vr-clock-name">{{ part.name }} {% status label=part.label tone=part.tone plain=True %}</div>
-    {% if part.met_at %}<div>Met <time datetime="{{ part.met_at|date:'c' }}">{{ part.met_at|date:"Y-m-d H:i" }}</time></div>
-    {% elif part.paused_since %}<div>Paused since <time datetime="{{ part.paused_since|date:'c' }}">{{ part.paused_since|date:"Y-m-d H:i" }}</time></div>
-    {% elif part.due_at %}<div>Due <time datetime="{{ part.due_at|date:'c' }}">{{ part.due_at|date:"Y-m-d H:i" }}</time></div>{% endif %}
+    {% if part.met_at %}<div>Met <time datetime="{% reader_time part.met_at "c" %}">{% reader_time part.met_at %}</time></div>
+    {% elif part.paused_since %}<div>Paused since <time datetime="{% reader_time part.paused_since "c" %}">{% reader_time part.paused_since %}</time></div>
+    {% elif part.due_at %}<div>Due <time datetime="{% reader_time part.due_at "c" %}">{% reader_time part.due_at %}</time></div>{% endif %}
     <span class="vr-muted small">Target {{ part.minutes|duration }}</span>
   </li>
   {% endif %}{% endfor %}

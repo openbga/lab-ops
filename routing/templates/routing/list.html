@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+{% if admin %}
+  {% if show_placement %}<a class="btn btn-outline-secondary" href="{% url 'routing:placement-list' %}">Placement rules</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'routing:rule-try' %}">Try rules</a>
+  <a class="btn btn-primary" href="{% url 'routing:rule-create' %}">{% icon name="plus-lg" %}New ticket rule</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if admin %}
+  {% url 'routing:rule-create' as create_url %}
+  <p>{% if show_placement %}A placement rule that assigns a team runs before these rules and stops the list. {% endif %}Rules run in order for each event. If two set the same value, the later one decides. Manage lookup rows in <a href="{% url 'decision_tables:table-list' %}">Decision tables</a>.</p>
+{% else %}
+  <p>Choose a rule to see when it ran and what changed on tickets you can open.</p>
+{% endif %}
+{% panel title="Ticket rules" table=True hidden_title=True %}
+  {% list_results items=rules noun="rules" empty_title="No ticket rules yet" empty_body="No rules have been added to this list." action_url=create_url action_label="New ticket rule" %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr>
+        <th scope="col">Rule</th><th scope="col">Position</th>
+        {% if admin %}<th scope="col">Event</th><th scope="col">Conditions</th><th scope="col">Actions</th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for rule in rules %}
+          <tr>
+            <th scope="row"><a class="vr-row-link" href="{% url 'routing:rule-detail' rule.pk %}">{{ rule.current.name }}</a></th>
+            <td>{% if rule.retired %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{{ rule.position }}{% endif %}</td>
+            {% if admin %}
+              <td>{{ rule.current.when }}</td>
+              <td>{{ rule.current.criteria }}</td>
+              <td>{{ rule.current.actions }}{% if not rule.retired %}{% for warning in rule.current.warnings %}<div>{% status tone="warning" plain=True label="Review" %} {{ warning }}</div>{% endfor %}{% endif %}</td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

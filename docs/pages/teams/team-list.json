@@ -35,8 +35,8 @@
   "good_to_know": [
     "Every staff role can read this page. Only the admin role creates and edits teams; admins and supervisors manage members on the team's page.",
     "Inactive teams stay in the list, after the active ones. They take no new tickets, and their records and history stay.",
-    "The default team receives tickets whose category names no team.",
-    "Open or waiting tickets counts the same tickets you can open from the linked list."
+    "When neither placement rules nor ticket rules choose a team, the desk uses the category's team or the default team.",
+    "The count under [[Open or waiting tickets]] and the list it opens show only tickets you can read."
   ],
   "sections": [
     {
@@ -74,6 +74,10 @@
           "description": "The team's name, as a link to its page. A Default chip marks the default team."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The laboratory that takes new tickets for this team. Appears after a region or a second laboratory has been added. A closed ticket keeps the laboratory recorded on it at the time, even if the team later moves."
+        },
+        {
           "label": "Status",
           "description": "Active or Inactive."
         },
@@ -99,6 +103,10 @@
     "teams/models.py",
     "teams/templates/teams/team_list.html",
     "teams/forms.py",
-    "desk/selectors.py"
+    "desk/selectors.py",
+    "locations/models.py",
+    "region_access/scope.py",
+    "routing/actions.py",
+    "desk/services.py"
   ]
 }

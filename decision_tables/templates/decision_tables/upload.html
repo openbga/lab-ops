@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% breadcrumbs section="Decision tables" section_url=list_url record=table.name record_url=cancel_url %}
+{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'decision_tables:table-reference' %}">CSV column reference</a>
+{% endblock %}
+{% block content %}
+{% if preview %}
+  {% if preview.expected_version %}
+    {% notice tone="success" label="Ready to import" %}The file passed the checks. Import it to replace version {{ preview.expected_version }} of <strong class="vr-break-anywhere">{{ name }}</strong>.{% endnotice %}
+  {% else %}
+    {% notice tone="success" label="Ready to import" %}The file passed the checks. Import it to publish the first version of <strong class="vr-break-anywhere">{{ name }}</strong>.{% endnotice %}
+  {% endif %}
+  {% panel title="Preview" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Rows in new version" value=preview.row_count|floatformat:"0g" %}
+      {% fact label="Added" value=preview.added|floatformat:"0g" %}
+      {% fact label="Changed" value=preview.changed|floatformat:"0g" %}
+      {% fact label="Removed" value=preview.removed|floatformat:"0g" %}
+      {% fact label="Unchanged" value=preview.unchanged|floatformat:"0g" %}
+      {% fact label="Match columns" wide=True %}<ul>{% for key in preview.columns %}<li><code class="vr-request-id">{{ key }}</code></li>{% endfor %}</ul>{% endfact %}
+      {% fact label="Return columns" wide=True %}<ul>{% for key in preview.outputs %}<li><code class="vr-request-id">{{ key }}</code></li>{% endfor %}</ul>{% endfact %}
+    </dl>
+    {% if preview.expected_version %}<p class="vr-muted">Rows are paired by their match cells. Moving a row to a different line does not change its result.</p>{% endif %}
+  {% endpanel %}
+  {% if differences and preview.expected_version %}
+  {% panel title="Row changes" table=True class="mb-3" %}
+    {% fill count %}{% if more_differences %}First {{ differences|length }} differences{% endif %}{% endfill %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="row-changes-heading">
+        <thead><tr>
+          <th scope="col">Change</th>
+          <th scope="col">Previous row</th>
+          <th scope="col">New row</th>
+          <th scope="col">Previous result</th>
+          <th scope="col">New result</th>
+        </tr></thead>
+        <tbody>
+          {% for difference in differences %}
+          <tr>
+            <th scope="row">{{ difference.change.action }}</th>
+            <td>{{ difference.change.before|default:"—" }}</td>
+            <td>{{ difference.change.after|default:"—" }}</td>
+            <td class="text-wrap vr-break-anywhere">{% if difference.old_team and difference.old_priority %}{{ difference.old_team }} · {{ difference.old_priority }}{% else %}{{ difference.old_team|default:difference.old_priority|default:"—" }}{% endif %}</td>
+            <td class="text-wrap vr-break-anywhere">{% if difference.new_team and difference.new_priority %}{{ difference.new_team }} · {{ difference.new_priority }}{% else %}{{ difference.new_team|default:difference.new_priority|default:"—" }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% endif %}
+  {% form_page form=confirm cancel_url=cancel_url submit_label="Import version" %}
+    <fieldset class="vr-form-section">
+      <legend class="visually-hidden">Import details</legend>
+      {{ confirm.reason.as_field_group }}
+      {% for field in confirm.hidden_fields %}{{ field }}{% endfor %}
+      <p class="vr-form-note">The file and table are checked again when you import. A checked file is available for {{ preview_minutes }} minutes.</p>
+    </fieldset>
+    {% fill actions %}<a class="btn btn-link" href="{{ request.path }}">Check another file</a>{% endfill %}
+  {% endform_page %}
+{% else %}
+  {% if errors %}
+    {% notice tone="danger" label="Import blocked" blocking=True %}
+      <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    {% endnotice %}
+  {% endif %}
+  {% form_page form=form multipart=True cancel_url=cancel_url submit_label="Check file" %}
+    <fieldset class="vr-form-section">
+      <legend class="visually-hidden">Decision table file</legend>
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+    <p class="vr-form-note">{% if table %}Upload the full table to preview a replacement for <strong class="vr-break-anywhere">{{ table.name }}</strong>.{% else %}Check the file to preview the first version of the table.{% endif %}</p>
+  {% endform_page %}
+{% endif %}
+{% endblock %}

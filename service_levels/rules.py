@@ -13,8 +13,8 @@ Two clocks per request:
   further first response.
 - Resolution stops at Resolved and resumes on reopening; the time spent resolved is added to the
   paused time, so it does not count. It pauses while waiting on the client, and while waiting on
-  a third party when the target says so. Its due time is always
-  `created + target + paused time`, counted on the clock's calendar.
+  a third party when the target says so. A transfer fixes the time already counted on
+  earlier calendars. Only what remains runs on the new calendar.
 
 A clock that has been missed stays missed: the flag is set when a clock is met late, and whenever
 a service touches a clock that is already past due (before a pause or a recalculation moves its
@@ -27,7 +27,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from .business_time import Calendar, add_business_seconds, business_seconds_between
+from .business_time import Calendar, add_business_duration, business_duration_between
 
 # Display order of the states, also the filter choices of request lists.
 STATES = ("overdue", "due_soon", "on_track", "paused", "missed", "met", "none")
@@ -180,12 +180,28 @@ def current_phase(clock) -> str:
     return "paused" if clock.paused_since is not None else "running"
 
 
-def _resolution_due(clock, start: datetime, calendar: Calendar | None) -> datetime | None:
-    if not clock.resolution_minutes:
+def _due(clock, minutes, start, calendar, *, paused=timedelta()):
+    """Time on earlier calendars is final. Any pauses there are in both totals."""
+    if not minutes:
         return None
-    return add_business_seconds(
-        start, clock.resolution_minutes * 60 + (clock.paused_seconds or 0), calendar
-    )
+    remaining = timedelta(minutes=minutes) + paused - clock.elapsed_before_transfer
+    return add_business_duration(start, max(timedelta(), remaining), calendar)
+
+
+def _resolution_due(clock, start: datetime, calendar: Calendar | None) -> datetime | None:
+    paused = timedelta(seconds=clock.paused_seconds, microseconds=clock.paused_microseconds)
+    return _due(clock, clock.resolution_minutes, start, calendar, paused=paused)
+
+
+def _count_pause(clock, start, now, calendar):
+    """Count only the part on this calendar. Keep the original whole-second behavior
+    until a transfer splits the calculation across two or more calendars."""
+    stopped = clock.paused_since or clock.resolution_met_at
+    duration = business_duration_between(max(start, stopped), now, calendar)
+    duration += timedelta(microseconds=clock.paused_microseconds)
+    clock.paused_seconds += duration // timedelta(seconds=1)
+    if clock.calendar_started_at:
+        clock.paused_microseconds = duration.microseconds
 
 
 def _mark_missed_if_past_due(clock, now: datetime) -> None:
@@ -223,22 +239,46 @@ def apply_target(
     if clock.first_response_met_at is None:
         before = clock.first_response_due_at
         clock.first_response_minutes = empty.first_response_minutes
-        clock.first_response_due_at = (
-            add_business_seconds(start, empty.first_response_minutes * 60, calendar)
-            if empty.first_response_minutes
-            else None
-        )
+        clock.first_response_due_at = _due(clock, empty.first_response_minutes, start, calendar)
         if clock.first_response_due_at != before:  # a new run: a later breach is noticed again
             clear_breach_mark(clock, "first_response")
     if clock.resolution_met_at is None:
         before = clock.resolution_due_at
         clock.target_id = empty.target_id
         clock.calendar_id = empty.calendar_id
+        clock.calendar_timezone = calendar.tz.key if calendar else ""
         clock.pause_on_third_party = empty.pause_on_third_party
         clock.resolution_minutes = empty.resolution_minutes
         clock.resolution_due_at = _resolution_due(clock, start, calendar)
         if clock.resolution_due_at != before:
             clear_breach_mark(clock, "resolution")
+    clock.calculated_at = now
+
+
+def transfer_calendar(clock, *, start, now, old_calendar, calendar, target):
+    """End one interval of business time and count what remains on another calendar.
+
+    Keep the original durations and pause policy. Count the earlier part of an open pause
+    or resolution now, keeping its actual start visible. A transfer never ends a breach run
+    or replaces a completed or already overdue deadline.
+    """
+    _mark_missed_if_past_due(clock, now)
+    clock.elapsed_before_transfer += business_duration_between(start, now, old_calendar)
+    clock.calendar_started_at = now
+    stopped = clock.paused_since or clock.resolution_met_at
+    if stopped:
+        _count_pause(clock, start, now, old_calendar)
+    clock.target_id = target.target_id
+    clock.calendar_id = target.calendar_id
+    clock.calendar_timezone = calendar.tz.key if calendar else ""
+    if clock.first_response_met_at is None and (
+        clock.first_response_due_at is None or _late(clock.first_response_due_at, now)
+    ):
+        clock.first_response_due_at = _due(clock, clock.first_response_minutes, now, calendar)
+    if clock.resolution_met_at is None and (
+        clock.resolution_due_at is None or _late(clock.resolution_due_at, stopped or now)
+    ):
+        clock.resolution_due_at = _resolution_due(clock, now, calendar)
     clock.calculated_at = now
 
 
@@ -276,17 +316,10 @@ def sync_status(
         target_phase = desired_phase(status, clock.pause_on_third_party)
     phase = current_phase(clock)
     if phase != target_phase:
-        if phase == "paused":
-            clock.paused_seconds = (clock.paused_seconds or 0) + business_seconds_between(
-                clock.paused_since, now, calendar
-            )
+        if phase in ("paused", "stopped"):
+            # A pause or the time spent resolved before reopening does not count.
+            _count_pause(clock, start, now, calendar)
             clock.paused_since = None
-            clock.resolution_due_at = _resolution_due(clock, start, calendar)
-        elif phase == "stopped":
-            # Reopened: the time spent resolved does not count.
-            clock.paused_seconds = (clock.paused_seconds or 0) + business_seconds_between(
-                clock.resolution_met_at, now, calendar
-            )
             clock.resolution_met_at = None
             clock.resolution_due_at = _resolution_due(clock, start, calendar)
         if target_phase == "paused":
@@ -340,17 +373,33 @@ def target_rank(
     return None
 
 
-def select_target(targets: Iterable, *, category_id: int, group_id: int | None, priority: str):
-    """The most specific of `targets` (objects with `category_id` and `priority`), or None."""
+def select_target(
+    targets: Iterable,
+    *,
+    category_id: int,
+    group_id: int | None,
+    priority: str,
+    laboratory_id: int | None = None,
+    region_id: int | None = None,
+):
+    """A named laboratory wins first, then a named region, then the six category ranks."""
     best, best_rank = None, None
     for target in targets:
-        rank = target_rank(
+        if target.laboratory_id not in (None, laboratory_id) or target.region_id not in (
+            None,
+            region_id,
+        ):
+            continue
+        category_rank = target_rank(
             target.category_id,
             target.priority,
             category_id=category_id,
             group_id=group_id,
             priority=priority,
         )
-        if rank is not None and (best_rank is None or rank < best_rank):
+        if category_rank is None:
+            continue
+        rank = (target.laboratory_id is None, target.region_id is None, category_rank)
+        if best_rank is None or rank < best_rank:
             best, best_rank = target, rank
     return best

@@ -26,6 +26,7 @@ from accounts.acting import acting_change
 from accounts.grant_ends import TransactionTime
 from core.models import AccessRecord, AuditEvent
 from desk.models import EmergencyAccess, EmergencyKind, EmergencyOutcome, EmergencyReview
+from desk.selectors import review_requests
 
 from .permissions import may_review
 
@@ -55,19 +56,23 @@ NOTE_REQUIRED = "Say what you checked and found, without patient information."
 OUTCOME_REQUIRED = "Choose the outcome."
 
 
-def uses(status=""):
+def uses(reader, status=""):
     """Every use, newest first, with `in_force` and `reviewed` worked out in the same statement
     (the end against the database's clock at the start of the transaction), narrowed to
     `status`."""
     reviewed = Exists(EmergencyReview.objects.filter(use=OuterRef("pk")))
-    rows = EmergencyAccess.objects.annotate(
-        in_force=Case(
-            When(ends_at__gt=TransactionTime(), then=Value(True)),
-            default=Value(False),
-            output_field=BooleanField(),
-        ),
-        reviewed=reviewed,
-    ).select_related("ticket", "review")
+    rows = (
+        EmergencyAccess.objects.filter(ticket__in=review_requests(reader))
+        .annotate(
+            in_force=Case(
+                When(ends_at__gt=TransactionTime(), then=Value(True)),
+                default=Value(False),
+                output_field=BooleanField(),
+            ),
+            reviewed=reviewed,
+        )
+        .select_related("ticket", "review")
+    )
     return filter_uses(rows, status).order_by("-pk")
 
 
@@ -86,10 +91,6 @@ def status_of(use):
     if use.reviewed:
         return Status.REVIEWED
     return Status.IN_FORCE if use.in_force else Status.WAITING
-
-
-def waiting_count():
-    return uses(Status.WAITING).count()
 
 
 def reveals(use):
@@ -180,21 +181,33 @@ def record_review(*, actor, use_id, outcome, note):
     account's own, still in force or reviewed already, or the outcome or note is refused."""
     from core.audit import record_event
     from core.request_logging import current_request_id
+    from desk.emergency import hold_ticket
+    from desk.models import ServiceRequest
     from desk.services import current_staff
 
     from .reviews import roles_label
 
     outcome = clean_outcome(outcome)
     note = clean_note(note)
-    # After the hold (acting_change): two reviews of one use take turns here.
-    use = EmergencyAccess.objects.select_for_update(of=("self",)).filter(pk=use_id).first()
-    if use is None:
-        raise EmergencyAccess.DoesNotExist("No such use of emergency access.")
     actor = current_staff(actor)  # the account as held, not the request's copy
     if not may_review(actor):
         raise PermissionDenied(
             "This needs an explicit permission: Can review access and audit records."
         )
+    scope = review_requests(actor)
+    # After the hold (acting_change): two reviews of one use take turns here.
+    use = (
+        EmergencyAccess.objects.select_for_update(of=("self",))
+        .filter(pk=use_id, ticket__in=scope)
+        .first()
+    )
+    if use is None:
+        raise EmergencyAccess.DoesNotExist("No such use of emergency access.")
+    # Placement and category restrictions can change during a lock wait.
+    try:
+        hold_ticket(scope, use.ticket_id)
+    except ServiceRequest.DoesNotExist:
+        raise EmergencyAccess.DoesNotExist("No such use of emergency access.") from None
     if use.user_id == actor.pk:
         raise ValidationError(OWN_USE)
     if EmergencyReview.objects.filter(use=use).exists():

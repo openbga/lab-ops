@@ -18,6 +18,7 @@ from core.page_docs import (
 # Each exclusion is deliberately named: a newly mounted page must acquire help.
 # Actions/downloads are explained on their invoking page, not a second endpoint.
 NON_PAGE_ROUTES = {
+    "decision_tables:version-export": "CSV download of a decision table version",
     "attachments:download": "Binary file download from a ticket entry's file list",
     "documents:version-file": "Binary file download of a controlled document's version",
     "documents:master-list": "CSV download of the controlled documents' master list",

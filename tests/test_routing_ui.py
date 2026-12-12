@@ -1,0 +1,371 @@
+"""Ticket rule editor, read-only trials, revision checks and ticket-scoped runs."""
+
+import pytest
+from django.urls import reverse
+
+from clients.models import ClientSite
+from desk.models import ServiceRequest
+from routing import services
+from routing.models import Outcome, Rule, RuleRun
+from taxonomy.models import RequestCategory
+from teams.models import Team
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def editor(client, staff):
+    admin = staff("rule-writer", "admin")
+    client.force_login(admin)
+    return admin
+
+
+@pytest.fixture
+def team():
+    return Team.objects.create(name="Routing east", slug="routing-east")
+
+
+@pytest.fixture
+def category(team):
+    group = RequestCategory.objects.create(key="service", name="Service")
+    return RequestCategory.objects.create(
+        parent=group,
+        key="restricted",
+        name="Restricted",
+        is_restricted=True,
+        default_team=team,
+        default_priority="high",
+    )
+
+
+def url(action, rule=None):
+    return reverse(f"routing:rule-{action}", args=[rule.pk] if rule else [])
+
+
+def draft(**kwargs):
+    return {
+        "event": "created",
+        "name": "Customer questions",
+        "counts": "0",
+        "group0": "all",
+        "priority": "urgent",
+        "reason": "Introduce a new queue.",
+        **kwargs,
+    }
+
+
+def add(editor, **kwargs):
+    values = {
+        "actor": editor,
+        "name": "Call team",
+        "priority": "high",
+        "conditions": {"all": []},
+        "reason": "Monthly review.",
+        **kwargs,
+    }
+    return services.create_rule(**values)
+
+
+def test_actor_boundaries_no_configuration_or_ticket_text(
+    client, staff, editor, team, category, monkeypatch
+):
+    rule = add(
+        editor,
+        event="client_reply",
+        team=team,
+        note="Retain the office copy.",
+        conditions={"all": [{"field": "channel", "op": "eq", "value": "fax"}]},
+    )
+    ticket = ServiceRequest.objects.create(
+        number="REQ-003311",
+        created_by=editor,
+        category=category,
+        team=team,
+        channel="fax",
+        subject="Private ticket text",
+    )
+    RuleRun.objects.create(
+        actor=editor,
+        rule=rule,
+        revision=rule.current,
+        event="client_reply",
+        request=ticket,
+        matched=True,
+        outcome=Outcome.APPLIED,
+        priority="high",
+        team=team,
+        noted=True,
+        notified=1,
+    )
+    for action in ("list", "detail"):
+        page = client.get(url(action, rule if action == "detail" else None))
+        assert page.status_code == 200
+        assert b"Channel is Fax" in page.content
+        assert b"May move restricted tickets" in page.content
+        assert b"Private ticket text" not in page.content
+    assert b"Retain the office copy" in page.content
+    assert b"Monthly review" in page.content
+    client.force_login(staff("reviewer", "supervisor"))
+    assert b"Call team" in client.get(url("list")).content
+    page = client.get(url("detail", rule))
+    for phrase in (ticket.number, "Matched", "Priority set to High", "Internal note added"):
+        assert phrase.encode() in page.content
+    for phrase in (
+        "Channel is Fax",
+        "Private ticket text",
+        "Retain the office copy",
+        "Monthly review",
+        url("move", rule),
+        url("try"),
+        url("change", rule),
+    ):
+        assert phrase.encode() not in page.content
+    for action in ("create", "try", "change", "move", "retire"):
+        path = url(action, None if action in ("create", "try") else rule)
+        assert client.get(path).status_code == 403
+        assert client.post(path, draft()).status_code == 403
+    monkeypatch.setattr("routing.views.staff_requests", lambda user: ServiceRequest.objects.none())
+    page = client.get(url("detail", rule))
+    assert b"No runs to show" in page.content
+    assert ticket.number.encode() not in page.content
+    client.force_login(staff("reader", "technical"))
+    assert client.get(url("list")).status_code == 403
+    assert client.get(url("detail", rule)).status_code == 403
+
+
+def test_add_review_and_change_keep_rows_and_stale_input(client, editor, team, category):
+    path = url("create")
+    assert b"Add condition" in client.get(path).content
+    page = client.post(path, draft(adjust="add-group"))
+    assert page.context["form"]["counts"].value() == "0,1"
+    post = draft(
+        counts="1,1",
+        team=team.pk,
+        group1="any",
+        t0_0_field="category",
+        t0_0_previous="category",
+        t0_0_op="eq",
+        t0_0_value=category.pk,
+        t1_0_field="channel",
+        t1_0_previous="channel",
+        t1_0_op="in",
+        t1_0_value=["phone", "fax"],
+    )
+    page = client.post(path, {**post, "preview": "1"})
+    assert b"May move restricted tickets" in page.content
+    assert b"Phone, Fax" in page.content
+    assert not Rule.objects.exists()
+    invalid = client.post(path, {**post, "reason": ""})
+    assert invalid.context["form"].errors.keys() == {"reason"}
+    assert invalid.context["form"]["t1_0_value"].value() == ["phone", "fax"]
+    assert not Rule.objects.exists()
+    page = client.post(path, post)
+    rule = Rule.objects.get()
+    assert page.url == url("detail", rule)
+    assert rule.current.conditions["all"][1] == {
+        "any": [{"field": "channel", "op": "in", "value": ["phone", "fax"]}]
+    }
+    change = url("change", rule)
+    assert client.get(change).context["form"]["t1_0_value"].value() == ["phone", "fax"]
+    post.update(name="Revised call handling", expected_revision=1)
+    assert client.post(change, post).status_code == 302
+    page = client.post(change, {**post, "name": "Another revision"})
+    assert services.STALE.encode() in page.content
+    assert page.context["form"]["name"].value() == "Another revision"
+    assert rule.revisions.count() == 2
+    team.is_active = False
+    team.save(update_fields=["is_active"])
+    assert b"Inactive team" in client.get(url("list")).content
+    assert b"Inactive team" in client.get(url("detail", rule)).content
+
+
+def test_move_checks_entire_list_and_retire_keeps_history(client, editor):
+    first = add(editor)
+    second = add(editor, name="Next")
+    move = url("move", second)
+    previous = client.get(move).context["form"]["expected_order"].value()
+    post = {
+        "expected_revision": 1,
+        "reason": "Place before the call team.",
+        "expected_order": previous,
+        "position": 1,
+    }
+    add(editor, name="Another")
+    assert services.STALE.encode() in client.post(move, post).content
+    post["expected_order"] = client.get(move).context["form"]["expected_order"].value()
+    assert client.post(move, post).status_code == 302
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert (second.position, first.position) == (1, 2)
+    retire = url("retire", second)
+    assert b"Retire rule" in client.get(retire).content
+    assert (
+        client.post(retire, {"expected_revision": 2, "reason": "Coverage ended."}).status_code
+        == 302
+    )
+    page = client.get(url("detail", second))
+    assert b"Coverage ended" in page.content
+    assert b"Place before the call team" in page.content
+    assert url("change", second).encode() not in page.content
+    assert client.get(url("change", second)).status_code == 404
+    assert second.revisions.count() == 3
+
+
+def test_timed_notifications_lookups_and_refresh(client, editor, client_org, staff):
+    site = ClientSite.objects.create(client=client_org, name="Branch three")
+    post = draft(
+        counts="1",
+        event="elapsed",
+        state="unassigned",
+        minutes=240,
+        business="on",
+        notify=["assignee", "leads"],
+        staff=[editor.pk],
+        note="Check with dispatch.",
+        t0_0_field="site",
+        t0_0_previous="site",
+        t0_0_op="eq",
+        t0_0_value=site.pk,
+    )
+    page = client.post(url("create"), {**post, "adjust": "add-0"})
+    assert page.context["form"]["counts"].value() == "2"
+    assert b"Branch three" in page.content
+    assert page.context["form"]["notify"].value() == ["assignee", "leads"]
+    assert client.post(url("create"), post).status_code == 302
+    revision = Rule.objects.get().current
+    assert revision.timer == {"state": "unassigned", "minutes": 240, "business": True}
+    assert revision.notify == ["assignee", "leads", f"staff:{editor.pk}"]
+    assert revision.conditions["all"][0]["value"] == str(site.pk)
+    lookup = reverse("lookup", args=["rule-sites"])
+    assert "Branch three" in client.get(lookup, {"q": "Branch"}).json()["results"][0]["text"]
+    site.is_active = False
+    site.save(update_fields=["is_active"])
+    assert client.get(lookup).json()["results"] == []
+    client.force_login(staff("other", "supervisor"))
+    assert client.get(lookup).status_code == 403
+    assert client.get(reverse("lookup", args=["rule-assignees"])).status_code == 403
+
+
+def test_trial_matches_sample_defaults_with_no_ticket_or_run(client, editor, category, team):
+    other = Team.objects.create(slug="west", name="Routing west")
+    add(
+        editor,
+        team=other,
+        priority="urgent",
+        conditions={"all": [{"field": "priority", "op": "eq", "value": "high"}]},
+    )
+    path = url("try")
+    page = client.post(path, {"event": "created", "category": category.pk})
+    assert page.context["decision"].team == other
+    assert page.context["priority"] == "Urgent"
+    assert b"Matched" in page.content
+    page = client.post(path, {"event": "created", "category": category.pk, "chosen_team": team.pk})
+    assert page.context["decision"].team == team
+    assert not ServiceRequest.objects.exists()
+    assert not RuleRun.objects.exists()
+    assert "no-store" in page.headers["Cache-Control"]
+
+
+def test_try_table_reports_version_row_and_skip(client, editor, category, team):
+    from decision_tables.services import import_table, preview_import
+
+    payload = {
+        "actor": editor,
+        "name": "Desk routing",
+        "content": f"channel,team,set_priority\nfax,{team.pk},low\n".encode(),
+    }
+    preview = preview_import(**payload)
+    version = import_table(
+        **payload,
+        reason="Launch fax queue.",
+        digest=preview.digest,
+        expected_version=preview.expected_version,
+    )
+    post = draft(table=version.table_id, priority="")
+    assert client.post(url("create"), post).status_code == 302
+    assert b"May move restricted tickets" in client.get(url("list")).content
+    page = client.post(url("try"), {"event": "created", "channel": "fax"})
+    assert "Version 1 · Row 2" in page.content.decode()
+    assert page.context["priority"] == "Low"
+    page = client.post(url("try"), {"event": "created", "channel": "phone"})
+    assert b"No matching table row" in page.content
+    assert not RuleRun.objects.exists()
+
+
+def test_answer_input_precision_type_change_and_hidden_values(client, editor, category):
+    from request_forms.models import FieldKind, RequestTemplate, TemplateField
+
+    template = RequestTemplate.objects.create(name="Orders", key="order", category=category)
+    field = TemplateField.objects.create(
+        template=template, label="Estimated cost", key="cost", kind=FieldKind.NUMBER
+    )
+    key = f"answer.{field.pk}"
+    post = draft(
+        counts="1",
+        t0_0_field=key,
+        t0_0_previous=key,
+        t0_0_kind="number",
+        t0_0_op="gte",
+        t0_0_value="1.2345",
+    )
+    invalid = client.post(url("create"), {**post, "t0_0_value": "1e2"})
+    assert "t0_0_value" in invalid.context["form"].errors
+    assert client.post(url("create"), post).status_code == 302
+    rule = Rule.objects.get()
+    page = client.post(url("try"), {"event": "created", key: "1.2344"})
+    assert not page.context["decision"].steps[0].matched
+    page = client.post(url("try"), {"event": "created", key: "1.2345"})
+    assert page.context["decision"].steps[0].matched
+    field.holds_patient_information = True
+    field.save(update_fields=["holds_patient_information"])
+    for path in (url("list"), url("detail", rule), url("change", rule), url("try")):
+        page = client.get(path)
+        assert b"Estimated cost" not in page.content
+        assert b"1.2345" not in page.content
+    page = client.post(url("change", rule), {**post, "expected_revision": 1})
+    assert b"Estimated cost" not in page.content
+    assert b"1.2345" not in page.content
+    assert rule.revisions.count() == 1
+
+
+def test_changed_and_timed_event_trials(client, editor):
+    add(
+        editor,
+        event="priority",
+        conditions={"all": [{"field": "from.priority", "op": "eq", "value": "urgent"}]},
+    )
+    add(
+        editor,
+        name="Late",
+        event="elapsed",
+        timer={"state": "unassigned", "minutes": 30, "business": True},
+    )
+    page = client.post(
+        url("try"),
+        {
+            "event": "priority",
+            "from.priority": "urgent",
+            "to.priority": "low",
+        },
+    )
+    assert page.context["priority"] == "High"
+    assert page.context["decision"].steps[0].matched
+    sample = {"event": "elapsed", "state": "unassigned", "minutes": "30"}
+    assert not client.post(url("try"), sample).context["decision"].steps
+    page = client.post(url("try"), {**sample, "business": "on"})
+    assert page.context["decision"].steps[0].matched
+
+
+def test_edit_requires_explicit_removal_of_inactive_destination(client, editor, team):
+    rule = add(editor, team=team)
+    team.is_active = False
+    team.save(update_fields=["is_active"])
+    path = url("change", rule)
+    assert b"Routing east (inactive)" in client.get(path).content
+    page = client.post(path, draft(expected_revision=1, team=team.pk))
+    assert "team" in page.context["form"].errors
+    assert rule.revisions.count() == 1
+    services.retire_rule(actor=editor, rule=rule, expected_revision=1, reason="No destination.")
+    page = client.post(path, draft(expected_revision=1))
+    assert services.STALE.encode() in page.content
+    assert page.context["form"]["name"].value() == "Customer questions"

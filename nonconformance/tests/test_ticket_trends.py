@@ -11,28 +11,32 @@ from django.http import Http404
 from django.urls import reverse
 from django.utils import timezone
 
+from audit_review.sources import ReviewScope
 from clients.models import Client
 from core.lists import list_rows
 from core.models import AuditEvent
 from core.modules import ModuleOff
 from desk.models import ServiceRequest
 from jobs.models import Notice
-from nonconformance import trends
+from nonconformance import services, trends
 from nonconformance.models import Capa, Trend, TrendCount, TrendDecision, TrendRule
 from nonconformance.trend_views import trend_list_query
+from region_access.models import RegionGrant, RegionPolicy
 from taxonomy.models import RequestCategory
+from teams.models import TeamMembership
+from tests.test_dashboard import row
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("module_on")]
 
 
 @pytest.fixture
 def ticket(agent, plain_category, quality_team):
-    def make(category=plain_category, *, at=None, **values):
+    def make(category=plain_category, *, at=None, team=quality_team, **values):
         row = ServiceRequest.objects.create(
             category=category,
             subject="Synthetic question",
             channel="phone",
-            team=quality_team,
+            team=team,
             created_by=agent,
             **values,
         )
@@ -362,3 +366,150 @@ def test_reverse_refuses_ticket_rule(lead, plain_category):
         with connection.cursor() as cursor:
             cursor.execute(migration.REVERSE)
     assert TrendRule.objects.get(pk=rule.pk).categories == rule.categories
+
+
+def test_complaint_threshold_for_each_reader_and_their_decision(
+    client, regional_network, lead, lead2, ticket, plain_category, restricted_category, clinic
+):
+    network = regional_network
+    north, central = network.regions["NORTH"], network.regions["CENTRAL"]
+    RegionPolicy.objects.create(is_enabled=True)
+    for supervisor in (lead, lead2):
+        RegionGrant.objects.create(user=supervisor, region=north, granted_by=network.admin)
+    TeamMembership.objects.create(user=lead, team=network.teams["SOUTH"])
+    values = {"is_complaint": True, "client": clinic, "team": network.teams["CENTRAL"]}
+    first = ticket(region=north, **values)
+    second = ticket(region=north, **values)
+    sent = ticket(region=central, **(values | {"team": network.teams["SOUTH"]}))
+    hidden = ticket(region=central, **values)
+    other = Client.objects.create(name="Central example")
+    for _ in range(2):
+        ticket(region=central, **(values | {"client": other}))
+
+    rule, (trend,) = create(lead, plain_category, ticket_kind="complaint", grouping="client")
+    unseen = Trend.objects.exclude(pk=trend.pk).get()
+    assert trend.visible_count == 3
+    assert list(trends.counted_tickets(lead, trend)) == [first, second, sent]
+    assert trends.staff_trends(lead2).get().visible_count == 2
+    notice = Notice.objects.get(topic=trends.TOPIC)
+    assert (notice.recipient_id, notice.object_id) == (lead2.pk, trend.pk)
+
+    client.force_login(lead)
+    dashboard = client.get(reverse("dashboard"), {"dashboard": "quality-work"})
+    queue = row(dashboard, "trends")
+    assert queue.count == 1 and queue.oldest_at == trend.reached_at
+    page = client.get(queue.url)
+    assert page.context["page_obj"].paginator.count == 1
+    assert other.name not in page.content.decode()
+    assert not list_rows({"q": other.name}, **trend_list_query(lead)).exists()
+    assert client.get(reverse("nonconformance:trend-rules")).context["active"][0].waiting_count == 1
+    for name in ("trend-detail", "trend-capa", "trend-decision"):
+        assert client.get(reverse(f"nonconformance:{name}", args=[unseen.pk])).status_code == 404
+    detail = reverse("nonconformance:trend-detail", args=[trend.pk])
+    page = client.get(detail)
+    assert page.context["records"] == [first, second, sent]
+    assert hidden.number not in page.content.decode()
+    path = reverse("nonconformance:trend-capa", args=[trend.pk])
+    data = client.get(path).context["form"].initial
+    assert data["reading"] == reading(first, second, sent)
+    assert trend.number not in data["problem"]
+
+    # A restriction removes a ticket even for both supervisors. One loses the trend,
+    # the other can still review a new reading and decide for the whole organization.
+    ServiceRequest.objects.filter(pk=first.pk).update(category=restricted_category)
+    assert trends.prepare_trend_notice(notice) is None
+    assert not trends.staff_trends(lead2).exists()
+    assert not trends.counted_tickets(lead2, trend).exists()
+    assert trends.TREND_STALE in client.post(path, data).content.decode()
+    assert not Capa.objects.exists()
+    with pytest.raises(Http404):
+        trends.record_no_capa(
+            actor=lead2, trend=trend, expected_revision=1, reading=reading(second), note="Reviewed."
+        )
+    assert trends.count_trends()["trends"] == 0
+    assert Trend.objects.filter(rule=rule, decision="").count() == 2
+    data = client.get(path).context["form"].initial
+    assert data["reading"] == reading(second, sent)
+    assert client.post(path, data).status_code == 302
+    capa = Capa.objects.get()
+    url = reverse("nonconformance:capa-detail", args=[capa.pk])
+    assert client.get(url).context["trends"][0].visible_count == 2
+    assert ReviewScope(lead).changes().filter(action="capa.trend_linked").exists()
+    client.force_login(lead2)
+    page = client.get(url)
+    assert page.status_code == 200 and not page.context["trends"]
+    assert trend.number not in page.content.decode()
+    assert (
+        not ReviewScope(lead2)
+        .changes()
+        .filter(action__in=["trend.reached", "trend.decided", "capa.trend_linked"])
+        .exists()
+    )
+
+
+def test_rule_saved_outside_writer_scope_still_counts_for_the_organization(
+    client, regional_network, lead, ticket, plain_category
+):
+    RegionPolicy.objects.create(is_enabled=True)
+    RegionGrant.objects.create(
+        user=lead, region=regional_network.regions["NORTH"], granted_by=regional_network.admin
+    )
+    first = ticket()
+    second = ticket()
+    client.force_login(lead)
+    page = client.post(
+        reverse("nonconformance:trend-rule-create") + "?tickets=1",
+        {
+            "name": "All questions",
+            "ticket_kind": "ticket",
+            "categories": [plain_category.pk],
+            "grouping": "category",
+            "period_days": 7,
+            "threshold": 2,
+        },
+        follow=True,
+    )
+    trend = trends.staff_trends(regional_network.admin).get()
+    assert page.redirect_chain[-1][0] == reverse("nonconformance:trend-rules")
+    assert trend.number not in page.content.decode()
+    assert page.context["active"][0].waiting_count == 0
+    notice = Notice.objects.get(topic=trends.TOPIC)
+    assert trends.prepare_trend_notice(notice).to == regional_network.admin.email
+    # A transfer changes the current reading, without changing stored membership.
+    ServiceRequest.objects.filter(pk=first.pk).update(
+        team=regional_network.teams["NORTH"], laboratory=regional_network.laboratories["NORTH"]
+    )
+    assert trends.prepare_trend_notice(notice) is None
+    assert set(trend.counted.values_list("ticket_id", flat=True)) == {first.pk, second.pk}
+
+
+def test_quality_record_is_shared_but_its_ticket_and_history_obey_scope(
+    regional_network, client, lead, ticket
+):
+    RegionPolicy.objects.create(is_enabled=True)
+    admin = regional_network.admin
+    RegionGrant.objects.create(
+        user=lead, region=regional_network.regions["NORTH"], granted_by=admin
+    )
+    hidden = ticket(is_complaint=True)
+    nc = services.raise_nonconformance(
+        actor=admin, title="Question", description="Synthetic", source="internal", severity="minor"
+    )
+    link = services.link_ticket(actor=admin, nc=nc, expected_revision=nc.revision, request=hidden)
+    nc.refresh_from_db()
+    client.force_login(lead)
+    url = reverse("nonconformance:detail", args=[nc.pk])
+    page = client.get(url)
+    assert page.status_code == 200 and hidden.number not in page.content.decode()
+    assert client.get(reverse("nonconformance:from-ticket", args=[hidden.pk])).status_code == 404
+    remove = reverse("nonconformance:ticket-unlink", args=[nc.pk, link.pk])
+    assert client.get(remove).status_code == 404
+    with pytest.raises(Http404):
+        services.link_ticket(actor=lead, nc=nc, expected_revision=nc.revision, request=hidden)
+    services.unlink_ticket(
+        actor=admin, nc=nc, expected_revision=nc.revision, link=link, reason="Synthetic removal"
+    )
+    assert "Synthetic removal" not in client.get(url).content.decode()
+    actions = ["nonconformance.ticket_linked", "nonconformance.ticket_unlinked"]
+    assert ReviewScope(admin).changes().filter(action__in=actions).count() == 2
+    assert not ReviewScope(lead).changes().filter(action__in=actions).exists()

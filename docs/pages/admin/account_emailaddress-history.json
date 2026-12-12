@@ -31,7 +31,8 @@
       "title": "Access and scope",
       "paragraphs": [
         "Requires an active account with both Staff and Superuser status. A laboratory admin role, Staff status alone or individual authenticator or email-address model permissions granted to a user or group do not open this page.",
-        "Shows only this record’s Django administration entries, oldest first, 100 per page. Addresses are read only in administration, so entries normally come from earlier maintenance; changes account holders make themselves are not entered here."
+        "Shows only this record’s Django administration entries, oldest first, 100 per page. Addresses are read only in administration, so entries normally come from earlier maintenance; changes account holders make themselves are not entered here.",
+        "With region access on, you can see a portal user’s sign-in email record and history only while you can read their client organization. Staff email records remain available across the laboratory."
       ]
     },
     {
@@ -75,6 +76,8 @@
     "accounts/roles.py",
     "core/admin.py",
     "config/settings.py",
-    "uv.lock"
+    "uv.lock",
+    "accounts/directory.py",
+    "accounts/tests/test_region_admin.py"
   ]
 }

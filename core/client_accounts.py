@@ -178,15 +178,19 @@ def _last_entry(also_contacts=False):
     )
 
 
-def _longest(tickets):
+def _longest(tickets, reading):
+    from desk.local_days import age_days
     from desk.models import Status
 
-    return list(
+    waiting = (
         tickets.filter(status__in=(Status.OPEN, Status.WAITING_THIRD_PARTY))
         .annotate(waiting_since=Coalesce(_last_entry(), F("created_at")))
         .order_by("waiting_since", "pk")
-        .values("pk", "number", "client__name", "waiting_since")[:5]
+        .values("pk", "number", "client__name", "waiting_since")
     )
+    if reading.multiple_labs:
+        waiting = waiting.annotate(wait_days=age_days("waiting_since", reading.now))
+    return list(waiting[:5])
 
 
 def _service(reading, tickets, params):
@@ -196,10 +200,16 @@ def _service(reading, tickets, params):
     from desk.lists import ACTIVE
     from desk.performance import resolution_result
 
-    open_tickets = tickets.filter(status__in=ACTIVE)
+    open_counts = (
+        tickets.filter(status__in=ACTIVE, client_id=OuterRef("pk"))
+        .order_by()
+        .values("client_id")
+        .annotate(total=Count("pk"))
+        .values("total")
+    )
     clients = list_rows(ORGANIZATIONS, **dashboards._organizations(reading))
     ranked = (
-        clients.annotate(open_count=Count("requests", filter=Q(requests__in=open_tickets)))
+        clients.annotate(open_count=Coalesce(Subquery(open_counts), 0))
         .order_by("-open_count", "name", "pk")
         .values("pk", "name", "open_count")
     )
@@ -260,7 +270,7 @@ def details(reading, params):
         client__account_owner=reading.user, client__is_active=True
     )
     return {
-        "longest": _longest(tickets),
+        "longest": _longest(tickets, reading),
         "columns": COLUMNS.values(),
         "service": _service(reading, tickets, params),
     }

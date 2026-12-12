@@ -17,7 +17,7 @@ from audit_review import sources
 from audit_review.models import Source, UseKind, WorkspaceUse
 from core.models import AccessKind, AccessRecord, AuditEvent
 
-from .conftest import review_permission
+from .conftest import enable_limits, review_permission
 
 LISTS = ("changes", "access", "sign-ins", "uses")
 SOURCES = {
@@ -515,8 +515,9 @@ def test_the_database_refuses_an_unknown_kind_or_list(reviewer):
 
 
 @pytest.mark.parametrize("name", LISTS)
+@pytest.mark.parametrize("regional", [False, True])
 def test_a_page_of_more_rows_than_fit_keeps_a_query_budget(
-    client, reviewer, agent, supervisor, clinic, make_ticket, name
+    client, reviewer, agent, supervisor, clinic, make_ticket, name, regional
 ):
     tickets = [make_ticket(clinic, f"Subject {n}") for n in range(4)]
     for n in range(sources.PAGE_SIZE + 10):
@@ -531,6 +532,8 @@ def test_a_page_of_more_rows_than_fit_keeps_a_query_budget(
             rows=n,
             filters={"person": str(agent.pk), "ticket": str(ticket.pk)},
         )
+    if regional:
+        enable_limits(reviewer)
     client.force_login(reviewer)
     with CaptureQueriesContext(connection) as queries:
         response = client.get(url(name))

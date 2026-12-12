@@ -3,9 +3,13 @@
 import re
 
 from django import forms
+from django.conf import settings
+from django.db.models import Q
 
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
 from core.ids import whole_number
+from locations.models import PerformingLaboratory, Region, locations_enabled
+from locations.timezones import zone_choices
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 
@@ -26,7 +30,7 @@ HOURS_HELP = (
     "Split a night shift at midnight: 22:00-24:00 here, 00:00-06:00 on the next day."
 )
 _TIME = re.compile(r"^(\d{1,2})(?::?(\d{2}))?$")
-_SEPARATOR = re.compile(r"\s*(?:-|–|—|\bto\b)\s*")
+_SEPARATOR = re.compile(r"[-–—]|\bto\b")
 
 
 def _minutes(text):
@@ -55,8 +59,13 @@ def day_text(intervals):
 
 
 class CalendarForm(GroupedForm, StyledForm, forms.ModelForm):
+    timezone = forms.ChoiceField(
+        label="Time zone",
+        required=False,
+        help_text="Opening hours and holiday dates use this zone. Existing clocks keep their zone.",
+    )
     groups = (
-        ("Calendar", (("name", "col-12"),)),
+        ("Calendar", (("name", "col-12"), ("timezone", "col-12"))),
         ("Weekly opening hours", tuple((f"hours_{key}", "col-md-6") for key in WEEKDAYS)),
         ("Status", (("is_active", "col-12"),)),
         ("Change record", (("reason", "col-12"),)),
@@ -64,11 +73,18 @@ class CalendarForm(GroupedForm, StyledForm, forms.ModelForm):
 
     class Meta:
         model = BusinessCalendar
-        fields = ["name"]
+        fields = ["name", "timezone"]
         labels = {"name": "Calendar name"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if locations_enabled():
+            self.fields["timezone"].choices = [
+                ("", f"Organization ({settings.TIME_ZONE})"),
+                *zone_choices(),
+            ]
+        else:
+            self.fields.pop("timezone")
         days = parse_hours(self.instance.hours or {}) if self.instance.pk else [()] * 7
         for index, (key, label) in enumerate(zip(WEEKDAYS, WEEKDAY_LABELS, strict=True)):
             self.fields[f"hours_{key}"] = forms.CharField(
@@ -103,10 +119,11 @@ class CalendarForm(GroupedForm, StyledForm, forms.ModelForm):
         return data
 
     def service_data(self):
-        data = {"name": self.cleaned_data["name"], "hours": self.cleaned_data["hours"]}
-        if "is_active" in self.cleaned_data:
-            data["is_active"] = self.cleaned_data["is_active"]
-        return data
+        return {
+            name: self.cleaned_data[name]
+            for name in (*self.Meta.fields, "hours", "is_active")
+            if name in self.cleaned_data
+        }
 
 
 class CalendarEditForm(CalendarForm):
@@ -158,7 +175,15 @@ class TargetForm(GroupedForm, StyledForm, forms.ModelForm):
     resolution_unit = forms.ChoiceField(label="Unit", choices=DURATION_UNITS, initial="hours")
     groups = (
         ("Target", (("name", "col-12"),)),
-        ("Applies to", (("category", "col-md-8"), ("priority", "col-md-4"))),
+        (
+            "Applies to",
+            (
+                ("laboratory", "col-md-6"),
+                ("region", "col-md-6"),
+                ("category", "col-md-8"),
+                ("priority", "col-md-4"),
+            ),
+        ),
         (
             "Times",
             (
@@ -176,9 +201,19 @@ class TargetForm(GroupedForm, StyledForm, forms.ModelForm):
 
     class Meta:
         model = ServiceTarget
-        fields = ["name", "category", "priority", "calendar", "pause_on_third_party"]
+        fields = [
+            "name",
+            "laboratory",
+            "region",
+            "category",
+            "priority",
+            "calendar",
+            "pause_on_third_party",
+        ]
         labels = {"name": "Target name", "category": "Category or group"}
         help_texts = {
+            "laboratory": "A target for this laboratory takes priority over Any laboratory.",
+            "region": "For the same laboratory choice, a named region wins over Any region.",
             "category": "A group covers every category in it. Empty: any category.",
             "calendar": "Times count only the calendar's opening hours. Empty: around the clock.",
             "pause_on_third_party": "The resolution clock always pauses while waiting on the "
@@ -188,6 +223,21 @@ class TargetForm(GroupedForm, StyledForm, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         instance = self.instance
+        if locations_enabled():
+            self.fields["laboratory"].queryset = PerformingLaboratory.objects.filter(
+                Q(is_active=True) | Q(pk=instance.laboratory_id)
+            )
+            self.fields["laboratory"].empty_label = "Any laboratory"
+            self.fields["region"].queryset = Region.objects.filter(
+                Q(is_active=True) | Q(pk=instance.region_id)
+            )
+            self.fields["region"].empty_label = "Any region"
+            self.fields["calendar"].label_from_instance = lambda c: (
+                f"{c.name} ({c.effective_timezone})"
+            )
+        else:
+            self.fields.pop("laboratory")
+            self.fields.pop("region")
         categories = RequestCategory.objects.filter(is_active=True)
         calendars = BusinessCalendar.objects.filter(is_active=True)
         if instance.pk:
@@ -221,6 +271,10 @@ class TargetForm(GroupedForm, StyledForm, forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        if "laboratory" not in self.fields and (
+            self.data.get("laboratory") or self.data.get("region")
+        ):
+            raise forms.ValidationError("Add a region or another laboratory first.")
         data["first_response_minutes"] = self._duration("first_response")
         data["resolution_minutes"] = self._duration("resolution")
         if (
@@ -232,13 +286,16 @@ class TargetForm(GroupedForm, StyledForm, forms.ModelForm):
         return data
 
     def service_data(self):
-        data = {
+        return {
             name: self.cleaned_data[name]
-            for name in (*self.Meta.fields, "first_response_minutes", "resolution_minutes")
+            for name in (
+                *self.Meta.fields,
+                "first_response_minutes",
+                "resolution_minutes",
+                "is_active",
+            )
+            if name in self.cleaned_data
         }
-        if "is_active" in self.cleaned_data:
-            data["is_active"] = self.cleaned_data["is_active"]
-        return data
 
 
 class TargetEditForm(TargetForm):

@@ -64,7 +64,7 @@ def move(ticket, moment, status=Status.RESOLVED):
 
 def linked(user, url):
     params = QueryDict(urlsplit(url).query)
-    assert lists.RequestFilter(params).is_valid()
+    assert lists.RequestFilter(params, user=user).is_valid()
     rows = lists.view_queryset(user, params, now=NOW)
     assert rows.count() == rows.values("pk").distinct().count()
     return set(rows.values_list("pk", flat=True))
@@ -162,7 +162,7 @@ def test_fixed_three_grouped_reads_and_isolated_failure(agent, desk, monkeypatch
 def test_reversed_dates_refuse_all_tickets(agent, desk, prefix):
     move(desk(BEGIN), BEGIN + HOUR)
     params = {"view": "all", f"{prefix}_from": "2026-10-31", f"{prefix}_to": "2026-10-30"}
-    assert f"{prefix}_to" in lists.RequestFilter(params).errors
+    assert f"{prefix}_to" in lists.RequestFilter(params, user=agent).errors
     assert not lists.view_queryset(agent, params).exists()
 
 

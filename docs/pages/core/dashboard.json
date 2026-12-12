@@ -37,16 +37,16 @@
       ]
     },
     {
-      "title": "Check a count or change when work is flagged",
+      "title": "Check what a row counts",
       "steps": [
-        "Select the information button on the first panel to open [[Definitions]]. It shows the exact date or time of the oldest item when available.",
+        "Select the information button on the first panel to open [[Definitions]]. Read the definition and, where the row has one, the date or time of the oldest item.",
         "An administrator can select [[Dashboard settings]], set the two waiting periods, give a [[Reason]] and select [[Save settings]]."
       ]
     }
   ],
   "good_to_know": [
     "Supervisors start on Desk oversight. Other staff start on My work. Only tabs for your current duties appear.",
-    "Counts use the laboratory's time zone. Reload the page to count again. A ticket can appear in several rows.",
+    "Reload the page to count again. A ticket can appear in several rows. With several performing laboratories, each ticket uses its laboratory’s dates to count waiting days.",
     "A zero means there are no matches. Could not be counted means the count failed. Open the list or reload the page.",
     "Restricted tickets never contribute to trends, complaint summaries or service percentages. Your assigned and team work can include restricted tickets you may read.",
     "An unanswered call or a voicemail leaves a ticket in Waiting for our answer. A reply or contact that reached the client clears it."
@@ -57,7 +57,7 @@
       "items": [
         {
           "label": "Counted at",
-          "description": "Under the title: the date and week of the count and the time it was counted, in the laboratory's time zone. Every figure on the page was counted as at that moment: the service clocks behind overdue and due soon are read at it, and days are the laboratory's days of it. Nothing on the page is cached; opening or reloading the page counts again."
+          "description": "Below the title, the date, week and time show when the page was counted in your display time zone. Every count uses that same moment. Reload the page to count again. Changing your display time zone leaves deadlines and calendar days unchanged."
         },
         {
           "label": "Dashboards (tabs)",
@@ -77,7 +77,7 @@
         },
         {
           "label": "Definitions",
-          "description": "The information button on the first work panel explains each row, including the exact date or time of the oldest item when available. During an hour repeated by a clock change the time includes the offset from UTC."
+          "description": "The information button on the first panel explains each row and repeats when the page was counted. It shows the date or exact local time for a row that has an oldest item. A row with no oldest (organizations, or a row at zero) has its definition alone. The time includes the zone abbreviation and, during an hour repeated by a clock change, the offset from UTC."
         },
         {
           "label": "Dashboard settings",
@@ -110,7 +110,7 @@
         },
         {
           "label": "Oldest",
-          "description": "On the second line: how long ago the oldest item started waiting (Oldest assigned to you, Oldest client entry, Oldest logged, Oldest waiting), or a date for dated work (Earliest due, Asked on, Earliest response date). Definitions gives the exact time or date. A row with work but no oldest shows its status instead, such as Incomplete."
+          "description": "On the second line: how long ago the oldest item started waiting (Oldest assigned to you, Oldest client entry, Oldest logged, Oldest waiting), or a date for dated work (Earliest due, Asked on, Earliest response date). Definitions gives the exact time or date. A row with work but no oldest shows its status instead, such as Incomplete. With several performing laboratories, a ticket’s age counts changes of date in its own laboratory. Today means the event took place on that laboratory’s current date."
         },
         {
           "label": "Could not be counted",
@@ -159,7 +159,7 @@
         },
         {
           "label": "Waiting on the client too long",
-          "description": "Under At risk. Every staff role. Tickets assigned to you whose status is Waiting on client and has been for more than the laboratory's number of days (7 until an administrator changes it in Dashboard settings, from 1 to 90), counted in whole laboratory days from the latest change to that status: with 7 days, a ticket that began waiting 8 or more days before today. The second line gives the number of days and the age of the oldest wait. Opens Tickets on My open with Status set to Waiting on client and Waiting on client since before set to that day."
+          "description": "Under At risk. Every staff role. Tickets assigned to you whose status is Waiting on client and has been for more than the laboratory's number of days (7 until an administrator changes it in Dashboard settings, from 1 to 90), counted in whole laboratory days from the latest change to that status: with 7 days, a ticket that began waiting 8 or more days before today. The second line gives the number of days and the age of the oldest wait. Opens My open with Status set to Waiting on client. With several laboratories, Waiting on client longer than uses each ticket’s performing laboratory dates. With one, Waiting on client since before gives the cutoff date."
         }
       ]
     },
@@ -172,15 +172,15 @@
         },
         {
           "label": "Complaints still awaiting a decision",
-          "description": "Unclosed complaints without a recorded decision more than the chosen number of whole laboratory days after logging. The starting value is 5 days, adjustable from 1 to 60. Both complaint rows exclude restricted categories."
+          "description": "Counts unclosed complaints in the teams you oversee that have no decision more than the configured number of whole days after logging. With several performing laboratories, each complaint uses its performing laboratory's dates. With one, the count uses the organization's dates. The default is 5 days, adjustable from 1 to 60. Both complaint rows exclude restricted categories."
         },
         {
           "label": "Open tickets by team",
-          "description": "Supervisors see every team. Team leads see the teams they lead. Open includes waiting tickets. Select a count for all open tickets, unassigned tickets, overdue tickets, tickets due soon or tickets waiting for a laboratory answer. The figures use your ordinary ticket access."
+          "description": "Supervisors see every team. Team leads see the teams they lead. With several laboratories, teams are grouped by performing laboratory. Open includes waiting tickets. Select a count for all open tickets, unassigned tickets, overdue tickets, tickets due soon or tickets waiting for a laboratory answer. The figures use your ordinary ticket access."
         },
         {
           "label": "Open tickets by age",
-          "description": "Shows time since logging in laboratory days. The groups are 0 to 1, 2 to 7, 8 to 30 and over 30 days. Select a number to open that team and date range."
+          "description": "Shows open or waiting tickets logged 0 to 1, 2 to 7, 8 to 30 or more than 30 days ago. With several laboratories, teams are grouped by performing laboratory and ages use each ticket's performing laboratory dates. The counts open the team and age range in Tickets. With one laboratory, the counts open organization-wide date ranges."
         },
         {
           "label": "Members",
@@ -188,7 +188,7 @@
         },
         {
           "label": "How the desk is doing",
-          "description": "The charts and tables cover eight complete weeks, Monday through Sunday. The last four and previous four weeks use the totals for each period. A dash means there is no denominator. Restricted categories and tickets without a service target are left out."
+          "description": "The charts and tables cover eight complete weeks, Monday through Sunday in the organization's time zone. The last four and previous four weeks use totals for each period. A dash means there is no denominator. Restricted categories and tickets without a service target are left out."
         },
         {
           "label": "First response on time",
@@ -209,7 +209,7 @@
       "items": [
         {
           "label": "Who sees this tab",
-          "description": "Each account owner sees the active organizations they own. An account manager with none sees how an owner is chosen. Your role still controls which records you may change."
+          "description": "Account owners see active organizations they own and can read. An account manager with none sees how an owner is chosen. Assigning an owner does not widen regional access. Your role controls which records you may change."
         },
         {
           "label": "Open tickets for my organizations",
@@ -233,7 +233,7 @@
         },
         {
           "label": "Service by organization",
-          "description": "Ten organizations at a time, most open tickets first, then by name. Open tickets counts current work. Tickets logged, complaints logged and late resolutions cover 90 laboratory days including today and exclude restricted categories. Last contact is the latest visible reply or logged contact on a ticket you can read, even if older."
+          "description": "Ten organizations at a time, most open tickets first, then by name. Open tickets counts current work. Tickets logged, complaints logged and late resolutions cover 90 days including today in the organization's time zone and exclude restricted categories. Last contact is the latest visible reply or logged contact on a ticket you can read, even if older."
         }
       ]
     },
@@ -291,7 +291,7 @@
         },
         {
           "label": "Background work",
-          "description": "Check the latest recorded run of scheduled jobs and the number of email notices needing attention. Open Scheduled jobs to investigate. No run recorded means the application has no recorded start."
+          "description": "Check the latest recorded run of scheduled jobs and the number of email notices needing attention within your access. Open Scheduled jobs to investigate. No run recorded means the application has no recorded start."
         }
       ]
     },
@@ -308,7 +308,7 @@
         },
         {
           "label": "Unused accounts",
-          "description": "Active staff and portal accounts whose last sign-in, or creation if they never signed in, is older than the laboratory's period. The scheduled jobs account is excluded. Without a period the list is off."
+          "description": "Active staff and portal accounts within your review scope whose last sign-in, or creation if they never signed in, is older than the laboratory's period. Scheduled jobs and Automation rules are excluded. Without a period the list is off."
         },
         {
           "label": "Next review due",
@@ -320,7 +320,7 @@
       "title": "Access and records",
       "paragraphs": [
         "Active staff accounts with a laboratory role open this page; the admin role includes the other staff roles. Client portal accounts are sent to their portal home. A row shows only to a person who may open its list, and only while the module it needs is on.",
-        "Counts are worked out from the records each time the page opens, in one reading, through the same permissions as the lists, so a restricted ticket you may not read is never counted. They are not saved tasks, and the page is marked not to be stored by the browser. Rows count tickets and quality records and never show form answers, person-level keys or patient-marked values. The only people a row can name are staff, by their work."
+        "The dashboard counts again from the records each time it opens. The counts and linked lists use the same region and category permissions. Rows never display form answers, person-level keys or patient-marked values. Only staff are named, by their work."
       ]
     }
   ],
@@ -359,6 +359,11 @@
     "templates/core/dashboard_audit_due.html",
     "templates/core/dashboard_scheduled_jobs.html",
     "audit_review/reviews.py",
-    "clients/account_filters.py"
+    "clients/account_filters.py",
+    "desk/local_days.py",
+    "locations/timezones.py",
+    "region_access/scope.py",
+    "desk/date_filters.py",
+    "region_access/clients.py"
   ]
 }

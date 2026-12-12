@@ -42,7 +42,7 @@ revision, so its save is refused as changed since with the typing kept.
   {% if record_file %}<dl class="vr-facts">
     {% fact label="File" %}<span class="vr-break-anywhere">{{ record_file.original_name }}</span>{% endfact %}
     {% fact label="Description" wide=True %}<span class="vr-break-anywhere">{{ record_file.description }}</span>{% endfact %}
-    {% fact label="Added" %}<time datetime="{{ record_file.added_at|date:'c' }}">{{ record_file.added_at|date:"Y-m-d H:i" }}</time> by {{ record_file.added_by|person }}{% endfact %}
+    {% fact label="Added" %}<time datetime="{% reader_time record_file.added_at "c" %}">{% reader_time record_file.added_at %}</time> by {{ record_file.added_by|person }}{% endfact %}
   </dl>{% endif %}
   {% if external %}<dl class="vr-facts">
     {% fact label="Record" %}<span class="vr-break-anywhere">{{ external.link.display_label }}</span>{% endfact %}

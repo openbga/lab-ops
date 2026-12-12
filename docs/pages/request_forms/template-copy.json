@@ -42,7 +42,7 @@
         },
         {
           "label": "Copy form",
-          "description": "Creates the copy and opens its page. The change is recorded in each copied item's history."
+          "description": "Creates the copy and opens its page. The change is recorded in each copied item's history. To copy a form limited to selected organizations, you must be able to open every selected organization."
         },
         {
           "label": "Cancel",
@@ -55,6 +55,8 @@
     "request_forms/views.py",
     "request_forms/forms.py",
     "request_forms/services.py",
-    "request_forms/tests/test_additions.py"
+    "request_forms/tests/test_additions.py",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

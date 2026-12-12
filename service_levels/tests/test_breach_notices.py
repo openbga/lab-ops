@@ -495,6 +495,13 @@ def test_migration_marks_breaches_that_already_happened(
         )
         assert "first_response_breach_noticed_at" not in {row[0] for row in cursor.fetchall()}
     at_migration("0003_breach_notices")
+    # The current job and model also read the calendar snapshot added by 0004.
+    at_migration("0004_regional_calendars")
+    upgraded = clock_of(paused)
+    assert upgraded.calendar_timezone == NY.key
+    assert upgraded.paused_since == past and upgraded.resolution_due_at == past
+    assert upgraded.calendar_started_at is None and upgraded.elapsed_before_transfer == timedelta()
+    assert upgraded.target.laboratory_id is None and upgraded.target.region_id is None
 
     def marks(request):
         clock = clock_of(request)

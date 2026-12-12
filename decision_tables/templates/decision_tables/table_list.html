@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_intro %}<p class="vr-page-intro">Import lookup tables that ticket rules can use to set a team or priority.</p>{% endblock %}
+{% block page_actions %}
+<a class="btn btn-outline-secondary" href="{% url 'routing:rule-list' %}">Ticket rules</a>
+<a class="btn btn-outline-secondary" href="{% url 'decision_tables:table-reference' %}">CSV column reference</a>
+<a class="btn btn-primary" href="{% url 'decision_tables:table-create' %}">{% icon name="plus-lg" %}New decision table</a>
+{% endblock %}
+{% block content %}
+{% url 'decision_tables:table-create' as create_url %}
+{% panel title="Decision tables" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter decision tables" grid="decision_tables.tables" %}
+  {% list_results items=page_obj noun="decision tables" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No decision tables yet" empty_body="Check and import a CSV file to publish the first table." action_url=create_url action_label="New decision table" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="decision_tables.tables" data-vr-grid-version="1">
+        <thead><tr>
+          {% sort_header label="Table name" asc="name" desc="-name" col="name" locked=True %}
+          {% sort_header label="Current version" asc="version" desc="-version" col="version" %}
+          {% sort_header label="Rows" asc="rows" desc="-rows" col="rows" class="text-end" %}
+          {% sort_header label="Imported" asc="published" desc="-published" col="published" priority="low" %}
+        </tr></thead>
+        <tbody>
+          {% for table in page_obj %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'decision_tables:table-detail' table.pk %}">{{ table.name }}</a></th>
+            <td>{{ table.current_version.number|default:"—" }}</td>
+            <td class="text-end">{{ table.current_version.row_count|floatformat:"0g"|default:"—" }}</td>
+            <td>{% if table.current_version %}<time datetime="{% reader_time table.current_version.created_at "c" %}">{% reader_time table.current_version.created_at %}</time>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

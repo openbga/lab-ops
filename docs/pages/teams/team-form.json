@@ -12,6 +12,7 @@
       "title": "Create a team",
       "steps": [
         "Enter the [[Name]] and, if useful, a [[Description]].",
+        "If shown, choose the [[Performing laboratory]] for this team.",
         "Select [[Create team]]. The team's page opens, ready for its members."
       ]
     },
@@ -32,11 +33,19 @@
       "steps": [
         "Edit the team, clear [[Active]], give the reason and save."
       ]
+    },
+    {
+      "title": "Move a team to another laboratory",
+      "steps": [
+        "Reassign any outstanding work to another team or complete and close the tickets. Resolved tickets still count until closed.",
+        "Open [[Edit team]], choose the new [[Performing laboratory]], give a [[Reason for change]] and select [[Save changes]]."
+      ]
     }
   ],
   "good_to_know": [
     "Only the admin role can open this form. Other staff roles can read teams but not change them.",
     "A team cannot be deleted, only made inactive. Its tickets, members and history stay.",
+    "A move changes the laboratory for future tickets. With region access on, it can also change which tickets team members may read.",
     "You cannot clear Default team on the default team, nor make it inactive. Make another team the default first.",
     "If someone else changed the team after you opened the form, saving is refused and your input stays. Reload and review first."
   ],
@@ -54,6 +63,10 @@
         {
           "label": "Description",
           "description": "Optional. What the team handles. Shown on the team's page."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Required once you have a region or another laboratory. Choose one active laboratory. An inactive team can stay at its inactive laboratory until you reactivate the team. To move a team, reassign or close every outstanding ticket first, including any outside your own access. Closed tickets keep their recorded laboratory."
         },
         {
           "label": "Default team",
@@ -102,6 +115,7 @@
     "teams/services.py",
     "teams/models.py",
     "templates/core/record_form.html",
-    "desk/forms.py"
+    "desk/forms.py",
+    "locations/models.py"
   ]
 }

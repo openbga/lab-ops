@@ -2,21 +2,28 @@
 organizations and their contacts. Every staff role reads; MANAGE_ROLES change (clients.services
 checks again)."""
 
+from functools import wraps
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Count, Exists, OuterRef
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import Truncator
 
 from accounts.grant_ends import has_ended, last_day_of
 from accounts.models import User
-from accounts.roles import require_staff
 from core import access
+from core.addresses import US_FORMAT
+from core.concurrency import one_reading, reading_account
 from core.grids import active_filters
 from core.lists import list_response, return_list_params, toolbar_context
 from core.models import AccessKind, AuditEvent
+from region_access.clients import require_client, staff_clients, without_region
+from region_access.scope import policy_off, region_grants
 
 from .account_filters import ending_before, filter_owner
 from .forms import (
@@ -84,51 +91,90 @@ def _refine(queryset, cleaned, user):
     if day := cleaned.get("portal_before"):
         expiring = ending_before(day).filter(client_id=OuterRef("pk"))
         queryset = queryset.filter(Exists(expiring))
+    if cleaned.get("region") == "none":
+        queryset = without_region(queryset, user)
+    if cleaned.get("state"):
+        queryset = queryset.filter(country__in=US_FORMAT)
     if cleaned.get("contacts") == "none":
         queryset = queryset.exclude(contacts__is_active=True)
     return queryset
 
 
 def list_query(user):
-    """The client list's query for `user` (every staff role reads every organization), as its
-    page passes it to list_response and a dashboard row to core.lists.list_rows."""
-    require_staff(user)
+    """The same authorized directory for the client list and dashboard counts."""
     return {
-        "queryset": Client.objects.select_related("parent"),
+        "queryset": staff_clients(user).select_related("parent"),
         "form_class": ClientFilter,
         "search_fields": ("name", "account_number", "email", "phone", "city"),
-        "filter_fields": {"state": "state", "organization_type": "organization_type"},
+        "filter_fields": {
+            "country": "country",
+            "state": "state",
+            "organization_type": "organization_type",
+        },
         "refine": lambda queryset, cleaned: _refine(queryset, cleaned, user),
     }
 
 
-@login_required
+def _directory_page(view):
+    """Read the account, organization and related records together. POST services
+    take their own locks and may discover that the target has gone out of scope."""
+
+    @transaction.non_atomic_requests
+    @login_required
+    @wraps(view)
+    def page(request, *args, **kwargs):
+        if request.method == "POST":
+            try:
+                response = view(request, *args, **kwargs)
+                if response.status_code == 200 and "pk" in kwargs:
+                    # A form with errors must not redisplay a client lost during validation.
+                    require_client(request.user, kwargs["pk"])
+                return response
+            except (
+                Client.DoesNotExist,
+                ClientSite.DoesNotExist,
+                ClientContact.DoesNotExist,
+            ) as exc:
+                raise Http404 from exc
+        with one_reading():
+            reading_account(request)
+            return view(request, *args, **kwargs)
+
+    return page
+
+
+@_directory_page
 def client_list(request):
+    directory = list_query(request.user)
+    more = (
+        "organization_type",
+        "country",
+        "state",
+        "contacts",
+        "account_owner",
+        "owner_person",
+        "portal_before",
+    )
+    if region_grants(request.user).filter(~policy_off(), region=None).exists():
+        more += ("region",)
     return list_response(
         request,
-        **list_query(request.user),
+        **directory,
         columns=CLIENT_COLUMNS,
         default_sort="name",
         template="clients/client_list.html",
         title="Client organizations",
         placeholder="Organization, account code, email, phone or city",
         inline=("active",),
-        more=(
-            "organization_type",
-            "state",
-            "contacts",
-            "account_owner",
-            "owner_person",
-            "portal_before",
-        ),
+        more=more,
     )
 
 
-@login_required
+@_directory_page
 def client_create(request):
     require_client_manager(request.user)
     # Bound for every POST, an empty one included, so it says what is missing.
-    form = ClientForm(request.POST if request.method == "POST" else None)
+    form = ClientForm(request.POST if request.method == "POST" else None, user=request.user)
     list_url = reverse("clients:client-list")
     if request.method == "POST" and form.is_valid():
         try:
@@ -151,15 +197,16 @@ def client_create(request):
     )
 
 
-@login_required
+@_directory_page
 def client_edit(request, pk):
     require_client_manager(request.user)
-    client = get_object_or_404(Client, pk=pk)
+    client = get_object_or_404(staff_clients(request.user), pk=pk)
     name = client.name  # a failed ModelForm validation copies the input onto the instance
     record_url = reverse("clients:client-detail", kwargs={"pk": client.pk})
     form = ClientEditForm(
         request.POST if request.method == "POST" else None,
         instance=client,
+        user=request.user,
         initial={"expected_revision": client.revision},
     )
     if request.method == "POST" and form.is_valid():
@@ -169,10 +216,10 @@ def client_edit(request, pk):
             _errors(form, exc)
         else:
             messages.success(request, "Changes recorded with their reason.")
-            return redirect(record_url)
+            return _after_address_change(request, client)
     elif form.is_bound and _posted_revision(form) not in (
         None,
-        Client.objects.filter(pk=client.pk).values_list("revision", flat=True).first(),
+        staff_clients(request.user).filter(pk=client.pk).values_list("revision", flat=True).first(),
     ):
         # Refused by the form itself (a choice no longer offered, such as an owner replaced and
         # deactivated meanwhile), on a page drawn before another change (read now, after the
@@ -195,6 +242,13 @@ def client_edit(request, pk):
             "cancel_url": record_url,
         },
     )
+
+
+def _after_address_change(request, client):
+    if staff_clients(request.user).filter(pk=client.pk).exists():
+        return redirect("clients:client-detail", pk=client.pk)
+    messages.info(request, "The organization is now outside your regions.")
+    return redirect("clients:client-list")
 
 
 def _posted_revision(form):
@@ -278,10 +332,15 @@ def _requests_overview(user, client):
     }
 
 
-@login_required
+@_directory_page
 def client_detail(request, pk):
-    require_staff(request.user)
-    client = get_object_or_404(Client.objects.select_related("parent", "account_owner"), pk=pk)
+    scope = staff_clients(request.user)
+    client = get_object_or_404(
+        scope.select_related("parent", "account_owner").annotate(
+            parent_visible=Exists(scope.filter(pk=OuterRef("parent_id")))
+        ),
+        pk=pk,
+    )
     contacts = list(client.contacts.prefetch_related("sites"))
     portal_users = list(_portal_accounts(client))
     sites = list(client.sites.order_by("-is_active", "name", "pk"))
@@ -298,7 +357,7 @@ def client_detail(request, pk):
                 "desk:request-list", query={"view": "all", "status": "active", "client": client.pk}
             ),
             "client": client,
-            "children": client.children.order_by("-is_active", "name"),
+            "children": scope.filter(parent=client).order_by("-is_active", "name"),
             "contacts": contacts,
             "sites": sites,
             "portal_users": portal_users,
@@ -317,10 +376,10 @@ def client_detail(request, pk):
     )
 
 
-@login_required
+@_directory_page
 def portal_access_edit(request, pk, user_pk):
     require_client_manager(request.user)
-    client = get_object_or_404(Client, pk=pk)
+    client = get_object_or_404(staff_clients(request.user), pk=pk)
     account = get_object_or_404(User, pk=user_pk, client=client)
     stored = (
         PortalAccess.objects.filter(user=account)
@@ -390,10 +449,10 @@ def portal_access_edit(request, pk, user_pk):
     )
 
 
-@login_required
+@_directory_page
 def contact_edit(request, pk, contact_pk=None):
     require_client_manager(request.user)
-    client = get_object_or_404(Client, pk=pk)
+    client = get_object_or_404(staff_clients(request.user), pk=pk)
     contact = get_object_or_404(ClientContact, pk=contact_pk, client=client) if contact_pk else None
     if contact:
         form = ContactEditForm(
@@ -428,10 +487,10 @@ def contact_edit(request, pk, contact_pk=None):
     )
 
 
-@login_required
+@_directory_page
 def site_edit(request, pk, site_pk=None):
     require_client_manager(request.user)
-    client = get_object_or_404(Client, pk=pk)
+    client = get_object_or_404(staff_clients(request.user), pk=pk)
     site = get_object_or_404(ClientSite, pk=site_pk, client=client) if site_pk else None
     record_url = reverse("clients:client-detail", kwargs={"pk": client.pk})
     if site:
@@ -451,7 +510,7 @@ def site_edit(request, pk, site_pk=None):
             _errors(form, exc)
         else:
             messages.success(request, "Site saved.")
-            return redirect(record_url)
+            return _after_address_change(request, client)
     return render(
         request,
         "clients/site_form.html",
@@ -507,10 +566,9 @@ def _describe_entry(item):
     item["request_url"] = staff_request_url(entry.request_id)
 
 
-@login_required
+@_directory_page
 def client_timeline(request, pk):
-    require_staff(request.user)
-    client = get_object_or_404(Client, pk=pk)
+    client = get_object_or_404(staff_clients(request.user), pk=pk)
     form = TimelineFilter(request.GET, client=client)
     valid = form.is_valid()
     kind = form.cleaned_data["kind"] if valid else ""

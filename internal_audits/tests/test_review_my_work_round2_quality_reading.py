@@ -75,7 +75,7 @@ def test_midnight_after_counted_at_does_not_advance_any_quality_row(
     with timezone.override("Asia/Tokyo"):
         client.force_login(sup)
         for counted_at, expected in [(before, 0), (after, 1)]:
-            response = client.get(reverse("dashboard"))
+            response = client.get(reverse("dashboard"), {"dashboard": "my-work"})
             assert response.status_code == 200
             assert response.context["counted_at"] == counted_at
             rows = {item.row.key: item for item in response.context["queues"]}

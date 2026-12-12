@@ -1,0 +1,48 @@
+{
+  "id": "routing-placement-import",
+  "routes": ["routing:placement-import"],
+  "title": "Import placement rules",
+  "purpose": "Preview and add new placement rules from a CSV file.",
+  "summary": "Administrators can add several rules at once. Check the file, review each destination and give a reason before importing. Existing rules remain in effect.",
+  "tasks": [
+    {"title": "Prepare a placement file", "steps": [
+      "Open [[CSV codes]] and find the team code and any category, group or field keys you need.",
+      "Copy the header shown below [[CSV file (UTF-8)]]. Include a name and team on every row.",
+      "Enter any conditions. Save as a comma-separated UTF-8 file."
+    ]},
+    {"title": "Check and import the rules", "steps": [
+      "Choose the file and select [[Check file]].",
+      "Under [[New rules]], review the conditions, team and laboratory on each line. Check any warnings.",
+      "Enter a [[Reason for import]] and select [[Import placement rules]]."
+    ]},
+    {"title": "Correct a problem", "steps": [
+      "Use the line numbers to correct your file. From the preview, select [[Check another file]].",
+      "Choose the corrected file and check it again."
+    ]}
+  ],
+  "good_to_know": [
+    "Blank conditions match any value. A row with only a name and team covers all remaining tickets.",
+    "The preview follows file order. The published list puts more specific rules first. File order breaks ties between new rules.",
+    "One invalid line blocks the whole import. A warning about a rule that cannot place tickets does not block it.",
+    "Checking a second file replaces the preview. After 15 minutes, check the file again."
+  ],
+  "sections": [
+    {"title": "Prepare the CSV", "items": [
+      {"label": "CSV file (UTF-8)", "description": "Required. Use up to 1 MiB and 1,000 data rows. Give each column one unique header using the spelling shown. Include name and team. Omit other columns or leave their cells blank. Each row must have as many cells as the header."},
+      {"label": "CSV codes", "description": "Expand to look up the current team codes, category and group keys and form field keys. Use the code beside each label, even after a rename."},
+      {"label": "name and team", "description": "Enter a rule name of up to 120 characters and an active team’s code. The team determines the laboratory. For example, with the header name,team,country the row Canada intake,north-intake,CA sends Canadian tickets to the team with code north-intake."},
+      {"label": "country and region", "description": "Use one country name or two-letter code, or one active region name. Leave both blank to match any place."},
+      {"label": "category and group", "description": "Use a single active category key or a group key. Leave both blank for any category."},
+      {"label": "field and answer", "description": "Use both together. Enter the form key, a period and the field key, such as returns.product-line. Use an exact listed choice in answer. The form must fit the category or group. Fields marked as patient information are excluded."}
+    ]},
+    {"title": "Preview and publish", "items": [
+      {"label": "Check file", "description": "Validates the file without publishing. Correct invalid lines and duplicate conditions. The same tests cannot appear twice in the file or repeat an active rule."},
+      {"label": "New rules", "description": "Rule and Line identify the row and its position in the file. Conditions, Team and Laboratory show what would be added. Needs review explains an unreachable rule. Review the full list after importing as new rules may affect earlier ones."},
+      {"label": "Reason for import", "description": "Required to publish. Up to 1,000 characters recorded against each rule with your name and the time."},
+      {"label": "Import placement rules", "description": "Checks the preview again and adds all rules together for future tickets. The checked file is available only in this sign-in session for 15 minutes. If it expires or the rules or destinations change, choose the file and check it again."},
+      {"label": "Check another file", "description": "Return to file selection without adding any rules."},
+      {"label": "Cancel", "description": "Leave without importing."}
+    ]}
+  ],
+  "sources": ["routing/urls.py", "routing/placement_views.py", "routing/placement_forms.py", "routing/placement.py", "routing/placement_import.py", "routing/templates/routing/placement_import.html", "tests/test_placement_ui.py"]
+}

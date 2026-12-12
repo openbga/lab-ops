@@ -25,7 +25,7 @@ submit_label, cancel_url, most_accounts, most_grants, crumbs. Drawing it is reco
       <div class="col-sm-2"><button type="submit" class="btn btn-outline-secondary w-100">Show</button></div>
     </div>
   </form>
-  {% fill footer %}<p class="vr-muted small mb-0">Choose an organization to review the client portal accounts of that organization only. A review covers active accounts only, at most {{ most_accounts }} accounts and {{ most_grants }} grants. Staff accounts leave out the scheduled jobs' own account and accounts that hold no role, group, capability or admin console access.</p>{% endfill %}
+  {% fill footer %}<p class="vr-muted small mb-0">Choose an organization to review the client portal accounts of that organization only. A review covers active accounts only, at most {{ most_accounts }} accounts and {{ most_grants }} grants. Staff accounts leave out the scheduled jobs' own account and accounts that hold no role, group, capability{% if show_regions %}, region grant{% endif %} or admin console access.</p>{% endfill %}
 {% endpanel %}
 {% if reading.too_many %}
 {% notice tone="warning" label="Too many to review at once" %}A review covers at most {{ most_accounts }} accounts and {{ most_grants }} grants, and this choice has more. Review the client portal accounts of one organization at a time.{% endnotice %}

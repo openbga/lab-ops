@@ -11,6 +11,7 @@ with the hidden expected_revision), crumbs, cancel_url. Saving returns to the Sc
   <fieldset class="vr-form-section">
     {{ form.expected_revision }}
     {{ form.close_resolved_after_days.as_field_group }}
+    {% if reader_zone %}<p class="vr-form-note">The period ends at the same local time in the ticket’s performing laboratory. If the clock skips that time, the gap is added. If it occurs twice, the later time applies.</p>{% endif %}
   </fieldset>
 {% endform_page %}
 {% endblock %}
