@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Page, Paginator
 from django.db import transaction
@@ -16,7 +17,7 @@ from core.concurrency import one_reading, reading_account
 from .approval_reporting import ApprovalReports
 from .exports import csv_download
 from .report_forms import ReportMonthForm, month_key
-from .reporting import PAGE_SIZE, DeskReports
+from .reporting import PAGE_SIZE, DeskReports, Month, problem_reasons
 
 MONTH_HEADING = ("reporting-month", "Reporting month")
 DESK_SECTIONS = (
@@ -25,6 +26,7 @@ DESK_SECTIONS = (
         "Tickets opened",
         ("tickets-team", "tickets-category", "tickets-client", "tickets-channel"),
     ),
+    ("problem-reasons", "Problem reasons", ("problem-reasons",)),
     ("service-performance", "Service performance", ("targets", "elapsed")),
     ("complaints", "Complaints", ("complaints",)),
     (
@@ -47,6 +49,7 @@ APPROVAL_PAGE = ReportPage(
     "Request and approval counts", "desk:approval-reports", "desk:approval-report-export"
 )
 GROUP_NOUNS = {
+    "reasons": "groups",
     "team": "teams",
     "category": "categories",
     "client": "client organizations",
@@ -90,10 +93,39 @@ def _panel(table):
         "noun": APPROVAL_GROUP_NOUNS.get(table.slug)
         or GROUP_NOUNS.get(table.slug.rsplit("-", 1)[-1]),
         "page_parameter": f"page-{table.slug}",
-        "text_columns": TEXT_COLUMNS.get(table.slug, 1),
+        "text_columns": len(table.headers) - 1
+        if table.slug == "problem-reasons"
+        else TEXT_COLUMNS.get(table.slug, 1),
         "compact_columns": table.slug == "approval-steps",
         "duration_columns": table.slug in {"approval-steps", "elapsed"},
     }
+
+
+def _selected_month(request, today):
+    form = ReportMonthForm(request.GET if "month" in request.GET else None, today=today)
+    if form.is_bound and not form.is_valid():
+        return form, None
+    month = form.cleaned_data["month"] if form.is_bound else form.current
+    if not form.is_bound:
+        # Carry the displayed month through table pagination even across a month boundary.
+        request.GET = request.GET.copy()
+        request.GET["month"] = month_key(month)
+    return form, Month.through(month, today)
+
+
+def client_problem_panel(request, client, tickets):
+    """The staff directory's ordinary reading of this client's tickets, without export."""
+    today = timezone.localdate(timezone.now(), timezone.get_default_timezone())
+    form, period = _selected_month(request, today)
+    if "list" in request.GET:
+        form.fields["list"] = forms.CharField(
+            required=False, widget=forms.HiddenInput, initial=request.GET["list"]
+        )
+    context = {"form": form, "period": period, "report_zone": timezone.get_default_timezone_name()}
+    if period:
+        page = _page_numbers(request.GET, ("problem-reasons",)).get("problem-reasons", 1)
+        context.update(_panel(problem_reasons(tickets, period, page, client=client)))
+    return context
 
 
 def _render(request, reader, form, page, period=None, tables=(), *, status=200):
@@ -149,15 +181,9 @@ def _reports(request, report_reader, page):
     with one_reading():
         actor = reading_account(request)
         reader = report_reader(actor, now=timezone.now())
-        form = ReportMonthForm(request.GET if "month" in request.GET else None, today=reader.today)
-        if form.is_bound and not form.is_valid():
+        form, period = _selected_month(request, reader.today)
+        if not period:
             return _render(request, reader, form, page)
-        month = form.cleaned_data["month"] if form.is_bound else form.current
-        if not form.is_bound:
-            # Carry the displayed month through table pagination even across a month boundary.
-            request.GET = request.GET.copy()
-            request.GET["month"] = month_key(month)
-        period = reader.month(month)
         return _render(
             request,
             reader,

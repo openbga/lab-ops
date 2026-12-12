@@ -40,6 +40,7 @@ from .models import (
     RequestEntry,
 )
 from .performance import RESOLVED, resolution_result, response_result
+from .problem_reasons.models import CATEGORY_KEYS
 from .selectors import staff_requests
 
 PAGE_SIZE = 50
@@ -48,6 +49,7 @@ REPORT_SLUGS = (
     "tickets-category",
     "tickets-client",
     "tickets-channel",
+    "problem-reasons",
     "targets",
     "elapsed",
     "complaints",
@@ -63,6 +65,13 @@ class Month:
     start: date
     end: date
     current: bool
+
+    @classmethod
+    def through(cls, start, today):
+        if start.day != 1 or start > today:
+            raise ValueError("Choose the first day of the current month or an earlier month.")
+        last = start.replace(day=monthrange(start.year, start.month)[1])
+        return cls(start, min(last, today), today <= last)
 
     def dates(self, field):
         return between_dates(field, self.start, self.end)
@@ -106,10 +115,7 @@ class MonthlyReports:
         self.today = timezone.localdate(now, timezone.get_default_timezone())
 
     def month(self, start):
-        if start.day != 1 or start > self.today:
-            raise ValueError("Choose the first day of the current month or an earlier month.")
-        last = start.replace(day=monthrange(start.year, start.month)[1])
-        return Month(start, min(last, self.today), self.today <= last)
+        return Month.through(start, self.today)
 
     def tables(self, period, *, pages=None):
         pages = pages or {}
@@ -126,6 +132,8 @@ class DeskReports(MonthlyReports):
     slugs = REPORT_SLUGS
 
     def _table(self, period, slug, page):
+        if slug == "problem-reasons":
+            return problem_reasons(self._tickets, period, page)
         if slug == "targets":
             return _targets(self._tickets, period, self.now)
         if slug == "elapsed":
@@ -334,6 +342,58 @@ def _breakdown(tickets, period, slug, page):
         for group in data:
             values = tuple(group[field] for field in fields)
             yield _label(dimension, values, group.get("names", 1) > 1), group["amount"]
+
+    return grouped_table(columns, groups, rows, page, with_total=True)
+
+
+def problem_reasons(tickets, period, page, *, client=None):
+    """Use the caller's ordinary staff scope, narrowed to led teams for lead-only reports."""
+    tickets = tickets.filter(
+        period.dates("created_at"),
+        category__key__in=CATEGORY_KEYS,
+        category__is_restricted=False,
+    )
+    fields = (
+        "site__name",
+        "site__code",
+        "site_id",
+        *_DIMENSIONS["category"][1],
+        "problem_reason__name",
+        "problem_reason_id",
+    )
+    headers = ("Site", "Category", "Problem reason", "Tickets")
+    if client is None:
+        fields = (*_DIMENSIONS["client"][1], *fields)
+        headers = ("Client organization", *headers)
+    else:
+        tickets = tickets.filter(client=client)
+    groups = tickets.values(*fields).annotate(amount=Count("pk")).order_by("-amount", *fields)
+    columns = (
+        "problem-reasons",
+        "Problem reasons",
+        "Tickets opened this month in the sample problem and requisition categories, "
+        "using their current site and reason. Restricted categories are excluded.",
+        headers,
+    )
+
+    def rows(data):
+        for group in data:
+            # Keep names distinguishable across pages, including sites with no code.
+            organization = ()
+            if client is None:
+                values = tuple(group[field] for field in _DIMENSIONS["client"][1])
+                organization = (_label("client", values, repeated=True),)
+            site = "No site"
+            if group["site_id"] is not None:
+                code = group["site__code"] or f"site #{group['site_id']}"
+                site = f"{group['site__name']} ({code})"
+            category = _label(
+                "category", tuple(group[f] for f in _DIMENSIONS["category"][1]), False
+            )
+            reason = group["problem_reason__name"] or "No reason recorded"
+            if group["problem_reason_id"] and reason == "No reason recorded":
+                reason += f" (reason #{group['problem_reason_id']})"
+            yield (*organization, site, category, reason, group["amount"])
 
     return grouped_table(columns, groups, rows, page, with_total=True)
 

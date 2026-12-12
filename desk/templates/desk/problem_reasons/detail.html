@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}
+  {% url 'problem_reasons:list' as list_url %}
+  {% breadcrumbs section="Problem reasons" section_url=list_url current=problem_reason.name %}
+{% endblock %}
+{% block page_heading %}<span class="vr-break-anywhere">{{ problem_reason.name }}</span>{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% include "desk/problem_reasons/_status.html" with reason=problem_reason only %}</li>
+    <li>{{ problem_reason.category.name }}</li>
+    <li>Revision {{ problem_reason.revision }}</li>
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if problem_reason.retired_at %}
+    <button class="btn btn-outline-danger" type="button" disabled aria-describedby="problem-reason-retired">Retire problem reason</button>
+    <button class="btn btn-primary" type="button" disabled aria-describedby="problem-reason-retired">Edit problem reason</button>
+  {% else %}
+    <a class="btn btn-outline-danger" href="{% url 'problem_reasons:retire' problem_reason.pk %}">Retire problem reason</a>
+    <a class="btn btn-primary" href="{% url 'problem_reasons:edit' problem_reason.pk %}">Edit problem reason</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if problem_reason.retired_at %}
+    {% notice tone="neutral" label="Retired" id="problem-reason-retired" %}Retirement is permanent. Existing tickets keep this problem reason and still count under it.{% endnotice %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Problem reason details" class="mb-3" %}
+        <dl class="vr-facts">
+          {% fact label="Last changed" %}<time datetime="{% reader_time problem_reason.updated_at 'c' %}">{% reader_time problem_reason.updated_at %}</time>{% endfact %}
+          {% fact label="Changed by" value=problem_reason.updated_by|person %}
+        </dl>
+      {% endpanel %}
+    {% endfill %}
+    {% history_panel events=history %}
+      {% for event in history %}
+        {% history_item title=event.title at=event.occurred_at actor=event.actor reason=event.reason changes=event.changes %}
+      {% endfor %}
+    {% endhistory_panel %}
+  {% endrecord_layout %}
+{% endblock %}

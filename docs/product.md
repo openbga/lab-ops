@@ -81,6 +81,14 @@ Changing a tag selection requires a reason. Renaming a tag keeps its use on tick
 saved views. Retiring it prevents new use and keeps the tag where it already applies, including
 in filters. Tags are for the staff desk.
 
+**Problem reasons** gives staff a list of reasons to use on tickets in the sample problem
+and requisition information categories. An administrator with unrestricted region access manages
+the list. Staff with ordinary access to a ticket can optionally record one reason for its
+category before the ticket closes. Replacing or clearing an existing reason requires an
+explanation. If the ticket has a saved problem reason, changing its category clears the
+reason and requires an explanation. Renaming a reason preserves its identity, and retiring it keeps it on tickets
+that already carry it while ending new use. The client portal does not show these reasons.
+
 ## Tickets, life cycle and rules
 
 Each ticket has a permanent number, a team, a category, a status and a priority. Its assignee,
@@ -1458,6 +1466,13 @@ count the latest completed resolutions in the selected month. Elapsed times meas
 ticket opening to the recorded response or resolution, and include waiting time. Complaints
 opened and closed use the dates of those events. Time worked uses the work date and the current
 corrected minutes, grouped by person, team, category or client organization.
+
+**Problem reasons** counts eligible tickets once in the month they opened, using each ticket's
+current client organization, site, category and reason. It includes closed tickets, reasons
+later retired, and tickets in the eligible categories with no reason recorded. Staff can see the
+same monthly breakdown for one organization on its detail page, limited to tickets they can
+read through ordinary access. Both pages and the report download exclude restricted ticket
+categories for every role. Client portal accounts cannot see these counts.
 
 Staff can download each report table as CSV for the selected month. The export checks access
 again and records the account, table, month, row count and checksum. The figures and downloads

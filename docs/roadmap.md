@@ -49,6 +49,7 @@ last part ships, then move it to Built in that same change.
 | Reply templates | Administrators with unrestricted region access manage templates for client replies or internal notes, for all staff or one team. Staff can insert ticket-specific text into a draft and edit it before sending or saving. Edits and retirement keep attributed history |
 | Ticket tags, followers and mentions | Staff use laboratory-managed tags on tickets, in filters and in saved views. A retired tag stays on tickets that carry it until removed. Staff can follow a ticket for notices of replies, status changes and assignments. An internal note can notify colleagues the author selects from staff who already have ordinary access to the ticket. |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
+| Sample and requisition problem reasons | Administrators maintain a reason list for each of the two ticket categories. Staff can record one reason per ticket. Desk reports and the client record show monthly counts by organization, site, category and reason, excluding restricted tickets for all roles. |
 | [Request and approval counts](product.md#request-and-approval-counts) | Desk reports shows ticket volume by form, approval outcomes and elapsed times, missed deadlines, client decisions and team tasks by month. A form can name one number field for totals by outcome. Each table has an audited CSV. Restricted tickets are excluded for all roles. |
 | Desk reports and list export | Supervisors and administrators see monthly ticket counts, service targets, elapsed times, complaints and corrected time worked within their current ticket scope. Team leads see the teams they lead. Restricted tickets are excluded from every report for every role. Each report table downloads as a CSV. Staff can also export the Tickets queue within their ordinary access, with its current filters and order. Every download is recorded |
 | Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
@@ -250,19 +251,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Sample and requisition problem reasons
-
-- **Delivers:** a reason list the laboratory keeps (labelling, volume, container, transport,
-  requisition and others) on tickets in the sample problem and requisition categories. Counts per
-  client organization, site and reason by month appear in desk reports and on the client's record, so
-  that repeated problems from one site are visible.
-- **Basis:** 42 CFR §493.1249(a)-(c) (preanalytic problems monitored, the effect of corrective
-  actions reviewed, and the activity documented); §493.1242(a) (policies for specimen acceptability
-  and rejection).
-- **Depends on:** desk reports and list export.
-- **Leaves out:** specimen-level data and the decision to reject, which stay in the laboratory's
-  systems.
 
 ### Accessibility conformance
 

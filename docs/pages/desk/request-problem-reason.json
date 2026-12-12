@@ -1,0 +1,63 @@
+{
+  "id": "desk-request-problem-reason",
+  "routes": ["desk:request-problem-reason"],
+  "title": "Change problem reason",
+  "purpose": "Record, replace or clear the problem reason on a staff ticket.",
+  "summary": "Choose the reason for this ticket's category. Give a correction reason when you replace or clear a saved choice.",
+  "tasks": [
+    {
+      "title": "Record a problem reason",
+      "steps": [
+        "Choose the entry that applies in [[Problem reason]].",
+        "To replace a saved choice, explain the change in [[Correction reason]]. Select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Clear a saved reason",
+      "steps": [
+        "Choose [[No problem reason]] under [[Problem reason]].",
+        "Enter a [[Correction reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A ticket can have one problem reason. You can also leave it blank.",
+    "A retired reason stays on the ticket until you replace or clear it. Only active reasons are available to choose.",
+    "Changing the ticket category clears a saved reason, even when the new category uses problem reasons.",
+    "Clients do not see the problem reason or its correction reason."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Problem reason", "description": "Choose one active reason for the ticket's current category, or No problem reason. If a retired reason is currently saved, it remains on the ticket until a change is saved."},
+        {"label": "Correction reason", "description": "Required when replacing or clearing a saved reason. Optional the first time you record a reason. Explain why the selection changed and leave out personal information."},
+        {"label": "Save changes", "description": "Saves the selection and returns to the ticket. The selection must change. The ticket's audit history records who made the change, the earlier and new values and any correction reason."},
+        {"label": "Cancel", "description": "Returns to the ticket without changing its saved reason."}
+      ]
+    },
+    {
+      "title": "Notices",
+      "items": [
+        {"label": "No problem reasons available", "description": "The category has no active reasons and the ticket has no saved reason. Cancel returns to the ticket. An administrator can create choices in Problem reasons under Setup."},
+        {"label": "Retired problem reason", "description": "The saved reason is retired. Cancel to keep it, or replace it with an active reason or clear it. Once cleared or replaced, it cannot be added again."}
+      ]
+    },
+    {
+      "title": "Access and errors",
+      "paragraphs": [
+        "Staff with ordinary access can use this form before a sample problem or requisition information ticket closes. Emergency access, access for assigned work alone and client portal access do not allow changes.",
+        "If a ticket or reason changes while the form is open, an unrecognized choice is submitted, or you lose ordinary access, saving is refused. If you still have access, reload the ticket to check the current category, saved reason and available choices."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/urls.py",
+    "desk/problem_reasons/views.py",
+    "desk/problem_reasons/forms.py",
+    "desk/problem_reasons/services.py",
+    "desk/templates/desk/problem_reasons/ticket.html",
+    "desk/templates/desk/problem_reasons/_ticket_fact.html",
+    "desk/templates/desk/request_action.html"
+  ]
+}

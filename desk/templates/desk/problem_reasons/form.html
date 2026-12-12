@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+  {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=retire %}
+    {% if retire %}
+      {% notice tone="warning" %}Staff can no longer select <strong class="vr-break-anywhere">{{ problem_reason.name }}</strong> after retirement. Existing tickets keep it and still count under it. Retirement is permanent.{% endnotice %}
+    {% elif problem_reason %}
+      {% notice label="Rename problem reason" %}Existing tickets and trend reports will show the new name.{% endnotice %}
+    {% endif %}
+    <fieldset class="vr-form-section">
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+  {% endform_page %}
+{% endblock %}

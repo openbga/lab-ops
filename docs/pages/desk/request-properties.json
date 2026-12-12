@@ -4,25 +4,27 @@
     "desk:request-properties"
   ],
   "title": "Edit category and priority",
-  "purpose": "Change a ticket's category or priority, with an optional reason.",
-  "summary": "Correct the category or priority. A complaint category marks the ticket as a complaint. A ticket rule can change the team or priority when you save.",
+  "purpose": "Change a ticket's category or priority and explain any category correction that clears a problem reason.",
+  "summary": "Correct the category or priority. A category change clears any saved problem reason and requires an explanation. A ticket rule can change the team or priority when you save.",
   "tasks": [
     {
       "title": "Change the priority",
       "steps": [
-        "Choose the new value in [[Priority]], add a [[Reason (optional)]] if useful and select [[Save changes]]."
+        "Choose the new value in [[Priority]], add a reason if useful and select [[Save changes]]."
       ]
     },
     {
       "title": "Correct the category",
       "steps": [
-        "Choose the right entry in [[Category]], then select [[Save changes]]."
+        "Choose the right entry in [[Category]].",
+        "If the ticket has a saved problem reason, explain the correction in [[Reason]]. Select [[Save changes]]."
       ]
     }
   ],
   "good_to_know": [
     "Changing the category does not change the team or assignee. Use Assign to move the ticket.",
     "A complaint category makes the ticket a complaint. Moving it out of one does not unmark it; a supervisor does that.",
+    "If a problem reason is saved, changing the category clears it. A priority change alone keeps it.",
     "Save is refused unless the category or priority really changes.",
     "A closed ticket cannot change, so this form is not offered for it."
   ],
@@ -42,8 +44,8 @@
           "description": "Required: Low, Normal, High or Urgent. It starts on the current priority."
         },
         {
-          "label": "Reason (optional)",
-          "description": "Why it changed. Kept with the change in the audit history."
+          "label": "Reason / Reason (optional)",
+          "description": "Explain the change. Required when changing the category clears a saved problem reason. Optional when changing only priority or when the ticket has no saved problem reason. The explanation is recorded in the audit history."
         },
         {
           "label": "Save changes",
@@ -58,6 +60,10 @@
     {
       "title": "Rules",
       "items": [
+        {
+          "label": "Changing the category clears the saved problem reason.",
+          "description": "Shown when a problem reason is recorded on the ticket. A saved reason is cleared whenever the category changes, including a move to another category that uses problem reasons. A priority-only change keeps the saved reason. If the saved reason was renamed or retired while this form was open, reload the ticket before changing the category."
+        },
         {
           "label": "Complaint categories",
           "description": "Choosing a category flagged as a complaint category marks the ticket as a complaint and records that on the timeline (by its category). Choosing a category that is not one never unmarks a complaint."
@@ -83,6 +89,7 @@
     "desk/services.py",
     "desk/selectors.py",
     "desk/templates/desk/request_action.html",
+    "desk/templates/desk/request_properties.html",
     "desk/templates/desk/request_detail.html",
     "routing/actions.py"
   ]

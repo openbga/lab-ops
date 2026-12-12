@@ -4,8 +4,8 @@
     "clients:client-detail"
   ],
   "title": "Client organization",
-  "purpose": "See one client organization in one place: how it fits in its group, how to reach it, its open tickets, sites, contacts, portal accounts and the history of changes to it.",
-  "summary": "One client organization: how to reach it, its open tickets, sites, contacts and portal accounts, and its change history. Start a ticket or open the timeline from here.",
+  "purpose": "Review an organization's tickets, monthly problem reasons, sites, contacts, portal accounts and history.",
+  "summary": "See how to reach this organization and review its sites, contacts, portal accounts and history. Start a ticket or check open tickets and monthly problem reasons.",
   "tasks": [
     {
       "title": "Start a ticket for this organization",
@@ -14,10 +14,11 @@
       ]
     },
     {
-      "title": "Check what is open for the organization",
+      "title": "Check ticket activity for the organization",
       "steps": [
         "Read the counts above the table in Open tickets, then select a ticket number to open it.",
-        "If there are more than eight, select [[Show all open tickets]] to see the rest."
+        "If there are more than eight, select [[Show all open tickets]] to see the rest.",
+        "For a monthly count, open [[Problem reasons]], choose a [[Month]] and select [[Apply]]."
       ]
     },
     {
@@ -44,6 +45,7 @@
   "good_to_know": [
     "Staff can read organizations within their access. Account managers, client services staff and administrators can edit them and manage sites, contacts and portal access.",
     "Open tickets and their counts leave out tickets you are not allowed to read, so your numbers can differ from a colleague's.",
+    "[[Problem reasons]] counts tickets opened in the selected month, including closed tickets, and always leaves out restricted categories.",
     "A contact is a record the laboratory keeps. It is not a sign-in account. Portal accounts are opened by a superuser in administration.",
     "[[New ticket for this organization]] is not offered for an inactive organization. An inactive organization stays readable with its history."
   ],
@@ -81,7 +83,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links that jump to Organization, Open tickets, Sites, Contacts, Portal accounts and History, with the count of each list in brackets. The Open tickets count is the number of open tickets, not all tickets. On smaller screens, select On this page to see the links."
+          "description": "Links jump to Organization, Open tickets, Problem reasons, Sites, Contacts, Portal accounts and History. The Open tickets count covers open and waiting tickets. On smaller screens, select On this page to see the links."
         },
         {
           "label": "Client organizations",
@@ -150,6 +152,43 @@
         {
           "label": "No open tickets",
           "description": "The empty state when nothing is open or waiting for this organization."
+        }
+      ]
+    },
+    {
+      "title": "Problem reasons",
+      "paragraphs": [
+        "The monthly count covers this organization only. Staff who can open this page see tickets within their current ordinary access, including team and location limits. Restricted categories are excluded for every role. Access through emergency use, assigned tasks or assigned decisions does not contribute.",
+        "The table includes tickets that opened during the selected month in the sample problem and requisition information categories, regardless of status. It uses the site, category and problem reason currently on each ticket. A retired reason still counts where it is saved."
+      ],
+      "items": [
+        {
+          "label": "Month",
+          "description": "Choose the current month or an earlier month in YYYY-MM format. The panel starts with the current month through today. The deployment time zone sets the date boundaries."
+        },
+        {
+          "label": "Apply",
+          "description": "Shows the selected month. An invalid or future month shows an error until you enter a valid month."
+        },
+        {
+          "label": "Site",
+          "description": "The current ticket site, with its code or site record number. No site means the ticket has no site."
+        },
+        {
+          "label": "Category",
+          "description": "The ticket's current category and its group."
+        },
+        {
+          "label": "Problem reason",
+          "description": "The current name of the reason recorded on the ticket. No reason recorded means the ticket has no saved reason."
+        },
+        {
+          "label": "Tickets",
+          "description": "The number opened for this site, category and reason in the selected month. The total covers every group. No activity this month means no tickets matched."
+        },
+        {
+          "label": "First page, Previous page, Next page and Last page",
+          "description": "Move through more than 50 groups while keeping the month. Groups with the most tickets appear first, then groups with the same count sort by site, category and reason."
         }
       ]
     },
@@ -255,6 +294,12 @@
     "clients/timeline.py",
     "accounts/admin.py",
     "clients/templates/clients/client_detail.html",
+    "desk/report_forms.py",
+    "desk/report_views.py",
+    "desk/reporting.py",
+    "desk/selectors.py",
+    "desk/templates/desk/reports/month_form.html",
+    "desk/templates/desk/reports/results.html",
     "clients/templates/clients/_portal_scope.html",
     "templates/includes/history_panel.html",
     "templates/includes/context_nav.html",

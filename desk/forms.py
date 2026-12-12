@@ -500,6 +500,7 @@ class StatusForm(RevisionForm):
 
 
 class PropertiesForm(RevisionForm):
+    original_problem_reason = forms.CharField(required=False, widget=forms.HiddenInput)
     category = CategoryField()
     priority = forms.ChoiceField(choices=Priority.choices)
     reason = forms.CharField(
@@ -516,6 +517,10 @@ class PropertiesForm(RevisionForm):
             field.choices = [(category.pk, category.name)]
             field.disabled = True
             field.help_text = "Privacy tickets stay in their original category."
+        elif self.initial.get("original_problem_reason") not in (None, "none"):
+            field = self.fields["reason"]
+            field.label = "Reason"
+            field.help_text = "Required when changing the category. " + REASON_HELP
 
 
 class CountryCorrectionForm(RevisionForm):

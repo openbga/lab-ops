@@ -83,6 +83,7 @@ follows the conversation. In the pane it opens just above the conversation.
         <h3 id="ticket-intake-heading">Intake</h3>
         <dl class="vr-facts">
           {% fact label="Category" %}{{ req.category.parent.name }} › {{ req.category.name }}{% endfact %}
+          {% if not read_only and uses_problem_reasons %}{% include "desk/problem_reasons/_ticket_fact.html" with req=req list_query=list_query is_closed=is_closed only %}{% endif %}
           {% if not read_only %}{% include "desk/tagging/_tags.html" with ticket_tags=ticket_tags req=req list_query=list_query is_closed=is_closed only %}{% endif %}
           {% if locations %}{% fact label="Performing laboratory" value=req.laboratory.name %}{% endif %}
           {% if placement %}{% fact label="Original placement" wide=True %}{{ placement.team.name }} · {{ placement.revision }}{% endfact %}{% endif %}

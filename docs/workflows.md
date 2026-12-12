@@ -306,6 +306,12 @@ on a report to download all its rows for that month. Supervisors and administrat
 within their ordinary ticket access and team leads see the teams they currently lead. Every
 report excludes restricted tickets.
 
+To review sample problem and requisition information tickets, open **Problem reasons** in
+**Desk reports**. Read the counts by client organization, site, category and reason.
+On a staff client organization page, use its **Problem reasons** section and choose a
+month for that organization. Both tables count tickets by when they opened and use the
+details currently on the ticket. Tickets with no saved reason appear as **No reason recorded**.
+
 To download ticket rows, open **Tickets**, choose the queue or saved view, and apply the
 filters and order you need. Select **Export CSV**. The download covers every matching page
 within your current ordinary ticket access. The application records each export.
@@ -333,6 +339,22 @@ Choose **New ticket tag**, enter a **Name**, such as “Pickup coordination,” 
 **Create tag**. To rename a tag or retire it, open it from the list and give a **Reason**.
 Retired tags stay in history and on tickets where they already apply. Staff can keep or
 remove them there, and removing a retired tag prevents adding it back.
+
+#### Record and maintain problem reasons
+
+On a sample problem or requisition information ticket, find **Problem reason** in **Intake**
+and select **Change problem reason**. Choose an active reason for that category or select
+**No problem reason**. To replace or clear a saved choice, enter a **Correction reason**.
+Select **Save changes**. If the ticket has a saved reason and you correct the category under
+**Edit category and priority**, explain the correction. Saving the new category clears the
+saved problem reason.
+
+An administrator with unrestricted region access opens **Problem reasons** under **Setup**.
+Select **New problem reason**, choose a **Ticket category**, and enter a **Name**, such as
+“Account code missing” for a requisition information ticket. Select **Create problem reason**.
+To rename or retire a reason, open it from the list and explain the change. Renames keep the
+reason's identity in monthly counts. Retired reasons stay on tickets where staff recorded
+them and are no longer offered as choices.
 
 #### Set up reply templates
 

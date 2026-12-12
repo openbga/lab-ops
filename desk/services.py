@@ -78,7 +78,7 @@ def _event(request, actor, action, *, capacity="", **data):
     )
 
 
-def _check_category(category, *, portal, drawn_terms=None):
+def _check_category(category, *, portal, drawn_terms=None, hold_previous=None):
     """The category as it stands now (not as a form loaded it): an active category in an active
     group; for a portal account also one clients may raise. The write boundary for staff and
     portal intake and for recategorizing.
@@ -91,11 +91,13 @@ def _check_category(category, *, portal, drawn_terms=None):
     # A lock taken through a join would, for a row it waited for, be rechecked against the joined
     # rows read before the wait (selectors.locked_in_scope): a category moved to another group
     # meanwhile would come back without one.
-    current = (
-        RequestCategory.objects.select_for_update(no_key=True).filter(pk=category.pk).first()
-        if category.pk
-        else None
-    )
+    # When a move also clears a problem reason, keep the old access decision stable.
+    # Take the two category locks in one order even for moves in opposite directions.
+    locked = RequestCategory.objects.select_for_update(no_key=True)
+    if hold_previous:
+        current = locked.order_by("pk").in_bulk([category.pk, hold_previous]).get(category.pk)
+    else:
+        current = locked.filter(pk=category.pk).first() if category.pk else None
     if current is None or current.parent_id is None:
         raise ValidationError({"category": "Choose a category, not a group."})
 
@@ -1151,7 +1153,16 @@ def change_status(*, actor, request, expected_revision, status, summary="", reas
 
 
 @acting_change
-def update_properties(*, actor, request, expected_revision, priority, category, reason=""):
+def update_properties(
+    *,
+    actor,
+    request,
+    expected_revision,
+    priority,
+    category,
+    reason="",
+    original_problem_reason=None,
+):
     """Change priority and category. A complaint category makes the request a complaint; moving
     out of one never unmarks it (a supervisor does that)."""
     request = _staff_request(actor, request, expected_revision)
@@ -1165,8 +1176,12 @@ def update_properties(*, actor, request, expected_revision, priority, category, 
         previous["priority"] = request.priority
         events.append(Event.PRIORITY)
     if category.pk != request.category_id:
-        category = _check_category(category, portal=False)  # as it stands now, not the copy
-        settle(actor, request)  # the category lock came after the ticket's
+        category = _check_category(
+            category,
+            portal=False,
+            hold_previous=request.category_id if request.problem_reason_id else None,
+        )
+        actor = settle(actor, request)  # the category lock came after the ticket's
         if "privacy" in (request.category.preset, category.preset):
             raise ValidationError(
                 {"category": "Tickets cannot move into or out of a privacy category."}
@@ -1178,6 +1193,10 @@ def update_properties(*, actor, request, expected_revision, priority, category, 
     pending = rule_actions.before_change(request, events)
     request.priority = priority
     if Event.CATEGORY in events:
+        if request.problem_reason_id:
+            from .problem_reasons.services import _apply_locked
+
+            _apply_locked(request, actor, None, reason, original_problem_reason)
         request.category = category
         if category.is_complaint and not request.is_complaint:
             request.is_complaint = True
