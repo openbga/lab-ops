@@ -62,6 +62,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Changed:** Confirm each signature and check saved decisions (2026-12-11, Security settings)
+
+  Staff enter their username and password each time they sign. Administrators can require an authenticator code, set a separate signing pause and choose which decisions need an independent signer. The lead auditor prepares the report before a supervisor signs. Staff can sign returns of document versions, CAPA plans and actions with a reason. Security settings shows the result of the last completed signature check.
+
+  <details><summary>Technical notes</summary>
+
+  Stop old web and worker processes before migrating. Run `python manage.py migrate` and restart with the same version throughout. The new scheduled check includes disabled modules. Run `python manage.py check_signatures` for a direct check. Earlier signatures and signed reviews retain their original evidence. Review the upgrade and rollback guidance in `docs/operations.md` before upgrading.
+
+  </details>
+
 - **Added:** Follow decisions on Quality work (2026-12-11, Dashboard)
 
   Supervisors, document approvers and internal auditors can open pending decisions, overdue work and period summaries from the Dashboard.

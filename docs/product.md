@@ -254,6 +254,7 @@ return, and internal audit report approval. An administrator can choose which ki
 independence and gives a reason for each change. The policy adds to each workflow's eligibility
 rules. Those rules still apply when a kind's independence setting is turned off. Audit reviews
 and access reviews are signed as they are created and have no separate preparer.
+
 ## Ticket approvals and tasks
 
 An administrator can add up to three approval steps to a ticket form and try them with
