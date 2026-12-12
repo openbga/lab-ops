@@ -693,7 +693,7 @@ def test_a_failure_writing_the_finish_state_fails_that_job_only(monkeypatch, fak
         "failed",
         "OperationalError",
     )
-    assert [r.outcome for r in others] == ["succeeded"] * 5
+    assert [r.outcome for r in others] == ["succeeded"] * (len(runner.JOBS) - 1)
     assert fake_jobs == [
         "close_resolved_tickets",
         "service_target_breaches",
