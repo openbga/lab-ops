@@ -1028,6 +1028,8 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     from clients.models import Client as Organization
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
+    from request_forms.models import RequestTemplate
+    from taxonomy.models import RequestCategory
     from teams.models import Team, TeamMembership
 
     org = Organization.objects.create(name="Verification Laboratory", account_number="VERIFY")
@@ -1053,6 +1055,17 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     )
     unassigned.groups.add(Group.objects.get_or_create(name="technical")[0])
     ClientSite.objects.create(client=org, name=f"Inactive {site.name}", is_active=False)
+    approval_group = RequestCategory.objects.create(key="verify-approvals", name="Approvals")
+    approval_category = RequestCategory.objects.create(
+        parent=approval_group,
+        key="verify-check",
+        name="Review",
+        default_team=team,
+        is_restricted=True,
+    )
+    approval_form = RequestTemplate.objects.create(
+        category=approval_category, key="verify-approval", name="Verification approval"
+    )
 
     cases = {
         "clients": (staff, org, org.name, org.name),
@@ -1064,6 +1077,12 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         "portal-contacts": (portal, contact, contact.name, contact.name),
         "rule-sites": (admin, site, site.name, f"{org.name} · {site.name}"),
         "rule-assignees": (admin, assignee, assignee.first_name, assignee.username),
+        "approval-staff": (
+            admin,
+            assignee,
+            assignee.first_name,
+            f"{assignee.first_name} ({assignee.username})",
+        ),
     }
     if find_spec("audit_review"):
         staff.user_permissions.add(
@@ -1077,9 +1096,12 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
             portal.username,
             f"{portal.username} · {org.name}",
         )
+    lookup_params = {"approval-staff": {"template": approval_form.pk}}
     for route, (actor, obj, query, label) in cases.items():
         client.force_login(actor)
-        response = client.get(reverse("lookup", args=[route]), {"q": query})
+        response = client.get(
+            reverse("lookup", args=[route]), {"q": query, **lookup_params.get(route, {})}
+        )
         assert response.status_code == 200, route
         assert response.json() == {
             "results": [{"value": str(obj.pk), "text": label}],
