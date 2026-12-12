@@ -12,14 +12,14 @@
       "steps": [
         "Select [[Add entry]] to open the entry form. In split view it opens above the conversation.",
         "Choose [[Reply]] and check who can see it.",
-        "Write the [[Message]]. To change the status with your reply, choose it under [[Then set status]].",
+        "Write the [[Message]], or use [[Insert template]] to add text you can edit. Use [[Then set status]] to change the status with your reply.",
         "Select [[Send]]."
       ]
     },
     {
       "title": "Keep an internal note or contact log",
       "steps": [
-        "For a note, choose [[Note]] and write the [[Message]].",
+        "For a note, choose [[Note]] and write the [[Message]] or add text from [[Insert template]].",
         "For a call or message outside the application, choose [[Log contact]] and fill in [[Direction]], [[By]], [[With whom]], [[Outcome]] and [[Message]].",
         "Select [[Send]], or [[Add note]] when recording a note on a closed ticket.",
         "If you verified the contact, select [[Record identity and authority check]] on its saved entry."
@@ -50,7 +50,7 @@
     }
   ],
   "good_to_know": [
-    "Replies can be visible to the client. Time entries, their work notes and their correction history stay with staff.",
+    "Moving an internal draft with a message or files to [[Reply]] asks for confirmation. Cancel keeps it internal. Time entries and their correction history stay with staff.",
     "If a notice says Nobody in the portal sees this ticket, a reply is recorded but reaches nobody. Call the client and log the contact instead.",
     "Changes to a ticket, including updates from a linked system, can make this page or its link pages stale. Reload and try again. Edit form details checks only its own fields.",
     "A complaint closes only after a supervisor who did not record the decision, and was never assigned the ticket, has reviewed it.",
@@ -397,7 +397,7 @@
       "items": [
         {
           "label": "Reply",
-          "description": "Visible to the client. The line shows how many portal accounts can read the ticket. If none can, a notice says the reply reaches nobody."
+          "description": "Visible to the client. The line shows how many portal accounts can read the ticket. If none can, a notice says the reply reaches nobody. Switching from an internal draft with text or files asks you to confirm that the message and files can be visible when you send. Cancel keeps the previous entry kind and its input."
         },
         {
           "label": "Note",
@@ -406,6 +406,22 @@
         {
           "label": "Log contact",
           "description": "Internal. Records a call or message made outside the application. Shows the group The contact with the four fields below."
+        },
+        {
+          "label": "Insert template",
+          "description": "Available with JavaScript, in Reply or Note. Open to see the templates for that kind of entry. Each choice shows its name and All staff or the team. Team choices require current membership of that active team, including for supervisors and administrators. Retired templates and templates that need a value the ticket lacks are left out. Select a name to add its text after your existing message. The picker closes and focus moves to Message. Review and edit the result before you save the entry. Escape closes the open picker and returns focus to Insert template."
+        },
+        {
+          "label": "No templates are available for this entry.",
+          "description": "No active template matches this entry and ticket within your access. You can still write the message directly."
+        },
+        {
+          "label": "The ticket changed. Reload it before choosing a template.",
+          "description": "The ticket changed since you opened the form. Copy your draft before reloading the ticket, then choose a template again."
+        },
+        {
+          "label": "Templates unavailable.",
+          "description": "If the list or template cannot be loaded, close and reopen Insert template to retry with current choices."
         },
         {
           "label": "Message",
@@ -749,6 +765,9 @@
     "work_time/summary.py",
     "work_time/templates/work_time/_panel.html",
     "work_time/templates/work_time/_entry.html",
-    "work_time/tests/test_pages.py"
+    "work_time/tests/test_pages.py",
+    "desk/templates/desk/reply_templates/_picker.html",
+    "desk/reply_templates/selectors.py",
+    "static/js/reply-templates.js"
   ]
 }

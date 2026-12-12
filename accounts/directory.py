@@ -36,6 +36,23 @@ def human_accounts(queryset):
     return queryset.filter(~Exists(automated), is_machine=False)
 
 
+def is_unrestricted_admin(user):
+    """An active human administrator with access to every region."""
+    return (
+        user is not None
+        and user.is_authenticated
+        and human_accounts(
+            User.objects.filter(
+                unrestricted_regions(user),
+                pk=user.pk,
+                is_active=True,
+                client=None,
+                groups__name="admin",
+            )
+        ).exists()
+    )
+
+
 def can_read_snapshot(viewer, organization_id):
     """An old portal snapshot with no organization id needs access to every region."""
     if organization_id is not None:

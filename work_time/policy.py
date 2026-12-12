@@ -5,11 +5,9 @@ from django.db import connection, transaction
 from django.db.models import Q
 
 from accounts.acting import hold_actor
-from accounts.directory import human_accounts
-from accounts.models import User
+from accounts.directory import is_unrestricted_admin
 from core.audit import record_event
 from jobs.locks import share_lock
-from region_access.scope import unrestricted_regions
 from taxonomy.models import RequestCategory
 
 from .models import TimePolicy
@@ -18,19 +16,7 @@ POLICY_LOCK = (19578, 0)
 
 
 def can_manage(user):
-    return (
-        user is not None
-        and user.is_authenticated
-        and human_accounts(
-            User.objects.filter(
-                unrestricted_regions(user),
-                pk=user.pk,
-                is_active=True,
-                client=None,
-                groups__name="admin",
-            )
-        ).exists()
-    )
+    return is_unrestricted_admin(user)
 
 
 def hold(*, writing=False):

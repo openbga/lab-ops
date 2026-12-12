@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+  {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=True %}
+    {% notice tone="warning" %}
+      Retirement permanently removes <strong class="vr-break-anywhere">{{ entry.name }}</strong> from the composer. Its history stays available here.
+    {% endnotice %}
+    <fieldset class="vr-form-section">
+      {{ form.expected_revision }}
+      {{ form.reason.as_field_group }}
+    </fieldset>
+  {% endform_page %}
+{% endblock %}

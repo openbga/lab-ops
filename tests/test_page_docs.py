@@ -88,6 +88,7 @@ NON_PAGE_ROUTES = {
     "dataimport:template": "CSV template download, documented on the spreadsheet import page",
     "lab-certificate-remove": "POST action on the laboratory profile",
     "desk:request-bulk": "POST action on the ticket list (bulk assign, status, close)",
+    "desk:request-templates": "Available reply or note templates for the staff composer (JSON)",
     "desk:request-entry": "POST action on the ticket page (composer: reply, note, contact)",
     "desk:request-take": "POST action on the ticket page (Take it)",
     "desk:category-guidance": "HTMX partial: the intake guidance shown on the new-ticket form",

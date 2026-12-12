@@ -1,0 +1,78 @@
+{
+  "id": "reply-templates-list",
+  "routes": ["reply_templates:list"],
+  "title": "Reply templates",
+  "purpose": "Find and manage reusable text for staff ticket replies and internal notes.",
+  "summary": "See the text staff can insert in ticket replies and notes. Only administrators with unrestricted region access can open this setup page.",
+  "tasks": [
+    {
+      "title": "Find a template",
+      "steps": [
+        "Enter all or part of its name in [[Search]] and select [[Apply]].",
+        "Select the template name to open its wording and history."
+      ]
+    },
+    {
+      "title": "Add reusable wording",
+      "steps": [
+        "Select [[New reply template]].",
+        "Choose a message type and audience, then write and preview the template."
+      ]
+    },
+    {
+      "title": "Find retired templates",
+      "steps": [
+        "Choose [[Retired]] under [[Status]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The list includes active and retired templates when you first open it.",
+    "A template for one team is available only to current members of that active team.",
+    "A retired template stays here for reference and is removed from the ticket picker."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {"label": "Search", "description": "Find a template by any part of its name. Status and Use for narrow the results. On a phone, select Filter and sort to open these controls."},
+        {"label": "Status", "description": "All statuses includes Active and Retired. Choose one to limit the results."},
+        {"label": "Use for", "description": "Replies and notes includes both message types. Choose Reply or Internal note to see only that type."},
+        {"label": "Apply / Clear all", "description": "Apply runs the search and filters from the first page. Clear all removes them. Use the removable filter labels to clear one filter at a time."},
+        {"label": "Columns", "description": "Show, hide or move columns. Template is always shown."},
+        {"label": "New reply template", "description": "Opens the form for writing and previewing reusable text."}
+      ]
+    },
+    {
+      "title": "Columns and list controls",
+      "items": [
+        {"label": "Template", "description": "Select the name to see the current wording, audience, revision and history."},
+        {"label": "Status", "description": "Active templates can appear on tickets when the audience and entry kind match. Retired templates remain listed for reference."},
+        {"label": "Use for", "description": "Reply is for a client-facing draft. Internal note is for a staff-only draft."},
+        {"label": "Team", "description": "All staff is available to staff with ordinary access to the ticket. A named team limits the choice to current members of that active team. An inactive team is marked (inactive)."},
+        {"label": "Sort and paging", "description": "The list starts in name order. Select a heading to sort, or use Sort by on a phone. Choose 25, 50 or 100 in Rows per page and select Show. Use the page controls when the results span several pages."}
+      ]
+    },
+    {
+      "title": "Empty results",
+      "items": [
+        {"label": "No reply templates yet", "description": "Select New reply template to create the first one."},
+        {"label": "No reply templates match these filters", "description": "Check the spelling or clear the filters."},
+        {"label": "These filters cannot be applied", "description": "Correct the highlighted filter or clear the filters to see results."}
+      ]
+    }
+  ],
+  "sources": [
+    "desk/reply_templates/urls.py",
+    "desk/reply_templates/views.py",
+    "desk/reply_templates/forms.py",
+    "desk/reply_templates/selectors.py",
+    "desk/templates/desk/reply_templates/list.html",
+    "core/lists.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html",
+    "core/templatetags/navigation.py"
+  ]
+}

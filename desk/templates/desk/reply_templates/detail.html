@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'reply_templates:list' as list_url %}
+  {% breadcrumbs section="Reply templates" section_url=list_url current=entry.name %}
+{% endblock %}
+{% block page_heading %}<span class="vr-break-anywhere">{{ entry.name }}</span>{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% include "desk/reply_templates/_status.html" with retired_at=entry.retired_at only %}</li>
+    <li>{{ entry.get_kind_display }}</li>
+    <li class="vr-break-anywhere">{% if entry.team %}{{ entry.team.name }}{% if not entry.team.is_active %} (inactive){% endif %}{% else %}All staff{% endif %}</li>
+    <li>Revision {{ entry.revision }}</li>
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if entry.retired_at %}
+    <button class="btn btn-outline-danger" type="button" disabled aria-describedby="reply-template-retired">Retire reply template</button>
+    <button class="btn btn-primary" type="button" disabled aria-describedby="reply-template-retired">Edit reply template</button>
+  {% else %}
+    <a class="btn btn-outline-danger" href="{% url 'reply_templates:retire' entry.pk %}">Retire reply template</a>
+    <a class="btn btn-primary" href="{% url 'reply_templates:edit' entry.pk %}">Edit reply template</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if entry.retired_at %}
+    {% notice tone="neutral" label="Retired" id="reply-template-retired" %}Retirement is permanent. The template and its history remain available here.{% endnotice %}
+  {% elif entry.team and not entry.team.is_active %}
+    {% notice tone="warning" label="Inactive team" %}Staff can use this template again if the team is reactivated or you change its audience.{% endnotice %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Template" class="mb-3" %}
+        <dl class="vr-facts">{% fact label="Template text" value=entry.text class="vr-verbatim" wide=True %}</dl>
+      {% endpanel %}
+    {% endfill %}
+    {% history_panel events=history %}
+      {% for event in history %}
+        {% history_item title=event.title at=event.occurred_at actor=event.actor reason=event.reason extra="desk/reply_templates/_revision.html" %}
+      {% endfor %}
+    {% endhistory_panel %}
+  {% endrecord_layout %}
+{% endblock %}
