@@ -237,6 +237,8 @@ TRIGGERS = {
     ("privacy_verification", "privacy_verification_history"): BEFORE_CHANGE,
     ("request_forms_fieldvalue", "request_forms_value_immutable"): BEFORE_CHANGE,
     ("request_forms_filledform", "request_forms_filled_immutable"): BEFORE_CHANGE,
+    ("retention_holdchange", "retention_hold_immutable"): BEFORE_CHANGE,
+    ("retention_reviewperiod", "retention_period_immutable"): BEFORE_CHANGE,
     ("routing_rule", "routing_placement_kind"): BEFORE | UPDATE,
     ("routing_rule", "routing_rule_no_delete"): BEFORE | DELETE,
     ("routing_rule", "routing_rule_published"): AFTER | INSERT | UPDATE,

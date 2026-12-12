@@ -85,6 +85,7 @@ urlpatterns = [
         name="account-session-sign-out",
     ),
     path("lab/record-retention/", views.record_retention, name="record-retention"),
+    path("lab/record-retention/", include("retention.urls")),
     path("lab/announcements/", announcement_views.announcement_list, name="announcement-list"),
     path(
         "lab/announcements/new/",

@@ -1,4 +1,4 @@
-"""Reviewing the file scan job requires the same deployment scope as its totals."""
+"""Only administrators with deployment-wide access can review unscoped changes."""
 
 import pytest
 from django.contrib.auth.models import Group
@@ -13,14 +13,21 @@ from .test_workspace import url
 
 
 @pytest.mark.django_db
-def test_only_administrators_reviewing_all_regions_see_scan_activity(client, reviewer):
-    action = "attachment.scan_completed"
+@pytest.mark.parametrize(
+    ("action", "model"),
+    [
+        ("attachment.scan_completed", "attachments.scanrequest"),
+        ("retention.period_changed", "retention.reviewperiod"),
+        ("retention.hold_placed", "retention.holdchange"),
+        ("retention.hold_released", "retention.holdchange"),
+    ],
+)
+def test_review_of_administrative_activity_requires_all_regions(client, reviewer, action, model):
     event = AuditEvent.objects.create(
         actor=reviewer,
         action=action,
-        object_type="attachments.scanrequest",
+        object_type=model,
         object_id="91",
-        after={"result": "detected"},
     )
     assert not ReviewScope(reviewer).changes().filter(pk=event.pk).exists()
     assert not records_for(Source.CHANGES, None).filter(pk=event.pk).exists()

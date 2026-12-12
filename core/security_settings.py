@@ -61,7 +61,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "b4eaeb51049aa28b7f73462e32e1804b16b4702788ef0631efce7dba5806cf92"
+RELEASE_SETTINGS_SHA256 = "e5f52365500f87f3406a3fff22257165a57cb55b93d2772a0a5afb753d1fc583"
 RELEASE_LOGGING_SHA256 = "cf575fdd7b2785faba14f273d95d3496f25d15527603ca8aaf2bdd3850ea79dd"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -820,8 +820,8 @@ def _sign_in(facts):
                 "password alone. Each entry has the time and the browser and address the request "
                 "reported, never a password, code, key or the username or email address typed. "
                 "A failed or limited attempt is kept only when it identifies exactly one account. "
-                "The database refuses to change or delete an entry, and entries have "
-                "no retention period. Each person reads their own entries of the last 90 days on "
+                "The database refuses to change or delete an entry. A review period does not "
+                "remove entries. Each person reads their own entries of the last 90 days on "
                 "Sign-in history. Staff who can review access and audit records read every "
                 "account's in Audit review.",
             ),

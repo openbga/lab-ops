@@ -44,6 +44,7 @@
 !assistants/**/*.py
 !inbound/**/*.py
 !webhooks/**/*.py
+!retention/**/*.py
 !privacy/**/*.py
 !request_forms/**/*.py
 !service_levels/**/*.py

@@ -11,6 +11,7 @@ from django.utils.cache import add_never_cache_headers
 
 from accounts.roles import has_role, require_staff
 from region_access.scope import unrestricted_regions
+from retention.views import schedule
 
 from . import changelog, dashboard_settings, dashboards, preferences
 from .concurrency import one_reading, reading_account
@@ -94,6 +95,7 @@ def record_retention(request):
         "core/record_retention.html",
         {
             "page_title": "Record retention",
+            **schedule(request.user),
             "lab": lab,
             "statement": lab.record_retention_statement if lab else "",
             "can_manage_policy": request.user.is_staff

@@ -8,6 +8,9 @@ from django.urls import URLResolver, get_resolver
 
 # Dedicated editing pages only. Record pages with inline actions remain record pages.
 FORM_SURFACES = {
+    "retention:period": "lg",
+    "retention:hold": "lg",
+    "retention:release": "lg",
     "labeval:system-create": "lg",
     "labeval:system-owner": "lg",
     "labeval:version-add": "lg",

@@ -55,6 +55,13 @@
   ],
   "sections": [
     {
+      "title": "Record retention",
+      "paragraphs": [
+        "Period changes, holds and releases appear under Changes for administrators who have Can review access and audit records and access to every region. The action filter and export use the same limits.",
+        "Use Record retention to read a decision and its reason. To review a hold, you also need access to the record."
+      ]
+    },
+    {
       "title": "Attachment scanning",
       "paragraphs": [
         "Scan completion appears under Changes for administrators who have Can review access and audit records and access to every region. That access also applies to the action filter and CSV export.",
@@ -263,7 +270,7 @@
     "nonconformance/tests/test_ticket_trends.py",
     "audit_review/views.py",
     "audit_review/sources.py",
-    "audit_review/tests/test_scan_scope.py",
+    "audit_review/tests/test_administrative_scope.py",
     "attachments/scan_job.py",
     "continuity/selectors.py",
     "continuity/services.py",

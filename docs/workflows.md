@@ -1376,3 +1376,35 @@ person choose a new one.
 Administrators can publish announcements for staff, clients or the sign-in page. Anyone visiting
 sign-in can read an announcement addressed there. The Help drawer describes these audiences and
 the controls on each page. [Product scope and record keeping](product.md#record-keeping-and-laboratory-policy)
+
+## Review record retention
+
+**Record retention** shows the laboratory's retention statement and recent changes. Administrators
+open it from **Setup**. The **Review periods** table lists tickets, files, quality records, privacy
+records, and audit and access records. The review list follows your ordinary access to each record,
+including module, region, team and capability rules. Privacy records still require the patient
+information grant. Audit and access records require **Can review access and audit records**.
+
+1. To set a period, an administrator with access to every region selects **Set review period**
+   for the class. Enter a whole-number **Amount**, choose days, months or years in **Unit**, and
+   give a **Reason**. To clear a period, save with **Amount** blank and a reason. The form shows
+   the period's history. The new period applies to the whole class, including earlier records.
+2. To review records, select a class such as **Tickets**. **Past period** lists unheld records whose
+   period ended before today in the deployment time zone. To find one earlier, choose **All records**
+   in **Show**. Narrow the results with **Record type**, or enter a full reference or ID such as
+   `REQ-000012` in **Search**. The list shows the date each record's period starts from, such as
+   a ticket's closing date. Records with no start date or no configured period have no end date.
+3. To hold one record, select **Place hold** on its row, check the reference and give a **Reason**.
+   Use **On hold** in **Show** to find active holds. To lift a hold, select **Release hold** for
+   that record and give a reason. If you held the wrong record, release it and place a hold on
+   the correct one. Keep patient information and other sensitive details out of reasons.
+
+A held record's end date still appears in **On hold** and **All records** when it has a date.
+Period endings and hold releases leave the records and their files in place. The actor, time
+and reason stay in history. If someone else saves a change first, reopen the form and review
+the current period or hold before trying again.
+
+For an email attachment, you also need access to review the mailbox. If the message has
+already left the queue, its original attachment stays on the list only while it has a
+retention hold. You can see the file reference and receipt date and release that hold.
+The message stays closed.

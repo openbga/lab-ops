@@ -864,7 +864,13 @@ STAFF_NAV = (
             "change-reason-edit",
         ),
     ),
-    NavItem("record-retention", "Record retention", "record-retention", "archive"),
+    NavItem(
+        "record-retention",
+        "Record retention",
+        "record-retention",
+        "archive",
+        ("retention:review", "retention:period", "retention:hold", "retention:release"),
+    ),
     NavItem(
         "scheduled-jobs",
         "Scheduled jobs",

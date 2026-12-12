@@ -101,7 +101,7 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Supervisors and the admin role, for any ticket they may read. Other staff are refused. A ticket in a restricted category that you may not read answers Not found. Client portal accounts cannot open it. Your account and the records are read together, at one moment, when the page opens.",
-        "The page is read-only. Access records are kept apart from the audit history, which lists changes, and the database refuses to change or delete them. They have no retention period in the application."
+        "The page is read-only. Access records are kept apart from the audit history, which lists changes. The application keeps access records permanently and the database protects them against changes."
       ]
     }
   ],

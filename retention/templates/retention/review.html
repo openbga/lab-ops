@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One class of records the administrator can read. Results (workspace.Review) is absent for
+invalid filters. list_query carries only the chosen list settings back from a decision.
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro"><strong>{{ label }}</strong> · {% if period.amount %}{{ period }}{% else %}Period not set{% endif %} · <a href="{% url 'record-retention' %}">Record retention</a></p>{% endblock %}
+{% block page_actions %}
+{% if can_manage_periods %}<a class="btn btn-outline-secondary" href="{% url 'retention:period' category %}?list={{ list_query|urlencode }}">Set review period</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% panel title=label table=True hidden_title=True %}
+  {% grid_toolbar label="Filter retention review" grid="retention.review" clear_url=clear_url hidden=filter_form.hidden_fields %}
+  {% if results and not results.sources %}
+    {% empty_state title="No record types available" body="You can review only the record types you have access to in this laboratory." %}
+  {% elif results.mode == "due" and not results.period.amount %}
+    {% grid_query mode="all" page=None as all_records %}
+    {% empty_state title="No review period set" body="You can still find a record and place a hold." action_url=all_records action_label="All records" %}
+  {% else %}
+    {% list_results items=results.page noun="records" no_results_title=no_results_title filtered=active_filters invalid=filter_form.errors clear_url=clear_url empty_title="No records past their period" empty_body="Choose All records to find an earlier record or place a hold." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="retention.review" data-vr-grid-version="1" aria-label="{{ label }}">
+        <thead><tr>
+          <th scope="col" data-vr-col="record" data-vr-col-locked>Record</th>
+          <th scope="col" data-vr-col="type">Record type</th>
+          {% sort_header label="Period start" col="retained_on" asc="retained_on" desc="-retained_on" sort=sort %}
+          <th scope="col" data-vr-col="due_on">Period end</th>
+          <th scope="col" data-vr-col="hold">Hold</th>
+          <th scope="col" data-vr-col="action" data-vr-col-locked>Action</th>
+        </tr></thead>
+        <tbody>
+          {% for item in results.page %}
+          <tr>
+            <th scope="row" class="vr-wrap">{% if item.href %}<a class="vr-row-link vr-break-anywhere" href="{{ item.href }}">{{ item.reference }}</a>{% else %}<span class="vr-break-anywhere">{{ item.reference }}</span>{% endif %}</th>
+            <td class="vr-wrap">{{ item.source.label }}</td>
+            <td><span>{{ item.source.anchor }}<span class="d-block">{% if item.retained_on %}<time datetime="{{ item.retained_on|date:'Y-m-d' }}">{{ item.retained_on|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">Not yet</span>{% endif %}</span></span></td>
+            <td>{% if item.due_on %}<span><time datetime="{{ item.due_on|date:'Y-m-d' }}">{{ item.due_on|date:"Y-m-d" }}</time>{% if item.due_on < results.today %}<span class="d-block">{% status label="Past period" tone="warning" plain=True %}</span>{% endif %}</span>{% else %}<span class="vr-muted">{% if results.period.amount %}Not started{% else %}Not set{% endif %}</span>{% endif %}</td>
+            <td>{% if item.held %}{% status label="On hold" tone="hold" plain=True %}{% else %}<span class="vr-muted">None</span>{% endif %}</td>
+            <td>{% if item.held %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'retention:release' item.source.key item.record_id %}?list={{ list_query|urlencode }}">Release hold</a>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'retention:hold' item.source.key item.record_id %}?list={{ list_query|urlencode }}">Place hold</a>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+  {% endif %}
+{% endpanel %}
+{% endblock %}

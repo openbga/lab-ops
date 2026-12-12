@@ -79,6 +79,7 @@ last part ships, then move it to Built in that same change.
 | [Client instructions library](product.md#client-instructions-library) | While Controlled documents is on, signed-in portal accounts at active client organizations can download the approved versions in effect of documents marked **Instruction for clients**. This type has its own approval permission. An administrator can link an instruction from a ticket form, and the download follows the document as new versions take effect. |
 | Notifications | Standard email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app, key or recovery codes. They also get a notice when they add or remove an app or key, rename a key or generate recovery codes. Each names what changed, when and the security contact from the original performing laboratory's profile, and carries no code, network address or ticket content |
 | Ticket email | An optional channel sends staff replies to a ticket's recorded contact through the SMTP outbox. The message is a sign-in notice by default. The laboratory can allow plain-text replies in eligible categories. Signed SendGrid Inbound Parse mail can open a ticket or append a reply for a verified contact. Authorized supervisors review held mail. Activation requires deployment settings and a laboratory decision. The public demonstration has no mail route. [Ticket email setup](operations.md#ticket-email) |
+| [Record retention](workflows.md#review-record-retention) | Administrators set review periods for tickets, files, quality records, privacy records, and audit and access records. The review list shows unheld records past their period. Individual holds and releases keep a reason. Nothing is deleted. |
 | [Attachment scanning](operations.md#attachment-scanning) | A local ClamAV service can check stored uploads. Files await a scan before release. Quarantined files stay unavailable and show a reason. Unchecked uploads show Not scanned when the service is off, including on the demonstration. |
 | Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The deployment's security and privacy contacts are on the original performing laboratory's profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
 | Tamper-evident audit records | A scheduled job seals changes, access records, sign-in history and sign-offs in linked batches. Security settings shows the latest scheduled result. An operator can check for changes and gaps against a signed checkpoint kept outside the database |
@@ -273,30 +274,6 @@ Ticket actions require separate approval for each change the assistant may make.
 
 ## Next
 
-### Retention schedule and review list
-
-- **Delivers:** a retention period the laboratory sets for each class of record (tickets, files,
-  quality records, privacy records, audit and access records). A hold keeps named records regardless
-  of period. A list shows records past their period, for the laboratory to review. The application
-  still deletes nothing.
-- **Basis:** 42 CFR §493.1105 (minimum periods by record type); 45 CFR §164.316(b)(2)(i) and
-  §164.530(j)(2) (six years for the documentation those rules require). The periods are the
-  laboratory's to set.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** disposal, anonymization and archives outside the database. Whether the application
-  ever disposes of records is [open decision](#open-decisions) 6.
-
-## Later
-
-### Inbound email by mailbox polling
-
-- **Delivers:** inbound email from a mailbox the laboratory keeps, polled by the scheduled job, for
-  laboratories that do not route mail through a provider webhook.
-- **Depends on:** Ticket email.
-- **Leaves out:** shared-mailbox rules and folders.
-- **Skip until:** an application registration with a mail provider for a test mailbox, which is new
-  access.
-
 ### Supply orders, fuller
 
 - **Delivers:** catalogs per client organization and fulfilment status on top of the item list that
@@ -312,6 +289,17 @@ Ticket actions require separate approval for each change the assistant may make.
 - **Basis:** 42 CFR §493.1242(a) (policies for specimen transport).
 - **Depends on:** scheduled jobs and the notification outbox.
 - **Leaves out:** route planning, courier tracking and custody of transport containers.
+
+## Later
+
+### Inbound email by mailbox polling
+
+- **Delivers:** inbound email from a mailbox the laboratory keeps, polled by the scheduled job, for
+  laboratories that do not route mail through a provider webhook.
+- **Depends on:** Ticket email.
+- **Leaves out:** shared-mailbox rules and folders.
+- **Skip until:** an application registration with a mail provider for a test mailbox, which is new
+  access.
 
 ## Exploring
 
@@ -411,6 +399,7 @@ rules, accreditation and contracts that apply to it.
 
 | Source | Read | Note |
 | --- | --- | --- |
+| US [42 CFR §493.1105](https://www.law.cornell.edu/cfr/text/42/493.1105), [45 CFR §164.316(b)](https://www.law.cornell.edu/cfr/text/45/164.316) and [§164.530(j)](https://www.law.cornell.edu/cfr/text/45/164.530) | 2026-12-12 | Minimum periods vary by record type. The six years for documentation required by the cited privacy and security rules run from creation or the last effective date, whichever is later. The laboratory chooses its own review periods and checks individual requirements. |
 | Ticket copies in the United States, [42 CFR §493.1773(b)(5) and (c)](https://www.law.cornell.edu/cfr/text/42/493.1773) and [45 CFR §164.524(a) and (c)(2)](https://www.law.cornell.edu/cfr/text/45/164.524) | 2026-12-12 | Inspection records and choices of format for access requests. The laboratory determines applicability, scope and the copy it can release. See also the [published 2026 rule and its dates](https://www.federalregister.gov/d/2026-23429). |
 | [PJLA assessment material for ISO 15189:2022](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) §§7.6.4 and 7.8 | 2026-12-12 | Background for keeping separate records of limited service and continuity exercises. The laboratory sets its plans and decides when to exercise them. |
 | PJLA assessment material for [ISO 15189:2022](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) §§6.7.1 and 6.8 and [ISO/IEC 17025:2017](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf) §§6.6 and 7.1 | 2026-12-12 | Background for supplier evaluations, agreed terms and review records. The laboratory decides the scope and timing of reviews. |
