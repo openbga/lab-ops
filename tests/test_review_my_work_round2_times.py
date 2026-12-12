@@ -86,6 +86,8 @@ def test_rows_and_definitions_show_laboratory_dates_times_and_offsets(
         "capa-actions",
         "to-read",
         "findings-overdue",
+        "my-overdue-software-reviews",
+        "my-upcoming-software-reviews",
     }
 
 

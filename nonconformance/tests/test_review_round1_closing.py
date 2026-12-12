@@ -161,26 +161,42 @@ def test_portal_reply_rechecks_a_previously_readable_ticket(portal, plain_ticket
 
 
 @pytest.mark.parametrize("route", ["desk:request-list", "desk:request-bulk"])
+@pytest.mark.parametrize("phase", ["authorize", "save"])
 def test_bulk_refusal_on_second_row_rolls_back_first_and_displays_message(
-    client, monkeypatch, agent, plain_ticket, complaint, quality_team, route
+    client, monkeypatch, agent, plain_ticket, complaint, quality_team, route, phase
 ):
     client.force_login(agent)
     rows = sorted([plain_ticket, complaint], key=lambda row: row.pk)
     previous = [(row.team_id, row.assignee_id, row.revision) for row in rows]
     audit_count = AuditEvent.objects.count()
-    settle = desk.settle
+    # All destinations must be authorized before the first write. Also force a
+    # refusal during the second save to exercise rollback of a real assignment.
     saw_first_change = []
 
-    def refuse_second(actor, ticket):
-        current = settle(actor, ticket)
+    def refuse_second(ticket):
         if ticket.pk == rows[1].pk:
             saw_first_change.append(
                 ServiceRequest.objects.filter(pk=rows[0].pk, team=quality_team).exists()
             )
             raise ServiceRequest.DoesNotExist
-        return current
 
-    monkeypatch.setattr(desk, "settle", refuse_second)
+    if phase == "authorize":
+        settle = desk.settle
+
+        def authorize(actor, ticket):
+            current = settle(actor, ticket)
+            refuse_second(ticket)
+            return current
+
+        monkeypatch.setattr(desk, "settle", authorize)
+    else:
+        save_assignment = desk._save_assignment
+
+        def save(ticket, *args, **kwargs):
+            refuse_second(ticket)
+            return save_assignment(ticket, *args, **kwargs)
+
+        monkeypatch.setattr(desk, "_save_assignment", save)
     response = client.post(
         reverse(route),
         {
@@ -190,7 +206,7 @@ def test_bulk_refusal_on_second_row_rolls_back_first_and_displays_message(
         },
         follow=True,
     )
-    assert saw_first_change == [True]
+    assert saw_first_change == [phase == "save"]
     assert response.status_code == 200
     assert b"A selected ticket is no longer open to you." in response.content
     for row in rows:

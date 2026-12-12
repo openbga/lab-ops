@@ -593,6 +593,7 @@ def test_upgrade_preserves_old_rows_and_reverses_only_before_restricted_history(
         assert AccessRecord.objects.values().get(pk=read.pk) == {
             **read_before,
             "emergency_use_id": None,
+            "assistant_connection_id": None,
         }
         assert EmergencyAccess.objects.values().get(pk=old.pk) == use_before
         MigrationExecutor(connection).migrate(previous)
