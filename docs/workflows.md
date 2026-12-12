@@ -278,6 +278,18 @@ Set the filters and sort on **Tickets**, then select **Save view**. Give it a na
 A supervisor can share a view with a team or all staff. Each reader sees only tickets their
 account may open.
 
+### Review monthly figures and export tickets
+
+Open **Desk reports** under **Service desk** or from **Desk oversight**. Choose a **Month** and
+select **Apply**. The page starts with the current month through today. Use **Download CSV**
+on a report to download all its rows for that month. Supervisors and administrators see figures
+within their ordinary ticket access and team leads see the teams they currently lead. Every
+report excludes restricted tickets.
+
+To download ticket rows, open **Tickets**, choose the queue or saved view, and apply the
+filters and order you need. Select **Export CSV**. The download covers every matching page
+within your current ordinary ticket access. The application records each export.
+
 ### 12. Set up the desk
 
 Administrators set up teams and ticket categories first. Category presets provide starting

@@ -48,7 +48,8 @@ REOPENED = Q(
 RESOLVED = Q(event_data__new=Status.RESOLVED)
 
 
-def _response_result(result, now):
+def response_result(result, now):
+    """Desk target results. An unanswered ticket misses only after its deadline."""
     base = TARGET & Q(clock__first_response_due_at__isnull=False)
     due = F("clock__first_response_due_at")
     if result == "met":
@@ -81,7 +82,7 @@ def _changes(start, end):
 def filter_performance(queryset, cleaned, now=None):
     """Refine a ticket list. Exists keeps the row unique even after several reopenings."""
     if result := cleaned.get("first_response"):
-        queryset = queryset.filter(_response_result(result, now or timezone.now()))
+        queryset = queryset.filter(response_result(result, now or timezone.now()))
     if cleaned.get("response_due_from") or cleaned.get("response_due_to"):
         queryset = queryset.filter(
             between_dates(
@@ -117,8 +118,8 @@ def _weekly(tickets, key, start, end, now):
     else:
         if key == "first_response":
             stamp = "clock__first_response_due_at"
-            rows = tickets.filter(_response_result("clock", now))
-            numerator = _response_result("met", now)
+            rows = tickets.filter(response_result("clock", now))
+            numerator = response_result("met", now)
         else:
             stamp = "resolved_at"
             rows = tickets.filter(resolution_result("clock"))

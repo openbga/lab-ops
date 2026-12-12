@@ -112,6 +112,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Review monthly desk activity (2026-12-12, Desk reports)
+
+  Review monthly ticket volumes, targets, elapsed times, complaints and time worked, with a CSV download for each report.
+
 - **Added:** Track quality records by laboratory (2026-12-12, Controlled documents)
 
   Record the performing laboratory on quality work, filter lists and document exports by laboratory, and see laboratory counts in summaries.
@@ -581,6 +585,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Added:** Export the filtered ticket list (2026-12-12, Tickets)
+
+  Download ticket numbers, status, assignment teams and other operational fields for the current queue and filters as a CSV.
 
 - **Added:** Choose your display time zone (2026-12-11)
 

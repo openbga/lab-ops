@@ -1,0 +1,352 @@
+"""Monthly desk measures from one ordinary ticket reading, shared by the page and CSV."""
+
+from calendar import monthrange
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from django.core.exceptions import PermissionDenied
+from django.db.models import (
+    Aggregate,
+    BigIntegerField,
+    Case,
+    Count,
+    Exists,
+    F,
+    Func,
+    Max,
+    OuterRef,
+    Q,
+    Subquery,
+    Sum,
+    Value,
+    When,
+    Window,
+)
+from django.db.models.functions import Coalesce, Concat, Least, NullIf, Trim
+from django.utils import timezone
+
+from accounts.roles import effective_roles
+from jobs.actor import is_system_account
+from work_time.models import TimeEntry
+
+from .date_filters import between_dates
+from .models import (
+    ANSWERED_AT_INTAKE,
+    REACHED_OUTCOMES,
+    AuthorCapacity,
+    Channel,
+    EntryKind,
+    RequestEntry,
+)
+from .performance import RESOLVED, resolution_result, response_result
+from .selectors import staff_requests
+
+PAGE_SIZE = 50
+REPORT_SLUGS = (
+    "tickets-team",
+    "tickets-category",
+    "tickets-client",
+    "tickets-channel",
+    "targets",
+    "elapsed",
+    "complaints",
+    "work-person",
+    "work-team",
+    "work-category",
+    "work-client",
+)
+
+
+@dataclass(frozen=True)
+class Month:
+    start: date
+    end: date
+    current: bool
+
+    def dates(self, field):
+        return between_dates(field, self.start, self.end)
+
+
+@dataclass(frozen=True)
+class Table:
+    slug: str
+    title: str
+    definition: str
+    headers: tuple[str, ...]
+    rows: Iterable[tuple]
+    total: int | None = None
+    group_count: int = 2
+    page: int = 1
+
+    @property
+    def has_next(self):
+        return self.page * PAGE_SIZE < self.group_count
+
+    @property
+    def has_previous(self):
+        return self.page > 1
+
+
+class DeskReports:
+    """Construct with reading_account(request) and finish all reads inside one_reading()."""
+
+    def __init__(self, user, *, now):
+        if is_system_account(user):
+            raise PermissionDenied
+        roles = effective_roles(user)
+        self._tickets = staff_requests(user, roles=roles).filter(category__is_restricted=False)
+        self.lead_only = "supervisor" not in roles
+        if self.lead_only:
+            teams = user.team_memberships.filter(is_lead=True).order_by().values("team_id")
+            if not teams.exists():
+                raise PermissionDenied
+            self._tickets = self._tickets.filter(team_id__in=teams)
+        self.now = now
+        self.today = timezone.localdate(now, timezone.get_default_timezone())
+
+    def month(self, start):
+        if start.day != 1 or start > self.today:
+            raise ValueError("Choose the first day of the current month or an earlier month.")
+        last = start.replace(day=monthrange(start.year, start.month)[1])
+        return Month(start, min(last, self.today), self.today <= last)
+
+    def tables(self, period, *, pages=None):
+        pages = pages or {}
+        return tuple(self._table(period, slug, pages.get(slug, 1)) for slug in REPORT_SLUGS)
+
+    def export(self, period, slug):
+        """Stream a single report within this reading. Never apply page limits to a CSV."""
+        if slug not in REPORT_SLUGS:
+            raise KeyError(slug)
+        return self._table(period, slug, None)
+
+    def _table(self, period, slug, page):
+        if slug == "targets":
+            return _targets(self._tickets, period, self.now)
+        if slug == "elapsed":
+            return _elapsed(self._tickets, period)
+        if slug == "complaints":
+            return _complaints(self._tickets, period)
+        return _breakdown(self._tickets, period, slug, page)
+
+
+def _targets(tickets, period, now):
+    response = period.dates("clock__first_response_due_at")
+    resolution = period.dates("resolved_at")
+    results = tickets.aggregate(
+        due=Count("pk", filter=response & response_result("clock", now)),
+        answered=Count("pk", filter=response & response_result("met", now)),
+        missed=Count("pk", filter=response & response_result("missed", now)),
+        on_time=Count("pk", filter=resolution & resolution_result("met")),
+        late=Count("pk", filter=resolution & resolution_result("missed")),
+    )
+    pending = results["due"] - results["answered"] - results["missed"]
+    return Table(
+        "targets",
+        "Service targets",
+        "First responses count by due date. Late answers and overdue unanswered tickets "
+        "miss the target. Pending means unanswered and due today, still within time. "
+        "Resolutions count by latest resolution date. Reopening clears that date. "
+        "Only tickets with the relevant target and deadline count.",
+        ("Target", "Met", "Missed", "Pending"),
+        (
+            ("First response", results["answered"], results["missed"], pending),
+            ("Resolution", results["on_time"], results["late"], None),
+        ),
+    )
+
+
+def _complaints(tickets, period):
+    results = tickets.filter(is_complaint=True).aggregate(
+        opened=Count("pk", filter=period.dates("created_at")),
+        closed=Count("pk", filter=period.dates("closed_at")),
+    )
+    return Table(
+        "complaints",
+        "Complaints",
+        "Tickets currently marked as complaints count by the date they opened and separately "
+        "by the date they closed. A ticket can count in both rows.",
+        ("Activity", "Complaints"),
+        (("Opened", results["opened"]), ("Closed", results["closed"])),
+    )
+
+
+def _first_response():
+    """Use the recorded clock when available. Otherwise follow the same rules as
+    service_levels.clocks.entry_added and rules.sync_status, including a resolution
+    that has since been reopened. Withdrawal never rewrites the time a reply was sent.
+    """
+    entries = RequestEntry.objects.filter(request_id=OuterRef("pk"))
+    opening = (
+        RequestEntry.objects.filter(request_id=OuterRef("request_id"))
+        .exclude(kind=EntryKind.EVENT)
+        .values("pk")[:1]
+    )
+    responded = entries.exclude(pk=Subquery(opening)).filter(
+        Q(kind=EntryKind.REPLY, author_capacity=AuthorCapacity.LABORATORY)
+        | Q(kind=EntryKind.CONTACT, contact_outcome__in=REACHED_OUTCOMES)
+        | Q(RESOLVED, kind=EntryKind.EVENT, event_action="status_changed")
+    )
+    return Coalesce(
+        "clock__first_response_met_at",
+        Case(When(channel__in=ANSWERED_AT_INTAKE, then="created_at")),
+        Least("resolved_at", Subquery(responded.values("created_at")[:1])),
+    )
+
+
+class _Middle(Aggregate):
+    """PostgreSQL returns the lower middle value. Reverse the order for the upper one."""
+
+    template = "PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY %(expressions)s)"
+
+
+def _duration(first, second=None):
+    """Hours without a 24-hour wrap. Keep even a median half microsecond exact."""
+    if first is None:
+        return None
+    second = first if second is None else second
+    ticks = ((first + second) // timedelta(microseconds=1)) * 5
+    seconds, fraction = divmod(ticks, 10_000_000)
+    hours, remainder = divmod(seconds, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    return f"{hours}:{minutes:02}:{seconds:02}.{fraction:07}".rstrip("0").rstrip(".")
+
+
+def _elapsed_row(tickets, period, title, stamp):
+    rows = tickets.filter(period.dates(stamp)).annotate(elapsed=F(stamp) - F("created_at"))
+    results = rows.aggregate(
+        tickets=Count("pk"),
+        lower=_Middle("elapsed"),
+        upper=_Middle(F("elapsed").desc()),
+        longest=Max("elapsed"),
+    )
+    return (
+        title,
+        results["tickets"],
+        _duration(results["lower"], results["upper"]),
+        _duration(results["longest"]),
+    )
+
+
+def _elapsed(tickets, period):
+    # Check for activity in this month before searching an older ticket's timeline
+    # from the beginning. The (request, created_at) index supports this range check.
+    activity = RequestEntry.objects.filter(period.dates("created_at"), request=OuterRef("pk"))
+    candidates = tickets.filter(
+        period.dates("clock__first_response_met_at")
+        | period.dates("created_at")
+        | period.dates("resolved_at")
+        | Exists(activity)
+    )
+    return Table(
+        "elapsed",
+        "Elapsed time",
+        "From opening to the first response or latest resolution recorded in this period. "
+        "Includes pauses, closed hours and tickets without targets. Phone and in-person "
+        "tickets have zero response time. A resolution also counts as a first response "
+        "if there was no earlier answer.",
+        ("Milestone", "Tickets", "Median (h:mm:ss)", "Longest (h:mm:ss)"),
+        (
+            _elapsed_row(
+                candidates.annotate(answered_at=_first_response()),
+                period,
+                "First response",
+                "answered_at",
+            ),
+            _elapsed_row(tickets, period, "Resolution", "resolved_at"),
+        ),
+    )
+
+
+# Group by identity as well as the label, including where two organizations share a name.
+_DIMENSIONS = {
+    "team": ("Team", ("team__name", "team_id")),
+    "client": ("Client organization", ("client__name", "client__account_number", "client_id")),
+    "category": ("Category", ("category__parent__name", "category__name", "category_id")),
+    "channel": ("Channel", ("channel",)),
+    "person": ("Person", ("worker_name", "person__username")),
+}
+
+
+def _label(dimension, values, repeated):
+    if dimension == "person":
+        name, username = values
+        return f"{name} ({username})" if repeated and name != username else name
+    if dimension == "client":
+        name, code, pk = values
+        if pk is None:
+            return "No client organization"
+        if repeated:
+            return f"{name} ({code})" if code else f"{name} (organization #{pk})"
+        return name
+    if dimension == "channel":
+        return Channel(values[0]).label
+    if dimension == "category":
+        return " / ".join(name for name in values[:2] if name)
+    return values[0]
+
+
+class _LabelCount(Aggregate):
+    template = "COUNT(*) OVER (PARTITION BY %(expressions)s)"
+    output_field = BigIntegerField()
+
+
+def _breakdown(tickets, period, slug, page):
+    measure, dimension = slug.split("-")
+    heading, fields = _DIMENSIONS[dimension]
+    if measure == "work":
+        # Resolve correction chains before counting dates. A replacement can move the work
+        # into another month or cancel it altogether. The original worker keeps the credit.
+        records = TimeEntry.objects.filter(
+            ticket__in=tickets,
+            correction__isnull=True,
+            minutes__gt=0,
+            worked_on__range=(period.start, period.end),
+        )
+        if dimension == "person":
+            full_name = Trim(Concat("person__first_name", Value(" "), "person__last_name"))
+            records = records.annotate(
+                worker_name=Coalesce(NullIf(full_name, Value("")), "person__username")
+            )
+        else:
+            fields = tuple(f"ticket__{field}" for field in fields)
+        aggregate = Sum("minutes")
+        title, unit = "Time worked", "Minutes"
+        definition = "Minutes by work date, including corrections and excluding cancelled time."
+    else:
+        records = tickets.filter(period.dates("created_at"))
+        aggregate = Count("pk")
+        title, unit = "Tickets opened", "Tickets"
+        definition = "Tickets logged during this period, using their current details."
+
+    groups = records.values(*fields).annotate(amount=aggregate).order_by("-amount", *fields)
+    # Only disambiguate names repeated within the authorized groups, across all pages.
+    if dimension in ("client", "person"):
+        groups = groups.annotate(names=_LabelCount(fields[0]))
+    columns = (slug, f"{title} by {heading.lower()}", definition, (heading, unit))
+
+    def rows(data):
+        for group in data:
+            values = tuple(group[field] for field in fields)
+            yield _label(dimension, values, group.get("names", 1) > 1), group["amount"]
+
+    if page is None:
+        return Table(*columns, rows(groups.iterator()))
+
+    # Window totals see the complete grouped result before LIMIT/OFFSET, without a separate
+    # scan of the authorized tickets for the number of pages or the grand total.
+    groups = groups.annotate(
+        group_count=Window(Count("*")),
+        total=Func(
+            "amount", template="SUM(%(expressions)s) OVER ()", output_field=BigIntegerField()
+        ),
+    )
+    offset = (page - 1) * PAGE_SIZE
+    data = list(groups[offset : offset + PAGE_SIZE])
+    if not data and page != 1:
+        page = 1
+        data = list(groups[:PAGE_SIZE])
+    total = data[0]["total"] if data else 0
+    count = data[0]["group_count"] if data else 0
+    return Table(*columns, tuple(rows(data)), total, count, page)

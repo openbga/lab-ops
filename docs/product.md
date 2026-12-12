@@ -116,6 +116,11 @@ keyboard records no opening. A shortcut can start an entry. The writer still sen
 In Tickets, Time worked filters for tickets with or without recorded minutes. Staff can show
 the Time worked (min) column and sort by the total.
 
+Staff can export the Tickets queue as CSV. The export rechecks ordinary ticket access and
+uses the view, filters and order currently applied to the list, across all pages. The CSV has
+a fixed set of operational columns. Subjects, messages, form answers, staff notes, contact
+details and external keys are excluded.
+
 ### Ticket rules and decision tables
 
 An administrator can set rules for the desk and the portal. A rule checks an event and
@@ -1300,7 +1305,7 @@ dashboards. Portal users land on their own [home page](#client-portal-rules).
 | Dashboard | Who sees it | What to check |
 | --- | --- | --- |
 | My work | All staff | Personal queues and deadlines |
-| Desk oversight | Supervisors and team leads | Open tickets by team, age and member, work due soon or overdue, complaints and service measures |
+| Desk oversight | Supervisors and team leads | Open tickets by team, age and member, work due soon or overdue, complaints and service measures. Opens [Desk reports](#desk-reports) for monthly figures |
 | Client accounts | Owners of active organizations and account managers | Tickets and complaints for the organizations they own, longest waits, missing contacts and portal access ending within 30 days |
 | Quality work | Supervisors and the approvers and auditors of enabled quality modules | Their decisions, overdue work, document reviews due within 30 days and links to the available summaries |
 | Laboratory setup | Administrators | Empty teams, missing service targets, certificates expired or expiring within 90 days, scheduled jobs and notices |
@@ -1374,6 +1379,25 @@ restricted categories are excluded.
 Reopenings can exceed resolutions. A ticket that changed status several times appears once in
 the linked list. Client accounts uses 90 laboratory days including today for its service history
 and leaves out restricted categories. Its current work follows the owner's access.
+
+### Desk reports
+
+Supervisors and administrators can review one calendar month of desk activity at a time.
+Team leads see only the teams they currently lead. The figures use current ordinary ticket
+access, including team and location limits, and exclude restricted categories for every role.
+The month follows the deployment time zone. The current month runs through today.
+
+Desk reports shows ticket openings by team, category, client organization and channel. Service
+targets use the definitions from Desk oversight. First responses are grouped by when they were
+due, with unanswered targets that are still within time shown as pending. Resolution targets
+count the latest completed resolutions in the selected month. Elapsed times measure from
+ticket opening to the recorded response or resolution, and include waiting time. Complaints
+opened and closed use the dates of those events. Time worked uses the work date and the current
+corrected minutes, grouped by person, team, category or client organization.
+
+Staff can download each report table as CSV for the selected month. The export checks access
+again and records the account, table, month, row count and checksum. The figures and downloads
+exclude conversation, hidden drafts, form answers and person-level external keys.
 
 ## Inbound API
 

@@ -167,6 +167,10 @@
       "title": "Desk oversight",
       "items": [
         {
+          "label": "Desk reports",
+          "description": "Opens monthly ticket counts, service targets, elapsed time, complaints and corrected time worked. Supervisors and administrators use their ordinary access. Current team leads see the teams they lead. Restricted tickets are excluded from all report figures and CSV files."
+        },
+        {
           "label": "Complaints awaiting my review",
           "description": "Supervisors only. Open a decided complaint to review it independently. The list excludes closed complaints, those with a valid review, restricted tickets and complaints you have handled as assignee or decision maker."
         },

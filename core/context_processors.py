@@ -44,9 +44,17 @@ def workspace(request):
     roles, capabilities = roles_and_capabilities(getattr(request, "user", AnonymousUser()))
     second_factor_pending = _second_factor_pending(request)
     password_change_pending = not second_factor_pending and _password_change_pending(request)
-    # Check for a second laboratory with the existing profile read.
-    lab = Lab.objects.annotate(multiple_labs=Exists(additional_laboratories())).first()
+    # Resolve the menu flags with the existing profile read.
+    from .desk_oversight import report_readers
+
     staff = bool(roles.intersection(ROLES))
+    profiles = Lab.objects.annotate(multiple_labs=Exists(additional_laboratories()))
+    if staff:
+        profiles = profiles.annotate(reports=Exists(report_readers(request.user, roles)))
+    lab = profiles.first()
+    reports = staff and (
+        lab.reports if lab is not None else report_readers(request.user, roles).exists()
+    )
     zone = reader_zone(request, staff=staff, multiple=lab.multiple_labs if lab else None)
     return {
         "reader_zone": zone,
@@ -58,6 +66,7 @@ def workspace(request):
         "lab": lab,
         "user_roles": roles,
         "user_capabilities": capabilities,
+        "can_read_desk_reports": reports,
         "can_manage_clients": bool(roles & set(CLIENT_ROLES)),
         "page_documentation": documentation_for_request(request),
         # The signed-in session as this request found it (accounts.sessions), for the warning

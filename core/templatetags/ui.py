@@ -389,7 +389,7 @@ COMPONENTS = {
     ),
     "pagination": Component(
         I + "pagination.html",
-        ("page_obj", "noun", "filtered", "post_name", "page_parameter", "fixed_size"),
+        ("page_obj", "noun", "filtered", "post_name", "page_parameter", "fixed_size", "anchor"),
         reads=("page_obj",),
     ),
     "select_all": Component(I + "select_all.html", ("name", "label", "ready_label")),
@@ -400,7 +400,8 @@ COMPONENTS = {
     ),
     "post_button": Component(
         I + "post_button.html",
-        ("action", "label", "variant", "small", "fields", "name", "value", "icon", "id"),
+        ("action", "label", "variant", "small", "fields", "name", "value", "icon", "id",
+         "describedby"),
     ),
     "history_item": Component(
         I + "history_item.html",
@@ -499,12 +500,15 @@ def saved_param_names(context):
 
 
 @register.simple_tag(takes_context=True)
-def pagination_query(context, page_number, page_parameter="page"):
+def pagination_query(context, page_number, page_parameter="page", anchor=""):
     """Change one table's GET page while preserving the other table and filter parameters the
     person chose (not those added from saved settings)."""
     query = _chosen_query(context)
+    from urllib.parse import quote
+
     query[page_parameter or "page"] = page_number
-    return "?" + query.urlencode()
+    fragment = "#" + quote(str(anchor), safe="") if anchor else ""
+    return "?" + query.urlencode() + fragment
 
 
 @register.filter

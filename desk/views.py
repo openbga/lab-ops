@@ -39,6 +39,7 @@ from core.ids import ascii_digits, whole_number
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent
 from core.preferences import apply_saved_grid, drop_unchosen
+from jobs.actor import is_system_account
 from links.search import request_ids_for_identifier
 from locations.models import locations_enabled
 from locations.timezones import additional_laboratories
@@ -51,6 +52,7 @@ from work_time.services import work_zone
 from work_time.summary import time_summary
 
 from . import emergency, opened, saved_views, services
+from .exports import queue_token
 from .forms import (
     AssignForm,
     BulkForm,
@@ -397,6 +399,14 @@ def _request_list_page(request, current_view, bulk_form, selected_rows):
         more=more,
         placeholder="Number, subject, organization, contact or reference",
         extra={
+            "can_export": not is_system_account(user),
+            "export_queue": queue_token(
+                request.GET,
+                user,
+                current_view,
+                shown_sort,
+                active_view["view"] if active_view else None,
+            ),
             "context_items": views + saved,
             "context_label": "Queues",
             "counted_at": now,

@@ -362,6 +362,30 @@ def test_shared_includes_render_their_documented_parameters(rf, django_user_mode
     assert ">Example Lab</span>" in portal_brand and "OpenBGA" not in portal_brand
 
 
+def test_report_controls_preserve_the_section_and_describe_the_export(rf):
+    from django.core.paginator import Paginator
+    from django.template import Context, Template
+
+    template = Template(
+        "{% load ui %}"
+        '{% post_button action="/export/" label="Download CSV" describedby="heading" %}'
+        '{% pagination page_obj=results noun="groups" page_parameter="clients" '
+        'fixed_size=True anchor="heading" %}'
+    )
+    html = template.render(
+        Context(
+            {
+                "request": rf.get("/", {"month": "2026-01", "teams": "2"}),
+                "results": Paginator(range(5), 1).page(3),
+            }
+        )
+    )
+    assert 'aria-describedby="heading"' in html
+    for number in (1, 2, 4, 5):
+        assert f'clients={number}#heading"' in html
+    assert html.count("month=2026-01&amp;teams=2") == 4
+
+
 def test_row_select_ignores_the_page_form():
     """An include sees its caller's context; the page's own `form` must not become the attribute."""
     from django import forms

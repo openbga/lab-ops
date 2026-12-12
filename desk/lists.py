@@ -34,7 +34,7 @@ from clients.account_filters import AccountOwnerFilter, filter_owner
 from clients.models import Client, ClientSite
 from core.forms import SearchFilter, StaffChoiceField
 from core.grids import GridRequest
-from core.lists import list_rows
+from core.lists import list_rows, narrow
 from core.lookups import RemoteSelect
 from locations.models import PerformingLaboratory, Region, locations_enabled
 from region_access.clients import staff_clients
@@ -628,27 +628,30 @@ def refine(user, now=None, *, counts_only=False):
 def ordered_requests(user, params):
     """The requests the list shows for `params` (a QueryDict), in its order, or none when a
     filter is invalid. Used for previous/next on the request page."""
+    rows = validated_queue(user, params)
+    return rows if rows is not None else ServiceRequest.objects.none()
+
+
+def validated_queue(user, params):
+    """The complete ordered list before pagination. Distinguish invalid filters from
+    a valid empty queue so downloads can refuse stale values instead of exporting them."""
     try:
         grid = GridRequest.parse(params, COLUMNS, DEFAULT_SORT)
     except ValueError:
-        return ServiceRequest.objects.none()
+        return None
     data = params.copy()
     data["q"] = grid.query
     form = RequestFilter(data, user=user)
     if not form.is_valid():
-        return ServiceRequest.objects.none()
-    queryset = base_queryset(user)
-    cleaned = form.cleaned_data
-    if cleaned["q"]:
-        condition = Q()
-        for field in SEARCH_FIELDS:
-            condition |= Q(**{f"{field}__icontains": cleaned["q"]})
-        queryset = queryset.filter(condition)
-    for param, field in FILTER_FIELDS.items():
-        if cleaned.get(param):
-            queryset = queryset.filter(**{field: cleaned[param]})
-    queryset = refine(user)(queryset, cleaned)
-    return grid.ordered(queryset, grouped_columns(cleaned.get("group_by")))
+        return None
+    queryset = narrow(
+        base_queryset(user),
+        form.cleaned_data,
+        search_fields=SEARCH_FIELDS,
+        filter_fields=FILTER_FIELDS,
+        refine=refine(user),
+    )
+    return grid.ordered(queryset, grouped_columns(form.cleaned_data.get("group_by")))
 
 
 def list_query(user, now=None, *, counts_only=False):

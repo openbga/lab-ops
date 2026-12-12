@@ -11,7 +11,11 @@ carries no link to that form, which would open a dialog over the sheet), and can
 from the context processor (New organization, the page's primary action for those who add them).
 {% endcomment %}
 {% block page_dateline %}{% include "includes/dateline.html" with counted_at=counted_at %}{% endblock %}
-{% block page_actions %}{% if can_change_settings %}<a class="btn btn-outline-secondary" href="{% url 'dashboard-settings' %}">{% icon name="sliders" %}Dashboard settings</a>{% endif %}{% if can_manage_clients and board.offer_new_client %}<a class="btn btn-primary" href="{% url 'clients:client-create' %}">{% icon name="plus-lg" %}New organization</a>{% endif %}{% endblock %}
+{% block page_actions %}
+  {% if board.key == "desk-oversight" and can_read_desk_reports %}<a class="btn btn-outline-secondary" href="{% url 'desk:reports' %}">Desk reports</a>{% endif %}
+  {% if can_change_settings %}<a class="btn btn-outline-secondary" href="{% url 'dashboard-settings' %}">{% icon name="sliders" %}Dashboard settings</a>{% endif %}
+  {% if can_manage_clients and board.offer_new_client %}<a class="btn btn-primary" href="{% url 'clients:client-create' %}">{% icon name="plus-lg" %}New organization</a>{% endif %}
+{% endblock %}
 {% block content %}
 {% if tabs %}{% include "includes/section_tabs.html" with tabs=tabs label="Dashboards" %}{% endif %}
 {% announcements %}
