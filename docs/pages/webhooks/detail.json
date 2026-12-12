@@ -1,0 +1,71 @@
+{
+  "id": "webhooks-detail",
+  "routes": ["webhooks:detail"],
+  "title": "Outbound webhooks",
+  "purpose": "Manage event subscriptions and review recent deliveries for a connected system.",
+  "summary": "Choose which ticket and quality updates this system receives. Administrators with access to every region can register, change or stop a subscription and see recent deliveries.",
+  "tasks": [
+    {"title": "Send updates to a receiver", "steps": [
+      "Find the receiver in [[Receivers]] and select [[Register webhook]].",
+      "Choose [[Events]], enter a [[Reason]] and select [[Register webhook]]."
+    ]},
+    {"title": "Change which updates a receiver gets", "steps": [
+      "In [[Receivers]], select the registered receiver's name.",
+      "Update [[Events]], enter a [[Reason]] and select [[Save changes]]."
+    ]},
+    {"title": "Stop sending updates", "steps": [
+      "Beside the receiver, select [[Stop webhook]].",
+      "Enter a [[Reason]] and select [[Stop webhook]] to confirm."
+    ]},
+    {"title": "Check a delivery problem", "steps": [
+      "In [[Recent deliveries]], check [[Status]] and [[Next attempt]].",
+      "Open [[Scheduled jobs]] from Setup and check when [[Send webhooks]] last ran."
+    ]}
+  ],
+  "good_to_know": [
+    "The deployment provides the receivers. A changed address needs a new approval before it can get updates.",
+    "A ticket needs a current organization, site and category grant. A system gets quality updates only for nonconformances it opened and for CAPAs still linked to them.",
+    "Changing which events you send or stopping the subscription ends pending deliveries under the old approval.",
+    "The scheduler sends webhooks on its next eligible run. A failed attempt can wait for a retry.",
+    "Registering a receiver starts with future events. You can register even if the connection has no live token."
+  ],
+  "sections": [
+    {"title": "Access and scope", "paragraphs": [
+      "Only administrators can open this page and change subscriptions. When regional staff access is on, they also need an effective Every region grant. From the system's connection, select Outbound webhooks. The trail at the top can take you back to External systems, Inbound API or this system's connection.",
+      "Ticket events require a client organization, a site that belongs to it, and an unrestricted category within a group. All three must be active and in the current ticket grants. Quality events require the nonconformance module to be on. The system must have opened the nonconformance or opened at least one nonconformance that currently links to the CAPA. A supplementary reference does not grant this scope. The scheduler checks current access again before delivery."
+    ], "items": [
+      {"label": "Connection unavailable", "description": "The system must be an active OpenBGA product or Other external system with a valid system account. If the connection becomes unavailable, registered subscriptions can still be stopped."},
+      {"label": "Active or No active webhooks", "description": "The page header names the external system and shows how many receivers have a current subscription. The footer shows the system's key."}
+    ]},
+    {"title": "Receivers", "paragraphs": [
+      "Receivers are listed by name. A receiver that was registered stays in the list if the deployment removes it later."
+    ], "items": [
+      {"label": "Receiver", "description": "The name and hostname of a receiver supplied by the deployment for this system. Selecting the name of an editable subscription opens its settings."},
+      {"label": "Status", "description": "Available means ready to register. Active means a current subscription sends new eligible events. Stopped means an administrator stopped the subscription. Unavailable means the connection or receiver is unavailable. Address changed means the deployment supplies a different address, which needs approval before delivery can resume."},
+      {"label": "Events", "description": "The events selected for the subscription. You can choose Ticket opened, Ticket status changed, Ticket closed, Nonconformance status changed and CAPA status changed. Ticket closed covers moves to Closed. Ticket status changed covers other ticket status changes."},
+      {"label": "Action", "description": "Register webhook opens the form for a new or stopped subscription. It is disabled if the receiver or connection is unavailable. The receiver's name opens the edit form for a registered receiver that can be edited, including a changed address. Stop webhook opens the stop form for any subscription with events selected. Each change requires a reason."},
+      {"label": "No receivers configured", "description": "There are no receivers to show for this connection. The deployment provides receiver addresses before an administrator can register them here."}
+    ]},
+    {"title": "Recent deliveries", "items": [
+      {"label": "Receiver", "description": "The receiver for which the event was queued."},
+      {"label": "Event", "description": "The kind of change that was queued. The delivery list omits record numbers and message contents."},
+      {"label": "Queued", "description": "When the event was recorded, in your display time zone. The most recent 20 entries appear first."},
+      {"label": "Status", "description": "Waiting means no attempt has been recorded. Retrying means an attempt failed and will be tried again. Sent means the receiver accepted the request. Not sent means the scheduler ended delivery because the subscription, receiver, connection or record no longer met the approval or scope checks. Failed means the retry limit was reached. Failed or retrying deliveries give a general cause."},
+      {"label": "Configuration unavailable", "description": "The scheduler could not load a signing key or the receiver configuration was unavailable when delivery was attempted. Ask the person who manages your deployment to check its settings."},
+      {"label": "Receiver unavailable", "description": "The scheduler could not reach the receiver or complete the request in time."},
+      {"label": "Receiver did not accept the notice", "description": "The receiver returned a response outside the range that indicates acceptance. Check the receiver's delivery diagnostics."},
+      {"label": "Attempts", "description": "The number of attempts recorded for the delivery."},
+      {"label": "Next attempt", "description": "When the event is next due for delivery. The scheduler can run later. An event that is finished has no next attempt."},
+      {"label": "No deliveries yet", "description": "There are no events queued for or delivered to receivers on this connection. Each subscription receives only later changes that meet its selected events and scope."}
+    ]},
+    {"title": "History", "paragraphs": [
+      "History records the administrator, time, receiver name and reason when a subscription is registered, edited, stopped or approved after an address change. Changes to the event selection show the old and new events. The scheduled job's last outcome and its organization-wide delivery counts are on Scheduled jobs."
+    ]}
+  ],
+  "sources": [
+    "webhooks/urls.py", "webhooks/views.py", "webhooks/forms.py", "webhooks/models.py",
+    "webhooks/services.py", "webhooks/dispatch.py", "webhooks/quality.py", "webhooks/tickets.py",
+    "inbound/services.py", "inbound/templates/inbound/admin/detail.html",
+    "webhooks/templates/webhooks/detail.html", "webhooks/tests/test_pages.py", "docs/webhooks.md"
+  ]
+}

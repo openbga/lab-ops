@@ -803,6 +803,9 @@ STAFF_NAV = (
             "inbound_admin:policy",
             "inbound_admin:issue",
             "inbound_admin:revoke",
+            "webhooks:detail",
+            "webhooks:configure",
+            "webhooks:stop",
         ),
     ),
     # Ticket forms

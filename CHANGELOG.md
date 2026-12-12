@@ -286,6 +286,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Send signed notices to connected systems (2026-12-12, External systems)
+
+  Open a connected system under **External systems** and choose **Outbound webhooks**. Select an approved receiver and the ticket or quality events it needs. Ticket notices include only the event and ticket number. Quality notices add the new status for a nonconformance the system opened or a CAPA linked to it.
+
+  The scheduler checks access before each attempt and retries delivery failures. Review recent outcomes on the receiver page and totals in **Scheduled jobs**.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `webhooks.0001_initial`. No receiver starts enabled. The deployment supplies approved addresses and the scheduler needs a separate signing key for each receiver. Keep the delivery history in backups. Migration reversal is blocked after the first registration.
+
+  </details>
+
 - **Added:** Tag tickets and follow updates (2026-12-12, Tickets)
 
   Staff can organize tickets with tags, follow a ticket for email updates and mention colleagues in internal notes.

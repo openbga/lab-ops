@@ -5,6 +5,7 @@ from accessibility import Audit, page_routes
 from django.urls import reverse
 from helpers import field, pick
 from playwright.sync_api import expect
+from test_webhooks import allow_receiver
 
 from accounts.models import User
 from audit_review.models import AccessReview, Review
@@ -47,10 +48,11 @@ def _spreadsheet_import_pages(audit, page):
     audit.check(route)
 
 
-def test_staff_setup_and_review_accessibility(page, view, demo):
+def test_staff_setup_and_review_accessibility(page, view, demo, settings):
     admin = User.objects.get(username="demo_admin")
     system = create_system(actor=admin, key="example-supplies", name="Example supplies")
     connect(actor=admin, system_id=system.pk)
+    allow_receiver(settings, system)
 
     table = DecisionTable.objects.get(name="Pickup teams and priorities")
     rule = Rule.objects.get(current__name="Route portal pickups")
@@ -74,6 +76,7 @@ def test_staff_setup_and_review_accessibility(page, view, demo):
         "routing:rule-detail": (rule.pk,),
         "service_levels:calendar-detail": (calendar.pk,),
         "teams:team-detail": (team.pk,),
+        "webhooks:detail": (system.pk,),
     }
 
     audit = Audit(page, view)

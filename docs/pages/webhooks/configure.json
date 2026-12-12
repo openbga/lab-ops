@@ -1,0 +1,55 @@
+{
+  "id": "webhooks-configure",
+  "routes": ["webhooks:configure"],
+  "title": "Webhook subscription",
+  "purpose": "Register or change a webhook subscription for one receiver.",
+  "summary": "Choose the ticket and quality updates this receiver should get and record why. Check the receiver before saving.",
+  "tasks": [
+    {"title": "Register a receiver for updates", "steps": [
+      "Check the [[System]], [[Receiver]] and [[Host]].",
+      "Select at least one event under [[Events]].",
+      "Enter a [[Reason]] and select [[Register webhook]]."
+    ]},
+    {"title": "Change an existing subscription", "steps": [
+      "Review [[Receiver details]] and update [[Events]] as needed.",
+      "Enter a [[Reason]] and select [[Save changes]]."
+    ]},
+    {"title": "Return without saving", "steps": ["Select [[Cancel]]."]}
+  ],
+  "good_to_know": [
+    "The page shows the hostname. If it says [[Address changed]], confirm the full new address with the person who manages your deployment before saving.",
+    "A subscription only covers events that occur after you save it.",
+    "If another administrator changes the subscription or its address changes while you are here, reopen the form and review it again."
+  ],
+  "sections": [
+    {"title": "Receiver details", "items": [
+      {"label": "System", "description": "The connected external system this subscription serves."},
+      {"label": "Receiver", "description": "The name the deployment uses for this receiver."},
+      {"label": "Host", "description": "The hostname from the deployment's receiver configuration. Confirm the full new address with the person who manages the deployment when the address changes."}
+    ]},
+    {"title": "Subscription", "items": [
+      {"label": "Events", "description": "Choose at least one event. A new subscription starts with no selection. An existing subscription opens with its saved events selected."},
+      {"label": "Ticket opened", "description": "Sends the number of a newly opened ticket when its initial placement is saved and it falls within the connection's current ticket grants."},
+      {"label": "Ticket status changed", "description": "Sends the ticket number for a status change within scope, except a move to Closed."},
+      {"label": "Ticket closed", "description": "Sends the number of a ticket within scope when it enters Closed, including automatic closing and closure as a duplicate."},
+      {"label": "Nonconformance status changed", "description": "Sends the number and new status when a nonconformance opened by the system changes status, while the nonconformance module is on."},
+      {"label": "CAPA status changed", "description": "Sends the number and new status when a CAPA changes status while the nonconformance module is on and the CAPA currently links to a nonconformance opened by the system."},
+      {"label": "Reason", "description": "Required, up to 500 characters. History keeps the reason, administrator and time."}
+    ]},
+    {"title": "Actions and validation", "items": [
+      {"label": "Register webhook", "description": "Approves this receiver and selected events. Use this to start a new subscription or restart a stopped one."},
+      {"label": "Save changes", "description": "Saves a change to the address or event selection. Pending deliveries under the previous approval become ineligible."},
+      {"label": "Cancel", "description": "Returns to Outbound webhooks without saving."},
+      {"label": "Address changed", "description": "The deployment supplies a different URL. Saving approves it for future events. An address change alone is enough to save."},
+      {"label": "Pending notices", "description": "Changing the selected events cancels pending notices under the earlier subscription."},
+      {"label": "Quality notices paused", "description": "The Nonconformance and corrective action module is off. You can save your choices for quality events. They apply when the module is on."},
+      {"label": "Action unavailable", "description": "The connection or receiver is unavailable. Return to Outbound webhooks and review the receiver or ask the person who manages the deployment to restore it."},
+      {"label": "Changes while the form is open", "description": "A stale submission is refused. Return to Outbound webhooks and reopen the form to check the current address and event selection. The connection and receiver must still be available to save."}
+    ]}
+  ],
+  "sources": [
+    "webhooks/urls.py", "webhooks/views.py", "webhooks/forms.py", "webhooks/models.py",
+    "webhooks/services.py", "webhooks/tickets.py", "webhooks/quality.py",
+    "webhooks/templates/webhooks/form.html", "webhooks/tests/test_pages.py"
+  ]
+}

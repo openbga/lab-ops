@@ -46,6 +46,7 @@ urlpatterns = [
     path("", include("ticket_mail.routes")),
     path("api/v1/", include("inbound.urls")),
     path("setup/systems/inbound/", include("inbound.admin_urls")),
+    path("setup/systems/webhooks/", include("webhooks.urls")),
     path("", include("assistants.urls")),
     path("", views.dashboard, name="dashboard"),
     path(

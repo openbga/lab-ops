@@ -10,6 +10,7 @@
 {% endpage_meta %}
 {% endblock %}
 {% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'webhooks:detail' system.pk %}">Outbound webhooks</a>
   <a class="btn btn-outline-secondary" href="{% url 'inbound_admin:policy' system.pk %}">Edit access policy</a>
   {% if issue_block %}<button class="btn btn-primary" type="button" disabled>Issue token</button>{% else %}<a class="btn btn-primary" href="{% url 'inbound_admin:issue' system.pk %}">Issue token</a>{% endif %}
 {% endblock %}
