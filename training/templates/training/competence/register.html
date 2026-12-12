@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+  {% if manage %}
+    <a class="btn btn-outline-secondary" href="{% url 'training:competence:grant' %}">{% icon name="plus-lg" %}Grant authorization</a>
+    <a class="btn btn-primary" href="{% url 'training:competence:record' %}">{% icon name="plus-lg" %}Record assessment</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% panel title=page_title table=True hidden_title=True %}
+    {% grid_toolbar label="Filter competency and task authorization records" grid="training.competence" hidden=filter_form.hidden_fields %}
+    {% list_results items=page_obj noun="competency or task authorization records" filtered=active_filters invalid=filter_form.errors error_body=filter_error clear_url=request.path empty_title="No competency or task authorization records yet" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="training.competence" data-vr-grid-version="1" aria-label="{{ page_title }}">
+          <thead><tr>
+            {% sort_header label="Area or task" asc="label" desc="-label" col="label" locked=True %}
+            {% sort_header label="Staff member" asc="staff" desc="-staff" col="staff" %}
+            {% sort_header label="Type" asc="kind" desc="-kind" col="kind" %}
+            <th scope="col" data-vr-col="status">Status</th>
+            {% sort_header label="Date" asc="date" desc="-date" first="desc" col="date" %}
+            <th scope="col" data-vr-col="due">Next due</th>
+          </tr></thead>
+          <tbody>
+            {% for row in page_obj %}
+              <tr>
+                <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{{ row.detail_url }}">{{ row.label }}</a></th>
+                <td class="vr-wrap">{{ row.name }}</td>
+                <td>{{ row.kind_label }}</td>
+                <td>{% status label=row.status tone=row.tone plain=True %}</td>
+                <td class="vr-nowrap"><time datetime="{{ row.event_day|date:'Y-m-d' }}">{{ row.event_day|date:"Y-m-d" }}</time></td>
+                <td>{% if row.due %}<time datetime="{{ row.due|date:'Y-m-d' }}">{{ row.due|date:"Y-m-d" }}</time> {% due_pill due=row.due plain=True %}{% else %}—{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

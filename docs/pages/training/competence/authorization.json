@@ -1,0 +1,107 @@
+{
+  "id": "training-competence-authorization",
+  "routes": [
+    "training:competence:authorization"
+  ],
+  "title": "Task authorization",
+  "purpose": "Read a staff member’s recorded task authorization and its grant and withdrawal history.",
+  "summary": "See who authorized the task, when it was granted and whether that grant was withdrawn. Earlier grants and withdrawals stay in history.",
+  "tasks": [
+    {
+      "title": "Check the current status",
+      "steps": [
+        "Read the latest grant and look for a withdrawal date."
+      ]
+    },
+    {
+      "title": "Check who made a decision",
+      "steps": [
+        "Read the authorizer or the person named on the withdrawal."
+      ]
+    },
+    {
+      "title": "Record a withdrawal",
+      "steps": [
+        "As a supervisor, select [[Withdraw authorization]] on an active grant."
+      ]
+    },
+    {
+      "title": "Record a new grant after withdrawal",
+      "steps": [
+        "As a supervisor, select [[Regrant authorization]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The named authorizer made the grant. The recording account entered it in Lab Ops.",
+    "A new grant after withdrawal keeps the previous grant and withdrawal in history.",
+    "Authorizations record the laboratory’s decisions. Lab Ops permissions follow the person’s account roles and grants."
+  ],
+  "sections": [
+    {
+      "title": "Access and navigation",
+      "paragraphs": [
+        "Only the person named on the record, supervisors and the admin role can open it while Training records is on. Follow Competency and task authorization to return to the register."
+      ]
+    },
+    {
+      "title": "Grant and withdrawal details",
+      "items": [
+        {
+          "label": "Heading and staff name",
+          "description": "The task or area and the person named on the latest grant. A later grant for the same task uses this record."
+        },
+        {
+          "label": "Status",
+          "description": "Active or Withdrawn for the latest grant."
+        },
+        {
+          "label": "Authorizer name and Granted",
+          "description": "Who granted the authorization and when."
+        },
+        {
+          "label": "Note",
+          "description": "Optional context given when a grant is recorded."
+        },
+        {
+          "label": "Withdrawn and Withdrawn by",
+          "description": "When a grant ended and who withdrew it. Both appear after the latest grant has been withdrawn."
+        },
+        {
+          "label": "Withdrawal reason",
+          "description": "Why the grant was withdrawn."
+        },
+        {
+          "label": "Recorded by",
+          "description": "The Lab Ops account that recorded the grant or the withdrawal. Each event keeps its own recording time."
+        }
+      ]
+    },
+    {
+      "title": "History and actions",
+      "paragraphs": [
+        "History includes each grant and withdrawal, when the supervisor entered it and the notes or reasons supplied.",
+        "Only supervisors and the admin role can record a grant, withdrawal or regrant."
+      ],
+      "items": [
+        {
+          "label": "Withdraw authorization",
+          "description": "Record the end of the active grant, including a mistaken grant. Enter a date, the person who withdrew it and a reason. Earlier entries stay in history."
+        },
+        {
+          "label": "Regrant authorization",
+          "description": "Record a grant after the latest one was withdrawn. The action is disabled with Staff member unavailable when the person is no longer eligible."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "training/competence/urls.py",
+    "training/competence/views.py",
+    "training/competence/forms.py",
+    "training/competence/models.py",
+    "training/competence/services.py",
+    "training/competence/selectors.py",
+    "training/templates/training/competence/authorization.html"
+  ]
+}

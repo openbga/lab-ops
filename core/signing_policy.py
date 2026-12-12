@@ -17,6 +17,7 @@ FAILURE_LIMIT_MIN, FAILURE_LIMIT_MAX = 1, 100
 REFUSAL_MINUTES_MIN, REFUSAL_MINUTES_MAX = 1, 1440
 
 KIND_LABELS = {
+    "ticket_approval": "Ticket approval decision",
     "document_approval": "Document approval or return",
     "document_review": "Document review",
     "document_reading": "Document reading acknowledgement",

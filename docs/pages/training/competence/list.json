@@ -1,0 +1,136 @@
+{
+  "id": "training-competence-list",
+  "routes": [
+    "training:competence:list"
+  ],
+  "title": "Competency and task authorization",
+  "purpose": "Find competency assessments and recorded task authorizations.",
+  "summary": "Find competency assessments and task authorizations. Staff see their own records. Supervisors and the admin role can see records for current and former staff and record changes.",
+  "tasks": [
+    {
+      "title": "Find an assessment or authorization",
+      "steps": [
+        "Enter an area, task or staff member’s name in [[Search]].",
+        "Select [[Apply]].",
+        "Select the area or task to open its history."
+      ]
+    },
+    {
+      "title": "Focus on assessments or authorizations",
+      "steps": [
+        "Choose the kind of record in [[Type]].",
+        "Select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Record a new assessment",
+      "steps": [
+        "As a supervisor, select [[Record assessment]]."
+      ]
+    },
+    {
+      "title": "Record a grant",
+      "steps": [
+        "As a supervisor, select [[Grant authorization]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "For each person and area, the list shows the latest assessment. Open the area to see earlier assessments and corrections.",
+    "An assessment carries a next due date for either outcome. A voided assessment has no next due date.",
+    "An authorization records the laboratory’s decision. Access to Lab Ops follows the account’s roles and grants."
+  ],
+  "sections": [
+    {
+      "title": "Access and navigation",
+      "paragraphs": [
+        "The register is available with Training records on. Supervisors and the admin role can read records across the deployment and record changes. Other staff can only read their own records.",
+        "Open the register from Training, or from a person’s Training history to start with that person selected."
+      ],
+      "items": [
+        {
+          "label": "Record assessment",
+          "description": "Open the form for recording a first assessment for a staff member and area. Supervisors and the admin role only."
+        },
+        {
+          "label": "Grant authorization",
+          "description": "Open the form for recording a first grant for a staff member and task or area. Supervisors and the admin role only."
+        }
+      ]
+    },
+    {
+      "title": "Find records",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the area, task or staff member’s recorded name, without regard to capitalization."
+        },
+        {
+          "label": "Type",
+          "description": "Any type shows both assessments and task authorizations. Choose a type to narrow the list."
+        },
+        {
+          "label": "Staff member",
+          "description": "When opened from a person’s Training history, the register shows only that person’s records. Clear the filter to see all records you can read."
+        },
+        {
+          "label": "Apply",
+          "description": "Show the records matching the selected filters."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Area or task",
+          "description": "The area assessed or the task or area authorized. Select it to open the full record."
+        },
+        {
+          "label": "Staff member",
+          "description": "The staff member’s name as recorded on the latest entry."
+        },
+        {
+          "label": "Type",
+          "description": "Whether the record is a competency assessment or a task authorization."
+        },
+        {
+          "label": "Status",
+          "description": "An assessment shows Pass, Further work needed or Voided. An authorization shows whether the latest grant is active or withdrawn."
+        },
+        {
+          "label": "Date",
+          "description": "The assessment date or the date of the latest grant. The default sort shows the most recent dates first."
+        },
+        {
+          "label": "Next due",
+          "description": "The calculated date for reassessment. The label shows Scheduled, Due today, the days remaining when due within 30 days, or the days overdue. A dash appears for authorizations and voided assessments."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "Select Area or task, Staff member, Type or Date to sort. On a phone, open Filter and sort to change filters or sort order.",
+        "Use Columns to show, hide or move columns. Area or task stays in place. Rows per page offers 25, 50 or 100. Your table layout, page size and sort are saved for you.",
+        "Clear all removes the search and filters. An invalid filter hides the results until you correct or clear it."
+      ]
+    },
+    {
+      "title": "Empty lists",
+      "paragraphs": [
+        "No competency or task authorization records yet means there are no recorded assessments or grants in your scope. If filters find no matches, clear a filter to widen the search."
+      ]
+    }
+  ],
+  "sources": [
+    "training/competence/urls.py",
+    "training/competence/views.py",
+    "training/competence/forms.py",
+    "training/competence/models.py",
+    "training/competence/services.py",
+    "training/competence/selectors.py",
+    "training/templates/training/competence/register.html",
+    "core/due.py"
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "id": "training-competence-grant",
+  "routes": [
+    "training:competence:grant"
+  ],
+  "title": "Grant authorization",
+  "purpose": "Record a first task authorization for a staff member.",
+  "summary": "Record a first task authorization for a staff member.",
+  "tasks": [
+    {
+      "title": "Identify the authorization",
+      "steps": [
+        "Choose the [[Staff member]].",
+        "Enter the [[Task or area]]."
+      ]
+    },
+    {
+      "title": "Record the grant",
+      "steps": [
+        "Enter the [[Authorizer name]] and [[Grant date]].",
+        "Select [[Grant authorization]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each person and task or area has one record. Open it to record another grant after withdrawal.",
+    "Choose an active staff member.",
+    "The named authorizer and the account that records the grant are kept separately."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role can make this change while Training records is on."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Staff member",
+          "description": "Required. Choose an active staff member."
+        },
+        {
+          "label": "Task or area",
+          "description": "Required, up to 200 characters. Enter what the person was authorized to do. Capitalization and spaces at the ends do not distinguish two tasks."
+        },
+        {
+          "label": "Authorizer name",
+          "description": "Required, up to 300 characters. Enter the person who granted the authorization. The grant also keeps the account of the person who records it."
+        },
+        {
+          "label": "Grant date",
+          "description": "Required. Enter the effective date of the grant, today or earlier. Defaults to today in the laboratory’s time zone."
+        },
+        {
+          "label": "Note",
+          "description": "Optional context for the grant, up to 2,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Save and validation",
+      "paragraphs": [
+        "If a record for the person and task already exists, return to the register and open it.",
+        "Cannot save explains when the record changed or is no longer eligible. If someone saved first, check the latest entry before trying again. The form keeps your entries on a refused save."
+      ],
+      "items": [
+        {
+          "label": "Grant authorization",
+          "description": "Save the change and return to the record."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "training/competence/urls.py",
+    "training/competence/views.py",
+    "training/competence/forms.py",
+    "training/competence/models.py",
+    "training/competence/services.py",
+    "training/competence/selectors.py",
+    "training/templates/training/competence/action_form.html",
+    "training/templates/training/competence/subject.html"
+  ]
+}

@@ -225,7 +225,7 @@
         },
         {
           "label": "Record history",
-          "description": "Under Form details, staff with ordinary access can compare the ticket form’s answers and download a printable or CSV copy, even after the ticket closes. The history and copies omit patient information and its corrections. Each opening and export is recorded. Access through a task, approval or emergency opening alone does not include this history."
+          "description": "Under Form details, staff with ordinary access can compare the ticket form’s answers and download a printable or CSV copy, even after the ticket closes. The history and copies omit patient information and its corrections. Copies include verified staff approval signatures and are blocked if a required signature is missing or cannot be verified. Each opening and export is recorded. Access through a task, approval or emergency opening alone does not include this history."
         },
         {
           "label": "First response / Resolution",
@@ -236,7 +236,7 @@
     {
       "title": "Approval steps",
       "paragraphs": [
-        "The ticket keeps the steps and approval table versions in use when it was raised. One step waits at a time. Only open tickets and tickets waiting on a client or third party allow approval actions. A waiting step blocks resolution.",
+        "The ticket keeps the steps, signature requirements and approval table versions in use when it was raised. One step waits at a time. Only open tickets and tickets waiting on a client or third party allow approval actions. A waiting step blocks resolution.",
         "A required decision goes to the eligible named staff, active team members or both, as set on the step or selected by a table row. Any one of them can decide. The person who raised a ticket without a client organization cannot decide it. A supervisor can decide only when also an eligible approver."
       ],
       "items": [
@@ -247,6 +247,10 @@
         {
           "label": "Amount for approval",
           "description": "When configured and available, the latest client-visible value to review. Amount unavailable means a decision must wait for a visible value. Correct the form answer or ask an administrator to check the field."
+        },
+        {
+          "label": "Signature required",
+          "description": "Shown as Decision on a waiting staff step when the ticket requires a signature for this decision."
         },
         {
           "label": "What to check",
@@ -274,7 +278,11 @@
         },
         {
           "label": "Record approval decision",
-          "description": "Choose Approved, Approved with changes or Declined. For this staff action, a reason is required for the last two. Either approval advances to the next needed step. Declined stops later unstarted steps. An optional Reply to client on a ticket with a client organization appears in the conversation. A decision can also run ticket rules."
+          "description": "Choose Approved, Approved with changes or Declined for a staff step without a signature requirement. For this action, a reason is required for the last two. Either approval advances to the next needed step. Declined stops later unstarted steps. An optional Reply to client on a ticket with a client organization appears in the conversation. A decision can also run ticket rules."
+        },
+        {
+          "label": "Sign approval decision",
+          "description": "For an eligible approver on a staff step that requires a signature. Review the disclosed form answers and step instructions, choose the outcome and sign with the credentials required by the current policy. The signature is saved with the decision. Portal approval and recorded client decisions use their own actions."
         },
         {
           "label": "Withdraw request",
@@ -295,6 +303,14 @@
         {
           "label": "Step history",
           "description": "Expand to see evaluations, repeat requests, decisions and withdrawals in order, with people, times and reasons. Superseded identifies a wait replaced after a change. A table lookup identifies its version and any selected row. The history shows relevant answers at evaluation or the answers at decision time. It omits values marked as patient information then or now."
+        },
+        {
+          "label": "Signed by, Signed, Meaning and Checksum (SHA-256)",
+          "description": "For a verified staff approval signature, see the name and roles as signed, the date and time with its time zone, the signature meaning and its checksum. Earlier and unsigned steps keep their attributed history. Corrections and repeat requests preserve the earlier signature. Some answers are withheld means history contains answers that cannot be displayed."
+        },
+        {
+          "label": "Signature could not be verified",
+          "description": "The signature for this decision is missing or failed verification. Tell the laboratory’s administrator before relying on the decision."
         }
       ]
     },
@@ -709,6 +725,8 @@
     "approvals/client_views.py",
     "approvals/client_workflow.py",
     "approvals/work.py",
+    "approvals/signing.py",
+    "request_forms/record_history.py",
     "approvals/eligibility.py",
     "approvals/selectors.py",
     "approvals/workflow.py",

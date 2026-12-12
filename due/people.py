@@ -1,6 +1,16 @@
 """Document and training work, scheduled activity reviews, and certificate end dates."""
 
-from django.db.models import DateField, Exists, ExpressionWrapper, OuterRef, Q, Subquery, Value
+from django.db.models import (
+    Case,
+    DateField,
+    Exists,
+    ExpressionWrapper,
+    OuterRef,
+    Q,
+    Subquery,
+    Value,
+    When,
+)
 from django.db.models.functions import Coalesce, TruncDate
 from django.urls import reverse
 from django.utils import timezone
@@ -15,6 +25,7 @@ from documents import reading
 from documents import selectors as documents
 from documents.models import APPROVER_CAPABILITIES, Document, ReadingRequest, Version
 from training import selectors as training
+from training.competence.models import Assessment, AssessmentRecord
 from training.models import Attendance, TrainingRecord
 
 from .common import Source
@@ -32,6 +43,7 @@ def sources(scope):
         yield _reading_requests(scope, types, oversee)
     if scope.modules.get("training") and (not scope.team or supervisor):
         yield _training(scope, supervisor)
+        yield _competency(scope)
     if not scope.team and REVIEW_CAPABILITY in scope.capabilities:
         yield _activity_reviews()
     if not scope.team and scope.roles.intersection(PROFILE_ROLES):
@@ -80,6 +92,32 @@ def _reading_requests(scope, types, oversee):
         target="version__document_id",
         reference="version__document__number",
         url=lambda obj, target: reverse("documents:detail", args=[target]),
+    )
+
+
+def _competency(scope):
+    # Restrict the person before looking up the latest result. A voided latest
+    # assessment cancels the date, even if a previous assessment had one.
+    people = User.objects.filter(training.ACTIVE) if scope.supervising else scope.owners
+    latest = (
+        Assessment.objects.filter(record_id=OuterRef("pk"))
+        .order_by("-number")
+        .annotate(
+            due_on=Case(
+                When(voided=False, then=documents.PlusMonths("assessed_on", "repeat_months")),
+                output_field=DateField(),
+            )
+        )
+        .values("due_on")[:1]
+    )
+    records = AssessmentRecord.objects.filter(person_id__in=people)
+    return Source(
+        key="competency",
+        label="Competency reassessment",
+        rows=records.annotate(renew_on=Subquery(latest)),
+        day="renew_on",
+        date_label="Next assessment",
+        url=lambda obj, target: reverse("training:competence:assessment", args=[target]),
     )
 
 

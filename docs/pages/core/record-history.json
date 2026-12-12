@@ -81,7 +81,7 @@
       "items": [
         {
           "label": "Signatures",
-          "description": "Shows the name, username, roles, meaning and zoned time saved at signing, along with the signature identifier, signing action if available and checksum. The page identifies the linked revision when available and flags verification failures."
+          "description": "Shows the name, username, roles, meaning and zoned time saved at signing, along with the signature identifier, signing action if available and checksum. The page identifies the linked revision when available and flags verification failures. Ticket form history includes signatures for staff approval decisions."
         },
         {
           "label": "Printable history",
@@ -93,7 +93,7 @@
         },
         {
           "label": "Export records",
-          "description": "The application rechecks access and verifies the available linked signatures before creating a copy. A failed or missing linked signature blocks export. Older events can still be exported when they have gaps in their original information. Each successful export records who requested it, its format and its checksum."
+          "description": "The application rechecks access and verifies the available linked signatures before creating a copy. A failed or missing linked signature blocks export. Older events can still be exported when they have gaps in their original information. Each successful export records who requested it, its format and its checksum. Ticket form history and its copies follow ordinary staff ticket access."
         }
       ]
     }
@@ -110,6 +110,8 @@
     "templates/core/record_history_value.html",
     "templates/includes/record_history_link.html",
     "tests/test_record_history_views.py",
+    "request_forms/record_history.py",
+    "approvals/signing.py",
     "locations/quality.py",
     "documents/record_history.py",
     "internal_audits/record_history.py",

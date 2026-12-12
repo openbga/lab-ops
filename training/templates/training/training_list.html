@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'training:competence:list' %}">Competency and task authorization</a>
   <a class="btn btn-outline-secondary" href="{% url 'training:people' %}">People</a>
   <a class="btn btn-primary" href="{% url 'training:create' %}">{% icon name="plus-lg" %}New training record</a>
 {% endblock %}

@@ -162,6 +162,7 @@ def _person_page(request, user, person_id, title=None):
         "training/person.html",
         {
             "page_title": title,
+            "person": person,
             "crumbs": crumbs,
             "page_obj": Paginator(items, grid.per_page).get_page(grid.page_number),
             "filter_form": filter_form,

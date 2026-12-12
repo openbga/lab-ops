@@ -73,6 +73,17 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Record competency and task authorizations (2026-12-12, Training)
+
+  Supervisors can record staff assessments and task authorizations. Staff can see their own history and upcoming reassessments.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the Training migrations with the regular database upgrade. The existing Training records
+  switch controls access to competency assessments and task authorizations.
+
+  </details>
+
 - **Added:** Record time worked on tickets (2026-12-12, Tickets)
 
   Staff can record and correct time worked, filter tickets by recorded time, and require time before resolution for selected categories or all tickets.
@@ -80,6 +91,24 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Apply the work_time migration. The requirement starts off. Reversing the migration is refused once time entries exist or the requirement is on.
+
+  </details>
+
+- **Added:** Require signatures on staff ticket approvals (2026-12-12, Ticket approvals)
+
+  Administrators can require a signature on a staff approval step for future tickets. Approvers review
+  the available form answers and enter fresh signing credentials. Staff can see verified signatures
+  in Step history and include them in ticket form history exports.
+
+  <details><summary>Technical notes</summary>
+
+  Migration `approvals.0006_signed_decisions` adds the optional signature setting to ticket form
+  steps and pins it to the approval slot on the ticket. It adds an optional link from the immutable
+  approval ending to its shared sign-off. The `approval_end_signature` trigger checks that a signed
+  staff decision has a matching sign-off and that other endings have no signature link. Existing
+  tickets and decisions keep their prior evidence. Reversal is refused while a signature requirement
+  is configured or pinned. The signing policy adds Ticket approval decision as an optional
+  independence requirement, initially off.
 
   </details>
 

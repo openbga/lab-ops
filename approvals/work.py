@@ -13,7 +13,7 @@ from request_forms.models import FieldValue
 from request_forms.protection import read as read_answer
 from teams.models import Team
 
-from . import eligibility
+from . import eligibility, signing
 from .runtime_models import HUMAN, Attempt, State
 from .selectors import work_tickets
 
@@ -89,6 +89,8 @@ class History:
     attempt: Attempt
     answers: list
     corrected: bool
+    signature_intact: bool | None = None
+    withheld: bool = False
 
 
 @dataclass
@@ -108,6 +110,10 @@ class StepView:
         return self.history[-1].corrected
 
     @property
+    def signature_intact(self):
+        return self.history[-1].signature_intact
+
+    @property
     def tone(self):
         return {
             State.WAITING: "warning",
@@ -117,51 +123,42 @@ class StepView:
         }.get(self.attempt.current.state, "neutral")
 
 
-def _answers(ticket, attempts):
+def _answers(ticket, attempts, signed):
     """Bind historical answers to this ticket. Never fetch protected values, even
     for staff who can use the audited reveal on the ticket's current answers.
     """
     selected = set()
     compare = False
     for attempt in attempts:
-        selected.update(attempt.answer_ids)
         end = getattr(attempt, "end", None)
         if end and end.outcome in HUMAN:
             compare = True
-            selected.update(end.answer_ids)
+            selected.update(signed.get(attempt.pk, end.answer_ids) or ())
+        else:
+            selected.update(attempt.answer_ids)
     if not selected and not compare:
         return set(), {}
+    visible = Q(
+        pk__in=selected, holds_patient_information=False, field__holds_patient_information=False
+    )
+    if signed:
+        from request_forms.record_history import ordinary_values
+
+        visible &= Q(pk__in=ordinary_values(ticket.filled_form).values("pk"))
     rows = (
         FieldValue.objects.filter(
             Q(pk__in=selected) | Q(superseded_at=None), filled_form__request=ticket
         )
-        .annotate(
-            shown=Case(
-                When(
-                    holds_patient_information=False,
-                    field__holds_patient_information=False,
-                    then=F("value"),
-                ),
-            )
-        )
-        .values_list(
-            "pk",
-            "superseded_at",
-            "label",
-            "kind",
-            "shown",
-            "holds_patient_information",
-            "field__holds_patient_information",
-        )
+        .annotate(allowed=visible, shown=Case(When(visible, then=F("value"))))
+        .values_list("pk", "superseded_at", "label", "kind", "allowed", "shown")
     )
     current = set()
     answers = {}
-    for pk, superseded, label, kind, value, recorded, protected in rows:
+    for pk, superseded, label, kind, allowed, value in rows:
         if superseded is None:
             current.add(pk)
-        if pk not in selected or recorded or protected:
-            continue
-        answers[pk] = (label, kinds.display(kind, read_answer(value)) or ["No answer"])
+        if allowed:
+            answers[pk] = (label, kinds.display(kind, read_answer(value)) or ["No answer"])
     return current, answers
 
 
@@ -170,13 +167,24 @@ def steps(user, ticket, *, emergency=False):
     including decisions, source references and their authors.
     """
     attempts = list(
-        ticket.approval_attempts.select_related("slot", "actor", "end__actor", "current")
+        ticket.approval_attempts.select_related(
+            "slot", "actor", "end__actor", "end__sign_off", "current"
+        )
         .annotate(row_number=F("row__number"), version_number=F("slot__version__number"))
         .order_by("slot__position", "pk")
     )
     if not attempts:
         return []
-    current, answers = _answers(ticket, attempts)
+    # An invalid signature gives no answers. Reclassification can remove an
+    # answer from the page, never add one the signer did not see.
+    signed = {
+        attempt.pk: signing.shown_ids(attempt.end)
+        for attempt in attempts
+        if hasattr(attempt, "end")
+        and attempt.end.outcome in HUMAN
+        and (attempt.slot.require_signature or attempt.end.sign_off_id)
+    }
+    current, answers = _answers(ticket, attempts, signed)
     history = []
     panels = []
     now = timezone.now()
@@ -185,11 +193,16 @@ def steps(user, ticket, *, emergency=False):
         end = getattr(attempt, "end", None)
         decision = end and end.outcome in HUMAN
         ids = end.answer_ids if decision else attempt.answer_ids
+        visible = signed.get(attempt.pk, ids) or ()
+        intact = signed[attempt.pk] is not None if attempt.pk in signed else None
+        displayed = [answers[i] for i in visible if i in answers]
         history.append(
             History(
                 attempt,
-                [answers[i] for i in ids if i in answers],
+                displayed,
                 bool(decision and set(ids) != current),
+                signature_intact=intact,
+                withheld=bool(intact and len(displayed) < len(ids)),
             )
         )
         if not hasattr(attempt, "current"):

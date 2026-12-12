@@ -10,9 +10,12 @@ from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import OperationalError
 from django.db.models import OuterRef
+from django.http import Http404
 from django.utils import timezone
 
 from accounts.acting import acting_change
+from core.signing import signing_attempt
+from desk.models import ServiceRequest
 from desk.selectors import locked_in_scope
 from desk.services import STALE, created_in_current_transaction, current_staff, record_related_event
 from jobs.locks import is_lock_unavailable, share_lock
@@ -23,7 +26,7 @@ from routing.locks import hold_rules
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
-from . import eligibility
+from . import eligibility, signing
 from .models import Step
 from .runtime_models import HUMAN, Attempt, Current, End, Outcome, Slot, State
 
@@ -109,14 +112,17 @@ def _record(current, actor, state, selection, reason):
     current.save()
 
 
-def _end(current, actor, outcome, reason, answers, *, received_from="", received_via=""):
+def _end(
+    current, actor, outcome, reason, answer_ids, *, sign_off=None, received_from="", received_via=""
+):
     End.objects.create(
         attempt=current.attempt,
         actor=actor,
         ticket_revision=current.ticket.revision,
         outcome=outcome,
         reason=reason,
-        answer_ids=list(answers.values()),
+        answer_ids=list(answer_ids),
+        sign_off=sign_off,
         received_from=received_from,
         received_via=received_via,
     )
@@ -185,7 +191,7 @@ def _plan(ticket, actor, steps, evaluate, reason="", *, check_margins=()):
     for current, state, selection in sorted(changes, key=lambda change: change[1] == State.WAITING):
         why = EARLIER if current.state == State.WAITING and state == State.QUEUED else reason
         if current.state == State.WAITING:
-            _end(current, actor, Outcome.SUPERSEDED, why, answers)
+            _end(current, actor, Outcome.SUPERSEDED, why, answers.values())
         _record(current, actor, state, selection, why)
         if state == State.WAITING:
             asked = current.attempt
@@ -241,6 +247,7 @@ def start(ticket, actor):
                 position=step.position,
                 instructions=step.instructions,
                 client_approval=step.client_approval,
+                require_signature=step.require_signature,
                 amount_field_id=step.amount_field_id,
                 margin=step.margin,
                 conditions=step.conditions,
@@ -319,7 +326,12 @@ def _locked(actor, ticket, expected_revision, attempt_id, allowed):
     ticket = locked_in_scope(work_tickets(actor), ticket.pk)
     steps = _steps(ticket)
     current = next((step for step in steps if step.attempt_id == attempt_id), None)
-    if ticket.revision != expected_revision or current is None:
+    if (
+        type(expected_revision) is not int
+        or type(attempt_id) is not int
+        or ticket.revision != expected_revision
+        or current is None
+    ):
         raise ValidationError(STALE)
     if ticket.status not in eligibility.WORKABLE:
         raise ValidationError("Reopen the ticket before changing its approvals.")
@@ -346,7 +358,7 @@ def _reason(value, required=True):
     return value
 
 
-def _event(ticket, actor, current, action, outcome):
+def _event(ticket, actor, current, action, outcome, sign_off=None):
     record_related_event(
         actor=actor,
         request=ticket,
@@ -354,24 +366,37 @@ def _event(ticket, actor, current, action, outcome):
         attempt_id=current.attempt_id,
         step_key=current.slot.key,
         outcome=outcome,
+        **({"sign_off_id": sign_off.pk} if sign_off else {}),
     )
 
 
 def _finish(
-    ticket, actor, steps, current, outcome, reason, reply="", *, received_from="", received_via=""
+    ticket,
+    actor,
+    steps,
+    current,
+    outcome,
+    reason,
+    reply="",
+    *,
+    signed=None,
+    received_from="",
+    received_via="",
 ):
     from . import hooks
 
     decision = outcome in HUMAN
     action = "approval.decided" if decision else "approval.withdrawn"
     previous = {"priority": ticket.priority}
-    _event(ticket, actor, current, action, outcome)
+    sign_off, answer_ids = signed if signed else (None, _answers(ticket).values())
+    _event(ticket, actor, current, action, outcome, sign_off)
     _end(
         current,
         actor,
         outcome,
         reason,
-        _answers(ticket),
+        answer_ids,
+        sign_off=sign_off,
         received_from=received_from,
         received_via=received_via,
     )
@@ -393,18 +418,66 @@ def _finish(
     return ticket
 
 
-@acting_change
-def decide(*, actor, ticket, expected_revision, attempt_id, outcome, reason="", reply=""):
+def _decide(
+    actor, ticket, expected_revision, attempt_id, outcome, reason, reply, confirmation=None
+):
     actor, ticket, steps, current = _locked(
         actor, ticket, expected_revision, attempt_id, eligibility.can_decide
     )
+    if current.slot.require_signature != (confirmation is not None):
+        raise ValidationError("Use the decision form for this step's signature requirement.")
     if outcome not in HUMAN:
         raise ValidationError({"outcome": "Choose an approval decision."})
     reason = _reason(reason, required=outcome != Outcome.APPROVED)
     reply = (reply or "").strip()
     if reply and not eligibility.can_reply(actor, current.attempt):
         raise PermissionDenied("A client reply requires ordinary access to the ticket.")
-    return _finish(ticket, actor, steps, current, outcome, reason, reply)
+    signed = None
+    if confirmation is not None:
+        signed = signing.sign_locked(
+            actor=actor,
+            attempt=current.attempt,
+            outcome=outcome,
+            reason=reason,
+            **confirmation,
+        )
+    return _finish(ticket, actor, steps, current, outcome, reason, reply, signed=signed)
+
+
+@acting_change
+def decide(*, actor, ticket, expected_revision, attempt_id, outcome, reason="", reply=""):
+    return _decide(actor, ticket, expected_revision, attempt_id, outcome, reason, reply)
+
+
+@signing_attempt
+@acting_change
+def sign_decision(
+    *,
+    actor,
+    ticket,
+    expected_revision,
+    attempt_id,
+    outcome,
+    reason="",
+    reply="",
+    shown_digest,
+    proof,
+    request_ref="",
+):
+    try:
+        return _decide(
+            actor,
+            ticket,
+            expected_revision,
+            attempt_id,
+            outcome,
+            reason,
+            reply,
+            confirmation={"shown_digest": shown_digest, "proof": proof, "request_ref": request_ref},
+        )
+    except ServiceRequest.DoesNotExist:
+        # Record a refusal too when ticket access ended after the signing form was read.
+        raise Http404 from None
 
 
 @acting_change

@@ -80,6 +80,13 @@
       ]
     },
     {
+      "title": "Competency reassessments",
+      "paragraphs": [
+        "With Training records on, Competency reassessment opens the latest assessment for a staff member and area. Next assessment is the date calculated from the assessment’s repeat interval. Voided assessments and former staff are omitted.",
+        "My work shows your dates. Supervisors can open the dates for current members of the team selected in Views, or for active staff under Oversight."
+      ]
+    },
+    {
       "title": "Filters and table controls",
       "items": [
         {

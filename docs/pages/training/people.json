@@ -24,7 +24,7 @@
     }
   ],
   "good_to_know": [
-    "A former staff member can still appear here when they have saved training or visible acknowledgements.",
+    "Former staff can still appear here if they have training, assessments, task authorizations or visible acknowledgements.",
     "When two people have the same name, use Username to tell their accounts apart.",
     "Account status describes whether the account is active. Training and review status are on the person’s history."
   ],
@@ -67,7 +67,7 @@
     {
       "title": "Whom you can find",
       "paragraphs": [
-        "Active staff with a laboratory role are listed, along with people who have attended recorded training or have a signed acknowledgement while Controlled documents is on. No people yet means none of those accounts are visible."
+        "Active staff with a laboratory role are listed, as are people with recorded training, competency assessments, task authorizations or signed acknowledgements while Controlled documents is on. No people yet means none of those accounts are visible."
       ]
     }
   ],

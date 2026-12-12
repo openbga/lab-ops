@@ -304,7 +304,9 @@ returns, CAPA plan approval and signed rejection, CAPA closing, CAPA action veri
 return, and internal audit report approval. An administrator can choose which kinds require
 independence and gives a reason for each change. The policy adds to each workflow's eligibility
 rules. Those rules still apply when a kind's independence setting is turned off. Audit reviews
-and access reviews are signed as they are created and have no separate preparer.
+and access reviews are signed as they are created and have no separate preparer. Independence
+is initially off for **Ticket approval decision**. When enabled, it excludes the ticket creator
+and all contributors to its form answers, including earlier, cleared and protected answers.
 
 ## Record history
 
@@ -327,7 +329,8 @@ change.
 Ticket form history draws on the stored answers and their corrections. Only staff with ordinary
 access to the ticket can open or export it. Patient-marked fields, including their earlier values,
 are excluded. A correction solely to protected answers does not appear, and a shared reason is
-hidden if a field involved in the change is later marked as patient information.
+hidden if a field involved in the change is later marked as patient information. Ticket form history
+also includes verified signatures from staff approval decisions.
 
 Signing forms for covered quality decisions show the available changes since the latest
 applicable verified signature tied to a revision. If no such signature exists, the form shows
@@ -346,9 +349,9 @@ example answers. Each step can use conditions. Its approvers can come from named
 an approver table or the ticket's client organization. Administrators can start with the tracking forms
 in the preset library. Their approval steps stay dormant until someone selects approvers.
 
-A ticket keeps the rules, instructions and table versions it started with. Only the first
-needed step waits. One eligible person decides it. A person who raised an internal ticket
-without a client cannot decide its staff steps. If no one is eligible, the ticket shows the
+A ticket keeps the rules, instructions, signature requirements and table versions it started with.
+Only the first needed step waits. One eligible person decides it. A person who raised an internal
+ticket without a client cannot decide its staff steps. If no one is eligible, the ticket shows the
 problem and still waits. The assignee or a supervisor can withdraw the request with a reason.
 
 | Decision | Effect |
@@ -374,6 +377,27 @@ An optional approval target follows the selected calendar. Reminders use elapsed
 from the request. After a target passes, supervisors receive one overdue notice for that
 request. Time alone never makes a decision. The laboratory can pause a resolution clock
 while a decision is pending. This setting starts off.
+
+### Signed staff decisions
+
+Select **Require signature** on a staff approval step to ask eligible staff to sign their decision.
+The option starts off and applies to new tickets. Client organization steps use a separate approval
+workflow. Earlier unsigned decisions remain in the record as attributed decisions.
+
+**Sign approval decision** shows the step instructions and the **Form answers** available to the
+reviewer. Patient-marked answers are withheld. The signature binds the ticket, exact step and
+approval request, the outcome and reason, and evidence of the form answers shown. **Approved**
+and **Approved with changes** carry the meaning Approved. **Declined** carries the meaning
+Rejected. Under **Your signature**, enter your username, password and a fresh authenticator
+code if the current policy requires one. If the ticket or available answers change while the form
+is open, review the current step and answers before trying again.
+
+Under **Approval steps > Step history**, staff can find the signer's name and roles as signed, the
+time and time zone, the meaning and the checksum for each verified signature. Correcting an answer
+or asking again preserves the earlier decision and signature. The ticket form's **Printable history**
+and **Download CSV** include verified signatures for staff with ordinary ticket access. The broader
+ticket record export, including the conversation and files, is planned.
+[Ticket record export](roadmap.md#ticket-record-export)
 
 ### Client decisions
 
@@ -1074,6 +1098,26 @@ staff with records. Other staff see only their own completed training and review
 Controlled documents on, their history also shows their document acknowledgements. Recording,
 reviewing or repeating training is independent of other work in Lab Ops.
 
+### Competency and task authorization
+
+With Training records on, supervisors can record assessments for a staff member and an
+administrative area such as dispatch desk handoff. The laboratory supplies each element's name,
+date and method, the assessor's name and role, the assessment date, and an outcome of **Pass**
+or **Further work needed**. For either outcome, the next due date is the assessment date plus
+the laboratory's repeat interval in whole months. **Due** follows the latest assessment in each
+area for active staff. Each reassessment replaces the current result and keeps earlier results
+in history. A supervisor can correct the current result with a reason or void a mistaken record
+and enter it under the correct person and area.
+
+Task authorizations record the staff member, task or area, grant date and who authorized it.
+A supervisor can record a withdrawal with a date, the person who withdrew it and a reason.
+The task can be granted again after withdrawal. The record keeps the grant and withdrawal history
+and identifies the account that recorded each event. The laboratory decides who may carry out
+each task. Staff access in Lab Ops follows their account roles and grants.
+
+Supervisors and the admin role can view records for current and former staff. Other staff can
+read their own assessment and authorization histories.
+
 ### Internal audits
 
 The internal audits module records audits of the laboratory's own work against its requirements.
@@ -1569,7 +1613,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Nonconformance and CAPA | Open corrective actions, planned or open CAPA actions, pending extension decisions for eligible supervisors, and dates from which CAPA effectiveness checks can be recorded. |
 | Internal audits | Planned audit starts and open finding response deadlines. A planned audit becomes overdue after its planned end. |
 | Controlled documents | Document reviews in the module's due or overdue window and requests to read effective versions. Reading uses the day asked. |
-| Training and Lab eVal | Training expiry or repeat dates and periodic reviews of active software. |
+| Training and Lab eVal | Training expiry or repeat dates, current competency assessment repeat dates for active staff, and periodic reviews of active software. |
 | Audit and access reviews | Activity reviews with an interval and a prior signature, and scheduled reviews of staff or all portal accounts for eligible reviewers. |
 | Privacy requests | Deadlines on requests that still await notification and that the reader can access with the patient-information capability. |
 | Laboratory certificates | Expired certificates and those ending within 90 days, for administrators. |

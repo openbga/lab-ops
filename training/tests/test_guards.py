@@ -114,6 +114,10 @@ def test_migration_reverses_empty_but_preserves_existing_training(lead, basic):
     finally:
         MigrationExecutor(connection).migrate(latest)
     item = services.create_record(actor=lead, **basic)
-    with pytest.raises(DatabaseError, match="Cannot reverse training"):
-        MigrationExecutor(connection).migrate([("training", None)])
+    try:
+        with pytest.raises(DatabaseError, match="Cannot reverse training"):
+            MigrationExecutor(connection).migrate([("training", None)])
+    finally:
+        # Empty later migrations may have reversed before reaching the populated table.
+        MigrationExecutor(connection).migrate(latest)
     assert TrainingRevision.objects.get() == item

@@ -28,7 +28,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `ticket_mail` | Optional ticket mailbox policy, signed inbound provider boundary, threading, held email review and contact delivery through the existing outbox |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
-| `training` | Optional staff training records, immutable session revisions with attendance and independent reviews, and personal history with acknowledgements from Controlled documents when it is enabled |
+| `training` | Optional staff training records with immutable session revisions and independent reviews, personal history with document acknowledgements when enabled, and append-only competency assessments and task authorizations |
 | `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews and their schedules, and the uses of emergency access with their reviews |
@@ -1169,6 +1169,8 @@ receives the authorized projection before a diff, comparison or export is made. 
 also hide events whose linked records are out of scope. Ticket form history uses its existing
 [immutable answer rows and audit events](../request_forms/record_history.py) as the source.
 It checks ordinary staff access and omits fields marked as patient information at capture or now.
+The adapter also reads staff approval signatures by their immutable decision links, verifies the
+expected decision and sign-off together, and blocks export on missing or invalid evidence.
 
 The domain service tracks the record under its existing write lock and commits the mutation, its
 attributed audit events, any sign-offs and the new `RecordRevision` together. The revision indexes
@@ -1230,6 +1232,19 @@ closing, CAPA action verification decisions and internal audit reports. Existing
 scope and workflow checks still apply, including the disqualification of a CAPA owner from closing,
 of an action's assignee and finisher from verification, and of a named audit manager from report
 approval. Audit and access reviews have no separate preparer.
+
+A ticket staff approval pins the template step’s optional signature flag on the ticket’s slot.
+[Approval decisions](../approvals/workflow.py) use the same locked transition for signed and
+unsigned steps. A signed transition rechecks access, the current attempt and ticket revision, the
+current signing policy and the [review boundary](../approvals/signing.py) of the form answers.
+When required by policy, independence excludes the ticket creator and all ticket form answer
+authors, including those whose answers were superseded, cleared or withheld.
+The sign-off binds the attempt, pinned step, decision and displayed revision to evidence of the
+disclosed answers without storing raw answer values or signing credentials in the payload.
+The optional link from the immutable approval ending is written with the decision and its audit
+event. The PostgreSQL trigger `approval_end_signature` requires a matching sign-off on a signed
+staff decision and rejects signature links on other endings. The shared checks include these
+sign-offs and the trigger. Existing unsigned decisions keep their original evidence.
 
 The `documents` app is the optional module `documents`. A `Document` holds the laboratory's number
 (unique ignoring case), title, type, owner team, its retirement (day, who and why, set once) and a

@@ -16,6 +16,7 @@ from documents.reading import acknowledgement_intact
 from documents.selectors import in_effect
 from documents.services import approvable_types, day_of, laboratory_today
 
+from .competence.models import AssessmentRecord, AuthorizationRecord
 from .models import Attendance, TrainingRevision
 from .policies import may_manage, reader
 
@@ -39,7 +40,12 @@ def people(user):
     current = reader(user)
     if not may_manage(current):
         return _accounts().filter(pk=current.pk)
-    eligible = ACTIVE | Exists(Attendance.objects.filter(person=OuterRef("pk")))
+    eligible = (
+        ACTIVE
+        | Exists(Attendance.objects.filter(person=OuterRef("pk")))
+        | Exists(AssessmentRecord.objects.filter(person=OuterRef("pk")))
+        | Exists(AuthorizationRecord.objects.filter(person=OuterRef("pk")))
+    )
     if is_enabled("documents"):
         eligible |= Exists(
             ReadingRequest.objects.filter(person=OuterRef("pk"), sign_off__isnull=False)
