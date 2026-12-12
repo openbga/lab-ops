@@ -81,9 +81,10 @@ def test_partial_module_selections_keep_work_groups_and_definitions_in_agreement
 
     # Switch one module at a time. A fresh visit must drop its heading as well as its links.
     for module, remaining in (
-        ("documents", ["Quality", "Internal audits"]),
-        ("nonconformance", ["Internal audits"]),
-        ("internal_audits", []),
+        ("documents", ["Quality", "Internal audits", "Lab eVal"]),
+        ("nonconformance", ["Internal audits", "Lab eVal"]),
+        ("internal_audits", ["Lab eVal"]),
+        ("labeval", []),
     ):
         set_enabled(
             actor=admin,

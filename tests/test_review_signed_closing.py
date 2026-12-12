@@ -345,10 +345,12 @@ def test_signed_file_and_label_stay_as_closed_after_withdrawal_and_rename(
     assert SignOff.objects.get(pk=signature.pk).checksum == signature.checksum
 
 
+@pytest.mark.parametrize("family", ["capa", "nc"])
 @pytest.mark.parametrize("reopened_before_upgrade", [False, True])
 def test_0006_upgrades_existing_closed_and_reopened_records_without_inventing_signatures(
-    client, kind, reopened_before_upgrade
+    client, ctx, plain_ticket, family, reopened_before_upgrade, lis
 ):
+    kind = CapaKind(ctx, legacy=True) if family == "capa" else NcKind(ctx, plain_ticket)
     old = ("nonconformance", "0005_capa_verification")
     # Upgraded to the latest migrations (0006 and every one after it), as a deployment is.
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
@@ -402,7 +404,19 @@ def test_0006_upgrades_existing_closed_and_reopened_records_without_inventing_si
         else:
             kind.legacy_close()
             if reopened_before_upgrade:
-                kind.reopen()
+                # Only the fields present at 0005. The current service would also read
+                # recurrence marks and links added in later migrations.
+                Nonconformance.objects.filter(pk=pk).update(
+                    status="investigating",
+                    closed_at=None,
+                    closed_by=None,
+                    closure_note="",
+                    effectiveness="",
+                    effectiveness_note="",
+                    effectiveness_checked_by=None,
+                    effectiveness_checked_at=None,
+                    revision=F("revision") + 1,
+                )
         legacy = stored()
     finally:
         MigrationExecutor(connection).migrate(leaves)
