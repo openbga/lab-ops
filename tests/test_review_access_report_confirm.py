@@ -290,9 +290,10 @@ def test_an_unrelated_audit_integrity_error_is_reported_by_the_demo_command(sett
     write = seed.record_event
 
     def refused_audit(**fields):
+        assert fields["action"] == "account.created"
         attempted.append(fields["obj"].pk)
         # Exercise a real PostgreSQL error on the audit row, distinct from account uniqueness.
-        return write(**{**fields, "reason": None})
+        return write(**{**fields, "action": None})
 
     monkeypatch.setattr(seed, "record_event", refused_audit)
     output = io.StringIO()
@@ -307,7 +308,7 @@ def test_an_unrelated_audit_integrity_error_is_reported_by_the_demo_command(sett
         action="account.created", object_id=str(attempted[0])
     ).exists()
     assert error is not None, output.getvalue()
-    assert error.__cause__.sqlstate == "23502" and error.__cause__.diag.column_name == "reason"
+    assert error.__cause__.sqlstate == "23502" and error.__cause__.diag.column_name == "action"
 
 
 @pytest.mark.parametrize("name", ["former_technician", "Another member"])

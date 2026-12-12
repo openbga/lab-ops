@@ -658,6 +658,7 @@ def test_the_signature_keeps_the_signed_data_and_the_signers_identity_at_the_tim
     assert signed["record"] == {
         "document": {
             "id": document.pk,
+            "laboratory_id": document.laboratory_id,
             "number": document.number,
             "title": document.title,
             "type": document.doc_type,

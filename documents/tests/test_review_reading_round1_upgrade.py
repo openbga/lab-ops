@@ -305,8 +305,13 @@ def test_fresh_demo_creates_the_assigned_teams_waiting_readers_and_preserved_his
     assert set(
         ReadingAssignment.objects.filter(team__isnull=True).values_list("document__number", "role")
     ) == {("EXT-ANA-002", "technical")}
-    assert Document.objects.count() == 5
+    assert Document.objects.count() == 6
+    instruction = Document.objects.get(number="CLI-DESK-001")
+    assert not ReadingAssignment.objects.filter(document=instruction).exists()
     for version in Version.objects.filter(effective_from__isnull=False):
+        if version.document_id == instruction.pk:
+            assert not ReadingRequest.objects.filter(version=version).exists()
+            continue
         people = reading.assigned_people(version.document)
         requests = ReadingRequest.objects.filter(version=version)
         assert set(requests.values_list("person_id", flat=True)) == people

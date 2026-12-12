@@ -265,6 +265,7 @@ def test_a_stale_item_post_is_refused(client, pages, programme, aud):
     stale = page.context["form"].initial["expected_revision"]
     add(programme, aud, area="Added meanwhile")
     data = {**page.context["form"].initial, "expected_revision": stale, "area": "Typed KEEPME"}
+    data["laboratory"] = data["laboratory"] or ""
     data["factors"] = ["importance"]
     data["change_reason"] = "Revise the risk assessment."
     response = client.post(pages["programme-item-edit"], data)
@@ -594,6 +595,7 @@ def test_the_plan_page_saves_the_items(client, pages, programme, aud, sup, make_
     initial = page.context["form"].initial
     data = {
         **{key: value for key, value in initial.items() if key != "items"},
+        "laboratory": initial["laboratory"] or "",
         "items": [second.pk],
         "reason": "Remove one area from the plan.",
     }

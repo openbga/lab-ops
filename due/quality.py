@@ -32,8 +32,7 @@ def sources(scope):
         yield from _actions(scope)
         yield from _proficiency(scope)
         if "supervisor" in scope.roles:
-            if work := review_work(scope):
-                yield work
+            yield review_work(scope)
     if scope.modules.get("internal_audits"):
         yield from _audits(scope)
         yield _external_findings(scope)

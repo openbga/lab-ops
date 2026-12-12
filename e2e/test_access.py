@@ -66,7 +66,7 @@ def test_client_lands_in_portal_and_cannot_use_staff_routes(page: Page, sign_in_
     expect(page).to_have_url(re.compile(r"/portal/$"))
     expect(page.get_by_role("heading", level=1, name="Example Family Clinic")).to_be_visible()
     expect(page.get_by_role("navigation", name="Portal").get_by_role("link")).to_have_text(
-        ["Home", "Tickets"]
+        ["Home", "Tickets", "Notices", "Instructions"]
     )
     # Staff navigation is absent, and staff URLs are refused by the server.
     expect(page.get_by_role("link", name="Client organizations")).to_have_count(0)
@@ -122,11 +122,17 @@ def test_role_menu_on_desktop_and_mobile(page: Page, sign_in_as, request, viewpo
     expect(nav).to_be_visible()
     for label in absent:
         expect(nav.get_by_role("link", name=label, exact=True)).to_have_count(0)
-    # The demonstration supervisor also holds "Can review access and audit records" (desk.story):
-    # Audit review, under Oversight, for that account only.
+    # Only the demonstration supervisor has both the patient information grant
+    # and the separate capability for Audit review.
     reviews = role == "supervisor"
     expect(nav.locator(".vr-nav-heading")).to_have_text(
-        ["Service desk", "Clients", "Quality", *(["Oversight"] if reviews else []), "Setup"]
+        [
+            "Service desk",
+            "Clients",
+            "Quality",
+            *(["Privacy", "Oversight"] if reviews else []),
+            "Setup",
+        ]
     )
     for label in STAFF_ITEMS + (ADMIN_ONLY if role == "admin" else []):
         expect(nav.get_by_role("link", name=label, exact=True)).to_be_visible()

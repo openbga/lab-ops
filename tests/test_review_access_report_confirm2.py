@@ -341,24 +341,32 @@ def test_refusal_of_the_last_setup_event_rolls_back_prior_group_events_and_the_a
     make_user, monkeypatch
 ):
     from core.models import Lab
+    from locations.models import PerformingLaboratory
 
     saved = Group.objects.create(name="Existing team")
     make_user("existing-owner")
+    laboratories = list(PerformingLaboratory.objects.values())
     original = setup.record_event
     written = []
 
     def record(**fields):
-        if fields["action"] == "setup.account_created":
-            return original(**{**fields, "reason": None})
-        written.append(original(**fields).pk)
+        if fields["action"] == "setup.group_created" and fields["obj"].name == setup.ROLES[-1]:
+            return original(**{**fields, "action": None})
+        written.append(original(**fields))
 
     monkeypatch.setattr(setup, "record_event", record)
     with pytest.raises(IntegrityError) as failure:
         create_owner()
-    assert failure.value.__cause__.diag.column_name == "reason"
-    assert not AuditEvent.objects.filter(pk__in=written).exists()
+    assert failure.value.__cause__.sqlstate == "23502"
+    assert failure.value.__cause__.diag.column_name == "action"
+    assert any(event.action == "setup.account_created" for event in written)
+    assert {e.after["name"] for e in written if e.action == "setup.group_created"} == set(
+        setup.ROLES[:-1]
+    )
+    assert not AuditEvent.objects.filter(pk__in=[e.pk for e in written]).exists()
     assert list(Group.objects.values_list("pk", flat=True)) == [saved.pk]
     assert not Lab.objects.exists()
+    assert list(PerformingLaboratory.objects.values()) == laboratories
     assert not User.objects.filter(username="bootstrap-owner").exists()
     assert User.objects.filter(username="existing-owner").exists()
 

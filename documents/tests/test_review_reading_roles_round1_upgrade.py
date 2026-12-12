@@ -293,10 +293,16 @@ def test_demo_manual_asks_its_seeded_role_when_first_released(document_demo_comm
     approve(approver, document, draft)
     day = services.laboratory_today()
     schedule(manager, document, draft, day)
+    # This manual names a laboratory. Role holders with no team there do not receive it.
+    assert document.laboratory_id is not None
+    technical = User.objects.filter(client=None, groups__name="technical")
     holders = set(
-        User.objects.filter(client=None, groups__name="technical").values_list("pk", flat=True)
+        technical.filter(team_memberships__team__laboratory_id=document.laboratory_id).values_list(
+            "pk", flat=True
+        )
     )
     assert approver.pk in holders
+    assert technical.exclude(pk__in=holders).exists()
     assert (
         set(
             ReadingRequest.objects.filter(version=draft, asked_on=day).values_list(

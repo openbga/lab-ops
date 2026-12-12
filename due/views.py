@@ -84,7 +84,7 @@ def work(request):
         return HttpResponseBadRequest(str(exc))
     with one_reading():
         scope = sources.scope_for(request.user, team=team, supervising=supervising)
-        source_map = {source.key: source for source in sources.sources(scope)}
+        source_map = sources.filter_choices(scope)
         filters = WorkFilters(request.GET, sources=source_map.values())
         rows = _rows(scope, source_map, grid, filters)
         if filters.is_valid():

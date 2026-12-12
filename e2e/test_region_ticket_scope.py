@@ -47,6 +47,8 @@ def test_supervisor_sees_only_their_region_on_the_team_page(page: Page):
             page.emulate_media(color_scheme=theme)
             remove.press("Enter")
             dialog = page.get_by_role("dialog")
+            # Bootstrap moves focus after its opening transition, when Escape can close it.
+            expect(dialog).to_be_focused()
             expect(dialog).to_contain_text("including any you cannot see")
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
             page.keyboard.press("Escape")

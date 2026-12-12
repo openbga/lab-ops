@@ -337,15 +337,19 @@ def test_preset_page_loads_and_list_shows_groups(client, admin):
     client.login(username=admin.username, password=PASSWORD)
     response = client.post(reverse("taxonomy:preset-load"), {"presets": ["environmental"]})
     assert response.status_code == 302
-    page = client.get(reverse("taxonomy:category-list")).content.decode()
+    listing = client.get(reverse("taxonomy:category-list"))
+    page = listing.content.decode()
     for text in (
         "Status and results",
         "Bottle kit order",
         "Complaint",
-        "Restricted" if False else "Clients may raise",
+        "Clients may raise",
     ):
         assert text in page
-    assert "Privacy request" not in page
+    # The Help drawer describes the optional privacy preset, independently of this list.
+    shown = {row.key for group in listing.context["groups"] for row in group.shown_children}
+    assert "privacy-request" not in shown
+    assert not RequestCategory.objects.filter(key="privacy-request").exists()
 
 
 def test_category_form_round_trip_and_move(client, admin, group, category):

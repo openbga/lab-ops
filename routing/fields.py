@@ -12,6 +12,7 @@ from functools import cached_property
 
 from django.core.exceptions import ValidationError
 
+from accounts.directory import human_accounts
 from accounts.models import User
 from accounts.roles import ROLES
 from clients.models import Client, ClientSite, OrganizationType
@@ -19,7 +20,6 @@ from core.countries import COUNTRIES
 from core.ids import ascii_digits
 from core.vocabulary import US_STATES
 from desk.models import Channel, Status
-from jobs.actor import system_account_ids
 from locations.models import PerformingLaboratory, Region, locations_enabled
 from region_access.clients import staff_clients
 from region_access.scope import policy_off
@@ -134,13 +134,13 @@ def _answers():
 
 def _change_fields(catalog):
     staff = (
-        User.objects.filter(
+        human_accounts(User.objects.all())
+        .filter(
             is_active=True,
             client_id__isnull=True,
             groups__name__in=ROLES,
             team_memberships__team__is_active=True,
         )
-        .exclude(pk__in=system_account_ids())
         .order_by("username")
         .distinct()
         .values_list("pk", "username")

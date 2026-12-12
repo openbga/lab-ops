@@ -230,7 +230,8 @@ def test_empty_seed_pairs_each_signed_review_with_its_audited_period(monkeypatch
     monkeypatch.setenv("ALLOW_DEMO_RESET", "true")
     call_command("seed_demo", verbosity=0, stdout=StringIO(), stderr=StringIO())
     assert demo.is_sealed(Lab.objects.get(pk=1))
-    assert Document.objects.count() == 5
+    assert Document.objects.count() == 6
+    assert Document.objects.get(number="CLI-DESK-001").review_months is None
     periods = AuditEvent.objects.filter(action="document.review_period_set")
     reviews = AuditEvent.objects.filter(action="document.reviewed")
     assert periods.count() == 3 and reviews.count() == 2
