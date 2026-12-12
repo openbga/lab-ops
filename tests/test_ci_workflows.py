@@ -24,7 +24,10 @@ def test_automatic_checks_run_one_application_job_and_smoke_test_main():
     assert application["if"] == "github.event_name == 'pull_request'"
     assert "strategy" not in application
     commands = "\n".join(step.get("run", "") for step in application["steps"])
-    assert "pytest" not in commands and "playwright" not in commands
+    assert "playwright" not in commands
+    assert [line for line in commands.splitlines() if "pytest" in line] == [
+        "uv run pytest -q tests/test_dockerignore.py"
+    ]
     assert "changelog --check" in commands and "makemigrations --check" in commands
     assert jobs["container-smoke"]["if"] == "github.event_name == 'push'"
 

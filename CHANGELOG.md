@@ -100,6 +100,17 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Supervisors, document approvers and internal auditors can open pending decisions, overdue work and period summaries from the Dashboard.
 
+- **Fixed:** Include training and privacy in container builds (2026-12-11)
+
+  Container deployments can now load the training and privacy modules and apply their database migrations.
+
+  <details><summary>Technical notes</summary>
+
+  If a migration stopped because the image lacked the training or privacy module, rebuild the
+  image from this revision and rerun the migration before starting the application.
+
+  </details>
+
 - **Added:** Keep a software register in Lab eVal (2026-12-11, Lab eVal)
 
   Staff can check which software version the laboratory approved, its intended use, configuration, connections and risk.
