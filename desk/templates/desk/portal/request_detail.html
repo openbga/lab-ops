@@ -5,8 +5,8 @@ One request in the client portal (requirement P3). Context (desk.portal_views.re
 service_request (always within desk.portal_scope.portal_requests), status ((label, tone) in the
 client's words), conversation (dicts built from desk.visibility.client_visible replies and
 status-change events only: kind "reply" with at, body, from_client, author; kind "status" with
-at, status), links (attachments staff chose to show, never person-level), follow_up_of and
-follow_ups (only requests this account can see), can_reply, reply_form, unsent_reply (a reply
+at, status), links (attachments staff chose to show, never person-level), follow_up_of,
+follow_ups, continuing and duplicates (only tickets this account can see), can_reply, reply_form, unsent_reply (a reply
 refused because the ticket is closed now, shown read only; desk.portal_forms.UnsentReplyForm),
 is_closed; lab from the
 workspace context. Staff replies are signed with the team's and the laboratory's names, never a
@@ -28,6 +28,11 @@ when the request was raised with a request form, and "Request again" while the f
 {% block content %}
 {% if service_request.status == "waiting_client" %}
 {% notice tone="warning" label="Waiting for you" %}The laboratory is waiting for information from you. Reply below to send it back to the laboratory.{% endnotice %}
+{% elif service_request.duplicate_of_id %}
+{% notice tone="neutral" label="Closed as a duplicate" %}
+  {% if continuing %}{% if continuing.status == "closed" %}Work continued on{% else %}Work continues on{% endif %} <a class="vr-id" href="{% url 'portal:request-detail' continuing.number %}">{{ continuing.number }}</a>.{% endif %}
+  Messages and files stay on this ticket.
+{% endnotice %}
 {% elif is_closed %}
 {% notice tone="neutral" label="Closed" %}This ticket is closed and takes no more replies. Open a follow-up ticket to continue. It will link back to this ticket.{% endnotice %}
 {% elif service_request.status == "resolved" %}
@@ -49,6 +54,7 @@ when the request was raised with a request form, and "Request again" while the f
       {% fact label="Your reference" value=service_request.client_reference class="vr-id" empty="None given" %}
       {% fact label="Raised" class="vr-nowrap" %}<time datetime="{% reader_time service_request.created_at "c" %}">{% reader_time service_request.created_at %}</time>{% endfact %}
       {% fact label="Last update" class="vr-nowrap" %}<time datetime="{% reader_time service_request.updated_at "c" %}">{% reader_time service_request.updated_at %}</time>{% endfact %}
+      {% if duplicates %}{% fact label="Duplicates" %}{% for item in duplicates %}<a class="vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endfact %}{% endif %}
       {% if follow_up_of %}{% fact label="Follow-up of" %}<a class="vr-id" href="{% url 'portal:request-detail' follow_up_of.number %}">{{ follow_up_of.number }}</a>{% endfact %}{% endif %}
       {% if follow_ups %}{% fact label="Followed up in" %}{% for item in follow_ups %}<a class="vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endfact %}{% endif %}
     </dl>

@@ -121,6 +121,23 @@ each recorded with the person and the time, never what they saw; so is a client 
 opening its own ticket. A supervisor reads these records, newest first, under **More**, **Who
 opened it**, and the changes under **Audit history**.
 
+#### Close a duplicate ticket
+
+Open the ticket that should close. In **More**, select **Mark as duplicate**. Enter the full
+**Ticket number to continue**, for example REQ-000123, and select **Review tickets**. Check
+the numbers and subjects under **Closes** and **Continues**. Enter the **Reason** and select
+**Close as duplicate**. If either ticket changed, copy your reason, cancel, reload the ticket
+and review again.
+
+You need ordinary staff permission to change both tickets. They must belong to the same
+client organization and both be open for work. A ticket that already has duplicates cannot
+itself be marked as a duplicate. Normal closure requirements still apply.
+
+On the closed ticket, follow the number after **Work continues on** when you can read both
+tickets. On the continuing ticket, **Duplicates** under **Ticket details** links to the
+closed duplicates you can read. Open a linked ticket for the conversation and files stored
+there.
+
 #### Follow a ticket or alert a colleague
 
 Select **Follow ticket** to receive email about client-visible replies, status changes and
@@ -1161,6 +1178,11 @@ Open a ticket to see its status, the conversation and any form details, files or
 shared with you. Send a reply to answer the laboratory. Replying to a resolved ticket or one
 waiting for you returns it to the laboratory. To continue a closed ticket, select **New
 follow-up ticket**. The new record links back to the closed one.
+
+If your ticket shows **Closed as a duplicate**, follow the number after **Work continues on**
+when it appears. On the continuing ticket, check **Duplicates** under **Details** for any
+closed duplicates you can still read. Open a linked ticket to read the messages and files
+shared there. A notice about a duplicate takes you to your closed ticket after sign-in.
 
 ### 23. Decide a client approval
 

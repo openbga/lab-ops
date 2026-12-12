@@ -1,0 +1,112 @@
+{
+  "id": "desk-request-duplicate",
+  "routes": [
+    "desk:request-duplicate"
+  ],
+  "title": "Mark as duplicate",
+  "purpose": "Review two tickets about the same work and close one as a duplicate with a reason.",
+  "summary": "Choose which ticket will continue and check both tickets before closing the duplicate. You need ordinary staff access to change both tickets.",
+  "tasks": [
+    {
+      "title": "Close a duplicate",
+      "steps": [
+        "Enter the full [[Ticket number to continue]] and select [[Review tickets]].",
+        "Check the numbers and subjects under [[Closes]] and [[Continues]].",
+        "Enter the [[Reason]] and select [[Close as duplicate]]."
+      ]
+    },
+    {
+      "title": "Correct the choice of ticket",
+      "steps": [
+        "Select [[Cancel]] to return to the ticket.",
+        "Open [[Mark as duplicate]] again and enter the correct number."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Choose two different tickets for the same client organization. Both must still be open for work.",
+    "A ticket with duplicates linked to it cannot itself become a duplicate.",
+    "Open either ticket to read the conversation and files it already holds.",
+    "If either ticket changes during your review, reopen the form and check both tickets again."
+  ],
+  "sections": [
+    {
+      "title": "Choose a ticket",
+      "items": [
+        {
+          "label": "Organization",
+          "description": "The client organization both tickets must belong to. It is shown when choosing and reviewing the ticket."
+        },
+        {
+          "label": "Ticket number to continue",
+          "description": "Required, up to 20 characters. Enter the full ticket number, for example REQ-000123. Use the number of the ticket that should stay open."
+        },
+        {
+          "label": "Review tickets",
+          "description": "Checks the number and opens the review when both tickets are eligible. If the number is unavailable, check it and enter it again. Tickets outside your access are treated as unavailable."
+        }
+      ]
+    },
+    {
+      "title": "Review and save",
+      "items": [
+        {
+          "label": "Closes",
+          "description": "The ticket number and subject of the ticket where you chose Mark as duplicate. It appears at both steps. This ticket closes when you confirm."
+        },
+        {
+          "label": "Continues",
+          "description": "The number and subject of the ticket that will carry on with the work."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why both tickets cover the same work. The reason is kept in the staff audit history."
+        },
+        {
+          "label": "Close as duplicate",
+          "description": "Checks both tickets again and records the closure and link together. Closure is final. The ticket that closes keeps its entries and files. Both ticket histories record who made the change and when. The account that raised the duplicate can receive an email with a sign-in link to the closed ticket."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the ticket without saving. Use this at either step."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Access",
+          "description": "You need live ordinary staff permission to change both tickets. Opening a ticket through emergency access or an assigned approval or task alone is insufficient."
+        },
+        {
+          "label": "Eligibility",
+          "description": "The tickets must be different, both have the same client organization and neither may be Closed. A ticket that already has duplicates cannot be closed by this action. A continuing ticket can have multiple duplicates. A refusal does not identify tickets outside your scope."
+        },
+        {
+          "label": "Closure requirements",
+          "description": "The duplicate keeps any existing resolution summary. When it is still unresolved, the application checks approvals, tasks and required time and records the resolution summary as “Closed as a duplicate.” A complaint needs a valid independent review before it can close."
+        },
+        {
+          "label": "Changes since review",
+          "description": "The save is refused if either ticket changed after the review was shown. The reason stays on the refused review form while you can still see both tickets. Copy the reason, cancel, reload the ticket and start a new review before confirming."
+        },
+        {
+          "label": "Links after closure",
+          "description": "The closed ticket shows Closed as a duplicate. It links to the continuing ticket when you can read both through ordinary access. Duplicates on the continuing ticket shows only closed duplicates you can currently read. Open a linked ticket for its conversation and files."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "desk/duplicate_links.py",
+    "desk/duplicates.py",
+    "desk/models.py",
+    "desk/notifications.py",
+    "desk/services.py",
+    "desk/templates/desk/request_detail.html",
+    "desk/templates/desk/request_duplicate.html",
+    "desk/urls.py",
+    "desk/views.py"
+  ]
+}

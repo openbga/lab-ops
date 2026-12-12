@@ -6,7 +6,7 @@ One request: its facts, the composer (reply, note or logged contact), its servic
 and the conversation, newest first. Context (desk.views._detail_context): req, entries (newest
 first; events carry .phrase), audience (portal accounts that can read it), composer (EntryForm),
 review (ComplaintReview or None), review_refusal, can_record_complaint, is_supervisor, is_member,
-is_closed, list_query, list_url, previous_url, next_url, follow_ups, follow_up_of;
+is_closed, can_mark_duplicate, continuing and duplicates (ordinary access only), list_query, list_url, previous_url, next_url, follow_ups, follow_up_of;
 nonconformance_module (the optional module is on for this reader: its panel, links and actions
 show only then), nonconformance_opened (the nonconformance opened from this complaint, or None:
 part of the complaint's record, its number shown as text while the module is off) and
@@ -41,6 +41,7 @@ follows the conversation. In the pane it opens just above the conversation.
   {% if not is_closed %}<li><a class="dropdown-item" href="{% url 'desk:request-properties' req.pk %}?list={{ list_query|urlencode }}">Edit category and priority</a></li>
   {% if locations %}<li><a class="dropdown-item" href="{% url 'desk:request-country' req.pk %}?list={{ list_query|urlencode }}">Correct country</a></li>{% endif %}
   {% if not req.is_complaint %}<li><a class="dropdown-item" href="{% url 'desk:complaint-mark' req.pk %}?list={{ list_query|urlencode }}">Mark as a complaint</a></li>{% elif is_supervisor %}<li><a class="dropdown-item" href="{% url 'desk:complaint-mark' req.pk %}?list={{ list_query|urlencode }}">Unmark complaint</a></li>{% endif %}{% endif %}
+  {% if can_mark_duplicate %}<li><a class="dropdown-item" href="{% url 'desk:request-duplicate' req.pk %}?list={{ list_query|urlencode }}">Mark as duplicate</a></li>{% endif %}
   {% if can_request_approval %}<li><a class="dropdown-item" href="{% url 'client_approvals:request-change' req.pk %}?revision={{ req.revision|unlocalize }}">Request client approval</a></li>{% endif %}
   {% if can_access_privacy %}
     <li><a class="dropdown-item" href="{% url 'privacy:request-detail' req.pk %}">{% if req.category.preset == "privacy" %}Privacy request{% else %}Identity and authority checks{% endif %}</a></li>
@@ -53,7 +54,12 @@ follows the conversation. In the pane it opens just above the conversation.
 {% if not is_closed %}<a class="btn btn-primary" href="#composer">Add entry</a>{% endif %}
 {% endif %}{% endblock %}
 {% block content %}
-{% if is_closed %}{% notice tone="neutral" label="Closed" %}This ticket is closed.{% if not read_only %} Internal notes can still be added; for anything the client needs, log a new ticket.{% endif %}{% endnotice %}{% endif %}
+{% if req.duplicate_of_id %}
+{% notice tone="neutral" label="Closed as a duplicate" %}
+  {% if continuing %}{% if continuing.status == "closed" %}Work continued on{% else %}Work continues on{% endif %} <a class="vr-id" href="{% url 'desk:request-detail' continuing.pk %}">{{ continuing.number }}</a>.{% endif %}
+  Entries and files stay on this ticket.
+{% endnotice %}
+{% elif is_closed %}{% notice tone="neutral" label="Closed" %}This ticket is closed.{% if not read_only %} Internal notes can still be added; for anything the client needs, log a new ticket.{% endif %}{% endnotice %}{% endif %}
 {% if emergency.opened %}{% notice tone="warning" label="Emergency access" %}You opened this restricted ticket with emergency access until <time datetime="{% reader_time emergency.opened.ends_at "c" %}">{% reader_time emergency.opened.ends_at "H:i" %}</time>. You can read it and download its files; changes are left to its team and supervisors. What you open is recorded, and this use waits for a review by someone other than you.{% endnotice %}{% endif %}
 {% if emergency.use %}{% notice tone="warning" label="Emergency access" %}You can reveal the patient information on this ticket until <time datetime="{% reader_time emergency.use.ends_at "c" %}">{% reader_time emergency.use.ends_at "H:i" %}</time>. Each reveal is recorded, and this use waits for a review by someone other than you.{% endnotice %}
 {% elif emergency.offer %}{% notice tone="neutral" label="Patient information hidden" %}<p class="mb-2">Patient information on this ticket is hidden from you. In an emergency, when nobody who can see it is available, you can reveal it for a short time after giving a reason.</p><a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:request-emergency' req.pk %}?list={{ list_query|urlencode }}">Use emergency access</a>{% endnotice %}{% endif %}
@@ -90,6 +96,7 @@ follows the conversation. In the pane it opens just above the conversation.
           {% fact label="Arrived by" value=req.get_channel_display %}
           {% fact label="Logged" %}<time datetime="{% reader_time req.created_at "c" %}">{% reader_time req.created_at %}</time> by {{ req.created_by|person }}{% endfact %}
           {% if req.client_reference %}{% fact label="Reference given" %}<span class="vr-id">{{ req.client_reference }}</span>{% endfact %}{% endif %}
+          {% if duplicates %}{% fact label="Duplicates" %}{% for item in duplicates %}<a class="vr-id" href="{% url 'desk:request-detail' item.pk %}">{{ item.number }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endfact %}{% endif %}
           {% if follow_up_of %}{% fact label="Follows up" %}<a class="vr-id" href="{% url 'desk:request-detail' follow_up_of.pk %}">{{ follow_up_of.number }}</a>{% endfact %}{% endif %}
         </dl>
       </section>

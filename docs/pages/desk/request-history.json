@@ -5,7 +5,7 @@
   ],
   "title": "Ticket audit history",
   "purpose": "Read the audit trail of one ticket: its changes, entries, complaint record and link attachments, oldest first. Supervisors only.",
-  "summary": "Every recorded change to one ticket, in order, with who made it and why. For supervisors; it lists what changed, not the text of entries.",
+  "summary": "Read the changes you have permission to see on one ticket, in order, with who made them and why. This page is for supervisors.",
   "tasks": [
     {
       "title": "See who changed a ticket and when",
@@ -58,6 +58,10 @@
           "description": "Creation, status, assignment, category and priority changes, and complaint marking."
         },
         {
+          "label": "Duplicate tickets",
+          "description": "Both tickets keep a record of who closed the duplicate, when and why. The closure and link records appear here when you can read both tickets through ordinary access."
+        },
+        {
           "label": "Placement exceptions",
           "description": "When a placement rule selected the team at intake, a later manual team change identifies the original rule by its name and revision at intake. It shows the previous and new teams, who approved the move and their reason. Changing only the person assigned leaves the placement intact."
         },
@@ -105,6 +109,7 @@
     }
   ],
   "sources": [
+    "desk/duplicate_links.py",
     "desk/urls.py",
     "desk/views.py",
     "desk/permissions.py",

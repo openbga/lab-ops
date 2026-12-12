@@ -67,6 +67,7 @@ STAFF_NAV = (
             "client_approvals:request-change",
             "desk:request-assign",
             "desk:request-status",
+            "desk:request-duplicate",
             "desk:request-properties",
             "work_time:add",
             "work_time:correct",

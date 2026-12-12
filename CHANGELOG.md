@@ -32,6 +32,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Close a duplicate and keep both conversations (2026-12-12, Tickets)
+
+  Under **More**, choose **Mark as duplicate**. Enter the ticket number that continues, review both tickets and give a reason. They must belong to the same client organization. Each ticket keeps its entries and files, and readers with access to both can follow the links between them. The account that raised the duplicate can receive a notice directing them to the signed-in page.
+
+  Cancel now returns keyboard focus to the menu button when the original action is hidden. The dismiss button fits inside single-line notices on phones.
+
+  <details><summary>Technical notes</summary>
+
+  Migration `desk.0015_duplicate_tickets` protects the link. Reversal is blocked after the first duplicate. Both revisions and access to both tickets are checked on save. A duplicate resolves and closes in one change unless it has already been resolved.
+
+  </details>
+
 - **Added:** Compare monthly service by client organization (2026-12-12, Desk reports)
 
   Service by client shows each organization’s ticket openings, first responses, resolution targets and complaints in one monthly table. Staff with access to Desk reports can download the full table as CSV.

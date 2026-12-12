@@ -425,6 +425,14 @@ Credential files and earlier copies stay in PostgreSQL. Include them in capacity
 and limit access to backups. Check assignments before recording credentials or enabling
 Due emails. Once personnel records exist the migration refuses reversal.
 
+## Upgrade for duplicate tickets
+
+Back up the database and drain older workers before running migrations. The new
+`desk.0015_duplicate_tickets` migration keeps current tickets unchanged. After restarting,
+run `python manage.py check_history` to verify the database protection for duplicate links.
+Once any ticket has been marked as a duplicate, reversing this migration would lose a link
+and is blocked. Keep that history when planning a rollback.
+
 ## Upgrade for ticket form audiences
 
 Take a [database backup](#take-a-backup), stop web workers and pause scheduled jobs.
