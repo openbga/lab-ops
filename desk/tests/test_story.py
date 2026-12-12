@@ -157,6 +157,7 @@ def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
         "approve_policies",
         "approve_forms",
         "approve_external_documents",
+        "approve_client_instructions",
     }
     assert {code for name, code in holders if name == "demo_client_services"} == {
         "use_emergency_access"
