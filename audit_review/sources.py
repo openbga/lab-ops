@@ -500,6 +500,10 @@ def organization_objects(clients, tickets, *, include_private=False):
     return condition
 
 
+SCAN_EVENTS = Q(object_type="attachments.scanrequest") | Q(action="attachment.scan_completed")
+SCAN_FILTERS = Q(
+    source=Source.CHANGES, filters__has_key="action", filters__action="attachment.scan_completed"
+)
 CONTINUITY_EVENTS = Q(object_type__startswith="continuity.") | Q(action__startswith="continuity.")
 CONTINUITY_FILTERS = Q(
     source=Source.CHANGES, filters__has_key="action", filters__action__startswith="continuity."
@@ -663,6 +667,13 @@ class ReviewScope:
                 )
         return AuditEvent.objects.filter(allowed)
 
+    def scan_scope(self):
+        # A scan request in the audit list has no ticket or other owner on which to
+        # narrow it. Match access to the totals for the deployment's scan job.
+        if "admin" not in self.roles:
+            return Q(pk__in=[])
+        return unrestricted_regions(self.reader)
+
     def changes(self):
         from nonconformance.trends import visible_trends
 
@@ -672,6 +683,7 @@ class ReviewScope:
                     self.private_events,
                     _personnel_events(self.reader),
                     self.agreement_and_onboarding_events,
+                    ~SCAN_EVENTS | self.scan_scope(),
                     ~CONTINUITY_EVENTS | Exists(continuity.managers(self.reader)),
                 ).exclude(MAIL_EVENTS),
                 self.inbound_activity,
@@ -804,6 +816,7 @@ class ReviewScope:
             )
             .alias(inbound_ticket=KT("filters__ticket"), mail_action=KT("filters__action"))
             .filter(
+                ~SCAN_FILTERS | self.scan_scope(),
                 ~CONTINUITY_FILTERS | Exists(continuity.managers(self.reader)),
                 ~AGREEMENT_FILTERS | all_agreements,
                 ~ONBOARDING_FILTERS | all_onboarding,
@@ -848,6 +861,7 @@ def records_for(source, scope):
         return AuditEvent.objects.filter(
             ~MAIL_EVENTS,
             ~PERSONNEL_EVENTS,
+            ~SCAN_EVENTS,
             ~CONTINUITY_EVENTS,
             ~AGREEMENT_EVENTS,
             ~ONBOARDING_EVENTS,
@@ -866,6 +880,7 @@ def records_for(source, scope):
                 | AGREEMENT_FILTERS
                 | ONBOARDING_FILTERS
                 | CONTINUITY_FILTERS
+                | SCAN_FILTERS
             )
             if source == Source.USES
             else records

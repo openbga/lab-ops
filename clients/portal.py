@@ -18,7 +18,7 @@ from django.views.decorators.cache import never_cache
 
 from accounts.grant_ends import database_today, last_day_of
 from core.concurrency import one_reading, reading_account
-from core.lab_profile import logo_facts
+from core.lab_profile import display_logo
 from core.modules import enabled_for
 from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
@@ -131,7 +131,7 @@ def home(request):
                 "client": client,
                 "contacts": portal_contacts(reader).order_by("name", "pk"),
                 "laboratory": laboratory,
-                "logo": logo_facts(laboratory),
+                "logo": display_logo(laboratory),
                 "access_last_day": _access_ending(reader),
                 "portal_sections": sections,
             },

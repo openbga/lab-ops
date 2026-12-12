@@ -1,15 +1,17 @@
 """Files shared by validation requirements and test runs. Check access via their parent."""
 
-import hashlib
-
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.http import Http404
 
+from attachments import scanning
 from attachments.downloads import file_response
 from attachments.services import check_batch
 
 from .models import ValidationEvidence, ValidationEvidenceBlob
+
+MISSING = "This evidence file is missing."
+MISMATCH = "This evidence file no longer matches its checksum."
 
 
 def save_files(actor, files):
@@ -27,6 +29,7 @@ def save_files(actor, files):
             uploaded_by=actor,
         )
         ValidationEvidenceBlob.objects.create(evidence=evidence, data=item.data)
+        scanning.register(evidence)
         saved.append(evidence)
     return saved
 
@@ -41,13 +44,25 @@ def evidence_facts(evidence):
     }
 
 
+def requirement_hold(items):
+    """Refresh the evidence states together for a plan page or a locked approval."""
+    files = scanning.preload(item.evidence for item in items if item.evidence_id)
+    for file in files:
+        scan = scanning.state(file)
+        if not scan.available:
+            return f"{file} is unavailable. {scan.reason or scan.label}"
+    return ""
+
+
 def evidence_bytes(evidence):
     try:
         data = bytes(evidence.blob.data)
     except ValidationEvidenceBlob.DoesNotExist:
-        raise ValidationError("This evidence file is missing.") from None
-    if len(data) != evidence.size or hashlib.sha256(data).hexdigest() != evidence.sha256:
-        raise ValidationError("This evidence file no longer matches its checksum.")
+        raise ValidationError(MISSING) from None
+    try:
+        scanning.require_available(evidence, data)
+    except scanning.IntegrityMismatch:
+        raise ValidationError(MISMATCH) from None
     return data
 
 

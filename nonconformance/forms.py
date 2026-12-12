@@ -402,8 +402,8 @@ class RelationForm(RevisionForm):
 
 
 NO_PATIENT_FILES = (
-    "Every staff role can download the files you add. Do not add a file that names a patient or "
-    "shows their identifiers: cover them first, or refer to the order, sample or ticket number "
+    "Every staff role can see the files you add. Do not add a file that names a patient or "
+    "shows their identifiers. Cover them first, or refer to the order, sample or ticket number "
     "instead."
 )
 
@@ -430,8 +430,8 @@ class FilesForm(RevisionForm):
 class WithdrawFileForm(RevisionForm):
     reason = reason_field(
         max_length=4000,
-        help_text="Kept with the file, which stays listed as Withdrawn. Only a supervisor can "
-        "still download it.",
+        help_text="The file stays listed as Withdrawn with this reason. Only supervisors can "
+        "download it, and only when the file is available.",
     )
 
 

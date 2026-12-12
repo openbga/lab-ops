@@ -53,6 +53,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The client instruction keeps its title when the file is awaiting scan or quarantined. The reader sees its scan status instead of a download link."
+      ]
+    },
+    {
       "title": "Header and notices",
       "items": [
         {
@@ -247,6 +253,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "request_forms/urls.py",
     "request_forms/views.py",
     "request_forms/services.py",

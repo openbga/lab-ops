@@ -32,6 +32,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The version must be available at approval. A pending or quarantined version cannot be approved. Return or withdraw it through the ordinary workflow if appropriate."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Staff with a laboratory role who hold the approval permission for the document's type: Can approve procedures, Can approve policies, Can approve forms, Can approve external documents or Can approve client instructions. A superuser gives it in the admin console, to a person or to a role group; nobody holds it until then. Supervisors who do not hold it are refused, and anyone who does not read this document's versions gets Not found.",
@@ -155,6 +161,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "documents/urls.py",
     "documents/views.py",
     "documents/forms.py",

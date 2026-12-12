@@ -1,0 +1,3 @@
+{% load file_scans %}
+{% file_scan item.evidence as scan %}
+<span class="vr-break-anywhere">{% if scan.available %}<a href="{% url 'labeval:requirement-evidence' version.system_id version.pk item.plan_id item.pk %}" download>{{ item.evidence.original_name }}</a>{% else %}{{ item.evidence.original_name }}{% endif %}</span> · {% scan_label scan %}

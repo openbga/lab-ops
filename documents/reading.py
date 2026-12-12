@@ -702,7 +702,7 @@ def acknowledge_refusal(request, version, today):
         return NOT_YET
     if status != "effective":
         return LAPSED
-    return ""
+    return services.file_refusal(version)
 
 
 @signing_attempt

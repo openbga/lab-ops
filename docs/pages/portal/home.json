@@ -189,9 +189,16 @@
       "paragraphs": [
         "Only an active portal account of a client organization can open this page. Laboratory staff accounts are refused and use the staff workspace instead. An account that can sign in only to the portal cannot open staff pages."
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "If the laboratory logo is awaiting scan or quarantined, its status appears in place of the image."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "clients/models.py",
     "clients/portal.py",
     "clients/portal_urls.py",

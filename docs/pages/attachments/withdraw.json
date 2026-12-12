@@ -55,7 +55,7 @@
       "paragraphs": [
         "Only staff with the supervisor role (or administrators) can open this page, and only for a ticket they may read. Other staff do not get the action.",
         "A file is added with its reply or note and is never edited afterwards. Withdrawal is the only change, it happens once, and it is recorded with who did it, when and why. The record holds the file's size, type and checksum, never its name or content.",
-        "Files are always downloaded, never opened inside the application, under a name made from the ticket number and the file's number. Not scanned means no virus scanner has checked the file. Its type was checked from its content (an image must decode, every page or frame of it, a PDF must have a document structure, a Word or Excel file must be a valid package without macros), and it is always downloaded rather than opened here, but it can still carry harmful content. Open it only with up-to-date software, and ask the sender when something looks wrong.",
+        "A supervisor can withdraw the file while it is Awaiting scan or Quarantined. Withdrawal keeps its scan status and reason in the file list. A withdrawn original is available only to a supervisor and only when the scan status allows access.",
         "Withdrawing a file counts as a change to the ticket: a page or a bulk selection opened before it is refused as out of date and must be reloaded."
       ]
     }

@@ -1,4 +1,5 @@
 <!doctype html>
+{% load file_scans %}
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -86,9 +87,9 @@
     signatures/{{ signature.pk }}.json<br><code>{{ signature.checksum|slice:":32" }}<wbr>{{ signature.checksum|slice:"32:" }}</code></p>
   {% endfor %}
   <h2 id="files">Evidence</h2>
-  {% if files %}<p>The ZIP includes these files. Check them with SHA256SUMS and scan them before opening.</p>{% endif %}
-  {% for id, path, size, checksum in files %}
-    <p id="evidence-{{ id }}"><strong>Evidence {{ id }}</strong> · {{ path }} · {{ size }} bytes<br>SHA-256<br><code>{{ checksum|slice:":32" }}<wbr>{{ checksum|slice:"32:" }}</code></p>
+  {% if files %}<p>File status at export is shown below. The ZIP requires every file to be available. Check files with SHA256SUMS before opening.</p>{% endif %}
+  {% for id, path, size, checksum, scan in files %}
+    <p id="evidence-{{ id }}"><strong>Evidence {{ id }}</strong> · {{ path }} · {{ size }} bytes · {% scan_label scan %}<br>SHA-256<br><code>{{ checksum|slice:":32" }}<wbr>{{ checksum|slice:"32:" }}</code></p>
   {% empty %}<p>No files recorded.</p>{% endfor %}
   <h2 id="accounts">Account directory at export</h2>
   <p>The signed records identify contributors by account number. Display names and usernames may change.</p>

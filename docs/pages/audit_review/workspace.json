@@ -55,6 +55,13 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Scan completion appears under Changes for administrators who have Can review access and audit records and access to every region. That access also applies to the action filter and CSV export.",
+        "The application records the scan outcome in audit history. The event contains no filename or file contents."
+      ]
+    },
+    {
       "title": "Personnel records",
       "paragraphs": [
         "Changes to personnel records and downloads of credential files appear only while you can read that person's records in Training. Position changes also require Controlled documents.",
@@ -256,6 +263,8 @@
     "nonconformance/tests/test_ticket_trends.py",
     "audit_review/views.py",
     "audit_review/sources.py",
+    "audit_review/tests/test_scan_scope.py",
+    "attachments/scan_job.py",
     "continuity/selectors.py",
     "continuity/services.py",
     "audit_review/forms.py",

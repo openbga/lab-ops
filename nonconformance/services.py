@@ -32,6 +32,7 @@ from django.utils import timezone
 
 from accounts.acting import acting_change
 from accounts.roles import ROLES, has_role, require_staff
+from attachments import scanning
 from attachments.services import check_batch
 from client_notices import selectors as notices
 from client_notices.models import Notice, Withdrawal, notice_number
@@ -1549,6 +1550,7 @@ def add_files(*, actor, nc, expected_revision, description, files, reason=""):
             added_by=actor,
         )
         RecordFileBlob.objects.create(file=record_file, data=item.data)
+        scanning.register(record_file)
         record_event(
             actor=actor,
             action="nonconformance.file_added",

@@ -97,6 +97,7 @@ def test_approval_history_includes_action_evidence_without_uploaded_content(ctx)
     assert report.signed_boundary.intact and len(report.since) == 3
     assert {s.kind for s in report.signatures} == {"capa_plan", "capa_verification"}
     assert upload.sha256 in str(report.since[0].changes)
+    assert any(change.field.endswith(" · Scan status at upload") for change in report.current)
     stored = list(
         RecordRevision.objects.filter(family="capa", record_id=ctx.capa.pk).values("delta")
     )

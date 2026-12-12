@@ -105,7 +105,10 @@ def _visible_event(actor, record, event):
 
 def _project(actor, record, fields):
     for key, value in list(fields.items()):
-        if key.startswith("Ticket link ") and int(value) not in record.readable_tickets:
+        if key.endswith(" · Scan status"):
+            # The immutable field predates scanning. Keep the stored revision unchanged.
+            fields[f"{key} at upload"] = fields.pop(key)
+        elif key.startswith("Ticket link ") and int(value) not in record.readable_tickets:
             del fields[key]
         elif key.startswith("Equipment link ") and not record.equipment_visible:
             del fields[key]

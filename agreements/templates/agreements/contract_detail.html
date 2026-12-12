@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui desk %}
+{% load file_scans ui desk %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% include "agreements/contract_status.html" with agreement=agreement only %}</li>
@@ -54,8 +54,9 @@
         <tbody>
           {% for file in files %}
           <tr>
-            <th scope="row"><a class="vr-row-link" href="{% url 'agreements:download' agreement.pk file.pk %}">Download file {{ file.pk }}</a> · {{ file.extension|upper }}</th>
-            <td>{% if forloop.first %}Current{% else %}Earlier{% endif %}</td>
+            {% file_scan file as scan %}
+            <th scope="row">{% if scan.available %}<a class="vr-row-link" href="{% url 'agreements:download' agreement.pk file.pk %}">Download file {{ file.pk }}</a>{% else %}File {{ file.pk }}{% endif %} · {{ file.extension|upper }}</th>
+            <td class="vr-wrap">{% if forloop.first %}Current{% else %}Earlier{% endif %} · {% scan_label scan %}</td>
             <td class="vr-wrap vr-break-anywhere">{{ file.uploaded_by|person }}</td>
             <td><time datetime="{% reader_time file.uploaded_at 'c' %}">{% reader_time file.uploaded_at %}</time></td>
             <td class="text-end vr-nowrap">{{ file.size|filesizeformat }}</td>
@@ -81,7 +82,12 @@
                 <td class="vr-wrap vr-break-anywhere">{{ review.reviewed_by|person }}</td>
                 <td>{{ review.get_outcome_display }}</td>
                 <td class="vr-wrap vr-break-anywhere"><span class="vr-verbatim">{{ review.note }}</span></td>
-                <td><a href="{% url 'agreements:download' agreement.pk review.file_id %}">File {{ review.file_id }}</a></td>
+                <td class="vr-wrap">
+                  {% if review.reviewed_file %}
+                    {% file_scan review.reviewed_file as scan %}
+                    {% if scan.available %}<a href="{% url 'agreements:download' agreement.pk review.file_id %}">File {{ review.file_id }}</a>{% else %}File {{ review.file_id }}{% endif %} · {% scan_label scan %}
+                  {% else %}File unavailable{% endif %}
+                </td>
                 <td>{% if review.next_due_on %}<time class="vr-nowrap" datetime="{{ review.next_due_on|date:'Y-m-d' }}">{{ review.next_due_on|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">Not scheduled</span>{% endif %}</td>
               </tr>
               {% endfor %}

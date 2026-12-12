@@ -75,9 +75,16 @@
           "description": "Return without adding a record."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "An earlier file is kept with its scan status and any quarantine reason. You can correct the test result while an earlier file is held."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "labeval/testing_urls.py",
     "labeval/testing_views.py",
     "labeval/testing.py",

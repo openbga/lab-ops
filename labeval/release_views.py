@@ -8,12 +8,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_safe
 
+from attachments import scanning
 from core import signoffs
 from core.concurrency import one_reading, reading_account
 
 from . import exceptions, plans, release, testing
 from .common import STALE, may_work, read_version, require_worker
-from .models import ReadinessAnswer, SoftwareVersion
+from .models import ReadinessAnswer, SoftwareVersion, ValidationEvidence
 from .release_forms import AnswerForm, DecisionForm, ExceptionForm, ItemForm, ResolutionForm
 
 TITLE = "Exceptions and release"
@@ -61,6 +62,18 @@ def _review(version):
         ]
     if not _open(version):
         blocked = release.CLOSED
+    elif facts:
+        evidence = ValidationEvidence.objects.filter(pk__in=release.file_ids(facts))
+        for file in scanning.with_scan_state(evidence):
+            scan = scanning.state(file)
+            if scan.code == "quarantined":
+                blocked = (
+                    f"{file} is quarantined. {scan.reason} "
+                    "Withdraw this version and start a new one with replacement evidence."
+                )
+                break
+            if not scan.available and not blocked:
+                blocked = f"{file} is unavailable. {scan.label}"
     rows = []
     issues = list(
         version.exceptions.select_related(

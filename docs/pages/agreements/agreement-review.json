@@ -73,9 +73,16 @@
           "description": "An ended agreement is read-only. If saving is refused because the agreement changed, check the latest record before opening the form again."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The current file shows its scan status and any quarantine reason. An authorized reviewer can record a review while the file is held."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "agreements/urls.py",
     "agreements/selectors.py",
     "agreements/models.py",

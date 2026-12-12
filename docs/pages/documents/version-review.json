@@ -33,6 +33,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "An available file is required to complete the review. A pending or quarantined file cannot be downloaded."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Staff with a laboratory role who hold the approval permission for the document's type: Can approve procedures, Can approve policies, Can approve forms, Can approve external documents or Can approve client instructions. A superuser gives it in the admin console, to a person or to a role group; nobody holds it until then. Supervisors who do not hold it are refused, and anyone who does not read this document's versions gets Not found. A supervisor who holds it may review.",
@@ -178,6 +184,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "documents/urls.py",
     "documents/views.py",
     "documents/forms.py",

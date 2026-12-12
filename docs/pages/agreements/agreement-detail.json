@@ -164,9 +164,16 @@
           "description": "See saved changes, reasons and the staff member who made each change."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Current and earlier file versions and files listed in reviews show scan status. Held originals have no download link. Metadata and review outcomes remain available under ordinary agreement access."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "agreements/urls.py",
     "agreements/selectors.py",
     "agreements/models.py",

@@ -158,9 +158,16 @@
           "description": "Reopen the form, review the record again and enter your signing details. A signature records the revision, the factors used and how you signed in."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The file list shows current scan status alongside the recorded file details. Signing or acknowledging keeps the same required checks. The scan status does not change the signed details."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "internal_audits/urls.py",
     "internal_audits/views.py",
     "internal_audits/forms.py",

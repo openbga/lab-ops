@@ -25,7 +25,8 @@ from PIL import Image, ImageFile, ImageOps
 
 from accounts.acting import hold_actor, share_access
 from accounts.roles import has_role, require_role, require_staff
-from attachments.downloads import file_response
+from attachments import scanning
+from attachments.downloads import checked_file_response
 from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
 from .audit import record_event, snapshot
@@ -206,20 +207,24 @@ def logo_facts(lab):
     )
 
 
+def display_logo(lab):
+    """Read the scan status with the image metadata, keeping it out of the audit facts."""
+    if lab is None or lab.logo_id is None:
+        return None
+    return scanning.with_scan_state(LabLogo.objects.filter(pk=lab.logo_id)).first()
+
+
 def logo_image(sha256):
-    """(bytes, content type) of a stored logo checked against its hash; None when unknown."""
-    row = (
-        LabLogo.objects.with_image()
-        .filter(sha256=sha256)
-        .values_list("image", "content_type")
-        .first()
-    )
-    if row is None:
+    """Serve only available images that match their recorded size and hash."""
+    logo = LabLogo.objects.with_image().filter(sha256=sha256).first()
+    if logo is None:
         return None
-    data = bytes(row[0])
-    if hashlib.sha256(data).hexdigest() != sha256:
+    data = bytes(logo.image)
+    try:
+        scanning.require_available(logo, data)
+    except scanning.IntegrityMismatch:
         return None
-    return data, row[1]
+    return data, logo.content_type
 
 
 @transaction.atomic
@@ -235,6 +240,7 @@ def set_logo(*, actor, uploaded, expected_state=None, laboratory_id=INITIAL_LABO
     logo, _ = LabLogo.objects.get_or_create(
         sha256=facts["sha256"], defaults={"uploaded_by": actor, **facts}
     )
+    scanning.register(logo)
     if lab.logo_id == logo.pk:
         return lab, False
     before = logo_facts(lab) or {}
@@ -280,7 +286,7 @@ def _certificate_facts(row):
 
 
 def _certificate_upload(files):
-    from attachments.services import check_batch  # the client portal imports logo_facts
+    from attachments.services import check_batch  # the client portal imports display_logo
 
     files = list(files)
     if len(files) > 1:
@@ -356,6 +362,7 @@ def save_certificate(
             extension=upload.extension,
             **_file_facts(upload),
         )
+        scanning.register(instance.evidence)
     instance.save()
     record_event(
         actor=actor,
@@ -399,16 +406,10 @@ def download_certificate(*, actor, laboratory_id, file_id):
         .filter(laboratory_id=laboratory_id, pk=file_id)
         .first()
     )
-    if (
-        evidence is None
-        or len(evidence.data) != evidence.size
-        or hashlib.sha256(evidence.data).hexdigest() != evidence.sha256
-    ):
+    if evidence is None:
         raise Http404("No such file.")
-    response = file_response(
-        evidence.data,
-        content_type=evidence.content_type,
-        size=evidence.size,
+    response = checked_file_response(
+        evidence,
         filename=f"laboratory-credential-{evidence.pk}.{evidence.extension}",
     )
     record_event(

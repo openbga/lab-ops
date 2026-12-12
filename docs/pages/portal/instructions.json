@@ -29,6 +29,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Each instruction keeps its title and current scan status. The download link appears when the file is available."
+      ]
+    },
+    {
       "title": "Search and actions",
       "items": [
         {
@@ -54,7 +60,7 @@
       "items": [
         {
           "label": "Number",
-          "description": "The laboratory's document number. Select the number to download the version in effect. The download checks access and which version is in effect again."
+          "description": "The laboratory's document number. Select the number to download an available version in effect. The application checks access, the effective version and current scan status again."
         },
         {
           "label": "Title",
@@ -87,7 +93,7 @@
         },
         {
           "label": "No instructions available",
-          "description": "The laboratory has no instruction with an approved version in effect that can be downloaded. Contact the laboratory if you need help."
+          "description": "The laboratory has no instructions listed with an approved version in effect. Contact the laboratory if you need help."
         },
         {
           "label": "No instructions match",
@@ -103,11 +109,12 @@
       "title": "Access",
       "paragraphs": [
         "The library is available to signed-in portal accounts at active client organizations while Controlled documents is on. A whole-organization or site ticket grant is unnecessary.",
-        "The library lists only the approved version now in effect with a valid approval and intact file. If a file is no longer available, reopen Instructions to see what is current."
+        "The library lists the approved version now in effect with a valid approval and intact file. Reopen Instructions to check whether a pending scan finished."
       ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "clients/portal_urls.py",
     "documents/client_instructions.py",
     "documents/instruction_views.py",

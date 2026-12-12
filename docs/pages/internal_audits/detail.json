@@ -54,6 +54,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Awaiting scan means the check is pending. Scanned (clean) means the scanner completed without a detection. Quarantined shows a reason and blocks access to the file. Not scanned means scanning is off and there is no scan request. File status does not grant access. Staff can see held file metadata and complete the report workflow under the usual rules."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
@@ -128,7 +134,7 @@
         },
         {
           "label": "Files",
-          "description": "Every file of the audit, oldest first, withdrawn ones included, with the count. File: the name (a download link), the size and Not scanned, and Withdrawn once withdrawn. Description, with the date, who and the reason of a withdrawal. Added: the date and who. Every staff role downloads a file, under a name such as AUD-000012-file-7.pdf; a withdrawn file shows without a link except to supervisors. Empty: No files yet."
+          "description": "The file list includes withdrawn files and shows the count, names, sizes, scan statuses, descriptions, additions and withdrawals. A withdrawal shows who, when and why. Select the name of an available file to download it. Only supervisors can download an available withdrawn file."
         },
         {
           "label": "Add files, Withdraw, Who downloaded its files",
@@ -203,6 +209,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "internal_audits/urls.py",
     "internal_audits/views.py",
     "internal_audits/forms.py",

@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_safe
 
+from attachments import scanning
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
 from core.lookups import staff_label
@@ -103,6 +104,8 @@ def detail(request, person_id, pk):
         actor = reading_account(request)
         person = selectors.require_person(actor, person_id)
         credential = _credential(actor, person, pk)
+        files = list(credential.files.select_related("uploaded_by").order_by("-pk"))
+        scanning.preload([*files, credential.evidence] if credential.evidence_id else files)
         manage = selectors.can_manage(actor, person)
         return render(
             request,
@@ -112,7 +115,7 @@ def detail(request, person_id, pk):
                 "crumbs": [*_crumbs(actor, person), (credential.number, None)],
                 "person": person,
                 "credential": credential,
-                "files": credential.files.select_related("uploaded_by").order_by("-pk"),
+                "files": files,
                 "manage": manage,
                 "eligible": manage and _eligible(person),
                 "ineligible": INELIGIBLE,

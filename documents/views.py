@@ -34,6 +34,7 @@ from django.views.decorators.http import require_GET
 
 from accounts import confirmation
 from accounts.roles import ROLES, has_role, roles_and_capabilities
+from attachments import scanning
 from attachments.downloads import file_response
 from core import lab_profile, signing, signing_policy, signoffs
 from core.concurrency import one_reading, reading_account
@@ -684,7 +685,7 @@ def document_detail(request, pk):
         every = manages or document.doc_type in types
         versions = [
             _version_status(version, today)
-            for version in Version.objects.filter(document=document)
+            for version in scanning.with_scan_state(Version.objects.filter(document=document))
             .select_related(
                 "document",
                 "created_by",
@@ -719,7 +720,7 @@ def document_detail(request, pk):
         last_review = next(
             (review for review in reviews if current and review.version_id == current.pk), None
         )
-        if on_way is not None:
+        if every and on_way is not None:
             on_way.can_submit = manages and on_way.state == VersionState.DRAFT
             on_way.can_approve = (
                 on_way.state == VersionState.IN_REVIEW and document.doc_type in types
@@ -728,12 +729,14 @@ def document_detail(request, pk):
                 on_way.decision_refusal = services.independent_refusal(
                     user, document, on_way, "document_approval"
                 )
-                on_way.can_approve = not on_way.decision_refusal
+                on_way.can_return = not on_way.decision_refusal
+                on_way.can_approve = on_way.can_return and scanning.state(on_way).available
             on_way.can_withdraw = services.withdrawable(user, document, on_way)
             on_way.can_schedule = (
                 manages
                 and on_way.state == VersionState.APPROVED
                 and on_way.effective_from is None
+                and scanning.state(on_way).available
                 and document.retired_on is None
             )
         context = {
@@ -743,6 +746,7 @@ def document_detail(request, pk):
             "retired": retired,
             "retiring": document.retired_on is not None and not retired,
             "current": current,
+            "current_scan": scanning.state(current) if current else None,
             "current_sign_off": sign_offs.get(current.pk) if current else None,
             "on_way": on_way if every else None,
             "on_way_sign_off": sign_offs.get(on_way.pk) if on_way and every else None,
@@ -758,6 +762,7 @@ def document_detail(request, pk):
             "last_review": last_review,
             "can_set_period": manages and document.retired_on is None,
             "can_review": current is not None
+            and scanning.state(current).available
             and document.retired_on is None
             and document.doc_type in types
             and not services.independent_refusal(user, document, current, "document_review"),
@@ -1349,7 +1354,7 @@ def _decision_form(request, pk, version_pk, *, returning):
 
     def available(document, version):
         if version.state == VersionState.IN_REVIEW:
-            return ""
+            return "" if returning else services.file_refusal(version)
         return (
             "Only a version in review is returned."
             if returning
@@ -1416,7 +1421,7 @@ def version_schedule(request, pk, version_pk):
             return services.RETIRED
         if version.state != VersionState.APPROVED or version.effective_from is not None:
             return "Only an approved version without an effective date takes one."
-        return ""
+        return services.file_refusal(version)
 
     return _version_form(
         request,

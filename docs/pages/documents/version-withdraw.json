@@ -79,9 +79,16 @@
           "description": "Withdrawing an approved version does not remove its approval: the sign-off is kept with it."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "You can withdraw an eligible version while its file is awaiting scan or quarantined. The scan status and any quarantine reason stay on record."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "documents/urls.py",
     "documents/views.py",
     "documents/forms.py",

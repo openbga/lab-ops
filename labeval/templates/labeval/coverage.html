@@ -39,7 +39,7 @@
           <td class="text-wrap vr-break-anywhere">{{ req.risk_level }}</td><td class="text-wrap">{{ req.get_method_display }}</td>
           <td class="text-wrap"><div class="vr-break-anywhere">
             {% if req in summary.uncovered %}{% status label="Missing test" tone="warning" plain=True %}
-            {% elif req.evidence_id %}<a href="{% url 'labeval:requirement-evidence' system.pk version.pk plan.pk req.pk %}" download>{{ req.evidence.original_name }}</a> · Not scanned
+            {% elif req.evidence_id %}{% include "labeval/requirement_file.html" with item=req version=version only %}
             {% elif req in summary.waived %}No test by decision
             {% else %}{% for test in req.tests %}{{ test.title }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endif %}
             {% if req.rationale %}<div>{{ req.rationale|linebreaksbr }}</div>{% endif %}

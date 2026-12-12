@@ -1,12 +1,14 @@
-{% load ui %}
+{% load ui file_scans %}
 <section aria-labelledby="files">
   <h2 id="files">Files</h2>
   {% for row in files %}
     {% with file=row.attachment %}
       <h3>{{ file.original_name }}</h3>
-      <p class="meta">{{ file.content_type }} · {{ file.size }} byte{{ file.size|pluralize }} · {{ file.get_scan_status_display }}{% if file.is_withdrawn %} · Withdrawn{% endif %}</p>
+      <p class="meta">{{ file.content_type }} · {{ file.size }} byte{{ file.size|pluralize }} · {% scan_label row.scan %}{% if file.is_withdrawn %} · Withdrawn{% endif %}</p>
       <p class="meta">Attached to the {{ file.entry.get_kind_display|lower }} from <time datetime="{% reader_time file.entry.created_at 'c' %}">{% reader_time file.entry.created_at 'Y-m-d H:i:s T' %}</time>.</p>
-      {% if not row.permitted %}
+      {% if not row.scan.available %}
+        <p>This file is excluded from the ZIP.</p>
+      {% elif not row.permitted %}
         <p>Only supervisors can include this withdrawn file in a ZIP.</p>
       {% elif archive %}
         <dl>{% fact label="Included as" %}<code>{{ row.path }}</code>{% endfact %}</dl>

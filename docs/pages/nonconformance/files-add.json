@@ -31,6 +31,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "With scanning on, the file is held until it passes a scan. Check the scan status on the record after saving."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Opens from Add files under Files on the record, as a dialog or a full page. Only the owner or a supervisor (the admin role included) may open it; anyone else is refused. On a closed record it is not offered, and opening it returns to the record with This nonconformance is closed. A supervisor can reopen it. The one exception is typing kept from before a time limit signed you out, which comes back on the form once so that you can copy it; saving it is refused. While the optional nonconformance module is off it answers Not found."
@@ -41,7 +47,7 @@
       "items": [
         {
           "label": "Files",
-          "description": "Required: at least one file. PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's Add photos or files box states the number of files and the total in force. On a phone the picker offers the camera and the photo library. Each file is checked by its content for the type its extension names and refused, with its name in the message, when it is empty, larger than the limit for one file, of a type not accepted, or not a valid file of that type (a text file is refused when it starts like a web page or some kinds of markup, such as an XML declaration; any other file that passes as text is kept as text); too many files, or files too large together, are refused all at once; an image may have at most 100 pages or frames. Files are not scanned for viruses."
+          "description": "Required: at least one file. PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's Add photos or files box states the number of files and the total in force. On a phone the picker offers the camera and the photo library. Each file is checked by its content for the type its extension names and refused, with its name in the message, when it is empty, larger than the limit for one file, of a type not accepted, or not a valid file of that type (a text file is refused when it starts like a web page or some kinds of markup, such as an XML declaration; any other file that passes as text is kept as text); too many files, or files too large together, are refused all at once; an image may have at most 100 pages or frames. With scanning on, files stay unavailable until they pass a scan."
         },
         {
           "label": "Description",
@@ -49,7 +55,7 @@
         },
         {
           "label": "Add files",
-          "description": "Checks each file again, stores it with its size, its type as decided from its content, its SHA-256 checksum and Not scanned, and confirms Saved to the record's files. The record's history records File added with the file's name, once for each file."
+          "description": "Checks each file again, stores it with its size, its type as decided from its content, its SHA-256 checksum with its current scan status, and confirms Saved to the record's files. The record's history records File added with the file's name, once for each file."
         },
         {
           "label": "Cancel",
@@ -101,6 +107,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "nonconformance/urls.py",
     "nonconformance/views.py",
     "nonconformance/forms.py",

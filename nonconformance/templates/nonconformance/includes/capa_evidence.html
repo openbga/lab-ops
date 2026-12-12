@@ -1,14 +1,14 @@
-{% load attachment_files ui desk %}
+{% load file_scans attachment_files ui desk %}
 {% comment %}
 An action's evidence on the forms that mark it done, verify it or add to its evidence
 (nonconformance.capa_views._evidence_for), inside the action's facts: its files, oldest first,
-each a download unless withdrawn (a withdrawn file is downloaded from the CAPA's page, by a
+each a download when available unless withdrawn (a withdrawn file is downloaded from the CAPA's page, by a
 supervisor), with its size and description, then the records in other systems linked to it now,
 each part of a record on its own line (its label; its type and system; its scheme, when it has one;
 its identifier), so names with commas in them cannot run together.
 Nothing links away from the form. Context: capa, files, records.
 {% endcomment %}
 {% if files or records %}<ul class="mb-0">
-  {% for file in files %}<li class="vr-break-anywhere">{% if file.withdrawn_at %}{{ file.original_name }} {% status label="Withdrawn" tone="neutral" plain=True %}{% else %}<a href="{% url 'nonconformance:capa-evidence-download' capa.pk file.pk %}" download>{{ file.original_name }}<span class="visually-hidden"> (download)</span></a>{% endif %} <span class="vr-muted small">{{ file.size|file_size }}</span><br><span class="small">{{ file.description }}</span></li>{% endfor %}
+  {% for file in files %}<li class="vr-break-anywhere">{% file_scan file as scan %}{% if file.withdrawn_at %}{{ file.original_name }} {% status label="Withdrawn" tone="neutral" plain=True %}{% elif not scan.available %}{{ file.original_name }}{% else %}<a href="{% url 'nonconformance:capa-evidence-download' capa.pk file.pk %}" download>{{ file.original_name }}<span class="visually-hidden"> (download)</span></a>{% endif %} <span class="vr-muted small">{{ file.size|file_size }} · {% scan_label scan %}</span><br><span class="small">{{ file.description }}</span></li>{% endfor %}
   {% for row in records %}<li class="vr-break-anywhere">{{ row.link.display_label }}<br><span class="vr-muted small">{{ row.link.get_record_type_display }} in {{ row.link.system.name }}</span>{% if row.link.identifier_scheme %}<br><span class="vr-muted small">Scheme: {{ row.link.identifier_scheme }}</span>{% endif %}<br><span class="vr-muted small">Identifier: <span class="vr-verbatim">{{ row.link.identifier }}</span></span></li>{% endfor %}
 </ul>{% else %}None yet.{% endif %}

@@ -40,9 +40,15 @@
   "good_to_know": [
     "The author can sign only if the laboratory also named them as an approver.",
     "Starting another revision preserves the earlier plan and its results.",
-    "Files are checked for type and size. They receive no virus scan."
+    "Look at the scan status before opening an evidence file. A pending or quarantined file blocks plan approval."
   ],
   "sections": [
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Evidence rows show scan status. Plan approval and release signing require available files. Draft evidence and test results can still be corrected under the usual rules."
+      ]
+    },
     {
       "title": "Access",
       "paragraphs": [
@@ -73,7 +79,7 @@
         },
         {
           "label": "Evidence file",
-          "description": "Select the filename to download a copy with a generated name. Size in bytes, file type and a SHA-256 checksum identify the file. Files are inspected for format and checked on download. Not scanned means there is no virus scan."
+          "description": "Select an available filename to download a copy under a generated name. Size in bytes, file type and a SHA-256 checksum identify the file. The scan status and any quarantine reason appear beside it."
         },
         {
           "label": "Add requirement and Edit requirement",
@@ -107,6 +113,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "labeval/plan_urls.py",
     "labeval/plan_views.py",
     "labeval/plans.py",

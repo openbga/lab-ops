@@ -34,6 +34,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Both release signers need available evidence, including any superseded results covered by the release record. If evidence is quarantined, withdraw the candidate under the usual process and start a new version."
+      ]
+    },
+    {
       "title": "Who can sign",
       "paragraphs": [
         "The current system owner and a staff member with Can sign software releases for quality must each sign. Either can start. One person with both roles can sign separately in each only if the laboratory allows it. Administrators also need the explicit quality grant to sign for quality.",
@@ -131,6 +137,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "labeval/release_urls.py",
     "labeval/release_views.py",
     "labeval/release.py",

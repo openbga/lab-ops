@@ -29,6 +29,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The scan status under each file is its status now. Each row still records a successful download and its original time. Held files cannot be downloaded now."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
@@ -82,6 +88,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "internal_audits/urls.py",
     "internal_audits/views.py",
     "internal_audits/forms.py",

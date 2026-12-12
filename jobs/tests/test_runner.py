@@ -52,6 +52,7 @@ def calls(monkeypatch):
     monkeypatch.setattr("webhooks.dispatch.deliver_due", fake("send_webhooks"))
     monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
+    monkeypatch.setattr("attachments.scan_job.run", fake("scan_attachments"))
     monkeypatch.setattr("core.signature_integrity.scheduled_check", fake("check_signatures"))
     monkeypatch.setattr("jobs.audit_seals.seal_records", fake("seal_audit_records"))
     return seen
@@ -71,6 +72,7 @@ def test_jobs_are_registered_in_run_order():
         "send_webhooks",
         "remove_snapshots",
         "remove_kept_typing",
+        "scan_attachments",
         "check_signatures",
         "seal_audit_records",
     ]

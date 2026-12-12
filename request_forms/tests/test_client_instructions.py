@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
+from django.test import override_settings
 from django.urls import reverse
 
 from attachments.inspection import inspect_bytes
@@ -260,6 +261,10 @@ def test_portal_form_uses_signed_effective_instruction_and_preserves_form_scope(
         assert TITLE.encode() in page.content and download.encode() in page.content
         assert f'href="{library}">Browse instructions'.encode() in page.content
         assert b"desk-guide.pdf" not in page.content
+        with override_settings(ATTACHMENT_SCANNER_SOCKET="/tmp/example-scanner.sock"):
+            held = client.get(url)
+            assert b"Awaiting scan" in held.content and download.encode() not in held.content
+            assert TITLE.encode() in held.content
         client.force_login(admin)
         preview = client.get(setup_url("preview", pickup))
         assert TITLE.encode() in preview.content and download.encode() not in preview.content

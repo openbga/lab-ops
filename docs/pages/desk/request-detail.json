@@ -461,7 +461,7 @@
         },
         {
           "label": "Files",
-          "description": "Optional photos, scans and documents: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together. On a phone the picker offers the camera and the photo library. Each file is checked by its content, and an image may have at most 100 pages or frames. After a validation error, Files lists the previous selection. Choose the files again, or check the box to leave out the ones you omit. Files are not scanned for viruses. They go with a reply (the client sees them in the portal) or a note (internal), never with a logged contact."
+          "description": "Optional photos, scans and documents: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together. On a phone the picker offers the camera and the photo library. Each file is checked by its content, and an image may have at most 100 pages or frames. After a validation error, Files lists the previous selection. Choose the files again, or check the box to leave out the ones you omit. With scanning on, files stay unavailable until they pass a scan. They go with a reply (the client sees them in the portal) or a note (internal), never with a logged contact."
         },
         {
           "label": "Direction",
@@ -570,7 +570,7 @@
         },
         {
           "label": "Read-only, opened with emergency access",
-          "description": "On a restricted ticket you opened with emergency access, the page shows the ticket's details, conversation, form details, links and files as its team's members see them, and nothing that changes it: no Take it, Assign, Status, More menu (so no Audit history or Who opened it, which stay with supervisors), Add entry or entry form, no Edit form details, no link actions or links to link pages, and no complaint actions or Review line. Every request that would change the ticket answers Not found. Files download. Its patient information stays hidden unless you hold Can view patient information or start emergency access to it here. If you join the ticket's team meanwhile, you read it the usual way."
+          "description": "On a restricted ticket you opened with emergency access, the page shows the ticket's details, conversation, form details, links and files as its team's members see them, and nothing that changes it: no Take it, Assign, Status, More menu (so no Audit history or Who opened it, which stay with supervisors), Add entry or entry form, no Edit form details, no link actions or links to link pages, and no complaint actions or Review line. Every request that would change the ticket answers Not found. Available files download subject to the same scan checks. Its patient information stays hidden unless you hold Can view patient information or start emergency access to it here. If you join the ticket's team meanwhile, you read it the usual way."
         }
       ]
     },
@@ -702,11 +702,11 @@
       "items": [
         {
           "label": "File list",
-          "description": "Under each reply or note, its files with size and the label Not scanned. The name downloads the file, and each download is recorded on Who opened it; it is never opened in the application, and the downloaded name is the ticket number and the file's number. Not scanned means no virus scanner has checked the file. Its type was checked from its content (an image must decode, every page or frame of it, a PDF must have a document structure, a Word or Excel file must be a valid package without macros), and it is always downloaded rather than opened here, but it can still carry harmful content. Open it only with up-to-date software, and ask the sender when something looks wrong."
+          "description": "Under each reply or note, staff see its files, sizes and scan statuses. Select the name of an available file to download it. The application generates a download name from the ticket number and file number and records the download on Who opened it. Awaiting scan means the check is pending. Scanned (clean) means the scanner completed without a detection. Quarantined shows a reason and blocks access to the file. Not scanned means scanning is off and there is no scan request. File status does not grant access."
         },
         {
           "label": "Withdraw file",
-          "description": "Supervisors only. Withdraws a file with a reason: clients no longer reach it, staff see it labelled Withdrawn with the reason, and only supervisors can still download it. The timeline says A file was withdrawn, without its name."
+          "description": "Supervisors can withdraw a file with a reason while it is held or available. The client loses access. Staff see Withdrawn and the reason. Only supervisors can download an available withdrawn file. The timeline says A file was withdrawn."
         }
       ]
     }

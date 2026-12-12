@@ -193,14 +193,25 @@ each recorded with the person and the time, never what they saw; so is a client 
 opening its own ticket. A supervisor reads these records, newest first, under **More**, **Who
 opened it**, and the changes under **Audit history**.
 
+#### Check an uploaded file
+
+Read the status beside the file. An available file shows its usual download link if you have
+access. **Awaiting scan** means the file is held until a scheduled check finishes.
+**Scanned (clean)** means the scanner completed the check without a detection.
+**Quarantined** shows why the file stays held. Ask the sender to follow your laboratory's
+approved replacement procedure if you still need the document. **Not scanned** means scanning
+is off and the file has no scan request. An authorized supervisor can withdraw a file even
+while its contents are held.
+
 #### Export one ticket
 
 On a ticket you can open through ordinary staff access, select **More > Export ticket**.
 Check the number and subject. Choose **Printable record** to read or print the record in
 your browser, or **Download ZIP** for the record and permitted files. Extract the ZIP and
 open `record.html`. Use the file list to match each included attachment to its generated
-filename. A supervisor can export withdrawn file contents and receives the scoped audit
-history in either format.
+filename. The list also shows which originals are excluded because they are awaiting scan or
+quarantined. A supervisor can export available withdrawn file contents and receives the scoped
+audit history in either format.
 
 If current patient-marked answers or the full key of an active person-level link are in
 scope and you have **Can view patient information**, select **Include patient information**
@@ -662,12 +673,13 @@ Check the number and type before saving because both are permanent. On the docum
 **Do people need to read this version?** and select **Upload version**. Keep **Yes, people need to
 read it** unless the change does not change the work, such as a corrected spelling or layout; then
 choose **No new reading needed** and say so in the change summary. The answer cannot be changed
-later. The version is a draft. When it is ready, select **Send for approval**. The
+later. The version is a draft. When scanning is enabled, it starts **Awaiting scan**. When it is
+ready, select **Send for approval**. The
 application sends no notice, so tell the approvers.
 
 An approver holds the grant for the document's type. They find the version with **Show** set to
 **In review**, open the document and select **Approve version**. Download the file from the form,
-read it, check **What you sign**, which includes **Reading**, enter **Your password** and select **Sign approval**. The approval
+read it, check **What you sign**, which includes **Reading**, enter **Your password** and select **Sign approval**. Wait for a pending scan before signing. A held file also blocks scheduling, periodic review and reading acknowledgement. The approval
 cannot be changed or taken back. A version that should not be used is withdrawn instead, with
 **Withdraw version** and a reason; a supervisor can also withdraw a draft or an approved version
 that has no effective date yet.
@@ -1195,10 +1207,12 @@ event and continues through its own workflow.
    requirement, record its risk and how the laboratory will assess it. The plan approver
    reviews and signs the revision.
 3. Record the tests, runs and evidence. Use **Coverage** to find missing tests or open
-   failures. Keep a failed result and record what happened when it was checked again.
+   failures. Keep a failed result and record what happened when it was checked again. Check each
+   evidence file's scan status before approval or release signing.
 4. Complete the readiness list and record how each exception was handled. Review the proposed
    decision together with any limits. The owner and quality signer each sign the decision.
-5. Open the approved version to print the evidence or download the archive. Record supplier
+5. Open the approved version to print the evidence and its current scan status or download the
+   archive once every original is available. Record supplier
    changes as they occur. In **Review schedule**, choose **Owned by me** to find the reviews
    of your systems.
 
@@ -1275,7 +1289,8 @@ assistant request.
 ### 22. Follow a ticket and reply
 
 Open a ticket to see its status, the conversation and any form details, files or references
-shared with you. Send a reply to answer the laboratory. Replying to a resolved ticket or one
+shared with you. A file marked **Awaiting scan** or **Quarantined** is held and has no download
+link. Send a reply to answer the laboratory. Replying to a resolved ticket or one
 waiting for you returns it to the laboratory. To continue a closed ticket, select **New
 follow-up ticket**. The new record links back to the closed one.
 
@@ -1301,9 +1316,9 @@ open, return to the ticket and review what is current.
 ### 24. Find instructions from the laboratory
 
 On the portal home, select **Instructions** when available. Search by number or title and
-select the document number to download the version in effect. If a ticket form offers a
+select the document number to download the available version in effect. If a ticket form offers a
 **Client instruction**, select **Download** followed by its title, or **Browse instructions** to open the
-library.
+library. A held instruction shows its scan status in place of the download link.
 
 ### 25. Read a notice from the laboratory
 

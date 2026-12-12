@@ -11,7 +11,9 @@ from django.db import DatabaseError, transaction
 from django.http import Http404
 from django.urls import reverse
 
+from attachments import scanning
 from attachments.inspection import inspect_bytes
+from attachments.models import ScanRequest
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import AuditFile, AuditFileBlob, AuditFileDownload
@@ -211,6 +213,31 @@ class TestDownloading:
         assert {row.audit_id for row in rows} == {running.pk}
         assert [row.request_ref for row in rows] == [first["X-Request-ID"], second["X-Request-ID"]]
         assert all(row.request_ref and row.occurred_at for row in rows)
+
+    def test_hold_preserves_report_facts_and_withdrawal(self, client, running, aud, sup, settings):
+        settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+        clean, held = add(aud, running, files=[log_file(), log_file("other.txt", b"other")])
+        before = services.report_facts(fresh(running), sup)
+        client.force_login(sup)
+        page = main(client.get(url("detail", running.pk)))
+        assert "Awaiting scan" in page
+        for file in clean, held:
+            assert f'href="{download_url(running, file)}"' not in page
+            assert client.get(download_url(running, file)).status_code == 403
+        requests = ScanRequest.objects.filter(source=AuditFile._meta.label_lower)
+        scanning.complete(requests.get(object_id=clean.pk))
+        scanning.complete(requests.get(object_id=held.pk), reason="detected")
+        assert services.report_facts(fresh(running), sup) == before
+        form = main(client.get(url("file-withdraw", running.pk, held.pk)))
+        assert "Quarantined" in form and "The scanner detected a threat." in form
+        withdraw(sup, running, held, "Wrong log.")
+        page = main(client.get(url("detail", running.pk)))
+        assert "Scanned (clean)" in page and f'href="{download_url(running, clean)}"' in page
+        assert "Quarantined" in page and "The scanner detected a threat." in page
+        assert "other.txt" in page and f'href="{download_url(running, held)}"' not in page
+        assert client.get(download_url(running, held)).status_code == 403
+        assert client.get(download_url(running, clean)).content == LOG
+        assert AuditFileDownload.objects.get().file_id == clean.pk
 
     def test_the_download_is_get_only(self, client, running, stored, sup):
         client.force_login(sup)

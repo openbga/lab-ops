@@ -125,6 +125,9 @@ rules and staff region grants. Open **Team access** to limit staff tickets to th
 access settings start off. Add client organizations and contacts, then grant portal access to
 the appropriate organization or sites. [Desk setup](docs/workflows.md#12-set-up-the-desk)
 
+To scan uploaded files before users can open or download them, configure the local ClamAV
+scanner and run scheduled jobs. [Attachment scanning setup](docs/operations.md#attachment-scanning)
+
 ## Deploy to Render
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/openbga/lab-ops/tree/main)

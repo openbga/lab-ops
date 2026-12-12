@@ -1,12 +1,11 @@
 """Keep each distinct replacement and authorize earlier files like the current one."""
 
-import hashlib
-
 from django.core.exceptions import ValidationError
 from django.http import Http404
 
 from accounts.acting import acting_change
-from attachments.downloads import file_response
+from attachments import scanning
+from attachments.downloads import checked_file_response
 from attachments.services import check_batch
 from core.audit import record_event
 from core.modules import lock_enabled
@@ -32,7 +31,7 @@ def _inspect(files, *, agreement=None):
 
 
 def _attach(actor, agreement, upload):
-    AgreementFile.objects.create(
+    item = AgreementFile.objects.create(
         agreement=agreement,
         uploaded_by=actor,
         extension=upload.extension,
@@ -41,6 +40,7 @@ def _attach(actor, agreement, upload):
         sha256=upload.sha256,
         data=upload.data,
     )
+    scanning.register(item)
 
 
 @acting_change
@@ -49,16 +49,10 @@ def download(*, actor, agreement_id, file_id):
     actor = selectors.staff(actor)
     agreement = selectors.locked_agreement(actor, agreement_id)
     item = agreement.files.defer(None).filter(pk=file_id).first()
-    if (
-        item is None
-        or len(item.data) != item.size
-        or hashlib.sha256(item.data).hexdigest() != item.sha256
-    ):
+    if item is None:
         raise Http404("No such file.")
-    response = file_response(
-        item.data,
-        content_type=item.content_type,
-        size=item.size,
+    response = checked_file_response(
+        item,
         filename=f"agreement-{agreement.pk}-file-{item.pk}.{item.extension}",
     )
     record_event(actor=actor, action="agreements.file_downloaded", obj=item)

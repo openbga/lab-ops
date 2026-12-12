@@ -197,9 +197,16 @@
       "paragraphs": [
         "Completed training appears where the person is an attendee on the current revision. With Controlled documents on, completed acknowledgements also appear. A linked document opens where available. When no entry is visible, the page says No training history yet."
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Where a controlled document version is referenced from the training record, a held version shows its current scan status in place of the download link."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "training/urls.py",
     "training/views.py",
     "training/personnel/views.py",

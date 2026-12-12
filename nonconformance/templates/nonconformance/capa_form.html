@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui nonconformance desk %}
+{% load file_scans ui nonconformance desk %}
 {% comment %}
 One action on a CAPA (edit details, owner, status, investigation, plan actions, linked
 nonconformances, sending the plan for approval or returning it, effectiveness, close, reopen): a
@@ -44,7 +44,8 @@ revision.
     {% if evidence %}{% fact label="Evidence" wide=True %}{% include "nonconformance/includes/capa_evidence.html" with files=evidence.0 records=evidence.1 %}{% endfact %}{% endif %}
   </dl>{% endif %}
   {% if evidence_file %}<dl class="vr-facts mt-3">
-    {% fact label="File" %}<span class="vr-break-anywhere">{{ evidence_file.original_name }}</span>{% endfact %}
+    {% file_scan evidence_file as scan %}
+    {% fact label="File" %}<span class="vr-break-anywhere">{{ evidence_file.original_name }}</span> <span class="vr-muted small">{% scan_label scan %}</span>{% endfact %}
     {% fact label="Description" wide=True %}<span class="vr-break-anywhere">{{ evidence_file.description }}</span>{% endfact %}
     {% fact label="Added" %}<time datetime="{% reader_time evidence_file.added_at "c" %}">{% reader_time evidence_file.added_at %}</time> by {{ evidence_file.added_by|person }}{% endfact %}
   </dl>{% endif %}

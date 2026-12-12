@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load file_scans ui %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive multipart=form.is_multipart no_submit=blocked no_required_note=blocked keep=keep keep_id=agreement.pk %}
@@ -10,7 +10,8 @@
   </p>
   {% if current_file %}
     <p class="vr-form-note">
-      Current file · <a href="{% url 'agreements:download' agreement.pk current_file.pk %}">Download file {{ current_file.pk }}</a> · {{ current_file.extension|upper }} · {{ current_file.size|filesizeformat }}
+      {% file_scan current_file as scan %}
+      Current file · {% if scan.available %}<a href="{% url 'agreements:download' agreement.pk current_file.pk %}">Download file {{ current_file.pk }}</a>{% else %}File {{ current_file.pk }}{% endif %} · {{ current_file.extension|upper }} · {{ current_file.size|filesizeformat }} · {% scan_label scan %}
     </p>
   {% endif %}
   {% if form.groups and not blocked %}

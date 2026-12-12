@@ -387,6 +387,8 @@ def approve_plan(
         raise ValidationError(NEEDS_REQUIREMENT)
     if not shown or not constant_time_compare(shown, signing_key(actor, plan)):
         raise ValidationError(PLAN_CHANGED)
+    if hold := plan_evidence.requirement_hold(plan.requirements.all()):
+        raise ValidationError(hold)
     signature = signoffs.sign(
         signer=actor,
         proof=proof,

@@ -61,7 +61,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "7db57970e140c76b31cec6dfcd3ad13cb5d4efa76a6aebe2680cd2a3c3015eea"
+RELEASE_SETTINGS_SHA256 = "b4eaeb51049aa28b7f73462e32e1804b16b4702788ef0631efce7dba5806cf92"
 RELEASE_LOGGING_SHA256 = "cf575fdd7b2785faba14f273d95d3496f25d15527603ca8aaf2bdd3850ea79dd"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -1276,6 +1276,37 @@ def _assistants():
     )
 
 
+def _attachment_scanning():
+    from attachments.clamd import configured_path
+
+    if not settings.ATTACHMENT_SCANNER_SOCKET:
+        value = "Off"
+        note = (
+            "New uploads show Not scanned. Existing holds and quarantine decisions stay in "
+            "force. A deployment operator can connect a local scanner."
+        )
+    elif configured_path():
+        value = "Configured"
+        note = (
+            "Files stay unavailable until the local scanner clears them. A failed check "
+            "quarantines the file. See Scan attachments in Scheduled jobs for the last run."
+        )
+    else:
+        value = "Check configuration"
+        note = (
+            "Files stay held. A deployment operator must supply the absolute path to the "
+            "local scanner socket."
+        )
+    return Fact(
+        "attachment-scanning",
+        "Attachment scanning",
+        value,
+        "deployment",
+        note,
+        "ATTACHMENT_SCANNER_SOCKET",
+    )
+
+
 def _connection(facts):
     facts.append(
         _fact(
@@ -1293,6 +1324,7 @@ def _connection(facts):
     facts.append(
         _fact("content-security-policy", "Content security policy", ["MIDDLEWARE"], _policy)
     )
+    facts.append(_fact("attachment-scanning", "Attachment scanning", [], _attachment_scanning))
 
 
 def _policy():

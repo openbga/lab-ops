@@ -6,7 +6,7 @@
   "summary": "Check what was issued, who issued it and when it ends. The person, their named supervisor and administrators can read the details and evidence.",
   "tasks": [
     {"title": "Read the recorded evidence", "steps": [
-      "Select [[Download file]] if there is a current file.",
+      "Select [[Download file]] if the current file is available.",
       "Look under [[Evidence history]] for earlier files."
     ]},
     {"title": "Correct or withdraw a credential", "steps": [
@@ -39,9 +39,16 @@
       {"label": "Correct credential", "description": "The named supervisor and administrators can correct an open credential for an active staff member. A correction takes a reason and keeps the earlier revision. Staff member unavailable explains why this action is disabled for former staff."},
       {"label": "Withdraw credential", "description": "The named supervisor and administrators can withdraw an open credential with a reason. This also removes it from Due."},
       {"label": "Record history", "description": "Open the authorized values and attributed changes. Read the reasons and compare or export revisions there."}
-    ]}
+    ]},
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Current and historical evidence shows scan status and any quarantine reason. Available originals can be downloaded by authorized readers."
+      ]
+    }
   ],
   "sources": [
+    "attachments/scanning.py",
     "training/personnel/urls.py",
     "training/personnel/views.py",
     "training/personnel/models.py",

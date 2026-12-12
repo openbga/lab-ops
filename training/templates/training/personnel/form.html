@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load file_scans ui %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
   {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive multipart=form.is_multipart no_submit=blocked %}
@@ -9,7 +9,10 @@
       {% if current %}{% fact label="Current assignment" value=current wide=True %}{% endif %}
       {% if credential %}
         {% fact label="Credential" wide=True %}{{ credential.number }} · {{ credential.name }}{% endfact %}
-        {% if credential.evidence_id %}{% fact label="Current file" %}File {{ credential.evidence_id }} · {{ credential.evidence.extension|upper }} · {{ credential.evidence.size|filesizeformat }}{% endfact %}{% endif %}
+        {% if credential.evidence_id %}
+          {% file_scan credential.evidence as scan %}
+          {% fact label="Current file" wide=True %}File {{ credential.evidence_id }} · {{ credential.evidence.extension|upper }} · {{ credential.evidence.size|filesizeformat }} · {% scan_label scan %}{% endfact %}
+        {% endif %}
       {% endif %}
     </dl>
     {% if grouped %}

@@ -11,7 +11,8 @@
       "title": "Check that the jobs run",
       "steps": [
         "Look for a [[Not running]] notice at the top. Without one, the jobs ran in the last 30 minutes.",
-        "In [[Jobs]], read [[Last run]] and [[Outcome]] for each job. A failed job shows the error's name."
+        "In [[Jobs]], read [[Last run]] and [[Outcome]] for each job. A failed job shows the error's name.",
+        "If the deployment scans files, look for [[Scan attachments]]."
       ]
     },
     {
@@ -145,6 +146,10 @@
           "description": "Verifies the existing chain before sealing change events, sensitive access records, sign-in history and sign-offs. Last run did shows any nonzero totals for seals, covered records, newly sealed records and records awaiting a seal. A verification problem makes the job fail. See Audit seals in Security settings and use the verification command in the operations guide to investigate."
         },
         {
+          "label": "Scan attachments",
+          "description": "When configured, queues older uploads and checks held files in batches. Last run did shows counts for the latest run if it succeeded. Only administrators with access to every region can see these totals. A scanner error marks the run failed. Files awaiting a result stay held and are retried later."
+        },
+        {
           "label": "Last run",
           "description": "The date and time the job's last run started, in your display time zone, or Never."
         },
@@ -251,6 +256,7 @@
     "jobs/selectors.py",
     "jobs/models.py",
     "jobs/registry.py",
+    "attachments/scan_job.py",
     "webhooks/dispatch.py",
     "checklists/schedule.py",
     "due/reminders.py",

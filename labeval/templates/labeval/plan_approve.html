@@ -11,7 +11,7 @@
   {% if items %}
   <fieldset class="vr-form-section">
     <legend>Requirements</legend>
-    <p class="vr-form-note">Read each attached file before you sign. Files have not been scanned for viruses.</p>
+    <p class="vr-form-note">Read each attached file before you sign.</p>
     {% for item in items %}
       <dl class="vr-facts">
         {% fact wide=True %}{% fill label %}Requirement {{ forloop.counter }}{% endfill %}{{ item.description|linebreaksbr }}{% endfact %}
@@ -19,7 +19,7 @@
         {% fact label="How to check it" value=item.get_method_display %}
         {% fact label="Reason or test notes" wide=True value=item.rationale|linebreaksbr %}
         {% if item.evidence_id %}
-          {% fact label="Evidence file" wide=True %}<a href="{% url 'labeval:requirement-evidence' version.system_id version.pk plan.pk item.pk %}" download><span class="vr-break-anywhere">{{ item.evidence.original_name }}</span></a> · {{ item.evidence.size }} bytes · {{ item.evidence.content_type }}{% endfact %}
+          {% fact label="Evidence file" wide=True %}{% include "labeval/requirement_file.html" with item=item version=version only %} · {{ item.evidence.size }} bytes · {{ item.evidence.content_type }}{% endfact %}
           {% fact label="File checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ item.evidence.sha256 }}</span>{% endfact %}
         {% endif %}
       </dl>

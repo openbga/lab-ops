@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from django import forms
 from django.core.exceptions import ValidationError
 
+from . import scanning
 from .inspection import ACCEPT, ALLOWED_TEXT, clean_name, inspect_upload
 from .limits import human_size, max_entry_bytes, max_file_bytes, max_files
 from .services import check_batch
@@ -74,6 +75,7 @@ class FilesInput(forms.FileInput):
         context["widget"].update(
             {
                 "allowed": ALLOWED_TEXT,
+                "scanning": scanning.enabled(),
                 "single": self.single,
                 "max_files": max_files(),
                 "max_file": human_size(min(max_file_bytes(), max_entry_bytes())),
@@ -164,7 +166,7 @@ class AttachmentsField(forms.FileField):
 class WithdrawForm(forms.Form):
     reason = forms.CharField(
         label="Reason for withdrawal",
-        help_text="Kept with the file's history. Clients no longer reach the file; staff see it "
-        "labelled and only supervisors can still download it.",
+        help_text="Staff can see the reason. Clients lose access to the file. Only supervisors "
+        "can download a withdrawn file, and only if its scan status allows it.",
         widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
     )

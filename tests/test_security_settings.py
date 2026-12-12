@@ -213,6 +213,19 @@ def test_staff_sign_in_shows_policy_without_provider_details(settings):
         assert_changed("staff-sso", "ACCOUNT_ADAPTER")
 
 
+@pytest.mark.parametrize(
+    ("socket", "expected"),
+    [("", "Off"), ("relative/file", "Check configuration"), ("/private/scan.sock", "Configured")],
+)
+def test_scanner_configuration_does_not_display_a_socket_path(settings, socket, expected):
+    settings.ATTACHMENT_SCANNER_SOCKET = socket
+    item = fact("attachment-scanning")
+    assert item.value == expected
+    assert item.source == "deployment"
+    if socket:
+        assert socket not in repr(item)
+
+
 def test_sign_in_by_code_follows_the_setting():
     with override_settings(**SENDS_NOTHING):
         assert fact("sign-in-code").value == "Off"

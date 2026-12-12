@@ -155,7 +155,7 @@ def test_only_admin_changes_supervisor_and_old_dialog_is_revoked(
     assertContains(client.get(history(tech)), page("create", tech))
 
 
-def test_position_is_an_exact_controlled_version(client, lead, tech, assignment, version):
+def test_position_is_an_exact_controlled_version(client, lead, tech, assignment, version, settings):
     client.force_login(lead)
     url = page("position", tech)
     lookup = reverse("lookup", args=["personnel-positions"])
@@ -165,6 +165,11 @@ def test_position_is_an_exact_controlled_version(client, lead, tech, assignment,
     download = reverse("documents:version-file", args=[version.document_id, version.pk])
     client.force_login(tech)
     assertContains(client.get(history(tech)), download)
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    held = client.get(history(tech))
+    assertContains(held, "Awaiting scan")
+    assertNotContains(held, download)
+    settings.ATTACHMENT_SCANNER_SOCKET = ""
     assert client.get(url).status_code == 403
     retire(lead, version.document, laboratory_today(), days=0)
     assertNotContains(client.get(history(tech)), download)

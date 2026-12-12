@@ -35,6 +35,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from accounts import kept
+from attachments import scanning
 from attachments.downloads import file_response
 from client_notices import selectors as notices
 from client_notices.models import notice_number
@@ -412,6 +413,11 @@ class Closing:
         self.hidden, self.changed = hidden or {}, changed
         self.digest = signing.facts_digest(facts, signer)
         self.unavailable, self.allowed, self.url = unavailable, allowed, url
+
+
+def _file_scans(files):
+    """Current availability, kept outside the signed facts and their checksum."""
+    return {file.pk: scanning.state(file) for file in files}
 
 
 def _closing_response(
@@ -1081,6 +1087,7 @@ def _detail_page(request, pk):
                 else "Its owner or a supervisor links other nonconformances while it is open."
             ),
             "files": files,
+            "file_scans": _file_scans(files),
             "files_empty": (
                 "Add photos, printouts, logs or reports that show what happened or what was done."
                 if work
@@ -1537,6 +1544,7 @@ def nonconformance_close(request, pk):
             "page_title": title,
             "nc": state.record,
             "submit_label": "Sign and close",
+            "file_scans": _file_scans(selectors.files(state.record)),
             "crumbs": _crumbs(state.record, title),
         },
     )

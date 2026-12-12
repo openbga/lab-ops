@@ -212,7 +212,8 @@ class TestReportSigns:
         assert signed.status_code == 302
         assert fresh(full).status == AuditStatus.REPORTED
 
-    def test_the_page_lists_what_the_report_signs(self, client, full, sup, sup2):
+    def test_the_page_lists_what_the_report_signs(self, client, full, sup, sup2, settings):
+        settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
         go(
             services.prepare_report,
             sup,
@@ -225,6 +226,7 @@ class TestReportSigns:
         assert "What was examined" in page and "ORD-TEST-000101" in page
         assert "SOP-TEST-001" in page and "balance-log-SECRETNAME.txt" in page
         assert "Files" in page
+        assert "Current scan (outside the signature) · Awaiting scan" in page
 
 
 # --- 8. the acknowledgement ---------------------------------------------------------------------

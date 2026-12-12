@@ -29,6 +29,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "You can withdraw an Awaiting scan or Quarantined file. The file metadata, scan status and withdrawal stay on record. Held originals remain unavailable."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Opens from Withdraw below a file under Evidence on the CAPA, as a dialog or a full page. Only a supervisor (the admin role included) may open it, on an open or a closed CAPA, for an action in any state; anyone else is refused (A supervisor withdraws an evidence file.). A file that is not on this CAPA answers Not found. Opened for a file already withdrawn, it returns to the CAPA with This file was already withdrawn. While the optional nonconformance module is off it answers Not found."
@@ -86,6 +92,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "nonconformance/urls.py",
     "nonconformance/capa_views.py",
     "nonconformance/capa_forms.py",

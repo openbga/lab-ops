@@ -11,7 +11,9 @@ from django.db import DatabaseError, connection, transaction
 from django.http import Http404
 from django.urls import reverse
 
+from attachments import scanning
 from attachments.inspection import inspect_bytes
+from attachments.models import ScanRequest
 from core.models import AuditEvent, LabModule
 from nonconformance import capa_services, services
 from nonconformance.models import (
@@ -688,6 +690,35 @@ class TestDownload:
         assert response["Content-Security-Policy"] == "default-src 'none'; sandbox"
         assert "no-store" in response["Cache-Control"]
         assert response["Content-Length"] == str(len(LOG))
+
+    def test_only_clean_files_download_even_after_withdrawal(
+        self, client, owned, agent, lead, settings
+    ):
+        settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+        clean, held = add(agent, owned, files=[log_file(), log_file("other.txt", b"other")])
+        detail = reverse("nonconformance:detail", args=[owned.pk])
+        client.force_login(lead)
+        page = main(client.get(detail))
+        assert "Awaiting scan" in page
+        for file in clean, held:
+            assert f'href="{self.url(owned, file)}"' not in page
+            assert client.get(self.url(owned, file)).status_code == 403
+        assert not FileDownload.objects.exists()
+
+        requests = ScanRequest.objects.filter(source=RecordFile._meta.label_lower)
+        scanning.complete(requests.get(object_id=clean.pk))
+        scanning.complete(requests.get(object_id=held.pk), reason="detected")
+        settings.ATTACHMENT_SCANNER_SOCKET = ""
+        withdraw(lead, held)
+        page = main(client.get(detail))
+        assert "Scanned (clean)" in page and f'href="{self.url(owned, clean)}"' in page
+        assert "Quarantined" in page and "The scanner detected a threat." in page
+        assert "other.txt" in page and f'href="{self.url(owned, held)}"' not in page
+        assert client.get(self.url(owned, held)).status_code == 403
+        assert client.get(self.url(owned, clean)).content == LOG
+        assert FileDownload.objects.get().file_id == clean.pk
+        history = reverse("nonconformance:file-downloads", args=[owned.pk])
+        assert "Scanned (clean)" in main(client.get(history))
 
     def test_a_withdrawn_file_downloads_for_a_supervisor_only(self, client, owned, agent, lead):
         [stored] = add(agent, owned)

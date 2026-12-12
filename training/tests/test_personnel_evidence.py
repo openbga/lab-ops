@@ -8,8 +8,11 @@ import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.urls import reverse
+from django.utils import timezone
 
+from attachments import scan_job
 from attachments.inspection import inspect_bytes
+from attachments.models import ScanRequest
 from core import history
 from core.models import AuditEvent, LabModule, RecordRevision
 from documents.services import laboratory_today
@@ -141,6 +144,38 @@ def test_same_evidence_does_not_create_another_file_or_replace_attribution(
     assert CredentialFile.objects.get().uploaded_by_id == credential.created_by_id
 
 
+def test_scans_follow_credential_evidence_through_withdrawal(
+    client, admin, tech, upload, settings, monkeypatch
+):
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    credential = services.add_credential(actor=admin, person=tech, files=[upload], **FIELDS)
+    args = [tech.pk, credential.pk]
+    detail = reverse("training:personnel:detail", args=args)
+    first = reverse("training:personnel:file", args=[*args, credential.evidence_id])
+    client.force_login(admin)
+    for page in (detail, reverse("training:personnel:edit", args=args)):
+        text = client.get(page).content.decode()
+        assert "Awaiting scan" in text and first not in text
+    assert client.get(first).status_code == 403
+    corrected = _correct(
+        admin, credential, files=[inspect_bytes("new.txt", b"New copy")], reason="Reissued."
+    )
+    current = reverse("training:personnel:file", args=[*args, corrected.evidence_id])
+    services.withdraw_credential(
+        actor=admin, credential=corrected, expected_revision=corrected.revision, reason="Replaced."
+    )
+    assert ScanRequest.objects.filter(source="training.credentialfile").count() == 2
+    monkeypatch.setattr("attachments.clamd.scan", lambda data: data == upload.data)
+    scan_job.run(timezone.now())
+    client.force_login(tech)
+    text = client.get(detail).content.decode()
+    assert "The scanner detected a threat." in text and current not in text
+    assert "Scanned (clean)" in text and first in text
+    assert client.get(current).status_code == 403
+    assert not AuditEvent.objects.filter(action=DOWNLOAD).exists()
+    assert client.get(first).content == upload.data
+
+
 def test_refused_changes_do_not_displace_evidence(admin, credential, upload):
     with pytest.raises(ValidationError):
         _correct(admin, credential, files=[upload], remove_file=True, reason="Ambiguous choice.")
@@ -174,8 +209,8 @@ def test_file_belongs_to_the_person_and_credential_and_requires_audit(
     ):
         with pytest.raises(RuntimeError, match="audit failed"):
             _download(tech, credential, credential.evidence_id)
-    with patch("training.personnel.evidence.hashlib") as digest:
-        digest.sha256.return_value.hexdigest.return_value = "0" * 64
+    with patch("attachments.scanning.sha256") as digest:
+        digest.return_value.hexdigest.return_value = "0" * 64
         with pytest.raises(Http404):
             _download(tech, credential, credential.evidence_id)
     assert not AuditEvent.objects.filter(action=DOWNLOAD).exists()

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 
+from attachments import scanning
 from attachments.inspection import inspect_bytes
 from clients.models import ClientContact, ClientSite
 from clients.services import hold_directory
@@ -180,9 +181,11 @@ def _hold(mailbox, fingerprint, message, reason, target=None):
         thread_reference=target.delivery.reference if target and target.delivery else None,
     )
     if target:
-        HeldFile.objects.bulk_create(
+        files = HeldFile.objects.bulk_create(
             [HeldFile(message=held, name=file.name, content=file.data) for file in message.files]
         )
+        for file in files:
+            scanning.register(file)
     return receipt
 
 
@@ -240,11 +243,17 @@ def _release(mailbox, held):
             or target.category != held.category
         ):
             raise refused
-        files = tuple(
-            inspect_bytes(file.name, bytes(file.content)) for file in held.files.order_by("pk")
-        )
+        files = []
+        for file in held.files.order_by("pk"):
+            data = bytes(file.content)
+            scanning.require_available(file, data)
+            files.append(inspect_bytes(file.name, data))
         return _deliver(mailbox, held, target, files)
     except Busy:
         raise ValidationError("Ticket routing is busy. Try releasing this message again.") from None
+    except scanning.FileHeld as exc:
+        raise ValidationError(
+            "A file is unavailable. Review the file scans before release."
+        ) from exc
     except _Hold, PermissionDenied, ValidationError:
         raise refused from None

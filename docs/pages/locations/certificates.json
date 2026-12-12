@@ -40,7 +40,13 @@
       {"label": "Certificate or laboratory ID", "description": "The identifier assigned by the authority."},
       {"label": "Valid from / Valid until", "description": "The start and end dates as recorded, or a dash when blank. Both dates count as valid. A blank date sets no limit on that side."},
       {"label": "Status", "description": "Calculated for today's date in the organization's time zone. Current means today falls within the validity dates. Not yet valid means the start date is in the future. Expired means the end date has passed."}
-    ]}
+    ]},
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Evidence awaiting scan or quarantined shows its status and any quarantine reason without a download link."
+      ]
+    }
   ],
-  "sources": ["locations/urls.py", "locations/views.py", "locations/models.py", "locations/templates/locations/certificates.html", "templates/includes/pagination.html", "templates/includes/grid_toolbar.html", "core/grids.py", "core/preferences.py", "core/lab_profile.py", "core/lab_profile_forms.py", "core/setup_boards.py"]
+  "sources": ["attachments/scanning.py", "locations/urls.py", "locations/views.py", "locations/models.py", "locations/templates/locations/certificates.html", "templates/includes/pagination.html", "templates/includes/grid_toolbar.html", "core/grids.py", "core/preferences.py", "core/lab_profile.py", "core/lab_profile_forms.py", "core/setup_boards.py"]
 }

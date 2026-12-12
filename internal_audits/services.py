@@ -52,6 +52,7 @@ from django.utils import timezone
 
 from accounts.acting import acting_change
 from accounts.roles import AUDIT_CAPABILITY, has_capability, require_staff
+from attachments import scanning
 from attachments.services import check_batch
 from core import history, signing_policy, signoffs
 from core.audit import record_event
@@ -2132,6 +2133,7 @@ def add_files(*, actor, audit, expected_revision, description, files, reason="")
             added_by=actor,
         )
         AuditFileBlob.objects.create(file=audit_file, data=item.data)
+        scanning.register(audit_file)
         _event(actor, "internal_audit.file_added", audit, after=file_payload(audit_file))
         stored.append(audit_file)
     _save(audit)

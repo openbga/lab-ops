@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui desk %}
+{% load ui desk file_scans %}
 {% comment %}
 One step of a version (documents.views): Send for approval, Withdraw version and Set effective date,
 in the shared form dialog (core.form_surfaces), a full page without script. The hidden
@@ -19,6 +19,8 @@ after a refusal: no submit is offered; what was typed stays in its fields to cop
     {% fact label="Performing laboratory" value=document.laboratory_label %}
     {% fact label="Version" value=version.label %}
     {% fact label="Status" %}{% status label=version.status_label tone=version.status_tone plain=True %}{% endfact %}
+    {% file_scan version as scan %}
+    {% fact label="File" %}{% scan_label scan %}{% endfact %}
     {% fact label="Uploaded" %}<time datetime="{% reader_time version.created_at "c" %}">{% reader_time version.created_at %}</time> by {{ version.created_by|person }}{% endfact %}
     {% fact label="Change summary" wide=True value=version.change_summary|linebreaksbr %}
   </dl>

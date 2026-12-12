@@ -60,9 +60,16 @@
           "description": "If the profile changed after you opened the form, the upload is refused; choose the file again after reloading."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "With scanning on, an uploaded or replacement logo becomes the current logo and its image stays held until cleared. The profile and client portal show its current scan status."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "config/urls.py",
     "core/lab_profile_views.py",
     "core/lab_profile_forms.py",

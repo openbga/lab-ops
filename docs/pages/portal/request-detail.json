@@ -188,7 +188,7 @@
         },
         {
           "label": "Files on a message",
-          "description": "Files sent with a message are listed under it with their size and Not scanned. Select a name to download the file; it is never opened in the portal. Files the laboratory keeps internal, or has withdrawn, are not shown. Not scanned means no virus scanner has checked the file. Its type was checked from its content (an image must decode, every page or frame of it, a PDF must have a document structure, a Word or Excel file must be a valid package without macros), and it is always downloaded rather than opened here, but it can still carry harmful content. Open it only with up-to-date software, and ask the sender when something looks wrong."
+          "description": "Files shared with you appear under the message with their size and scan status. Select an available file's name to download it. Internal and withdrawn files stay hidden. Awaiting scan means the check is pending. Scanned (clean) means the scanner completed without a detection. Quarantined shows a reason and blocks access to the file. Not scanned means scanning is off and there is no scan request. File status does not grant access."
         },
         {
           "label": "Status: ...",
@@ -214,7 +214,7 @@
         },
         {
           "label": "Files",
-          "description": "Optional. Photos, scans and documents for the laboratory: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together. On a phone you can take a photo or pick one from your library. Each file is checked, and an image may have at most 100 pages or frames. After a validation error, Files lists the previous selection. Choose the files again, or check the box to leave out the ones you omit. Files are not scanned for viruses."
+          "description": "Optional. Photos, scans and documents for the laboratory: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together. On a phone you can take a photo or pick one from your library. Each file is checked, and an image may have at most 100 pages or frames. After a validation error, Files lists the previous selection. Choose the files again, or check the box to leave out the ones you omit. With scanning on, files stay unavailable until they pass a scan."
         },
         {
           "label": "Send reply",

@@ -28,7 +28,7 @@
   "good_to_know": [
     "New agreements require a current supplier or an active client organization.",
     "A reviewer needs current access to the client. Only the assigned reviewer records the outcome.",
-    "Earlier files stay available. Leave the file blank on edit to keep the current one."
+    "Earlier files stay on record. Leave the file blank on edit to keep the current one."
   ],
   "sections": [
     {
@@ -100,9 +100,16 @@
           "description": "The form cannot save when the supplier is retired or the organization is inactive on add, the agreement has ended on edit, or a record changed while the form was open. Check the latest record before trying the action again."
         }
       ]
+    },
+    {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "With scanning on, a new agreement file stays held until cleared. An authorized reader sees the current file's status. An authorized editor can save an ordinary correction or attach a replacement."
+      ]
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "agreements/urls.py",
     "agreements/selectors.py",
     "agreements/models.py",

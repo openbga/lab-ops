@@ -29,6 +29,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The version's file must be available before the effective date can be set. A scan hold leaves earlier signed facts on record."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "Only supervisors and the admin role may open this form; anyone else is refused. It opens from Set effective date on the document's page, as a dialog or a full page, only for an approved version without an effective date on a document that is not retired; opened otherwise, it returns to the document with the reason. While the optional controlled documents module is off it answers Not found."
@@ -98,6 +104,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "documents/urls.py",
     "documents/views.py",
     "documents/forms.py",

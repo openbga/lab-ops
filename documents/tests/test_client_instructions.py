@@ -3,19 +3,24 @@
 from datetime import timedelta
 
 import pytest
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
+from attachments import scan_job
 from attachments.inspection import inspect_bytes
-from documents import client_instructions, services
+from attachments.models import ScanRequest
+from documents import client_instructions, reading, services
 from documents.models import DocumentType
 from documents.sample import text_pdf
 
-from .conftest import grant
+from .conftest import grant, signed_submission
 from .test_flow import approved
 from .test_pages import effective, fresh, submitted, upload
+from .test_reading_requests import assign
+from .test_reviews import approve, review, schedule
 
 pytestmark = pytest.mark.django_db
 
@@ -243,3 +248,112 @@ def test_damaged_approval_or_file_suppresses_the_whole_entry(
     assert client.get(download(published.document)).status_code == 404
     assert client_instructions.current_instruction(portal, published.document_id) is None
     assert client_instructions.preview_instruction(admin, published.document_id) is None
+
+
+def test_held_version_waits_for_scan_before_approval_and_download(
+    client, module_on, lead, approver, team, portal, settings, monkeypatch
+):
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    document = instruction(lead, team)
+    file = inspect_bytes("guide.txt", b"Contact the desk.")
+    version = submitted(lead, document, file)
+    assert ScanRequest.objects.filter(source="documents.version", object_id=version.pk).exists()
+    detail = reverse("documents:detail", args=[document.pk])
+    staff_file = reverse("documents:version-file", args=[document.pk, version.pk])
+    client.force_login(approver)
+    page = client.get(detail).content.decode()
+    assert "Awaiting scan" in page and staff_file not in page
+    assert reverse("documents:version-approve", args=[document.pk, version.pk]) not in page
+    assert reverse("documents:version-return", args=[document.pk, version.pk]) in page
+    assert client.get(staff_file).status_code == 403
+    with pytest.raises(ValidationError, match="Awaiting scan"):
+        approve(approver, document, version)
+    assert not fresh(version).approval_id
+    client.force_login(portal)
+    assert client.get(download(document)).status_code == 404
+
+    monkeypatch.setattr("attachments.clamd.scan", lambda data: True)
+    scan_job.run(timezone.now())
+    approve(approver, document, version)
+    schedule(lead, document, version, services.laboratory_today())
+    assert client.get(download(document)).content == file.data
+    client.force_login(approver)
+    assert client.get(staff_file).content == file.data
+
+
+def test_existing_instruction_held_on_enablement_preserves_signed_facts(
+    client, module_on, lead, approver, team, portal, tech, settings, monkeypatch
+):
+    document = instruction(lead, team)
+    version = effective(lead, approver, document, inspect_bytes("guide.txt", b"Desk hours"))
+    assign(lead, document, person=tech)
+    checksum = version.approval.checksum
+    library = reverse("portal:instructions")
+    client.force_login(portal)
+    assert b"Not scanned" in client.get(library).content
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    assert client.get(download(document)).status_code == 403
+    assert b"Awaiting scan" in client.get(library).content
+
+    monkeypatch.setattr("attachments.clamd.scan", lambda data: False)
+    scan_job.run(timezone.now())
+    settings.ATTACHMENT_SCANNER_SOCKET = ""
+    page = client.get(library).content.decode()
+    assert "Quarantined" in page and "The scanner detected a threat." in page
+    assert document.title in page and download(document) not in page
+    assert client.get(download(document)).status_code == 403
+    client.force_login(lead)
+    assert (
+        client.get(reverse("documents:version-file", args=[document.pk, version.pk])).status_code
+        == 403
+    )
+    with pytest.raises(ValidationError, match="threat"):
+        review(approver, document, version)
+    client.force_login(tech)
+    waiting = client.get(reverse("documents:to-read")).content
+    assert b"Quarantined" in waiting
+    assert reverse("documents:acknowledge", args=[document.pk, version.pk]).encode() not in waiting
+    with pytest.raises(ValidationError, match="threat"):
+        reading.acknowledge(actor=tech, document=document, version_id=version.pk)
+    current = fresh(version)
+    assert current.approval.checksum == checksum
+    assert services.decision_intact(current, current.approval)
+
+
+def test_held_approved_version_can_be_withdrawn_but_not_scheduled(
+    module_on, lead, approver, team, settings
+):
+    document = instruction(lead, team)
+    version = approved(lead, approver, document, inspect_bytes("guide.txt", b"Office hours"))
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    with pytest.raises(ValidationError, match="Awaiting scan"):
+        schedule(lead, document, version, services.laboratory_today())
+    services.withdraw_version(
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        reason="Replace the guide.",
+        expected_revision=fresh(document).revision,
+    )
+    assert fresh(version).state == "withdrawn"
+
+
+def test_approval_opened_before_hold_cannot_be_signed_but_can_be_returned(
+    client, module_on, lead, approver, team, settings
+):
+    document = instruction(lead, team)
+    version = submitted(lead, document, inspect_bytes("guide.txt", b"Contact the desk"))
+    keys = [document.pk, version.pk]
+    client.force_login(approver)
+    approval = reverse("documents:version-approve", args=keys)
+    shown = signed_submission(client.get(approval), reason="Checked the guide.")
+    settings.ATTACHMENT_SCANNER_SOCKET = "/tmp/example-scanner.sock"
+    refused = client.post(approval, shown)
+    assert refused.status_code == 200 and refused.context["unavailable"] == "Awaiting scan"
+    assert reverse("documents:version-file", args=keys).encode() not in refused.content
+    assert not fresh(version).approval_id
+    reject = reverse("documents:version-return", args=keys)
+    response = client.post(
+        reject, signed_submission(client.get(reject), reason="Replace the guide.")
+    )
+    assert response.status_code == 302 and fresh(version).rejection_id

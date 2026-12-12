@@ -38,6 +38,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "Evidence rows keep their file details and show the current scan status. Open an evidence file when it is available."
+      ]
+    },
+    {
       "title": "Access and timing",
       "paragraphs": [
         "Staff can read approved plans while Lab eVal is on. Clients cannot open these records.",
@@ -69,7 +75,7 @@
         },
         {
           "label": "Requirements",
-          "description": "Each row shows the description, risk, planned method and coverage. Coverage shows the names of linked tests, a missing test warning, a decision to skip testing or a supplier or earlier evidence download. The reason appears when recorded. Downloads use a generated filename and require a matching checksum. Files have no virus scan."
+          "description": "Each row shows the description, risk, planned method and coverage. Coverage shows the names of linked tests, a missing test warning, a reason to skip testing if recorded, or supplier or earlier evidence with its current scan status. Available downloads use a generated name and require a matching checksum."
         },
         {
           "label": "Tests",
@@ -91,6 +97,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "labeval/testing_urls.py",
     "labeval/testing_views.py",
     "labeval/testing.py",

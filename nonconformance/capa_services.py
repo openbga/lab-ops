@@ -58,6 +58,7 @@ from django.utils import timezone
 
 from accounts.acting import acting_change
 from accounts.roles import require_staff
+from attachments import scanning
 from attachments.services import check_batch
 from core import history, signoffs
 from core.audit import record_event, snapshot
@@ -1685,6 +1686,7 @@ def add_evidence_files(*, actor, capa, expected_revision, action, description, f
             added_by=actor,
         )
         CapaEvidenceFileBlob.objects.create(file=evidence_file, data=item.data)
+        scanning.register(evidence_file)
         record_event(
             actor=actor,
             action="capa_action.evidence_added",

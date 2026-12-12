@@ -59,7 +59,7 @@ inside a signed closing's section of the record's Closing panel).
 </ul>
 <h{{ level }} class="h6 mt-3">Files ({{ facts.files|length }})</h{{ level }}>
 <ul>
-  {% for row in facts.files %}<li class="vr-break-anywhere">{% if row.withdrawn %}<s>{{ row.description }}</s>{% else %}{{ row.description }}{% endif %} <span class="vr-muted small vr-break-anywhere">({{ row.name }}, {{ row.size|file_size }}, {{ row.size }} bytes{% if row.withdrawn %}, withdrawn{% endif %}; SHA-256 {{ row.sha256 }})</span></li>{% empty %}<li>None.</li>{% endfor %}
+  {% for row in facts.files %}<li class="vr-break-anywhere">{% if row.withdrawn %}<s>{{ row.description }}</s>{% else %}{{ row.description }}{% endif %} <span class="vr-muted small vr-break-anywhere">({{ row.name }}, {{ row.size|file_size }}, {{ row.size }} bytes{% if row.withdrawn %}, withdrawn{% endif %}; SHA-256 {{ row.sha256 }})</span> {% current_file_scan file_scans row.id %}</li>{% empty %}<li>None.</li>{% endfor %}
 </ul>
 {% if facts.closing.note %}<dl class="vr-facts">
   {% fact label="Closing note" wide=True value=facts.closing.note|linebreaksbr %}

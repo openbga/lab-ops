@@ -31,6 +31,12 @@
   ],
   "sections": [
     {
+      "title": "Attachment scanning",
+      "paragraphs": [
+        "The file must be available before you can acknowledge reading it. Wait for a pending scan. A quarantined file requires follow-up with the document owner."
+      ]
+    },
+    {
       "title": "Access",
       "paragraphs": [
         "It opens from the document's number on To read, or from Read and acknowledge on the document's page, as a dialog or a full page. Only the person asked to read the version may open it; anyone else gets You are not asked to read this version. as Not found. Your laboratory role is checked again when you sign. While the optional controlled documents module is off it answers Not found.",
@@ -151,6 +157,7 @@
     }
   ],
   "sources": [
+    "attachments/scanning.py",
     "documents/urls.py",
     "documents/reading.py",
     "documents/reading_views.py",

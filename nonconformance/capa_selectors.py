@@ -11,6 +11,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from accounts.roles import require_staff
+from attachments import scanning
 from core import signoffs
 from core.models import SignOffMeaning
 from core.modules import require_enabled
@@ -235,7 +236,7 @@ def evidence_files(capa):
     """The evidence files of every action of `capa`, withdrawn ones included, oldest first. The
     bytes are in another table (CapaEvidenceFileBlob): nothing here loads them. The caller has read
     the CAPA through staff_capas."""
-    return (
+    return scanning.with_scan_state(
         CapaEvidenceFile.objects.filter(action__capa=capa)
         .select_related("added_by", "withdrawn_by")
         .order_by("added_at", "pk")
@@ -286,9 +287,11 @@ def readable_evidence_file(user, capa_id, file_id):
 def evidence_file_bytes(evidence_file):
     """The bytes of one evidence file the caller has already authorized."""
     try:
-        return CapaEvidenceFileBlob.objects.values_list("data", flat=True).get(file=evidence_file)
+        data = CapaEvidenceFileBlob.objects.values_list("data", flat=True).get(file=evidence_file)
     except ObjectDoesNotExist as error:
         raise CapaEvidenceFile.DoesNotExist from error
+    scanning.require_available(evidence_file, data)
+    return data
 
 
 def newest_evidence_download(capa):
@@ -315,6 +318,7 @@ def evidence_downloads_page(capa, number, upto):
     )
     page = Paginator(records, DOWNLOADS_PAGE_SIZE).get_page(number)
     rows = list(page.object_list)
+    scanning.preload(row.file for row in rows)
     accounts = User.objects.in_bulk({row.account_id for row in rows})
     for row in rows:
         row.person = accounts.get(row.account_id)

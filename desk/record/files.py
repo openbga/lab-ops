@@ -7,6 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.core.exceptions import PermissionDenied
 
+from attachments import scanning
 from attachments.inspection import KINDS
 from attachments.models import Attachment
 from attachments.services import file_bytes, readable_attachment
@@ -27,7 +28,12 @@ def _path(attachment):
 @dataclass(frozen=True)
 class FileRow:
     attachment: Attachment
-    permitted: bool
+    scan: scanning.ScanState
+    supervisor: bool
+
+    @property
+    def permitted(self):
+        return self.scan.available and (not self.attachment.is_withdrawn or self.supervisor)
 
     @property
     def path(self):
@@ -50,12 +56,14 @@ def file_list(actor, ticket):
             "extension",
             "content_type",
             "size",
-            "scan_status",
             "withdrawn_at",
         )
     )
     supervisor = is_supervisor(actor)
-    return [FileRow(file, not file.is_withdrawn or supervisor) for file in attachments]
+    return [
+        FileRow(file, scanning.state(file), supervisor)
+        for file in scanning.with_scan_state(attachments)
+    ]
 
 
 def _write_attachment(archive, actor, ticket, row):
@@ -78,11 +86,8 @@ def _write_attachment(archive, actor, ticket, row):
 
     try:
         data = bytes(file_bytes(attachment))
-    except Attachment.DoesNotExist as exc:
+    except (Attachment.DoesNotExist, scanning.FileHeld) as exc:
         raise ExportUnavailable(UNVERIFIED) from exc
-    # The immutable digest binds the bytes to the file that passed intake inspection.
-    if len(data) != attachment.size or sha256(data).hexdigest() != attachment.sha256:
-        raise ExportUnavailable(UNVERIFIED)
     archive.writestr(row.path, data)
     return attachment
 

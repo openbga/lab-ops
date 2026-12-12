@@ -1,6 +1,6 @@
 {% extends "layouts/portal.html" %}
-{% load ui %}
-{% block page_intro %}<p class="vr-page-intro">Select an instruction number to download the version in effect today.</p>{% endblock %}
+{% load ui file_scans %}
+{% block page_intro %}<p class="vr-page-intro">Select a linked instruction number to download the version in effect today.</p>{% endblock %}
 {% block content %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter instructions" grid="portal.instructions" invalid=filter_form.errors chips=active_filters sort=sort %}
@@ -18,7 +18,7 @@
       <tbody>
         {% for row in page_obj %}
         <tr>
-          <th scope="row"><a class="vr-row-link vr-id vr-id-wrap" href="{% url 'portal:instruction-file' row.document_id %}" aria-label="Download {{ row.number }}">{% icon name="download" class="me-1" %} {{ row.number }}</a></th>
+          <th scope="row" class="vr-wrap align-items-center">{% if row.scan.available %}<a class="vr-row-link vr-id vr-id-wrap" href="{% url 'portal:instruction-file' row.document_id %}" aria-label="Download {{ row.number }}">{% icon name="download" class="me-1" %} {{ row.number }}</a>{% else %}<span class="vr-id vr-id-wrap">{{ row.number }}</span>{% endif %}<div>{% scan_label row.scan %}</div></th>
           <td class="vr-wrap">{{ row.title }}</td>
           <td class="vr-wrap">{{ row.label }}</td>
           <td class="vr-nowrap"><time datetime="{{ row.effective_from|date:'Y-m-d' }}">{{ row.effective_from|date:"Y-m-d" }}</time></td>

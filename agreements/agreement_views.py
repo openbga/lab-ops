@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path, reverse
 from django.views.decorators.http import require_http_methods, require_safe
 
+from attachments import scanning
 from core.concurrency import one_reading, reading_account
 from core.history import read_history
 from core.ids import whole_number
@@ -115,6 +116,15 @@ def detail(request, pk):
         if record.client_id:
             toc.append(("reviews-heading", "Reviews"))
         toc.append(("history-heading", "History"))
+        files = list(
+            scanning.with_scan_state(record.files.select_related("uploaded_by").order_by("-pk"))
+        )
+        reviews = []
+        if record.client_id:
+            by_id = {file.pk: file for file in files}
+            reviews = list(record.reviews.select_related("reviewed_by").order_by("-pk"))
+            for review in reviews:
+                review.reviewed_file = by_id.get(review.file_id)
         return render(
             request,
             "agreements/contract_detail.html",
@@ -128,10 +138,8 @@ def detail(request, pk):
                 "can_review": record.reviewer_id == actor.pk,
                 "reviewer_unavailable": unavailable,
                 "today": laboratory_today(),
-                "files": record.files.select_related("uploaded_by").order_by("-pk"),
-                "reviews": list(record.reviews.select_related("reviewed_by").order_by("-pk"))
-                if record.client_id
-                else [],
+                "files": files,
+                "reviews": reviews,
                 "events": read_history(actor, history.FAMILY, pk).entries,
             },
         )
