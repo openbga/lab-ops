@@ -1,11 +1,9 @@
 name: security
 
-# Release security checks; SECURITY.md ("What is checked") says what each job covers and what
-# fails it. The secret scan is in secrets.yml and static analysis in codeql.yml. These run on
-# every pull request, weekly on main and on demand, and attach the software bill of materials
-# (SBOM) to each published release. They do not run on pushes to main: the demonstration deploys
-# a main commit once its checks pass, and an advisory published for a dependency must not hold
-# back an unrelated fix. The weekly run reports such an advisory.
+# Audit dependencies and the image on pull requests to main that change their inputs,
+# weekly on main, on demand and on each published release. Attach the software bill of
+# materials (SBOM) to the release. A new advisory should not hold up an unrelated demo
+# deployment, so these checks do not run on pushes to main. See SECURITY.md for coverage.
 #
 # Before trusting a clean result, each job proves that its scan can fail: the listing is compared
 # with what it must contain, and the scanner's settings are run against a known finding first.
@@ -13,6 +11,22 @@ name: security
 # There is no concurrency group, so a newer push never cancels a run.
 on:
   pull_request:
+    branches: [main]
+    paths:
+      - ".github/**"
+      - "**/action.yml"
+      - "**/action.yaml"
+      - "tools/security/**"
+      - ".syft.yaml"
+      - ".grype.yaml"
+      - "uv.lock"
+      - "pyproject.toml"
+      - ".python-version"
+      - "static/vendor/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "Dockerfile.dockerignore"
+      - "compose.yaml"
   schedule:
     - cron: "41 5 * * 1"
   workflow_dispatch:

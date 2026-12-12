@@ -521,7 +521,8 @@ QUOTED_KEY_MUTATIONS = {
     ),
     "the secrets job never runs ('if': false)": (
         SECRETS_YML,
-        after("    name: secret scan\n", "    'if': ${{ false }}\n"),
+        # Replace the fork condition so the mutation remains valid YAML.
+        lambda text: re.sub(r"(?m)^    if: .+$", "    'if': ${{ false }}", text, count=1),
     ),
     "the image job, which builds and runs repository code, can write": (
         SECURITY_YML,
