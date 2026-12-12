@@ -31,6 +31,7 @@ revision.
     {% fact label="Can be done from" empty="Not planned" %}{% if capa.check_from %}<time datetime="{{ capa.check_from|date:'Y-m-d' }}">{{ capa.check_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
   </dl>{% endif %}
   {% if action %}<dl class="vr-facts">
+    {% if verifying %}{% fact label="Performing laboratory" value=capa.laboratory.name empty="Whole organization" %}{% endif %}
     {% fact label="Action" wide=True value=action.description|linebreaksbr %}
     {% fact label="Kind" value=action.get_kind_display %}
     {% fact label="Person" value=action.owner|person %}

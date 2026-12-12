@@ -49,6 +49,10 @@
           "description": "The audit's number and title, its planned dates, when it was started, the team responsible and the manager named, as they stand."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. The signature keeps the recorded laboratory as part of the facts shown."
+        },
+        {
           "label": "Areas audited, Processes audited, Requirements and documents audited, Audit criteria",
           "description": "The scope and criteria as planned; processes and requirements only when given."
         },
@@ -181,6 +185,7 @@
     "templates/includes/signing_fields.html",
     "templates/includes/signing_history.html",
     "internal_audits/record_history.py",
-    "core/change_reasons.py"
+    "core/change_reasons.py",
+    "locations/quality.py"
   ]
 }

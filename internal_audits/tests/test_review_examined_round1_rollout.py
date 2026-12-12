@@ -85,7 +85,8 @@ def test_genuine_pre_upgrade_report_keeps_its_checksum_when_acknowledged(
     try:
         MigrationExecutor(connection).migrate([("internal_audits", "0001_initial")])
         assert "internal_audits_examinedrecord" not in connection.introspection.table_names()
-        reported = sign_as_previous_worker(previous_services, "report", running, sup)
+        with previous_services.pre_laboratory_worker():
+            reported = sign_as_previous_worker(previous_services, "report", running, sup)
         report = previous_services.report_sign_off(reported)
         assert "examined" not in signoffs.signed(report)["record"]
         assert signoffs.intact(report)

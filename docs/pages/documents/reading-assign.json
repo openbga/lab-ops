@@ -29,7 +29,7 @@
   ],
   "good_to_know": [
     "Whoever this adds is asked at once to read the version in effect, from today, and a version due to take effect, from its day. The message says how many people are asked.",
-    "Teams and roles are followed as they change: someone who joins the team, or is given the role on their account, later is asked too.",
+    "For a document with a named laboratory, people become eligible when they belong to a team there. It can be assigned to staff across laboratories when it is Whole organization.",
     "Only the role itself counts: an administrator is asked for a document assigned to Supervisor only if also given Supervisor.",
     "Someone who already acknowledged a version is not asked again, and a version needing no new reading skips those who acknowledged the one before it.",
     "Tell the people you assign. They find current requests in [[To read]] and [[Due]]."
@@ -49,12 +49,16 @@
           "description": "The document's number and title."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. For a document with a named laboratory, choose an active team there or an active staff member who belongs to a team there. A role assignment reaches only role holders who belong to a team there."
+        },
+        {
           "label": "Version in effect",
           "description": "The version in effect today with whether people need to read it, or None yet."
         },
         {
           "label": "Assigned now",
-          "description": "The teams, marked (team), then the roles, marked (role), then the people the document is assigned to now, or Nobody yet."
+          "description": "The teams, marked (team), then the roles, marked (role), then the people the document is assigned to now, or Nobody yet. A team or named person outside the named laboratory is marked (outside this laboratory)."
         }
       ]
     },
@@ -63,15 +67,15 @@
       "items": [
         {
           "label": "Team",
-          "description": "An active team, or No team. Its members as they stand at each moment: someone who joins it later is asked too, and someone who leaves is no longer listed as assigned."
+          "description": "An active team, or No team. Its members as they stand at each moment: someone who joins it later is asked too, and someone who leaves is no longer listed as assigned. For a document with a named laboratory, the team must belong to that laboratory."
         },
         {
           "label": "Role",
-          "description": "A laboratory role (Administrator, Supervisor, Client services, Account manager or Technical staff), or No role. The people given that role on their account, as they stand at each moment: someone given it later is asked too, from that day, and someone whose role is taken away is no longer listed as assigned. Only the role itself counts: the Administrator role does not make its holders holders of the other roles here, so an administrator is asked for a document assigned to Supervisor only if also given Supervisor."
+          "description": "A laboratory role (Administrator, Supervisor, Client services, Account manager or Technical staff), or No role. The people given that role on their account, as they stand at each moment: someone given it later is asked too, from that day, and someone whose role is taken away is no longer listed as assigned. Only the role itself counts: the Administrator role does not make its holders holders of the other roles here, so an administrator is asked for a document assigned to Supervisor only if also given Supervisor. For a document with a named laboratory, a person with the role must also belong to a team at that laboratory."
         },
         {
           "label": "Person",
-          "description": "One active staff account with a laboratory role, chosen by name; the list searches as you type. Client portal accounts are never offered."
+          "description": "One active staff account with a laboratory role, chosen by name; the list searches as you type. Client portal accounts are never offered. For a document with a named laboratory, the person must belong to a team at that laboratory."
         },
         {
           "label": "Assign",
@@ -101,6 +105,10 @@
         {
           "label": "Later versions",
           "description": "Each later version is asked of everyone assigned on the day a supervisor sets its effective date, from that day."
+        },
+        {
+          "label": "Team membership at the performing laboratory",
+          "description": "Joining a team there or moving a team there can start requests through an existing assignment to a team, role or person. Leaving the laboratory pauses that assignment unless another still applies. Requests already written stay on record."
         }
       ]
     },
@@ -130,6 +138,10 @@
         {
           "label": "Kept on record",
           "description": "An assignment is never deleted or changed; it is only removed, with a reason (see Remove assignment)."
+        },
+        {
+          "label": "Choose a team at this performing laboratory. / Choose a member of a team at this performing laboratory.",
+          "description": "A team or person is no longer eligible at this laboratory. Choose a current team there or a person who belongs to one of its teams."
         }
       ]
     }
@@ -151,6 +163,7 @@
     "core/form_surfaces.py",
     "accounts/roles.py",
     "core/change_reasons.py",
-    "documents/record_history.py"
+    "documents/record_history.py",
+    "locations/quality.py"
   ]
 }

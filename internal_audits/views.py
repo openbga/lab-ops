@@ -36,6 +36,7 @@ from desk.forms import person_name
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 from links.models import RecordType
+from locations import quality
 from nonconformance.forms import NO_PATIENT_FILES
 from nonconformance.models import CapaStatus, Status
 from nonconformance.views import (
@@ -115,7 +116,7 @@ def _audit_or_404(user, pk):
     """The audit, read once for the page and its form (404 while the module is off)."""
     audit = (
         selectors.staff_audits(user)
-        .select_related("team", "manager", "created_by", "started_by")
+        .select_related("team", "manager", "created_by", "started_by", "laboratory")
         .filter(pk=pk)
         .first()
     )
@@ -204,6 +205,7 @@ AUDIT_COLUMNS = {
     "title": "title",
     "status": "status_rank",
     "team": "team__name",
+    "laboratory": "laboratory__name",
     "planned_from": "planned_from",
     "findings": "open_finding_count",
 }
@@ -211,6 +213,7 @@ AUDIT_COLUMNS = {
 
 def _audit_refine(user):
     def refine(queryset, cleaned):
+        queryset = quality.filter_laboratory(queryset, cleaned.get("laboratory"))
         show = cleaned.get("show") or ""
         if show == SHOW_MINE:
             return selectors.mine(selectors.active(queryset), user)
@@ -229,7 +232,7 @@ def audit_list_query(user, today):
     )
     audits = (
         selectors.with_finding_counts(selectors.staff_audits(user), today)
-        .select_related("team", "manager")
+        .select_related("team", "manager", "laboratory")
         .prefetch_related(Prefetch("auditors", queryset=leads, to_attr="lead_rows"))
         .annotate(status_rank=_rank("status", STATUS_ORDER))
     )
@@ -253,7 +256,7 @@ def audit_list(request):
         default_sort="-planned_from",
         template="internal_audits/audit_list.html",
         title=LIST_TITLE,
-        inline=("show", "status"),
+        inline=("show", "status", "laboratory"),
         placeholder="Number, title or area",
         extra={
             "can_plan": services.can_conduct(user),
@@ -265,6 +268,7 @@ def audit_list(request):
 
 FINDING_COLUMNS = {
     "code": "code_order",
+    "laboratory": "audit__laboratory__name",
     "statement": "statement",
     "finding_class": "finding_class",
     "respond_by": "respond_by",
@@ -274,6 +278,9 @@ FINDING_COLUMNS = {
 
 def _finding_refine(user, today):
     def refine(queryset, cleaned):
+        queryset = quality.filter_laboratory(
+            queryset, cleaned.get("laboratory"), field="audit__laboratory"
+        )
         show = cleaned.get("show") or ""
         if show == SHOW_OVERDUE:
             return selectors.overdue_findings(queryset, today)
@@ -294,7 +301,7 @@ def finding_list_query(user, today):
     to list_response and a dashboard row to core.lists.list_rows."""
     findings = (
         selectors.staff_findings(user)
-        .select_related("audit")
+        .select_related("audit__laboratory")
         .annotate(
             # By audit, then by finding number within it (AUD-000123-F2 before AUD-000123-F10):
             # both numbers written with the same width, so text order is number order.
@@ -325,7 +332,7 @@ def finding_list(request):
         default_sort="respond_by",
         template="internal_audits/finding_list.html",
         title=FINDINGS_TITLE,
-        inline=("show",),
+        inline=("show", "laboratory"),
         placeholder="Audit number, title, finding or class",
         extra={"has_any": selectors.staff_findings(user).exists(), "today": today},
     )
@@ -679,6 +686,7 @@ def _plan_initial(audit):
     return {
         "title": audit.title,
         "areas": audit.areas,
+        "laboratory": audit.laboratory_id,
         "processes": audit.processes,
         "requirements": audit.requirements,
         "criteria": audit.criteria,
@@ -720,6 +728,7 @@ def _item_initial(request, items):
     return {
         "items_offered": True,
         "items": [item.pk],
+        "laboratory": quality.active_laboratory(item),
         "areas": item.area,
         "processes": item.processes,
         "requirements": item.requirements,
@@ -747,6 +756,9 @@ def audit_create(request):
             audit = services.create_audit(
                 actor=user,
                 title=data["title"],
+                laboratory=data["laboratory"]
+                if "laboratory" in request.POST
+                else quality.UNCHANGED,
                 areas=data["areas"],
                 processes=data["processes"],
                 requirements=data["requirements"],
@@ -808,6 +820,7 @@ def audit_plan(request, pk):
             expected_revision=data["expected_revision"],
             title=data["title"],
             areas=data["areas"],
+            laboratory=data["laboratory"] if "laboratory" in request.POST else quality.UNCHANGED,
             processes=data["processes"],
             requirements=data["requirements"],
             criteria=data["criteria"],
@@ -1478,6 +1491,7 @@ def finding_nonconformance(request, pk, finding_pk):
         initial={
             **_revision(audit),
             "title": f"{finding.code}: {finding.statement}"[:160],
+            "laboratory": quality.active_laboratory(audit),
             "description": _finding_text(audit, finding)[:4000],
         },
     )
@@ -1492,6 +1506,7 @@ def finding_nonconformance(request, pk, finding_pk):
             description=data["description"],
             severity=data["severity"],
             area=data["area"],
+            laboratory=data["laboratory"] if "laboratory" in request.POST else quality.UNCHANGED,
             owner=data.get("owner"),
             reason=data["reason"],
         )
@@ -1525,6 +1540,7 @@ def finding_capa(request, pk, finding_pk):
         initial={
             **_revision(audit),
             "title": f"{finding.code}: {finding.statement}"[:160],
+            "laboratory": quality.active_laboratory(audit),
             "problem": _finding_text(audit, finding)[:4000],
         },
     )
@@ -1537,6 +1553,7 @@ def finding_capa(request, pk, finding_pk):
             finding=finding,
             title=data["title"],
             problem=data["problem"],
+            laboratory=data["laboratory"] if "laboratory" in request.POST else quality.UNCHANGED,
             owner=data.get("owner"),
             reason=data["reason"],
         )

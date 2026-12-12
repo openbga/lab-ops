@@ -34,6 +34,9 @@ from core.models import SignOffMeaning
 from core.modules import lock_enabled
 from core.signing import signing_attempt
 from desk.permissions import is_supervisor
+from jobs.locks import share_lock
+from locations import quality
+from locations.models import PerformingLaboratory
 from nonconformance import signing
 from nonconformance.signing import (
     SIGNED_CHANGED,
@@ -215,6 +218,7 @@ def item_payload(item):
     return {
         "item_id": item.pk,
         "number": item.number,
+        "laboratory_id": item.laboratory_id,
         "area": item.area,
         "processes": item.processes,
         "requirements": item.requirements,
@@ -311,6 +315,7 @@ def add_item(
     audits_due,
     factors,
     reason,
+    laboratory=None,
 ):
     """Add an area, process or requirement to the programme (audit staff), numbered after the last
     one. Audits are planned from it once an approval includes it."""
@@ -319,6 +324,7 @@ def add_item(
     if live_items(programme).count() >= ITEM_LIMIT:
         raise ValidationError(f"A programme holds at most {ITEM_LIMIT} items.")
     last = ProgrammeItem.objects.filter(programme=programme).aggregate(last=Max("number"))
+    values["laboratory"] = quality.resolve_laboratory(laboratory)
     item = ProgrammeItem.objects.create(
         programme=programme, number=(last["last"] or 0) + 1, added_by=actor, **values
     )
@@ -348,6 +354,7 @@ def update_item(
     audits_due,
     factors,
     reason,
+    laboratory=quality.UNCHANGED,
     change_reason="",
 ):
     """Change an item that is not removed (audit staff), with a reason for the change."""
@@ -358,6 +365,7 @@ def update_item(
         name: kept_text(value, getattr(item, name)) if isinstance(value, str) else value
         for name, value in values.items()
     }
+    values["laboratory"] = quality.resolve_laboratory(laboratory, current_id=item.laboratory_id)
     change_reason = _text(
         change_reason,
         "change_reason",
@@ -425,6 +433,7 @@ REVISION_SHAPE = {
             "id": signing.NUMBER,
             "number": signing.NUMBER,
             "area": signing.NONBLANK,
+            "laboratory": signing.LABORATORY,
             "processes": signing.TEXT,
             "requirements": signing.TEXT,
             "audits_due": signing.NUMBER,
@@ -438,6 +447,7 @@ REVISION_SHAPE = {
             "id": signing.NUMBER,
             "number": signing.NUMBER,
             "area": signing.NONBLANK,
+            "laboratory": signing.LABORATORY,
             "reason": signing.NONBLANK,
             "removed_at": signing.MOMENT,
         }
@@ -479,7 +489,11 @@ def approval_facts(programme):
     it becomes, each item that is not removed (with the revision that first approved it, 0 for
     one this approval includes first) and each removed item with its reason. Dates as YYYY-MM-DD
     and times in UTC; no person but the signer."""
-    items = list(ProgrammeItem.objects.filter(programme=programme).order_by("number"))
+    items = list(
+        ProgrammeItem.objects.filter(programme=programme)
+        .select_related("laboratory")
+        .order_by("number")
+    )
     return {
         "programme": {
             "id": programme.pk,
@@ -493,6 +507,7 @@ def approval_facts(programme):
         "items": [
             {
                 "id": item.pk,
+                "laboratory": signing.laboratory_fact(item),
                 "number": item.number,
                 "area": item.area,
                 "processes": item.processes,
@@ -508,6 +523,7 @@ def approval_facts(programme):
         "removed": [
             {
                 "id": item.pk,
+                "laboratory": signing.laboratory_fact(item),
                 "number": item.number,
                 "area": item.area,
                 "reason": item.removal_reason,
@@ -555,6 +571,8 @@ def approve(
     services._signer(signer, password_hash)
     if not can_approve(signer):
         raise PermissionDenied(APPROVER)
+    # Keep the names shown in this revision stable while signing, including removed items.
+    share_lock(PerformingLaboratory, programme.items.values_list("laboratory_id", flat=True))
     facts = approval_facts(programme)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)

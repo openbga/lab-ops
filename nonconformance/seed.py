@@ -478,12 +478,13 @@ def _closed(users, now, ticket):
     return nc
 
 
-def _unowned(users, now):
+def _unowned(users, now, laboratory=None):
     """Raised yesterday by the agent and waiting for a supervisor to choose its owner."""
     clock = _Clock(now - timedelta(days=1), now)
     with transaction.atomic(), clock.at():
         return services.raise_nonconformance(
             actor=users[AGENT],
+            laboratory=laboratory,
             title="Requisitions received without a collection time",
             description="Three requisitions from one site arrived without a collection time. "
             "Accessions ACC-TEST-000330 to ACC-TEST-000332 were held until the site confirmed it.",
@@ -507,7 +508,7 @@ def seed_records(ctx):
         closed = _closed(users, now, ServiceRequest.objects.get(pk=reviewed.pk))
     if late is not None and closed is not None:
         _related(users, now, late, closed)
-    _unowned(users, now)
+    _unowned(users, now, ctx.created.get("laboratory"))
     seed_dashboard_example = ctx.fresh_demo and not Capa.objects.exists()
     seed_capas(users, now)
     seed_trends(users, now)

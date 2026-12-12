@@ -6,6 +6,9 @@ roles, and removes an assignment with a reason. A team's members are those it ha
 and a role's holders the accounts given that role at each moment: a person who joins the team, or is
 given the role, later is asked too. Only the role itself counts: the Administrator role, which also
 does the operational roles' work elsewhere, does not make its holders holders of those roles here.
+For a document naming a performing laboratory, only members of its teams are assigned. A team
+itself must still belong to that laboratory. Joining a team there or moving a team there can
+therefore add readers by name or role too.
 Nothing is asked for a document that is retired or being retired, and reading is never a condition
 for other work.
 
@@ -116,46 +119,45 @@ def active_assignments(document):
     return ReadingAssignment.objects.filter(document=document, removed_at__isnull=True)
 
 
-def _role_holders(roles):
-    """The ids of the accounts given any of these roles (role names, or a query of them)."""
-    from accounts.models import User
+def laboratory_members(laboratory_id):
+    """Current team membership, regardless of how many teams a person belongs to."""
+    return TeamMembership.objects.filter(team__laboratory_id=laboratory_id).order_by()
 
-    return User.groups.through.objects.filter(group__name__in=roles).values("user_id")
+
+def reader_choices(accounts, document):
+    if document is None or document.laboratory_id is None:
+        return accounts
+    return accounts.filter(pk__in=laboratory_members(document.laboratory_id).values("user_id"))
 
 
 def assigned_people(document):
-    """The ids of the staff accounts `document` is assigned to now: named, members of an assigned
-    team, or holders of an assigned role. Accounts that cannot sign in now are included, so that
-    one able to again is already asked; the pages decide from the account as it stands."""
+    """The ids of the staff accounts assigned now, including those temporarily unable to sign in."""
     from accounts.models import User
 
-    assignments = active_assignments(document)
-    named = assignments.filter(person__isnull=False).values("person_id")
-    members = TeamMembership.objects.filter(
-        team_id__in=assignments.filter(team__isnull=False).values("team_id")
-    ).values("user_id")
-    holders = _role_holders(assignments.exclude(role="").values("role"))
     return set(
-        User.objects.filter(client__isnull=True)
-        .filter(Q(pk__in=named) | Q(pk__in=members) | Q(pk__in=holders))
-        .values_list("pk", flat=True)
+        User.objects.filter(
+            assigned_now(document.pk, OuterRef("pk")), client__isnull=True
+        ).values_list("pk", flat=True)
     )
 
 
 def assigned_now(document_ref, person_ref):
-    """Whether the document is assigned now to the person, by name, through a team they belong to
-    or through a role they hold (an expression over outer references)."""
+    """The same current assignments for delivery, standing and queues, including after a team
+    moves. A team outside the document's laboratory no longer assigns anyone, even someone
+    who also belongs to a team inside it."""
     from django.contrib.auth.models import Group
 
-    assignments = ReadingAssignment.objects.filter(document=document_ref, removed_at__isnull=True)
-    # The person's roles are read inside the assignments' subquery: an outer reference reaches
-    # one level further out.
     deeper = OuterRef(person_ref) if isinstance(person_ref, F) else person_ref
     held = Group.objects.filter(user=deeper).values("name")
-    return (
-        Exists(assignments.filter(person=person_ref))
-        | Exists(assignments.filter(team__memberships__user=person_ref))
-        | Exists(assignments.filter(role__in=held))
+    memberships = TeamMembership.objects.filter(user_id=deeper).order_by()
+    whole = Q(document__laboratory_id=None)
+    assignments = ReadingAssignment.objects.filter(document=document_ref, removed_at__isnull=True)
+    local = Q(document__laboratory_id__in=memberships.values("team__laboratory_id"))
+    direct = Q(person_id=person_ref) | Q(role__in=held)
+    through_team = Q(team_id__in=memberships.values("team_id"))
+    team_here = Q(team__laboratory_id=F("document__laboratory_id"))
+    return Exists(
+        assignments.filter((direct & (whole | local)) | (through_team & (whole | team_here)))
     )
 
 
@@ -301,16 +303,46 @@ def ask_team_member(actor, team, user):
     requests are there when it is switched on again."""
     hold_audience()
     today = services.laboratory_today()
-    documents = Document.objects.filter(
-        pk__in=ReadingAssignment.objects.filter(team=team, removed_at__isnull=True).values(
-            "document_id"
-        ),
-        retired_on__isnull=True,
-    ).order_by("pk")
+    return _ask_members(actor, team, {user.pk}, today, joined=True)
+
+
+def ask_moved_team(actor, team):
+    """Called by teams.services.update_team with the region policy held exclusively. Existing
+    requests stay intact. The new laboratory can bring assignments into effect for members."""
+    hold_audience()
+    people = set(
+        team.memberships.filter(user__client__isnull=True).values_list("user_id", flat=True)
+    )
+    return _ask_members(actor, team, people, services.laboratory_today(), joined=False)
+
+
+def _ask_members(actor, team, people, today, *, joined):
+    """A new membership can activate an assignment by role or name at the laboratory too.
+    Resolve all members of a moved team together, once per document, under the audience lock."""
+    from accounts.models import User
+
+    if not people:
+        return {}
+    holders = {}
+    for user_id, role in User.groups.through.objects.filter(
+        user_id__in=people, group__name__in=ROLES
+    ).values_list("user_id", "group__name"):
+        holders.setdefault(role, set()).add(user_id)
+    scope = Q(document__laboratory_id=team.laboratory_id) & (
+        Q(team=team) | Q(person_id__in=people) | Q(role__in=holders.keys())
+    )
+    if joined:
+        scope |= Q(document__laboratory_id=None, team=team)
+    targets = {}
+    for document_id, person_id, role in ReadingAssignment.objects.filter(
+        scope, removed_at__isnull=True
+    ).values_list("document_id", "person_id", "role"):
+        readers = holders[role] if role else ({person_id} if person_id else people)
+        targets.setdefault(document_id, set()).update(readers)
     asked = {}
-    for document in documents:
+    for document in Document.objects.filter(pk__in=targets, retired_on__isnull=True).order_by("pk"):
         found = _ask_assigned(
-            actor, document, {user.pk}, {"because": "team", "team": team.pk}, today
+            actor, document, targets[document.pk], {"because": "team", "team": team.pk}, today
         )
         if found:
             asked[document.pk] = found
@@ -353,13 +385,25 @@ def ask_role_holders(actor, people, roles, reason="", today=None):
         named.setdefault(document_id, []).append(role)
     if not staff or not named:
         return {}
+    by_laboratory = {}
+    for user_id, laboratory_id in (
+        TeamMembership.objects.filter(user_id__in=staff)
+        .order_by()
+        .values_list("user_id", "team__laboratory_id")
+    ):
+        by_laboratory.setdefault(laboratory_id, set()).add(user_id)
     today = today or services.laboratory_today()
     asked = {}
     for document in Document.objects.filter(pk__in=named, retired_on__isnull=True).order_by("pk"):
+        readers = (
+            staff if document.laboratory_id is None else by_laboratory.get(document.laboratory_id)
+        )
+        if not readers:
+            continue
         found = _ask_assigned(
             actor,
             document,
-            staff,
+            readers,
             {"because": "role", "roles": named[document.pk]},
             today,
             reason,
@@ -533,6 +577,8 @@ def assign(*, actor, document, expected_revision, team=None, person=None, role="
     reason = services._text(reason, "reason", "A reason", services.TEXT_LIMIT)
     if team is not None:
         team = _eligible_team(held_team)
+        if document.laboratory_id is not None and team.laboratory_id != document.laboratory_id:
+            raise ValidationError({"team": "Choose a team at this performing laboratory."})
         if active_assignments(document).filter(team=team).exists():
             raise ValidationError({"team": ASSIGNED_TEAM})
         name = team.name
@@ -548,6 +594,16 @@ def assign(*, actor, document, expected_revision, team=None, person=None, role="
         )
     else:
         person = _eligible_reader(held_reader)
+        if document.laboratory_id is not None:
+            # The acting account holds region policy against team moves. Hold membership
+            # against removal too, using only memberships confirmed under the lock.
+            memberships = laboratory_members(document.laboratory_id).filter(user=person)
+            if not share_lock(
+                TeamMembership, memberships.values_list("pk", flat=True), mode="key share"
+            ):
+                raise ValidationError(
+                    {"person": "Choose a member of a team at this performing laboratory."}
+                )
         if active_assignments(document).filter(person=person).exists():
             raise ValidationError({"person": ASSIGNED_PERSON})
         name = signoffs.name_of(person)
@@ -621,12 +677,7 @@ def reading_facts(document, version):
     """What a person signs when they acknowledge: the document and the version as the page showed
     them, with the day it took effect and its file's checksum."""
     return {
-        "document": {
-            "id": document.pk,
-            "number": document.number,
-            "title": document.title,
-            "type": document.doc_type,
-        },
+        "document": services.document_facts(document),
         "version": {
             "id": version.pk,
             "label": version.label,
@@ -801,15 +852,14 @@ def own_request(user, version):
     )
 
 
-def version_requests(version, today):
+def version_requests(version, today, *, laboratory=None):
     """Every request to read `version`, each with status, status_label and status_tone on `today`,
     in the reading page's order: not yet acknowledged first, the longest waiting first, then by
     name."""
-    found = list(
-        with_standing(ReadingRequest.objects.filter(version=version)).select_related(
-            "person", "sign_off", "version"
-        )
-    )
+    rows = ReadingRequest.objects.filter(version=version)
+    if laboratory is not None:
+        rows = rows.filter(person_id__in=laboratory_members(laboratory.pk).values("user_id"))
+    found = list(with_standing(rows).select_related("person", "sign_off", "version__document"))
     for request in found:
         request.status = request_status(request, today)
         request.status_label = STATUS_LABELS[request.status]

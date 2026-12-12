@@ -61,7 +61,7 @@ def test_prior_capa_survives_rollback_and_forward_and_opens_on_its_page(sup, cli
 
     assert AUDIT_TABLES <= set(connection.introspection.table_names())
     assert dict(Capa._meta.get_field("origin").choices)["audit"] == "Audit finding"
-    assert Capa.objects.values().get(pk=saved.pk) == before
+    assert Capa.objects.values().get(pk=saved.pk) == {**before, "laboratory_id": None}
     assert not AuditSettings.objects.exists()
     assert not modules.is_enabled("internal_audits")
     LabModule.objects.create(key="nonconformance", is_enabled=True, revision=1)
@@ -113,7 +113,7 @@ def test_a_committed_audit_prevents_reversal_and_keeps_its_records(make_audit):
             MigrationExecutor(connection).migrate(AUDIT_ZERO)
         assert AUDIT_MIGRATION in MigrationExecutor(connection).recorder.applied_migrations()
         assert AUDIT_TABLES <= set(connection.introspection.table_names())
-        assert Audit.objects.get(pk=audit.pk).number == audit.number
+        assert Audit.objects.only("number").get(pk=audit.pk).number == audit.number
         assert AuditAuditor.objects.filter(audit=audit, is_lead=True).count() == 1
     finally:
         MigrationExecutor(connection).migrate(latest)

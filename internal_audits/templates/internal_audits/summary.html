@@ -31,7 +31,7 @@ tables, each its own card (docs/ui-standards.md section 5, rule 8); no primary a
     <tbody>
       {% for row in entry.items %}
       <tr>
-        <th scope="row" class="vr-wrap"><div>{{ row.item.number }}. <span class="vr-break-anywhere">{{ row.item.area }}</span></div></th>
+        <th scope="row" class="vr-wrap"><div>{{ row.item.number }}. <span class="vr-break-anywhere">{{ row.item.area }}</span><br><span class="vr-muted small vr-break-anywhere">{{ row.item.laboratory.name|default:"Whole organization" }}</span></div></th>
         <td class="text-end"><strong>{{ row.due }}</strong></td>
         {% for n in row.by_state %}<td class="text-end">{{ n }}</td>{% endfor %}
       </tr>
@@ -48,6 +48,24 @@ tables, each its own card (docs/ui-standards.md section 5, rule 8); no primary a
   {% list_results items=counts.programmes empty_title="No programme in the last twelve months" empty_body="Audit programmes whose period overlaps the last twelve months, up to today, are counted here." %}{% endlist_results %}
 {% endpanel %}
 {% endfor %}
+{% panel title="Audits by performing laboratory" heading_id="laboratories-heading" table=True class="mb-3" %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="laboratories-heading">
+    <thead><tr><th scope="col">Performing laboratory</th><th scope="col" class="text-end">Programme audits due</th><th scope="col" class="text-end">Started</th><th scope="col" class="text-end">Reports signed</th><th scope="col" class="text-end">Findings in reports</th><th scope="col" class="text-end">Responses past their date</th></tr></thead>
+    <tbody>
+      {% for row in counts.laboratories %}
+      <tr>
+        <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ row.label }}</span></th>
+        <td class="text-end">{{ row.due }}</td>
+        <td class="text-end">{{ row.started }}</td>
+        <td class="text-end">{{ row.reported }}</td>
+        <td class="text-end">{{ row.findings }}</td>
+        <td class="text-end">{{ row.past }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% fill footer %}<p class="vr-muted small mb-0">Each programme item counts over its full period. Starts, reports and findings count against the audit’s laboratory for the last twelve months. Overdue responses include open findings of any age.</p>{% endfill %}
+{% endpanel %}
 {% panel title="Audits by month" heading_id="months-heading" table=True class="mb-3" %}
   {% list_results items=counts.months_counted empty_title="No audits started or reported in the last twelve months" empty_body="Audits are counted by the month they started and the month their report was signed." %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="months-heading">

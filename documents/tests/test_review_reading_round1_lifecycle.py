@@ -245,6 +245,8 @@ def test_csv_uses_signed_name_and_current_name_and_preserves_text_cells(
         "Signed as": "'+Initial Reader",
         "Lapsed on": "",
         "Meaning": "Acknowledged",
+        "Performing laboratory": "Whole organization",
+        "Reader laboratory filter": "All readers",
     }
 
 

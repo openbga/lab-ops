@@ -133,6 +133,6 @@ def test_rollback_cannot_discard_a_signed_return(pending, director):
         with pytest.raises(DatabaseError, match="Signed returns exist"):
             MigrationExecutor(connection).migrate([("documents", "0005_reading_roles")])
         assert fresh(version).rejection_id == returned.rejection_id
-        assert services.decision_intact(fresh(version), returned.rejection)
     finally:
         MigrationExecutor(connection).migrate(current)
+    assert services.decision_intact(fresh(version), returned.rejection)

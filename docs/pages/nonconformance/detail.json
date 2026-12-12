@@ -149,6 +149,10 @@
           "description": "Where in the laboratory it happened, or Not recorded."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization."
+        },
+        {
           "label": "Raised",
           "description": "When the record was raised and by whom. For a connected system, this shows its Lab Ops account. A new record from that system starts Open with its proposed severity and waits for a supervisor to choose the owner."
         },
@@ -524,7 +528,7 @@
         },
         {
           "label": "What was signed",
-          "description": "Opens to list every fact the closing signed, whatever changed later, as the Close nonconformance page showed it (see its Help), with the closing note."
+          "description": "Opens to list every fact the closing signed, whatever changed later, as the Close nonconformance page showed it (see its Help), with the closing note. A closing signed with the performing laboratory shows that laboratory as it was signed."
         },
         {
           "label": "Does not match",
@@ -628,6 +632,7 @@
     "nonconformance/record_history.py",
     "nonconformance/migrations/0013_external_origin.py",
     "inbound/quality.py",
-    "nonconformance/inbound.py"
+    "nonconformance/inbound.py",
+    "locations/quality.py"
   ]
 }

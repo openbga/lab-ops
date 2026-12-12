@@ -59,6 +59,10 @@
           "description": "Optional, up to 80 characters."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose an active performing laboratory, or leave Whole organization for work that applies across the organization. The form starts on Whole organization even when the complaint names a performing laboratory."
+        },
+        {
           "label": "Containment",
           "description": "Optional, up to 4,000 characters. What was done at once to limit the problem."
         },
@@ -120,6 +124,7 @@
     "desk/templates/desk/request_detail.html",
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
-    "nonconformance/recurrence.py"
+    "nonconformance/recurrence.py",
+    "locations/quality.py"
   ]
 }

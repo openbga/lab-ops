@@ -12,6 +12,7 @@
       "steps": [
         "Type a number such as CAPA-000012 or words from the title in [[Search]] and select [[Apply]].",
         "To include closed CAPAs, set [[Show]] to [[All]] or [[Closed]] first.",
+        "Open [[More filters]] and choose [[Performing laboratory]], then select [[Apply]].",
         "Select a CAPA's number to open it."
       ]
     },
@@ -80,6 +81,10 @@
           "description": "More filters: Any origin, or Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, or Other."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Under More filters. Choose All laboratories, Whole organization or a named laboratory, including inactive ones. The choice combines with the other filters."
+        },
+        {
           "label": "Apply, Clear all and filter chips",
           "description": "Apply combines the search and filters across every CAPA and returns to page 1. Clear all removes the search and the filters; the sort and rows per page stay as you last chose them. Removing a chip clears one criterion."
         },
@@ -109,7 +114,11 @@
         },
         {
           "label": "Opened for",
-          "description": "What it was opened for: Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, or Other."
+          "description": "The column shows Nonconformance, Complaint, Audit finding, Trend, Preventive or Other. Preventive means the CAPA addresses a problem that has not happened."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. Sort by this column to bring records for the same laboratory together."
         },
         {
           "label": "Owner",
@@ -157,6 +166,7 @@
     "core/lists.py",
     "core/grids.py",
     "core/templatetags/navigation.py",
-    "templates/includes/grid_toolbar.html"
+    "templates/includes/grid_toolbar.html",
+    "locations/quality.py"
   ]
 }

@@ -40,6 +40,7 @@ from desk.models import ComplaintReview, ServiceRequest
 from desk.permissions import is_supervisor
 from desk.selectors import locked_in_scope, staff_requests
 from links.services import quality_reference
+from locations.quality import UNCHANGED, resolve_laboratory
 
 from .models import (
     ACTIVE_STATUSES,
@@ -76,6 +77,7 @@ from .signing import (
     held_signer,
     hold_links,
     hold_people,
+    laboratory_fact,
     moment,
     person,
 )
@@ -322,7 +324,7 @@ def _details(title, description, source, severity, area):
     }
 
 
-def _create(actor, *, owner, source_request=None, containment="", **details):
+def _create(actor, *, owner, source_request=None, containment="", laboratory=None, **details):
     """Write a new record and mark it as a possible recurrence of each CAPA whose recurrence
     watch is in force and watches for its area and source (nonconformance.recurrence). The caller
     holds the watches' lock, shared (_hold_watches), so a closing or reopening at the same moment
@@ -333,6 +335,7 @@ def _create(actor, *, owner, source_request=None, containment="", **details):
         **details,
         owner=owner,
         source_request=source_request,
+        laboratory=resolve_laboratory(laboratory),
         containment=_text(containment, "containment", "Containment", required=False),
         raised_by=actor,
     )
@@ -357,7 +360,16 @@ def _hold_watches():
 @acting_change
 @history.change
 def raise_nonconformance(
-    *, actor, title, description, source, severity, area="", owner=None, containment=""
+    *,
+    actor,
+    title,
+    description,
+    source,
+    severity,
+    area="",
+    owner=None,
+    containment="",
+    laboratory=None,
 ):
     """Raise a record (any staff role). Only a supervisor chooses its owner here; anyone else's
     record waits for one."""
@@ -371,13 +383,22 @@ def raise_nonconformance(
             raise PermissionDenied("A supervisor chooses the owner.")
         owner = _staff_account(owner, "owner", "the owner")
         actor = _recheck(actor, is_supervisor, "A supervisor chooses the owner.")
-    return _create(actor, owner=owner, containment=containment, **details)
+    return _create(actor, owner=owner, containment=containment, laboratory=laboratory, **details)
 
 
 @acting_change
 @history.change
 def open_from_complaint(
-    *, actor, request, expected_revision, title, description, severity, area="", containment=""
+    *,
+    actor,
+    request,
+    expected_revision,
+    title,
+    description,
+    severity,
+    area="",
+    containment="",
+    laboratory=None,
 ):
     """Open the nonconformance of a complaint from its complaint record: the person who records
     the complaint (its assignee or a supervisor) while the record can still change. The complaint
@@ -414,7 +435,12 @@ def open_from_complaint(
     try:
         with transaction.atomic():
             nc = _create(
-                actor, owner=None, source_request=ticket, containment=containment, **details
+                actor,
+                owner=None,
+                source_request=ticket,
+                containment=containment,
+                laboratory=laboratory,
+                **details,
             )
     except IntegrityError as error:  # a concurrent opening won the unique constraint
         raise ValidationError("This complaint already has a nonconformance.") from error
@@ -429,7 +455,17 @@ def open_from_complaint(
 @acting_change
 @history.change(propagate_reason=True)
 def update_details(
-    *, actor, nc, expected_revision, title, description, source, severity, area="", reason
+    *,
+    actor,
+    nc,
+    expected_revision,
+    title,
+    description,
+    source,
+    severity,
+    area="",
+    reason,
+    laboratory=UNCHANGED,
 ):
     """Correct an open record's details, with a reason. A new area or source that matches a
     recurrence watch in force when the record was raised marks it (nonconformance.recurrence)."""
@@ -441,6 +477,7 @@ def update_details(
     nc, actor = _work(actor, nc, expected_revision)
     details = _details(title, description, source, severity, area)
     reason = _reason(reason)  # a correction records why (AGENTS.md)
+    details["laboratory"] = resolve_laboratory(laboratory, current_id=nc.laboratory_id)
     before = snapshot(nc)
     classified = (nc.area, nc.source)
     for name, value in details.items():
@@ -635,7 +672,7 @@ def closing_facts(nc):
     from .selectors import external_links, related_records
 
     nc = Nonconformance.objects.select_related(
-        "owner", "impact_recorded_by", "client_told_by", "effectiveness_checked_by"
+        "laboratory", "owner", "impact_recorded_by", "client_told_by", "effectiveness_checked_by"
     ).get(pk=nc.pk)
 
     actions = [
@@ -670,6 +707,7 @@ def closing_facts(nc):
     return {
         "nonconformance": {
             "id": nc.pk,
+            "laboratory": laboratory_fact(nc),
             "number": nc.number,
             "title": nc.title,
             "description": nc.description,
@@ -799,6 +837,7 @@ def close(
     note = _text(note, "note", "A closing note")
     # The people it names and the signer are held too, and both read again under that hold, so a
     # name signed is the person's name until this commits.
+    resolve_laboratory(UNCHANGED, current_id=nc.laboratory_id)
     hold_people(closing_facts(nc), signer)
     signer = held_signer(signer)
     if password_hash is not None and signer.password != password_hash:

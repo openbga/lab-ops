@@ -60,8 +60,16 @@
           "description": "Open (the default): findings neither withdrawn nor closed. Response overdue: open findings whose response date is before today's date in the laboratory. Mine: open findings of the audits on which you are named now as an auditor or as the manager, whatever the audit's status. Mine, response overdue: the findings of Mine whose response date is before today's date in the laboratory; Use this view to see overdue response deadlines for audits you are named on. All: every finding, withdrawn and closed ones included."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose All laboratories, Whole organization or a named laboratory, including inactive ones. The choice combines with the other filters."
+        },
+        {
           "label": "Finding",
           "description": "The finding's code, the audit's number followed by -F and the finding's number in the audit, such as AUD-000012-F2. It opens the audit's page at the finding and always stays visible. Sorting by it groups the findings by audit."
+        },
+        {
+          "label": "Performing laboratory column",
+          "description": "The performing laboratory on the finding’s audit, or Whole organization. Sort by this column to bring records for the same laboratory together."
         },
         {
           "label": "What was found",
@@ -117,6 +125,7 @@
     "internal_audits/templates/internal_audits/finding_list.html",
     "internal_audits/templates/internal_audits/summary.html",
     "core/lists.py",
-    "templates/includes/grid_toolbar.html"
+    "templates/includes/grid_toolbar.html",
+    "locations/quality.py"
   ]
 }

@@ -83,6 +83,14 @@ CLOSABLE_RESULTS = frozenset({Effectiveness.EFFECTIVE, Effectiveness.NO_ACTION_N
 
 
 class Nonconformance(models.Model):
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        verbose_name="Performing laboratory",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
     number = models.CharField(
         max_length=20,
         blank=True,
@@ -616,6 +624,14 @@ class CapaEffectiveness(models.TextChoices):
 
 
 class Capa(models.Model):
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        verbose_name="Performing laboratory",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
     number = models.CharField(
         max_length=20,
         blank=True,

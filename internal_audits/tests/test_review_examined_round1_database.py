@@ -14,6 +14,7 @@ from core.models import SignOff
 from internal_audits import services
 from internal_audits.models import AuditFile, AuditFileBlob, AuditFileDownload, ExaminedRecord
 from internal_audits.tests.conftest import PASSWORD, fresh, go
+from internal_audits.tests.previous_release import pre_laboratory_worker
 from internal_audits.tests.test_examined import add, record_args
 from internal_audits.tests.test_examined_files import LOG
 from internal_audits.tests.test_examined_files import add as add_file
@@ -45,7 +46,7 @@ def test_manager_can_acknowledge_a_report_signed_before_the_examined_tables(
         assert EXAMINED_TABLES.isdisjoint(connection.introspection.table_names())
         # The 0001 service signed these same report facts without the two new sections
         # and without looking for external links on the audit.
-        with monkeypatch.context() as old:
+        with pre_laboratory_worker(), monkeypatch.context() as old:
             old.setattr(services, "examined_facts", lambda audit, reader: {})
             old.setattr(services, "examined_link_ids", lambda audit: [])
             from internal_audits.tests import previous_release

@@ -11,6 +11,8 @@ from core.concurrency import one_reading
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
 from core.lookups import RemoteSelect, role_holders
 from core.signing_forms import SigningForm as BaseSigningForm
+from locations import quality
+from locations.models import PerformingLaboratory
 from teams.models import Team
 
 from . import reading, services
@@ -44,6 +46,7 @@ READING_CHOICES = [
 
 
 class DocumentFilter(SearchFilter):
+    laboratory = quality.laboratory_filter()
     show = forms.ChoiceField(
         required=False,
         label="Show",
@@ -93,9 +96,11 @@ def _teams():
 
 
 class DocumentForm(StyledForm, forms.Form):
-    """Add a document (services.create_document) or edit its title and owner team
-    (services.edit_document, `editing`)."""
+    """Add a document or edit its details."""
 
+    laboratory_help = (
+        "Choose where the document applies before assigning it for reading or signing it."
+    )
     number = forms.CharField(
         max_length=40,
         help_text="The laboratory's own number, such as SOP-CHEM-012. It cannot be changed later.",
@@ -112,18 +117,37 @@ class DocumentForm(StyledForm, forms.Form):
         empty_label="Choose a team",
         help_text="The team responsible for the document's content.",
     )
+    laboratory = quality.laboratory_field()
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1, required=False)
     reason = reason_field()
 
-    def __init__(self, *args, editing=False, **kwargs):
+    def __init__(self, *args, document=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["owner_team"].queryset = _teams()
-        if editing:
+        if document:
             del self.fields["number"]
             del self.fields["doc_type"]
             self.fields["expected_revision"].required = True
+            self.configure_laboratory(document)
         else:
             del self.fields["reason"]
+            self.fields["laboratory"].help_text = self.laboratory_help
+
+    def configure_laboratory(self, document):
+        field = self.fields["laboratory"]
+        self.initial["laboratory"] = document.laboratory_id
+        field.queryset = self.base_fields["laboratory"].queryset
+        quality.include_current(field, document.laboratory_id)
+        refusal = services.laboratory_refusal(document)
+        field.disabled = bool(refusal)
+        field.help_text = refusal or self.laboratory_help
+
+    def clean_laboratory(self):
+        field = self.fields["laboratory"]
+        if field.disabled and "laboratory" in self.data:
+            if self.data["laboratory"] != str(self.initial["laboratory"] or ""):
+                raise forms.ValidationError(field.help_text)
+        return self.cleaned_data["laboratory"]
 
 
 class VersionForm(StyledForm, forms.Form):
@@ -323,6 +347,26 @@ class ToReadFilter(SearchFilter):
             (SHOW_LAPSED, "Lapsed"),
         ],
     )
+    laboratory = quality.laboratory_filter()
+
+
+class ReaderFilter(StyledForm, forms.Form):
+    laboratory = quality.LaboratoryChoice(
+        label="Reader’s current laboratory",
+        empty_label="All readers",
+        required=False,
+        queryset=PerformingLaboratory.objects.all(),
+    )
+
+
+class ReaderPicker(RemoteSelect):
+    document_id = None
+
+    def build_attrs(self, base_attrs, extra_attrs=None):
+        attrs = super().build_attrs(base_attrs, extra_attrs)
+        if self.document_id is not None:
+            attrs["data-vr-lookup"] += f"?reading_for={self.document_id}"
+        return attrs
 
 
 class AssignForm(StyledForm, forms.Form):
@@ -350,19 +394,27 @@ class AssignForm(StyledForm, forms.Form):
         label="Person",
         required=False,
         empty_label="No person",
-        widget=RemoteSelect("role-holders"),
+        widget=ReaderPicker("role-holders"),
         help_text="One member of staff, by name. Choose a team, a role or a person.",
         error_messages={"invalid_choice": "Choose an active staff account."},
     )
     reason = reason_field()
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, document=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["team"].queryset = _teams()
-        self.fields["person"].queryset = role_holders().order_by(
+        self.configure_targets(document)
+
+    def configure_targets(self, document):
+        teams = _teams()
+        if document is not None and document.laboratory_id is not None:
+            teams = teams.filter(laboratory_id=document.laboratory_id)
+        self.fields["team"].queryset = teams
+        person = self.fields["person"]
+        person.queryset = reading.reader_choices(role_holders(), document).order_by(
             "first_name", "last_name", "username"
         )
+        person.widget.document_id = document.pk if document else None
 
     def clean(self):
         cleaned = super().clean()

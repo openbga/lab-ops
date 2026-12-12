@@ -19,6 +19,7 @@ from .views import FINDINGS_TITLE, LIST_TITLE
 TITLE = "Audit summary"
 # (anchor, label) of the sections after the programmes', in page order.
 SECTIONS = (
+    ("laboratories-heading", "Audits by performing laboratory"),
     ("months-heading", "Audits by month"),
     ("classes-heading", "Findings by class"),
     ("areas-heading", "Findings by area"),

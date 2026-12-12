@@ -40,6 +40,10 @@
           "description": "The document's number and title."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization."
+        },
+        {
           "label": "Assigned to",
           "description": "The team, marked (team), the laboratory role, marked (role), such as Technical staff (role), or the person the assignment names."
         },
@@ -90,6 +94,7 @@
     "documents/migrations/0005_reading_roles.py",
     "documents/templates/documents/reading_remove.html",
     "documents/templates/documents/document_detail.html",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "locations/quality.py"
   ]
 }

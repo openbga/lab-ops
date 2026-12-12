@@ -60,6 +60,7 @@ from core.modules import ModuleOff, lock_enabled
 from core.signing import signing_attempt
 from desk.permissions import is_supervisor
 from links.services import quality_reference
+from locations import quality
 from nonconformance import capa_services
 from nonconformance import services as nc_services
 from nonconformance.models import (
@@ -403,6 +404,7 @@ def plan_payload(audit):
     return {
         "title": audit.title,
         "areas": audit.areas,
+        "laboratory_id": audit.laboratory_id,
         "processes": audit.processes,
         "requirements": audit.requirements,
         "criteria": audit.criteria,
@@ -459,6 +461,7 @@ def create_audit(
     lead,
     auditors=(),
     items=(),
+    laboratory=quality.UNCHANGED,
 ):
     """Plan an audit (audit staff): Planned, with its lead auditor and other auditors, and the
     approved programme items it is planned from, if any."""
@@ -470,6 +473,11 @@ def create_audit(
     details = _details(title, areas, processes, requirements, criteria, planned_from, planned_to)
     team, manager, lead, others = _people(team, manager, lead, auditors)
     item_ids = _programme_items(items)
+    # A single source supplies the default only. An explicit None always means organization.
+    if laboratory is quality.UNCHANGED and len(item_ids) == 1:
+        item = ProgrammeItem.objects.select_related("laboratory").get(pk=item_ids[0])
+        laboratory = quality.active_laboratory(item)
+    details["laboratory"] = quality.resolve_laboratory(laboratory)
     actor = _recheck(actor, can_conduct, PLANNER)
     audit = Audit.objects.create(**details, team=team, manager=manager, created_by=actor)
     history.track("audit", audit, created=True)
@@ -508,6 +516,7 @@ def update_plan(
     lead,
     auditors=(),
     items=None,
+    laboratory=quality.UNCHANGED,
     reason="",
 ):
     """Change the plan of a Planned or In progress audit (audit staff), with a reason.
@@ -527,6 +536,7 @@ def update_plan(
     team, manager, lead, others = _people(team, manager, lead, auditors)
     covered = {row.item_id: row for row in live_coverage(audit).select_for_update()}
     item_ids = sorted(covered) if items is None else _programme_items(items, current=covered)
+    details["laboratory"] = quality.resolve_laboratory(laboratory, current_id=audit.laboratory_id)
     actor = _recheck(actor, can_conduct, PLANNER)
     before = plan_payload(audit)
     team_changed = team.pk != audit.team_id
@@ -1099,6 +1109,7 @@ def report_facts(audit, reader=None):
             "number": audit.number,
             "title": audit.title,
             "areas": audit.areas,
+            "laboratory_id": audit.laboratory_id,
             "processes": audit.processes,
             "requirements": audit.requirements,
             "criteria": audit.criteria,
@@ -1394,6 +1405,9 @@ def signature_matches(audit, signature, *, acknowledgement=False):
         and type(target.get("id")) is int
         and target["id"] == audit.pk
         and target.get("number") == audit.number
+        # Before the field existed every audit concerned the whole organization.
+        and target.get("laboratory_id") == audit.laboratory_id
+        and (audit.laboratory_id is None or type(target.get("laboratory_id")) is int)
         and isinstance(report, dict)
         and report.get("summary") == audit.summary
         and (
@@ -1632,6 +1646,7 @@ def open_nonconformance(
     description,
     severity,
     area="",
+    laboratory=quality.UNCHANGED,
     owner=None,
     reason="",
 ):
@@ -1644,6 +1659,9 @@ def open_nonconformance(
         title=title,
         description=description,
         source=Source.AUDIT,
+        laboratory=quality.active_laboratory(audit)
+        if laboratory is quality.UNCHANGED
+        else laboratory,
         severity=severity,
         area=area,
         owner=owner,
@@ -1655,13 +1673,31 @@ def open_nonconformance(
 
 @acting_change
 @history.change(propagate_reason=True)
-def open_capa(*, actor, audit, expected_revision, finding, title, problem, owner=None, reason=""):
+def open_capa(
+    *,
+    actor,
+    audit,
+    expected_revision,
+    finding,
+    title,
+    problem,
+    owner=None,
+    laboratory=quality.UNCHANGED,
+    reason="",
+):
     """Open a CAPA for a finding, from the audit: Audit finding as what it was opened for, linked
     to the finding. A supervisor opens a CAPA (capa_services)."""
     audit, actor, finding = _follow_up(actor, audit, expected_revision, finding)
     _lock_nc_module()
     capa = capa_services.raise_capa(
-        actor=actor, title=title, problem=problem, origin=CapaOrigin.AUDIT, owner=owner
+        actor=actor,
+        title=title,
+        problem=problem,
+        origin=CapaOrigin.AUDIT,
+        owner=owner,
+        laboratory=quality.active_laboratory(audit)
+        if laboratory is quality.UNCHANGED
+        else laboratory,
     )
     actor = _recheck(actor, lambda current: can_follow_up(current, audit), FOLLOWER)
     _add_link(actor, audit, finding, capa=capa, opened=True)

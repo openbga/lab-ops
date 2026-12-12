@@ -46,7 +46,7 @@ def plannable_items(today, current=()):
     offered = Q(removed_at__isnull=True, approved_in__isnull=False, programme__period_to__gte=today)
     return (
         ProgrammeItem.objects.filter(offered | Q(pk__in=list(current)))
-        .select_related("programme")
+        .select_related("programme", "laboratory")
         .order_by("programme__period_from", "programme_id", "number")
     )
 
@@ -58,7 +58,7 @@ def audit_items(audit):
 
     return (
         ProgrammeItem.objects.filter(coverage__audit=audit, coverage__removed_at__isnull=True)
-        .select_related("programme")
+        .select_related("programme", "laboratory")
         .order_by("programme__period_from", "programme_id", "number")
     )
 

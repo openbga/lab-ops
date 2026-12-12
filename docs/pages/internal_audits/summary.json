@@ -12,7 +12,8 @@
       "steps": [
         "Use [[On this page]] to go to a table. The monthly table lists the last twelve months, the current month first.",
         "Read the programme's table for each item's audits in the period: how many are audited, in progress, overdue, planned, due or not yet due.",
-        "Read [[Findings by class]] and [[Findings by area]] for the findings of the reports signed in the twelve months, closed and open."
+        "Read [[Findings by class]] and [[Findings by area]] for the findings of the reports signed in the twelve months, closed and open.",
+        "Read [[Audits by performing laboratory]] to compare programme coverage, audit work and findings by laboratory."
       ]
     },
     {
@@ -55,7 +56,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to each table: one for each programme counted (Audits against PRG-000123), or Audits against the programme when none is, then Audits by month, Findings by class, Findings by area and Responses past their date. On smaller screens, select On this page to see the links."
+          "description": "Links to each table: one for each programme counted (Audits against PRG-000123), or Audits against the programme when none is, then Audits by performing laboratory, Audits by month, Findings by class, Findings by area and Responses past their date. On smaller screens, select On this page to see the links."
         },
         {
           "label": "Audit programmes",
@@ -84,7 +85,7 @@
         },
         {
           "label": "Item",
-          "description": "One row for each item that falls due: an approval has included it and it is not removed. The item's number in the programme and its area as it reads now, in item number order."
+          "description": "One row for each item that falls due: an approval has included it and it is not removed. The item's number in the programme and its area as it reads now, in item number order. Its performing laboratory is shown below the area."
         },
         {
           "label": "Audits in the period",
@@ -215,6 +216,35 @@
           "description": "Shown when no open finding has a response date before today."
         }
       ]
+    },
+    {
+      "title": "Audits by performing laboratory",
+      "items": [
+        {
+          "label": "Performing laboratory",
+          "description": "A programme item counts under its own laboratory. Audits and their findings count under the audit’s laboratory. Whole organization covers records with no named laboratory. Every laboratory has a row, even when its counts are zero."
+        },
+        {
+          "label": "Programme audits due",
+          "description": "The number of audits due from the counted programme items, over each programme’s whole period."
+        },
+        {
+          "label": "Started",
+          "description": "Audits that started in the twelve months covered by this page."
+        },
+        {
+          "label": "Reports signed",
+          "description": "Reports signed in the same twelve months."
+        },
+        {
+          "label": "Findings in reports",
+          "description": "Findings in those reports, leaving out findings that were withdrawn."
+        },
+        {
+          "label": "Responses past their date",
+          "description": "Open findings whose response date has passed, including findings from audits outside the twelve months."
+        }
+      ]
     }
   ],
   "sources": [
@@ -232,6 +262,7 @@
     "core/templatetags/navigation.py",
     "templates/includes/context_nav.html",
     "templates/layouts/document.html",
-    "static/js/sidebar.js"
+    "static/js/sidebar.js",
+    "locations/quality.py"
   ]
 }

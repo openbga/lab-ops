@@ -1,8 +1,8 @@
 """Changes to controlled documents (docs/product.md "Controlled documents").
 
-Who. Supervisors (the admin role included) manage documents: they add one, edit its title and
-owner team, upload a version, send it for approval, set the day it takes effect, withdraw a
-version that will not be used and retire a document. A version is approved by an account with a
+Who. Supervisors (the admin role included) manage documents: they add one, edit its title,
+owner team and laboratory, upload a version, send it for approval, set its effective date,
+withdraw an unused version and retire a document. A version is approved by an account with a
 laboratory role that holds the capability for the document's type ("Can approve procedures" and
 the others, accounts.roles). They can instead sign a return with a reason. By default neither
 the document's author nor the version's uploader can sign that decision.
@@ -14,7 +14,7 @@ document's revision is not the one the form showed (every change to a document o
 advances it), and is audited with the values before and after. File names never reach an audit
 event.
 
-Signing. Approvals and returns sign the document's number, title and type, the version's
+Signing. Approvals and returns sign the document's number, title, type and laboratory, the version's
 label and change summary, reading decision and file checksum, size and type. A return includes
 its reason and ends the version in review, keeping it alongside other withdrawn versions.
 
@@ -62,6 +62,7 @@ from core.audit import record_event
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
 from core.signing import signing_attempt
+from locations import quality
 from teams.models import Team
 
 from .models import (
@@ -329,6 +330,8 @@ def _document_payload(document):
         "number": document.number,
         "title": document.title,
         "doc_type": document.doc_type,
+        "laboratory": document.laboratory_id,
+        "laboratory_name": document.laboratory_label,
         "owner_team": document.owner_team_id,
         # As named at the change: the history shows it, whatever the team is called later.
         "owner_team_name": document.owner_team.name,
@@ -352,7 +355,7 @@ def _version_payload(version):
 
 @transaction.atomic
 @history.change
-def create_document(*, actor, number, title, doc_type, owner_team):
+def create_document(*, actor, number, title, doc_type, owner_team, laboratory=None):
     current = _manager(actor)
     lock_enabled(MODULE)
     number = clean_number(number)
@@ -360,12 +363,18 @@ def create_document(*, actor, number, title, doc_type, owner_team):
     if doc_type not in DocumentType.values:
         raise ValidationError({"doc_type": "Choose the type."})
     team = _team(owner_team)
+    laboratory = quality.resolve_laboratory(laboratory)
     if Document.objects.filter(number__iexact=number).exists():
         raise ValidationError({"number": "Another document has this number."})
     try:
         with transaction.atomic():
             document = Document.objects.create(
-                number=number, title=title, doc_type=doc_type, owner_team=team, created_by=current
+                number=number,
+                title=title,
+                doc_type=doc_type,
+                owner_team=team,
+                laboratory=laboratory,
+                created_by=current,
             )
     except IntegrityError as error:  # the same number added at the same moment
         raise ValidationError({"number": "Another document has this number."}) from error
@@ -376,10 +385,34 @@ def create_document(*, actor, number, title, doc_type, owner_team):
     return document
 
 
+def laboratory_refusal(document):
+    """The same document lock serializes assignment, retirement and signed decisions."""
+    if document.retired_on:
+        return "The performing laboratory cannot change once retirement is set."
+    if (
+        Version.objects.filter(document=document)
+        .filter(Q(approval__isnull=False) | Q(rejection__isnull=False))
+        .exists()
+    ):
+        return "The performing laboratory cannot change after a signed approval or return."
+    if document.reading_assignments.filter(removed_at__isnull=True).exists():
+        return "Remove the reading assignments before changing the performing laboratory."
+    return ""
+
+
 @transaction.atomic
 @history.change
-def edit_document(*, actor, document, title, owner_team, expected_revision, reason=""):
-    """Change the title and the owner team. Returns (document, changed)."""
+def edit_document(
+    *,
+    actor,
+    document,
+    title,
+    owner_team,
+    expected_revision,
+    reason="",
+    laboratory=quality.UNCHANGED,
+):
+    """Change the title, owner team or performing laboratory. Returns (document, changed)."""
     current = _manager(actor)
     lock_enabled(MODULE)
     document = _locked(document)
@@ -390,7 +423,11 @@ def edit_document(*, actor, document, title, owner_team, expected_revision, reas
         if getattr(owner_team, "pk", owner_team) == document.owner_team_id
         else _team(owner_team)
     )
-    if title == document.title and team.pk == document.owner_team_id:
+    laboratory = quality.resolve_laboratory(laboratory, current_id=document.laboratory_id)
+    if getattr(laboratory, "pk", None) != document.laboratory_id:
+        if refusal := laboratory_refusal(document):
+            raise ValidationError({"laboratory": refusal})
+    elif title == document.title and team.pk == document.owner_team_id:
         return document, False
     reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     # Both teams' names from one statement, so the event never pairs names from two moments.
@@ -400,8 +437,9 @@ def edit_document(*, actor, document, title, owner_team, expected_revision, reas
     before = {**_document_payload(document), "owner_team_name": names.get(document.owner_team_id)}
     document.title = title
     document.owner_team = team
+    document.laboratory = laboratory
     document.revision += 1
-    document.save(update_fields=["title", "owner_team", "revision"])
+    document.save(update_fields=["title", "owner_team", "laboratory", "revision"])
     record_event(
         actor=current,
         action="document.edited",
@@ -563,16 +601,21 @@ def _check_shown(shown_digest, facts, signer, *, proof):
         raise ValidationError(SHOWN_CHANGED)
 
 
+def document_facts(document):
+    return {
+        "id": document.pk,
+        "number": document.number,
+        "title": document.title,
+        "type": document.doc_type,
+        "laboratory_id": document.laboratory_id,
+    }
+
+
 def signed_facts(document, version):
     """What an approver signs: the document and the version as the page showed them, whether
     people need to read it included (None for a version uploaded before that was asked)."""
     return {
-        "document": {
-            "id": document.pk,
-            "number": document.number,
-            "title": document.title,
-            "type": document.doc_type,
-        },
+        "document": document_facts(document),
         "version": {
             "id": version.pk,
             "label": version.label,
@@ -933,12 +976,7 @@ def review_facts(document, version, outcome, note):
     """What a reviewer signs: the document and the version in effect as the page showed them,
     the review period and what the review found."""
     return {
-        "document": {
-            "id": document.pk,
-            "number": document.number,
-            "title": document.title,
-            "type": document.doc_type,
-        },
+        "document": document_facts(document),
         "version": {
             "id": version.pk,
             "label": version.label,
@@ -1082,9 +1120,13 @@ def signature_facts(version, sign_off, kind, meaning, *, record_type=SIGNED_RECO
     shown = facts.get("version")
     if not isinstance(document, dict) or not isinstance(shown, dict):
         return None
+    # Signatures from before laboratory selection cover organization-wide documents.
+    laboratory_id = document.get("laboratory_id")
     if (
         type(document.get("id")) is not int
         or document["id"] != version.document_id
+        or (laboratory_id is not None and type(laboratory_id) is not int)
+        or laboratory_id != version.document.laboratory_id
         or type(shown.get("id")) is not int
         or shown["id"] != version.pk
         or shown.get("label") != version.label

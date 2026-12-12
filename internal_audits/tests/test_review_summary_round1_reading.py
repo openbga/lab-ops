@@ -122,9 +122,15 @@ def test_all_tables_keep_one_reading_through_a_signed_report(
         return re.findall(rb'<table\b[^>]*aria-labelledby="([^"]+)"', response.content)
 
     programme_heading = f"programme-{programme.pk}-heading".encode()
-    assert rendered_tables(before) == [programme_heading, b"months-heading", b"past-heading"]
+    assert rendered_tables(before) == [
+        programme_heading,
+        b"laboratories-heading",
+        b"months-heading",
+        b"past-heading",
+    ]
     assert rendered_tables(after) == [
         programme_heading,
+        b"laboratories-heading",
         b"months-heading",
         b"classes-heading",
         b"areas-heading",

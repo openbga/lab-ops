@@ -46,6 +46,10 @@
           "description": "Required, up to 80 characters."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose an active performing laboratory or Whole organization. If the recorded laboratory is inactive, you can keep it. Saving a change records the previous and new values in the history."
+        },
+        {
           "label": "Processes",
           "description": "Optional, up to 1,000 characters."
         },
@@ -122,6 +126,7 @@
     "nonconformance/views.py",
     "accounts/kept.py",
     "core/form_surfaces.py",
-    "core/change_reasons.py"
+    "core/change_reasons.py",
+    "locations/quality.py"
   ]
 }

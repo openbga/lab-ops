@@ -101,6 +101,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Track quality records by laboratory (2026-12-12, Controlled documents)
+
+  Record the performing laboratory on quality work, filter lists and document exports by laboratory, and see laboratory counts in summaries.
+
+  <details><summary>Technical notes</summary>
+
+  Migrate before starting the new release. Existing records are Whole organization. Earlier
+  signatures and their checksums are preserved. The document master list and reading report CSVs
+  append laboratory columns.
+
+  </details>
+
 - **Added:** Verify audit history with seals (2026-12-12, Security settings)
 
   Administrators can see whether the scheduled check verified sealed change history, sensitive access records, sign-in events and sign-offs.

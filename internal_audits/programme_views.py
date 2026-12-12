@@ -15,8 +15,10 @@ from functools import partial
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.postgres.aggregates import ArrayAgg
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Value
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -24,6 +26,7 @@ from django.utils.cache import add_never_cache_headers
 
 from core.lists import list_response
 from core.models import SignOff
+from locations import quality
 from nonconformance.views import (
     Closing,
     _closing_response,
@@ -124,11 +127,18 @@ PROGRAMME_COLUMNS = {
     "period_from": "period_from",
     "status": "status",
     "items": "live_item_count",
+    "laboratory": "laboratory_names",
 }
 
 
 def _programme_refine(today):
     def refine(queryset, cleaned):
+        if laboratory := cleaned.get("laboratory"):
+            # Keep each programme and its full live item count, even with multiple matching items.
+            items = quality.filter_laboratory(
+                ProgrammeItem.objects.filter(removed_at__isnull=True), laboratory
+            )
+            queryset = queryset.filter(pk__in=items.values("programme_id"))
         if (cleaned.get("show") or "") == SHOW_ALL:
             return queryset
         return queryset.filter(period_to__gte=today)
@@ -140,8 +150,11 @@ def _programme_refine(today):
 def programme_list(request):
     user = request.user
     today = services.laboratory_today()
+    live = Q(items__pk__isnull=False, items__removed_at__isnull=True)
+    name = Coalesce("items__laboratory__name", Value(quality.WHOLE))
     programmes = selectors.staff_programmes(user).annotate(
-        live_item_count=Count("items", filter=Q(items__removed_at__isnull=True), distinct=True)
+        live_item_count=Count("items", filter=live),
+        laboratory_names=ArrayAgg(name, filter=live, distinct=True, order_by=name),
     )
     return list_response(
         request,
@@ -153,7 +166,7 @@ def programme_list(request):
         filter_fields={"status": "status"},
         template="internal_audits/programme_list.html",
         title=PROGRAMMES_TITLE,
-        inline=("show", "status"),
+        inline=("show", "status", "laboratory"),
         placeholder="Number or title",
         refine=_programme_refine(today),
         extra={
@@ -369,6 +382,7 @@ def programme_edit(request, pk):
 
 def _item_values(data):
     return {
+        "laboratory": data["laboratory"],
         "area": data["area"],
         "processes": data["processes"],
         "requirements": data["requirements"],
@@ -432,7 +446,7 @@ def _programme_and_item(user, pk, item_pk):
     committed meanwhile is seen in both or in neither, so a form posted from before it is told."""
     selectors.staff_programmes(user)  # the module's switch and the reader's role
     item = (
-        ProgrammeItem.objects.select_related("programme__created_by", "removed_by")
+        ProgrammeItem.objects.select_related("programme__created_by", "removed_by", "laboratory")
         .filter(programme_id=pk, pk=item_pk)
         .first()
     )
@@ -452,6 +466,7 @@ def item_edit(request, pk, item_pk):
         initial={
             **_revision(programme),
             "area": item.area,
+            "laboratory": item.laboratory_id,
             "processes": item.processes,
             "requirements": item.requirements,
             "audits_due": item.audits_due,
@@ -461,6 +476,8 @@ def item_edit(request, pk, item_pk):
     )
 
     def apply(data):
+        if "laboratory" not in request.POST:
+            data = {**data, "laboratory": quality.UNCHANGED}
         programme_services.update_item(
             actor=user,
             programme=programme,

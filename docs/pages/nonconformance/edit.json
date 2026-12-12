@@ -61,6 +61,10 @@
           "description": "Optional, up to 80 characters."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose an active performing laboratory or Whole organization. If the recorded laboratory is inactive, you can keep it. Saving a change records the previous and new values in the history."
+        },
+        {
           "label": "Reason",
           "description": "Required. Why the details are corrected. Kept with the change in the record's history: A reason is required."
         },
@@ -104,6 +108,7 @@
     "nonconformance/templates/nonconformance/action_form.html",
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
-    "nonconformance/recurrence.py"
+    "nonconformance/recurrence.py",
+    "locations/quality.py"
   ]
 }

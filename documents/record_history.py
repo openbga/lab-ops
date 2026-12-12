@@ -9,6 +9,7 @@ from accounts.roles import ROLES, require_role
 from core import history, signoffs
 from core.models import AuditEvent, SignOff
 from core.modules import require_enabled
+from locations import quality
 
 from . import reading, selectors, services
 from .models import (
@@ -102,6 +103,24 @@ def _document_fields(document):
         "Review period (months)": document.review_months,
         "Retired from": document.retired_on,
     }
+    # Preserve the exact field set (and fingerprint) of older revisions until a
+    # laboratory is recorded. A later directory rename must not rewrite history.
+    laboratory = (
+        _document_events(document)
+        .filter(
+            Q(action="document.created")
+            | Q(action="document.edited") & ~Q(before__laboratory=document.laboratory_id)
+        )
+        .filter(after__laboratory=document.laboratory_id)
+        .order_by("-occurred_at", "-pk")
+        .values_list("after__laboratory_name", flat=True)
+        .first()
+    )
+    if document.laboratory_id is not None:
+        reference = f"Laboratory #{document.laboratory_id}"
+        fields["Performing laboratory"] = f"{laboratory} ({reference})" if laboratory else reference
+    elif laboratory:
+        fields["Performing laboratory"] = quality.WHOLE
     for version in Version.objects.filter(document=document):
         # The label can be reused after withdrawal, so the key also includes the version's ID.
         prefix = f"Version {version.label} (#{version.pk}) · "
@@ -196,6 +215,7 @@ def _document_signatures(document):
 def _document_signature_intact(document, signature):
     version = (
         Version.objects.filter(document=document)
+        .select_related("document")
         .filter(Q(approval_id=signature.pk) | Q(rejection_id=signature.pk))
         .first()
     )
@@ -203,14 +223,14 @@ def _document_signature_intact(document, signature):
         return services.decision_intact(version, signature)
     review = (
         Review.objects.filter(document=document, sign_off_id=signature.pk)
-        .select_related("version", "sign_off")
+        .select_related("version__document", "sign_off")
         .first()
     )
     if review is not None:
         return services.review_intact(review)
     request = (
         ReadingRequest.objects.filter(version__document=document, sign_off_id=signature.pk)
-        .select_related("version", "sign_off")
+        .select_related("version__document", "sign_off")
         .first()
     )
     return request is not None and reading.acknowledgement_intact(request)
@@ -228,6 +248,7 @@ _LEGACY_DOCUMENT = {
     "number": "Number",
     "title": "Title",
     "owner_team_name": "Owner team",
+    "laboratory_name": "Performing laboratory",
     "review_months": "Review period (months)",
     "retired_on": "Retired from",
 }

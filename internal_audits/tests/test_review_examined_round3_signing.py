@@ -73,7 +73,13 @@ def test_inserting_a_saved_audit_checks_its_original_receipts(
         # On the 0001 schema the audit is planned as that release's worker records it: its plan
         # has no programme items (migration 0003), so the event leaves them out.
         previous_plan = mock.patch.object(services, "plan_payload", previous_services.plan_payload)
-        with transaction.atomic(), previous_plan if generation == "previous" else nullcontext():
+        with (
+            transaction.atomic(),
+            previous_plan if generation == "previous" else nullcontext(),
+            previous_services.pre_laboratory_worker()
+            if generation == "previous"
+            else nullcontext(),
+        ):
             audit = make_audit()
             go(
                 services.state_independence,
@@ -126,8 +132,9 @@ def test_both_steps_already_written_before_0002_survive_upgrade(
     latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
     try:
         downgrade()
-        sign_as_previous_worker(previous_services, "report", running, sup)
-        closed = sign_as_previous_worker(previous_services, "acknowledgement", running, manager)
+        with previous_services.pre_laboratory_worker():
+            sign_as_previous_worker(previous_services, "report", running, sup)
+            closed = sign_as_previous_worker(previous_services, "acknowledgement", running, manager)
         receipts = list(signoffs.for_record(services.SIGNED_RECORD, closed.pk))
         assert [item.meaning for item in receipts] == ["approved", "acknowledged"]
         before = [(item.pk, item.content, item.checksum) for item in receipts]

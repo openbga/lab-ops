@@ -49,6 +49,7 @@ from desk.models import ComplaintReview
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 from links.identifiers import url_on_system_host
+from locations.quality import filter_laboratory
 
 from . import capa_selectors, progress, recurrence, selectors, services, signing
 from .forms import (
@@ -141,6 +142,7 @@ def _record_or_404(user, pk, with_action_counts=False):
         )
     record = (
         records.select_related(
+            "laboratory",
             "owner",
             "raised_by",
             "external_origin__reference__link__system",
@@ -560,6 +562,7 @@ def _finished(nc, action):
 
 
 NC_COLUMNS = {
+    "laboratory": "laboratory__name",
     "number": "pk",
     "title": "title",
     "status": "status_rank",
@@ -573,6 +576,7 @@ NC_COLUMNS = {
 
 def _nc_refine(user):
     def refine(queryset, cleaned):
+        queryset = filter_laboratory(queryset, cleaned.get("laboratory"))
         # The search also finds a record by a linked record's identifier (selectors.matching).
         queryset = selectors.matching(queryset, cleaned.get("q"))
         show = cleaned.get("show") or SHOW_OPEN
@@ -592,7 +596,7 @@ def _nc_refine(user):
 def nonconformance_list_query(user, today):
     records = (
         selectors.with_action_counts(selectors.staff_nonconformances(user), today)
-        .select_related("owner")
+        .select_related("owner", "laboratory")
         .annotate(
             status_rank=_rank("status", STATUS_ORDER),
             severity_rank=_rank("severity", SEVERITY_ORDER),
@@ -618,12 +622,13 @@ def nonconformance_list(request):
         template="nonconformance/nonconformance_list.html",
         title=LIST_TITLE,
         inline=("show", "status", "severity"),
-        more=("source",),
+        more=("source", "laboratory"),
         placeholder="Number, title, area or linked record",
     )
 
 
 ACTION_COLUMNS = {
+    "laboratory": "nonconformance__laboratory__name",
     "number": "nonconformance_id",
     "description": "description",
     "assignee": "assignee__first_name",
@@ -634,6 +639,9 @@ ACTION_COLUMNS = {
 
 def _action_refine(user, today=None):
     def refine(queryset, cleaned):
+        queryset = filter_laboratory(
+            queryset, cleaned.get("laboratory"), field="nonconformance__laboratory"
+        )
         show = cleaned.get("show") or SHOW_OPEN
         if show == SHOW_OPEN:
             return queryset.filter(status=ActionStatus.OPEN)
@@ -651,7 +659,9 @@ def action_list_query(user, today=None):
     a dashboard row to core.lists.list_rows. `today`: the laboratory's day its Overdue view counts
     by, the one the page's due pills are drawn with."""
     return {
-        "queryset": selectors.staff_actions(user).select_related("nonconformance", "assignee"),
+        "queryset": selectors.staff_actions(user).select_related(
+            "nonconformance__laboratory", "assignee"
+        ),
         "form_class": ActionFilter,
         "search_fields": ("nonconformance__number", "description"),
         "filter_fields": {"status": "status"},
@@ -670,7 +680,7 @@ def action_list(request):
         default_sort="due_on",
         template="nonconformance/action_list.html",
         title=ACTIONS_TITLE,
-        inline=("show", "status"),
+        inline=("show", "status", "laboratory"),
         placeholder="Nonconformance number or action",
         extra={"today": today},
     )
@@ -1068,6 +1078,7 @@ def nonconformance_create(request):
             nc = services.raise_nonconformance(
                 actor=user,
                 title=data["title"],
+                laboratory=data["laboratory"],
                 description=data["description"],
                 source=data["source"],
                 severity=data["severity"],
@@ -1160,6 +1171,7 @@ def from_ticket(request, pk):
                 request=ticket,
                 expected_revision=data["expected_revision"],
                 title=data["title"],
+                laboratory=data["laboratory"],
                 description=data["description"],
                 severity=data["severity"],
                 area=data["area"],
@@ -1218,6 +1230,7 @@ def nonconformance_edit(request, pk):
         initial={
             **_revision(nc),
             "title": nc.title,
+            "laboratory": nc.laboratory_id,
             "description": nc.description,
             "source": nc.source,
             "severity": nc.severity,

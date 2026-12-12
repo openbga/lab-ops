@@ -14,6 +14,7 @@ inside a signed closing's section of the CAPA's Closing panel).
 {% with capa=facts.capa effectiveness=facts.effectiveness %}
 <dl class="vr-facts">
   {% fact label="CAPA" %}<span class="vr-id">{{ capa.number }}</span> {{ capa.title }}{% endfact %}
+  {% if capa.laboratory %}{% fact label="Performing laboratory" value=capa.laboratory.label %}{% endif %}
   {% fact label="Signed closing" value=facts.closing.number %}
   {% fact label="Owner" value=capa.owner.name empty="Nobody" %}
   {% fact label="Opened for" value=capa.origin %}

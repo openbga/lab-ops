@@ -267,17 +267,19 @@ class Command(BaseCommand):
                 after={"seal": demo.seal_for(lab, admin)},
                 reason="Demonstration laboratory created by seed_demo",
             )
+        initial = None
         if created:
             from locations.bootstrap import initialize_laboratory
 
             lab.refresh_from_db()
-            initialize_laboratory(lab)
+            initial = initialize_laboratory(lab)
         self._seed_profile()
         run_seed(
             SeedContext(
                 password=password,
                 stdout=self.stdout,
                 day=later_today(),
+                created={"laboratory": initial} if initial and not leftovers else {},
                 fresh_demo=created and not leftovers,
             )
         )

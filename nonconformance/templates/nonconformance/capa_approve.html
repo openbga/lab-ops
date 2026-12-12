@@ -12,6 +12,7 @@ The server checks the CAPA revision and the digest of the facts shown here.
     <legend>What you sign</legend>
     <dl class="vr-facts">
       {% fact label="CAPA" %}<span class="vr-id">{{ capa.number }}</span> {{ capa.title }}{% endfact %}
+      {% fact label="Performing laboratory" value=capa.laboratory.name empty="Whole organization" %}
       {% fact label="Plan revision" value=revision %}
       {% fact label="Opened for" value=capa.get_origin_display %}
       {% fact label="Problem statement" wide=True value=capa.problem|linebreaksbr %}

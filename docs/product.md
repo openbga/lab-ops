@@ -50,6 +50,22 @@ The original performing laboratory supplies the name, address, phone, email and 
 the client portal home. The deployment name used in the application header, the retention
 statement and the deployment time zone apply to the organization.
 
+### Quality records by performing laboratory
+
+Nonconformances, CAPAs, internal audits, audit programme items and controlled documents record
+the performing laboratory concerned. **Whole organization** applies across laboratories and is
+the default for earlier records. New records start there unless the form offers the active
+laboratory of the source. Inactive laboratories stay on existing records and remain available in
+list filters. The performing laboratory is independent of the responsible team and the audit's
+written scope. Staff use their existing quality roles across the deployment. A linked ticket
+continues to use its own access rules.
+
+Lists filter and sort by **Performing laboratory**. The quality and audit summaries give counts
+for each laboratory and for **Whole organization**. Findings use their audit's laboratory.
+Programmes are found by the laboratories on their current items. New signatures that include the
+laboratory keep it as part of the signed facts. Earlier signatures and their checksums are
+preserved.
+
 ## Ticket taxonomy and presets
 
 A category groups similar tickets and proposes a priority and team. It can also flag complaints,
@@ -868,10 +884,12 @@ before the question was asked show Not recorded. The document's page shows it as
 version in effect and the version on its way, and the history's Version uploaded line names it.
 It decides who is asked to read the version (Reading, below).
 
-Supervisors, the admin role included, add documents, change their title and owner team, upload
-versions and take each version through its steps. Approving needs one of four explicit grants, one
-for each type: Can approve procedures, Can approve policies, Can approve forms and Can approve
-external documents. The laboratory names its approvers by giving these grants. By default, neither
+Supervisors, the admin role included, add documents, change their details, upload versions and
+take each version through its steps. To change the performing laboratory, remove any active
+reading assignments first. The performing laboratory is fixed after a signed approval or return
+or once retirement is scheduled. Versions and effective dates apply to the whole document.
+Approving requires the grant for the document type, one of Can approve procedures, Can approve
+policies, Can approve forms and Can approve external documents. The laboratory names its approvers by giving these grants. By default, neither
 the person who created the document nor the uploader can approve or sign a return of that version.
 
 | Status | What happens |
@@ -889,9 +907,9 @@ Statuses follow from the recorded dates, in the laboratory's time zone, so nothi
 day.
 
 The approver reads the file and the form shows what the signature covers: the document's number,
-title and type, the version's label and change summary, whether people need to read it, and the
-file's SHA-256 checksum, size and type. The sign-off keeps the signer's name, username and roles as
-they stood, the meaning Approved, the time, the facts and their checksum. Signing is refused when
+title, type and performing laboratory, the version's label and change summary, whether people
+need to read it, and the file's SHA-256 checksum, size and type. The sign-off keeps the signer's
+name, username and roles as they stood, the meaning Approved, the time, the facts and their checksum. Signing is refused when
 the document changed after the form was opened. The document's page shows the signer and time and
 marks an approval whose stored signature no longer matches.
 
@@ -934,23 +952,23 @@ withdrawn and retired versions, the list of every version, the reviews of earlie
 history are shown only to supervisors and to the approvers of the document's type, and so is who
 has read each version. The list opens on
 current documents, shows each document's next review with Revision needed, Overdue or Due, and
-filters by type and owner team, by documents with a version in review, by documents whose review is
-due, and by retired documents. Its Approved by and Last review columns are hidden until shown
-(a browser without script shows them).
+filters by type, owner team and performing laboratory, by documents with a version in review,
+by documents whose review is due, and by retired documents. Its Approved by and Last review columns
+are hidden until shown (a browser without script shows them).
 
 Every staff role exports the master list from the document list as a CSV file. It lists every
-document of the list's current view (its search, Show, Type and Owner team), not one page, sorted
+document matching the list's search, Show, Type, Owner team and Performing laboratory, sorted
 by number, up to 10,000; a view with more is refused with a message to narrow the filters. Its
 columns are Number, Title, Type, Owner team, Status, Version in effect, Effective from, Approved by
 (the approver's name as signed), Approved on (the laboratory's day of the signature), Review period
-(months), Last review, Last review outcome, Next review, Review status and Retired from. It holds
-only what every staff role already reads: versions not in effect, versions in review and the
-history are not in it. A cell a spreadsheet would read as a formula starts with an apostrophe. The
+(months), Last review, Last review outcome, Next review, Review status, Retired from and
+Performing laboratory. It holds the fields every staff role reads for each document and its
+version in effect. A cell a spreadsheet would read as a formula starts with an apostrophe. The
 file is named documents-master-list-YYYYMMDD-HHMMSS.csv in the laboratory's time.
 
-A document's page and the approval form show
-the director named on the original performing laboratory's profile for reference (Security
-settings and contacts, below).
+The document's page and its approval, return and review forms show the director on the
+recorded laboratory's profile when available. For **Whole organization**, they show the original
+performing laboratory's name with its director as a contact for reference.
 
 #### Reading
 
@@ -964,6 +982,13 @@ operational roles' work elsewhere, does not make its holders holders of those ro
 administrator is asked for a document assigned to Supervisor only if also given Supervisor. Assignments are never deleted: a removed one stays in the history with
 who removed it, when and why. Nothing is assigned or asked for a retired document, or one with a
 retirement day to come.
+
+A **Whole organization** document can be assigned across laboratories. For a document with a
+named laboratory, a team must be based there and a person assigned by name or by role must belong
+to a team there. Joining or moving a team into that laboratory can start requests through an
+existing assignment. Leaving every team there makes the request **No longer assigned** unless
+another qualifying assignment applies. Earlier acknowledgements stay recorded. A request already
+on record can still be signed while its version remains eligible for acknowledgement.
 
 A reading request asks one person to read one version, from a laboratory day. Requests are written
 at the moments that decide them, so nothing has to run on the day a version takes effect:
@@ -990,8 +1015,8 @@ version is in effect, asked from today or earlier, not acknowledged, and the doc
 to them, to a team they belong to or to a role they hold), Acknowledged and Lapsed. The document's page shows a To read
 notice to the person asked. They open the version in effect, read its file and sign the
 acknowledgement. The sign-off has the meaning Acknowledged and covers the document's
-number, title and type and the version's label, effective date and file checksum, size and type, as
-the form showed them; it cannot be changed or taken back. A request not acknowledged lapses when its
+number, title, type and performing laboratory and the version's label, effective date and file
+checksum, size and type as the form showed them. The acknowledgement is permanent. A request not acknowledged lapses when its
 version is no longer in effect, because the next version took effect or the document was retired,
 and stays on record as Lapsed. A removed assignment, a person who left an assigned team, or a role
 taken away, leaves the requests already written as they were; they leave the person's To read list and show as No
@@ -1002,8 +1027,11 @@ document is assigned to (teams, marked (team), then roles, marked (role), then p
 have acknowledged, have not yet and lapsed. Each version opens a Reading of version page listing
 everyone asked, with their status (Not yet acknowledged, Asked from a later day, Acknowledged, Lapsed
 or No longer assigned), the day they are asked from and the acknowledgement's signer and time, and
-exports the same rows as CSV. Reading runs independently of other work. Current requests
-appear under Document reading in [Due](#dated-work-and-reminders), using the day asked.
+exports the same rows as CSV. The **Reader’s current laboratory** filter uses current team
+memberships for the displayed rows and the export. **All readers** includes earlier requests
+from people who no longer have a membership at the document's laboratory. Reading runs independently
+of other work. Current requests appear under Document reading in [Due](#dated-work-and-reminders),
+using the day asked.
 
 Known limits. While the application is being upgraded, the previous release does not know role
 assignments: it asks named people and team members as before, but someone assigned only through a
@@ -1567,9 +1595,9 @@ procedure. **Security settings** shows the original performing laboratory's secu
 contacts and their history. Notices about a person's sign-in factors use that security contact.
 
 Each laboratory's director has a separate panel on its profile and the same fields and change
-history as the other contacts. Controlled documents show the original performing laboratory's
-director beside approvals for reference. These entries document contact details. Account
-permissions are set separately.
+history as the other contacts. Controlled documents show a director beside approvals for
+reference, according to the document's performing laboratory. These entries document contact
+details. Account permissions are set separately.
 
 The Security settings page, for administrators, lists what protects sign-in, sessions and patient
 information in the running deployment and who sets each item: this release's code, the

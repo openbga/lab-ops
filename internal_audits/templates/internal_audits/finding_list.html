@@ -19,6 +19,7 @@ context, has_any (any finding exists), today.
         <tr>
           {% sort_header label="Finding" asc="code" desc="-code" col="code" locked=True %}
           {% sort_header label="What was found" asc="statement" desc="-statement" col="statement" %}
+          {% sort_header label="Performing laboratory" asc="laboratory" desc="-laboratory" col="laboratory" %}
           {% sort_header label="Class" asc="finding_class" desc="-finding_class" col="finding_class" %}
           {% sort_header label="Response due" asc="respond_by" desc="-respond_by" col="respond_by" %}
           <th scope="col" data-vr-col="state">State</th>
@@ -30,6 +31,7 @@ context, has_any (any finding exists), today.
         <tr>
           <th scope="row" class="vr-nowrap"><a class="vr-row-link vr-id" href="{% url 'internal_audits:detail' finding.audit_id %}#finding-{{ finding.number }}">{{ finding.audit.number }}-F{{ finding.number }}</a></th>
           <td class="vr-wrap"><div>{% if finding.statement|length > 160 %}<span class="vr-break-anywhere" title="{{ finding.statement }}" aria-hidden="true">{{ finding.statement|truncatechars:160 }}</span><span class="visually-hidden">{{ finding.statement }}</span>{% else %}<span class="vr-break-anywhere">{{ finding.statement }}</span>{% endif %}<br><span class="vr-muted small">{{ finding.audit.title }}</span></div></td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ finding.audit.laboratory.name|default:"Whole organization" }}</span></td>
           <td class="vr-wrap"><div>{{ finding.finding_class }}{% if finding.needs_action %}<br><span class="vr-muted small">Needs corrective action</span>{% endif %}</div></td>
           <td class="vr-nowrap">{% if finding.respond_by %}<time datetime="{{ finding.respond_by|date:'Y-m-d' }}">{{ finding.respond_by|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% if finding.withdrawn_at %}{% status label="Withdrawn" tone="neutral" plain=True %}{% elif finding.closed_at %}{% status label="Closed" tone="success" plain=True %}{% elif finding.respond_by and finding.respond_by < today %}{% status label="Response overdue" tone="danger" plain=True %}{% else %}{% status label="Open" tone="info" plain=True %}{% endif %}</td>

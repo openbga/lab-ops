@@ -8,33 +8,36 @@ waiting first; asked from a later day; acknowledged; lapsed; no longer assigned)
 Drawn in one reading. Context: page_title, document, version (with status_label and status_tone),
 requests (each with person, asked_on, acknowledged_at, sign_off, sign_off_intact, status,
 status_label and status_tone), counts (requests by status), today, crumbs, export_url (the CSV of
-the same rows).
+the same rows), filter_form (ReaderFilter), active_filters and the toolbar context.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_heading %}{{ page_title }} <span class="vr-muted">of <span class="vr-break-anywhere">{{ document.number }}</span></span>{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label=version.status_label tone=version.status_tone %}</li>
-  <li>{{ requests|length }} asked</li>
+  {% if not filter_form.errors %}<li>{{ requests|length }} asked</li>
   <li>{{ counts.acknowledged }} acknowledged</li>
-  {% if counts.waiting %}<li>{{ counts.waiting }} not yet</li>{% endif %}
+  {% if counts.waiting %}<li>{{ counts.waiting }} not yet</li>{% endif %}{% endif %}
 {% endpage_meta %}{% endblock %}
-{% block page_actions %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export CSV</a>{% endblock %}
+{% block page_actions %}{% if export_url %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export CSV</a>{% endif %}{% endblock %}
 {% block content %}
 {% panel title="Version" heading_id="version-heading" class="mb-3" %}
   <dl class="vr-facts">
     {% fact label="Document" %}<a href="{% url 'documents:detail' document.pk %}"><span class="vr-break-anywhere">{{ document.number }}</span></a> {{ document.title }}{% endfact %}
+    {% fact label="Performing laboratory" value=document.laboratory_label %}
     {% fact label="Version" value=version.label %}
     {% fact label="In effect" empty="Not given an effective date" %}{% if version.effective_from %}From <time datetime="{{ version.effective_from|date:'Y-m-d' }}">{{ version.effective_from|date:"Y-m-d" }}</time>{% if version.retired_on %} to <time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time>{% endif %}{% endif %}{% endfact %}
     {% fact label="Reading" wide=True value=version.reading_label %}
-    {% fact label="Not yet acknowledged" value=counts.waiting %}
+    {% if active_filters %}{% fact label="Reader’s current laboratory" value=active_filters.0.value %}{% endif %}
+    {% if not filter_form.errors %}{% fact label="Not yet acknowledged" value=counts.waiting %}
     {% fact label="Acknowledged" value=counts.acknowledged %}
     {% if counts.later %}{% fact label="Asked from a later day" value=counts.later %}{% endif %}
     {% if counts.lapsed %}{% fact label="Lapsed" value=counts.lapsed %}{% endif %}
-    {% if counts.no_longer %}{% fact label="No longer assigned" value=counts.no_longer %}{% endif %}
+    {% if counts.no_longer %}{% fact label="No longer assigned" value=counts.no_longer %}{% endif %}{% endif %}
   </dl>
 {% endpanel %}
 {% panel title="People asked" heading_id="asked-heading" count=requests|length table=True flush=True class="mb-3" %}
-  {% list_results items=requests empty_title="Nobody asked" empty_body="People are asked when the version is given its effective date, when the document is assigned to them, their team or a role they hold, and when they join an assigned team or are given an assigned role." %}
+  {% grid_toolbar label="Filter readers by current laboratory" no_search=True invalid=filter_form.errors chips=active_filters %}
+  {% list_results items=requests filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching readers" no_results_body="Clear the filter to see everyone asked to read this version." empty_title="Nobody asked" empty_body="People are asked when the version is given its effective date, when the document is assigned to them, their team or a role they hold, and when they join an assigned team or are given an assigned role." %}
   <div class="vr-table-wrap">
     <table class="table vr-table" aria-labelledby="asked-heading">
       <thead><tr>

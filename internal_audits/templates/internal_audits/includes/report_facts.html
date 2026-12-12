@@ -3,12 +3,13 @@
 What a report signs or an acknowledgement acknowledges (internal_audits.services.report_facts,
 acknowledgement_facts), drawn from the facts themselves: the plan, the auditors and their
 statements, the checklist with its answers, what was examined (a ticket only where the reader
-may open it) and the audit's files, the findings, and those withdrawn. Context: facts.
+may open it) and the audit's files, the findings, and those withdrawn. Context: facts and audit.
 {% endcomment %}
 <dl class="vr-facts">
   {% fact label="Audit" %}<span class="vr-id">{{ facts.audit.number }}</span> <span class="vr-break-anywhere">{{ facts.audit.title }}</span>{% endfact %}
   {% fact label="Planned" %}{{ facts.audit.planned_from }}{% if facts.audit.planned_to != facts.audit.planned_from %} to {{ facts.audit.planned_to }}{% endif %}{% endfact %}
   {% fact label="Started" empty="Not started" %}{% reader_time facts.audit.started_at "signed" %}{% endfact %}
+  {% fact label="Performing laboratory" %}{% if facts.audit.laboratory_id %}{{ audit.laboratory.name }} (ID {{ facts.audit.laboratory_id }}){% else %}Whole organization{% endif %}{% endfact %}
   {% fact label="Team responsible" value=facts.audit.team.team_name %}
   {% fact label="Manager" value=facts.audit.manager.name %}
   {% fact label="Areas audited" wide=True %}<span class="vr-break-anywhere">{{ facts.audit.areas|linebreaksbr }}</span>{% endfact %}

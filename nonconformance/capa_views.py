@@ -34,6 +34,7 @@ from core.models import AuditEvent
 from desk.forms import person_name
 from desk.permissions import is_supervisor
 from links.models import RecordType
+from locations.quality import active_laboratory, filter_laboratory
 
 from . import capa_selectors, capa_services, recurrence, selectors
 from . import services as nc_services
@@ -134,7 +135,7 @@ def _capa_or_404(user, pk):
     """The CAPA, read once for the page and its form (404 while the module is off)."""
     capa = (
         capa_selectors.staff_capas(user)
-        .select_related("owner", "raised_by", "closed_by", "effectiveness_checked_by")
+        .select_related("laboratory", "owner", "raised_by", "closed_by", "effectiveness_checked_by")
         .filter(pk=pk)
         .first()
     )
@@ -207,6 +208,7 @@ def _unknown(request, record, field, message, stale):
 # ------------------------------------------------------------------------------ lists
 
 CAPA_COLUMNS = {
+    "laboratory": "laboratory__name",
     "number": "pk",
     "title": "title",
     "status": "status_rank",
@@ -219,6 +221,7 @@ CAPA_COLUMNS = {
 
 def _capa_refine(user, today):
     def refine(queryset, cleaned):
+        queryset = filter_laboratory(queryset, cleaned.get("laboratory"))
         show = cleaned.get("show") or SHOW_OPEN
         if show == SHOW_OPEN:
             return capa_selectors.active(queryset)
@@ -236,7 +239,7 @@ def _capa_refine(user, today):
 def capa_list_query(user, today):
     capas = (
         capa_selectors.with_action_flags(capa_selectors.staff_capas(user), today)
-        .select_related("owner")
+        .select_related("owner", "laboratory")
         .annotate(status_rank=_rank("status", STATUS_ORDER))
     )
     return {
@@ -259,7 +262,7 @@ def capa_list(request):
         template="nonconformance/capa_list.html",
         title=LIST_TITLE,
         inline=("show", "status"),
-        more=("origin",),
+        more=("origin", "laboratory"),
         placeholder="Number or title",
         extra={
             "can_open": is_supervisor(user),
@@ -269,6 +272,7 @@ def capa_list(request):
 
 
 ACTION_COLUMNS = {
+    "laboratory": "capa__laboratory__name",
     "number": "capa_id",
     "kind": "kind",
     "description": "description",
@@ -280,6 +284,7 @@ ACTION_COLUMNS = {
 
 def _action_refine(user, today=None):
     def refine(queryset, cleaned):
+        queryset = filter_laboratory(queryset, cleaned.get("laboratory"), field="capa__laboratory")
         show = cleaned.get("show") or SHOW_OPEN
         if show == SHOW_OPEN:
             return queryset.filter(state=CapaActionState.OPEN)
@@ -308,7 +313,7 @@ def action_list_query(user, today=None):
     by, the one the page's due pills are drawn with."""
     return {
         "queryset": capa_selectors.with_waiting_extension(
-            capa_selectors.staff_actions(user).select_related("capa", "owner")
+            capa_selectors.staff_actions(user).select_related("capa__laboratory", "owner")
         ),
         "form_class": CapaActionFilter,
         "search_fields": ("capa__number", "description"),
@@ -329,7 +334,7 @@ def capa_action_list(request):
         template="nonconformance/capa_action_list.html",
         title=ACTIONS_TITLE,
         inline=("show", "state"),
-        more=("kind",),
+        more=("kind", "laboratory"),
         placeholder="CAPA number or action",
         extra={
             "today": today,
@@ -819,6 +824,7 @@ def capa_create(request):
             capa = capa_services.raise_capa(
                 actor=user,
                 title=data["title"],
+                laboratory=data["laboratory"],
                 problem=data["problem"],
                 origin=data["origin"],
                 owner=data.get("owner"),
@@ -854,10 +860,15 @@ def capa_from_nonconformance(request, pk):
     user = request.user
     nc = _record_or_404(user, pk)
     can_choose_owner = is_supervisor(user) or bool(request.POST.get("owner"))
+    laboratory = active_laboratory(nc)
     form = OpenFromNonconformanceForm(
         request.POST or None,
         can_choose_owner=can_choose_owner,
-        initial={**_revision(nc), "title": nc.title},
+        initial={
+            **_revision(nc),
+            "title": nc.title,
+            "laboratory": laboratory.pk if laboratory else None,
+        },
     )
     title = "Start a CAPA"
 
@@ -944,6 +955,7 @@ def capa_edit(request, pk):
         initial={
             **_revision(capa),
             "title": capa.title,
+            "laboratory": capa.laboratory_id,
             "problem": capa.problem,
             "origin": capa.origin,
         },

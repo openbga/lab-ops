@@ -103,6 +103,10 @@
           "description": "Areas audited, Processes audited and Requirements and documents audited (Not given when empty), Audit criteria, Planned from the programme, Team responsible, Manager, Planned (when and by whom the audit was planned) and Started (Not started until the lead auditor starts it)."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization."
+        },
+        {
           "label": "Planned from the programme",
           "description": "In Details: each item of the audit programme the plan names now, as the programme's number, the item's number and its area, linking to the item on the programme's page, with (removed from the programme) after an item removed since. No programme item when the plan names none. Audit staff change it with Edit plan until the report is signed."
         },
@@ -220,6 +224,7 @@
     "static/js/sidebar.js",
     "internal_audits/record_history.py",
     "templates/includes/record_history_link.html",
-    "templates/core/record_history.html"
+    "templates/core/record_history.html",
+    "locations/quality.py"
   ]
 }
