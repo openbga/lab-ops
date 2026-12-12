@@ -31,7 +31,8 @@ or several performing laboratories.
 
 The public demo has example records for a reference laboratory. Its sign-in page lists shared
 accounts and a password. Choose `demo_client_services` to work the staff queue or `demo_client`
-to see the same desk from a clinic's portal. Use synthetic data only. The demo resets daily.
+to see the same desk from a clinic's portal. As `demo_supervisor`, open **Setup → Ticket rules**
+to see the events that trigger pickup rules. Use synthetic data only. The demo resets daily.
 [Open the demo](https://openbga-lab-ops.onrender.com/)
 
 ## Try it with Docker
@@ -55,13 +56,19 @@ following accounts. Running it again preserves their passwords and records.
 
 | Account | Where to start |
 | --- | --- |
-| `demo_admin` | Regions and laboratories, teams, team access, categories and service targets |
+| `demo_admin` | Open a laboratory by name in Regions and laboratories. Explore teams, categories, service targets and Ticket rules. |
 | `demo_supervisor` | Complaints awaiting review, restricted ticket details, Audit review, with an example signed review, Access review, with an example unused account and an example signed access review, Controlled documents, taking a version from upload to the day it takes effect, and CAPAs, one with a plan approved and signed, an action it verified and a request for more time waiting for its decision |
 | `demo_client_services` | Desk queues, calls, replies and assignments, and emergency access on a ticket whose patient information is hidden from it or on a restricted ticket it cannot open |
 | `demo_account_manager` | Client organizations, sites, contacts and portal access |
 | `demo_technical` | To decide and My tasks for an internal account change, technical questions assigned to the team, approving the controlled document waiting in review, reviewing the controlled form whose review is overdue, and the CAPA it owns, whose plan is not yet sent for approval |
 | `demo_client` | Portal for the whole example clinic |
 | `demo_client_water` | Portal for one site of the example water utility |
+
+On a fresh demonstration, sign in as `demo_admin` and open **Setup → Ticket rules**.
+**Route portal pickups** uses a decision table to choose a team and priority. The other two
+examples act when a client replies and when a pickup stays unassigned for four business hours.
+Use **Try rules** to check an example without changing a ticket. Timed rules need the
+[scheduled jobs](docs/operations.md#scheduled-jobs) to run.
 
 Stop the trial with `docker compose --profile app down`. Its database stays in a named volume.
 

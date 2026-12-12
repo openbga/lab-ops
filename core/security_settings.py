@@ -998,10 +998,10 @@ def _sessions(facts):
                 "A superuser, from the account's page in the admin console, with a reason",
                 "accounts",
                 "Every session of the account ends, and the password no longer signs it in on "
-                "its own. A person who signs in with a second factor, a passkey, staff single "
-                "sign-on or an emailed code must choose a new password after any required "
-                "second-factor setup. A reset through an emailed link or a password a superuser "
-                "sets also lifts the mark. The marked password cannot be chosen again. "
+                "its own. After signing in with a second factor, a passkey, staff single sign-on "
+                "or an emailed code, the person must set up a second factor if required before "
+                "choosing a new password. A reset through an emailed link or by a superuser "
+                "also lifts the mark. The marked password cannot be chosen again. "
                 "Superusers cannot mark their own password, a shared "
                 "demonstration account's or one of an account without a password. Where the "
                 "deployment sends email, the person is sent a notice of the mark. Each mark is "
