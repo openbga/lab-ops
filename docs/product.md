@@ -44,7 +44,13 @@ Every staff role can open a laboratory's profile by selecting its name in **Regi
 laboratories**. Each laboratory has its own location, contact details, logo, security and privacy
 contacts, director, certificates and profile history. Administrators can edit these records and
 see the regions served and active teams. The **Laboratory setup** dashboard counts expiring and
-expired certificates across all laboratories, and its count opens the matching certificates.
+expired certificates, licences and accreditations across all laboratories. The count opens the
+matching entries. Staff can also filter a laboratory's list by type.
+
+Administrators can name a staff owner and attach a copy of the issued document. Staff can
+download it. Downloads are recorded. A change or removal needs a reason. Replacing a file or
+removing a listing keeps the earlier evidence. The latest 20 profile changes can include links
+to those files. The laboratory verifies the issuer and scope.
 
 The original performing laboratory supplies the name, address, phone, email and current logo on
 the client portal home. The deployment name used in the application header, the retention
@@ -1752,7 +1758,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Training and Lab eVal | Training expiry or repeat dates, current competency assessment repeat dates for active staff, and periodic reviews of active software. |
 | Audit and access reviews | Activity reviews with an interval and a prior signature, and scheduled reviews of staff or all portal accounts for eligible reviewers. |
 | Privacy requests | Deadlines on requests that still await notification and that the reader can access with the patient-information capability. |
-| Laboratory certificates | Expired certificates and those ending within 90 days, for administrators. |
+| Certificates, licences and accreditations | Expired or ending within 90 days. Owners see their entries. Team views follow the owner. Administrators and supervisor Oversight see all entries. |
 
 Use **Work type** or choose **Overdue only** under **Timing** to narrow the list. Work starts
 with overdue items, then other dated work, earliest first in each group. A start or reading request date can appear

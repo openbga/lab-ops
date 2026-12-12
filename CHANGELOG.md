@@ -156,6 +156,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Track licences, accreditations and evidence by laboratory (2026-12-12, Regions and laboratories)
+
+  Select a laboratory to record the type, owner and file for each entry. Owners can follow expiry dates in Due. Editing or removing an entry requires a reason. Earlier evidence stays on file.
+
+  <details><summary>Technical notes</summary>
+
+  Drain older workers before migrating and restart the web service and scheduler together. Existing listings keep their dates and start as Certificate, with no owner or file. Check the type when reviewing a listing.
+
+  </details>
+
 - **Added:** Track quality records by laboratory (2026-12-12, Controlled documents)
 
   Record the performing laboratory on quality work, filter lists and document exports by laboratory, and see laboratory counts in summaries.

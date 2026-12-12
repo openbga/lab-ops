@@ -46,6 +46,7 @@ last part ships, then move it to Built in that same change.
 | [Client notices](product.md#client-notices) | Supervisors and administrators with unrestricted region access can post a dated notice to selected organizations, sites or organization types. Portal accounts can acknowledge it. Staff can see pending responses, start a follow-up ticket and reference the notice on a nonconformance. Email can announce its availability without the notice text. |
 | Countries on addresses | Performing laboratories, client organizations and sites accept a country. Client records can be filtered by country and their CSV imports accept country names and two-letter codes. Older addresses keep their blank country until corrected |
 | Regions and performing laboratories | One organization can define regions and operate multiple laboratories. Each team belongs to one laboratory. A ticket keeps its country, region and performing laboratory. Moving work to another laboratory or correcting the country records a reason. Location filters and grouping appear after adding a region or a second laboratory |
+| Laboratory credentials | In Regions and laboratories, select a laboratory to record its certificates, licences and accreditations. Administrators can assign owners and attach evidence. Staff can review expiry dates and download current records. Due follows the owner and administrators can review all expiries. |
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
 | Reply templates | Administrators with unrestricted region access manage templates for client replies or internal notes, for all staff or one team. Staff can insert ticket-specific text into a draft and edit it before sending or saving. Edits and retirement keep attributed history |
 | Ticket tags, followers and mentions | Staff use laboratory-managed tags on tickets, in filters and in saved views. A retired tag stays on tickets that carry it until removed. Staff can follow a ticket for notices of replies, status changes and assignments. An internal note can notify colleagues the author selects from staff who already have ordinary access to the ticket. |
@@ -252,12 +253,9 @@ A small set of desk actions remains in Later.
 
 ## Next
 
-### External assessments, licences and certificates
+### External assessments
 
-- **Delivers:** the certificates already kept in each performing laboratory’s profile extended to licences and
-  accreditations, each with its issuing body, number, scope, dates, an owner and a file. Licence
-  and accreditation end dates will join Due.
-- **Assessments:** an assessment record for an inspection or accreditation visit holds its date, the
+- **Delivers:** an assessment record for an inspection or accreditation visit holds its date, the
   body and its findings, recorded like the findings of an internal audit. Each finding has its
   reference, due date, owner and plan of correction, and can open a nonconformance or a CAPA for the
   corrective action.

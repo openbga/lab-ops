@@ -86,7 +86,7 @@ NON_PAGE_ROUTES = {
     "lab-logo-remove": "POST action on the laboratory profile",
     "lab-logo-image": "Logo image previewed on the laboratory profile",
     "dataimport:template": "CSV template download, documented on the spreadsheet import page",
-    "lab-certificate-remove": "POST action on the laboratory profile",
+    "lab-certificate-file": "Download evidence from the selected laboratory profile",
     "desk:request-bulk": "POST action on the ticket list (bulk assign, status, close)",
     "desk:approval-report-export": "CSV download of monthly request and approval counts",
     "desk:report-export": "CSV download of one monthly desk report",

@@ -59,7 +59,7 @@ NON_PAGE_ROUTES = {
     "announcement-withdraw",
     "lab-logo-remove",
     "lab-logo-image",
-    "lab-certificate-remove",
+    "lab-certificate-file",
     "health",
     "lookup",
     "preference",

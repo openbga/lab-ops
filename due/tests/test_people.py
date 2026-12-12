@@ -288,3 +288,37 @@ def test_certificate_links_retain_both_laboratories_when_the_number_is_the_same(
         reverse("lab-certificate-edit", args=[record.laboratory_id, record.pk])
         for record in records
     }
+
+
+def test_credential_due_includes_only_the_owners_work_or_the_supervised_scope(
+    admin, lead, tech, team
+):
+    Lab.objects.get_or_create(pk=1, defaults={"name": "Example laboratory"})
+    other = PerformingLaboratory.objects.create(code="WEST", name="Western laboratory")
+    licence = LabCertificate.objects.create(
+        laboratory=other,
+        kind=LabCertificate.Kind.LICENCE,
+        owner=tech,
+        authority="Example state",
+        number="EX-L",
+        valid_until=TODAY,
+    )
+    LabCertificate.objects.create(
+        kind=LabCertificate.Kind.ACCREDITATION,
+        authority="Example accreditor",
+        number="EX-A",
+        valid_until=TODAY - timedelta(days=1),
+    )
+    key = "certificate-end"
+    TeamMembership.objects.create(team=team, user=tech)
+    TeamMembership.objects.create(team=team, user=lead, is_lead=True)
+    [own] = due(tech, key)
+    assert own["number"] == "EX-L"
+    assert own["url"] == reverse("lab-profile", args=[other.pk]) + f"#certificate-{licence.pk}"
+    assert not due(lead, key)
+    assert due(lead, key, team=team) == [own]
+    assert [r["number"] for r in due(admin, key)] == ["EX-A", "EX-L"]
+    assert [r["number"] for r in due(lead, key, supervising=True, overdue=True)] == ["EX-A"]
+    licence.owner = None
+    licence.save()
+    assert not due(tech, key) and not due(lead, key, team=team)

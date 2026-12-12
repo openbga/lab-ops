@@ -1352,6 +1352,9 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         "lab-certificate-edit": reverse(
             "lab-certificate-edit", args=[laboratory_id, certificate.pk]
         ),
+        "lab-certificate-remove": reverse(
+            "lab-certificate-remove", args=[laboratory_id, certificate.pk]
+        ),
         "jobs:settings-edit": reverse("jobs:settings-edit"),
         "dashboard-settings": reverse("dashboard-settings"),
         "lab-contact-edit": reverse("lab-contact-edit", args=[laboratory_id, "privacy"]),

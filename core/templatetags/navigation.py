@@ -439,6 +439,7 @@ STAFF_NAV = (
             "lab-logo-edit",
             "lab-certificate-create",
             "lab-certificate-edit",
+            "lab-certificate-remove",
             "lab-module",
             "lab-contact-edit",
         ),

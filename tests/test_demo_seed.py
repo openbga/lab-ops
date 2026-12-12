@@ -311,6 +311,9 @@ def test_seed_gives_the_demo_laboratory_an_identity_once(monkeypatch):
     assert lab.address_line1 == "200 Example Way" and lab.email.endswith("@example.invalid")
     assert lab_profile.logo_facts(lab)["width"] == 240
     assert [c.number for c in LabCertificate.objects.all()] == ["EX-0000000000", "EX-ACC-0000"]
+    accreditation = LabCertificate.objects.get(number="EX-ACC-0000")
+    assert accreditation.kind == LabCertificate.Kind.ACCREDITATION
+    assert accreditation.owner.username == "demo_admin"
     assert {c.state for c in lab_profile.certificates_with_state(timezone.localdate())} == {
         "current"
     }
@@ -318,7 +321,9 @@ def test_seed_gives_the_demo_laboratory_an_identity_once(monkeypatch):
     # An administrator's later changes survive the next seed.
     admin = User.objects.get(username="demo_admin")
     lab_profile.remove_logo(actor=admin)
-    lab_profile.remove_certificate(actor=admin, pk=LabCertificate.objects.first().pk)
+    lab_profile.remove_certificate(
+        actor=admin, pk=LabCertificate.objects.first().pk, reason="Replaced in this example."
+    )
     call_command("seed_demo", verbosity=0)
     lab.refresh_from_db()
     assert lab.logo_id is None and LabCertificate.objects.count() == 1

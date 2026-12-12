@@ -370,6 +370,20 @@ Use a forward fix after recording notices or linking them as evidence. Earlier c
 include that evidence in a signature or handle the new outbox messages. The migrations guard
 against dropping recorded notices, deliveries, follow-ups or current links during reversal.
 
+## Upgrade for laboratory certificates, licences and accreditations
+
+Take a [database backup](#take-a-backup). Drain older web workers and pause the scheduler
+before running `python manage.py migrate` and `python manage.py check_history`. Older
+versions can edit a listing without a reason. Start the web application and the scheduled
+job runner together on the new revision.
+
+Existing entries start as Certificate with their original details and dates. An administrator
+can correct the type, assign an owner and attach a document on the selected laboratory's
+profile. Review any unassigned expiry dates in **Laboratory setup**. Files are kept in the
+database, including earlier copies after changes or removals. Include them when planning
+backup capacity. Migration `core.0023` protects the new records during reversal. Once the
+new fields or files are in use, use a forward fix.
+
 ## Upgrade for staff team access
 
 Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.

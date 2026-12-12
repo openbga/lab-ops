@@ -1,0 +1,58 @@
+{
+  "id": "core-lab-certificate-remove",
+  "routes": [
+    "lab-certificate-remove"
+  ],
+  "title": "Remove certificate",
+  "purpose": "Remove a certificate, licence or accreditation from the selected laboratory's list and preserve its history.",
+  "summary": "Only administrators can remove an entry. Its details and any evidence stay on file. It leaves the list and Due.",
+  "tasks": [
+    {
+      "title": "Remove an entry",
+      "steps": [
+        "Check the laboratory, issuing authority and identifier before continuing.",
+        "Enter the [[Reason]] and select [[Remove certificate]]."
+      ]
+    },
+    {
+      "title": "Keep the entry after a renewal",
+      "steps": [
+        "Select [[Cancel]] and open the issuing authority on the laboratory profile.",
+        "Update the dates, owner or evidence on the existing entry and give the reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "For a renewal, cancel and edit the existing entry instead.",
+    "If the entry changed after you opened the form, return to the profile and check its latest details.",
+    "Check the laboratory name as well as the number. Two laboratories can list the same identifier."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required. Explain why the laboratory no longer lists the entry in up to 2,000 characters. The profile history records the reason and who removed it."
+        },
+        {
+          "label": "Remove certificate",
+          "description": "Removes the entry from the current list for this laboratory. It also drops out of expiry counts and Due. The profile history retains its details."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leaves the entry and evidence unchanged."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile_views.py",
+    "core/lab_profile.py",
+    "core/change_reasons.py",
+    "templates/core/lab_profile_form.html",
+    "due/people.py"
+  ]
+}

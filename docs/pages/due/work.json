@@ -80,6 +80,13 @@
       ]
     },
     {
+      "title": "Certificate, licence or accreditation",
+      "paragraphs": [
+        "Valid until is the last valid day. Due includes past expiries and entries ending over the next 90 days. Undated entries stay on the laboratory's profile.",
+        "Owners see their assignments. Team views follow owners in the selected team. Administrators and supervisors using Oversight can review all expiries. Administrators can open the edit form. Other staff open the entry on the selected laboratory's profile."
+      ]
+    },
+    {
       "title": "Competency reassessments",
       "paragraphs": [
         "With Training records on, Competency reassessment opens the latest assessment for a staff member and area. Next assessment is the date calculated from the assessment’s repeat interval. Voided assessments and former staff are omitted.",

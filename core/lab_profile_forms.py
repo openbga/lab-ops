@@ -1,13 +1,17 @@
 """Laboratory profile forms. core.lab_profile applies the same rules again when saving."""
 
 from django import forms
+from django.db.models import Q
 
 from accounts.confirmation import ConfirmIdentity
 from accounts.roles import ROLE_LABELS, ROLES
+from attachments.forms import AttachmentsField
 from locations.models import PerformingLaboratory
 
-from .forms import StyledForm
-from .lab_profile import MAX_LOGO_SIDE, MIN_LOGO_SIDE
+from .change_reasons import reason_field
+from .forms import StaffChoiceField, StyledForm
+from .lab_profile import MAX_LOGO_SIDE, MIN_LOGO_SIDE, certificate_owners
+from .lookups import RemoteSelect
 from .models import MAX_LOGO_BYTES, LabCertificate
 from .widgets import TelInput
 
@@ -53,33 +57,71 @@ class LabLogoForm(GroupedForm, forms.Form):
 
 
 class LabCertificateForm(GroupedForm, forms.ModelForm):
-    """Add or change one certificate as the laboratory records it."""
+    """Add or change one credential as the laboratory records it."""
+
+    owner = StaffChoiceField(
+        required=False,
+        widget=RemoteSelect("role-holders"),
+        help_text="Optional. Choose an active member of staff responsible for this record.",
+    )
+    files = AttachmentsField(
+        label="Evidence file",
+        single=True,
+        help_text="Optional. Attach the document as issued.",
+    )
 
     groups = (
-        ("Certificate", ["authority", "program", "number"]),
+        ("Details", ["kind", "authority", "program", "number", "owner"]),
         ("Validity", ["valid_from", "valid_until"]),
-        ("Listing", ["position"]),
+        ("File and listing", ["files", "position"]),
     )
 
     class Meta:
         model = LabCertificate
         fields = [
+            "kind",
             "authority",
             "program",
             "number",
+            "owner",
             "valid_from",
             "valid_until",
             "position",
         ]
+        labels = {"kind": "Type"}
         help_texts = {
-            "authority": "The body that issued the certificate, as written on it.",
-            "program": "Optional. The program or scope named on the certificate.",
-            "number": "The certificate number or laboratory ID the authority assigned.",
-            "valid_from": "Optional. Leave blank when the certificate states no start date.",
-            "valid_until": "Optional. Leave blank when the certificate states no end date.",
+            "authority": "The body that issued the document, as written on it.",
+            "program": "Optional. The program or scope named on the document.",
+            "number": "The document number or laboratory ID the authority assigned.",
+            "valid_from": "Optional. Leave blank when the document states no start date.",
+            "valid_until": "Optional. Leave blank when the document states no end date.",
             "position": "Certificates are listed in this order, lowest first.",
         }
         widgets = {"valid_from": DATE, "valid_until": DATE}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        owners = certificate_owners()
+        if self.instance.owner_id:
+            owners = owners.model.objects.filter(
+                Q(pk__in=owners.values("pk")) | Q(pk=self.instance.owner_id)
+            )
+        self.fields["owner"].queryset = owners
+        if self.instance.evidence_id:
+            self.fields["files"].help_text += " Leave blank to keep the current file."
+        if self.instance.pk:
+            self.fields["reason"] = reason_field(
+                required=False,
+                help_text=(
+                    "Required when you make a change. Kept in the laboratory profile history."
+                ),
+            )
+            self.groups = (*self.groups, ("Reason for change", ["reason"]))
+
+
+class LabCertificateRemoveForm(GroupedForm, forms.Form):
+    reason = reason_field(help_text="Kept with the removal in the laboratory profile history.")
+    groups = ((None, ["reason"]),)
 
 
 class LabContactForm(GroupedForm, forms.Form):
@@ -315,4 +357,9 @@ class CertificateFilter(StyledForm, forms.Form):
             ("expired", "Expired"),
             ("ending-soon", "Ending within 90 days"),
         ],
+    )
+    kind = forms.ChoiceField(
+        label="Type",
+        required=False,
+        choices=[("", "All types"), *LabCertificate.Kind.choices],
     )
