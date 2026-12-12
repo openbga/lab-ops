@@ -15,10 +15,17 @@ from clients.models import Client, ClientContact, ClientSite
 from core.models import AuditEvent
 from desk import mail, services
 from desk.models import AuthorCapacity, EntryKind, ServiceRequest
+from desk.selectors import staff_requests
 from jobs.models import NoticeStatus
-from region_access.models import RegionPolicy
+from region_access.models import RegionGrant, RegionPolicy
+from routing import placement
 from routing.engine import Busy
+from routing.models import Event, Outcome, RuleRun
+from routing.services import create_rule
+from service_levels.models import ServiceTarget
+from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
+from teams.models import TeamMembership
 from ticket_mail import intake, policy, review, threads
 from ticket_mail.models import Delivery, HeldFile, HeldMessage, Mailbox, Receipt, Review
 from ticket_mail.provider import ParsedMail
@@ -97,6 +104,62 @@ def test_new_mail_delivers_once_to_recorded_contact_and_site(contact, mailbox):
     assert Receipt.objects.count() == ServiceRequest.objects.count() == 1
     assert not HeldMessage.objects.exists()
     assert _receive(sender="other@example.invalid").reason == "unknown_contact"
+
+
+@pytest.mark.parametrize("country", ["CA", "US"])
+def test_reviewed_intake_routes_from_the_contact_site_before_starting_the_clock(
+    regional_network, contact, reviewer, make_user, country
+):
+    # Both sites belong to North. Only the Canadian site matches the placement rule.
+    n = regional_network
+    contact.client.country = "NZ"
+    contact.client.save()
+    contact.sites.add(
+        ClientSite.objects.create(name="Office", client=contact.client, country=country)
+    )
+    north = n.teams["NORTH"]
+    place = placement.save(
+        actor=n.admin,
+        definition=placement.Definition(name="Canadian intake", country="CA", team=str(north.pk)),
+        reason="Use the North desk for Canada.",
+    )
+    ordinary = create_rule(
+        actor=n.admin,
+        name="Triage other email",
+        team=north,
+        priority=Priority.HIGH,
+        conditions={"all": [{"field": "channel", "op": "eq", "value": "email"}]},
+        reason="Prioritize email that has no placement.",
+    )
+    target = ServiceTarget.objects.create(
+        name="North response", laboratory=north.laboratory, first_response_minutes=25
+    )
+    member = make_user("north-member", "technical")
+    TeamMembership.objects.create(user=member, team=north)
+    reader = make_user("north-reader", "client_services")
+    RegionGrant.objects.create(user=reader, granted_by=n.admin, region=n.regions["NORTH"])
+    RegionGrant.objects.create(user=reviewer, granted_by=n.admin)
+    RegionPolicy.objects.create(is_enabled=True)
+
+    receipt = _receive(verified=False)
+    assert not RuleRun.objects.exists() and not ServiceRequest.objects.exists()
+    ticket = _release(reviewer, receipt.heldmessage).ticket
+    ticket.refresh_from_db()
+    assert (ticket.country, ticket.region) == (country, n.regions["NORTH"])
+    assert ticket.team == north and ticket.laboratory == north.laboratory
+    assert ticket.clock.target == target
+    assert staff_requests(member).get() == staff_requests(reader).get() == ticket
+    # The administrator is a member of the original laboratory only.
+    assert not staff_requests(n.admin).exists()
+    runs = ticket.rule_runs.order_by("pk").values_list("rule_id", "outcome")
+    if country == "CA":
+        assert list(runs) == [(place.pk, Outcome.APPLIED)]
+        assert ticket.priority == Priority.NORMAL
+    else:
+        assert list(runs) == [(place.pk, Outcome.UNMATCHED), (ordinary.pk, Outcome.APPLIED)]
+        assert ticket.priority == Priority.HIGH
+    assert _receive(verified=False) == receipt
+    assert ServiceRequest.objects.count() == 1
 
 
 @pytest.mark.parametrize("active", [True, False])
@@ -265,14 +328,27 @@ def delivery(contact, reviewer, django_capture_on_commit_callbacks):
     return Delivery.objects.get(entry=entry, notice__status=NoticeStatus.SENT)
 
 
-def test_signed_reply_and_manual_release_append_only_to_same_ticket(delivery, reviewer):
+def test_signed_reply_and_manual_release_append_only_to_same_ticket(delivery, reviewer, make_user):
     ticket = delivery.entry.request
+    rule = create_rule(
+        actor=make_user("rule-admin", "admin"),
+        name="Check client replies",
+        event=Event.CLIENT_REPLY,
+        conditions={"all": []},
+        note="Check the pickup time.",
+        reason="Flag each new reply for the desk.",
+    )
+    runs = ticket.rule_runs.filter(rule=rule, outcome=Outcome.APPLIED)
     assert _receive(recipient=threads.reply_address(delivery)).ticket == ticket
+    assert runs.count() == 1
     held = _receive(
         verified=False, in_reply_to=(delivery.message_id,), message_id="<another@example.invalid>"
     ).heldmessage
     assert held.thread_reference == delivery.reference
+    assert runs.count() == 1
     assert _release(reviewer, held).ticket == ticket
+    assert runs.count() == 2
+    assert ticket.entries.filter(kind=EntryKind.NOTE, body="Check the pickup time.").count() == 2
     assert ServiceRequest.objects.count() == 1
     assert (
         ticket.entries.filter(author_capacity=AuthorCapacity.CLIENT, body=MESSAGE.body).count() == 3
