@@ -89,11 +89,11 @@ Run the unit tests and browser journeys that cover your change locally and repor
 in the pull request. To run both full suites on GitHub, choose **Actions → full tests → Run
 workflow** and select the branch.
 
-Pull requests into `main` run Ruff, Django system checks, migration checks, changelog verification,
-a fresh database migration and static asset collection in one job. The same job checks that
-Docker includes every installed application. A separate job checks whether the change needs
-a release note. When stacking branches, these checks run on the pull request
-that targets `main`.
+One job checks pull requests into `main`. It runs Ruff, Django system checks, migration drift
+checks and static asset collection. It checks the generated changelog, the release note and
+whether Docker includes every installed application. If migration files changed, it also
+applies migrations to an empty database. Adding or removing `no-changelog` reruns the job.
+That label and Dependabot exempt a pull request only from adding a release note.
 
 On a push to `main`, the container test checks the packaged application before the demo deploys.
 It covers migrations, sign-in, static assets and health endpoints.

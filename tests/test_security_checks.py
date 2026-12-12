@@ -1104,7 +1104,7 @@ def test_write_permissions_appear_only_where_intended():
     assert set(write_grants(texts["codeql.yml"])) == {("security-events", "analyze")}
     assert set(write_grants(texts["security.yml"])) == {("contents", "release-sbom")}
     assert set(write_grants(texts["pages.yml"])) == {("pages", "deploy"), ("id-token", "deploy")}
-    assert not write_grants(texts["checks.yml"]) and not write_grants(texts["changelog.yml"])
+    assert not write_grants(texts["checks.yml"]) and not write_grants(texts["full-tests.yml"])
     assert not write_grants(texts["secrets.yml"])
 
 
