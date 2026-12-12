@@ -919,6 +919,11 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Date fields announce their calendars and the Theme button names the current choice. File controls describe the upload limits separately. Form errors receive focus after the page loads, unless you have already moved elsewhere. Inline links and some text in dark mode are easier to distinguish.
 
+- **Fixed:** Show each reader’s current document assignments (2026-12-12, Controlled documents)
+
+  The reading list for a document could show “No longer assigned” for someone who still held
+  another assigned role. Each row now reflects that person’s own roles, teams and assignments.
+
 - **Added:** Choose your display time zone (2026-12-11)
 
   With multiple performing laboratories, staff can follow their teams’ time zone or choose one from the account menu.
