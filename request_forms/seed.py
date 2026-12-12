@@ -3,18 +3,19 @@
 Setup: every standard form preset, loaded as an admin would load them (forms whose category is
 not set up are skipped).
 
-Records: each laboratory type's forms are offered only to the demonstration organizations of that
+Records: each laboratory type's forms are offered to the demonstration organizations of that
 type (DEMO_OFFERS), through the audited template service, so a clinic's service menu shows
 clinical forms and never the biorepository's; the forms for all laboratories stay offered to every
 organization. This runs before the desk's story (core.seeding.SEED_APPS), so the story's portal
 requests go through the same offering. A form two types share (a requisition or chain of custody
-correction) is offered to the organizations of both.
+correction) is offered to the organizations of both. In a new demo the bottle kit order also
+accepts engineering or consulting firms. None of the seeded organizations has that type.
 
 The organizations are the ones the clients seed created in this same run, held as objects
 (core.seeding.SeedContext.created), never looked up again by account code: a renumbered
 organization, or another one given its old code, can neither lose nor draw an offer (reviews 5
 and 6). Seeding again creates no organizations and leaves every offer as it is. An empty list
-means every organization, so the seed never writes one.
+with no selected types means every organization, so the seed never writes one.
 
 The desk's demonstration story (desk/story.py) raises the requests with forms inside its timeline:
 pickups (routine and urgent), a supply and a bottle-kit order with items, a result question, a
@@ -26,6 +27,7 @@ fields and correct a value with its reason. All values are synthetic.
 from django.core.management.base import CommandError
 
 from accounts.models import User
+from clients.models import OrganizationType
 
 from .models import RequestTemplate
 from .presets import FORM_PRESETS, load_form_presets
@@ -79,7 +81,13 @@ def seed_records(ctx):
         )
     for template in RequestTemplate.objects.filter(key__in=offers).order_by("pk"):
         wanted = {created[code].pk for code in offers[template.key]}
-        if set(template.clients.values_list("pk", flat=True)) == wanted:
+        types = template.organization_types
+        if ctx.fresh_demo and template.key == "bottle-kit-order":
+            types = [OrganizationType.CONSULTING]
+        if (
+            set(template.clients.values_list("pk", flat=True)) == wanted
+            and types == template.organization_types
+        ):
             continue
         update_template(
             actor=admin,
@@ -87,4 +95,5 @@ def seed_records(ctx):
             expected_revision=template.revision,
             reason=OFFER_REASON,
             clients=sorted(wanted),
+            organization_types=types,
         )

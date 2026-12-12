@@ -71,7 +71,7 @@
         },
         {
           "label": "New ticket",
-          "description": "Opens the services your laboratory offers. Select a service or choose Something else for a general ticket. If no service forms are offered, the general ticket form opens directly. The empty state offers the same action."
+          "description": "Opens the services your laboratory offers to your organization. Select a service or choose Something else for a general ticket. If no service forms are offered, the general ticket form opens directly. The empty state offers the same action."
         },
         {
           "label": "Ticket number",
@@ -147,6 +147,8 @@
     "desk/portal_views.py",
     "desk/portal_forms.py",
     "desk/portal_scope.py",
+    "request_forms/portal_views.py",
+    "request_forms/selectors.py",
     "desk/templates/desk/portal/request_list.html",
     "desk/tests/test_portal.py",
     "core/lists.py",

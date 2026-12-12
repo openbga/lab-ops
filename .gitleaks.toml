@@ -25,6 +25,8 @@ regexes = [
   '''^SIM-DONOR-11223344$''',
   # The wrong password the sign-in limit tests submit.
   '''^wrong-guess-729$''',
+  # The synthetic category and form identifier in e2e/test_form_offers.py.
+  '''^e2e-sampling-appointment$''',
   # Synthetic Idempotency-Key examples in docs/inbound-api.md identify retries, not accounts.
   '''^49dd3970-f957-4fa5-8951-2273b3eba259$''',
   '''^8aff5779-5de7-479c-aeb7-51cb312de31d$''',

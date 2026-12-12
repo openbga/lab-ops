@@ -97,6 +97,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Offer ticket forms to whole organization types (2026-12-12, Ticket forms)
+
+  Administrators can choose organization types alongside named organizations. For example, a form can be available to every clinic and one named employer. A match on either list qualifies. Leave both empty for every organization and for staff tickets without an organization. Staff and portal intake check the current offer again on save. Existing tickets keep their answers.
+
+  <details><summary>Technical notes</summary>
+
+  Drain older workers and apply the request forms migration before configuring types. The migration preserves existing named offers. Older versions cannot interpret a restriction by type, so reversal is blocked while any form uses it.
+
+  </details>
+
 - **Changed:** Open profiles for individual laboratories (2026-12-12, Regions and laboratories)
 
   Select a laboratory in Regions and laboratories to see its contact details, logo, director,

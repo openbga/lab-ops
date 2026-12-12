@@ -139,7 +139,7 @@
       "items": [
         {
           "label": "Request again",
-          "description": "Opens the same form with your answers copied, so you can check them and send a new ticket. Only answers shown to you on this ticket are copied. Dates, times, confirmations, patient details and order or sample numbers are left blank. Shown while the laboratory still offers the form to you."
+          "description": "Opens the same form with your answers copied, so you can check them and send a new ticket. Only answers shown to you on this ticket are copied. Dates, times, confirmations, patient details and order or sample numbers are left blank. Shown while the laboratory still offers the form to your organization. A change to your organization’s recorded type can affect whether the option appears."
         }
       ]
     },

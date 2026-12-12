@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from clients.models import OrganizationType
 from core.models import AuditEvent
 from core.modules import is_enabled
 from desk.selectors import staff_requests
@@ -175,8 +176,13 @@ def template_detail(request, pk):
             and category.parent.is_active,
             "in_portal": template.offered_in_portal and category.client_may_raise,
             "request_count": template.filled_forms.filter(request__in=tickets).count(),
-            "offered_to": template.clients.filter(pk__in=clients),
-            "other_clients": template.clients.exclude(pk__in=clients).exists(),
+            "organization_types": [
+                kind.label for kind in OrganizationType if kind in template.organization_types
+            ],
+            "named_organizations": template.clients.filter(pk__in=clients).values_list(
+                "name", flat=True
+            ),
+            "hidden_named_organizations": template.clients.exclude(pk__in=clients).exists(),
             "documents_enabled": documents_enabled,
             "instruction": instruction,
             "published_instruction": preview_instruction(request.user, instruction.pk)
@@ -247,7 +253,12 @@ def template_copy(request, pk):
             data = {"instruction": None, **form.cleaned_data}
             copy = clone_template(actor=request.user, template_id=template.pk, **data)
         except ValidationError as exc:
-            _errors(form, exc)
+            if hasattr(exc, "error_dict") and "clients" in exc.error_dict:
+                form.add_error(
+                    None, "To copy this form, you need access to every named organization."
+                )
+            else:
+                _errors(form, exc)
         else:
             messages.success(request, f"{copy.name} created from {template.name}.")
             return redirect("request_forms:template-detail", pk=copy.pk)

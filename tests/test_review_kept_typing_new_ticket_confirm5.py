@@ -67,10 +67,6 @@ def test_unavailable_organization_keeps_rendered_picker_and_fields_in_agreement(
         )
 
 
-# Adopted as a strict xfail: predates this change (the reviewer's observation, failing on
-# every revision): a category whose forms are none offered to the organization draws no
-# picker, yet a submission needs a picker answer. Recorded for a later change.
-@pytest.mark.xfail(strict=True, reason="predates: a picker answer required where none was drawn")
 def test_category_with_no_offered_form_accepts_the_ticket_its_page_drew(
     agent, pickup, clinic, other_org
 ):

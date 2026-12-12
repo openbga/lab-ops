@@ -218,10 +218,13 @@ def fingerprint():
         for r in rows
     ]
     # Which organizations each request form is offered to (request_forms.seed).
-    offers = sorted(
-        (template.key, tuple(sorted(template.clients.values_list("account_number", flat=True))))
+    offers = {
+        template.key: (
+            tuple(sorted(template.clients.values_list("account_number", flat=True))),
+            tuple(template.organization_types),
+        )
         for template in RequestTemplate.objects.all()
-    )
+    }
     return requests, offers
 
 
@@ -234,7 +237,8 @@ def test_two_resets_in_a_row_tell_the_same_story(monkeypatch):
     first = fingerprint()
     call_command("reset_demo", interactive=False, verbosity=0)
     assert fingerprint() == first and len(first[0]) >= 25
-    assert dict(first[1])["material-request"] == ("EXRES",)
+    assert first[1]["material-request"] == (("EXRES",), ())
+    assert first[1]["bottle-kit-order"] == (("EXWATER",), ("consulting",))
 
 
 @pytest.mark.django_db

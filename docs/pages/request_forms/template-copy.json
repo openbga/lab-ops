@@ -5,7 +5,7 @@
   ],
   "title": "Copy a ticket form",
   "purpose": "Create a new ticket form from an existing one, with all its fields, to make a variant without building it again.",
-  "summary": "Give the copy a name and, if you like, a key. It starts with every field of the original, is offered like the original but not on the service menu, and has its own tickets and history.",
+  "summary": "Give the copy a name and, if you like, a key. It keeps the original’s fields and audience, starts off the service menu and has its own tickets and history.",
   "tasks": [
     {
       "title": "Make a variant of a form",
@@ -13,7 +13,7 @@
         "On the form's page select [[Copy form]].",
         "Type the [[Name of the copy]] and, if you want a particular one, the [[Key]].",
         "Review [[Client instruction]] if it appears. You can change or clear the selected instruction.",
-        "Select [[Copy form]]. On the new form, check its fields and portal settings."
+        "Select [[Copy form]]. On the new form, check its fields, [[Offered to]] and portal settings."
       ]
     },
     {
@@ -33,7 +33,7 @@
     "The copy keeps the field keys, labels, types, rules and order of the original, inactive fields included.",
     "The copy's client label starts empty, so the portal shows its name until you set one.",
     "Changing the copy never changes the original or the tickets raised with it.",
-    "Only administrators can copy forms.",
+    "The copy keeps the same organization types and named organizations. You need access to every named organization to copy the form.",
     "The copy starts without the original’s approval steps, number field for approval totals or form tasks. Check the new setup before raising tickets with it."
   ],
   "sections": [
@@ -54,7 +54,7 @@
         },
         {
           "label": "Copy form",
-          "description": "Creates the copy and opens its page. The change is recorded in each copied item's history. To copy a form limited to selected organizations, you must be able to open every selected organization."
+          "description": "Creates the copy and opens its page. The change is recorded in each copied item’s history. The copy starts with the same Organization types and Named organizations. Copying is refused if any named organization is outside your access. Only administrators can copy a form."
         },
         {
           "label": "Approval steps and Form tasks",

@@ -30,8 +30,8 @@
     {
       "title": "Check why clients do not see the form",
       "steps": [
-        "Read the notice at the top and the portal line under the title: Offered in the portal, On the service menu or Staff only.",
-        "Select [[Edit form]] to change the portal settings."
+        "Read the portal status under the title. Check [[Offered to]] for the organization types and named organizations that can use the form.",
+        "Select [[Edit form]] to change the audience or portal settings."
       ]
     },
     {
@@ -69,7 +69,7 @@
         },
         {
           "label": "Copy form",
-          "description": "Opens Copy, which creates a new form with every field of this one (inactive ones too, keys kept) under a new name and key. The copy is not on the service menu and has its own tickets and history. Use it for a variant, such as an urgent pickup beside the routine one. Set up approval steps, approval totals and form tasks separately on the copy."
+          "description": "Opens Copy, which creates a new form with every field of this one (inactive ones too, keys kept) under a new name and key. The copy keeps the organization types and named organizations. It has its own tickets and history and starts off the service menu. Use it for a variant, such as an urgent pickup beside the routine one. Set up approval steps, approval totals and form tasks separately on the copy."
         },
         {
           "label": "Preview",
@@ -114,7 +114,7 @@
         },
         {
           "label": "Offered to",
-          "description": "Every client organization, or the names of the selected organizations you can open. A notice tells you if others are outside your access. To edit the list or copy this form you must be able to open all selected organizations."
+          "description": "Shows the selected organization types and the names of selected organizations you can open. An organization qualifies by its current type or by name. If both lists are empty, every client organization qualifies and staff can use the form on a ticket without an organization. A notice tells you when some names are outside your access. To change the named list or copy the form, you must be able to open every named organization."
         },
         {
           "label": "Number field for approval totals",

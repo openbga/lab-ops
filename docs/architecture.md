@@ -2240,6 +2240,16 @@ saw. The services recheck the definition, its availability and the account's per
 when saving. A change that invalidates the definition requires a fresh form. Exact quantities
 are validated as decimals. [Form definitions](../request_forms/definition.py)
 
+A form's offer combines named organizations and selected organization types. Both lists
+empty means the form can be used with or without a client. Otherwise a ticket must have
+an organization that meets either restriction. The pickers and portal use the organization's
+current stored type. Capture checks again after locking the ticket's organization, so a
+reclassification and a ticket save have an unambiguous order. Portal intake checks against
+the account's organization. Setup history records changes to the offer. Only named organizations within the staff
+member's scope are shown. Changing the named list or copying the form requires access to
+every named organization.
+[Offer selectors](../request_forms/selectors.py) and [intake services](../request_forms/services.py)
+
 A filled ticket keeps snapshots of field labels, types, audiences and patient marks. A correction
 adds a replacement record with a reason. It preserves the earlier value. Visibility follows the
 stricter of the recorded and current field rules. A staff reveal of a protected answer requires

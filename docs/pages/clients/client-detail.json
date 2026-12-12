@@ -100,7 +100,7 @@
       "items": [
         {
           "label": "Organization type",
-          "description": "The kind of organization, or Not recorded."
+          "description": "The kind of organization, or Not recorded. Ticket forms offered by organization type use this value for new tickets."
         },
         {
           "label": "Parent organization",
@@ -377,6 +377,7 @@
     "accounts/grant_ends.py",
     "clients/views.py",
     "clients/models.py",
+    "request_forms/selectors.py",
     "clients/permissions.py",
     "clients/services.py",
     "clients/timeline.py",

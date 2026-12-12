@@ -266,8 +266,15 @@ closing. Assign one account to each person so the review history identifies the 
 Laboratories can create several forms for one category. Each form has a client label, instructions
 and fields, including choices, dates, numbers, confirmations and catalog items with quantities.
 Fields distinguish answers supplied by clients, details staff share with clients and staff-only
-details. A form can be available to all organizations or restricted to selected ones. Staff
-taking a call can record that a required detail is missing and fill it later.
+details. Staff taking a call can record that a required detail is missing and fill it later.
+
+In **Ticket forms** under **Setup**, an administrator can offer a form to selected
+**Organization types**, **Named organizations**, or both. A client qualifies if its current
+type is selected or the organization is named. With both lists empty, every organization
+qualifies and staff can use the form for a ticket without an organization. An organization
+without a recorded type qualifies by name or when both lists are empty. The same choices
+apply to staff intake and, when enabled, to the portal. A portal account uses its own
+organization. Changing an organization's type can change the forms it can use for new tickets.
 
 An administrator can link one [instruction for clients](#client-instructions-library) to a ticket
 form while Controlled documents is on. The form offers a download when the instruction has an
@@ -278,8 +285,9 @@ Tickets preserve the form and field labels and values as captured. Staff correct
 a reason and can see the earlier record. A change to a form's definition requires the person
 entering answers to review the current form. A closed ticket's form values are frozen.
 Deactivating a form, field or item preserves historical tickets. **Request again** copies only
-eligible client answers from a ticket the account may read. Dates, times, confirmations and
-patient information must be entered again.
+eligible client answers from a ticket the account may read, while the account's organization
+can still use the form. Dates, times, confirmations and patient information must be entered
+again.
 
 A laboratory can mark a form field as holding patient information. Staff need an explicit
 grant to enter, reveal or correct it; emergency access (below) lets staff the laboratory names

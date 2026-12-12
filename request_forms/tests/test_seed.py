@@ -51,6 +51,7 @@ WATER_MENU = {"pickup", "supply-order", "result-status", "bottle-kit-order"}
 
 def test_demo_offers_each_laboratory_types_forms_to_its_organizations(monkeypatch):
     from accounts.models import User
+    from clients.models import OrganizationType
     from core.models import AuditEvent
     from request_forms.seed import DEMO_OFFERS, demo_offers
     from request_forms.selectors import portal_menu, portal_templates
@@ -78,11 +79,16 @@ def test_demo_offers_each_laboratory_types_forms_to_its_organizations(monkeypatc
     seeded = common & set(RequestTemplate.objects.values_list("key", flat=True))
     assert seeded - staff_only <= clinic_forms & water_forms
     assert staff_only.isdisjoint(clinic_forms | water_forms)
-    # Each offering is the organizations of its types, by account code.
+    # Named organizations stay the same when the form also accepts an organization type.
     for template in RequestTemplate.objects.filter(key__in=demo_offers()):
         codes = set(template.clients.values_list("account_number", flat=True))
         assert codes == demo_offers()[template.key], template.key
+        expected_types = [OrganizationType.CONSULTING] if template.key == "bottle-kit-order" else []
+        assert template.organization_types == expected_types
     # Seeding again changes no offering.
     updates = AuditEvent.objects.filter(action="request_form.updated").count()
     call_command("seed_demo", verbosity=0)
     assert AuditEvent.objects.filter(action="request_form.updated").count() == updates
+    assert RequestTemplate.objects.get(key="bottle-kit-order").organization_types == [
+        OrganizationType.CONSULTING
+    ]

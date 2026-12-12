@@ -68,7 +68,7 @@ last part ships, then move it to Built in that same change.
 | Staff access by region and performing laboratory | With the policy enabled, a staff account reads tickets in its granted regions or at its teams' laboratories, subject to category and capability checks. Every region is a separate grant. The access report and signed reviews record grants and last days. A move outside a reader's scope ends their access |
 | Staff access by team | An optional setting limits staff ticket access to their own teams. Administrators and supervisors can read across teams within their location scope. A superuser can give staff an explicit grant for unrestricted tickets across teams and set a last day on a direct grant. Lists, searches, counts, timelines and notices follow ordinary ticket access. While a decision or task is assigned, staff can open its unrestricted ticket for that work within their location scope. |
 | Client organizations by region | With the policy enabled, a staff member can read a client organization through a country mapped to a region they hold on the organization or an active site, or a ticket they can read. Directory functions, imports and portal account administration use this scope |
-| Ticket forms | Forms per category with client, shared and staff-only fields, and an optional patient field behind a capability. Corrections take a reason. The portal has a service menu and "Request again". Supply orders come from the laboratory's catalog, and pickups are one-time |
+| [Ticket forms](product.md#ticket-forms) | Administrators offer forms to named organizations, whole organization types or both. A match on either list qualifies. Forms include client, shared and staff-only fields. Patient fields require a capability and corrections take a reason. The portal has a service menu and Request again. Supply orders use the laboratory's catalog. Pickups are one-time. |
 | Links | Typed references to orders, samples, reports and other records in the laboratory's systems, and optional, masked person-level links. Attaching, removing, showing or hiding a ticket's link is a change to the ticket. A change sent from a page of the ticket opened before it, its link pages included, is refused (a correction of form details checks the fields it changes) |
 | Service clocks | First-response and resolution targets can vary by performing laboratory, region, category and priority. Business calendars use local opening hours and holidays. The resolution clock pauses while the laboratory waits on the client. On transfer, time already counted stays on the earlier calendar and time remaining can use the destination calendar |
 | Time worked on a ticket | Staff enter their own minutes and an optional work note, separately or with a reply, note or logged contact. The staff ticket shows current minutes by person, the total, elapsed time to resolution and an attributed correction history. The ticket list can filter by recorded time and show the total. An administrator with unrestricted region access can require at least one current minute at resolution for all or selected categories. The rule starts off |
@@ -266,14 +266,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Ticket forms offered by organization type
-
-- **Delivers:** a ticket form can be offered to client organization types as well as to listed
-  organizations, so a laboratory with many clients chooses "every clinic" and does not name each
-  one.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** offering by site, by contact, or by rules over other fields.
 
 ### Merging duplicate tickets
 

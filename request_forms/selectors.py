@@ -12,10 +12,12 @@ Visibility of a stored value is the stricter of its copy and the current field:
 
 from dataclasses import dataclass, field
 
+from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db.models import Exists, OuterRef, Q
 
 from accounts.roles import ROLES, has_capability, has_role
+from clients.models import Client
 from core.modules import is_enabled
 from documents.models import Document, DocumentType
 from documents.services import MODULE as DOCUMENTS_MODULE
@@ -89,19 +91,43 @@ _USABLE = Q(
 )
 
 
+# Staff have not picked an organization. None and 0 mean a ticket without one.
+ANY_ORGANIZATION = object()
+
+
+def offered_templates(client_id):
+    """Filter by organization only. Callers apply activation, category and account scope."""
+    listed = RequestTemplate.clients.through.objects.filter(requesttemplate_id=OuterRef("pk"))
+    templates = RequestTemplate.objects.annotate(
+        offered_to_some=Exists(listed) | ~Q(organization_types=[])
+    )
+    if client_id is ANY_ORGANIZATION:
+        return templates
+    if not client_id:
+        return templates.filter(offered_to_some=False)
+    # Read the current type in the same statement as both offers. A match by both routes
+    # still gives one row, however many other organizations are named.
+    current_type = (
+        Client.objects.filter(pk=client_id)
+        .exclude(organization_type="")
+        .order_by()
+        .values("organization_type")
+    )
+    return templates.filter(
+        Q(offered_to_some=False)
+        | Exists(listed.filter(client_id=client_id))
+        | Q(organization_types__overlap=ArraySubquery(current_type))
+    )
+
+
 def portal_templates(user):
     """Templates this portal account may raise a request with, in the laboratory's order."""
     if not is_portal_account(user) or not user.is_active:
         return RequestTemplate.objects.none()
-    offered = RequestTemplate.objects.filter(
-        _USABLE, offered_in_portal=True, category__client_may_raise=True
-    )
-    offered = offered.exclude(category__preset="privacy")
-    # Offered to every organization (no organizations listed), or to this account's own.
-    everyone = offered.filter(clients__isnull=True).values("pk")
-    listed = offered.filter(clients=user.client_id).values("pk")
     return (
-        RequestTemplate.objects.filter(Q(pk__in=everyone) | Q(pk__in=listed))
+        offered_templates(user.client_id)
+        .filter(_USABLE, offered_in_portal=True, category__client_may_raise=True)
+        .exclude(category__preset="privacy")
         .select_related("category")
         .order_by("position", "name", "pk")
     )
@@ -116,23 +142,14 @@ def staff_templates(category=None, client=None, *, user=None):
     """Active templates for staff intake, optionally only those filing under `category`, and
     only those offered to `client` (a Client or its id) when one is given. Each carries
     `offered_to_some`: offered to selected organizations only."""
-    listed = RequestTemplate.clients.through.objects.filter(requesttemplate_id=OuterRef("pk"))
-    templates = (
-        RequestTemplate.objects.filter(_USABLE)
-        .select_related("category")
-        .annotate(offered_to_some=Exists(listed))
-    )
     from taxonomy.services import allows_privacy_intake
 
+    client_id = ANY_ORGANIZATION if client is None else getattr(client, "pk", client)
+    templates = offered_templates(client_id).filter(_USABLE).select_related("category")
     if not allows_privacy_intake(user):
         templates = templates.exclude(category__preset="privacy")
     if category is not None:
         templates = templates.filter(category=category)
-    if client is not None:
-        client_id = getattr(client, "pk", client)
-        templates = templates.filter(
-            Q(offered_to_some=False) | Exists(listed.filter(client_id=client_id))
-        )
     return templates.order_by("position", "name", "pk")
 
 
@@ -380,7 +397,9 @@ def repeat_from(template, user, number, defn=None):
 
     earlier = (
         portal_requests(user)
-        .filter(number=number, filled_form__template=template)
+        .filter(
+            number=number, filled_form__template__in=portal_templates(user).filter(pk=template.pk)
+        )
         .select_related("site")
         .first()
     )

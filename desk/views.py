@@ -656,7 +656,7 @@ def _create_posted(request, initial):
     # A request form's own fields (request_forms): validated with the form, saved in the
     # creation's transaction through on_created. Imported here: desk models never import it.
     from request_forms.intake import bound_intake, saver
-    from request_forms.services import FORM_CHANGED, is_form_changed
+    from request_forms.services import FORM_CHANGED, NOT_OFFERED, is_form_changed
 
     intake = None
     if request.method == "POST":
@@ -719,6 +719,9 @@ def _create_posted(request, initial):
         except ValidationError as exc:
             if intake is not None and is_form_changed(exc):
                 form_changed = True
+            elif intake is not None and getattr(exc, "code", None) == "not_offered":
+                # The organization changed type before its lock. Refuse on the picker once.
+                intake.withdraw(NOT_OFFERED)
             elif intake is not None and _category_terms_refused(exc):
                 # The desk's own check noticed the category changed: its message stands, and the
                 # request form is drawn fresh with it, so the next submit carries current values.
@@ -759,7 +762,7 @@ def _new_ticket_page(request, form, intake):
     from request_forms.intake import PICKER, slot
 
     taken = None
-    query = request.GET if request.method == "GET" else {}
+    query = request.GET if request.method == "GET" else {"client": request.POST.get("client")}
     if not form.is_bound:
         taken = kept.take(request, KEEP_NEW_TICKET)
         if taken is not None:
