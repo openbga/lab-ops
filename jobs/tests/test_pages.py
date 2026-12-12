@@ -239,6 +239,7 @@ def test_no_notice_while_running_and_outcomes_in_words(signed_in):
         last_outcome=JobOutcome.SUCCEEDED,
         last_counts={"ticket_rules": 2, "busy": 1},
     )
+    state("approval_reminders", now, last_outcome=JobOutcome.SUCCEEDED)
     state("send_notices", now, last_outcome=JobOutcome.RUNNING)
     text = page_text(signed_in.get(reverse(OVERVIEW)))
     assert NEVER not in text and STALE_NOTICE not in text

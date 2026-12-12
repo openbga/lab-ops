@@ -32,7 +32,10 @@ toolbar context. Never shows team, assignee, priority or clocks.
           <td>{{ item.subject }}</td>
           <td>{{ item.category.portal_label }}</td>
           <td>{{ item.site.name|default:"—" }}</td>
-          <td class="vr-nowrap">{% status label=item.client_status_label tone=item.client_status_tone plain=True %}</td>
+          <td><div>
+            {% status label=item.client_status_label tone=item.client_status_tone plain=True %}
+            {% if item.approval_state %}<div>{% include "approvals/_state.html" with state=item.approval_state plain=True only %}</div>{% endif %}
+          </div></td>
           <td class="vr-nowrap"><time datetime="{% reader_time item.updated_at "c" %}">{% reader_time item.updated_at %}</time></td>
         </tr>
         {% endfor %}

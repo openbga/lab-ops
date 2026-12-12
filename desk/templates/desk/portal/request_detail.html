@@ -18,6 +18,7 @@ when the request was raised with a request form, and "Request again" while the f
 {% block breadcrumbs %}{% breadcrumbs section="Tickets" section_url=list_url current=service_request.number %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label=status.0 tone=status.1 plain=True %}</li>
+  {% if service_request.approval_state %}<li>{% include "approvals/_state.html" with state=service_request.approval_state plain=True only %}</li>{% endif %}
   <li>{{ service_request.category.portal_label }}</li>
   {% if service_request.site %}<li>{{ service_request.site.name }}</li>{% endif %}
 {% endpage_meta %}{% endblock %}

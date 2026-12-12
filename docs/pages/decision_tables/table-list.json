@@ -2,8 +2,8 @@
   "id": "decision-tables-table-list",
   "routes": ["decision_tables:table-list"],
   "title": "Decision tables",
-  "purpose": "Find published decision tables that ticket rules can use to set a team or a priority.",
-  "summary": "Find and open the lookup tables used by ticket rules. Only administrators can read, import, or export decision tables.",
+  "purpose": "Find published tables that route tickets or choose approvers for a ticket form.",
+  "summary": "Find and open lookup tables used by ticket rules and approval steps. Only administrators can read, import, or export decision tables.",
   "tasks": [
     {"title": "Find a table", "steps": ["Enter part of its name in [[Search]] and choose [[Apply]].", "Choose the table name to see its current version and history."]},
     {"title": "Start a decision table", "steps": ["Choose [[CSV column reference]] for the headers and codes to use in the file.", "On Decision tables, choose [[New decision table]] to check the file before importing."]},
@@ -11,7 +11,8 @@
   ],
   "good_to_know": [
     "Checking a file does not publish a table. The table appears here after the import succeeds.",
-    "A table can be used by more than one rule. A rule must name the table before it can use it.",
+    "An approval table belongs to one ticket form. Choose the table on an approval step to start using it for new tickets.",
+    "A routing table can be used by more than one rule. A rule must name the table before it can use it.",
     "The list shows the current published version. Open the table to export an earlier version."
   ],
   "sections": [
@@ -24,6 +25,7 @@
     ]},
     {"title": "Columns and list controls", "items": [
       {"label": "Table name", "description": "The name that identifies the table to administrators and rules. Follow the name to open the table."},
+      {"label": "Use for", "description": "Ticket routing sets a team or priority. Approval steps lists the ticket form that can use this table to select staff for a decision. This choice stays fixed across imports."},
       {"label": "Current version", "description": "The last version imported for this table."},
       {"label": "Rows", "description": "The number of data rows in the current version, excluding its header."},
       {"label": "Imported", "description": "When the current version was published, in the laboratory's time zone."},

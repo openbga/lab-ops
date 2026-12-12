@@ -209,6 +209,14 @@ calendar migration refuses reversal if records use an explicit calendar time zon
 scoped to a laboratory or region, or clock transfer history or a saved zone different from the
 organization's. [Workflow setup](workflows.md#12-set-up-the-desk)
 
+## Assistant connections
+
+[Assistant access](assistant-access.md) starts off. Before enabling it, set the public
+origin, check proxy logging and test authorization, reads and disconnection with synthetic
+records. The guide covers changing the origin, ending a connection and recovering from
+interrupted token renewal. Review the list of approved services and their permissions
+whenever the laboratory changes what it shares.
+
 ## Access records
 
 The `core` migration 0009 adds the table `core_accessrecord`, a trigger that refuses to change or
@@ -302,11 +310,14 @@ rest for the next run.
 
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
 same image, settings and database as the web service. One run retries waiting notices, sends
-service target notices, checks timed ticket rules (`ticket_rule_timers`), closes resolved tickets
+service target notices, checks timed ticket rules (`ticket_rule_timers`) and approval deadlines
+(`approval_reminders`), closes resolved tickets
 after the period an administrator sets, counts active trend rules when the nonconformance
 module is on, removes typing kept across a sign-out after 24 hours, and checks stored signatures. `count_trends` runs
 before `send_notices` so its notices can go out in the same run. Without the scheduler, notices
 are attempted once after a change, and a trend rule is counted only when a supervisor saves it.
+Approval requests remain open when a target passes. A delayed run sends the latest due
+reminder and records any outstanding supervisor escalation. The scheduler never decides a step.
 Typing expires after 24 hours and stays in the database until a job removes it.
 
 - Overlap is safe: a run that starts while another holds the lock prints that nothing was done and

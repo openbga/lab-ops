@@ -27,6 +27,15 @@ def staff_requests(user, roles=None):
     return _staff_scope(user, roles)
 
 
+def assigned_requests(user):
+    """Normal ticket scope plus the work that an active account currently holds.
+
+    Decision and task services must also check the specific assignment. This queryset
+    is never the basis of a general mutation, organization lookup or staff queue.
+    """
+    return _staff_scope(user, None, assignments=True)
+
+
 def openable_requests(user):
     """The requests this staff account may open on their own pages: staff_requests, and each
     restricted ticket it opened with emergency access, while that use gives access
@@ -38,7 +47,7 @@ def openable_requests(user):
     none of them and no change to it is accepted."""
     from .emergency import opened_ticket_ids
 
-    return _staff_scope(user, None, opened=opened_ticket_ids(user))
+    return _staff_scope(user, None, opened=opened_ticket_ids(user), assignments=True)
 
 
 def emergency_requests(user):
@@ -77,12 +86,19 @@ def reads_client_ticket(client_id):
     return Exists(tickets)
 
 
-def _staff_scope(user, roles, *, opened=None, review=False):
+def _staff_scope(user, roles, *, opened=None, review=False, assignments=False):
     if roles is None:
         roles = effective_roles(user)
     if not roles.intersection(ROLES):
         raise PermissionDenied("Your role does not permit this action.")
-    requests = ServiceRequest.objects.filter(ticket_scope(user))
+    scope = ticket_scope(user)
+    if assignments:
+        from approvals import eligibility
+        from ticket_tasks import selectors as tasks
+
+        own_work = Q(pk__in=eligibility.assigned(user)) | Q(pk__in=tasks.assigned(user))
+        scope |= Q(category__is_restricted=False) & own_work
+    requests = ServiceRequest.objects.filter(scope)
     if roles.intersection(SUPERVISOR_ROLES):
         return requests
     member = TeamMembership.objects.filter(team=OuterRef("team"), user=user)

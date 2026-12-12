@@ -33,7 +33,7 @@
   "good_to_know": [
     "Give at least one opening interval. A calendar with no hours at all is refused.",
     "Typed times can be short: 7-19, 0700-1900 and 07:00-19:00 all mean the same. They are shown as HH:MM after saving.",
-    "A calendar used by active service targets cannot be made inactive. Change those targets first.",
+    "Change active service targets and approval steps that use a calendar before you make it inactive.",
     "Changing the time zone leaves running clocks in their saved zone. Opening hours and holidays are read again when a clock resumes."
   ],
   "sections": [
@@ -54,7 +54,7 @@
         },
         {
           "label": "Active",
-          "description": "Edit only. An inactive calendar is not offered for new targets. Refused while active targets use the calendar."
+          "description": "Edit only. An inactive calendar is unavailable for new targets or approval steps. You cannot make it inactive while an active service target or approval step uses it."
         },
         {
           "label": "Reason for change",
@@ -68,7 +68,7 @@
         "Each interval is start-end in 24-hour time. The start and end can be separated with a hyphen, an en or em dash, or the word to. Hours alone (7) and four digits (0700) are accepted, and minutes must be 00 to 59. 24:00 is allowed only as an end.",
         "An interval must end after it starts, so one cannot run past midnight. Split a night shift at midnight. Intervals on a day must be in time order and must not overlap; they may touch, such as 08:00-12:00 then 12:00-17:00.",
         "A message beside the weekday field names the part that cannot be read. When any day has a problem, nothing is saved and what you typed stays.",
-        "New clocks and clocks recalculated after a category or priority change take the current zone. A transfer takes the destination calendar’s zone when a target matches there. Other running clocks keep their saved zone and use current hours and holidays when they resume."
+        "New clocks and clocks recalculated after a category or priority change take the current zone. A transfer takes the destination calendar’s zone when a target matches there. Other running clocks keep their saved zone and use current hours and holidays when they resume. An approval step takes the calendar’s zone, hours and holidays when a decision is requested. Later changes leave that deadline in place."
       ]
     },
     {
@@ -94,6 +94,9 @@
     }
   ],
   "sources": [
+    "service_levels/tests/test_approval_timing.py",
+    "approvals/models.py",
+    "approvals/deadlines.py",
     "service_levels/urls.py",
     "service_levels/views.py",
     "service_levels/forms.py",

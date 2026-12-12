@@ -52,6 +52,13 @@ PHRASES = {
     "waiting_client": "The laboratory is waiting for information from you on your ticket.",
     "resolved": "The laboratory has resolved your ticket.",
     "assigned": "A ticket has been assigned to you.",
+    "approval_asked": "A ticket needs your decision.",
+    "approval_reminder": "A ticket is still waiting for your decision.",
+    "approval_overdue": "A ticket is past its decision target.",
+    "approval_approved": "The laboratory has approved your request.",
+    "approval_declined": "The laboratory has declined your request.",
+    "approval_waiting": "Your ticket is waiting for a decision.",
+    "task_assigned": "You have a new task on a ticket.",
     "rule_matched": "A ticket rule asks you to review this ticket.",
     "client_reply": "The client has replied on a ticket assigned to you.",
     "first_response_breached": "A ticket has passed its first-response target.",
@@ -63,7 +70,14 @@ PHRASES = {
     "Each use waits for a review by someone other than the person who used it.",
 }
 # When one change raises several client events, the client gets the most telling one.
-CLIENT_PRECEDENCE = ("resolved", "waiting_client", "reply")
+CLIENT_PRECEDENCE = (
+    "resolved",
+    "waiting_client",
+    "approval_approved",
+    "approval_declined",
+    "reply",
+    "approval_waiting",
+)
 CLIENT_EVENTS = frozenset(CLIENT_PRECEDENCE)
 STAFF_EVENTS = frozenset({"assigned", "client_reply"})
 # A breach notice's event, by the clock it is about (service_levels.models.RequestClock).
@@ -105,6 +119,12 @@ def status_changed(request, *, old, new, actor):
     event = {Status.WAITING_CLIENT: "waiting_client", Status.RESOLVED: "resolved"}.get(new)
     if event is None or actor.client_id is not None:
         return
+    for user in client_recipients(request):
+        _notify(request, user, event)
+
+
+def approval_changed(request, event):
+    """One portal result in the same batch as an optional client reply."""
     for user in client_recipients(request):
         _notify(request, user, event)
 
@@ -437,6 +457,11 @@ def _client_events_still_true(request, events):
     from .models import Status
 
     holds = {"waiting_client": Status.WAITING_CLIENT, "resolved": Status.RESOLVED}
+    if any(event.startswith("approval_") for event in events):
+        from approvals.selectors import client_state
+
+        current = "approval_" + client_state(request)
+        events = {e for e in events if not e.startswith("approval_") or e == current}
     return {e for e in events if e not in holds or request.status == holds[e]}
 
 

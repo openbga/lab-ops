@@ -15,6 +15,7 @@ class Event(models.TextChoices):
     CATEGORY = "category", "Category changed"
     CLIENT_REPLY = "client_reply", "Client replied"
     ANSWER = "answer", "Form answer corrected"
+    APPROVAL = "approval", "Approval decision recorded"
     TARGET = "target", "Service target passed"
     ELAPSED = "elapsed", "Time in state passed"
 

@@ -10,7 +10,7 @@ from service_levels import hooks as clock_hooks
 
 from . import engine
 from .actor import system_account
-from .facts import Facts, ticket_facts
+from .facts import Facts, approval_facts, ticket_facts
 from .models import Event, Outcome, RuleRevision, RuleRun
 
 
@@ -41,7 +41,7 @@ def after_change(*, request, actor, pending, events, clock_pending=False, keep_t
         request,
         revisions,
         actor=actor,
-        previous=pending.previous,
+        facts=ticket_facts(request, previous=pending.previous),
         clock_pending=clock_pending,
         explicit_team=keep_team,
     )
@@ -52,7 +52,28 @@ def route_new(request, *, actor, explicit_team):
     revisions = engine.published([Event.CREATED])
     if not revisions:
         return 0
-    return _execute(request, revisions, actor=actor, explicit_team=explicit_team, intake=True)
+    return _execute(
+        request,
+        revisions,
+        actor=actor,
+        facts=ticket_facts(request),
+        explicit_team=explicit_team,
+        intake=True,
+    )
+
+
+def approval_decided(ticket, *, actor, outcome, step_key):
+    """After the human decision, before advancing waits, updating clocks or sending notices."""
+    revisions = engine.published([Event.APPROVAL])
+    if not revisions:
+        return 0
+    return _execute(
+        ticket,
+        revisions,
+        actor=actor,
+        facts=approval_facts(ticket, outcome=outcome, step_key=step_key),
+        clock_pending=True,
+    )
 
 
 def fire_timed(*, request, revisions, occurrence, now):
@@ -61,7 +82,9 @@ def fire_timed(*, request, revisions, occurrence, now):
         raise ValueError("A scheduled pass needs an occurrence and a count time.")
     if request.status == Status.CLOSED or not revisions:
         return 0
-    return _execute(request, revisions, actor=None, occurrence=occurrence)
+    return _execute(
+        request, revisions, actor=None, facts=ticket_facts(request), occurrence=occurrence
+    )
 
 
 def _assignment(request, actor, team, *, intake):
@@ -163,7 +186,7 @@ def _execute(
     revisions,
     *,
     actor,
-    previous=None,
+    facts,
     intake=False,
     explicit_team=False,
     occurrence="",
@@ -171,7 +194,6 @@ def _execute(
 ):
     if not connection.in_atomic_block:
         raise RuntimeError("Ticket rules must share the originating transaction.")
-    facts = ticket_facts(request, previous=previous)
     decision = engine.decide(
         revisions,
         facts,

@@ -29,7 +29,7 @@ and widgets so navigation, forms and tables behave consistently across the appli
 - Icons. Every icon is a Bootstrap Icons 1.13.2 symbol (the version pinned in
   `static/vendor/README.md`), copied verbatim into `static/img/icons.svg` as `i-<bootstrap-name>`,
   and rendered only through the `{% icon %}` tag (`includes/icon.html`) in templates or
-  `window.vrUi.icon` in scripts.
+  `window.vrUi.icon` in scripts. Add icons for scripts to `includes/script_icons.html`.
   Status glyphs are Bootstrap Icons too (`includes/status.html`). No inline `<svg>`, no hand-drawn
   glyph, text character or `clip-path` shape standing in for an icon, and no custom SVG data URI;
   `app.css` keeps only Bootstrap's own form-control images. The drawings that are not icons are

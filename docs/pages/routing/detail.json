@@ -58,7 +58,7 @@
       ],
       "items": [
         {"label": "Ticket", "description": "Permanent number. Select it to open that ticket."},
-        {"label": "Checked", "description": "Local date and time, event and rule revision considered on this occasion."},
+        {"label": "Checked", "description": "Local date and time, event and rule revision considered on this occasion. Approval decision recorded refers to one staff decision on a step. A ticket can have several decisions."},
         {"label": "Conditions", "description": "Matched means all required tests passed. Did not match means the rule took no action."},
         {"label": "Result", "description": "Applied shows values the rule set, whether staff received an internal note and the number of notices requested. Other results explain why no change was made. A laboratory transfer needs review means the rule would move an existing ticket to another laboratory or change teams after a form correction where placement rules are available. The ticket may have been closed, staff may have selected its team at intake, the team may be inactive or the table may have no matching row."},
         {"label": "Lookup", "description": "Version of the table consulted and, if found, the row number with the header counted as row 1. A dash means no table was consulted."}
@@ -75,6 +75,6 @@
     "routing/conditions.py", "routing/fields.py", "routing/urls.py", "routing/views.py", "routing/templates/routing/detail.html",
     "routing/templates/routing/history.html", "routing/templates/routing/lookup.html",
     "routing/presentation.py", "routing/models.py", "routing/engine.py", "routing/services.py",
-    "routing/notices.py", "desk/selectors.py", "tests/test_routing_ui.py"
+    "routing/notices.py", "desk/selectors.py", "approvals/workflow.py", "tests/test_routing_ui.py"
   ]
 }

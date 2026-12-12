@@ -1,0 +1,6 @@
+{% load ui %}
+{# Overall approval only, shared with the portal. Never show individual steps or reasons. #}
+{% if state == "waiting" %}{% status label="Waiting for a decision" tone="warning" plain=plain %}
+{% elif state == "approved" %}{% status label="Approved" tone="success" plain=plain %}
+{% elif state == "declined" %}{% status label="Declined" tone="danger" plain=plain %}
+{% endif %}

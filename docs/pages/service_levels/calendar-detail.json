@@ -36,7 +36,7 @@
   ],
   "good_to_know": [
     "A holiday closes the whole day. Clocks on this calendar do not run on it.",
-    "A calendar cannot be made inactive while active targets still count in it.",
+    "A calendar must stay active while an active service target or approval step uses it.",
     "Removing a holiday does not move due times that were already worked out.",
     "Opening hours and holiday dates use the calendar’s time zone. The organization’s zone is the default."
   ],
@@ -84,7 +84,7 @@
     {
       "title": "Targets counting in this calendar",
       "paragraphs": [
-        "Each row shows the target name, first response and resolution times and status. A target limited to a laboratory or region shows those choices under its name. Select the name to edit it. An empty table means no target uses this calendar yet."
+        "Each row shows the target name, first response and resolution times and status. A target limited to a laboratory or region shows those choices under its name. Select the name to edit it. Only service targets appear here. Approval steps can use this calendar even when the table is empty. Each step keeps the deadline set when the decision was requested."
       ]
     },
     {
@@ -95,6 +95,9 @@
     }
   ],
   "sources": [
+    "service_levels/tests/test_approval_timing.py",
+    "approvals/models.py",
+    "approvals/deadlines.py",
     "service_levels/urls.py",
     "service_levels/views.py",
     "service_levels/models.py",

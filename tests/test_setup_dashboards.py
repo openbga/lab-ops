@@ -160,9 +160,14 @@ def test_certificate_dates_are_inclusive_and_drill_down_to_the_same_counts(clien
     for part, expected in zip(row.parts, (1, 2), strict=True):
         assert part["count"] == expected
         assert client.get(part["url"]).context["total"] == expected
-    expired, ends_today, _ = client.get(row.url).context["certificates"]
-    assert expired.state == "expired"
-    assert ends_today.state == "current"
+    # The panel sorts by position and authority, and punctuation collates differently
+    # between PostgreSQL locales. The status belongs to the actual end date.
+    certificates = client.get(row.url).context["certificates"]
+    assert {item.valid_until: item.state for item in certificates} == {
+        day - timedelta(days=1): "expired",
+        day: "current",
+        day + timedelta(days=90): "current",
+    }
 
 
 def test_scheduler_uses_latest_start_and_same_attention_count(client, staff):

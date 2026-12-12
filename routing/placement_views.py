@@ -41,8 +41,8 @@ def placement_list(request):
         directory = placement.directory(reading_account(request))
         try:
             grid = GridRequest.parse(request.GET, {}, "")
-        except ValueError as exc:
-            return HttpResponseBadRequest(str(exc))
+        except ValueError:
+            return HttpResponseBadRequest("Choose a valid sort order and page size.")
         form = PlacementFilter(request.GET)
         rows = []
         review_count = 0

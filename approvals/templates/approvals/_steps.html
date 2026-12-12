@@ -1,0 +1,37 @@
+{% load ui approval_setup %}
+{% approval_plan request.user template as plan %}
+{% panel title="Approval steps" heading_id="approvals-heading" count=plan.active table=True class="mb-3" %}
+  {% fill actions %}
+    {% if plan.can_try %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'approvals:setup-trial' template.pk %}">Try approvals</a>{% endif %}
+    {% if plan.can_add %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'approvals:setup-add' template.pk %}">Add approval step</a>{% else %}<span class="vr-muted small">Three active steps. Deactivate one to add another.</span>{% endif %}
+  {% endfill %}
+  {% list_results items=plan.rows empty_title="No approval steps" empty_body="Tickets raised with this form need no approval." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr><th scope="col">Step</th><th scope="col">When needed</th><th scope="col">Approvers</th><th scope="col">Timing</th></tr></thead>
+      <tbody>
+        {% for row in plan.rows %}
+          {% with step=row.step %}
+            <tr>
+              <th scope="row" class="vr-wrap">
+                {% if step.active %}{{ step.position }}. {% endif %}
+                {% if row.limited %}{{ step.name }}{% else %}<a class="vr-row-link" href="{% url 'approvals:setup-edit' step.pk %}">{{ step.name }}</a>{% endif %}
+                {% if not step.active %}{% status label="Inactive" tone="neutral" plain=True %}
+                {% elif row.dormant %}{% status label="Dormant" tone="neutral" plain=True %}
+                {% elif row.unstaffed %}{% if step.table_id %}{% status label="Row with no eligible approver" tone="warning" plain=True %}{% else %}{% status label="No eligible approver" tone="warning" plain=True %}{% endif %}{% endif %}
+              </th>
+              {% if row.limited %}
+                <td colspan="3" class="small">{% status label="Access limited" tone="hold" plain=True %} An organization or site is outside your access.</td>
+              {% else %}
+                <td class="vr-wrap">{{ row.criteria }}</td>
+                <td class="vr-wrap">{{ row.labels|default:"Choose approvers to use this step." }}</td>
+                <td><div>{% if step.target_hours %}{{ step.target_hours }} hour{{ step.target_hours|pluralize }} · {{ step.calendar|default:"Around the clock" }}{% else %}No target{% endif %}
+                  {% if step.reminder_hours %}<div class="vr-muted">Remind every {{ step.reminder_hours }} hour{{ step.reminder_hours|pluralize }}</div>{% endif %}
+                </div></td>
+              {% endif %}
+            </tr>
+          {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}

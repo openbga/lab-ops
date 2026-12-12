@@ -5,7 +5,7 @@
   ],
   "title": "Email notices",
   "purpose": "Choose whether to receive notices about tickets, trends and possible recurrences by email.",
-  "summary": "Turn email notices on or off for assignments, client replies, service targets and ticket rules. The same setting covers trend notices for supervisors and possible recurrences for CAPA owners.",
+  "summary": "Turn email notices on or off for assignments, client replies, service targets, approval requests and ticket rules. The same setting covers trend notices for supervisors and possible recurrences for CAPA owners.",
   "tasks": [
     {
       "title": "Stop ticket notices",
@@ -34,7 +34,7 @@
       "items": [
         {
           "label": "Email me ticket notices",
-          "description": "Tick this to receive an email when someone assigns you a ticket, a client replies on one of your tickets, a ticket you are responsible for passes a service target or a ticket rule selects you. Supervisors also receive notices when a trend rule of the nonconformance module is reached, naming only the trend’s number. CAPA owners receive a notice about a possible recurrence, naming only the two numbers, unless they raised or corrected that record themselves. Clear the box to stop all these notices."
+          "description": "Tick this to receive an email when someone assigns you a ticket, a client replies on one of your tickets, a ticket you are responsible for passes a service target a ticket rule selects you or a ticket needs your decision. Approval requests and reminders go to staff who can decide a step. Supervisors receive a notice if an approval passes its target. They also receive notices when a trend rule of the nonconformance module is reached, naming only the trend’s number. CAPA owners receive a notice about a possible recurrence, naming only the two numbers, unless they raised or corrected that record themselves. Clear the box to stop all these notices."
         },
         {
           "label": "Save",

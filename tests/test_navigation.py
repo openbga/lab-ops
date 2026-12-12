@@ -277,6 +277,8 @@ def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
 COMMON_MENU = {
     "dashboard",
     "requests",
+    "to-decide",
+    "my-tasks",
     "teams",
     "clients",
     "lab-profile",

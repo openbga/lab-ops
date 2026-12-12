@@ -151,6 +151,9 @@ class ServiceTarget(models.Model):
     pause_on_third_party = models.BooleanField(
         "pause while waiting on a third party", default=False
     )
+    pause_on_approval = models.BooleanField(
+        "pause while waiting for approval", default=False, db_default=False
+    )
     is_active = models.BooleanField("active", default=True)
     revision = models.PositiveIntegerField(default=1)
 
@@ -216,6 +219,7 @@ class RequestClock(models.Model):
     calendar_started_at = models.DateTimeField(null=True, blank=True)
     elapsed_before_transfer = models.DurationField(default=timedelta, db_default=timedelta())
     pause_on_third_party = models.BooleanField(default=False)
+    pause_on_approval = models.BooleanField(default=False, db_default=False)
     first_response_due_at = models.DateTimeField(null=True, blank=True, db_index=True)
     first_response_met_at = models.DateTimeField(null=True, blank=True)
     first_response_missed = models.BooleanField(default=False)

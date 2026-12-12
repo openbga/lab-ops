@@ -16,6 +16,7 @@
     {
       "title": "Resolve a ticket",
       "steps": [
+        "On the ticket, check [[Approval steps]] and [[Tasks]] when shown. A pending decision or unfinished task blocks resolution.",
         "Choose [[Resolved]] under [[New status]].",
         "Write what was done in [[Resolution summary]], then select [[Change status]]. The summary is internal."
       ]
@@ -38,13 +39,14 @@
     "Closed is final. A closed ticket cannot change status again, and this page is refused for it.",
     "A complaint closes only after its independent review. The page refuses the close until a supervisor has reviewed it.",
     "Closed follows Resolved only. Resolve first; the form offers Closed only on a resolved ticket.",
-    "The client does not see the resolution summary."
+    "The client does not see the resolution summary.",
+    "A ticket can wait for approval and for the client at the same time. Changing its status leaves that approval in place."
   ],
   "sections": [
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "Opens from the ticket page, as a dialog or a full page. Any active staff role who may read the ticket may change its status. The form remembers the version of the ticket you opened; if it changed since, saving is refused and you reload."
+        "Opens from the ticket page, as a dialog or a full page. An active staff member with ordinary ticket access may change its status. Access through an assigned task, an approval or an emergency opening alone does not allow this change. The form remembers the version of the ticket you opened; if it changed since, saving is refused and you reload."
       ],
       "items": [
         {
@@ -77,12 +79,16 @@
           "description": "Needs a resolution summary. Resolving records the time. A resolved ticket can be closed by staff or reopened with a reason."
         },
         {
+          "label": "Before resolving",
+          "description": "A waiting decision blocks resolution until an eligible approver decides or the assignee or a supervisor withdraws the request. Final approval can start new tasks. Every open task must be marked Done or Cancelled with an explanation. Review the ticket again after a refusal. Completing the work does not resolve the ticket automatically."
+        },
+        {
           "label": "Closed",
           "description": "Only a resolved ticket can be closed. A complaint must have its independent review first (\"This complaint closes only after a supervisor has reviewed it.\"). A closed ticket cannot be reopened or changed; raise a new ticket and mention the earlier number."
         },
         {
           "label": "Waiting statuses",
-          "description": "Waiting on client means the client owes an answer or material; Waiting on third party means an outsider owes the next step. The ticket keeps its team and assignee. Whether either pauses a service clock is decided by the laboratory's service targets, when they are configured."
+          "description": "Waiting on client means the client owes an answer or material; Waiting on third party means an outsider owes the next step. The ticket keeps its team and assignee. Whether either pauses a service clock is decided by the laboratory's service targets, when they are configured. A pending approval has its own clock. It pauses the resolution clock only if the service target specifies an approval pause."
         },
         {
           "label": "From the composer",
@@ -105,6 +111,13 @@
     "desk/services.py",
     "desk/templates/desk/request_action.html",
     "docs/product.md",
-    "routing/actions.py"
+    "routing/actions.py",
+    "approvals/workflow.py",
+    "approvals/eligibility.py",
+    "ticket_tasks/services.py",
+    "ticket_tasks/selectors.py",
+    "service_levels/rules.py",
+    "desk/selectors.py",
+    "desk/templates/desk/request_detail.html"
   ]
 }

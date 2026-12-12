@@ -223,6 +223,20 @@ a deployment's own template-response hook or post-render callback that replaces 
 records with the answer Django ends with, whatever it shows.
 [Access records](../core/access.py)
 
+## Assistant connections
+
+A dedicated, stateless Model Context Protocol endpoint accepts a short-lived access token.
+The authorization page uses the existing browser sign-in and confirmation. The endpoint
+itself never accepts a browser session as authority. Each call intersects the approved
+look-ups and field classes with current laboratory settings, the client registration,
+the account and the domain's current record scope. Tools use explicit response fields
+and bounded pages. The [assistant guide](assistant-access.md) describes the transport,
+registrations, consent and recovery.
+
+The audit review reads call outcomes from the assistant activity records. A ticket read
+also uses the ticket access history. A patient disclosure requires its own approval and
+access record. Request and response bodies stay out of the activity record.
+
 ## Audit review workspace
 
 `audit_review` reads `AuditEvent`, `AccessRecord` and `SignInEvent`. Its lists write only its own
@@ -1735,6 +1749,26 @@ clock saves the calendar's effective time zone. On transfer, `service_levels.clo
 carries forward the elapsed duration and any previous breach, applies the destination target
 when available and includes the clock change in the transfer audit event.
 
+## Approval and task history
+
+Ticket intake records the applicable form definitions after routing. Approval slots and
+task plans belong to that ticket. An approval attempt records its inputs and the selected
+recipients. Its ending records the outcome, reason and answers at the decision. A separate
+current state points to the active attempt. One ticket can have at most one waiting step.
+Corrections re-evaluate only affected, undecided steps. A changed selection or a newly
+required earlier step can replace the current wait without rewriting the original record.
+
+Decision, correction, withdrawal and resolution take the ticket lock and recheck the
+applicable revision. A transition of the whole plan to approved starts outstanding form
+tasks once, even when a corrected answer removed the last remaining wait. Task completion
+and resolution use the same lock. A temporary assignment is checked on each read and
+action and does not become general edit access. Portal lists, details and notices use
+only the combined approval result.
+
+The reminder job records a unique occurrence for the request and elapsed interval.
+A delayed run sends only the latest missed reminder. The overdue notice has its own
+occurrence. Delivery checks the current step and recipient again.
+
 ## Scheduled jobs
 
 `manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in
@@ -2352,7 +2386,8 @@ snapshot. The first page's What's new mark is recorded as that page is drawn, fo
 is drawn for: it can take a last free place before the page's list choice is saved, and it is
 kept when the page is then replaced (an address without its trailing slash draws a 404 page
 before redirecting) or fails after drawing the top bar, unless the page was drawn inside its
-own reading (a ticket page), which discards it, or `ATOMIC_REQUESTS` rolls the request back. A
+own reading (a ticket page or the dashboard), which discards it, or `ATOMIC_REQUESTS` rolls
+the request back. A
 mark drawn for an account deactivated meanwhile still records, for that account only. The seen
 mark keeps at most 400 entry ids; ids of another release's entries, whose dates this process
 does not know, are kept until that bound, ahead of a visit's own ids when theirs is the newer

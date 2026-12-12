@@ -13,6 +13,7 @@ from routing.fields import load_catalog
 from taxonomy.choices import Priority
 from teams.models import Team
 
+from . import approvers
 from .matching import require_unique, token
 from .models import DecisionTableRow
 
@@ -75,14 +76,26 @@ def _read(content):
     return headings, records
 
 
-def _row(number, cells, fields, number_columns, teams):
-    team = cells.get("team", "")
+def _row(number, cells, fields, number_columns, teams, template):
+    destination = "approver_team" if template else "team"
+    team = cells.get(destination, "")
+    people = approvers.parse_ids(number, cells) if template else []
     priority = cells.get("set_priority", "")
     if team and team not in teams:
-        raise ValidationError(f"Row {number}, team needs an active team ID.")
+        raise ValidationError(f"Row {number}, {destination} needs an active team ID.")
     if priority and priority not in Priority.values:
         raise ValidationError(f"Row {number}, set_priority needs a valid priority code.")
-    if not (team or priority):
+    if template:
+        if not (people or team):
+            raise ValidationError(f"Row {number} needs approvers, an approver_team or both.")
+        for key, expected in (
+            ("form", template.pk),
+            ("category", template.category_id),
+            ("group", template.category.parent_id),
+        ):
+            if cells.get(key) and cells[key] != str(expected):
+                raise ValidationError(f"Row {number}, {key} must match the selected ticket form.")
+    elif not (team or priority):
         raise ValidationError(f"Row {number} needs a team, a priority or both.")
 
     tokens, ranges = [], {}
@@ -100,7 +113,7 @@ def _row(number, cells, fields, number_columns, teams):
         except ValidationError as exc:
             raise ValidationError(f"Row {number}, {name}. {exc.messages[0]}") from exc
 
-    return DecisionTableRow(
+    row = DecisionTableRow(
         number=number,
         cells=cells,
         team_id=teams.get(team),
@@ -108,19 +121,39 @@ def _row(number, cells, fields, number_columns, teams):
         tokens=tokens,
         ranges=[ranges[name] for name in number_columns],
     )
+    row._approver_ids = people
+    return row
 
 
-def parse(content, *, actor):
-    headings, records = _read(content)
-    outputs = [name for name in headings if name in OUTPUTS]
-    columns = [name for name in headings if name not in OUTPUTS]
+def parse(content, *, actor, template=None, locking=False):
+    return check_rows(*_read(content), actor=actor, template=template, locking=locking)
+
+
+def check_rows(headings, records, *, actor, template, locking):
+    allowed = approvers.OUTPUTS if template else OUTPUTS
+    outputs = [name for name in headings if name in allowed]
+    columns = [name for name in headings if name not in allowed]
     if not outputs:
+        if template:
+            raise ValidationError("Include an approvers or approver_team output column.")
         raise ValidationError("Include a team or set_priority output column.")
     if not 1 <= len(columns) <= MAX_COLUMNS:
         raise ValidationError(f"Use between 1 and {MAX_COLUMNS} input columns.")
     catalog = load_catalog(actor=actor)
+    answers = set()
+    if template:
+        if (
+            not template.is_active
+            or not template.category.is_active
+            or not template.category.parent_id
+            or not template.category.parent.is_active
+        ):
+            raise ValidationError("Choose an active ticket form and category.")
+        answers = {f"answer.{pk}" for pk in template.fields.values_list("pk", flat=True)}
     for position, name in enumerate(headings, 1):
-        if name not in OUTPUTS and name not in catalog:
+        if template and name.startswith("answer.") and name not in answers:
+            raise ValidationError(f"Column {position} needs an answer on the selected ticket form.")
+        if name not in allowed and name not in catalog:
             raise ValidationError(f"Column {position} needs an available input or output name.")
     fields = {name: catalog[name] for name in columns}
     # The first interval in the array has a GiST index.
@@ -130,6 +163,8 @@ def parse(content, *, actor):
         reverse=True,
     )
     teams = {str(pk): pk for pk in Team.objects.filter(is_active=True).values_list("pk", flat=True)}
-    rows = [_row(i, cells, fields, numbers, teams) for i, cells in enumerate(records, 2)]
+    rows = [_row(i, cells, fields, numbers, teams, template) for i, cells in enumerate(records, 2)]
     require_unique(rows, fields, numbers)
+    if template:
+        approvers.validate_rows(template, rows, locking=locking)
     return Parsed(fields, outputs, numbers, rows)

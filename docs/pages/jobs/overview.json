@@ -30,7 +30,7 @@
     }
   ],
   "good_to_know": [
-    "Without a scheduler, notices still go out after changes. Retries, service target notices, timed ticket rules and automatic closing all need the scheduler.",
+    "Without a scheduler, notices still go out after changes. Retries, service target notices, timed ticket rules, approval reminders and automatic closing all need the scheduler.",
     "When email is off on this deployment, notices are recorded but never sent, even after email is turned on.",
     "A complaint stays resolved until its review is recorded, whatever the period.",
     "Ticket rules make changes as Automation rules. Automatic closing uses Scheduled jobs. Nobody can sign in as either account.",
@@ -85,6 +85,10 @@
         {
           "label": "Time in state passed",
           "description": "A rule runs once after the specified number of minutes in a status or without an assignee. Time starts when the ticket opens or enters that state again. Moving a ticket between teams while nobody is assigned keeps the original start. Business minutes follow the service target on the ticket, including the current opening hours and holidays. A target without a calendar counts all hours. Without a target, a business time rule waits. Rules due together read the same ticket values. A rule that stops the list ends checks for that stay in the state or that passed target. Other states and targets keep their own checks."
+        },
+        {
+          "label": "Approval reminders",
+          "description": "Checks open approval requests. Reminders go to people who can still decide. The interval runs in elapsed hours from each request. If the job misses several intervals it sends only the latest reminder. Once the target has passed, supervisors receive one overdue notice for that request."
         },
         {
           "label": "Count trends",

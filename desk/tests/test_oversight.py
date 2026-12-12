@@ -1,6 +1,6 @@
 """Team scope, exact list links and fixed query costs for Desk oversight."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from urllib.parse import urlsplit
 
 import pytest
@@ -10,13 +10,17 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from approvals.tests.test_runtime import step, waiting
 from core import dashboards, desk_oversight
 from core.dashboard_settings import save_settings
 from desk import lists, services
 from desk.models import ComplaintDecision, ContactDirection
 from desk.story import happened_at
+from request_forms.models import RequestTemplate
+from request_forms.tests.test_values import staff_raise
 from service_levels.models import RequestClock
 from teams.models import Team
+from ticket_tasks import services as tasks
 
 from .test_contract import new_request, seen
 from .test_my_work_filters import contact
@@ -53,10 +57,17 @@ def test_lead_sees_only_their_teams_and_loses_the_tab_and_filters_when_demoted(
     assert row["label"] == accessioning.name
     target = row["cells"][0]["url"]
     assert {t.pk for t in client.get(target).context["page_obj"]} == {ours.pk}
+    [deadlines] = data["overdue_work"]["rows"]
+    assert deadlines["label"] == accessioning.name
+    decision_url, task_url = [cell["url"] for cell in deadlines["cells"]]
+    assert [cell["count"] for cell in deadlines["cells"]] == [0, 0]
+    assert client.get(decision_url).context["page_obj"].paginator.count == 0
+    assert client.get(task_url).context["page_obj"].paginator.count == 0
     lead.is_lead = False
     lead.save()
     assert client.get(url, PARAMS).status_code == 404
     assert not client.get(target).context["page_obj"]
+    assert client.get(decision_url).status_code == 404
 
 
 def test_team_age_and_member_links_match_the_filters_at_laboratory_day_boundaries(
@@ -203,9 +214,10 @@ def test_tables_and_metrics_take_fixed_queries_for_twelve_teams_and_members(
     assert one_team == twelve_teams
     assert len(data["work"]["rows"]) == len(data["ages"]["rows"]) == 12
     assert len(data["members"]["rows"]) == 2
-    # Team and member directories, three grouped tables and three weekly measures.
-    # Each table and measure gets a savepoint and release in the page's transaction.
-    assert after == baseline == 8 + 2 * 6
+    # Team and member directories, five grouped queries, four role reads and
+    # three weekly measures. Each table and measure gets its own savepoint.
+    assert after == baseline == 14 + 2 * 7
+    assert len(data["overdue_work"]["rows"]) == 12
 
 
 def test_one_grouped_query_fails_without_hiding_other_figures(
@@ -223,7 +235,7 @@ def test_one_grouped_query_fails_without_hiding_other_figures(
     assert "synthetic private message" not in caplog.text + page.text
     data = page.context["details"]
     assert data["work"] is None
-    assert data["members"]["rows"] and data["ages"]["rows"]
+    assert data["members"]["rows"] and data["ages"]["rows"] and data["overdue_work"]["rows"]
     assert all(metric["figures"] for metric in data["performance"])
 
 
@@ -238,13 +250,29 @@ def test_team_groups_and_links_use_scoped_tickets_and_their_own_days(
     category.is_complaint = True
     category.default_team = north
     category.save()
+    template = RequestTemplate.objects.create(
+        key="regional-review", name="Review", category=category
+    )
+    step(template, 1, admin, target_hours=1)
+    task_due = date(2026, 1, 8)
     # January 1 in Toronto but January 2 in Sydney. By the reading, both are on January 9.
     with happened_at(datetime(2026, 1, 2, 2, tzinfo=UTC)):
-        older = new_request(admin, category, country="CA")
+        older = staff_raise(admin, template, {}, country="CA")
         category.default_team = south
         category.save()
-        newer = new_request(admin, category, country="CA")
-        new_request(admin, category, country="AU")
+        newer = staff_raise(admin, template, {}, country="CA")
+        outside = staff_raise(admin, template, {}, country="AU")
+        work = {
+            ticket.pk: tasks.add(
+                actor=admin,
+                ticket=ticket,
+                expected_revision=ticket.revision,
+                team=task_team,
+                title="Check the regional review",
+                due_date=task_due,
+            )
+            for ticket, task_team in ((older, south), (newer, north), (outside, south))
+        }
     RegionGrant.objects.create(
         user=admin, region=regional_network.regions["NORTH"], granted_by=admin
     )
@@ -277,3 +305,24 @@ def test_team_groups_and_links_use_scoped_tickets_and_their_own_days(
             assert cell["count"] == 1
             assert "age_min=" in cell["url"] and "age_max=" in cell["url"]
             assert linked(admin, cell["url"], now) == {ticket.pk}
+        deadlines = {row["label"]: row["cells"] for row in details["overdue_work"]["rows"]}
+        for team, approval_ticket, task_ticket in (north, older, newer), (south, newer, older):
+            approval, task = deadlines[team.name]
+            assert approval["count"] == task["count"] == 1
+            assert [entry.pk for entry in client.get(approval["url"]).context["page_obj"]] == [
+                waiting(approval_ticket).pk
+            ]
+            assert [entry.pk for entry in client.get(task["url"]).context["page_obj"]] == [
+                work[task_ticket.pk].pk
+            ]
+    # Earlier that morning it is already January 9 in Sydney. The due date is
+    # still current in Toronto. The Sydney ticket's task is assigned to North.
+    with happened_at(now - timedelta(hours=4)):
+        page = client.get(reverse("dashboard"), PARAMS)
+        deadlines = {
+            row["label"]: row["cells"] for row in page.context["details"]["overdue_work"]["rows"]
+        }
+        for team, task_count in (north, 1), (south, 0):
+            task = deadlines[team.name][1]
+            assert task["count"] == task_count
+            assert client.get(task["url"]).context["page_obj"].paginator.count == task_count

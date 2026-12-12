@@ -10,6 +10,7 @@ from decimal import Decimal
 from types import MappingProxyType
 
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_slug
 from django.db.models import F
 
 from core.addresses import US_FORMAT
@@ -189,6 +190,11 @@ def ticket_facts(ticket, *, template=None, values=None, previous: Facts | None =
     attributes.update(
         country=ticket.country,
         region=ticket.region_id,
+        laboratory=(
+            ticket.team.laboratory_id
+            if ticket.pk is None and ticket.team_id
+            else ticket.laboratory_id
+        ),
         category=ticket.category_id,
         client=ticket.client_id,
         site=ticket.site_id,
@@ -212,3 +218,14 @@ def ticket_facts(ticket, *, template=None, values=None, previous: Facts | None =
             if previous.kinds.get(name, kind) == kind:
                 _change(data, name, previous.get(name), data.get(name))
     return Facts(data, answer_kinds)
+
+
+def approval_facts(ticket, *, outcome, step_key) -> Facts:
+    """Only the decision code and the pinned key enter the rule pass."""
+    from approvals.runtime_models import HUMAN
+
+    if outcome not in HUMAN or not isinstance(step_key, str) or len(step_key) > 60:
+        raise ValidationError("Choose a decision and a step key.")
+    validate_slug(step_key)
+    facts = ticket_facts(ticket)
+    return Facts({**facts, "approval_outcome": outcome, "approval_step": step_key}, facts.kinds)

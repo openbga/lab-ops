@@ -254,6 +254,40 @@ return, and internal audit report approval. An administrator can choose which ki
 independence and gives a reason for each change. The policy adds to each workflow's eligibility
 rules. Those rules still apply when a kind's independence setting is turned off. Audit reviews
 and access reviews are signed as they are created and have no separate preparer.
+## Ticket approvals and tasks
+
+An administrator can add up to three approval steps to a ticket form and try them with
+example answers. Each step can use conditions and name staff or a team. An approver table
+can select the people for a matching row. Administrators can start with the tracking forms
+in the preset library. Their approval steps stay dormant until someone selects approvers.
+
+A ticket keeps the rules, instructions and table versions it started with. Only the first
+needed step waits. One eligible person decides it. A person who raised an internal ticket
+without a client cannot decide its steps. If no one is eligible, the ticket shows the problem
+and still waits. The assignee or a supervisor can withdraw the request with a reason.
+
+| Decision | Effect |
+| --- | --- |
+| Approved | Ask for the next needed decision or complete the approval. |
+| Approved with changes | Record the reason and continue in the same way. The recorded answers stay as they were. |
+| Declined | Record the reason and stop the later steps. An eligible approver or supervisor with ticket access can ask again with a reason. |
+
+Staff can correct answers and see which decisions preceded the change. An outstanding
+step can become unnecessary or newly required. Earlier decisions and the answers they
+covered stay on the record. The client sees the overall result and any separate reply
+a staff member sends. Individual steps, tasks and staff reasons stay in the laboratory.
+
+**To decide** lists requests awaiting the reader. **My tasks** lists work assigned to
+that person. A task can also belong to a team. A form can create a task at intake or
+after final approval. Staff finish or cancel a task with a result. A waiting step or an
+open task prevents resolution. A temporary work assignment on an unrestricted ticket
+allows the assigned work while it is open. Other changes require ordinary ticket access.
+Restricted tickets still require access to their category.
+
+An optional approval target follows the selected calendar. Reminders use elapsed hours
+from the request. After a target passes, supervisors receive one overdue notice for that
+request. Time alone never makes a decision. The laboratory can pause a resolution clock
+while a decision is pending. This setting starts off.
 
 ## Optional modules
 
@@ -1109,6 +1143,19 @@ restricted categories are excluded.
 Reopenings can exceed resolutions. A ticket that changed status several times appears once in
 the linked list. Client accounts uses 90 laboratory days including today for its service history
 and leaves out restricted categories. Its current work follows the owner's access.
+
+## Assistant access
+
+A laboratory can enable [read-only assistant access](assistant-access.md) for selected
+staff roles and portal accounts. People choose which look-ups to share with an approved
+assistant. Every read needs both the connection grant and current access to the record.
+An administrator or the person who connected the assistant can end its access.
+The application calls no AI model.
+
+Patient information starts off and needs a separate agreement statement, registration,
+staff capability and personal approval. Each permitted read returns one value and leaves
+an access record. The **Assistants** list in Audit review records the outcome of calls
+without keeping the conversation or returned values.
 
 ## Roles and capabilities
 

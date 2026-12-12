@@ -42,7 +42,7 @@
           </td>
           <td class="vr-wrap">{{ system.owner|person }}</td>
           <td class="vr-wrap" data-vr-label="Retired versions"><span class="vr-break-anywhere">{% for old in system.retired_versions %}{{ old.label }}{% if not old.approved_on %} (withdrawn){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}<span class="vr-muted">—</span>{% endfor %}</span></td>
-          <td><time datetime="{{ system.created_at|date:'c' }}">{{ system.created_at|date:"Y-m-d" }}</time></td>
+          <td><time datetime="{% reader_time system.created_at 'c' %}">{% reader_time system.created_at 'Y-m-d' %}</time></td>
         </tr>
         {% endfor %}
       </tbody>

@@ -20,6 +20,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from approvals.selectors import with_approval_state
 from attachments.selectors import with_files
 from attachments.services import add_entry_with_files, create_request_with_files
 from clients.portal import client_required
@@ -66,7 +67,9 @@ def request_list(request):
         if reader.client_id is None or not reader.is_active:
             raise PermissionDenied("The client portal is for client accounts.")
         query = ticket_list_query(reader)
-        query["queryset"] = ordered_for_queue(query["queryset"].select_related("category", "site"))
+        query["queryset"] = ordered_for_queue(
+            with_approval_state(query["queryset"]).select_related("category", "site")
+        )
         return list_response(
             request,
             **query,
@@ -142,7 +145,7 @@ def _signature(service_request):
 
 def _portal_request(user, number):
     return get_object_or_404(
-        portal_requests(user).select_related(
+        with_approval_state(portal_requests(user)).select_related(
             "category", "site", "team", "laboratory", "follow_up_of"
         ),
         number=number,

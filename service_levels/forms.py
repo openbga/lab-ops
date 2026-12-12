@@ -30,7 +30,7 @@ HOURS_HELP = (
     "Split a night shift at midnight: 22:00-24:00 here, 00:00-06:00 on the next day."
 )
 _TIME = re.compile(r"^(\d{1,2})(?::?(\d{2}))?$")
-_SEPARATOR = re.compile(r"\s*(?:-|–|—|\bto\b)\s*")
+_SEPARATOR = re.compile(r"[-–—]|\bto\b")
 
 
 def _minutes(text):
@@ -193,6 +193,7 @@ class TargetForm(GroupedForm, StyledForm, forms.ModelForm):
                 ("resolution_unit", "col-4 col-md-2"),
                 ("calendar", "col-12"),
                 ("pause_on_third_party", "col-12"),
+                ("pause_on_approval", "col-12"),
             ),
         ),
         ("Status", (("is_active", "col-12"),)),
@@ -209,6 +210,7 @@ class TargetForm(GroupedForm, StyledForm, forms.ModelForm):
             "priority",
             "calendar",
             "pause_on_third_party",
+            "pause_on_approval",
         ]
         labels = {"name": "Target name", "category": "Category or group"}
         help_texts = {
@@ -218,6 +220,8 @@ class TargetForm(GroupedForm, StyledForm, forms.ModelForm):
             "calendar": "Times count only the calendar's opening hours. Empty: around the clock.",
             "pause_on_third_party": "The resolution clock always pauses while waiting on the "
             "client.",
+            "pause_on_approval": "Only the resolution clock pauses. First response and "
+            "approval deadlines stay the same.",
         }
 
     def __init__(self, *args, **kwargs):

@@ -1,0 +1,243 @@
+"""Form-local controls for the shared ticket condition editor and trial."""
+
+from django import forms
+from django.core.exceptions import ValidationError
+from django.forms.models import model_to_dict
+from django.shortcuts import get_object_or_404
+from django.utils.text import slugify
+
+from core.forms import REASON_HELP
+from core.ids import whole_number
+from core.lookups import Lookup, RemoteSelectMultiple, register, staff_label
+from decision_tables.approvers import available_tables, eligible_teams, eligible_users
+from locations.models import region_for_country
+from request_forms.models import RequestTemplate
+from request_forms.services import STALE, require_setup
+from routing.conditions import test_fields
+from routing.editor import attach_conditions, read_conditions
+from routing.facts import sample_facts
+from routing.forms import _redisplay
+from routing.pickers import value_codes, value_field
+from service_levels.models import BusinessCalendar
+
+from .setup import EVERY_TICKET, MAX_HOURS, MAX_STEPS, catalog_for
+
+BASIC_LIMIT = 3
+
+
+def _staff(request):
+    require_setup(request.user)
+    template = get_object_or_404(
+        RequestTemplate.objects.select_related("category"),
+        pk=whole_number(request.GET.get("template")),
+    )
+    return eligible_users(template)
+
+
+register(
+    Lookup(
+        "approval-staff",
+        _staff,
+        ("username", "first_name", "last_name", "email"),
+        ("first_name", "last_name", "username"),
+        label=staff_label,
+    )
+)
+
+
+class StaffPicker(RemoteSelectMultiple):
+    def build_attrs(self, base_attrs, extra_attrs=None):
+        attrs = super().build_attrs(base_attrs, extra_attrs)
+        attrs["data-vr-lookup"] += f"?template={self.template_id}"
+        return attrs
+
+
+def _hours(label, help_text):
+    return forms.IntegerField(
+        label=label,
+        min_value=1,
+        max_value=MAX_HOURS,
+        required=False,
+        help_text=help_text,
+        widget=forms.NumberInput(attrs={"unit": "hours"}),
+    )
+
+
+def _basic(key):
+    return key == "priority" or key.startswith("answer.")
+
+
+def _is_basic(conditions):
+    tests = conditions.get("all")
+    return (
+        tests is not None
+        and len(tests) <= BASIC_LIMIT
+        and all(_basic(test.get("field", "")) for test in tests)
+    )
+
+
+class StepForm(forms.Form):
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    name = forms.CharField(max_length=120)
+    key = forms.SlugField(
+        required=False,
+        max_length=60,
+        help_text="A permanent code for ticket rules. Leave blank to use the name.",
+    )
+    position = forms.TypedChoiceField(coerce=int, help_text="Other active steps move to make room.")
+    instructions = forms.CharField(
+        label="What to check",
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    people = forms.ModelMultipleChoiceField(
+        label="Named staff",
+        queryset=None,
+        widget=StaffPicker("approval-staff"),
+        required=False,
+    )
+    team = forms.ModelChoiceField(queryset=None, empty_label="No team", required=False)
+    table = forms.ModelChoiceField(
+        label="Approval table",
+        queryset=None,
+        empty_label="No lookup",
+        required=False,
+        help_text="To use the matching row’s approvers, leave named staff and team blank. "
+        "A ticket with no matching row skips this step.",
+    )
+    advanced = forms.BooleanField(required=False, widget=forms.HiddenInput)
+    counts = forms.CharField(widget=forms.HiddenInput)
+    target_hours = _hours("Decision target", "Count from when someone asks for this decision.")
+    calendar = forms.ModelChoiceField(
+        label="Business calendar",
+        queryset=BusinessCalendar.objects.filter(is_active=True),
+        empty_label="Around the clock",
+        required=False,
+    )
+    reminder_hours = _hours("Remind every", "Count elapsed hours, including closed hours.")
+    active = forms.BooleanField(
+        required=False, help_text="Clear to leave this step off future tickets."
+    )
+    reason = forms.CharField(
+        label="Reason for change",
+        help_text=REASON_HELP,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    def __init__(self, request, template, step):
+        post = request.POST if request.method == "POST" else None
+        action = request.POST.get("adjust")
+        count = template.approval_steps.filter(active=True).exclude(pk=step and step.pk).count()
+        last = min(count + 1, MAX_STEPS)
+        conditions = (step and step.conditions) or EVERY_TICKET
+        initial = model_to_dict(step) if step else {"position": last}
+        initial.update(expected_revision=template.revision, advanced=not _is_basic(conditions))
+        super().__init__(None if action else post, initial=initial)
+        self.step = step
+        self.fields["position"].choices = [(i, i) for i in range(1, last + 1)]
+        self.fields["people"].widget.template_id = template.pk
+        self.fields["people"].queryset = eligible_users(template)
+        self.fields["people"].label_from_instance = staff_label
+        self.fields["team"].queryset = eligible_teams(template)
+        self.fields["table"].queryset = available_tables(request.user, template)
+        if step:
+            self.fields.pop("key")
+            if not step.active:
+                initial["position"] = last
+        else:
+            self.fields.pop("active")
+            self.fields.pop("reason")
+        if action:
+            _redisplay(self, post)
+        self.catalog = catalog_for(request.user, template)
+        if action == "advanced":
+            self.initial["advanced"] = True
+        self.basic = not self.fields["advanced"].to_python(self["advanced"].value())
+        if self.basic:
+            self.catalog = {key: field for key, field in self.catalog.items() if _basic(key)}
+        attach_conditions(self, request, self.catalog, conditions, action)
+        if self.basic:
+            self.can_add = len(self.groups[0][1]) < BASIC_LIMIT
+            self.can_group = False
+            self.fields["group0"].widget = forms.HiddenInput()
+            if self.focus == "group0":
+                self.focus = "name"
+        elif action == "advanced":
+            self.focus = "group0"
+
+    def clean_key(self):
+        key = self.cleaned_data["key"] or slugify(self.cleaned_data.get("name", ""))[:60]
+        if not key:
+            raise ValidationError("Give a key or a name it can be made from.")
+        return key
+
+    def clean(self):
+        data = super().clean()
+        if self.errors:
+            return data
+        self.conditions = read_conditions(self, self.catalog)
+        if self.basic and not _is_basic(self.conditions):
+            raise ValidationError(
+                "Use up to three conditions and match all, or use rule conditions."
+            )
+        return data
+
+    def arguments(self):
+        return {
+            "conditions": self.conditions,
+            **{
+                name: self.cleaned_data[name]
+                for name in self.base_fields
+                if name in self.cleaned_data and name not in ("counts", "advanced")
+            },
+        }
+
+
+class TrialForm(forms.Form):
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+    def __init__(self, request, template, plan):
+        super().__init__(
+            request.POST if request.method == "POST" else None,
+            initial={"expected_revision": template.revision},
+        )
+        self.template = template
+        needed = {"priority"}
+        for item in plan["rows"]:
+            step = item["step"]
+            if item["dormant"]:
+                continue
+            needed.update(test_fields(step.conditions or EVERY_TICKET))
+            if step.table_id:
+                needed.update(step.table.current_version.columns)
+        if "region" in needed:
+            needed.add("country")
+        self.catalog = {key: field for key, field in plan["catalog"].items() if key in needed}
+        # These three facts are fixed by the form and cannot be spoofed by a sample.
+        self.constants = {
+            "category": str(template.category_id),
+            "group": str(template.category.parent_id),
+            "form": str(template.pk),
+        }
+        for key, field in self.catalog.items():
+            if key not in self.constants:
+                self.fields[key] = value_field(
+                    request, key, field, label=field.label, multiple=field.multiple, required=False
+                )
+        if "priority" in self.fields:
+            self.fields["priority"].initial = template.category.default_priority
+        if "region" in self.fields:
+            self.fields["region"].help_text = "Leave blank to use the country’s current region."
+
+    def clean(self):
+        data = super().clean()
+        if self.errors:
+            return data
+        if data["expected_revision"] != self.template.revision:
+            raise ValidationError(STALE)
+        values = {k: value_codes(v) for k, v in data.items() if k in self.catalog}
+        values.update({key: value for key, value in self.constants.items() if key in self.catalog})
+        if values.get("country") and not values.get("region"):
+            if region := region_for_country(values["country"]):
+                values["region"] = str(region.pk)
+        self.facts = sample_facts(values, self.catalog)
+        return data
