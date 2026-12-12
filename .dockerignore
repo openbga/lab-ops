@@ -29,10 +29,12 @@
 !nonconformance/**/*.py
 !audit_review/**/*.py
 !documents/**/*.py
+!training/**/*.py
 !internal_audits/**/*.py
 !labeval/**/*.py
 !assistants/**/*.py
 !inbound/**/*.py
+!privacy/**/*.py
 !request_forms/**/*.py
 !service_levels/**/*.py
 !taxonomy/**/*.py

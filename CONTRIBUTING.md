@@ -90,8 +90,9 @@ in the pull request. To run both full suites on GitHub, choose **Actions → ful
 workflow** and select the branch.
 
 Pull requests into `main` run Ruff, Django system checks, migration checks, changelog verification,
-a fresh database migration and static asset collection in one job. A separate job checks whether
-the change needs a release note. When stacking branches, these checks run on the pull request
+a fresh database migration and static asset collection in one job. The same job checks that
+Docker includes every installed application. A separate job checks whether the change needs
+a release note. When stacking branches, these checks run on the pull request
 that targets `main`.
 
 On a push to `main`, the container test checks the packaged application before the demo deploys.
