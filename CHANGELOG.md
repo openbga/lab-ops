@@ -342,6 +342,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** See quantities still due on supply orders (2026-12-12, Tickets)
+
+  Record partial supplies by item. Staff and clients can see how many were requested, how many were supplied and how many remain.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. The desk migration adds append-only supply lines. Older status-only orders keep their status until staff record a change. No supplied amounts are inferred. The migration cannot be reversed once a line is recorded.
+
+  </details>
+
 - **Added:** Send signed notices to connected systems (2026-12-12, External systems)
 
   Open a connected system under **External systems** and choose **Outbound webhooks**. Select an approved receiver and the ticket or quality events it needs. Ticket notices include only the event and ticket number. Quality notices add the new status for a nonconformance the system opened or a CAPA linked to it.

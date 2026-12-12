@@ -383,19 +383,26 @@ clients. Enable those fields only when that audience should see the information.
 A ticket shows **Fulfilment** when it has a current item list with quantities that clients
 could see when it was recorded and can still see, and that is clear of patient-information
 marks both at capture and now. This works on custom forms and existing tickets. The order
-starts as **Requested**. Staff with ordinary access can use **Update fulfilment** to record
-**In progress**, **Partly filled**, **Filled** or **Cancelled**, or correct it back to
-**Requested**, on an open, waiting or resolved ticket. Each change keeps the staff
-member, time and reason in the ticket history. The ticket's status and its approval
-workflow have their own actions.
+starts as **Requested**. The desk, portal and printable ticket show the requested, supplied
+and remaining quantities in the units recorded on each item. Older orders with only a
+status keep that status. Their supplied and remaining quantities are unknown until staff
+confirm the totals.
 
-When the ticket has approval steps, **Partly filled** and **Filled** require every step
-to be skipped or to have a successful approval covering the current item answers.
-**Approved with changes** qualifies where that outcome is available. Changing the item
-answers starts the current order at **Requested** again. Staff see **Review fulfilment**
-when there is a decision on a different set of answers. The portal shows the current
-fulfilment label on tickets the client can read. The laboratory handles stock, purchasing
-and shipping.
+Staff with ordinary ticket access can use **Update fulfilment** on open, waiting or
+resolved tickets. They can mark work **In progress**, cancel the order or record how many
+of each item they supplied. A partial supply makes the order **Partly filled**. It becomes
+**Filled** when every line is complete. Staff cannot supply more than remains on any line.
+A correction records a new supplied total. History keeps the earlier figures, who made
+each change, when and why. Fulfilment leaves the ticket status unchanged.
+
+Each approval step must be skipped or have a successful decision covering the current item
+answers before staff record or correct quantities. **Approved with changes** qualifies
+where available. A changed order returns to **Requested**. Staff must review earlier
+supplies against the new order. A line on the same item list with the same catalog item
+and unit keeps its supplied total. Staff can check removed items during review. If the
+new request is smaller than the amount already supplied, the actual total stays on
+record. That line has zero remaining. After review staff can supply the other items.
+The laboratory handles stock, purchasing and shipping.
 
 ### Links to external records
 

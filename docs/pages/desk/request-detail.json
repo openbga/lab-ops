@@ -145,11 +145,15 @@
         },
         {
           "label": "Update fulfilment",
-          "description": "Opens the status form on an eligible order that is still open to edits. Ordinary ticket access is required. Choose a status and give a reason. The ticket timeline and audit history keep earlier changes. The ticket status has its own action."
+          "description": "Staff with ordinary ticket access can record supplies, correct totals or change progress on a ticket until it closes. Give a reason. Supplying some items sets Partly filled. Completing every item sets Filled. Any required approvals must cover the current items. The ticket status has its own action."
+        },
+        {
+          "label": "Order quantities",
+          "description": "Each row shows the item list, item, original unit when recorded, quantity requested, total supplied and quantity remaining. If an order correction reduces the request below the quantity supplied, the row explains the excess and shows zero remaining. Older orders with only a status show Not recorded and Unknown until staff confirm the supplied totals."
         },
         {
           "label": "Review fulfilment",
-          "description": "Current item answers differ from the answers on the previous fulfilment decision. Check the corrected amounts. Fulfilment starts at Requested for these answers. Partly filled and Filled require approvals on the current item answers whenever approval steps apply."
+          "description": "The order has changed and returns to Requested. Compare the corrected lines with previous supplies in Update fulfilment. The same item on the same list keeps its total if its unit is unchanged. Confirm your review before saving."
         }
       ]
     },
@@ -868,6 +872,9 @@
     "assistants/desk_actions.py",
     "assistants/mutations.py",
     "desk/fulfilment.py",
+    "desk/fulfilment_lines.py",
+    "desk/templates/desk/_order_quantities.html",
+    "desk/templates/desk/_order_lines.html",
     "desk/fulfilment_views.py",
     "pickups/outcomes.py",
     "pickups/ticket_views.py",

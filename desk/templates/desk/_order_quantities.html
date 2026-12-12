@@ -1,0 +1,4 @@
+{% load ui %}
+{% panel title="Order quantities" heading_id="order-quantities-heading" table=True class="mb-3" %}
+  {% include "desk/_order_lines.html" with lines=lines only %}
+{% endpanel %}

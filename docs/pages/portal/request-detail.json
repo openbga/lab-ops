@@ -116,7 +116,11 @@
         },
         {
           "label": "Fulfilment",
-          "description": "The current order status when the ticket has items with quantities that can be shown to you and do not contain patient information. It can show Requested, In progress, Partly filled, Filled or Cancelled. If the ordered items change, the order starts at Requested again. The laboratory records updates."
+          "description": "The current status of an order with client-visible items clear of patient-information marks. It can show Requested, In progress, Partly filled, Filled or Cancelled. A corrected order returns to Requested until the laboratory reviews it."
+        },
+        {
+          "label": "Order quantities",
+          "description": "For each item, Requested shows how many you ordered, Supplied shows how many the laboratory has provided and Remaining shows how many are still due. A correction keeps supplies for the same item, list and unit. If a correction reduces the request below what the laboratory already supplied, the row explains the excess and shows zero remaining. Older orders may show Not recorded and Unknown because the laboratory only recorded a status."
         },
         {
           "label": "Site",
@@ -298,6 +302,8 @@
     "assistants/desk_actions.py",
     "assistants/mutations.py",
     "desk/fulfilment.py",
+    "desk/templates/desk/_order_quantities.html",
+    "desk/templates/desk/_order_lines.html",
     "pickups/outcomes.py",
     "pickups/calendar.py"
   ]

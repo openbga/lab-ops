@@ -2465,9 +2465,13 @@ client-visible item-answer records that carry quantities and have no patient-inf
 mark. Eligibility follows both the captured and current field rules. Each change checks
 ordinary ticket mutation access and the ticket revision under locks and commits with its
 audit event. A fill decision requires applicable approval decisions for those same answer
-records. A changed answer set starts at Requested. Staff can see that the prior decision
-needs review, while the portal receives the current status label.
-[Fulfilment service](../desk/fulfilment.py)
+records. A changed answer set starts at Requested and requires explicit
+review of earlier supplies. An immutable line links each supplied total to its decision,
+catalog item and answer. The answer preserves the original unit. A replacement answer
+can carry a total forward only for the same field, item and unit. No quantities are
+inferred from decisions without lines. The portal sees current balances only. Supervisors
+can compare earlier totals under the same captured and current visibility checks.
+[Qualifying orders](../desk/fulfilment.py) and [line balances](../desk/fulfilment_lines.py)
 
 ## Field encryption at rest
 

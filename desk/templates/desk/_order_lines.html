@@ -1,0 +1,22 @@
+<div class="vr-table-wrap">
+  <table class="table vr-table" aria-labelledby="order-quantities-heading">
+    <thead>
+      <tr><th scope="col">Item</th><th scope="col">Requested</th><th scope="col">Supplied</th><th scope="col">Remaining</th></tr>
+    </thead>
+    <tbody>
+      {% for line in lines %}
+        <tr>
+          <th scope="row" class="vr-wrap">
+            <div class="vr-break-anywhere">
+              {{ line.label }}{% if line.unit %} ({{ line.unit }}){% endif %}
+              {% if line.excess %}<br>Earlier supplies exceed the corrected request by {{ line.excess }}.{% endif %}
+            </div>
+          </th>
+          <td>{{ line.requested }}</td>
+          <td>{{ line.supplied|default_if_none:"Not recorded" }}</td>
+          <td>{{ line.remaining|default_if_none:"Unknown" }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

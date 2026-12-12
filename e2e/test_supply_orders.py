@@ -15,8 +15,10 @@ from approvals.setup import save_step
 from clients.models import ClientSite, PortalAccess
 from clients.services import create_client, create_site
 from desk.models import ServiceRequest
+from request_forms import definition
 from request_forms.models import CatalogItem, FieldKind, RequestTemplate
 from request_forms.services import (
+    correct_values,
     create_catalog,
     create_field,
     create_item,
@@ -249,7 +251,7 @@ def test_staff_refreshes_the_ticket_form_and_fills_the_order(page, orders, displ
     update = status.get_by_role("link", name="Update fulfilment", exact=True)
     update.press("Enter")
     dialog = page.locator("#vr-form-dialog")
-    choice = field(dialog, "Fulfilment status")
+    choice = field(dialog, "Fulfilment action")
     reason = field(dialog, "Reason")
     submit = dialog.get_by_role("button", name="Update fulfilment", exact=True)
     expect(dialog.get_by_text("Approval required", exact=True)).to_be_visible()
@@ -273,7 +275,8 @@ def test_staff_refreshes_the_ticket_form_and_fills_the_order(page, orders, displ
     dialog.get_by_role("button", name="Record approval decision", exact=True).press("Enter")
     expect(approvals).to_contain_text("Approved with changes")
     update.press("Enter")
-    pick(choice, "filled")
+    pick(choice, "supply")
+    field(dialog, "Items to order · A4 envelopes").fill("4")
     reason.fill(FILLED_REASON)
     display("fill-order", dialog)
     submit.press("Enter")
@@ -293,3 +296,109 @@ def test_staff_refreshes_the_ticket_form_and_fills_the_order(page, orders, displ
     for private in (APPROVAL_NAME, APPROVAL_REASON, PROGRESS_REASON, FILLED_REASON):
         expect(page.get_by_role("main")).not_to_contain_text(private)
     display("portal-filled", status)
+
+
+@pytest.mark.parametrize(("width", "theme"), VIEWS)
+def test_partial_supply_shows_only_the_remaining_items_due(page, orders, display):
+    catalog_id = orders.envelope.catalog_id
+    storage = create_item(
+        actor=orders.admin, catalog_id=catalog_id, name="Storage boxes", unit="box"
+    )
+    parcel = create_item(
+        actor=orders.admin, catalog_id=catalog_id, name="Parcel labels", unit="roll"
+    )
+    sign_in_for(page, orders.alder, orders)
+    page.goto(reverse("portal_forms:raise", args=[orders.envelopes.key]))
+    page.get_by_role("textbox", name="Storage boxes").fill("10")
+    page.get_by_role("textbox", name="Parcel labels").fill("4")
+    page.get_by_role("button", name="Send ticket", exact=True).press("Enter")
+    status = fact(page, "Fulfilment")
+    expect(status).to_have_text("Requested")
+    ticket = ServiceRequest.objects.get(filled_form__template=orders.envelopes)
+    url = reverse("desk:request-detail", args=[ticket.pk])
+    sign_in_for(page, orders.clerk, orders)
+    page.goto(url)
+    update = status.get_by_role("link", name="Update fulfilment")
+    update.press("Enter")
+    dialog = page.locator("#vr-form-dialog")
+    choice = field(dialog, "Fulfilment action")
+    boxes = field(dialog, "Items to order · Storage boxes")
+    labels = field(dialog, "Items to order · Parcel labels")
+    reason = field(dialog, "Reason")
+    submit = dialog.get_by_role("button", name="Update fulfilment")
+    pick(choice, "supply")
+    boxes.fill("6")
+    labels.fill("4")
+    reason.fill("Reception collected the labels and six boxes.")
+    display("issue", dialog)
+    submit.press("Enter")
+    expect(dialog).to_be_hidden()
+    expect(status).to_contain_text("Partly filled")
+    table = page.get_by_role("table", name="Order quantities")
+    boxes_row = table.get_by_role("row").filter(has_text="Storage boxes")
+    labels_row = table.get_by_role("row").filter(has_text="Parcel labels")
+    expect(boxes_row.locator("td")).to_have_text(["10", "6", "4"])
+    expect(labels_row.locator("td")).to_have_text(["4", "4", "0"])
+    display("staff-partial", table)
+    update.press("Enter")
+    pick(choice, "supply")
+    boxes.fill("5")
+    reason.fill("Reception collected the rest.")
+    submit.press("Enter")
+    expect(boxes).to_be_focused()
+    expect(boxes).to_have_value("5")
+    expect(reason).to_have_value("Reception collected the rest.")
+    expect(dialog).to_contain_text("Only 4 remaining")
+    display("overfill", dialog)
+    sign_in_for(page, orders.alder, orders)
+    page.goto(reverse("portal:request-detail", args=[ticket.number]))
+    expect(status).to_have_text("Partly filled")
+    expect(boxes_row.locator("td")).to_have_text(["10", "6", "4"])
+    expect(labels_row.locator("td")).to_have_text(["4", "4", "0"])
+    expect(page.get_by_role("main")).not_to_contain_text("Reception collected")
+    display("portal-partial", table)
+    sign_in_for(page, orders.clerk, orders)
+    page.goto(url)
+    update.press("Enter")
+    pick(choice, "supply")
+    boxes.fill("4")
+    reason.fill("Reception collected the rest.")
+    submit.press("Enter")
+    expect(dialog).to_be_hidden()
+    expect(status).to_contain_text("Filled")
+    expect(boxes_row.locator("td")).to_have_text(["10", "10", "0"])
+
+    correct_values(
+        actor=orders.clerk,
+        request=ticket,
+        expected_definition=definition.token(orders.envelopes),
+        expected={"items": ticket.filled_form.values.get(key="items").pk},
+        values={"items": {storage.pk: 9, parcel.pk: 8}},
+        reason="Reception clarified the order after collecting the supplies.",
+    )
+    page.reload()
+    expect(status).to_contain_text("Requested")
+    expect(boxes_row.locator("td")).to_have_text(["9", "10", "0"])
+    expect(labels_row.locator("td")).to_have_text(["8", "4", "4"])
+    message = "Earlier supplies exceed the corrected request by 1."
+    expect(boxes_row).to_contain_text(message)
+    assert boxes_row.locator("th").evaluate("cell => cell.scrollWidth <= cell.clientWidth")
+    display("staff-excess", table)
+    update.press("Enter")
+    expect(dialog).to_contain_text(message)
+    pick(choice, "supply")
+    labels.fill("4")
+    dialog.get_by_role("checkbox", name="I checked earlier supplies").check()
+    reason.fill("Reception collected the remaining labels.")
+    display("review-excess", dialog)
+    submit.press("Enter")
+    expect(dialog).to_be_hidden()
+    expect(status).to_contain_text("Filled")
+    sign_in_for(page, orders.alder, orders)
+    page.goto(reverse("portal:request-detail", args=[ticket.number]))
+    expect(status).to_have_text("Filled")
+    expect(boxes_row).to_contain_text(message)
+    assert boxes_row.locator("th").evaluate("cell => cell.scrollWidth <= cell.clientWidth")
+    expect(boxes_row.locator("td")).to_have_text(["9", "10", "0"])
+    expect(labels_row.locator("td")).to_have_text(["8", "8", "0"])
+    display("portal-excess", table)

@@ -535,19 +535,32 @@ Enable the forms in the portal if clients will raise orders there.
 
 #### Record fulfilment of an order
 
-On the ticket, check **Form details** and **Approval steps**. Under **Intake**, select
-**Update fulfilment**, choose the **Fulfilment status**, enter a **Reason** and select
-**Update fulfilment** again.
-Use **Requested** to correct a prior status when the order is back at its starting point.
-The current label appears on the ticket and in the printable record. Staff can read
-earlier changes in the ticket history.
+Check **Order quantities** and **Approval steps** on the ticket. Under **Intake**, select
+**Update fulfilment**. To record a delivery, choose **Supply items** and enter only the
+amounts supplied this time. Leave other items blank. Give a **Reason** and select
+**Update fulfilment**. To mark work **In progress** or **Cancelled**, leave all quantities
+blank and choose the status.
 
-**Partly filled** and **Filled** are available when there are no approval steps or every
-step is skipped or approved for the current item answers. If a step has an earlier approval
-that no longer covers those answers, an eligible approver or supervisor can use **Ask again**
-when the step allows it. When item corrections leave a prior fulfilment decision on earlier
-answers, the current order shows **Requested**. A **Review fulfilment** notice prompts you to check
-the corrected lines before recording the current status.
+For example, a clinic orders ten boxes and four rolls of labels. Enter six boxes and
+four rolls. The order shows **Partly filled** and the clinic sees four boxes remaining.
+You cannot supply another five. Supply four to bring the order to **Filled**.
+
+To fix a recording mistake, choose **Correct supplied totals**. Enter the correct total
+supplied to date on each affected line. Give a reason for the correction. For an older
+order with only a status, check and enter every total, including zeros.
+
+If **Review fulfilment** appears, compare the earlier supplies with the corrected order.
+The same item on the same list keeps its total if its unit has not changed. Check any
+removed items and any reduction below the amount supplied. Correct the order if the
+request is wrong. Correct a supplied total only if it was recorded incorrectly.
+If you supplied six boxes before the request dropped to five, leave the boxes blank.
+The order keeps six supplied and shows zero remaining. Confirm your review and record
+any other supplies. Use **Confirm supplied totals** if the totals are accurate and
+you have no new supplies to enter.
+
+Each applicable approval must cover the current item answers. An eligible approver or
+supervisor can use **Ask again** on an earlier decision when the step allows it.
+Supervisors can check prior quantities and reasons in the ticket's audit history.
 
 #### Use and maintain ticket tags
 
@@ -1367,7 +1380,9 @@ assistant request.
 
 Open a ticket to see its status, the conversation and any form details, files or references
 shared with you. For an order with items listed on the ticket, check **Fulfilment** under
-**Details** for the current order status. A file marked **Awaiting scan** or **Quarantined** is held and has no download
+**Details** for the current order status. **Order quantities** shows how many of each item
+you requested, how many the laboratory supplied and how many are still due.
+A file marked **Awaiting scan** or **Quarantined** is held and has no download
 link. Send a reply to answer the laboratory. Replying to a resolved ticket or one
 waiting for you returns it to the laboratory. To continue a closed ticket, select **New
 follow-up ticket**. The new record links back to the closed one.

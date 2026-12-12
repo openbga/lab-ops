@@ -127,7 +127,7 @@ the record shows both the missed window and the eventual collection.
 | --- | --- |
 | [Ticket forms](product.md#ticket-forms) | Administrators can offer a form to named clients, organization types or both. Matching either list is enough. Forms distinguish client answers, shared details and staff notes. Staff need permission for patient fields and a reason for corrections. **Request again** copies eligible answers. The client must enter dates, times, confirmations and patient information again. |
 | [Standing pickups](product.md#standing-pickups) | Staff [set a weekly pickup window](workflows.md#schedule-and-follow-standing-pickups) for a client site. The scheduled job opens one ticket per service date and alerts eligible staff to a missed window. Staff give a reason when recording or correcting an outcome. The client sees the window and outcome in the portal. |
-| [Supply orders](product.md#supply-order-fulfilment) | Offer a catalog to everyone or to selected organizations. A clinic ordering boxes and labels can see **Partly filled** in the portal while it waits for the rest. The ticket and printable record show fulfilment separately from ticket status. Any required approvals must cover the current items before staff can mark an order partly or fully filled. [Record fulfilment](workflows.md#record-fulfilment-of-an-order) |
+| [Supply orders](product.md#supply-order-fulfilment) | Offer a catalog to everyone or to selected organizations. After any required approvals, staff record supplies by item. The desk and portal show how many were requested, supplied and remain. Supplying six of ten boxes leaves four due. The order shows **Partly filled** until all items are supplied. Staff review earlier supplies and check approvals after order corrections. [Record fulfilment](workflows.md#record-fulfilment-of-an-order) |
 | Links | Staff can link a ticket to orders, samples, reports and other records in laboratory systems. Optional person-level links stay masked. Adding, removing, showing or hiding a link changes the ticket. Most edits require the latest ticket revision, but a correction of form details checks the fields it changes. |
 
 ### Service targets and time worked
@@ -272,9 +272,9 @@ is still open. [Ask a client to approve a change](workflows.md#ask-the-client-to
 ## Why this order
 
 An internal note can tell the next shift about a promised callback. Staff still need
-to know whether anyone saw it. Likewise, **Partly filled** tells a clinic to expect
-more supplies but leaves it guessing which items are coming. These two gaps affect
-work already under way, so they come first. A rating gives clients a way to comment
+to know whether anyone saw it. For supply orders, **Partly filled** now comes with
+the quantity still due on each item. Both changes help with work already under way.
+A rating gives clients a way to comment
 on the service once that work is done. All three changes can ship independently.
 
 Stock counts and service risks come later. Both need someone at the laboratory to
@@ -436,23 +436,6 @@ Ticket actions require separate approval for each change the assistant may make.
 - **Depends on:** [Internal notes](#service-desk-and-complaints) and [team queues](#dashboards-by-role).
 - **Leaves out:** Shift scheduling, automatic reassignment and changes to ticket status or service targets.
 
-### Quantities still due on supply orders
-
-- **Delivers:** Once any required approvals cover the current order, staff record the
-  quantity supplied for each item. The desk and portal show requested, supplied and
-  remaining quantities on client-visible lines. A partial delivery shows **Partly filled**.
-  Supplying the last outstanding item changes it to **Filled**. Corrections keep earlier
-  quantities, who changed them, when and why. Keep older orders with only a status as they are.
-- **Check:** A clinic orders ten boxes and four rolls of labels. Issue six boxes and all
-  four rolls. The clinic sees four boxes outstanding. Refuse a further five boxes. After
-  an order correction, staff must check what they already supplied and confirm any
-  required approvals cover the new quantities before filling the rest.
-- **Basis:** Norman Regional's supply form records backorders by item. ARUP Laboratories
-  lets clients check pending orders online.
-- **Depends on:** [Supply order fulfilment](product.md#supply-order-fulfilment) and
-  [ticket approvals](#ticket-approvals-and-tasks).
-- **Leaves out:** Stock deductions, substitutions, purchasing and shipment tracking.
-
 ### A service rating after resolution
 
 - **Delivers:** When the laboratory enables ratings, ask “How satisfied were you with the
@@ -481,7 +464,7 @@ Ticket actions require separate approval for each change the assistant may make.
   there. A second laboratory with no count sees “Not counted”. The clinic sees only its
   order quantities. A fresh count of six clears the flag and preserves the earlier count.
 - **Basis:** WHO inventory guidance describes setting a minimum for each item from local use.
-- **Depends on:** [Quantities still due on supply orders](#quantities-still-due-on-supply-orders).
+- **Depends on:** [Supply order quantities](product.md#supply-order-fulfilment).
 - **Leaves out:** Automatic deductions, reservations, purchase orders, reagent inventory and lot tracking.
 
 ### Service risk register and review dates

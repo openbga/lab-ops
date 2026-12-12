@@ -1188,7 +1188,7 @@ def _step(request, step, users, *, automatic):
         )
     elif action == "fill":
         from desk.fulfilment import change_fulfilment, staff_fulfilment
-        from desk.models import FulfilmentStatus
+        from desk.fulfilment_models import FulfilmentLine
 
         order = staff_fulfilment(actor=actor, request=request)
         change_fulfilment(
@@ -1196,7 +1196,8 @@ def _step(request, step, users, *, automatic):
             request=request,
             expected_revision=revision,
             order_token=order.token,
-            status=FulfilmentStatus.FILLED,
+            status=FulfilmentLine.Action.SUPPLY,
+            quantities={line.input_name: line.remaining for line in order.lines},
             reason=args[0],
         )
     elif action == "correct":

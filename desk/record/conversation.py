@@ -10,6 +10,7 @@ from attachments.models import Attachment
 from core.models import AuditEvent
 from desk.duplicate_links import duplicate_links, visible_entries, visible_history
 from desk.following import describe_mentions
+from desk.fulfilment import describe_supplies
 from desk.models import RequestEntry
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
@@ -68,4 +69,6 @@ def ticket_history(request_obj, continuing, duplicates, *, request):
         .select_related("actor")
         .order_by("occurred_at", "pk")
     )
-    return audit_changes(visible_history(events, continuing, duplicates), request=request)
+    history = audit_changes(visible_history(events, continuing, duplicates), request=request)
+    describe_supplies(actor=request.user, ticket=request_obj, history=history)
+    return history

@@ -74,7 +74,7 @@
         },
         {
           "label": "Fulfilment",
-          "description": "For a ticket with an order, the record gives the current fulfilment status at the time of export and indicates when it needs review after a correction."
+          "description": "The record gives the current fulfilment status and indicates when it needs review. Order quantities shows each eligible item and unit, amount requested, total supplied and amount remaining. An earlier supply above a corrected request shows its excess and zero remaining. Older status-only orders show unknown balances. Supervisor audit history includes changes to supplied totals on eligible lines and omits free-text reasons."
         },
         {
           "label": "Pickup window, Pickup outcome, Pickup notices and Pickup history",
@@ -137,6 +137,8 @@
     "desk/templates/desk/request_detail.html",
     "core/reveal_confirmation_views.py",
     "desk/fulfilment.py",
+    "desk/fulfilment_lines.py",
+    "desk/templates/desk/_order_lines.html",
     "pickups/outcomes.py"
   ]
 }
