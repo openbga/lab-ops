@@ -155,6 +155,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/portal/instructions/",
     "/lab/ticket-email/held/",
     "/privacy/requests/",
     "/privacy/disclosures/",
@@ -195,6 +196,7 @@ NO_SEARCH = set(LIST_ACCOUNTS) | {
     "/setup/locations/certificates/",
     "/lab/ticket-email/held/",
 }
+LIST_ACCOUNTS["/portal/instructions/"] = "demo_client"
 LIST_ACCOUNTS["/lab/ticket-email/held/"] = "demo_supervisor"
 # To read lists the signed-in person's own requests: client services is asked to read the privacy
 # policy. It has a search box and sorts like the others.
@@ -300,7 +302,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(
             page.context.clear_cookies()
             sign_in(page, account, demo.password)
             signed_in = account
-            if url in LIST_ACCOUNTS:  # a ticket opened, so that Access records has a row
+            if url.startswith("/audit-review/"):  # ensure Access records has a row
                 from desk.models import ServiceRequest
 
                 page.goto(f"/requests/{ServiceRequest.objects.order_by('pk').first().pk}/")

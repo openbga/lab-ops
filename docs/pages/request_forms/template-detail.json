@@ -109,6 +109,10 @@
           "description": "The text shown at the top of the form. None when empty."
         },
         {
+          "label": "Client instruction",
+          "description": "Shows a link to the selected controlled document for staff, or None when there is no selection. No version is available in the portal appears when there is a selection and it has no eligible version in effect. The row is hidden while Controlled documents is off."
+        },
+        {
           "label": "Offered to",
           "description": "Every client organization, or the names of the selected organizations you can open. A notice tells you if others are outside your access. To edit the list or copy this form you must be able to open all selected organizations."
         },
@@ -255,6 +259,7 @@
     "ticket_tasks/templates/ticket_tasks/_recipes.html",
     "ticket_tasks/templatetags/task_panels.py",
     "ticket_tasks/forms.py",
-    "ticket_tasks/services.py"
+    "ticket_tasks/services.py",
+    "documents/client_instructions.py"
   ]
 }

@@ -4,8 +4,8 @@
     "documents:list"
   ],
   "title": "Controlled documents",
-  "purpose": "Find the laboratory's procedures, policies, forms and external documents, see which version of each is in effect and when it is next reviewed, export the master list, and add a new document.",
-  "summary": "The laboratory's procedures, policies, forms and external documents, with the version in effect on each, exported as a master list. Every staff role reads them; supervisors manage them. Your reading is on To read.",
+  "purpose": "Find controlled documents, including instructions for clients, see the version in effect and next review, export the master list, and add a new document.",
+  "summary": "Find the laboratory's controlled documents, including instructions for clients, and export a master list. Staff can read the version in effect, and supervisors can manage documents.",
   "tasks": [
     {
       "title": "Find a document",
@@ -58,7 +58,7 @@
       "paragraphs": [
         "This page exists only while the optional controlled documents module is on. Every staff role can open it; the sidebar lists it as Controlled documents under Quality. Accounts without a staff role and client portal accounts cannot open it. The page has two tabs: Documents, this list, and To read, each person's own list of the versions they are asked to read (see To read).",
         "While the module is off, the menu entry is gone, this address and every document's page answer Not found, and every document is kept unchanged until the module is turned on again.",
-        "Supervisors (the admin role included) add documents and take their versions through to the day they take effect. Staff who hold Can approve procedures, Can approve policies, Can approve forms or Can approve external documents approve versions of that type. A superuser gives these in the admin console, to a person or a role group; they count only for an account with a laboratory role, and nobody holds them until they are given. Supervisors also set each document's review period; the approvers of a type review its version in effect."
+        "Supervisors (the admin role included) add documents and take their versions through to the day they take effect. Staff who hold Can approve procedures, Can approve policies, Can approve forms, Can approve external documents or Can approve client instructions approve versions of that type. A superuser gives these in the admin console, to a person or a role group; they count only for an account with a laboratory role, and nobody holds them until they are given. Supervisors also set each document's review period; the approvers of a type review its version in effect."
       ]
     },
     {
@@ -86,7 +86,7 @@
         },
         {
           "label": "Type",
-          "description": "Any type, or one of Procedure, Policy, Form or External document."
+          "description": "Any type, or one of Procedure, Policy, Form, External document or Instruction for clients."
         },
         {
           "label": "Owner team",
@@ -122,7 +122,7 @@
         },
         {
           "label": "Type",
-          "description": "Procedure, Policy, Form or External document. The type decides who may approve its versions."
+          "description": "Procedure, Policy, Form, External document or Instruction for clients. The type decides who may approve its versions."
         },
         {
           "label": "Owner team",

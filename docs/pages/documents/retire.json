@@ -85,7 +85,7 @@
         },
         {
           "label": "On the day",
-          "description": "Nothing has to run: from the day chosen the document shows as Retired and its last version as Retired, worked out from the dates."
+          "description": "Nothing has to run: from the day chosen the document shows as Retired and its last version as Retired, worked out from the dates. An instruction for clients also drops out of the portal library and stops appearing on ticket forms from that day."
         },
         {
           "label": "Reading",

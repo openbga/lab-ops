@@ -5,7 +5,7 @@
   ],
   "title": "New document",
   "purpose": "Add a controlled document under the laboratory's own number, with its title, type and owner team, before uploading its first version.",
-  "summary": "Add a procedure, policy, form or external document under the number your laboratory gives it. Only supervisors and the admin role add documents.",
+  "summary": "Add a controlled document, including an instruction for clients, under the number your laboratory gives it. Supervisors and the admin role can add documents.",
   "tasks": [
     {
       "title": "Add a document",
@@ -18,7 +18,8 @@
     {
       "title": "Choose the right type",
       "steps": [
-        "Choose Procedure, Policy, Form or External document in [[Type]]. Its versions are approved by holders of the matching permission, such as Can approve procedures."
+        "Choose a [[Type]]. It determines who can approve the document's versions.",
+        "Choose [[Instruction for clients]] only for files that signed-in portal accounts at every active client organization can see."
       ]
     }
   ],
@@ -48,7 +49,7 @@
         },
         {
           "label": "Type",
-          "description": "Required: Procedure, Policy, Form or External document. Who may approve its versions depends on the type (Can approve procedures, Can approve policies, Can approve forms or Can approve external documents). It cannot be changed later."
+          "description": "Required: Procedure, Policy, Form, External document or Instruction for clients. Who may approve its versions depends on the type (Can approve procedures, Can approve policies, Can approve forms, Can approve external documents or Can approve client instructions). It cannot be changed later. Select Instruction for clients only for documents whose approved title and file can be shared with signed-in portal accounts at every active client organization once a version takes effect."
         },
         {
           "label": "Owner team",
@@ -95,6 +96,7 @@
     "documents/templates/documents/document_form.html",
     "documents/tests/test_flow.py",
     "core/form_surfaces.py",
-    "locations/quality.py"
+    "locations/quality.py",
+    "accounts/roles.py"
   ]
 }

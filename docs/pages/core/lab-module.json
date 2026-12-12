@@ -81,7 +81,7 @@
         },
         {
           "label": "Controlled documents",
-          "description": "Procedures, policies, forms and external documents under the laboratory's own numbers, with versions uploaded as files, approved and signed by the staff allowed to approve each type, and an effective date. While it is on, every staff role sees Controlled documents under Quality in the sidebar. Turning it on gives nobody the right to approve: a superuser gives Can approve procedures, Can approve policies, Can approve forms or Can approve external documents in the admin console. The laboratory director on the laboratory profile stays there whether the module is on or off."
+          "description": "Procedures, policies, forms, external documents and instructions for clients under the laboratory's own numbers, with versions uploaded as files, approved and signed by the staff allowed to approve each type, and an effective date. While it is on, every staff role sees Controlled documents under Quality in the sidebar. Turning it on gives nobody the right to approve: a superuser gives Can approve procedures, Can approve policies, Can approve forms, Can approve external documents or Can approve client instructions in the admin console. The laboratory director on the laboratory profile stays there whether the module is on or off. When off, the Instructions library and downloads are unavailable to clients and linked instructions disappear from portal ticket forms. Turning the module on again restores access to eligible current files and keeps existing form links."
         },
         {
           "label": "Training records",

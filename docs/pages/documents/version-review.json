@@ -35,7 +35,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Staff with a laboratory role who hold the approval permission for the document's type: Can approve procedures, Can approve policies, Can approve forms or Can approve external documents. A superuser gives it in the admin console, to a person or to a role group; nobody holds it until then. Supervisors who do not hold it are refused, and anyone who does not read this document's versions gets Not found. A supervisor who holds it may review.",
+        "Staff with a laboratory role who hold the approval permission for the document's type: Can approve procedures, Can approve policies, Can approve forms, Can approve external documents or Can approve client instructions. A superuser gives it in the admin console, to a person or to a role group; nobody holds it until then. Supervisors who do not hold it are refused, and anyone who does not read this document's versions gets Not found. A supervisor who holds it may review.",
         "It opens from Review version, followed by the version's label, in the Periodic review panel of the document's page, as a dialog or a full page. Only the version in effect today is reviewed, and only while the document is neither retired nor being retired. A review period is not needed, and a review may be signed at any time, not only when it is due. The person who wrote or approved the version may review it when they hold the permission. Your access is checked again when you sign. While the optional controlled documents module is off it answers Not found.",
         "The laboratory can require a reviewer other than the document creator and version uploader. This is a separate rule from approval."
       ]
@@ -53,7 +53,7 @@
         },
         {
           "label": "Type",
-          "description": "Procedure, Policy, Form or External document."
+          "description": "Procedure, Policy, Form, External document or Instruction for clients."
         },
         {
           "label": "Performing laboratory",

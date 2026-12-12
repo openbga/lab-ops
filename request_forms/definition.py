@@ -90,8 +90,18 @@ FIELD_SETTINGS = (
 )
 # Columns excluded from the definition include menu and setup presentation,
 # preset bookkeeping, staff-only descriptions and search words.
+# The linked instruction is already covered by the template revision. Its published version
+# can change independently of the data a client is asked to supply.
 LEFT_OUT = {
-    "RequestTemplate": {"id", "description", "icon", "featured", "position", "preset"},
+    "RequestTemplate": {
+        "id",
+        "description",
+        "icon",
+        "featured",
+        "position",
+        "preset",
+        "instruction_id",
+    },
     "TemplateField": {"id", "template_id", "position"},
     "Catalog": {"id", "key", "description", "preset"},
     "CatalogItem": {"id", "search_words", "position"},

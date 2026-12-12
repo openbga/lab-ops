@@ -661,6 +661,13 @@ PORTAL_NAV = (
             "portal_forms:raise",
         ),
     ),
+    NavItem(
+        "portal-instructions",
+        "Instructions",
+        "portal:instructions",
+        "",
+        ("portal:instruction-file",),
+    ),
 )
 
 # Work destinations, not a second authorization policy. Staff may still follow related-record
@@ -979,6 +986,12 @@ def nav_item(context, key):
 @register.inclusion_tag("includes/nav_link.html", takes_context=True)
 def portal_nav_item(context, key):
     """One client-portal top-bar item, marked current when the page belongs to it."""
+    if key == "portal-instructions":
+        from documents.client_instructions import portal_reader
+
+        request = context["request"]
+        if not enabled_for(request, "documents") or not portal_reader(request.user):
+            return {"portal": True, "url": ""}
     return _item_context(context, key, portal=True)
 
 

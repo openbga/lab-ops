@@ -261,6 +261,23 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Publish client instructions in the portal (2026-12-11, Controlled documents)
+
+  Publish approved instructions for clients to download from the portal library or from the ticket forms that use them.
+
+  <details><summary>Technical notes</summary>
+
+  This feature uses the existing Controlled documents module. A superuser must explicitly
+  grant Can approve client instructions before staff can sign approvals for this type.
+
+  Migration `accounts.0020_client_instruction_approval` adds the capability. Reversing it
+  removes grants for the capability. Migration `documents.0008_client_instruction` adds the
+  document type. Reversing it requires a database with no client instruction documents.
+  Migration `request_forms.0005_client_instruction` adds the optional instruction link to
+  ticket forms.
+
+  </details>
+
 - **Added:** Record and review staff training (2026-12-11, Training)
 
   Supervisors can record and review completed training. Staff can see their training and document acknowledgements together.

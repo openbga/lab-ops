@@ -26,6 +26,9 @@ from accounts.roles import require_role, require_staff
 from core.audit import record_event, snapshot
 from core.change_reasons import resolve_reason
 from core.models import AuditEvent
+from core.modules import ModuleOff, lock_enabled
+from documents.models import Document, DocumentType
+from documents.services import MODULE as DOCUMENTS_MODULE
 from region_access.clients import staff_clients
 
 from . import definition, kinds
@@ -78,6 +81,7 @@ FIELD_FIELDS = (
 )
 CATALOG_FIELDS = ("name", "description", "is_active")
 ITEM_FIELDS = ("code", "name", "unit", "search_words", "max_quantity", "is_active")
+_KEEP_INSTRUCTION = object()
 
 
 def require_setup(user):
@@ -203,10 +207,39 @@ def _template_admin(actor):
     return current
 
 
+def _instruction_id(instruction, *, allow_dormant=False):
+    if instruction is None:
+        return None
+    document_id = getattr(instruction, "pk", instruction)
+    # Setup holds the template (if any) first. Document writers hold the switch before the
+    # document and never lock templates, so a retirement or module switch is ordered here.
+    try:
+        lock_enabled(DOCUMENTS_MODULE)
+    except ModuleOff:
+        if allow_dormant:
+            return None
+        raise ValidationError({"instruction": "The controlled documents module is off."}) from None
+    chosen = (
+        Document.objects.select_for_update(no_key=True)
+        .filter(pk=document_id, doc_type=DocumentType.CLIENT_INSTRUCTION, retired_on__isnull=True)
+        .values_list("pk", flat=True)
+        .first()
+    )
+    if chosen is None and not allow_dormant:
+        raise ValidationError(
+            {"instruction": "Choose a client instruction without a retirement date."}
+        )
+    return chosen
+
+
 @transaction.atomic
-def create_template(*, actor, key, reason="", clients=(), **data):
+def create_template(*, actor, key, reason="", clients=(), instruction=None, **data):
     actor = _template_admin(actor)
-    obj = RequestTemplate(key=key, **{k: v for k, v in data.items() if k in TEMPLATE_FIELDS})
+    obj = RequestTemplate(
+        key=key,
+        instruction_id=_instruction_id(instruction),
+        **{k: v for k, v in data.items() if k in TEMPLATE_FIELDS},
+    )
     _strip(obj, ("name", "client_label", "description", "instructions"))
     _check_template(obj)
     obj.position = _next_position(RequestTemplate.objects.all())
@@ -223,9 +256,18 @@ def create_template(*, actor, key, reason="", clients=(), **data):
 
 
 @transaction.atomic
-def update_template(*, actor, template_id, expected_revision, reason, clients=None, **data):
+def update_template(
+    *,
+    actor,
+    template_id,
+    expected_revision,
+    reason,
+    clients=None,
+    instruction=_KEEP_INSTRUCTION,
+    **data,
+):
     """`clients` None leaves the organizations as they are; a list (empty: every
-    organization) replaces them."""
+    organization) replaces them. Omit `instruction` to preserve it or pass None to clear it."""
     actor = _template_admin(actor)
     reason = _reason(reason)
     obj = _locked(RequestTemplate, template_id, expected_revision)
@@ -234,6 +276,11 @@ def update_template(*, actor, template_id, expected_revision, reason, clients=No
     for name in TEMPLATE_FIELDS:
         if name in data:
             setattr(obj, name, data[name])
+    if (
+        instruction is not _KEEP_INSTRUCTION
+        and getattr(instruction, "pk", instruction) != obj.instruction_id
+    ):
+        obj.instruction_id = _instruction_id(instruction)
     _strip(obj, ("name", "client_label", "description", "instructions"))
     _check_template(obj, previous=previous)
     client_ids = (
@@ -256,18 +303,23 @@ def update_template(*, actor, template_id, expected_revision, reason, clients=No
 
 
 @transaction.atomic
-def clone_template(*, actor, template_id, key, name, reason=""):
+def clone_template(*, actor, template_id, key, name, reason="", instruction=_KEEP_INSTRUCTION):
     """Copy a form with all its fields (inactive ones too, keys kept) under a new key and name.
     The copy is active and offered like the original, but not on the service menu; its requests
-    and history are its own."""
+    and history are its own. If omitted, the instruction is copied only if still selectable."""
     actor = _template_admin(actor)
     source = RequestTemplate.objects.select_for_update().get(pk=template_id)
+    if instruction is _KEEP_INSTRUCTION:
+        instruction_id = _instruction_id(source.instruction_id, allow_dormant=True)
+    else:
+        instruction_id = _instruction_id(instruction)
     copy = RequestTemplate(
         key=key,
         name=(name or "").strip(),
         client_label="",
         description=source.description,
         instructions=source.instructions,
+        instruction_id=instruction_id,
         icon=source.icon,
         category=source.category,
         offered_in_portal=source.offered_in_portal and source.category.client_may_raise,
