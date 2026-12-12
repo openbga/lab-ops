@@ -3,6 +3,7 @@ investigate, plan, send for approval, approve with a signature, do the actions, 
 form drawn from an earlier reading refused with the input kept, and a nonconformance's CAPA panel
 and decision. Synthetic data only."""
 
+import hashlib
 from datetime import timedelta
 
 import pytest
@@ -720,17 +721,18 @@ def test_direct_capa_pages(client, request, who, enabled, owned_nc, capa, agent,
         reason="Waiting for the ribbon to arrive.",
         asked_by=agent,
     )
+    training_sheet = b"log"
     evidence_file = CapaEvidenceFile.objects.create(
         action=action,
         description="Signed training sheet",
         original_name="training-sheet.txt",
         extension="txt",
         content_type="text/plain",
-        size=3,
-        sha256="0" * 64,
+        size=len(training_sheet),
+        sha256=hashlib.sha256(training_sheet).hexdigest(),
         added_by=agent,
     )
-    CapaEvidenceFileBlob.objects.create(file=evidence_file, data=b"log")
+    CapaEvidenceFileBlob.objects.create(file=evidence_file, data=training_sheet)
     evidence_link = CapaEvidenceLink.objects.create(
         action=action,
         link=ExternalRecordLink.objects.create(
