@@ -55,8 +55,8 @@ def rule_list(request):
         rules = _page(
             request, _rules(admin).filter(placement=False).order_by("retired", "position", "pk")
         )
-    except ValueError as error:
-        return HttpResponseBadRequest(str(error))
+    except ValueError:
+        return HttpResponseBadRequest("Choose a valid sort order and page size.")
     if admin:
         describe([rule.current for rule in rules], actor=request.user)
     return render(
@@ -104,8 +104,8 @@ def _detail(request, pk):
     )
     try:
         page = _page(request, runs)
-    except ValueError as error:
-        return HttpResponseBadRequest(str(error))
+    except ValueError:
+        return HttpResponseBadRequest("Choose a valid sort order and page size.")
     history = []
     if admin:
         history = list(
