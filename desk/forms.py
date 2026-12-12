@@ -2,6 +2,8 @@
 forms collect and shape input. The team and the person are one choice ("Assign to", grouped by
 team), so a person is only ever offered with a team they belong to."""
 
+from urllib.parse import urlencode
+
 from django import forms
 from django.db.models import OuterRef, Q
 from django.urls import reverse_lazy
@@ -14,7 +16,7 @@ from core.countries import COUNTRIES
 from core.forms import REASON_HELP, GroupedForm, StyledForm
 from core.ids import whole_number
 from core.lab_profile_forms import GroupedForm as LabGroupedForm
-from core.lookups import RemoteSelect
+from core.lookups import RemoteSelect, staff_label
 from locations.models import locations_enabled
 from region_access.clients import staff_clients
 from region_access.scope import ticket_recipients
@@ -24,6 +26,7 @@ from taxonomy.services import allows_privacy_intake, offered_categories
 from teams.models import Team, TeamMembership
 from work_time.forms import TimeFields
 
+from .lookups import MENTION_LOOKUP, MentionSelect
 from .models import (
     Channel,
     ComplaintDecision,
@@ -315,6 +318,10 @@ class RevisionForm(StyledForm, forms.Form):
     expected_revision = forms.IntegerField(widget=forms.HiddenInput)
 
 
+class MentionField(forms.ModelMultipleChoiceField):
+    label_from_instance = staticmethod(staff_label)
+
+
 class EntryForm(RevisionForm, TimeFields):
     """A reply, an internal note or a logged contact, with optional time and status."""
 
@@ -327,6 +334,18 @@ class EntryForm(RevisionForm, TimeFields):
         widget=forms.RadioSelect,
     )
     body = forms.CharField(label="Message", widget=forms.Textarea(attrs={"rows": 4}))
+    mentions = MentionField(
+        queryset=User.objects.none(),
+        required=False,
+        label="Mention colleagues",
+        help_text="Choose colleagues to notify about this internal note.",
+        widget=MentionSelect(MENTION_LOOKUP),
+        error_messages={
+            "invalid_choice": "Some selected colleagues can no longer be mentioned. "
+            "Check your selection.",
+            "invalid_pk_value": "Choose colleagues from the list.",
+        },
+    )
     contact_direction = forms.ChoiceField(
         required=False, choices=[("", "Choose")] + ContactDirection.choices, label="Direction"
     )
@@ -349,13 +368,23 @@ class EntryForm(RevisionForm, TimeFields):
         ],
     )
 
-    def __init__(self, *args, closed=False, **kwargs):
+    def __init__(self, *args, actor, ticket, closed=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["minutes"].required = False
         self.fields["worked_on"].required = False
         self.fields["worked_on"].help_text = "Leave blank for today at the performing laboratory."
         if closed:
             self.offer_note_only()
+        self.refresh_mentions(actor, ticket)
+
+    def refresh_mentions(self, actor, ticket):
+        """On a retry, render only selections that the current reader can still mention."""
+        from .following import mention_recipients
+
+        field = self.fields["mentions"]
+        field.widget.scope = "?" + urlencode({"viewer": actor.pk, "ticket": ticket.pk})
+        if self.is_bound and self["kind"].value() == EntryKind.NOTE and self["mentions"].data:
+            field.queryset = mention_recipients(actor, ticket)
 
     def offer_note_only(self):
         """A closed ticket takes internal notes only: the composer offers nothing else."""
@@ -363,6 +392,9 @@ class EntryForm(RevisionForm, TimeFields):
 
     def clean(self):
         data = super().clean()
+        if self["kind"].value() != EntryKind.NOTE and self["mentions"].data:
+            self.errors.pop("mentions", None)  # The picker is hidden outside Note.
+            self.add_error(None, "Choose Note to mention colleagues.")
         if (
             "minutes" in data
             and data["minutes"] is None
@@ -375,6 +407,9 @@ class EntryForm(RevisionForm, TimeFields):
                 "Files go with a reply or a note, not a logged contact. Choose the files again.",
             )
         return data
+
+    def clean_mentions(self):
+        return tuple(user.pk for user in self.cleaned_data["mentions"])
 
     def work_time(self):
         if self.cleaned_data["minutes"] is None:

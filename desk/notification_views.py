@@ -21,9 +21,11 @@ class EmailNoticesForm(StyledForm, forms.Form):
         required=False,
         label="Email me ticket notices",
         help_text="Get a short email when someone assigns you a ticket, a client replies on "
-        "one of your tickets, a service target passes or a ticket rule selects you. This also "
-        "covers approval requests and reminders, overdue approvals and trends for supervisors, "
-        "and possible recurrences for CAPA owners. Sign in to read the details.",
+        "one of your tickets, a service target passes or a ticket rule selects you. You can "
+        "also receive updates on tickets you follow and alerts when a colleague mentions you "
+        "in a note. This setting covers approval requests and reminders, overdue approvals "
+        "and trends for supervisors, and possible recurrences for CAPA owners. "
+        "Sign in to read the details.",
     )
 
 

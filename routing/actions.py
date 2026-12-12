@@ -206,6 +206,8 @@ def _execute(
     applies = any(step.outcome == Outcome.APPLIED for step in decision.steps)
     # Creation is attributed to its author. Further automatic changes have their own
     # non-interactive identity. A nonmatch keeps the event initiator in its run list.
+    initiator = actor
+    old_team_id = request.team_id
     if not actor or (applies and not intake):
         actor = system_account(nowait=True)
         if actor is None:
@@ -219,6 +221,15 @@ def _execute(
             scheduled=bool(occurrence),
             intake=intake,
         )
+        # A direct assignment already notifies followers from the final, routed state.
+        if (
+            not intake
+            and old_team_id != request.team_id
+            and not any(revision.event == Event.ASSIGNED for revision in revisions)
+        ):
+            from desk.notifications import followers_changed
+
+            followers_changed(request, (initiator or actor).pk, "follow_assignment")
     runs = []
     for step in decision.steps:
         revision = step.revision

@@ -1,0 +1,53 @@
+{
+  "id": "ticket-tags-retire",
+  "routes": ["ticket_tags:retire"],
+  "title": "Retire ticket tag",
+  "purpose": "Take a tag out of use for new ticket tagging and record why.",
+  "summary": "Retire a tag when staff should stop adding it to tickets. It stays on tickets that already carry it.",
+  "tasks": [
+    {
+      "title": "Retire the tag",
+      "steps": [
+        "Check the name of the tag you are retiring.",
+        "Explain why in [[Reason]], then select [[Retire ticket tag]]."
+      ]
+    },
+    {
+      "title": "Keep the tag active",
+      "steps": [
+        "Select [[Cancel]] to return to the tag."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retirement is permanent.",
+    "A ticket filter or saved view for this tag still finds tickets that carry it.",
+    "Staff can remove a retired tag from a ticket. Once removed, it cannot be added again."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The confirmation names the tag. Administrators with unrestricted region access can retire active tags."
+      ],
+      "items": [
+        {"label": "Reason", "description": "Required. Explain why staff should stop adding this tag. Its history records the reason with your account and the time."},
+        {"label": "Retire ticket tag", "description": "Retires the tag and returns to the tag's page. Existing tickets, filters and saved views keep the tag."},
+        {"label": "Cancel", "description": "Returns to the tag's page without retiring it."}
+      ]
+    },
+    {
+      "title": "If the tag changed",
+      "paragraphs": [
+        "If someone renamed or retired the tag while the confirmation was open, the change is refused. Review the current tag before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/tagging/urls.py",
+    "desk/tagging/views.py",
+    "desk/tagging/forms.py",
+    "desk/tagging/services.py",
+    "desk/templates/desk/tagging/form.html"
+  ]
+}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+  <a class="btn btn-primary" href="{% url 'ticket_tags:create' %}">{% icon name="plus-lg" %}New ticket tag</a>
+{% endblock %}
+{% block content %}
+{% url 'ticket_tags:create' as create_url %}
+{% panel title="Ticket tags" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter ticket tags" grid="desk.ticket-tags" %}
+  {% list_results items=page_obj noun="ticket tags" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No ticket tags yet" empty_body="Create a tag that staff can use to group tickets." action_url=create_url action_label="New ticket tag" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="desk.ticket-tags" data-vr-grid-version="1" aria-label="Ticket tags">
+        <thead><tr>
+          {% sort_header label="Tag" asc="name" desc="-name" sort=sort col="name" locked=True %}
+          {% sort_header label="Status" asc="status" desc="-status" sort=sort col="status" %}
+          {% sort_header label="Last changed" asc="updated_at" desc="-updated_at" sort=sort col="updated_at" %}
+        </tr></thead>
+        <tbody>
+          {% for tag in page_obj %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'ticket_tags:detail' tag.pk %}">{{ tag.name }}</a></th>
+              <td>{% include "desk/tagging/_status.html" with tag=tag only %}</td>
+              <td><time datetime="{% reader_time tag.updated_at "c" %}">{% reader_time tag.updated_at %}</time></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

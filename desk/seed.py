@@ -9,6 +9,7 @@ from . import oversight_seed, performance_seed, portal_seed
 from .models import EntryKind
 from .reply_templates import services as templates
 from .story import tell
+from .tagging import services as tags
 
 
 def seed_setup(ctx):
@@ -24,6 +25,21 @@ def seed_records(ctx):
         portal_seed.seed_portal_home(ctx)
         if ctx.fresh_demo:
             _reply_templates()
+            _ticket_tags(ctx.created["requests"]["missing-result"])
+
+
+def _ticket_tags(ticket):
+    admin = User.objects.get(username="demo_admin")
+    tags.create(actor=admin, name="Callback requested")
+    delivery = tags.create(actor=admin, name="Delivery issue")
+    ticket.refresh_from_db()
+    tags.set_tags(
+        actor=User.objects.get(username="demo_client_services"),
+        ticket_id=ticket.pk,
+        expected_revision=ticket.revision,
+        tags=[delivery],
+        reason="The example organization is waiting for a missing delivery.",
+    )
 
 
 def _reply_templates():

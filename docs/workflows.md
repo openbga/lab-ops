@@ -80,8 +80,9 @@ caller the ticket number. It will look like `REQ-000123`.
 Open **Tickets** and select a queue such as **My open**, **Unassigned in my teams** or **Waiting on
 client**. Apply filters for status, assignee, organization, dates or service clock. Use
 **Time worked** to find tickets with time or without it. Add the **Time worked (min)** column
-to see or sort by the total. On a phone **Filter and sort** opens the list controls. Where
-locations are configured, filter or group by region or performing laboratory. Use **Find** to
+to see or sort by the total. In **More filters**, choose **Tag** to keep tickets with that tag,
+including tickets that still carry a retired tag. On a phone **Filter and sort** opens the list
+controls. Where locations are configured, filter or group by region or performing laboratory. Use **Find** to
 search by ticket number, organization, contact, subject or a linked record identifier. For an
 exact patient, participant or donor key, use the separate patient-information search. The application audits that search.
 
@@ -117,6 +118,18 @@ Opening a ticket or its form details, downloading a file and revealing a protect
 each recorded with the person and the time, never what they saw; so is a client portal account
 opening its own ticket. A supervisor reads these records, newest first, under **More**, **Who
 opened it**, and the changes under **Audit history**.
+
+#### Follow a ticket or alert a colleague
+
+Select **Follow ticket** to receive email about client-visible replies, status changes and
+assignment changes made by other people. Select **Unfollow ticket** to stop those updates.
+You can follow or unfollow a closed ticket.
+
+To alert a colleague about an internal note, choose **Note**, write the **Message**, and
+select them in **Mention colleagues**. The picker shows staff who already have ordinary access
+to the ticket. Select **Send**, or **Add note** on a closed ticket. The email directs the
+colleague to sign in and open the ticket. It carries the ticket number and a short mention
+notice, with the note itself available in the ticket.
 
 #### Start a reply or note from a template
 
@@ -296,6 +309,18 @@ external systems before using their identifiers in links or imports.
 An administrator with unrestricted region access can open **Time worked settings** under **Setup**.
 Choose **Off**, **All categories** or **Selected categories**, and give a reason. The
 requirement starts off and applies at the next resolution of a matching ticket.
+
+#### Use and maintain ticket tags
+
+Open a ticket and choose **Edit tags**. Select the **Tags** that apply, clear any that no longer
+apply and enter a **Reason**. Select **Save changes**. Tickets can carry several tags.
+To work from a tagged queue, filter by **Tag** and select **Save view**.
+
+An administrator with unrestricted region access opens **Ticket tags** under **Setup**.
+Choose **New ticket tag**, enter a **Name**, such as “Pickup coordination,” and select
+**Create tag**. To rename a tag or retire it, open it from the list and give a **Reason**.
+Retired tags stay in history and on tickets where they already apply. Staff can keep or
+remove them there, and removing a retired tag prevents adding it back.
 
 #### Set up reply templates
 
@@ -786,9 +811,9 @@ deployment record with `setup_lab --sync-timezone`.
 When email is configured, a notice identifies the ticket and directs the recipient to sign in.
 Read the message and download files inside the application. Eligible portal approvers can
 receive a notice when a decision is requested and reminders if the step has an interval.
-Staff can change their own email
-notice preference. The assignee and the team's leads also get a notice when a ticket passes a
-service target. Eligible supervisors get a notice when a trend rule reaches a trend they can
+Staff can change their own **Email notices** setting in the account menu. It includes updates
+for tickets they follow and mentions in internal notes. The assignee and the team's leads also
+get a notice when a ticket passes a service target. Eligible supervisors get a notice when a trend rule reaches a trend they can
 open (journey 17), and a CAPA's owner, naming only the two numbers, when a new nonconformance may
 be a recurrence of its problem (journey 18). The demonstration sends no email.
 

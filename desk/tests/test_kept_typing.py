@@ -25,6 +25,8 @@ pytestmark = pytest.mark.django_db
 Ending = AccountSession.Ending
 TYPED = "Called the courier; the cooler leaves at four."
 COMPOSER_FIELDS = [
+    "minutes",
+    "work_note",
     "kind",
     "body",
     "contact_direction",
@@ -126,13 +128,18 @@ def typed_then_signed_out(user, page, ending=Ending.INACTIVITY):
 # the form's marker
 
 
-def test_the_composer_names_what_may_be_kept_and_never_files_or_the_revision(agent, ticket):
+def test_the_composer_marker_excludes_mentions_files_and_revision(agent, ticket):
     page = browser_for(agent).get(ticket_page(ticket))
     token, names, values = marker(page)
     assert names == COMPOSER_FIELDS and values is None
     data = kept._read(token)
     assert data["u"] == agent.pk and data["s"] == str(open_row(agent).pk)
-    assert data["k"] == f"ticket-entry-{ticket.pk}" and data["t"] == ["body", "contact_with"]
+    assert data["k"] == f"ticket-entry-{ticket.pk}" and data["t"] == [
+        "minutes",
+        "work_note",
+        "body",
+        "contact_with",
+    ]
     # The page's warning knows where to send it.
     assert f'data-keep-url="{reverse("account-session-keep")}"' in page.content.decode()
 
@@ -148,14 +155,15 @@ def test_a_page_drawn_for_a_visitor_carries_no_marker(db):
 @pytest.mark.parametrize("ending", [Ending.INACTIVITY, Ending.MAXIMUM, Ending.CHANGE_REFUSED])
 def test_typing_is_kept_when_a_limit_ends_the_session_and_given_back_once(agent, ticket, ending):
     browser, token = typed_then_signed_out(agent, ticket_page(ticket), ending)
-    assert send(browser, token, {"kind": "note", "body": TYPED, "contact_with": ""}) == 1
+    values = composer(kind="note", body=TYPED, minutes="15", work_note="Call to confirm pickup.")
+    assert send(browser, token, values) == 1
     draft = KeptDraft.objects.get()
     assert draft.user == agent and draft.form == f"ticket-entry-{ticket.pk}"
-    assert draft.values == composer(kind="note", body=TYPED)
+    assert draft.values == values
     # Signing in again gives it back on the same form, with the time the session ended.
     browser.force_login(agent)
     page = browser.get(ticket_page(ticket))
-    assert given_back(page) == composer(kind="note", body=TYPED)
+    assert given_back(page) == values
     text = page.content.decode()
     assert "is back in the form. Check it before you send it." in text
     assert "Files you had chosen were not kept." in text
@@ -228,7 +236,20 @@ def test_the_first_copy_stands(agent, ticket):
 def test_only_the_fields_the_token_names_are_kept_and_nothing_untyped(agent, ticket):
     browser, token = typed_then_signed_out(agent, ticket_page(ticket))
     assert send(browser, token, {"kind": "note", "body": "  ", "contact_with": ""}) == 0
-    assert send(browser, token, {"body": TYPED, "expected_revision": "99", "files": "x"}) == 1
+    assert (
+        send(
+            browser,
+            token,
+            {
+                "body": TYPED,
+                "expected_revision": "99",
+                "files": "x",
+                "mentions": ["99"],
+                "field-patient-id": "synthetic-id",
+            },
+        )
+        == 1
+    )
     assert set(KeptDraft.objects.get().values) == set(COMPOSER_FIELDS)
     assert KeptDraft.objects.get().values["body"] == TYPED
 

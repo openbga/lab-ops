@@ -1,0 +1,5 @@
+{% load ui %}
+{% fact label="Tags" wide=True class="vr-break-anywhere" %}
+  {% for tag in ticket_tags %}{{ tag }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="vr-muted">No tags</span>{% endfor %}
+  {% if not is_closed %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:request-tags' req.pk %}?list={{ list_query|urlencode }}">Edit tags</a>{% endif %}
+{% endfact %}

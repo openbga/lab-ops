@@ -560,4 +560,6 @@ class EmergencyReview(models.Model):
         return f"Review of {self.use_id}"
 
 
+from . import follow_models  # noqa: E402,F401
 from .reply_templates.models import ReplyTemplate  # noqa: E402,F401
+from .tagging import models as tag_models  # noqa: E402,F401

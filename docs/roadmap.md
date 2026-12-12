@@ -47,6 +47,7 @@ last part ships, then move it to Built in that same change.
 | Regions and performing laboratories | One organization can define regions and operate multiple laboratories. Each team belongs to one laboratory. A ticket keeps its country, region and performing laboratory. Moving work to another laboratory or correcting the country records a reason. Location filters and grouping appear after adding a region or a second laboratory |
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
 | Reply templates | Administrators with unrestricted region access manage templates for client replies or internal notes, for all staff or one team. Staff can insert ticket-specific text into a draft and edit it before sending or saving. Edits and retirement keep attributed history |
+| Ticket tags, followers and mentions | Staff use laboratory-managed tags on tickets, in filters and in saved views. A retired tag stays on tickets that carry it until removed. Staff can follow a ticket for notices of replies, status changes and assignments. An internal note can notify colleagues the author selects from staff who already have ordinary access to the ticket. |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
 | Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
 | Nonconformance progress | A record shows the date it last reached each step, the first requirement for closing and links to the decisions, actions, CAPA and effectiveness check. The list gives the step number beside the status |
@@ -255,15 +256,6 @@ A small set of desk actions remains in Later.
 - **Basis:** 42 CFR §493.1242(a), (d); ISO 15189:2022 §7.2.
 - **Depends on:** controlled documents.
 - **Leaves out:** search ranking, article feedback and templates.
-
-### Ticket tags, followers and mentions
-
-- **Delivers:** tags from a list the laboratory keeps, usable in filters and saved views. Staff can
-  follow a ticket to receive its notices. Naming a colleague in an internal note notifies them,
-  within what they are allowed to read.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** tags that clients can see or set, and following by portal accounts beyond today's
-  notices.
 
 ### Desk reports and list export
 

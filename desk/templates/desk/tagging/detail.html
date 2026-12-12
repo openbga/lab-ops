@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}
+  {% url 'ticket_tags:list' as list_url %}
+  {% breadcrumbs section="Ticket tags" section_url=list_url current=tag.name %}
+{% endblock %}
+{% block page_heading %}<span class="vr-break-anywhere">{{ tag.name }}</span>{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% include "desk/tagging/_status.html" with tag=tag only %}</li>
+    <li>Revision {{ tag.revision }}</li>
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if tag.retired_at %}
+    <button class="btn btn-outline-danger" type="button" disabled aria-describedby="tag-retired">Retire ticket tag</button>
+    <button class="btn btn-primary" type="button" disabled aria-describedby="tag-retired">Edit ticket tag</button>
+  {% else %}
+    <a class="btn btn-outline-danger" href="{% url 'ticket_tags:retire' tag.pk %}">Retire ticket tag</a>
+    <a class="btn btn-primary" href="{% url 'ticket_tags:edit' tag.pk %}">Edit ticket tag</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if tag.retired_at %}
+    {% notice tone="neutral" label="Retired" id="tag-retired" %}Retirement is permanent. Existing tickets and filters keep this tag.{% endnotice %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Tag details" class="mb-3" %}
+        <dl class="vr-facts">
+          {% fact label="Last changed" %}<time datetime="{% reader_time tag.updated_at "c" %}">{% reader_time tag.updated_at %}</time>{% endfact %}
+          {% fact label="Changed by" value=tag.updated_by|person %}
+        </dl>
+      {% endpanel %}
+    {% endfill %}
+    {% history_panel events=history %}
+      {% for event in history %}
+        {% history_item title=event.title at=event.occurred_at actor=event.actor reason=event.reason changes=event.changes %}
+      {% endfor %}
+    {% endhistory_panel %}
+  {% endrecord_layout %}
+{% endblock %}

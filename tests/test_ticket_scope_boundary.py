@@ -16,7 +16,7 @@ ALLOWED = {
         "_staff_scope",
         "contact_ticket",
         "emergency_requests",
-        "reads_client_ticket",
+        "reads_ticket",
         "locked_in_scope",
     },
     "desk/portal_scope.py": {"portal_requests"},

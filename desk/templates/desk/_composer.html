@@ -14,6 +14,7 @@
     <fieldset class="vr-form-section">
       {% include "desk/reply_templates/_picker.html" %}
       {{ composer.body.as_field_group }}
+      <div class="vr-composer-mentions">{{ composer.mentions.as_field_group }}</div>
       <div class="vr-composer-files">{{ composer.files.as_field_group }}</div>
     </fieldset>
     <fieldset class="vr-form-section vr-composer-contact">

@@ -104,11 +104,16 @@ def test_a_note_typed_before_the_sign_out_comes_back_after_signing_in(page: Page
     expect(notice.locator("[data-vr-kept-missed]")).to_be_hidden()
     assert KeptDraft.objects.get().taken_at is not None
 
+    page.once("dialog", lambda confirmation: confirmation.dismiss())
+    composer.get_by_label("Reply", exact=True).click()
+    expect(composer.get_by_label("Note", exact=True)).to_be_checked()
+    expect(field(composer, "Message")).to_have_value(TYPED)
+
     # Discard returns the form to how the page drew it and keeps the focus in the form.
     notice.get_by_role("link", name="Discard").click()
     expect(notice).to_be_hidden()
     expect(field(composer, "Message")).to_have_value("")
-    assert composer.evaluate("form => form.contains(document.activeElement)")
+    expect(field(composer, "Message")).to_be_focused()
     assert not page.console_errors, page.console_errors
 
 
