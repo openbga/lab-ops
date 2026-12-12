@@ -678,6 +678,18 @@ class ReviewScope:
             )
             | self.mail_events
         )
+        # A duplicate event refers to two tickets. Don't disclose a link or a
+        # count of hidden duplicates, even through a saved export or a filter.
+        ordinary = _text_ids(self.ordinary_tickets)
+        records = records.alias(
+            duplicate=KT("after__duplicate_id"),
+            continuing=KT("after__duplicate_of_id"),
+        ).filter(
+            ~Q(action="request.duplicate_linked")
+            | Q(object_id__in=ordinary, duplicate__in=ordinary),
+            ~Q(action="request.status_changed", after__has_key="duplicate_of_id")
+            | Q(object_id__in=ordinary, continuing__in=ordinary),
+        )
         if not self.enabled:
             return records
         # A client can be visible while some of its tickets are not. Apply each

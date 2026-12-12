@@ -28,6 +28,7 @@ EVENT_LABELS = {
     "reply": "Reply",
     "waiting_client": "Waiting on client",
     "resolved": "Resolved",
+    "duplicate_closed": "Ticket closed as a duplicate",
     "assigned": "Assigned",
     "client_reply": "Client reply",
     "follow_reply": "Reply on a followed ticket",

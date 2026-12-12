@@ -45,7 +45,12 @@ REOPENED = Q(
     event_data__old=Status.RESOLVED,
     event_data__new__in=[Status.OPEN, Status.WAITING_CLIENT, Status.WAITING_THIRD_PARTY],
 )
-RESOLVED = Q(event_data__new=Status.RESOLVED)
+# An unresolved duplicate resolves and closes in one change. A ticket already
+# resolved keeps its original resolution date and event.
+RESOLVED = Q(event_data__new=Status.RESOLVED) | (
+    Q(event_data__duplicate=True, event_data__new=Status.CLOSED)
+    & ~Q(event_data__old=Status.RESOLVED)
+)
 
 
 def response_result(result, now):

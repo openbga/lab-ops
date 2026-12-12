@@ -150,6 +150,7 @@ FORM_SURFACES = {
     "desk:request-create": "lg",
     "desk:request-assign": "lg",
     "desk:request-status": "lg",
+    "desk:request-duplicate": "lg",
     "work_time:add": "lg",
     "work_time:correct": "lg",
     "work_time:settings": "lg",

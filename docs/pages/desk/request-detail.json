@@ -45,7 +45,7 @@
         "Check [[Approval steps]], [[Tasks]] and [[Time worked]] for requirements you still need to meet.",
         "Select [[Status]], choose Resolved and write the resolution summary.",
         "When nothing more is owed, open [[Status]] again and choose Closed.",
-        "If an administrator set a period under Scheduled jobs, a resolved ticket also closes on its own that many days after it was resolved."
+        "For two tickets about the same work, open [[More]], select [[Mark as duplicate]], then choose and review the ticket that will continue."
       ]
     }
   ],
@@ -54,7 +54,7 @@
     "If a notice says Nobody in the portal sees this ticket, a reply is recorded but reaches nobody. Call the client and log the contact instead.",
     "Changes to a ticket, including updates from a linked system, can make this page or its link pages stale. Reload and try again. Edit form details checks only its own fields.",
     "A complaint closes only after a supervisor who did not record the decision, and was never assigned the ticket, has reviewed it.",
-    "You can choose [[Follow ticket]] even after the ticket closes. Use a follow-up ticket for further work with the client."
+    "If you see [[Closed as a duplicate]], check for a link to the ticket that continues."
   ],
   "sections": [
     {
@@ -117,6 +117,14 @@
         {
           "label": "Closed notice",
           "description": "On a closed ticket: This ticket is closed. Internal notes can still be added; for anything the client needs, log a new ticket. On a restricted ticket you opened with emergency access it says only This ticket is closed."
+        },
+        {
+          "label": "Mark as duplicate",
+          "description": "Under More on a ticket that is still open for work and has a client organization. Hidden when the ticket has duplicates you can read. You need ordinary staff permission to change both tickets. Enter the full number of a different ticket for the same organization, review both, and give a reason before closing this one."
+        },
+        {
+          "label": "Closed as a duplicate",
+          "description": "The ticket was closed as a duplicate. When you have ordinary access to both tickets, follow the number after Work continues on. The notice remains visible even if the link is unavailable."
         },
         {
           "label": "Correct country",
@@ -222,6 +230,10 @@
         {
           "label": "Reference given",
           "description": "The order, sample or other number the caller gave, kept as text. Shown only when recorded."
+        },
+        {
+          "label": "Duplicates",
+          "description": "Links by number to tickets closed as duplicates of this one. Only duplicates you can currently read through ordinary access are shown. Open a linked ticket to read its conversation and files."
         },
         {
           "label": "Follows up",
@@ -639,7 +651,7 @@
         },
         {
           "label": "Events",
-          "description": "One-line records of what changed: logged, status changes, assignment (moved to a team, assigned to a person, assignee cleared), category or priority changes, complaint marked or unmarked, the complaint decision, record update and review, a withdrawn reply, and, with the optional nonconformance module, a nonconformance opened from this complaint, linked to the ticket or no longer linked. They show who and when. Problem reason changed and Problem reason cleared record those changes on the staff timeline. The audit history shows the earlier and new selections. Nonconformance events keep their number if the module is turned off later. A ticket closed by the scheduled jobs shows Status: Resolved → Closed (closed automatically N days after it was resolved), by the Scheduled jobs account. With several laboratories, the period ends at the same local time in the ticket’s performing laboratory. Scheduled jobs explains how clock changes affect that time."
+          "description": "One-line records of what changed: logged, status changes, assignment (moved to a team, assigned to a person, assignee cleared), category or priority changes, complaint marked or unmarked, the complaint decision, record update and review, a withdrawn reply, and, with the optional nonconformance module, a nonconformance opened from this complaint, linked to the ticket or no longer linked. They show who and when. Problem reason changed and Problem reason cleared record those changes on the staff timeline. The audit history shows the earlier and new selections. Nonconformance events keep their number if the module is turned off later. A ticket closed by the scheduled jobs shows Status: Resolved → Closed (closed automatically N days after it was resolved), by the Scheduled jobs account. With several laboratories, the period ends at the same local time in the ticket’s performing laboratory. Scheduled jobs explains how clock changes affect that time. On a duplicate, the closure event ends in (duplicate). The continuing ticket shows A duplicate ticket was linked only for duplicates you can read through ordinary access."
         },
         {
           "label": "Follow-up tickets",
@@ -697,6 +709,8 @@
     "templates/django/forms/widgets/attachment_files.html",
     "attachments/services.py",
     "attachments/templates/attachments/_entry_files.html",
+    "desk/duplicate_links.py",
+    "desk/duplicates.py",
     "desk/forms.py",
     "desk/permissions.py",
     "desk/selectors.py",

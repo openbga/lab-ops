@@ -18,6 +18,7 @@ Who is told:
 - A client-visible staff reply, or a change to Waiting on client or Resolved: the portal account
   that raised the request and the portal accounts linked to the request's contact, each only
   while it can see the request (desk.portal_scope).
+- A duplicate closure: the account that raised the closed request, if it can still read it.
 - A request assigned to someone else: the new assignee.
 - A client reply on an assigned request: the assignee.
 - A client-visible reply or change of status or assignment: current followers.
@@ -54,6 +55,8 @@ PHRASES = {
     "reply": "The laboratory has replied to your ticket.",
     "waiting_client": "The laboratory is waiting for information from you on your ticket.",
     "resolved": "The laboratory has resolved your ticket.",
+    "duplicate_closed": "Your ticket was closed as a duplicate. If you have access, you can see "
+    "which ticket continues after signing in.",
     "assigned": "A ticket has been assigned to you.",
     "approval_asked": "A ticket needs your decision.",
     "approval_reminder": "A ticket is still waiting for your decision.",
@@ -136,6 +139,36 @@ def status_changed(request, *, old, new, actor):
         return
     for user in client_recipients(request):
         _notify(request, user, event)
+
+
+def duplicate_closed(request):
+    """Only the creator receives the duplicate notice, even for a linked contact."""
+    from accounts.models import User
+
+    creator = User.objects.get(pk=request.created_by_id)
+    if _duplicate_recipient(request, creator, portal=creator.client_id is not None):
+        _notify(request, creator, "duplicate_closed")
+
+
+def _duplicate_recipient(request, user, *, portal, roles=None):
+    from jobs.actor import is_system_account
+
+    from .models import Status
+    from .portal_scope import portal_requests, raised_by
+
+    if (
+        request.status != Status.CLOSED
+        or not request.duplicate_of_id
+        or request.created_by_id != user.pk
+    ):
+        return False
+    if portal:
+        return (
+            bool(user.email)
+            and not is_system_account(user)
+            and portal_requests(user).filter(raised_by(user), pk=request.pk).exists()
+        )
+    return staff_recipient(user, request, roles)
 
 
 def followers_changed(request, actor_id, event, entry=None):
@@ -548,7 +581,11 @@ def prepare_request_notice(notice):
     entries = notice.data.get("entries") or {}
     stale = set(entries) - _replies_still_visible(entries)
     events = set(notice.events) - stale  # e.g. a reply withdrawn before the notice went out
-    if portal:
+    if "duplicate_closed" in events and _duplicate_recipient(
+        request, user, portal=portal, roles=roles
+    ):
+        event = "duplicate_closed"
+    elif portal:
         from ticket_mail import outbound
 
         event = portal_event(request, user, events)

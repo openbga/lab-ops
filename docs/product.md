@@ -123,6 +123,20 @@ close can no longer save. Once the organization adds a second laboratory, ticket
 automatic closing use the performing laboratory's local day. The deployment time zone supplies
 the default.
 
+### Duplicate tickets
+
+Staff with ordinary permission to change both tickets can close a duplicate and link it
+to the ticket that continues. Both tickets must be different, still open for work and in
+the same client organization. Closure requirements still apply, including independent
+review of a complaint. Staff review both tickets and give a reason. A change to either
+ticket during review requires a new review before saving.
+
+A ticket that already has duplicates cannot itself be closed as a duplicate. A continuing
+ticket can have multiple duplicates. Each ticket keeps its own conversation and files.
+The closed ticket shows **Closed as a duplicate**. Its link to the continuing ticket, and
+the continuing ticket's **Duplicates** links, appear only in the reader's current ticket
+scope on the staff desk or client portal.
+
 ### Working from a queue
 
 Tickets shows the queues available to the reader. Each count covers the tickets that would
@@ -2007,6 +2021,13 @@ link. Standard notices carry only those details. The optional ticket email polic
 the separate delivery to a ticket's contact. Staff may disable their own notices. Supervisors are also told when a trend rule reaches a trend, with the trend's number only
 (Trends, above), and a CAPA's owner when a new nonconformance may be a recurrence of its problem,
 with the two records' numbers only (Recurrence watch, above). The demonstration disables email.
+
+When a ticket closes as a duplicate, the account that originally raised it can receive a
+notice if it is still eligible to read the closed ticket. Staff receive it according to
+their **Email notices** setting. The message links to the closed ticket after sign-in.
+That page shows which ticket continues when the reader has access. If the creator also
+follows the closed ticket, the duplicate notice takes the place of the follow notice for
+the closure.
 
 The staff **Email notices** setting covers follow and mention notices. A change that would
 send both a follow notice and a regular assignee notice sends one email to that recipient.

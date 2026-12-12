@@ -52,6 +52,7 @@ from work_time.services import work_zone
 from work_time.summary import time_summary
 
 from . import emergency, opened, saved_views, services
+from .duplicate_links import duplicate_links, visible_history
 from .exports import queue_token
 from .forms import (
     AssignForm,
@@ -882,15 +883,6 @@ def _detail_context(request, request_obj, composer=None):
     # Also drawn by a refused change posted from this page: the help is this page's.
     request.documentation_page = ("desk:request-detail", {"pk": request_obj.pk})
     list_query = _back(request)
-    entries = describe(
-        list(
-            with_files(
-                request_obj.entries.select_related("author", "withdrawn_by").order_by(
-                    "-created_at", "-pk"
-                )
-            )
-        )
-    )
     clock = getattr(request_obj, "clock", None)
     audience = portal_audience(request_obj)
     review = getattr(request_obj, "complaint_review", None)
@@ -923,6 +915,22 @@ def _detail_context(request, request_obj, composer=None):
     emergency_state = emergency.ticket_state(user, request_obj)
     work_only = getattr(request_obj, "work_only", False)
     read_only = emergency_state["opened"] is not None or work_only
+    ordinary = staff_requests(user)
+    continuing, duplicates = duplicate_links(
+        request_obj, ordinary.none() if read_only else ordinary
+    )
+    entries = describe(
+        [
+            entry
+            for entry in with_files(
+                request_obj.entries.select_related("author", "withdrawn_by").order_by(
+                    "-created_at", "-pk"
+                )
+            )
+            if entry.event_action != "duplicate_linked"
+            or entry.event_data.get("duplicate_id") in duplicates
+        ]
+    )
     is_following, follow_version = False, 0
     ticket_tags = []
     if not read_only:
@@ -936,7 +944,6 @@ def _detail_context(request, request_obj, composer=None):
             raise Http404("No such ticket.") from None
         describe_mentions(user, request_obj, entries)
         ticket_tags = list(tags_for_ticket(request_obj))
-    ordinary = staff_requests(user)
     locations = locations_enabled()
     approval_steps = (
         work.steps(user, request_obj, emergency=bool(emergency_state["opened"]))
@@ -993,6 +1000,11 @@ def _detail_context(request, request_obj, composer=None):
         "list_url": _queue_url(list_query),
         "previous_url": _record_url(ServiceRequest(pk=previous), list_query) if previous else "",
         "next_url": _record_url(ServiceRequest(pk=following), list_query) if following else "",
+        "can_mark_duplicate": not read_only
+        and not duplicates
+        and services.can_mark_duplicate(request_obj),
+        "continuing": continuing,
+        "duplicates": duplicates.values(),
         "follow_ups": ordinary.filter(follow_up_of=request_obj).order_by("pk"),
         "follow_up_of": ordinary.filter(pk=request_obj.follow_up_of_id).first()
         if request_obj.follow_up_of_id
@@ -1618,12 +1630,19 @@ def entry_withdraw(request, pk, entry_pk):
     )
 
 
+@transaction.non_atomic_requests
 @login_required
 def request_history(request, pk):
+    with one_reading():
+        request_obj = _request_or_404(reading_account(request), pk)
+        if not is_supervisor(request.user):
+            raise PermissionDenied("A ticket's audit history is for supervisors.")
+        return _history_page(request, request_obj)
+
+
+def _history_page(request, request_obj):
     """The audit trail of a request, its entries, its complaint record and its links."""
-    request_obj = _request_or_404(request.user, pk)
-    if not is_supervisor(request.user):
-        raise PermissionDenied("A ticket's audit history is for supervisors.")
+    continuing, duplicates = duplicate_links(request_obj, staff_requests(request.user))
     objects = Q(object_type="desk.servicerequest", object_id=str(request_obj.pk))
     entry_ids = [str(pk) for pk in request_obj.entries.values_list("pk", flat=True)]
     objects |= Q(object_type="desk.requestentry", object_id__in=entry_ids)
@@ -1654,7 +1673,9 @@ def request_history(request, pk):
         {
             "page_title": f"History of {request_obj.number}",
             "req": request_obj,
-            "events": audit_changes(events, request=request),
+            "events": audit_changes(
+                visible_history(events, continuing, duplicates), request=request
+            ),
             "record_url": _record_url(request_obj, _back(request)),
             "list_url": _queue_url(_back(request)),
             "access_url": _ticket_page_url("desk:request-access", request_obj, _back(request)),

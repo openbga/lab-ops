@@ -30,6 +30,7 @@ ALLOWED = {
         "created_in_current_transaction",
         "create_request",
         "_bulk_requests",
+        "validate_duplicate",  # Never allow a chain, even if the first link is hidden.
         "open_assignments",
         "close_resolved_automatically",
     },
@@ -52,7 +53,13 @@ ALLOWED = {
     # tickets before the reader's own scope and the threshold are checked again.
     "nonconformance/trends.py": {"_ticket_groups", "_locked_tickets"},
 }
-REVERSE_RELATIONS = {"requests", "assigned_requests", "created_requests", "follow_ups"}
+REVERSE_RELATIONS = {
+    "requests",
+    "assigned_requests",
+    "created_requests",
+    "follow_ups",
+    "duplicates",
+}
 
 
 def direct_reads(source):

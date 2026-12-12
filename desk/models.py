@@ -124,6 +124,14 @@ class ServiceRequest(models.Model):
     follow_up_of = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.PROTECT, related_name="follow_ups"
     )
+    duplicate_of = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="duplicates",
+    )
     resolution_summary = models.TextField(blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_requests"
@@ -150,6 +158,11 @@ class ServiceRequest(models.Model):
                 condition=Q(contact__isnull=True) | Q(client__isnull=False),
                 name="request_contact_needs_client",
                 violation_error_message="A contact belongs to a client organization; choose it.",
+            ),
+            models.CheckConstraint(
+                condition=Q(duplicate_of__isnull=True)
+                | (Q(client__isnull=False, status=Status.CLOSED) & ~Q(duplicate_of=models.F("pk"))),
+                name="request_duplicate_closed",
             ),
             models.CheckConstraint(
                 condition=Q(status=Status.CLOSED, closed_at__isnull=False)

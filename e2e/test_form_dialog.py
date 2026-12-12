@@ -339,7 +339,7 @@ def file_on(request):
     return entry.attachments.get()
 
 
-def _desk_records():
+def _desk_records(client):
     """Records the request desk's dialogs open on, as demo_admin (admin and supervisor) sees
     them: a request, a complaint it may record (as a supervisor), one it may review, a reply to
     withdraw, its own saved view and a team. Created through the services."""
@@ -355,6 +355,7 @@ def _desk_records():
         actor=admin,
         category=category,
         subject="E2E dialog request",
+        client=client,
         first_entry_kind=EntryKind.REPLY,
         first_entry_body="Synthetic.",
         channel="phone",
@@ -1348,7 +1349,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
     )
     certificate = LabCertificate.objects.first()
     laboratory_id = certificate.laboratory_id
-    desk_request, complaint, review_target, reply, saved_view, team = _desk_records()
+    desk_request, complaint, review_target, reply, saved_view, team = _desk_records(client)
     from work_time import services as work_time
 
     desk_request.refresh_from_db()
@@ -1411,6 +1412,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         "desk:request-create": reverse("desk:request-create"),
         "desk:request-assign": reverse("desk:request-assign", args=[desk_request.pk]),
         "desk:request-status": reverse("desk:request-status", args=[desk_request.pk]),
+        "desk:request-duplicate": reverse("desk:request-duplicate", args=[desk_request.pk]),
         "work_time:add": reverse("work_time:add", args=[desk_request.pk]),
         "work_time:correct": reverse("work_time:correct", args=[desk_request.pk, time_row.pk]),
         "work_time:settings": reverse("work_time:settings"),

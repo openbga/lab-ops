@@ -35,13 +35,14 @@ def desk(settings, agent, accessioning, category, join):
     join(agent, accessioning, lead=True)
     ServiceTarget.objects.create(name="Example", first_response_minutes=60, resolution_minutes=60)
 
-    def create(start, team=accessioning, kind=category):
+    def create(start, team=accessioning, kind=category, client=None):
         with happened_at(start):
             return services.create_request(
                 actor=agent,
                 team=team,
                 category=kind,
                 subject="Example request",
+                client=client,
                 channel=Channel.EMAIL,
                 first_entry_kind=EntryKind.NOTE,
                 first_entry_body="Check the collection window.",
@@ -120,6 +121,33 @@ def test_status_changes_count_individually_and_latest_resolution_moves(agent, de
     assert (last["top"], last["total"], last["share"]) == (3, 2, Decimal("150"))
     assert linked(agent, last["top_url"]) == linked(agent, last["total_url"]) == {ticket.pk}
     assert linked(agent, events["figures"][-2]["total_url"]) == {ticket.pk}
+
+
+def test_duplicate_closure_counts_each_resolution_once_on_its_original_date(agent, desk, clinic):
+    continuing = desk(BEGIN, client=clinic)
+    opened = desk(BEGIN, client=clinic)
+    resolved = move(desk(BEGIN - 2 * HOUR, client=clinic), BEGIN - HOUR)
+    for ticket in (opened, resolved):
+        continuing.refresh_from_db()
+        with happened_at(BEGIN + HOUR):
+            services.mark_duplicate(
+                actor=agent,
+                request=ticket,
+                expected_revision=ticket.revision,
+                continuing=continuing,
+                continuing_revision=continuing.revision,
+                reason="Received through two channels.",
+            )
+
+    first, resolved_counts, events = performance(staff_requests(agent), NOW)
+    for series in (first, resolved_counts, events):
+        last = series["figures"][-1]
+        assert linked(agent, last["total_url"]) == (
+            {opened.pk, continuing.pk} if series is first else {opened.pk}
+        )
+        assert linked(agent, series["figures"][-2]["total_url"]) == {resolved.pk}
+    assert events["figures"][-1]["total"] == 1
+    assert linked(agent, first["figures"][-1]["top_url"]) == {opened.pk}
 
 
 def test_no_target_and_no_denominator(agent, desk):

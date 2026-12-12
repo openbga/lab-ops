@@ -15,6 +15,7 @@ from accounts.roles import has_capability, require_staff
 from clients.models import Client, ClientContact, ClientSite
 from core.audit import record_event, snapshot
 from core.countries import country_code
+from jobs.actor import is_system_account
 from jobs.locks import share_lock
 from locations.models import hold_locations, locations_enabled, region_for_country
 from region_access.clients import staff_clients
@@ -834,16 +835,15 @@ def _save(request):
     request.save()
 
 
-def record_related_event(*, actor, request, action, **data):
-    """Another app's change that concerns `request` (a nonconformance opened from it or linked to
-    it): an event on its timeline, an audit event of the ticket (`request.<action>`, for its
-    history) and a new revision, so a page of the ticket opened before the change is refused.
-    The caller holds `request` locked in its transaction (staff_requests and select_for_update)
-    and has authorized the change. `data` holds ids and codes only."""
+def record_related_event(*, actor, request, action, reason="", **data):
+    """Record a related change on a locked, authorized ticket and advance its revision.
+    The timeline takes ids and codes only. Keep any reason in the attributed audit event."""
     if not connection.in_atomic_block:
         raise RuntimeError("Related events share the caller's transaction.")
     _event(request, actor, action, **data)
-    record_event(actor=actor, action=f"request.{action}", obj=request, after=dict(data))
+    record_event(
+        actor=actor, action=f"request.{action}", obj=request, after=dict(data), reason=reason
+    )
     _save(request)
 
 
@@ -1085,7 +1085,17 @@ def take(*, actor, request, expected_revision):
     return request
 
 
-def _change_status(request, actor, new, *, summary="", reason="", event_data=None, revisions=None):
+def _change_status(
+    request,
+    actor,
+    new,
+    *,
+    summary="",
+    reason="",
+    event_data=None,
+    revisions=None,
+    duplicate_of=None,
+):
     """Move a locked request to status `new` under the life-cycle rules.
     `event_data` (ids and codes only) is added to the timeline event."""
     old = request.status
@@ -1096,7 +1106,7 @@ def _change_status(request, actor, new, *, summary="", reason="", event_data=Non
     if old == Status.CLOSED:
         raise ValidationError("A closed ticket cannot change. Open a new ticket instead.")
     if new == Status.CLOSED:
-        if old != Status.RESOLVED:
+        if old != Status.RESOLVED and duplicate_of is None:
             raise ValidationError({"status": "Resolve the ticket before closing it."})
         review = getattr(request, "complaint_review", None)
         if request.is_complaint and not (review and review.is_reviewed):
@@ -1109,7 +1119,10 @@ def _change_status(request, actor, new, *, summary="", reason="", event_data=Non
             )
     if old == Status.RESOLVED and new != Status.CLOSED:
         reason = _reason(reason)  # a reopen
-    if new == Status.RESOLVED:
+    # Closing an unresolved duplicate includes resolution. Run its checks once,
+    # without publishing an intermediate status or a second round of notices.
+    resolving = new == Status.RESOLVED or (duplicate_of is not None and old != Status.RESOLVED)
+    if resolving:
         from approvals import workflow
         from ticket_tasks import services as tasks
         from work_time import services as time_worked
@@ -1120,26 +1133,42 @@ def _change_status(request, actor, new, *, summary="", reason="", event_data=Non
         time_worked.ensure_resolvable(request)
     events = [Event.STATUS]
     pending = rule_actions.before_change(request, events, revisions=revisions)
-    if new == Status.RESOLVED:
+    now = timezone.now()
+    if resolving:
         request.resolution_summary = summary
-        request.resolved_at = timezone.now()
-    elif new == Status.CLOSED:
-        request.closed_at = timezone.now()
-    else:
+        request.resolved_at = now
+    if new == Status.CLOSED:
+        request.closed_at = now
+    elif new != Status.RESOLVED:
         request.resolved_at = None
     request.status = new
+    after = {"status": new}
+    if duplicate_of is not None:
+        request.duplicate_of = duplicate_of
+        after["duplicate_of_id"] = duplicate_of.pk
+        event_data = {"duplicate": True}
     _event(request, actor, "status_changed", **(event_data or {}), old=old, new=new)
     record_event(
         actor=actor,
         action="request.status_changed",
         obj=request,
         before={"status": old},
-        after={"status": new},
+        after=after,
         reason=(reason or "").strip(),
     )
     _save(request)
+    if duplicate_of is not None:
+        record_related_event(
+            actor=actor,
+            request=duplicate_of,
+            action="duplicate_linked",
+            duplicate_id=request.pk,
+            reason=reason,
+        )
     clock_hooks.request_changed(request, previous={"status": old})
     rule_actions.after_change(request=request, actor=actor, pending=pending, events=events)
+    if duplicate_of is not None:
+        notifications.duplicate_closed(request)
     notifications.status_changed(request, old=old, new=request.status, actor=actor)
 
 
@@ -1473,7 +1502,7 @@ def _bulk_selection(actor, selected):
     return wanted
 
 
-def _bulk_requests(actor, wanted):
+def _bulk_requests(actor, wanted, *, hold_categories=False, stale_message=None):
     """The requests of `wanted` (_bulk_selection), locked, in id order. Then, before anything about
     the tickets, the acting account is read again (current_staff: deactivated or left without a
     staff role while the request waited is refused), and the whole action is refused if any
@@ -1483,6 +1512,8 @@ def _bulk_requests(actor, wanted):
     found = list(
         ServiceRequest.objects.filter(pk__in=wanted).select_for_update(of=("self",)).order_by("pk")
     )
+    if hold_categories:
+        share_lock(RequestCategory, [ticket.category_id for ticket in found])
     current = current_staff(actor)
     if len(found) != len(wanted) or staff_requests(current).filter(pk__in=wanted).count() != len(
         wanted
@@ -1491,9 +1522,56 @@ def _bulk_requests(actor, wanted):
     changed = [request.number for request in found if request.revision != wanted[request.pk]]
     if changed:
         raise ValidationError(
-            f"Changed since you opened the list: {', '.join(changed)}. Reload and select again."
+            stale_message
+            or f"Changed since you opened the list: {', '.join(changed)}. Reload and select again."
         )
     return found
+
+
+def can_mark_duplicate(request):
+    """Base eligibility for a ticket already in ordinary staff scope."""
+    return request.client_id is not None and request.status != Status.CLOSED
+
+
+def validate_duplicate(request, continuing):
+    """Check a pair in ordinary scope, both for review and again under lock."""
+    if request.pk == continuing.pk:
+        raise ValidationError("Choose a different ticket to continue.")
+    if request.status == Status.CLOSED or continuing.status == Status.CLOSED:
+        raise ValidationError(
+            "A closed ticket cannot be marked as a duplicate or chosen to continue."
+        )
+    if request.client_id is None or request.client_id != continuing.client_id:
+        raise ValidationError("Both tickets must belong to the same client organization.")
+    # This invariant includes links outside the actor's scope. Never identify them.
+    if request.duplicates.exists():
+        raise ValidationError("This ticket cannot be marked as a duplicate.")
+
+
+@acting_change
+def mark_duplicate(*, actor, request, expected_revision, continuing, continuing_revision, reason):
+    """Close a duplicate and record the link on both tickets in one change."""
+    stale = "A ticket changed. Review both tickets again."
+    if type(expected_revision) is not int or type(continuing_revision) is not int:
+        raise ValidationError(stale)
+    wanted = _bulk_selection(
+        actor, {request.pk: expected_revision, continuing.pk: continuing_revision}
+    )
+    locked = _bulk_requests(actor, wanted, hold_categories=True, stale_message=stale)
+    if is_system_account(actor):
+        raise PermissionDenied
+    tickets = {ticket.pk: ticket for ticket in locked}
+    request, continuing = tickets[request.pk], tickets[continuing.pk]
+    validate_duplicate(request, continuing)
+    _change_status(
+        request,
+        actor,
+        Status.CLOSED,
+        summary="Closed as a duplicate.",
+        reason=_reason(reason),
+        duplicate_of=continuing,
+    )
+    return request
 
 
 @acting_change

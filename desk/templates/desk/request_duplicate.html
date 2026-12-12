@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=continuing|yesno:"Close as duplicate,Review tickets" destructive=continuing no_submit=stale %}
+  <input type="hidden" name="list" value="{{ list_query }}">
+  <fieldset class="vr-form-section"{% if continuing %} data-vr-review-first{% endif %}>
+    <dl class="vr-facts mb-3">
+      {% fact label="Organization" value=req.client.name wide=True %}
+      {% fact label="Closes" wide=True %}<strong class="vr-id">{{ req.number }}</strong> {{ req.subject }}{% endfact %}
+      {% if continuing %}
+      {% fact label="Continues" wide=True %}<strong class="vr-id">{{ continuing.number }}</strong> {{ continuing.subject }}{% endfact %}
+      {% endif %}
+    </dl>
+    {% if continuing %}<p>Closing is final. Entries and files stay on their original tickets.</p>{% endif %}
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

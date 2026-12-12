@@ -618,7 +618,11 @@
       clearPageActions();
       setBackgroundInert(false);
       if (opener && opener.isConnected) {
-        opener.focus();
+        // An action in a menu may have disappeared when the menu closed.
+        // Return to its button so the next Tab starts in the same place.
+        var menu = !opener.getClientRects().length && opener.closest(".dropdown");
+        var toggle = menu && menu.querySelector('[data-bs-toggle="dropdown"]');
+        (toggle || opener).focus();
       }
     });
     element.addEventListener("shown.bs.modal", function () {
