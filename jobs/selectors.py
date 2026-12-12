@@ -26,6 +26,7 @@ TICKET_TOPICS = frozenset(
         "ticket_mail.reply",
         "desk.request",
         "desk.breach",
+        "pickups.missed",
         "routing.rule",
         "approvals.decision",
         "ticket_tasks.assignment",

@@ -18,6 +18,7 @@ from desk.models import ServiceRequest
 from desk.services import locked_staff_request, settle
 from jobs.actor import is_system_account
 from jobs.locks import share_lock
+from pickups.outcomes import staff_pickup
 from request_forms.models import RequestTemplate
 
 from .answers import read_answers
@@ -83,6 +84,7 @@ def export_record(
                 "exported_at": exported_at,
                 "include_patient": include_patient,
                 "answers": answers,
+                "pickup": staff_pickup(actor=actor, ticket=ticket, history=True),
                 "fulfilment": staff_fulfilment(actor=actor, request=ticket),
                 "conversation": conversation,
                 "files": files,

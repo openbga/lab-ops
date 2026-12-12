@@ -29,6 +29,7 @@ from core.concurrency import one_reading, reading_account
 from core.lists import list_response, return_list_params
 from core.models import AccessKind
 from locations.models import locations_enabled
+from pickups.outcomes import has_pickup, portal_pickup
 from taxonomy import terms
 from taxonomy.choices import Priority
 
@@ -151,9 +152,9 @@ def _signature(service_request):
 
 def _portal_request(user, number):
     return get_object_or_404(
-        with_approval_state(portal_requests(user)).select_related(
-            "category", "site", "team", "laboratory", "follow_up_of", "filled_form"
-        ),
+        with_approval_state(portal_requests(user))
+        .annotate(has_pickup=has_pickup())
+        .select_related("category", "site", "team", "laboratory", "follow_up_of", "filled_form"),
         number=number,
     )
 
@@ -205,6 +206,7 @@ def _request_page(request, number, reply_form):
         {
             "page_title": f"{service_request.number} {service_request.subject}",
             "service_request": service_request,
+            "pickup": portal_pickup(actor=request.user, ticket=service_request),
             "fulfilment": portal_fulfilment(actor=request.user, request=service_request),
             "client_review": portal_review(request.user, service_request)
             if service_request.approval_state == State.WAITING

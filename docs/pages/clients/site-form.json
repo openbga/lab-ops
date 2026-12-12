@@ -87,7 +87,7 @@
         },
         {
           "label": "Active",
-          "description": "Edit only. Clear it when the organization no longer works from this site. Its tickets and history are kept; it is no longer offered for new tickets."
+          "description": "Edit only. Clear it when the organization no longer works from this site. Its tickets and history are kept; it is no longer offered for new tickets. Standing pickup generation pauses while the site is inactive. To end a schedule permanently, open Standing pickups on the site's row and stop the schedule."
         },
         {
           "label": "Reason for change",
@@ -143,6 +143,9 @@
     "templates/django/forms/widgets/address_region.html",
     "static/js/controls.js",
     "region_access/clients.py",
-    "clients/tests/test_client_regions.py"
+    "clients/tests/test_client_regions.py",
+    "pickups/jobs.py",
+    "desk/pickups.py",
+    "pickups/views.py"
   ]
 }

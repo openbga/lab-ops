@@ -60,6 +60,7 @@ from inbound.models import Scope as InboundScope
 from internal_audits.models import ExaminedKind
 from links.models import ExternalRecordLink, ExternalSystem, LinkAttachment
 from nonconformance.models import Nonconformance
+from pickups.models import Schedule as PickupSchedule
 from privacy import incident_selectors
 from privacy.models import Disclosure as PrivacyDisclosure
 from privacy.models import PrivacyRequest, Verification
@@ -509,6 +510,10 @@ ADMIN_EVENTS = (
 ADMIN_FILTERS = Q(source=Source.CHANGES, filters__has_key="action") & (
     Q(filters__action="attachment.scan_completed") | Q(filters__action__startswith="retention.")
 )
+PICKUP_EVENTS = Q(object_type__startswith="pickups.") | Q(action__startswith="pickups.")
+PICKUP_FILTERS = Q(
+    source=Source.CHANGES, filters__has_key="action", filters__action__startswith="pickups."
+)
 CONTINUITY_EVENTS = Q(object_type__startswith="continuity.") | Q(action__startswith="continuity.")
 CONTINUITY_FILTERS = Q(
     source=Source.CHANGES, filters__has_key="action", filters__action__startswith="continuity."
@@ -672,6 +677,18 @@ class ReviewScope:
                 )
         return AuditEvent.objects.filter(allowed)
 
+    @cached_property
+    def pickup_events(self):
+        # A directory reader may know the organization through a single ticket
+        # without holding the region for this particular pickup site.
+        from pickups.services import sites_for
+
+        schedules = PickupSchedule.objects.filter(site__in=sites_for(self.reader, roles=self.roles))
+        return ~PICKUP_EVENTS | Q(
+            object_type=PickupSchedule._meta.label_lower,
+            object_id__in=_text_ids(schedules),
+        )
+
     def administrative_scope(self):
         # These summaries have no owner reference on which to narrow access.
         # The retention register separately authorizes individual records.
@@ -688,6 +705,7 @@ class ReviewScope:
                     self.private_events,
                     _personnel_events(self.reader),
                     self.agreement_and_onboarding_events,
+                    self.pickup_events,
                     ~ADMIN_EVENTS | self.administrative_scope(),
                     ~CONTINUITY_EVENTS | Exists(continuity.managers(self.reader)),
                 ).exclude(MAIL_EVENTS),
@@ -821,6 +839,7 @@ class ReviewScope:
             )
             .alias(inbound_ticket=KT("filters__ticket"), mail_action=KT("filters__action"))
             .filter(
+                ~PICKUP_FILTERS | unrestricted_regions(self.reader),
                 ~ADMIN_FILTERS | self.administrative_scope(),
                 ~CONTINUITY_FILTERS | Exists(continuity.managers(self.reader)),
                 ~AGREEMENT_FILTERS | all_agreements,
@@ -867,6 +886,7 @@ def records_for(source, scope):
             ~MAIL_EVENTS,
             ~PERSONNEL_EVENTS,
             ~ADMIN_EVENTS,
+            ~PICKUP_EVENTS,
             ~CONTINUITY_EVENTS,
             ~AGREEMENT_EVENTS,
             ~ONBOARDING_EVENTS,
@@ -886,6 +906,7 @@ def records_for(source, scope):
                 | ONBOARDING_FILTERS
                 | CONTINUITY_FILTERS
                 | ADMIN_FILTERS
+                | PICKUP_FILTERS
             )
             if source == Source.USES
             else records

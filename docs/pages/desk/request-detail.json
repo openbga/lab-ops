@@ -5,7 +5,7 @@
   ],
   "title": "Ticket",
   "purpose": "Read a ticket and its conversation, answer the client, record time, and manage its assignment, status or complaint.",
-  "summary": "Read the ticket and conversation. Use Add entry to reply, write a note or log a call. Update fulfilment on an order. Check approvals, tasks and time worked before resolving.",
+  "summary": "Read the ticket and conversation. Use Add entry to reply, write a note or log a call. Update order fulfilment or record a pickup outcome when those actions are offered. Check approvals, tasks and time worked before resolving.",
   "tasks": [
     {
       "title": "Answer the client",
@@ -150,6 +150,34 @@
         {
           "label": "Review fulfilment",
           "description": "Current item answers differ from the answers on the previous fulfilment decision. Check the corrected amounts. Fulfilment starts at Requested for these answers. Partly filled and Filled require approvals on the current item answers whenever approval steps apply."
+        }
+      ]
+    },
+    {
+      "title": "Standing pickup",
+      "paragraphs": [
+        "These details appear on tickets from a standing schedule when you open them with ordinary staff ticket access. Pickup details stay available after the ticket is resolved or closed."
+      ],
+      "items": [
+        {
+          "label": "Pickup window",
+          "description": "The local service date and start and end times in the schedule's time zone. The ticket's initial subject includes the service date."
+        },
+        {
+          "label": "Pickup outcome",
+          "description": "Pending until a decision. Collected or Cancelled shows the latest decision. Missed appears once the window ends without a current collection or cancellation recorded before the end. A missed window can appear beside a later Collected or Cancelled."
+        },
+        {
+          "label": "Record pickup",
+          "description": "Opens the form to record or correct a decision, including returning it to Pending. Each decision requires a reason and keeps the earlier decisions in Pickup history. The current outcome also appears on the ticket in the portal."
+        },
+        {
+          "label": "Pickup notices",
+          "description": "Appears when the job records a missed window. Queued for gives the number of staff recipients recorded at that time. No recipients means the job marked the miss after a decision had been recorded or had nobody eligible to notify. The recipient count records the original queueing, and delivery can still be pending or skipped."
+        },
+        {
+          "label": "Conversation",
+          "description": "Shows changes to the pickup outcome and when the job records a missed window. Decision reasons are available in Pickup history on Record pickup."
         }
       ]
     },
@@ -840,6 +868,10 @@
     "assistants/desk_actions.py",
     "assistants/mutations.py",
     "desk/fulfilment.py",
-    "desk/fulfilment_views.py"
+    "desk/fulfilment_views.py",
+    "pickups/outcomes.py",
+    "pickups/ticket_views.py",
+    "pickups/escalation.py",
+    "pickups/templates/pickups/outcome.html"
   ]
 }

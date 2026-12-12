@@ -73,6 +73,7 @@ PHRASES = {
     "mentioned": "A colleague mentioned you in an internal note on a ticket.",
     "first_response_breached": "A ticket has passed its first-response target.",
     "resolution_breached": "A ticket has passed its resolution target.",
+    "pickup_missed": "A scheduled pickup is still pending after its window ended.",
     # desk.emergency: to supervisors and reviewers when someone starts emergency access.
     "emergency_access": "A member of staff used emergency access to the patient information on "
     "this ticket. Each use waits for a review by someone other than the person who used it.",

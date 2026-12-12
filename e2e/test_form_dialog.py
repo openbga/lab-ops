@@ -21,6 +21,7 @@ from labeval_dialogs import labeval_surfaces
 from mail_dialogs import mail_surfaces
 from management_dialogs import management_surfaces
 from personnel_dialogs import personnel_surfaces
+from pickup_dialogs import pickup_surfaces
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
 from privacy_dialogs import privacy_surfaces
@@ -1518,6 +1519,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         management_surfaces(),
         change_surfaces(),
         checklist_surfaces(),
+        pickup_surfaces(),
         agreement_surfaces(),
         continuity_surfaces(),
         equipment_surfaces(),

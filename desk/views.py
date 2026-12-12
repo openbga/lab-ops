@@ -41,6 +41,7 @@ from jobs.actor import is_system_account
 from links.search import request_ids_for_identifier
 from locations.models import locations_enabled
 from locations.timezones import additional_laboratories
+from pickups.outcomes import has_pickup, staff_pickup
 from region_access.clients import staff_clients
 from service_levels.templatetags.clocks import clock_parts
 from taxonomy import terms
@@ -146,6 +147,7 @@ def _openable_or_404(user, pk):
             openable_requests(user, roles=roles)
             .annotate(
                 work_only=Q(category__is_restricted=False) & ~Exists(ordinary),
+                has_pickup=has_pickup(),
                 has_tasks=Exists(Task.objects.filter(ticket_id=OuterRef("pk"))),
                 has_approvals=Exists(Current.objects.filter(ticket_id=OuterRef("pk"))),
             )
@@ -929,6 +931,8 @@ def _detail_context(request, request_obj, composer=None):
         .select_related("author", "withdrawn_by")
         .order_by("-created_at", "-pk")
     )
+    if read_only:
+        entries = entries.exclude(event_action__in=("pickup_changed", "pickup_missed"))
     entries = describe(visible_entries(entries, duplicates))
     is_following, follow_version = False, 0
     ticket_tags = []
@@ -971,6 +975,7 @@ def _detail_context(request, request_obj, composer=None):
         "is_following": is_following,
         "follow_version": follow_version,
         "ticket_tags": ticket_tags,
+        "pickup": None if read_only else staff_pickup(actor=user, ticket=request_obj),
         "fulfilment": None if read_only else staff_fulfilment(actor=user, request=request_obj),
         "uses_problem_reasons": request_obj.category.key in PROBLEM_REASON_CATEGORIES,
         "time_worked": None if read_only else time_summary(request_obj, user, supervisor),

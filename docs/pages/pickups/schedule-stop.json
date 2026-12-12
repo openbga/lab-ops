@@ -1,0 +1,66 @@
+{
+  "id": "pickups-schedule-stop",
+  "routes": [
+    "pickups:stop"
+  ],
+  "title": "Stop standing pickup",
+  "purpose": "End ticket generation for one standing pickup schedule and retain its history.",
+  "summary": "End a standing pickup schedule. Tickets already opened keep their pickup windows, outcomes and history.",
+  "tasks": [
+    {
+      "title": "End recurring pickups",
+      "steps": [
+        "Check the schedule you are stopping.",
+        "Enter a [[Reason]] and select [[Stop standing pickup]]."
+      ]
+    },
+    {
+      "title": "Replace the schedule",
+      "steps": [
+        "Stop the current schedule.",
+        "On [[Standing pickups]], select [[New standing pickup]] and enter the replacement details."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Stopping ends ticket generation for this schedule once the stop is saved.",
+    "You can still record outcomes on existing pickup tickets.",
+    "The stop is permanent. Use [[New standing pickup]] when the site needs another schedule."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "Available to administrators, account managers and client services staff with access to this site. A schedule can be stopped when the client or site is inactive. If it has already been stopped, return to Standing pickups and check History."
+      ],
+      "items": [
+        {
+          "label": "Schedule",
+          "description": "The client organization, site, schedule number, window and time zone identify the schedule you are about to stop."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why the schedule is stopping. Standing pickups lists the reason, staff member and time in History."
+        },
+        {
+          "label": "Stop standing pickup",
+          "description": "Ends ticket generation after the stop is saved. Existing tickets keep their status, pickup outcomes and missed-window checks. This action is permanent for this schedule."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Standing pickups without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "pickups/urls.py",
+    "pickups/views.py",
+    "pickups/forms.py",
+    "pickups/templates/pickups/form.html",
+    "pickups/templates/pickups/site.html",
+    "pickups/services.py",
+    "pickups/models.py",
+    "pickups/tests/test_site_pages.py"
+  ]
+}

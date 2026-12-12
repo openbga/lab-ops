@@ -76,6 +76,7 @@ INSTALLED_APPS = [
     "inbound",
     "webhooks",
     "retention",
+    "pickups",
     "privacy",
     "due",
     "ticket_mail",

@@ -77,6 +77,12 @@ JOBS = (
         "client_notices.delivery.queue_client_notices",
     ),
     Job(
+        "standing_pickups",
+        "Standing pickups",
+        "Opens a ticket for each scheduled pickup and alerts staff to missed service windows.",
+        "pickups.jobs.run_pickups",
+    ),
+    Job(
         "send_notices",
         "Send email notices",
         "Sends email notices that are waiting and retries those that could not be sent.",
@@ -127,6 +133,7 @@ NOTICE_TOPICS = {
     "ticket_mail.reply": "ticket_mail.outbound.prepare",
     "desk.request": "desk.notifications.prepare_request_notice",
     "desk.breach": "desk.notifications.prepare_breach_notice",
+    "pickups.missed": "pickups.escalation.prepare_notice",
     "routing.rule": "routing.notices.prepare",
     "client_notices.available": "client_notices.delivery.prepare",
     "due.work": "due.reminders.prepare",

@@ -425,6 +425,31 @@ For a bulk update, open **Spreadsheet import**. Download the corresponding CSV t
 organizations before their sites, contacts or external identifiers. Check the preview for creates,
 updates, unchanged rows and errors. Confirm the file only when the changes match your intent.
 
+#### Schedule and follow standing pickups
+
+1. In **Client organizations**, open the client and find the site under **Sites**. Select
+   **Standing pickups**. Staff can read schedules and history for sites in their scope.
+   Administrators, account managers and client services staff can also manage schedules there.
+2. Select **New standing pickup**. Choose the **Ticket category** and **Weekdays**. Enter the
+   **First date** and, if the schedule ends on a known date, **Last date**. Set **Window start**
+   and **Window end** in the chosen **Time zone**.
+3. Enter a **Reason** and select **Create standing pickup**. For example, set up a Tuesday
+   pickup of office correspondence from 2:00 to 3:00 pm in the site's time zone. Check that
+   the schedule appears under **Schedules**.
+4. After the job runs on a service date, open the ticket from **Pickup tickets** if it is
+   within your ticket access. Check **Pickup window** and **Pickup outcome**. Select
+   **Record pickup**, choose **Collected** or **Cancelled**, enter the reason and save.
+   Use the same action to correct a decision. Choose **Pending** to leave the pickup unresolved
+   while retaining earlier decisions.
+5. To change or end the schedule, select **Stop standing pickup** and give a reason. For a
+   change, create a replacement with the new details. Use the individual tickets to record
+   outcomes for pickups that already have tickets.
+
+A window shows **Missed** if it ends without a current collection or cancellation recorded
+in time. **Pickup notices** shows the number of staff recipients the job recorded.
+A recorded late outcome and the missed window can appear together. The pickup outcome and
+the ticket's open or closed status are independent.
+
 ### 11. Save a view
 
 Set the filters and sort on **Tickets**, then select **Save view**. Give it a name.
@@ -1336,6 +1361,11 @@ If your ticket shows **Closed as a duplicate**, follow the number after **Work c
 when it appears. On the continuing ticket, check **Duplicates** under **Details** for any
 closed duplicates you can still read. Open a linked ticket to read the messages and files
 shared there. A notice about a duplicate takes you to your closed ticket after sign-in.
+
+If a ticket is for a standing pickup, **Pickup window** shows the service date, start and end
+in the schedule's time zone. **Pickup outcome** shows where the pickup stands. A missed window
+can appear alongside a collection or cancellation that the laboratory recorded after the window
+ended. You can see the same pickup details after the ticket closes.
 
 ### 23. Decide a client approval
 

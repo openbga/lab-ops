@@ -307,6 +307,24 @@ resolution for all or selected categories. The requirement starts off. When it a
 the ticket needs at least one current minute when it moves to Resolved. A later correction
 leaves that status in place.
 
+### Standing pickups
+
+Staff who maintain a client site's records can schedule recurring pickups, such as collecting
+office correspondence. A schedule specifies weekdays, a first date, an optional last date, and
+a same-day window in the selected time zone. The scheduled job opens one ticket on each service
+date. The ticket follows standard routing and service targets. Use a pickup form for a
+one-time request.
+
+Staff with ordinary access to the ticket record whether the pickup was collected or cancelled.
+A reason goes with every decision or correction. The pickup has its own outcome, even on a
+closed ticket. A missed window remains on record after a late decision. The job prepares notices
+for eligible staff responsible for an unresolved pickup. Clients with access to the ticket see
+its window and outcome in the portal. Reasons, staff names and notice details stay on the desk.
+
+To change a schedule, stop it with a reason and create its replacement. Stopping ends future
+ticket generation. Previously opened tickets and their history remain available.
+[Standing pickup workflow](workflows.md#schedule-and-follow-standing-pickups)
+
 ### Complaints and feedback
 
 Staff can mark a ticket as a complaint. The assignee or a supervisor records whether to
@@ -2161,7 +2179,8 @@ One command, `manage.py run_scheduled_jobs`, run by the deployment's scheduler e
 retries notices, sends service target notices, evaluates timed ticket rules, closes resolved
 tickets after the configured period, and prepares approval and [Due
 reminders](#dated-work-and-reminders). It creates dated [checklist runs](#recurring-checklists)
-before checking Due reminders. It queues email for [client notices](#client-notices)
+before checking Due reminders. It opens tickets and checks missed windows for [standing
+pickups](#standing-pickups). It queues email for [client notices](#client-notices)
 that come into effect after posting. It counts the nonconformance module's trend rules and
 removes typing kept across a sign-out after 24 hours. It sends and retries [outbound
 webhooks](#outbound-webhooks) for connected systems. It also checks stored signatures,

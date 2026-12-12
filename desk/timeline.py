@@ -7,6 +7,7 @@ from accounts.models import User
 from core.countries import COUNTRIES
 from locations.models import PerformingLaboratory, Region
 from locations.timezones import display_time, reader_zone
+from pickups.models import PickupStatus
 from request_forms.models import CHOICE_KINDS, FieldValue
 from routing.models import RuleRevision
 from taxonomy.choices import Priority
@@ -18,6 +19,7 @@ from .models import Channel, ComplaintDecision, EntryKind, FulfilmentStatus, Sta
 COUNTRY = {"": "No country recorded", **dict(COUNTRIES)}
 STATUS = dict(Status.choices)
 FULFILMENT = dict(FulfilmentStatus.choices)
+PICKUP = dict(PickupStatus.choices)
 PRIORITY = dict(Priority.choices)
 CHANNEL = dict(Channel.choices)
 DECISION = dict(ComplaintDecision.choices)
@@ -135,6 +137,10 @@ def _phrase(action, data, teams, users, laboratories):
         return f"Assigned to {_name(person)}" if person else "Assignee cleared"
     if action == "duplicate_linked":
         return "A duplicate ticket was linked"
+    if action == "pickup_changed":
+        return f"Pickup changed from {PICKUP[data['old']]} to {PICKUP[data['new']]}"
+    if action == "pickup_missed":
+        return "Pickup window missed"
     if action == "fulfilment_changed":
         return f"Fulfilment changed from {FULFILMENT[data['old']]} to {FULFILMENT[data['new']]}"
     if action == "status_changed":
@@ -272,6 +278,14 @@ def audit_changes(events, *, request):
     for event in events:
         event.changes = []
         event.placement_exception = ""
+        if event.action == "request.pickup_changed":
+            event.changes.append(
+                ("Pickup outcome", PICKUP[event.after["old"]], PICKUP[event.after["new"]])
+            )
+        if event.action == "request.pickup_missed":
+            event.changes.append(
+                ("Pickup notices", "Not queued", str(event.after["recipient_count"]))
+            )
         if event.action == "request.problem_reason_changed":
             before, after = (
                 state["problem_reason_name"] or "No problem reason"

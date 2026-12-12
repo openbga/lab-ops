@@ -111,7 +111,7 @@
         },
         {
           "label": "Active",
-          "description": "Edit only. Clear it to stop working with the organization. Its records and history stay readable, and its portal accounts keep their own Active setting."
+          "description": "Edit only. Clear it to stop working with the organization. Its records and history stay readable, and its portal accounts keep their own Active setting. New standing pickup schedules require an active organization. Ticket generation pauses on existing schedules while the organization is inactive."
         },
         {
           "label": "Reason for change",
@@ -161,6 +161,8 @@
     "region_access/clients.py",
     "clients/tests/test_client_regions.py",
     "core/lookups.py",
-    "request_forms/selectors.py"
+    "request_forms/selectors.py",
+    "desk/pickups.py",
+    "pickups/services.py"
   ]
 }

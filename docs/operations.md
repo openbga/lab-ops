@@ -622,6 +622,15 @@ A change to a person's client access can leave a step without an eligible assign
 A client manager can reassign a pending step with a reason. Onboarding reminders go
 only to the current assignee while they have access to the organization.
 
+## Upgrade for standing pickups
+
+Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.
+Run `python manage.py migrate` and `python manage.py check_history` before restarting
+the web service and scheduler from the same release. The upgrade starts with an empty schedule
+register. A staff member who manages an active client site can create its first schedule.
+Review the ticket category, normal intake rules and team assignments before starting.
+Migration `pickups.0001_initial` refuses reversal once a schedule has been recorded.
+
 ## Upgrade for recurring checklists
 
 Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.
@@ -939,10 +948,10 @@ module is on, sends and retries registered webhooks (`send_webhooks`), removes t
 across a sign-out after 24 hours, [scans attachments](#attachment-scanning)
 (`scan_attachments`) when configured, checks stored signatures,
 and verifies and extends the chain of audit seals.
-`due_reminders`, `count_trends` and `queue_client_notices` run before `send_notices` so their
-emails can go out in the same run. **Queue client notices** prepares email for client notices
-that have come into effect, processing up to 500 recipients per scheduled run. A notice can
-start sending when posted if it is already in effect. Future-dated notice email and retries
+`due_reminders`, `count_trends`, `standing_pickups` and `queue_client_notices` run before
+`send_notices` so their emails can go out in the same run. **Queue client notices** prepares
+email for client notices that have come into effect, processing up to 500 recipients per
+scheduled run. A notice can start sending when posted if it is already in effect. Future-dated notice email and retries
 need the scheduler. Portal availability follows effective dates regardless of the scheduler.
 Without the scheduler, other changes can still trigger an initial send, and a trend rule is
 counted on save. Webhooks wait for the scheduler for their first attempt and all retries.
@@ -956,6 +965,22 @@ dates wait for the next invocation. To catch up after a long pause, run
 `python manage.py run_scheduled_jobs --job generate_checklists`. Check **Scheduled jobs**
 for the count created and any busy schedules. A new run first appears in Due when
 the job creates it.
+
+**Standing pickups** runs before **Send email notices**. It opens tickets on each schedule's local
+service dates, up to 100 tickets per invocation and seven dates per schedule. After a pause,
+the job catches up on eligible dates, earliest first for each schedule. Busy records and
+remaining dates wait for the next run. A site, client, category or team that prevents intake
+can leave work outstanding. Fix the intake problem to resume from the outstanding dates,
+or stop the schedule to end generation. A stopped schedule's existing tickets still have
+their pickup windows checked.
+
+Run `python manage.py run_scheduled_jobs --job standing_pickups` to check now. On **Scheduled
+jobs**, check **Last run did** for tickets opened, windows missed, unavailable schedules,
+notices recorded and work left for the next run. A pickup ticket records its number of notices
+even when that number is zero. The outbox can attempt delivery as soon as the miss is recorded.
+**Send email notices** handles waiting notices. Both paths check that the pickup still needs
+attention and its recipients still qualify. When email is off, recorded notices are marked as
+not sent and cannot be sent later.
 
 Due reminders start off. An administrator with access to every region enters both intervals
 under **Due > Reminders**. The job prepares personal reminders and one notice per overdue item

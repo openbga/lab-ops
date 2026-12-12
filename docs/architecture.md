@@ -2386,6 +2386,37 @@ the trends above) runs before `send_notices`, so the notices of a trend it reach
 same run. Possible recurrences (`nonconformance.recurrence`, below) add a notice topic and no
 periodic work. Later items add their periodic work and their notice topics to the registry.
 
+### Standing pickups
+
+Schedule reads require ordinary staff access to the client directory. With region access on,
+site access also requires scope over the site's country, using the client country when the site
+has none. Client managers in that scope can create or stop schedules. Creation locks the site
+to check for duplicates. Generation and stopping share the schedule lock. The schedule, its
+stop, generated occurrences and pickup decisions are append-only.
+
+Each schedule's IANA time zone defines its service dates. Calendar evaluation uses the first
+occurrence of a repeated clock time and moves a skipped clock time forward by the gap. If the
+adjustment would collapse the window, the window keeps its original duration in clock minutes.
+An occurrence stores the resolved start and end instants. Schedule and date uniquely identify
+an occurrence. Automated opening uses the Scheduled jobs account and ordinary internal ticket
+intake. Ticket, occurrence and change history commit together. A job can retry a busy schedule
+or an interrupted transaction without opening a second ticket for that date.
+
+Recording a pickup outcome locks the ticket and checks ordinary staff access and the ticket's
+revision. The outcome revision and attributed ticket event commit together. Reasons remain
+on the pickup records. The pickup decision leaves ticket status and service clocks alone.
+The portal reads the associated pickup window and outcome through its ordinary ticket scope.
+
+Miss detection locks the ticket and occurrence and records each missed window once.
+A collection or cancellation recorded before the window ends prevents escalation while that
+decision stands. A late decision preserves the miss and suppresses new notices for a pickup
+already resolved. A miss and any staff outbox notices commit together. The outbox checks the
+recipient's current responsibility, access and notice preferences, and whether the pickup is
+still pending. A miss can have no eligible recipients. A notice refers to the ticket number
+with a fixed message and a sign-in link.
+[Scheduling](../pickups/calendar.py) · [Generation](../pickups/jobs.py) ·
+[Outcomes](../pickups/outcomes.py) · [Escalation](../pickups/escalation.py)
+
 ## Ticket forms
 
 A form belongs to a category. Its fields define types, validation, catalog choices and who may

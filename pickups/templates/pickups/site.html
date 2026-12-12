@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Standing pickups · {{ site.name }} · OpenBGA Lab Ops{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</li>
+  <li>{{ site.name }}</li><li>{{ site.client.name }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if can_manage_clients and active %}<a class="btn btn-primary" href="{% url 'pickups:create' site.client_id site.pk %}">{% icon name="plus-lg" %}New standing pickup</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if not active %}{% notice tone="neutral" label="Inactive" %}New schedules and tickets require an active site and organization. Existing schedules can still be stopped.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Schedules" count=schedules|length table=True %}
+    {% if can_manage_clients and schedules %}<p class="vr-muted small">To change a schedule, stop it and create another. Existing tickets stay unchanged.</p>{% endif %}
+    {% list_results items=schedules empty_title="No standing pickups" empty_body="Schedules for this site appear here." %}
+      <div class="vr-table-wrap"><table class="table vr-table vr-table-compact">
+        <thead><tr><th scope="col">Schedule</th><th scope="col">Status</th><th scope="col">Weekdays</th><th scope="col">Window</th><th scope="col">Dates</th><th scope="col">Ticket category</th>{% if can_manage_clients %}<th scope="col">Action</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for schedule in schedules %}
+          <tr>
+            <th scope="row">Schedule {{ schedule.pk }}</th>
+            <td>{% if schedule.stop %}{% status label="Stopped" plain=True %}{% elif schedule.ended %}{% status label="Ended" plain=True %}{% elif not active %}{% status label="Inactive" plain=True %}{% elif not schedule.category_available %}{% status label="Category unavailable" tone="warning" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</td>
+            <td class="vr-wrap">{{ schedule.days }}</td>
+            <td>{{ schedule.starts_at|time:"H:i" }}–{{ schedule.ends_at|time:"H:i" }}<br>{{ schedule.time_zone }}</td>
+            <td>{{ schedule.first_on|date:"Y-m-d" }}{% if schedule.last_on %}<br>to {{ schedule.last_on|date:"Y-m-d" }}{% else %}<br>onwards{% endif %}</td>
+            <td class="vr-wrap"><div class="vr-break-anywhere">{{ schedule.category.name }}<span class="vr-sub">{{ schedule.category.parent.name }}</span></div></td>
+            {% if can_manage_clients %}<td>{% if not schedule.stop %}<a href="{% url 'pickups:stop' site.client_id site.pk schedule.pk %}">Stop standing pickup<span class="visually-hidden"> for schedule {{ schedule.pk }}</span></a>{% else %}—{% endif %}</td>{% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% endfill %}
+  {% panel title="Pickup tickets" heading_id="pickup-tickets-heading" table=True class="mb-3" %}
+    {% list_results items=tickets paginate=False noun="tickets" empty_title="No pickup tickets to show" empty_body="Tickets you can read appear here in service date order, newest first." %}
+      <div class="vr-table-wrap"><table class="table table-hover vr-table">
+        <thead><tr><th scope="col">Ticket</th><th scope="col">Service date</th><th scope="col">Window</th><th scope="col">Pickup</th><th scope="col">Schedule</th></tr></thead>
+        <tbody>
+          {% for visit in tickets %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'desk:request-detail' visit.ticket_id %}">{{ visit.ticket.number }}</a></th>
+            <td>{{ visit.service_date|date:"Y-m-d" }}</td>
+            <td>{{ visit.summary.window }}</td>
+            <td>{% if visit.summary.missed %}{% status label=visit.summary.label tone="warning" plain=True %}{% else %}{{ visit.summary.label }}{% endif %}</td>
+            <td>{{ visit.schedule_id }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% endlist_results %}
+    {% if tickets.has_other_pages %}{% pagination page_obj=tickets noun="tickets" fixed_size=True anchor="pickup-tickets-heading" %}{% endif %}
+  {% endpanel %}
+  {% history_panel events=history %}
+    {% for title, event in history %}{% history_item title=title at=event.created_at actor=event.actor reason=event.reason %}{% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=site.name %}{% endblock %}

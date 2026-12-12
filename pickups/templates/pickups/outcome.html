@@ -1,0 +1,21 @@
+{% extends "desk/request_action.html" %}
+{% load ui %}
+{% block action_intro %}
+  {% with pickup=form.pickup.summary %}
+    <p>{{ pickup.service_date|date:"Y-m-d" }} · {{ pickup.window }} · <strong>{{ pickup.label }}</strong></p>
+  {% endwith %}
+  <p>The client sees the outcome. Recording it leaves the ticket status unchanged.</p>
+  {% if form.pickup.history %}
+    <details>
+      <summary>Pickup history</summary>
+      <ol class="vr-timeline">
+        {% for item in form.pickup.history %}
+          {% history_item title=item.get_status_display at=item.created_at actor=item.actor reason=item.reason %}
+        {% endfor %}
+      </ol>
+    </details>
+    {% if form.pickup.summary.status != "pending" %}
+      <p>Choose Pending to undo an outcome. Earlier decisions stay in the history.</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

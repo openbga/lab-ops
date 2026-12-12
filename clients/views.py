@@ -25,6 +25,7 @@ from core.concurrency import one_reading, reading_account
 from core.grids import active_filters
 from core.lists import list_response, return_list_params, toolbar_context
 from core.models import AccessKind, AuditEvent
+from pickups.services import sites_for
 from region_access.clients import require_client, staff_clients, without_region
 from region_access.scope import policy_off, region_grants
 
@@ -391,7 +392,11 @@ def client_detail(request, pk):
         return HttpResponseNotAllowed(["GET", "HEAD"])
     contacts = list(client.contacts.prefetch_related("sites"))
     portal_users = list(_portal_accounts(client))
-    sites = list(client.sites.order_by("-is_active", "name", "pk"))
+    sites = list(
+        client.sites.annotate(
+            pickups_visible=Exists(sites_for(request.user).filter(pk=OuterRef("pk")))
+        ).order_by("-is_active", "name", "pk")
+    )
     overview = _requests_overview(request, client)
     onboarding_panel = _onboarding(request.user, client)
     agreement_panel = _agreements(request.user, client)

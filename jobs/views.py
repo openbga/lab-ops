@@ -38,6 +38,7 @@ EVENT_LABELS = {
     "rule_matched": "Ticket rule matched",
     "first_response_breached": "First-response target passed",
     "resolution_breached": "Resolution target passed",
+    "pickup_missed": "Pickup window missed",
     "password_marked_compromised": "Password marked as compromised",
     "authenticator_removed": "Authenticator removed",
     "authenticator_added": "Authenticator added",
@@ -62,6 +63,9 @@ EVENT_LABELS = {
 # A job's last-run counts in words: key -> (one, many). Keys not listed are left out.
 COUNT_WORDS = {
     "created": ("checklist run created", "checklist runs created"),
+    "generated": ("pickup ticket opened", "pickup tickets opened"),
+    "missed": ("pickup window missed", "pickup windows missed"),
+    "unavailable": ("pickup schedule unavailable", "pickup schedules unavailable"),
     "closed": ("ticket closed", "tickets closed"),
     "kept_open": (
         "ticket kept open until its complaint review",
