@@ -192,6 +192,7 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),
     path("admin/", admin.site.urls),
     path("clients/", include("clients.urls")),
+    path("client-notices/", include("client_notices.urls")),
     path("portal/", include("clients.portal_urls")),
     path("requests/", include("desk.urls")),
     path("teams/", include("teams.urls")),

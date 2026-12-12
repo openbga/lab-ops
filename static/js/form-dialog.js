@@ -120,6 +120,7 @@
       if (field && field.getClientRects().length) {
         field.focus();
       } else {
+        content.scrollTop = 0; // Begin the review with its first content visible.
         title.setAttribute("tabindex", "-1");
         title.focus();
       }

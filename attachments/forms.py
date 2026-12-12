@@ -64,6 +64,13 @@ class FilesInput(forms.FileInput):
 
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
+        # The form and the drop target both label this control. Announce the action
+        # once and keep the limits alongside any existing help and field errors.
+        attributes = context["widget"]["attrs"]
+        if field_id := attributes.get("id"):
+            attributes["aria-labelledby"] = f"{field_id}-action"
+            existing = attributes.get("aria-describedby", "")
+            attributes["aria-describedby"] = f"{existing} {field_id}-limits".strip()
         context["widget"].update(
             {
                 "allowed": ALLOWED_TEXT,

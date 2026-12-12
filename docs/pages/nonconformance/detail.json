@@ -225,6 +225,10 @@
         {
           "label": "Client told",
           "description": "Told on a date, how and by whom; or No need to tell a client; or Not recorded."
+        },
+        {
+          "label": "Client notice number",
+          "description": "Shown when a posted notice is linked to the Client told record. Administrators and supervisors with unrestricted region access can open the notice and see if it was withdrawn. Other staff see the number."
         }
       ]
     },
@@ -543,7 +547,8 @@
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the record and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, severity, source, decision on reported results, client told, effectiveness, CAPA decision, due date, owner or person show the value before and after. Text typed into the record is not repeated here. Action entries add the action's due date and person. File entries add the file's name, one entry for each file added; a withdrawal shows its reason. Linked record entries add the record's type and label, as the link reads now, and what it is to this record, such as Order ORD-TEST-000042 (Reviewed, not affected). Linked nonconformance entries add Related to, Recurrence of or Recurred in, with the other record's number, and are recorded on both records. Closed adds the signed closing's number (Signed closing 1). CAPA entries add the CAPA's number, and are recorded on the CAPA too. Marked as a possible recurrence adds the CAPA's number (Of CAPA-000004), and Recurrence decision recorded adds it with the decision (Of CAPA-000004: Not a recurrence) and the note as the reason; both are recorded on the CAPA too. A removal shows its reason. The linking or removal of a ticket you may not open is left out, with its reason."
+        "Every change to the record and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, severity, source, decision on reported results, client told, effectiveness, CAPA decision, due date, owner or person show the value before and after. Text typed into the record is not repeated here. Action entries add the action's due date and person. File entries add the file's name, one entry for each file added; a withdrawal shows its reason. Linked record entries add the record's type and label, as the link reads now, and what it is to this record, such as Order ORD-TEST-000042 (Reviewed, not affected). Linked nonconformance entries add Related to, Recurrence of or Recurred in, with the other record's number, and are recorded on both records. Closed adds the signed closing's number (Signed closing 1). CAPA entries add the CAPA's number, and are recorded on the CAPA too. Marked as a possible recurrence adds the CAPA's number (Of CAPA-000004), and Recurrence decision recorded adds it with the decision (Of CAPA-000004: Not a recurrence) and the note as the reason; both are recorded on the CAPA too. A removal shows its reason. The linking or removal of a ticket you may not open is left out, with its reason.",
+        "Changes to impact include the earlier and later Client notice number when a link was added, changed or removed."
       ],
       "items": [
         {
@@ -633,6 +638,7 @@
     "nonconformance/migrations/0013_external_origin.py",
     "inbound/quality.py",
     "nonconformance/inbound.py",
-    "locations/quality.py"
+    "locations/quality.py",
+    "client_notices/selectors.py"
   ]
 }

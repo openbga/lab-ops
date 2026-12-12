@@ -94,6 +94,8 @@ def _access_ending(user):
 @transaction.non_atomic_requests
 @client_required
 def home(request):
+    from client_notices.portal import pending_acknowledgements
+    from client_notices.selectors import portal_recipients
     from desk.portal_dashboard import home_queues
     from documents.client_instructions import portal_reader
 
@@ -105,11 +107,13 @@ def home(request):
         client = reader.client
         laboratory = PerformingLaboratory.objects.filter(pk=INITIAL_LABORATORY_ID).first()
         queues = home_queues(reader)
+        notices = portal_recipients(reader)
         sections = [
             (item.queue.anchor, item.queue.title)
             for key, item in queues.items()
             if key not in ("waiting", "decisions") or item.count != 0
         ]
+        sections.insert(-3, ("portal-notices-heading", "Notices"))
         sections.insert(-2, ("service-menu-heading", "How can we help?"))
         sections.append(("portal-organization-heading", "Your organization"))
         return render(
@@ -118,6 +122,8 @@ def home(request):
             {
                 "show_instructions": enabled_for(request, "documents") and portal_reader(reader),
                 "queues": queues,
+                "latest_notices": notices[:5],
+                "pending_notice_count": pending_acknowledgements(notices),
                 "open_count": queues["open"].count,
                 "waiting_count": queues["waiting"].count,
                 "page_title": client.name,

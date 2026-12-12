@@ -1,0 +1,8 @@
+{% load ui %}
+{% if recipient.acknowledgement %}
+  {% status label="Acknowledged" tone="success" %}
+{% elif recipient.notice.requires_acknowledgement %}
+  {% status label="Acknowledgement requested" tone="warning" %}
+{% else %}
+  {% status label="No acknowledgement requested" tone="neutral" %}
+{% endif %}

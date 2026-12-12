@@ -36,6 +36,8 @@ from django.views.decorators.http import require_GET
 
 from accounts import kept
 from attachments.downloads import file_response
+from client_notices import selectors as notices
+from client_notices.models import notice_number
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
@@ -855,6 +857,15 @@ def _history(user, nc, actions):
                     changes.append(
                         (label, _coded(names, before.get(key)), _coded(names, after[key]))
                     )
+            old_notice, new_notice = before.get("notice_evidence"), after.get("notice_evidence")
+            if old_notice != new_notice:
+                changes.append(
+                    (
+                        "Client notice number",
+                        notice_number(old_notice) if old_notice else "Not recorded",
+                        notice_number(new_notice) if new_notice else "Not recorded",
+                    )
+                )
             for key, label in PEOPLE.items():
                 if key in after and before.get(key) != after[key]:
                     old = people.get(before.get(key), "Nobody")
@@ -1003,6 +1014,15 @@ def _detail_page(request, pk):
         "nonconformance/nonconformance_detail.html",
         {
             "page_title": f"{nc.number} {nc.title}",
+            "evidence_number": notice_number(nc.notice_evidence_id)
+            if nc.notice_evidence_id
+            else "",
+            "evidence": notices.staff_notices(user)
+            .filter(pk=nc.notice_evidence_id)
+            .values("pk", "withdrawal")
+            .first()
+            if nc.notice_evidence_id
+            else None,
             "nc": nc,
             "actions": actions,
             "open_count": len(open_actions),
@@ -1351,6 +1371,7 @@ def nonconformance_impact(request, pk):
     nc = _record_or_404(user, pk)
     form = ImpactForm(
         request.POST or None,
+        manage_notices=notices.can_manage(user),
         initial={
             **_revision(nc),
             "impact": nc.impact,
@@ -1359,10 +1380,17 @@ def nonconformance_impact(request, pk):
             "client_told_on": nc.client_told_on,
             "client_told_how": nc.client_told_how,
             "client_told_by": nc.client_told_by_id,
+            "notice_evidence": notice_number(nc.notice_evidence_id)
+            if nc.notice_evidence_id
+            else "",
         },
     )
 
     def apply(data):
+        if "notice_evidence" not in request.POST:
+            data.pop("notice_evidence", None)
+        elif "notice_evidence" not in data:
+            raise PermissionDenied("Only a client notice manager can change notice evidence.")
         services.record_impact(actor=user, nc=nc, **data)
 
     return _form_response(

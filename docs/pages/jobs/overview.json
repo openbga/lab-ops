@@ -30,7 +30,7 @@
     }
   ],
   "good_to_know": [
-    "Without a scheduler, notices still go out after changes. Retries, service target notices, timed ticket rules, reminders and automatic closing need the scheduler.",
+    "Without a scheduler, some email is attempted when changes are saved. Future-dated client notice email and retries need the scheduler.",
     "When email is off on this deployment, notices are recorded but never sent, even after email is turned on.",
     "A complaint stays resolved until its review is recorded, whatever the period.",
     "Ticket rules make changes as Automation rules. Automatic closing uses Scheduled jobs. Nobody can sign in as either account.",
@@ -48,7 +48,7 @@
       "items": [
         {
           "label": "Never run",
-          "description": "Shown when no scheduled job has ever started on this deployment. Notices are still sent right after each change, but retries, service target notices, timed ticket rules, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
+          "description": "Shown when no scheduled job has ever started on this deployment. An immediate send can still run when a change is saved. Future-dated client notice email, retries, service target notices, timed ticket rules, reminders and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
         },
         {
           "label": "No run in the last 30 minutes",
@@ -97,6 +97,10 @@
         {
           "label": "Count trends",
           "description": "Counts each trend rule of the nonconformance module that is not retired, as the Scheduled jobs account, and records each trend it reaches, which waits for a supervisor's CAPA decision; the supervisors who receive email notices are told, and Send email notices then sends those notices. A rule someone is changing at that moment, or one written or changed after the run began (its own save counted it), is left for the next run; one retired meanwhile is not counted. A trend decided after the run began still holds its group until the next run. Does nothing while the module is off. Last run did says how many trend rules it counted and trends it reached, for example 3 trend rules counted, 1 trend reached. Ticket trends exclude tickets restricted in their original or current category. A busy ticket can delay the rule until the next run. When a new restriction leaves a pending trend below its threshold, the trend disappears and the next count withdraws it."
+        },
+        {
+          "label": "Queue client notices",
+          "description": "Prepares email for effective client notices with recipients still eligible to read them. It runs before Send email notices. If a notice has more recipients than one run can process, later runs continue the queue."
         },
         {
           "label": "Send email notices",
@@ -148,9 +152,10 @@
     {
       "title": "Email notices",
       "paragraphs": [
-        "Every email notice is recorded with the change that raised it and sent once that change is saved. Before each attempt the application checks that the notice still applies and that the recipient may still read the ticket; a notice that no longer applies is marked not sent. A notice to a person about a change to their sign-in factors is about no ticket: it is checked against the account instead (it still exists, is active and has an email address), and it is sent whatever the person chose on Email notices.",
+        "The application records emails before sending them. Emails prompted by a change can go out once that change is saved. For a future-dated client notice, the scheduler prepares email after its effective date arrives. Before each ticket email attempt the application checks that the event still applies and that the recipient may still read the ticket; a notice that no longer applies is marked not sent. A notice to a person about a change to their sign-in factors is about no ticket: it is checked against the account instead (it still exists, is active and has an email address), and it is sent whatever the person chose on Email notices.",
         "Scheduled jobs work across regions. The Email notices counts and the totals from the last job run have separate visibility rules.",
-        "With team or region access on, ticket notices appear in the counts and table only for tickets you can normally read. This includes notices about emergency access. Notices about accounts or quality records keep their own visibility rules."
+        "With team or region access on, ticket notices appear in the counts and table only for tickets you can normally read. This includes notices about emergency access. Notices about accounts or quality records keep their own visibility rules.",
+        "Client notice email tells the recipient a notice is available and links to the signed-in portal. Before trying it the application checks that the notice is still in effect and the account can still read it. Only administrators with access to every region see these emails here."
       ],
       "items": [
         {
@@ -187,7 +192,7 @@
         },
         {
           "label": "Ticket",
-          "description": "The ticket number, which opens the ticket. Not available to you when you may not open the ticket; the page then also hides who the notice was for. Account notice for a notice to a person about their own sign-in factors: the page shows a dash under For and does not say whose account it was. A notice about a use of emergency access names the ticket that use was for, under the same rule. A notice to supervisors that a trend was reached names the trend, which opens it, when the nonconformance module is on and the trend is visible. A ticket trend below threshold after restrictions or a trend in a disabled module shows Not available to you. A notice to a CAPA's owner of a possible recurrence names the CAPA, which opens it, on the same terms. A Due reminder or Overdue work notice shows Not available to you for the record and a dash for the recipient."
+          "description": "The ticket number, which opens the ticket. Not available to you when you may not open the ticket; the page then also hides who the notice was for. Account notice for a notice to a person about their own sign-in factors: the page shows a dash under For and does not say whose account it was. A notice about a use of emergency access names the ticket that use was for, under the same rule. A notice to supervisors that a trend was reached names the trend, which opens it, when the nonconformance module is on and the trend is visible. A ticket trend below threshold after restrictions or a trend in a disabled module shows Not available to you. A notice to a CAPA's owner of a possible recurrence names the CAPA, which opens it, on the same terms. A Due reminder or Overdue work notice shows Not available to you for the record and a dash for the recipient. Client notice email shows no specific record or recipient."
         },
         {
           "label": "For",
@@ -195,7 +200,7 @@
         },
         {
           "label": "Notice",
-          "description": "Ticket notices include Reply, Waiting on client, Resolved, Assigned, Client reply, Ticket rule matched, First-response target passed and Resolution target passed. Account notices can list several events, including Password marked as compromised, Authenticator removed, Authenticator added and New recovery codes. Supervisors and reviewers can see Emergency access used or Emergency access used to open a restricted ticket. A trend rule sends supervisors Trend reached. A possible recurrence sends the CAPA owner Possible recurrence of a closed CAPA. Dated work appears as Due reminder or Overdue work."
+          "description": "Ticket notices include Reply, Waiting on client, Resolved, Assigned, Client reply, Ticket rule matched, First-response target passed and Resolution target passed. Follow and mention notices appear as Reply on a followed ticket, Status changed on a followed ticket, Assignment changed on a followed ticket, or Mention in an internal note. Account notices can list several events, including Password marked as compromised, Authenticator removed, Authenticator added and New recovery codes. Supervisors and reviewers can see Emergency access used or Emergency access used to open a restricted ticket. A trend rule sends supervisors Trend reached. A possible recurrence sends the CAPA owner Possible recurrence of a closed CAPA. Dated work appears as Due reminder or Overdue work. Email about an effective client notice appears as Client notice available."
         },
         {
           "label": "Status",
@@ -259,6 +264,8 @@
     "nonconformance/recurrence.py",
     "desk/selectors.py",
     "region_access/scope.py",
-    "desk/local_days.py"
+    "desk/local_days.py",
+    "client_notices/delivery.py",
+    "client_notices/tests/test_delivery.py"
   ]
 }

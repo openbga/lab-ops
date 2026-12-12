@@ -561,7 +561,10 @@ The record holds the decision on results the laboratory has already reported: no
 some affected, or not about results, with how the results were reviewed and the conclusion. When
 reported results are affected, it records whether the client was told and, if so, when, how and
 by whom. Containment, root cause, similar cases and this decision can be revised while the
-record is open. Each revision is kept in the history.
+record is open. Each revision is kept in the history. A staff member who can manage
+[client notices](#client-notices) can record an optional notice number alongside **Client told**.
+The laboratory records who was told, how and when. A notice reference is kept in the history
+and in a signed closing that includes it.
 
 The orders, samples, accessions, reports, lots and other records a nonconformance concerns or
 that were reviewed for it are linked to it as records in the laboratory's other systems, sharing
@@ -1603,6 +1606,33 @@ ticket eligible for automatic closing shows the day it can close, when the labor
 set a period. A client reply before closing reopens it. **Instructions** opens the
 [client instructions library](#client-instructions-library) when Controlled documents is on.
 
+## Client notices
+
+Administrators and supervisors with unrestricted region access can post and withdraw notices for
+active client organizations, active sites, or organization types. Use notices for general updates
+such as changes to opening hours. Keep patient information, results, reports and other sensitive
+information out of the title and text. Choose one way to select recipients and review the wording
+and audience before posting. A change to the audience after review requires a fresh review.
+
+The post fixes which accounts are recipients, even when its first day is in the future. Selecting
+an organization or organization type includes its active portal accounts, including accounts
+without a site grant. Selecting a site includes accounts with a current whole-organization
+grant or a grant to that site. Each account counts once. To keep access, the account must
+still be active and belong to the same active organization. A site notice also requires
+access to at least one active site the account qualified through when the notice was posted.
+An account added later never joins an earlier notice.
+
+The portal shows notices during their effective dates, including both the first and optional last
+day in the deployment time zone. A client can acknowledge a notice once when asked. Staff can
+see which accounts acknowledged and open an internal follow-up ticket for an eligible account
+that has yet to acknowledge. Posting keeps the original text and audience in staff history. To
+remove a notice from the portal, withdraw it with a reason.
+
+With email configured, recipients with an email address can get a generic link to sign in and
+read their notices. The email carries only the availability message and sign-in link. Portal
+availability and acknowledgement do not depend on email. The notice records its intended
+audience, and the acknowledgement records the individual account's response.
+
 ## Ticket email
 
 An administrator with access to every region can enable **Ticket email** after the deployment
@@ -1680,23 +1710,25 @@ resolved, the person still the assignee or still responsible for a passed target
 that check read until the notice is sent, so a change made meanwhile waits for it; a notice whose
 ticket or recipient is being changed at that moment is tried again a minute later. A notice about
 sign-in factors is checked against the account instead: it still exists, is active and has an
-email address. With email off
-when a change is saved, its notices are recorded as not sent and are never sent later.
+email address. When email is off, emails queued at the time are recorded as not sent and are
+never sent later.
 
 ### Scheduled jobs
 
 One command, `manage.py run_scheduled_jobs`, run by the deployment's scheduler every few minutes,
 retries notices, sends service target notices, evaluates timed ticket rules, closes resolved
 tickets after the configured period, and prepares approval and [Due
-reminders](#dated-work-and-reminders). It counts the nonconformance module's trend rules and
+reminders](#dated-work-and-reminders). It queues email for [client notices](#client-notices)
+that come into effect after posting. It counts the nonconformance module's trend rules and
 removes typing kept across a sign-out after 24 hours. It also checks stored signatures,
 including those in disabled modules and historical audit and access reviews. Without a
 scheduler, notices triggered by changes are attempted once after each change, and trend rules
 are counted only when a supervisor saves them. The Scheduled jobs page shows administrators
 when each job last ran, warns when no run happened in the last 30 minutes, and lists notices
-that failed or wait to be retried. A notice about sign-in factors appears as Account notice,
-with the account kept private. Changes the jobs make are recorded under a
-"Scheduled jobs" account that cannot sign in. Timed rule actions use the separate
+that failed or wait to be retried. Future-dated client notices become visible in the portal
+on their start date, even when the scheduler is unavailable. A notice about sign-in factors
+appears as Account notice, with the account kept private. Changes the jobs make are recorded
+under a "Scheduled jobs" account that cannot sign in. Timed rule actions use the separate
 "Automation rules" account. With regional access on, only administrators with **Every region**
 see organization-wide totals for ticket jobs. The demonstration has no scheduler.
 

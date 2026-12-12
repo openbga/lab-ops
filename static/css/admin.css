@@ -38,6 +38,7 @@ html[data-theme="dark"] {
   --button-hover-bg: #895d8f;
   --default-button-bg: #7a4a81;
   --default-button-hover-bg: #6a3d70;
+  --selected-row: #49354c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -56,6 +57,7 @@ html[data-theme="dark"] {
     --button-hover-bg: #895d8f;
     --default-button-bg: #7a4a81;
     --default-button-hover-bg: #6a3d70;
+    --selected-row: #49354c;
   }
 }
 
@@ -143,4 +145,9 @@ div.breadcrumbs,
 /* A long name without spaces (a team, an organization) wraps instead of widening the page. */
 ul.vr-held li {
   overflow-wrap: anywhere;
+}
+
+/* Mark links within an account's read-only field text without relying on colour. */
+#user_form .readonly a {
+  text-decoration: underline;
 }

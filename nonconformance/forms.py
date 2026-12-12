@@ -218,6 +218,11 @@ class InvestigationForm(RevisionForm):
 class ImpactForm(RevisionForm):
     kept_fetched = ("client_told_by",)
 
+    def __init__(self, *args, manage_notices=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not manage_notices:
+            del self.fields["notice_evidence"]
+
     impact = forms.ChoiceField(
         label="Decision on reported results", choices=Impact.choices, widget=forms.RadioSelect
     )
@@ -247,6 +252,16 @@ class ImpactForm(RevisionForm):
     )
     client_told_by = StaffChoiceField(
         required=False, label="Told by", empty_label="Choose a person"
+    )
+    notice_evidence = forms.CharField(
+        label="Client notice number",
+        required=False,
+        max_length=22,
+        help_text=(
+            "For Client told, you can link a notice such as CN-000123 that was in effect "
+            "by the date above. Verify who was told. Posting alone does not confirm receipt. "
+            "Clear the number to remove the link."
+        ),
     )
     reason = reason_field(
         max_length=4000,

@@ -118,6 +118,10 @@ FORM_SURFACES = {
     "internal_audits:programme-item-edit": "lg",
     "internal_audits:programme-item-remove": "lg",
     "internal_audits:programme-approve": "lg",
+    # Client notices
+    "client_notices:create": "lg",
+    "client_notices:withdraw": "lg",
+    "client_notices:follow-up": "lg",
     # Request desk
     "desk:request-create": "lg",
     "desk:request-assign": "lg",

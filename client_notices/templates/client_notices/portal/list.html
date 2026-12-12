@@ -1,0 +1,15 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% include "client_notices/portal/_pending_count.html" with count=pending_notice_count only %}</li>
+{% endpage_meta %}
+{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% list_results items=page_obj paginate=False empty_title="No current notices" %}
+    {% include "client_notices/portal/_table.html" with recipients=page_obj only %}
+  {% endlist_results %}
+  {% if page_obj %}{% pagination page_obj=page_obj noun="notices" fixed_size=True %}{% endif %}
+{% endpanel %}
+{% endblock %}

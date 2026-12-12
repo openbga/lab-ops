@@ -62,7 +62,7 @@ def test_pager_has_visible_focus(page: Page, sign_in_as, theme):
 
 def test_theme_choice_returns_keyboard_focus(page: Page, sign_in_as):
     sign_in_as("technical")
-    toggle = page.get_by_role("button", name="Theme", exact=True)
+    toggle = page.get_by_role("button", name=re.compile(r"^Theme: (System|Light|Dark)$"))
     toggle.focus()
     toggle.press("Enter")
     page.keyboard.press("ArrowDown")
@@ -179,7 +179,7 @@ def test_phone_portal_destinations_are_all_visible_without_margin(page: Page, si
         )
     )
     expect(page.get_by_role("group", name="Theme")).to_have_count(0)  # Closed dropdown.
-    page.get_by_role("button", name="Theme", exact=True).click()
+    page.get_by_role("button", name=re.compile(r"^Theme: (System|Light|Dark)$")).click()
     expect(page.get_by_role("group", name="Theme")).to_be_visible()
 
 

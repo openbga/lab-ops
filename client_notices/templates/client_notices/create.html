@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url 'client_notices:list' as list_url %}{% breadcrumbs section="Client notices" section_url=list_url %}{% endblock %}
+{% block content %}
+{% url 'client_notices:list' as cancel_url %}
+{% form_page form=form cancel_url=cancel_url submit_label="Review notice" %}
+  <fieldset class="vr-form-section">
+    <legend>Notice</legend>
+    {{ form.title.as_field_group }}
+    {{ form.body.as_field_group }}
+    <p class="vr-form-note">Keep patient information, results and reports out of client notices.</p>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Availability</legend>
+    <p class="vr-form-note">Dates follow the laboratory calendar. Recipients can read the notice through the end date.</p>
+    {{ form.starts_on.as_field_group }}
+    {{ form.ends_on.as_field_group }}
+    {{ form.requires_acknowledgement.as_field_group }}
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Audience</legend>
+    <p class="vr-form-note">Choose one audience field. You can select multiple items in that field.</p>
+    {{ form.client_ids.as_field_group }}
+    {{ form.site_ids.as_field_group }}
+    {{ form.organization_types.as_field_group }}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

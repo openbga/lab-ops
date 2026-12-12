@@ -30,6 +30,10 @@ EVENT_LABELS = {
     "resolved": "Resolved",
     "assigned": "Assigned",
     "client_reply": "Client reply",
+    "follow_reply": "Reply on a followed ticket",
+    "follow_status": "Status changed on a followed ticket",
+    "follow_assignment": "Assignment changed on a followed ticket",
+    "mentioned": "Mention in an internal note",
     "rule_matched": "Ticket rule matched",
     "first_response_breached": "First-response target passed",
     "resolution_breached": "Resolution target passed",
@@ -48,6 +52,7 @@ EVENT_LABELS = {
     "task_assigned": "Task assigned",
     "emergency_access": "Emergency access used",
     "emergency_ticket": "Emergency access used to open a restricted ticket",
+    "client_notice_available": "Client notice available",
     "trend_reached": "Trend reached",
     "possible_recurrence": "Possible recurrence of a closed CAPA",
 }

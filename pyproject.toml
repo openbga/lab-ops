@@ -30,6 +30,7 @@ dev = [
     "ruff>=0.17.4,<0.18",
 ]
 e2e = [
+    "axe-playwright-python==0.1.10",
     "pytest-playwright>=0.10,<0.11",
 ]
 
@@ -40,6 +41,7 @@ testpaths = [
     "tests",
     "accounts/tests",
     "clients/tests",
+    "client_notices/tests",
     "region_access/tests",
     "locations/tests",
     "teams/tests",

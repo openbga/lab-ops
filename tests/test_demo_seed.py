@@ -10,12 +10,14 @@ from accounts.models import User
 from accounts.roles import CAPABILITIES, ROLES, has_capability, has_role
 from approvals.models import Attempt, State
 from audit_review.seed import UNUSED_USERNAME
+from client_notices.models import Notice
 from clients.approvers import awaiting_decision
 from clients.models import Client, ClientContact
 from clients.services import set_portal_access
 from core import lab_profile, modules
 from core.announcements import announcements_for, withdraw_announcement
 from core.models import Announcement, AuditEvent, Lab, LabCertificate, LabModule
+from jobs.models import NoticeStatus, NotSentReason
 from training.models import Review, TrainingRevision, TrainingType
 
 SHARED = "synthetic-test-password-only"
@@ -114,6 +116,19 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     assert not whole.approval_sites.exists() and not narrow.approval_sites.exists()
     assert not narrow.approve_organization and not organizations["EXCLIN"].allow_self_approval
     assert whole.approve_organization is not existing_group
+    if existing_group:
+        assert not Notice.objects.exists()
+    else:
+        recipients = Notice.objects.get().recipients
+        assert recipients.count() == 2
+        assert recipients.filter(acknowledgement__isnull=True).get().user == clinic_user
+        assert (
+            recipients.filter(
+                delivery__message__status=NoticeStatus.NOT_SENT,
+                delivery__message__not_sent_reason=NotSentReason.MAIL_OFF,
+            ).count()
+            == 2
+        )
     client_asks = Attempt.objects.filter(slot__client_approval=True)
     if existing_group:
         assert not client_asks.exists()
@@ -188,6 +203,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     extra = Client.objects.create(name="Example Added Later")
     monkeypatch.setenv("DEMO_PASSWORD", "different-synthetic-test-password")
     call_command("seed_demo", verbosity=0)
+    assert Notice.objects.count() == (0 if existing_group else 1)
     assert User.objects.get(username="demo_supervisor").password == password_hash
     whole.refresh_from_db()
     assert whole.revision == grant_revision and not whole.approve_organization
