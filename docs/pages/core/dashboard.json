@@ -38,9 +38,9 @@
       ]
     },
     {
-      "title": "Check a count or change when work is flagged",
+      "title": "Check what a row counts",
       "steps": [
-        "Select the information button on the first panel to open [[Definitions]]. It shows the exact date or time of the oldest item when available.",
+        "Select the information button on the first panel to open [[Definitions]]. Read the definition and, where the row has one, the date or time of the oldest item.",
         "An administrator can select [[Dashboard settings]], set the two waiting periods, give a [[Reason]] and select [[Save settings]]."
       ]
     }
@@ -78,7 +78,7 @@
         },
         {
           "label": "Definitions",
-          "description": "The information button on the first panel explains each row and repeats when the page was counted. Where available, it shows the exact date or the date and time of the oldest item in your display time zone. The time includes the zone abbreviation and, during an hour repeated by a clock change, the offset from UTC."
+          "description": "The information button on the first panel explains each row and repeats when the page was counted. It shows the date or exact local time for a row that has an oldest item. A row with no oldest (organizations, or a row at zero) has its definition alone. The time includes the zone abbreviation and, during an hour repeated by a clock change, the offset from UTC."
         },
         {
           "label": "Dashboard settings",
