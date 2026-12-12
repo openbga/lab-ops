@@ -1087,6 +1087,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   The file picker for a new document version now accepts a single file. Its instructions match the one-file limit that already applied on save.
 
+- **Fixed:** Keep keyboard focus in Help as a form loads (2026-12-12, Page help)
+
+  When you open Help while a form is loading, you can keep reading the guide without the first field taking keyboard focus.
+
 - **Fixed:** Make Correct time easier to select on phones (2026-12-12, Tickets)
 
   On a ticket, open Time entries to see the larger touch targets for Correct time.
