@@ -372,9 +372,10 @@ when and why. Choose two numbered revisions to compare the available fields side
 Corrections add a revision and keep the earlier saves. The history marks gaps where older events
 have only part of the information or where details of a change are unavailable to the reader.
 
-History covers nonconformances and CAPAs, their actions and related trend records, proficiency
-testing events, internal audits and programmes, controlled documents and individual reading
-requests, Lab eVal and covered settings. Controlled document history is available to staff who
+History covers nonconformances and CAPAs, their actions and related trend records, quality
+indicators and their manual values and reviews, proficiency testing events, internal audits and
+programmes, controlled documents and individual reading requests, Lab eVal and covered settings.
+Controlled document history is available to staff who
 can read every version of that document. They and the person asked to read a version can see the
 history of that reading request.
 
@@ -498,8 +499,9 @@ records are kept and reappear when it is
 switched on again. History elsewhere keeps what it recorded: a ticket's timeline and a complaint's
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
-nonconformance and corrective action (including CAPA and proficiency testing), controlled
-documents, training records, internal audits, Privacy records and Lab eVal for software validation.
+nonconformance and corrective action (including CAPA, quality indicators and proficiency testing),
+controlled documents, training records, internal audits, Privacy records and Lab eVal for software
+validation.
 
 ### Privacy records
 
@@ -954,6 +956,45 @@ closed before closings were signed says that no signature is kept for that closi
 signed before actions carried evidence holds none and still shows as signed, and one signed before
 recurrence watches existed holds no watch and started none. No source the
 roadmap cites asks for a signed closing; signing it is this product's choice.
+
+### Quality indicators
+
+Supervisors and administrators with access to every region can manage quality indicators while
+**Nonconformance and corrective action** is on. Each indicator has a definition, an owner and a
+first month. The laboratory chooses the measure, the target, whether the value should be at least
+or at most the target, and a review interval from one to twelve months.
+
+| Measure | How each month is calculated |
+| --- | --- |
+| Tickets opened | Tickets by their opening date. |
+| First response targets met (%) | Tickets with a first response deadline in the month that met their target, divided by those that met or missed it. Pending first responses stay outside the rate. |
+| Resolution targets met (%) | Tickets by their latest resolution date that met their resolution target, divided by those that met or missed it. Reopening clears the resolution date. |
+| Complaints opened | Tickets currently marked as complaints, by their opening date. |
+| Tickets with a problem reason | Tickets with the selected reason in eligible categories, by their opening date. |
+| Nonconformances raised | Nonconformances by the date raised. |
+| Entered by hand | One value and an explanatory note for each completed month, entered by a supervisor or administrator with access to every region. |
+
+Ticket measures use ordinary ticket access. Restricted categories are always excluded, even
+from earlier months. Calculated values reflect the source records as they stand when you
+open the page. The current month uses the deployment's calendar through today. The rate
+shows the number that met the target and the number counted, with the percentage rounded
+for display. The comparison uses the exact rate. A rate with zero tickets counted shows
+no activity. A manual month without a recorded value shows as missing.
+
+Review periods run from the first month in blocks of the chosen interval. When a period ends,
+an eligible supervisor can record the action decided, including a decision to take no action.
+Its review is due on the last day of the following month. You can review with manual values
+still missing. If a manual value is added or corrected after a review, the period calls it
+out so you can reconsider the decision. Correcting a value or a review requires a reason
+and adds to its record history.
+
+On an active indicator, eligible staff can change the name, definition and owner with a
+reason. The first month, interval, measure, selected problem reason, unit, direction and target stay
+as set at creation. Retiring an indicator ends its schedule with the retirement month as
+the last month, which can shorten the final review period. Eligible staff can still enter
+manual values and record reviews for completed months and periods. Retirement
+is permanent. The indicator and the history of its changes, manual values and reviews remain
+available to eligible staff while the module is on.
 
 ### Controlled documents
 
@@ -1801,6 +1842,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Ticket approvals and tasks | Waiting decisions with a target and open tasks with a due date. Approvals use their exact target time and tasks use the performing laboratory's day. |
 | Nonconformance and CAPA | Open corrective actions, planned or open CAPA actions, pending extension decisions for eligible supervisors, and dates from which CAPA effectiveness checks can be recorded. |
 | Proficiency testing | The event's due date appears for the assigned signer at the current step and for supervisors when the evaluation is ready. |
+| Quality indicators | Earliest completed period awaiting review for each indicator, due on the last day of the following month. Eligible staff see their own or their selected team's assignments and all outstanding reviews in Oversight. |
 | Internal audits | Planned audit starts and open finding response deadlines. A planned audit becomes overdue after its planned end. |
 | External assessments | Open finding deadlines in the owner's My work, eligible team views and supervisors' Oversight, while Internal audits is on. |
 | Controlled documents | Document reviews in the module's due or overdue window and requests to read effective versions. Reading uses the day asked. |
