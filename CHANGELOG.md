@@ -1105,6 +1105,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When you open Help while a form is loading, you can keep reading the guide without the first field taking keyboard focus.
 
+- **Fixed:** Keep the current menu item selected for pickups and supply orders (2026-12-12)
+
+  **Client organizations** stays selected while you review or change a site's pickup schedule. **Tickets** stays selected while you record a pickup outcome or update a supply order.
+
 - **Fixed:** Make Correct time easier to select on phones (2026-12-12, Tickets)
 
   On a ticket, open Time entries to see the larger touch targets for Correct time.
