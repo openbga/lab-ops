@@ -31,11 +31,12 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 from django.db import connection, transaction
-from django.db.models import Count, F, Min, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, F, Min, OuterRef, Q, Subquery
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import SimpleLazyObject
 
+from accounts.models import User
 from accounts.roles import ROLES, roles_and_capabilities
 from jobs.actor import is_system_account
 from locations.timezones import additional_laboratories
@@ -331,6 +332,13 @@ def read(request_user, modules, now=None):
 
     now = now or timezone.now()
     roles, capabilities = roles_and_capabilities(request_user)
+    # Read both audience flags in one statement, including for a user with no clients.
+    owned = staff_clients(request_user, roles=roles).filter(
+        account_owner=request_user, is_active=True
+    )
+    owns_clients, multiple_labs = User.objects.values_list(
+        Exists(owned), Exists(additional_laboratories())
+    ).get(pk=request_user.pk)
     return Reading(
         user=request_user,
         roles=frozenset(roles),
@@ -340,14 +348,12 @@ def read(request_user, modules, now=None):
             .order_by()
             .values_list("team_id", flat=True)
         ),
-        owns_clients=staff_clients(request_user, roles=roles)
-        .filter(account_owner=request_user, is_active=True)
-        .exists(),
+        owns_clients=owns_clients,
         modules=dict(modules),
         now=now,
         today=timezone.localdate(now, timezone.get_default_timezone()),
         settings=dashboard_settings.current(),
-        multiple_labs=additional_laboratories().exists(),
+        multiple_labs=multiple_labs,
         is_system=is_system_account(request_user),
     )
 
