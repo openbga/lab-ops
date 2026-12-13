@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block title %}{{ risk.number }} · Service risks · OpenBGA Lab Ops{% endblock %}
+{% block breadcrumbs %}{% url 'nonconformance:risk-list' as list_url %}{% breadcrumbs section="Service risks" section_url=list_url current=risk.number %}{% endblock %}
+{% block page_heading %}<span class="vr-id">{{ risk.number }}</span>{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if risk.review_on %}{% status label="Active" tone="success" %}{% else %}{% status label="Retired" tone="neutral" %}{% endif %}</li>
+  <li class="vr-break-anywhere">Owner {{ risk.owner|person }}</li>
+  {% if risk.review_on %}<li>Review <time datetime="{{ risk.review_on|date:'Y-m-d' }}">{{ risk.review_on|date:"Y-m-d" }}</time> {% due_pill due=risk.review_on today=today %}</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% include "includes/record_history_link.html" with history_family="service-risk" history_pk=risk.pk only %}
+{% if can_review and risk.review_on %}<a class="btn btn-primary" href="{% url 'nonconformance:risk-review' risk.pk %}">Record review</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Service risk" heading_id="risk-heading" %}
+    <dl class="vr-facts">
+      {% fact label="Risk" wide=True value=risk.description class="vr-break-anywhere" %}
+      {% fact label="Action to take" wide=True value=risk.action|linebreaksbr class="vr-break-anywhere" %}
+      {% fact label="First review date" %}<time datetime="{{ risk.first_review_on|date:'Y-m-d' }}">{{ risk.first_review_on|date:"Y-m-d" }}</time>{% endfact %}
+      {% fact label="Registered" %}<time datetime="{% reader_time risk.created_at "c" %}">{% reader_time risk.created_at %}</time> by {{ risk.created_by|person }}{% endfact %}
+      {% if risk.capa_id %}{% fact label="CAPA at registration" wide=True %}<a class="vr-id" href="{% url 'nonconformance:capa-detail' risk.capa_id %}">{{ risk.capa.number }}</a> · {{ risk.capa.title }}{% endfact %}{% endif %}
+    </dl>
+    {% if can_review and not risk.review_on %}<p><button type="button" class="btn btn-outline-secondary" disabled>Record review</button> This risk is retired. It cannot be reviewed again.</p>{% endif %}
+  {% endpanel %}
+  {% endfill %}
+  {% panel title="Reviews" heading_id="reviews-heading" table=True class="mb-3" %}
+    {% if reviews %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table vr-table-compact" aria-label="Reviews">
+        <thead><tr>
+          <th scope="col">Review</th>
+          <th scope="col">Reviewed by</th>
+          <th scope="col">What changed</th>
+          <th scope="col">Next review date</th>
+          <th scope="col">Retirement reason</th>
+          <th scope="col">CAPA</th>
+        </tr></thead>
+        <tbody>
+          {% for review in reviews %}
+          <tr>
+            <th scope="row" class="vr-wrap">{{ review.number }} · <time datetime="{% reader_time review.reviewed_at "c" %}">{% reader_time review.reviewed_at %}</time></th>
+            <td class="vr-wrap vr-break-anywhere">{{ review.reviewed_by|person }}</td>
+            <td class="vr-wrap vr-break-anywhere">{{ review.changes|linebreaksbr }}</td>
+            <td>{% if review.next_review_on %}<time datetime="{{ review.next_review_on|date:'Y-m-d' }}">{{ review.next_review_on|date:"Y-m-d" }}</time>{% else %}Retired{% endif %}</td>
+            <td class="vr-wrap vr-break-anywhere">{{ review.reason|linebreaksbr|default:"—" }}</td>
+            <td>{% if review.capa_id %}<a class="vr-id" href="{% url 'nonconformance:capa-detail' review.capa_id %}">{{ review.capa.number }}</a>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {% empty_state kind="empty" title="No reviews yet" body="The owner or a supervisor can record what changed and choose the next review date or retire the risk." %}
+    {% endif %}
+  {% endpanel %}
+  {% history_panel events=history.entries heading_id="history-heading" %}
+    {% for entry in history.entries %}
+      {% history_item title=entry.action at=entry.at actor_name=entry.actor reason=entry.reason %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

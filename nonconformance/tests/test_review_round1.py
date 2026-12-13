@@ -37,8 +37,8 @@ from core.models import AuditEvent, Lab, LabModule
 from desk import services as desk_services
 from desk.models import ComplaintReview
 from locations.models import INITIAL_LABORATORY_ID
-from nonconformance import capa_services, selectors, services, summary
-from nonconformance.models import CorrectiveAction, Nonconformance, TicketLink
+from nonconformance import capa_services, risks, selectors, services, summary
+from nonconformance.models import CorrectiveAction, Nonconformance, ServiceRisk, TicketLink
 from nonconformance.urls import urlpatterns
 from teams.models import TeamMembership
 
@@ -153,6 +153,17 @@ def related(linked_record, owned, lead):
 
 
 @pytest.fixture
+def active_risk(module_on, lead, tech):
+    return risks.register_risk(
+        actor=lead,
+        owner=tech,
+        description="One courier covers the Friday route.",
+        action="Try a backup route.",
+        first_review_on=timezone.localdate(),
+    )
+
+
+@pytest.fixture
 def other(make_user):
     return make_user("elsewhere", "account_manager")
 
@@ -188,11 +199,11 @@ def login(client, request, who):
         client.force_login(request.getfixturevalue(who))
 
 
-# Downloads and the download list answer GET only (405 to any other method, once signed in).
-GET_ONLY = {"file-download", "file-downloads"}
+# These addresses answer 405 to POST once the module is on and the user is signed in.
+GET_ONLY = {"file-download", "file-downloads", "risk-list", "risk-detail"}
 
 
-def routes(owned, action, linked, complaint, stored_file, linked_record=None, related=None):
+def routes(owned, action, linked, complaint, stored_file, linked_record, related, active_risk):
     targets = {
         "list": ((), STAFF),
         "action-list": ((), STAFF),
@@ -209,6 +220,10 @@ def routes(owned, action, linked, complaint, stored_file, linked_record=None, re
         "file-downloads": ((owned.pk,), SUPERVISORS),
         "record-unlink": ((owned.pk, linked_record.pk), WORKERS),
         "relation-remove": ((owned.pk, related.pk), WORKERS),
+        "risk-list": ((), STAFF),
+        "risk-detail": ((active_risk.pk,), STAFF),
+        "risk-create": ((), SUPERVISORS),
+        "risk-review": ((active_risk.pk,), SUPERVISORS | {"tech"}),
     }
     for name in ("owner", "close", "reopen"):
         targets[name] = ((owned.pk,), SUPERVISORS)
@@ -267,6 +282,7 @@ def test_direct_quality_pages(
     stored_file,
     linked_record,
     related,
+    active_risk,
 ):
     login(client, request, who)
     if not enabled:
@@ -276,8 +292,12 @@ def test_direct_quality_pages(
     # A probe of the signing form records a refusal against the account.
     changes = AuditEvent.objects.exclude(action="signing.refused", object_type="accounts.user")
     before = (owned.revision, changes.count(), TicketLink.objects.count())
+    risk_counts = (ServiceRisk.objects.count(), active_risk.reviews.count())
     wrong = []
-    targets = routes(owned, action, linked, complaint, stored_file, linked_record, related)
+    targets = routes(
+        owned, action, linked, complaint, stored_file, linked_record, related, active_risk
+    )
+    risk_actions = {"risk-list": "risk-create", "risk-detail": "risk-review"}
     for name, (args, allowed) in targets.items():
         url = nc_url(name, *args)
         for method in ("get", "post"):
@@ -293,8 +313,12 @@ def test_direct_quality_pages(
                 expected = 302  # The open record is still outside Verification.
             else:
                 expected = 200
-            # The revision the route's form carries: the ticket's for opening from a complaint.
-            revision = complaint.revision if name == "from-ticket" else owned.revision
+            # Some forms carry the revision of a ticket or risk.
+            revision = owned.revision
+            if name == "from-ticket":
+                revision = complaint.revision
+            elif name == "risk-review":
+                revision = active_risk.revision
             response = (
                 client.get(url)
                 if method == "get"
@@ -304,8 +328,15 @@ def test_direct_quality_pages(
                 wrong.append((method, name, expected, response.status_code))
             elif who == "anonymous" and enabled:
                 assert response["Location"].startswith(reverse("account_login"))
+            elif method == "get" and expected == 200 and name in risk_actions:
+                action_name = risk_actions[name]
+                action_args, action_allowed = targets[action_name]
+                action_link = f'href="{nc_url(action_name, *action_args)}"'
+                assert active_risk.description in response.text
+                assert (action_link in response.text) == (who in action_allowed), action_name
     owned.refresh_from_db()
     assert before == (owned.revision, changes.count(), TicketLink.objects.count())
+    assert risk_counts == (ServiceRisk.objects.count(), active_risk.reviews.count())
     assert not wrong, wrong
 
 

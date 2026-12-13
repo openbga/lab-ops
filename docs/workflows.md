@@ -484,6 +484,12 @@ on a report to download all its rows for that month. Supervisors and administrat
 within their ordinary ticket access and team leads see the teams they currently lead. Every
 report excludes restricted tickets.
 
+For service feedback, compare **Responses** with **Eligible resolutions** in
+**Service ratings**. A rating counts in the month of resolution. A skipped question
+counts only toward eligible resolutions. An administrator with unrestricted region access
+can open **Service rating settings**, select **Ask for service ratings**, enter a reason
+and select **Save settings**. This enables questions on future eligible resolutions.
+
 To review sample problem and requisition information tickets, open **Problem reasons** in
 **Desk reports**. Read the counts by client organization, site, category and reason.
 On a staff client organization page, use its **Problem reasons** section and choose a
@@ -535,19 +541,32 @@ Enable the forms in the portal if clients will raise orders there.
 
 #### Record fulfilment of an order
 
-On the ticket, check **Form details** and **Approval steps**. Under **Intake**, select
-**Update fulfilment**, choose the **Fulfilment status**, enter a **Reason** and select
-**Update fulfilment** again.
-Use **Requested** to correct a prior status when the order is back at its starting point.
-The current label appears on the ticket and in the printable record. Staff can read
-earlier changes in the ticket history.
+Check **Order quantities** and **Approval steps** on the ticket. Under **Intake**, select
+**Update fulfilment**. To record a delivery, choose **Supply items** and enter only the
+amounts supplied this time. Leave other items blank. Give a **Reason** and select
+**Update fulfilment**. To mark work **In progress** or **Cancelled**, leave all quantities
+blank and choose the status.
 
-**Partly filled** and **Filled** are available when there are no approval steps or every
-step is skipped or approved for the current item answers. If a step has an earlier approval
-that no longer covers those answers, an eligible approver or supervisor can use **Ask again**
-when the step allows it. When item corrections leave a prior fulfilment decision on earlier
-answers, the current order shows **Requested**. A **Review fulfilment** notice prompts you to check
-the corrected lines before recording the current status.
+For example, a clinic orders ten boxes and four rolls of labels. Enter six boxes and
+four rolls. The order shows **Partly filled** and the clinic sees four boxes remaining.
+You cannot supply another five. Supply four to bring the order to **Filled**.
+
+To fix a recording mistake, choose **Correct supplied totals**. Enter the correct total
+supplied to date on each affected line. Give a reason for the correction. For an older
+order with only a status, check and enter every total, including zeros.
+
+If **Review fulfilment** appears, compare the earlier supplies with the corrected order.
+The same item on the same list keeps its total if its unit has not changed. Check any
+removed items and any reduction below the amount supplied. Correct the order if the
+request is wrong. Correct a supplied total only if it was recorded incorrectly.
+If you supplied six boxes before the request dropped to five, leave the boxes blank.
+The order keeps six supplied and shows zero remaining. Confirm your review and record
+any other supplies. Use **Confirm supplied totals** if the totals are accurate and
+you have no new supplies to enter.
+
+Each applicable approval must cover the current item answers. An eligible approver or
+supervisor can use **Ask again** on an earlier decision when the step allows it.
+Supervisors can check prior quantities and reasons in the ticket's audit history.
 
 #### Use and maintain ticket tags
 
@@ -992,6 +1011,21 @@ is needed**. The decision is recorded once. Until it is, that rule and group rea
 the records already counted are never counted again by the same rule. Other staff read the rules
 and the trends but do not record decisions.
 
+### Review a service risk
+
+1. With **Nonconformance and corrective action** on, a supervisor opens **Service risks** and
+   selects **New service risk**. For example, one courier covers the Friday route. Assign
+   someone to try a backup route, set the review date and select **Register risk**.
+2. The owner opens **Due**, finds **Service risk review** and follows the risk number.
+   Select **Record review** and describe how the trial went in **What changed**. If the
+   trial has a preventive CAPA, select it by number or title.
+3. Select **Set another review date**, enter **Next review date** and select **Record review**.
+   Check that **Due** shows only the new date.
+4. Once the laboratory has confirmed the backup, the owner or a supervisor can record another
+   review. Describe the result, choose **Retire risk**, leave the next date empty and enter a
+   **Retirement reason**. Select **Record review**. The risk leaves **Due** and both reviews
+   remain under **Service risks**.
+
 ### Review a quality indicator
 
 Supervisors and administrators with access to every region open **Quality indicators** under **Quality** while
@@ -1367,10 +1401,17 @@ assistant request.
 
 Open a ticket to see its status, the conversation and any form details, files or references
 shared with you. For an order with items listed on the ticket, check **Fulfilment** under
-**Details** for the current order status. A file marked **Awaiting scan** or **Quarantined** is held and has no download
+**Details** for the current order status. **Order quantities** shows how many of each item
+you requested, how many the laboratory supplied and how many are still due.
+A file marked **Awaiting scan** or **Quarantined** is held and has no download
 link. Send a reply to answer the laboratory. Replying to a resolved ticket or one
 waiting for you returns it to the laboratory. To continue a closed ticket, select **New
 follow-up ticket**. The new record links back to the closed one.
+
+If the laboratory asks about service on a resolved ticket you raised, select **Satisfied**,
+**Neutral**, **Dissatisfied** or **Skip**. Your choice saves immediately and leaves the
+ticket resolved. To ask for more help, send a reply. This reopens the ticket and ends the
+question for that resolution.
 
 If you approved an assistant to reply, it can post on a ticket you raised that is **With
 the laboratory** or **With a third party**. On **Waiting for you** or **Resolved**, send the

@@ -99,7 +99,7 @@
       "items": [
         {
           "label": "Save form details",
-          "description": "Records each changed answer and its author. The timeline names the fields that changed. The audit event records their names and any patient information reason code. On success you return to the ticket and see how many values were saved. Nothing changed means every submitted answer matched the one shown. A missing reason is flagged on the form. If the form definition changed, the page reopens with current fields and values and discards what you typed. Definition changes include field labels, patient-information marks, audiences, types, choices, required settings, catalogs, catalog items and category settings. This also covers an item the ticket still holds from a former catalog. An administrator changing the approval steps or form tasks can also require you to reload. A change to catalog offers also requires a current definition. Correcting order lines can return fulfilment to Requested and require updated approval decisions before a fill can be recorded."
+          "description": "Records each changed answer and its author. The timeline names the fields that changed. The audit event records their names and any patient information reason code. On success you return to the ticket and see how many values were saved. Nothing changed means every submitted answer matched the one shown. A missing reason is flagged on the form. If the form definition changed, the page reopens with current fields and values and discards what you typed. Definition changes include field labels, patient-information marks, audiences, types, choices, required settings, catalogs, catalog items and category settings. This also covers an item the ticket still holds from a former catalog. An administrator changing the approval steps or form tasks can also require you to reload. A change to catalog offers also requires a current definition. Changing an order returns fulfilment to Requested. The same item on the same list keeps its supplied total if the unit is unchanged. Check earlier supplies and confirm any required approvals cover the current items before supplying more."
         },
         {
           "label": "Cancel",
@@ -155,6 +155,7 @@
     "core/change_reasons.py",
     "core/record_history_views.py",
     "request_forms/tests/test_record_history.py",
-    "desk/fulfilment.py"
+    "desk/fulfilment.py",
+    "desk/fulfilment_lines.py"
   ]
 }

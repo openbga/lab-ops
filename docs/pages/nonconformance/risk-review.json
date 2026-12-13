@@ -1,0 +1,42 @@
+{
+  "id": "risk-review",
+  "routes": ["nonconformance:risk-review"],
+  "title": "Record review",
+  "purpose": "Record what changed and choose the next review date or retire the service risk.",
+  "summary": "The risk owner or a supervisor records a review. Choose a new date to keep the risk active or give a reason to retire it permanently.",
+  "tasks": [
+    {"title": "Keep the risk under review", "steps": [
+      "Describe the result in [[What changed]].",
+      "Choose [[Set another review date]].",
+      "Enter [[Next review date]]. Leave [[Retirement reason]] empty.",
+      "Select [[Record review]]."
+    ]},
+    {"title": "End reviews", "steps": [
+      "Describe the result in [[What changed]].",
+      "Choose [[Retire risk]] and leave [[Next review date]] empty.",
+      "Enter the [[Retirement reason]].",
+      "Select [[Record review]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Retirement is permanent. It removes the date from [[Due]] and preserves earlier reviews.",
+    "You can link an existing [[Preventive CAPA]] without changing its actions.",
+    "If someone recorded a review while you were working, reopen the risk and check the latest entry before trying again.",
+    "All staff can read this information. Leave out patient names and identifiers."
+  ],
+  "sections": [
+    {"title": "Review fields", "items": [
+      {"label": "Risk and current review date", "description": "Check the number, original risk, planned action and current follow-up date before saving."},
+      {"label": "What changed", "description": "Required for either decision, up to 4,000 characters. For example, describe how the backup route performed during a Friday trial."},
+      {"label": "Decision", "description": "Choose Set another review date to keep the risk active or Retire risk to end reviews. Neither decision is selected for you."},
+      {"label": "Next review date", "description": "Required calendar date to continue reviews. It replaces the current date in Due. Leave it empty to retire the risk."},
+      {"label": "Retirement reason", "description": "Required only for retirement, up to 4,000 characters. Type the reason or insert and edit a saved reason when offered."},
+      {"label": "Preventive CAPA", "description": "Optional. Search by number or title for a CAPA with a preventive origin. Its link stays with this review even if the origin changes. An empty field leaves earlier links in place."}
+    ]},
+    {"title": "Actions", "items": [
+      {"label": "Record review", "description": "The owner, a supervisor or an administrator can add a review while the risk is active and Nonconformance and corrective action is on. Saving records the reviewer and time. If a CAPA no longer qualifies, choose another or clear it. Reopen the risk if a newer review prevents saving."},
+      {"label": "Cancel", "description": "Return without adding a review or changing the date."}
+    ]}
+  ],
+  "sources": ["nonconformance/urls.py", "nonconformance/risks.py", "nonconformance/risk_forms.py", "nonconformance/risk_views.py", "nonconformance/templates/nonconformance/risk_form.html", "core/change_reasons.py", "due/quality.py"]
+}

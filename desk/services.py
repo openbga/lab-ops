@@ -42,8 +42,11 @@ from .models import (
     ContactDirection,
     ContactOutcome,
     EntryKind,
+    HandoverOutcome,
     RequestEntry,
     ServiceRequest,
+    ShiftHandover,
+    ShiftHandoverEnd,
     Status,
 )
 from .permissions import is_supervisor, may_transfer
@@ -713,6 +716,7 @@ def add_entry(
     work_time=None,
     mention_ids=(),
     assistant_connection_id=None,
+    handover=False,
 ):
     """Add a reply, note or logged contact to `request` and return the entry.
 
@@ -722,6 +726,7 @@ def add_entry(
     and cannot write on a closed one. Staff cannot reply or log a contact on a closed request.
     Optional staff time and internal note mentions share this entry's transaction and revision.
     A connected assistant may only add an internal note or a client reply that keeps the status.
+    Staff can flag an internal note on an open or waiting ticket for the incoming shift.
     """
     portal = is_portal_account(actor)
     if not portal:
@@ -735,14 +740,17 @@ def add_entry(
             or contact is not None
             or work_time is not None
             or mention_ids
+            or handover
         ):
             raise PermissionDenied
     elif portal:
         settle_portal(actor, request)
-        if work_time is not None or mention_ids:
+        if work_time is not None or mention_ids or handover:
             raise PermissionDenied("A client account can only reply.")
     else:
-        actor = settle(actor, request, hold_category=work_time is not None or bool(mention_ids))
+        actor = settle(
+            actor, request, hold_category=work_time is not None or bool(mention_ids) or handover
+        )
     if request.revision != expected_revision:
         raise ValidationError(STALE, code="stale")
     fields = {}
@@ -753,6 +761,8 @@ def add_entry(
     else:
         if kind not in (EntryKind.REPLY, EntryKind.NOTE, EntryKind.CONTACT):
             raise ValidationError({"kind": "Choose a reply, a note or a logged contact."})
+        if handover and (kind != EntryKind.NOTE or request.status not in ENTRY_STATUSES):
+            raise ValidationError("Flag a shift handover on a note on an open or waiting ticket.")
         if request.status == Status.CLOSED and kind != EntryKind.NOTE:
             raise ValidationError("This ticket is closed. Only internal notes can be added.")
         if request.status == Status.CLOSED and new_status is not None:
@@ -786,7 +796,48 @@ def add_entry(
         from .following import _record_mentions
 
         _record_mentions(actor, request, entry, mention_ids)
+    if handover:
+        ShiftHandover.objects.create(entry=entry)
+        record_event(
+            actor=actor,
+            action="request.handover_flagged",
+            obj=request,
+            after={"entry_id": entry.pk},
+        )
     return entry
+
+
+@acting_change
+def acknowledge_handover(*, actor, request_id, entry_id, expected_revision):
+    """Acknowledge a pending note as another member of the ticket's current team."""
+    request, actor = locked_staff_request(actor, request_id, hold_category=True)
+    if not request.team.memberships.filter(user=actor).exists():
+        raise PermissionDenied("Only a member of the ticket's team can acknowledge a handover.")
+    handover = ShiftHandover.objects.select_related("entry").get(
+        entry_id=entry_id, entry__request=request
+    )
+    if handover.entry.author_id == actor.pk:
+        raise PermissionDenied("Another team member must acknowledge your handover.")
+    if request.revision != expected_revision:
+        raise ValidationError(STALE, code="stale")
+    if (
+        request.status not in ENTRY_STATUSES
+        or ShiftHandoverEnd.objects.filter(handover=handover).exists()
+    ):
+        raise ValidationError("This handover is no longer pending.")
+    _end_handover(request, actor, handover, HandoverOutcome.ACKNOWLEDGED)
+    _save(request)
+    return request
+
+
+def _end_handover(request, actor, handover, outcome):
+    ShiftHandoverEnd.objects.create(handover=handover, actor=actor, outcome=outcome)
+    record_event(
+        actor=actor,
+        action=f"request.handover_{outcome}",
+        obj=request,
+        after={"entry_id": handover.entry_id},
+    )
 
 
 def _client_reply(request, actor, body, *, assistant_connection_id=None):
@@ -1253,6 +1304,12 @@ def _change_status(
         time_worked.ensure_resolvable(request)
     events = [Event.STATUS]
     pending = rule_actions.before_change(request, events, revisions=revisions)
+    offer_rating = False
+    if new == Status.RESOLVED and request.channel == Channel.PORTAL and request.client_id:
+        from . import ratings
+
+        offer_rating = ratings.hold_scope(request)
+        actor = settle(actor, request)
     now = timezone.now()
     if resolving:
         request.resolution_summary = summary
@@ -1267,7 +1324,7 @@ def _change_status(
         request.duplicate_of = duplicate_of
         after["duplicate_of_id"] = duplicate_of.pk
         event_data = {"duplicate": True}
-    _event(request, actor, "status_changed", **(event_data or {}), old=old, new=new)
+    event = _event(request, actor, "status_changed", **(event_data or {}), old=old, new=new)
     record_event(
         actor=actor,
         action="request.status_changed",
@@ -1277,6 +1334,11 @@ def _change_status(
         reason=(reason or "").strip(),
     )
     _save(request)
+    if resolving:
+        for handover in ShiftHandover.objects.filter(entry__request=request, ending__isnull=True):
+            _end_handover(request, actor, handover, HandoverOutcome.CLEARED)
+    if offer_rating:
+        ratings.offer(request, event)
     if duplicate_of is not None:
         record_related_event(
             actor=actor,

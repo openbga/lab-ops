@@ -376,6 +376,37 @@ class RequestEntry(models.Model):
         return self.author_capacity
 
 
+class ShiftHandover(models.Model):
+    """Permanent marker on a staff note. The note records who flagged it and when."""
+
+    entry = models.OneToOneField(
+        RequestEntry, on_delete=models.PROTECT, primary_key=True, related_name="shift_handover"
+    )
+
+
+class HandoverOutcome(models.TextChoices):
+    ACKNOWLEDGED = "acknowledged", "Acknowledged"
+    CLEARED = "cleared", "Cleared on resolution"
+
+
+class ShiftHandoverEnd(models.Model):
+    """A handover is pending until its one terminal record is appended."""
+
+    handover = models.OneToOneField(
+        ShiftHandover, on_delete=models.PROTECT, primary_key=True, related_name="ending"
+    )
+    outcome = models.CharField(max_length=12, choices=HandoverOutcome.choices)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(outcome__in=HandoverOutcome.values), name="desk_handover_end_outcome"
+            )
+        ]
+
+
 class ComplaintDecision(models.TextChoices):
     INVESTIGATE = "investigate", "Investigate"
     NO_INVESTIGATION = "no_investigation", "No investigation needed"
@@ -619,7 +650,7 @@ class EmergencyReview(models.Model):
         return f"Review of {self.use_id}"
 
 
-from . import follow_models  # noqa: E402,F401
+from . import follow_models, fulfilment_models, rating_models  # noqa: E402,F401
 from .problem_reasons.models import ProblemReason  # noqa: E402,F401
 from .reply_templates.models import ReplyTemplate  # noqa: E402,F401
 from .tagging import models as tag_models  # noqa: E402,F401

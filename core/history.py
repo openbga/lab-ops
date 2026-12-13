@@ -34,6 +34,7 @@ _MODULES = {
     "checklists.onboarding.history": ("client_onboarding",),
     "nonconformance.indicator_history": ("indicator", "indicator_value", "indicator_review"),
     "nonconformance.proficiency_history": ("proficiency",),
+    "nonconformance.risk_history": ("service-risk",),
     "nonconformance.record_history": ("nc", "capa", "capa-settings", "trend-rule", "trend"),
     "internal_audits.assessment_history": ("external-assessment",),
     "internal_audits.record_history": ("audit", "programme", "audit-settings"),

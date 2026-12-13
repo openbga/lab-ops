@@ -7,11 +7,16 @@
         <fieldset class="vr-form-section">
           <legend>Unsaved update</legend>
           {{ form.status.as_field_group }}
+          {% for field in form.unsaved_quantities %}{{ field.as_field_group }}{% endfor %}
           {{ form.reason.as_field_group }}
         </fieldset>
       {% else %}
         {% notice tone="warning" label="Order changed" %}Return to the ticket and review the current items before updating fulfilment.{% endnotice %}
       {% endif %}
+    {% endform_page %}
+  {% elif not form.state.choices %}
+    {% form_page form=form cancel_url=cancel_url no_submit=True no_required_note=True %}
+      {% notice tone="info" label="Approval required" %}Check the approvals for the current items before updating quantities.{% endnotice %}
     {% endform_page %}
   {% else %}
     {{ block.super }}
@@ -19,10 +24,20 @@
 {% endblock %}
 {% block action_intro %}
   {% if form.state.needs_review %}
-    {% notice tone="warning" label="Review fulfilment" %}The items changed since the last update. Check the current order before choosing a status.{% endnotice %}
+    {% notice tone="warning" label="Review fulfilment" %}
+      Check earlier supplies against the current order. A new unit starts a separate count.
+      {% if form.state.removed %}
+        <p>Previously supplied on lines no longer in the order</p>
+        <ul>{% for line in form.state.removed %}<li>{{ line.label }} · {{ line.supplied }} {{ line.unit }}</li>{% endfor %}</ul>
+      {% endif %}
+    {% endnotice %}
   {% endif %}
-  <p>Fulfilment is <strong>{{ form.state.status.label }}</strong>. The client sees the status for the whole order.</p>
+  <p>Fulfilment is <strong>{{ form.state.status.label }}</strong>. The client sees the status and order quantities.</p>
   {% if not form.state.can_fill %}
-    {% notice tone="info" label="Approval required" %}Partly filled and Filled are available once all required approvals cover the current items.{% endnotice %}
+    {% notice tone="info" label="Approval required" %}Check the approvals for the current items before recording quantities.{% endnotice %}
+  {% elif form.state.legacy %}
+    {% notice tone="info" label="Only a status was recorded" %}To start tracking quantities, choose Correct supplied totals and enter the total already supplied for every item, including zeros.{% endnotice %}
+  {% else %}
+    <p>For <strong>Supply items</strong>, enter only what you supplied this time. For a correction, enter the new total supplied to date. Leave unchanged items blank.</p>
   {% endif %}
 {% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block page_actions %}
+{% if create_url %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New service risk</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter service risks" grid="service-risks" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="service risks" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No service risks yet" empty_body="A supervisor can record a risk, assign an owner and set a review date." action_url=create_url action_label="New service risk" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="service-risks" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          <th scope="col" data-vr-col="status">Status</th>
+          {% sort_header label="Risk" asc="description" desc="-description" col="description" %}
+          {% sort_header label="Owner" asc="owner" desc="-owner" col="owner" %}
+          {% sort_header label="Review date" asc="review_on" desc="-review_on" col="review_on" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for risk in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:risk-detail' risk.pk %}">{{ risk.number }}</a></th>
+          <td>{% if risk.review_on %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ risk.description }}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ risk.owner|person }}</td>
+          <td>{% if risk.review_on %}<div><time class="vr-nowrap" datetime="{{ risk.review_on|date:'Y-m-d' }}">{{ risk.review_on|date:"Y-m-d" }}</time><div>{% due_pill due=risk.review_on today=today plain=True %}</div></div>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -75,6 +75,8 @@ def test_a_note_typed_before_the_sign_out_comes_back_after_signing_in(page: Page
     signed_in_at(page, demo, STAFF, address)
     composer = page.locator("form.vr-composer")
     composer.get_by_label("Note", exact=True).check()
+    handover = composer.get_by_label("Flag for shift handover", exact=True)
+    handover.check()
     field(composer, "Message").fill(TYPED)
 
     idle(page, STAFF, timedelta(seconds=90))
@@ -91,7 +93,9 @@ def test_a_note_typed_before_the_sign_out_comes_back_after_signing_in(page: Page
     expect(page).to_have_url(re.compile(r"/accounts/login/\?next="), timeout=15_000)
     expect(page.get_by_text(SIGNED_OUT)).to_be_visible()
     expect(page.get_by_text(KEPT)).to_be_visible()
-    assert KeptDraft.objects.get().values["body"] == TYPED
+    kept_values = KeptDraft.objects.get().values
+    assert kept_values["body"] == TYPED
+    assert kept_values["handover"] == "on"
 
     sign_in(page, STAFF, demo.password, visit=False)
     expect(page).to_have_url(re.compile(re.escape(address) + "$"))
@@ -100,6 +104,7 @@ def test_a_note_typed_before_the_sign_out_comes_back_after_signing_in(page: Page
     expect(notice).to_contain_text(PUT_BACK)
     expect(notice).to_contain_text("Files you had chosen were not kept.")
     expect(composer.get_by_label("Note", exact=True)).to_be_checked()
+    expect(handover).to_be_checked()
     expect(field(composer, "Message")).to_have_value(TYPED)
     expect(notice.locator("[data-vr-kept-missed]")).to_be_hidden()
     assert KeptDraft.objects.get().taken_at is not None
@@ -113,6 +118,7 @@ def test_a_note_typed_before_the_sign_out_comes_back_after_signing_in(page: Page
     notice.get_by_role("link", name="Discard").click()
     expect(notice).to_be_hidden()
     expect(field(composer, "Message")).to_have_value("")
+    expect(handover).not_to_be_checked()
     expect(field(composer, "Message")).to_be_focused()
     assert not page.console_errors, page.console_errors
 

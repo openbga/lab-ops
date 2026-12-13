@@ -2465,9 +2465,30 @@ client-visible item-answer records that carry quantities and have no patient-inf
 mark. Eligibility follows both the captured and current field rules. Each change checks
 ordinary ticket mutation access and the ticket revision under locks and commits with its
 audit event. A fill decision requires applicable approval decisions for those same answer
-records. A changed answer set starts at Requested. Staff can see that the prior decision
-needs review, while the portal receives the current status label.
-[Fulfilment service](../desk/fulfilment.py)
+records. A changed answer set starts at Requested and requires explicit
+review of earlier supplies. An immutable line links each supplied total to its decision,
+catalog item and answer. The answer preserves the original unit. A replacement answer
+can carry a total forward only for the same field, item and unit. No quantities are
+inferred from decisions without lines. The portal sees current balances only. Supervisors
+can compare earlier totals under the same captured and current visibility checks.
+[Qualifying orders](../desk/fulfilment.py) and [line balances](../desk/fulfilment_lines.py)
+
+## Stock counts for client supplies
+
+A stock observation belongs to the catalog item and performing laboratory. It records an exact
+decimal count, optional minimum, count date, catalog unit, time and actor. A correction references
+the preceding observation and records a reason. The same transaction appends the observation
+and its audit event. A database trigger protects observations from edits and deletions.
+
+Writes hold the acting account and their membership rows before the location configuration, team
+and catalog. A demotion takes an exclusive row lock on the membership, and removal closes the
+account’s access gate. The count service locks the item before comparing the submitted state
+with the current team, laboratory, item revision and last observation. The item lock also orders two first observations. Reads of the current stock
+on an order require ordinary ticket access and membership in the active responsible team at the
+ticket’s recorded performing laboratory. The latest observation is current when its unit equals
+both the catalog unit and the unit recorded on the order. A placement change switches which
+laboratory’s stock a team member can see. Stock stays separate from the fulfilment ledger and the
+portal read model. [Stock service](../desk/supply_stock.py) and [history](../request_forms/stock_models.py)
 
 ## Field encryption at rest
 
@@ -3041,6 +3062,15 @@ PostgreSQL protects each record's identity, the original measurement settings an
 sequence. The Due query selects the earliest completed period awaiting review for each eligible
 indicator under the same schedule. [Review periods](../nonconformance/indicator_periods.py)
 [History adapters](../nonconformance/indicator_history.py) [Due source](../due/indicators.py)
+
+### Service risk reviews
+
+The assignment and reviews are append-only. The parent risk is the lock shared by reviews and
+Due reminder delivery. A reviewer reads the latest decision after acquiring the lock, since
+appending a review leaves the parent row unchanged. A retirement has no next date. Only a risk
+with no reviews uses the first date. Each scheduled review has its own reminder identity even
+when a later review reuses a date. CAPA eligibility is checked under lock when the link is added.
+[Service risks](../nonconformance/risks.py) and [Due source](../due/quality.py).
 
 ### Proficiency testing register
 

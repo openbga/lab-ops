@@ -100,7 +100,7 @@ def test_upgrade_with_key_converts_existing_rows_and_refuses_downgrade(previous_
     )
     first, correction = previous_answers(apps, actor)
     settings.DATA_ENCRYPTION_KEYS = {"upgrade": b"u" * 32}
-    MigrationExecutor(connection).migrate([upgrade])
+    upgraded_apps = MigrationExecutor(connection).migrate([upgrade]).apps
     require_current_key()
 
     for factor, field in [(totp, "secret"), (recovery, "seed"), (migrated, "migrated_codes")]:
@@ -128,8 +128,10 @@ def test_upgrade_with_key_converts_existing_rows_and_refuses_downgrade(previous_
     assert "Example note" not in correction.reason
     with pytest.raises(DatabaseError, match="cannot be changed"), transaction.atomic():
         FieldValue.objects.filter(pk=first.pk).update(value="overwrite")
+    # Deletion follows reverse relations, so use the schema at the upgrade.
+    upgraded_values = upgraded_apps.get_model("request_forms.FieldValue").objects
     with pytest.raises(DatabaseError, match="cannot be deleted"), transaction.atomic():
-        FieldValue.objects.filter(pk=correction.pk).delete()
+        upgraded_values.filter(pk=correction.pk).delete()
     with pytest.raises(RuntimeError, match="Cannot reverse field encryption"):
         MigrationExecutor(connection).migrate(PREVIOUS)
     require_current_key()

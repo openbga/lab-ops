@@ -1079,4 +1079,6 @@ def test_logged_contact_restores_direction_channel_recipient_and_outcome(review_
     )
     assert result.status_code == 302 and case.ticket.entries.count() == before
     browser.force_login(case.agent)
-    assert review_pages.given_back(browser.get(page)) == fields
+    restored = browser.get(page)
+    assert review_pages.given_back(restored) == {**fields, "handover": ""}
+    assert restored.context["composer"]["handover"].value() is False

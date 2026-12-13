@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from desk import services, views
-from desk.models import Status
+from desk.models import EntryKind, Status
 from desk.story import happened_at
 from service_levels.models import RequestClock
 from teams.models import ensure_default_team
@@ -25,6 +25,7 @@ VIEW_MEMBERS = {
     "my-open": {0},
     "unassigned": {1},
     "my-teams": {0, 1},
+    "handovers": {0},
     "waiting-client": {0},
     "waiting-third-party": {1},
     "overdue": {1},
@@ -68,6 +69,14 @@ def add_histories(agent, category, other_team, priority, start):
     with happened_at(start - 9 * DAY):
         move(agent, mine, Status.WAITING_CLIENT)
         move(agent, free, Status.WAITING_THIRD_PARTY)
+        services.add_entry(
+            actor=agent,
+            request=mine,
+            kind=EntryKind.NOTE,
+            body="Confirm the specimen pickup before calling the clinic.",
+            expected_revision=seen(mine),
+            handover=True,
+        )
         services.set_complaint(
             actor=agent,
             request=complaint,

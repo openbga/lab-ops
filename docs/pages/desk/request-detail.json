@@ -17,9 +17,9 @@
       ]
     },
     {
-      "title": "Keep an internal note or contact log",
+      "title": "Record a note, handover or contact",
       "steps": [
-        "Choose [[Note]] and write the [[Message]]. To alert a colleague who can read the ticket, select them in [[Mention colleagues]].",
+        "In [[Reply or add a note]], choose [[Note]] and write the [[Message]]. Use [[Flag for shift handover]] for the next shift and [[Mention colleagues]] to notify colleagues with ticket access.",
         "For a call or message outside the application, choose [[Log contact]] and fill in [[Direction]], [[By]], [[With whom]], [[Outcome]] and [[Message]].",
         "Select [[Send]], or [[Add note]] when recording a note on a closed ticket.",
         "If you verified the contact, select [[Record identity and authority check]] on its saved entry."
@@ -145,11 +145,23 @@
         },
         {
           "label": "Update fulfilment",
-          "description": "Opens the status form on an eligible order that is still open to edits. Ordinary ticket access is required. Choose a status and give a reason. The ticket timeline and audit history keep earlier changes. The ticket status has its own action."
+          "description": "Staff with ordinary ticket access can record supplies, correct totals or change progress on a ticket until it closes. Give a reason. Supplying some items sets Partly filled. Completing every item sets Filled. Any required approvals must cover the current items. The ticket status has its own action."
+        },
+        {
+          "label": "Order quantities",
+          "description": "Each row shows the item list, item, original unit when recorded, quantity requested, total supplied and quantity remaining. If an order correction reduces the request below the quantity supplied, the row explains the excess and shows zero remaining. Older orders with only a status show Not recorded and Unknown until staff confirm the supplied totals."
+        },
+        {
+          "label": "Stock",
+          "description": "Ordinary ticket access and active membership of the responsible team at the ticket's performing laboratory are required. Shows that laboratory's last quantity, unit and count date beside the item. Not counted means there is no count matching the catalog and order units here. Low stock means the count reached or fell below its recorded minimum. Clients see their order quantities."
+        },
+        {
+          "label": "Manage stock",
+          "description": "Leads of the responsible team can open the item to record a new count or view its count history at the performing laboratory. The link appears for catalog items in the lead's access. Counts and corrections leave fulfilment quantities unchanged."
         },
         {
           "label": "Review fulfilment",
-          "description": "Current item answers differ from the answers on the previous fulfilment decision. Check the corrected amounts. Fulfilment starts at Requested for these answers. Partly filled and Filled require approvals on the current item answers whenever approval steps apply."
+          "description": "The order has changed and returns to Requested. Compare the corrected lines with previous supplies in Update fulfilment. The same item on the same list keeps its total if its unit is unchanged. Confirm your review before saving."
         }
       ]
     },
@@ -485,6 +497,10 @@
           "description": "Available with JavaScript, in Reply or Note. Open to see the templates for that kind of entry. Each choice shows its name and All staff or the team. Team choices require current membership of that active team, including for supervisors and administrators. Retired templates and templates that need a value the ticket lacks are left out. Select a name to add its text after your existing message. The picker closes and focus moves to Message. Review and edit the result before you save the entry. Escape closes the open picker and returns focus to Insert template."
         },
         {
+          "label": "Flag for shift handover",
+          "description": "Optional for Note on an Open, Waiting on client or Waiting on third party ticket. Put the next step in Message. The flag saves with the note and its files. It puts the ticket in Shift handovers for its current team. Switching to Reply or Log contact keeps the checkbox in the Note draft. The flag only goes with a note."
+        },
+        {
           "label": "Mention colleagues",
           "description": "Optional on an internal note, including on a closed ticket. With JavaScript on, search by name or username and choose one or more staff who already have ordinary access. The picker excludes you. Choose the people to notify in this field. If a colleague loses eligibility before you save, review your choices and try again. The notice links to the ticket, where the colleague can sign in to read the note. Below a saved note, Mentioned lists the colleagues who still have ordinary access. Switching the draft to Reply or Log contact takes mentions out of the draft. If you switch back to Note before sending, your selection is restored."
         },
@@ -554,7 +570,7 @@
         },
         {
           "label": "Kept across a sign-out",
-          "description": "If a session limit signs you out while you are typing here, what you typed (the kind of entry, the message, the contact fields, time worked and the status choice) is kept for 24 hours. Sign in again in the same browser and open the ticket: it is back in the form with a Put back notice saying when you were signed out. Check it before you send it; Discard opens the page again with the form as it starts. Chosen files are not kept. It is given back once, only to you and only in that browser. Pressing Send after the sign-out keeps it too. Sign out discards it. A choice the form no longer offers (Reply on a ticket closed meanwhile) is left as the form starts, and the notice says so. If a sign-out comes after a reply was refused, signing in again opens the ticket."
+          "description": "If a session limit signs you out while you are typing here, the entry kind, message, contact fields, handover flag, time worked and status choice are kept for 24 hours. Sign in again in the same browser and open the ticket: it is back in the form with a Put back notice saying when you were signed out. Check it before you send it; Discard opens the page again with the form as it starts. Chosen files are not kept. It is given back once, only to you and only in that browser. Pressing Send after the sign-out keeps it too. Sign out discards it. A choice the form no longer offers (Reply on a ticket closed meanwhile) is left as the form starts, and the notice says so. If a sign-out comes after a reply was refused, signing in again opens the ticket."
         }
       ]
     },
@@ -695,6 +711,18 @@
           "description": "Staff only."
         },
         {
+          "label": "Shift handover pending",
+          "description": "Read the latest pending handover jumps to its note. Each pending note is marked Handover pending for current members of the ticket's team with ordinary access. After a transfer, the pending label moves to the new team. Other staff with access can still read the note."
+        },
+        {
+          "label": "Acknowledge handover",
+          "description": "Shown next to a pending note for members of the current team other than the note's author. Select it when you have read the handover. The note retains its author and time, and shows who acknowledged it and when. If the ticket changed, reload and check it before trying again. The ticket's status, callbacks and service clocks are independent of acknowledgement."
+        },
+        {
+          "label": "Handover acknowledged / Handover cleared on resolution",
+          "description": "On the note, check who acted and when. Resolving or closing as a duplicate clears each still-pending handover. Reopening keeps previously cleared and acknowledged notes as recorded. These outcomes require ordinary ticket access, including when the note itself can be read during emergency access or assigned work."
+        },
+        {
           "label": "Via assistant",
           "description": "Appears beside the author when an assistant logged the opening note, sent the client's first message or a reply, added an internal note or took the ticket under that person's account. The name is the one shown at connection approval."
         },
@@ -757,6 +785,8 @@
     }
   ],
   "sources": [
+    "desk/supply_stock.py",
+    "desk/tests/test_supply_stock.py",
     "teams/access.py",
     "attachments/forms.py",
     "templates/django/forms/widgets/attachment_files.html",
@@ -868,6 +898,9 @@
     "assistants/desk_actions.py",
     "assistants/mutations.py",
     "desk/fulfilment.py",
+    "desk/fulfilment_lines.py",
+    "desk/templates/desk/_order_quantities.html",
+    "desk/templates/desk/_order_lines.html",
     "desk/fulfilment_views.py",
     "pickups/outcomes.py",
     "pickups/ticket_views.py",

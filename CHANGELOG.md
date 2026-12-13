@@ -30,6 +30,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Ask clients to rate service (2026-12-12, Desk reports)
+
+  Portal requesters can rate service once per resolution. Desk reports show eligible resolutions and responses by rating.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` before enabling Service rating settings in Desk reports.
+  Ratings start off. Only future eligible resolutions count. The migration cannot be reversed
+  once a setting or invitation is recorded.
+
+  </details>
+
 - **Added:** Assign and record client agreement reviews (2026-12-12, Client organizations)
 
   With Suppliers and agreements on, client managers can add an agreement file on an organization, name a reviewer and set the first review date. Due follows the current assignment. Reviewers can record an outcome, notes and the next date. Each review keeps its file version. Managers can end an agreement with a reason.
@@ -67,6 +79,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Single sign-on starts off. Apply the migrations and replace all web and worker processes before enabling the provider. A link is matched by issuer and subject. The migration preserves link history and cannot be reversed once the first link has been recorded. See `docs/operations.md` for provider setup and retirement.
+
+  </details>
+
+- **Added:** Count stock for client supplies (2026-12-12, Teams)
+
+  Team leads can record stock counts and minimums for their laboratory. Team members see low stock beside supplies on orders.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `request_forms.0009_supply_stock_counts` with `manage.py migrate`. It adds an empty history table. The migration can be reversed until the first stock count is recorded.
 
   </details>
 
@@ -108,6 +130,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Apply the new migrations with `python manage.py migrate`. Reminders and access review schedules start off. The existing `run_scheduled_jobs` command runs Due reminders once the laboratory sets both intervals.
+
+  </details>
+
+- **Added:** Hand over work between shifts (2026-12-12, Tickets)
+
+  Flag an internal note for the next shift so a colleague can find and acknowledge it in the team queue.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` to apply `desk.0017_shift_handovers` and the other pending migrations.
+  Replace web and scheduled-job workers before staff flag handovers so resolving a ticket clears its pending notes.
+  The migration refuses reversal once a handover has been recorded.
 
   </details>
 
@@ -342,6 +376,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** See quantities still due on supply orders (2026-12-12, Tickets)
+
+  Record partial supplies by item. Staff and clients can see how many were requested, how many were supplied and how many remain.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. The desk migration adds append-only supply lines. Older status-only orders keep their status until staff record a change. No supplied amounts are inferred. The migration cannot be reversed once a line is recorded.
+
+  </details>
+
 - **Added:** Send signed notices to connected systems (2026-12-12, External systems)
 
   Open a connected system under **External systems** and choose **Outbound webhooks**. Select an approved receiver and the ticket or quality events it needs. Ticket notices include only the event and ticket number. Quality notices add the new status for a nonconformance the system opened or a CAPA linked to it.
@@ -425,6 +469,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   Migrate before starting the new release. Existing records are Whole organization. Earlier
   signatures and their checksums are preserved. The document master list and reading report CSVs
   append laboratory columns.
+
+  </details>
+
+- **Added:** Track service risks and review dates (2026-12-12, Service risks)
+
+  Supervisors can assign service risks. Owners see reviews in Due and can record progress, link a preventive CAPA or retire the risk.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` to apply nonconformance migration 0020. The register uses the existing Nonconformance and corrective action switch. The migration refuses reversal once risks exist.
 
   </details>
 

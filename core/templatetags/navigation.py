@@ -105,7 +105,7 @@ STAFF_NAV = (
         "Desk reports",
         "desk:reports",
         "layout-three-columns",
-        ("desk:approval-reports",),
+        ("desk:approval-reports", "desk:rating-settings"),
     ),
     NavItem(
         "to-decide",
@@ -126,7 +126,13 @@ STAFF_NAV = (
         "Teams",
         "teams:team-list",
         "people",
-        ("teams:team-create", "teams:team-detail", "teams:team-edit"),
+        (
+            "teams:team-create",
+            "teams:team-detail",
+            "teams:team-edit",
+            "teams:supply-stock",
+            "teams:supply-stock-item",
+        ),
     ),
     # Clients
     NavItem(
@@ -196,6 +202,17 @@ STAFF_NAV = (
             "nonconformance:indicator-retire",
             "nonconformance:indicator-value",
             "nonconformance:indicator-review",
+        ),
+    ),
+    NavItem(
+        "service-risks",
+        "Service risks",
+        "nonconformance:risk-list",
+        "journal-text",
+        (
+            "nonconformance:risk-create",
+            "nonconformance:risk-detail",
+            "nonconformance:risk-review",
         ),
     ),
     NavItem(
@@ -938,6 +955,7 @@ STAFF_SECTIONS = (
         "Quality",
         (
             "nonconformances",
+            "service-risks",
             "proficiency",
             "indicators",
             "documents",
@@ -998,6 +1016,7 @@ STAFF_MENU_ROLES = {
     "import": ("account_manager", "client_services"),  # clients.permissions.MANAGE_ROLES
     # Quality: every staff role raises and reads nonconformances, while the module is on
     "nonconformances": ROLES,
+    "service-risks": ROLES,
     "proficiency": ROLES,
     "indicators": ("supervisor",),
     # Every staff role reads controlled documents, while the module is on
@@ -1049,6 +1068,7 @@ STAFF_MENU_ROLES = {
 # Items of an optional module (core.modules key): shown only while the module is on.
 MODULE_ITEMS = {
     "nonconformances": "nonconformance",
+    "service-risks": "nonconformance",
     "proficiency": "nonconformance",
     "indicators": "nonconformance",
     "documents": "documents",
@@ -1265,6 +1285,7 @@ SHARED_ROUTES = {
         "documents",
         "internal-audits",
         "external-assessments",
+        "service-risks",
         "proficiency",
         "indicators",
         "equipment",

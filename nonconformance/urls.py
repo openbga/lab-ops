@@ -12,6 +12,7 @@ from . import (
     indicator_views,
     proficiency_views,
     recurrence_views,
+    risk_views,
     summary_views,
     trend_views,
     views,
@@ -21,6 +22,7 @@ app_name = "nonconformance"
 RECORD = "nonconformances/<int:pk>/"
 CAPA = "capas/<int:pk>/"
 INDICATOR = "indicators/<int:pk>/"
+RISK = "service-risks/<int:pk>/"
 PROFICIENCY = "proficiency/<int:pk>/"
 TREND = "trends/<int:pk>/"
 RULE = "trends/rules/<int:pk>/"
@@ -81,6 +83,10 @@ urlpatterns = [
         indicator_views.indicator_review,
         name="indicator-review",
     ),
+    path("service-risks/", risk_views.risk_list, name="risk-list"),
+    path("service-risks/new/", risk_views.risk_create, name="risk-create"),
+    path(RISK, risk_views.risk_detail, name="risk-detail"),
+    path(RISK + "review/", risk_views.risk_review, name="risk-review"),
     path("proficiency/", proficiency_views.proficiency_list, name="proficiency-list"),
     path("proficiency/new/", proficiency_views.proficiency_create, name="proficiency-create"),
     path(PROFICIENCY, proficiency_views.proficiency_detail, name="proficiency-detail"),

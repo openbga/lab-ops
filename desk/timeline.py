@@ -142,6 +142,8 @@ def _phrase(action, data, teams, users, laboratories):
     if action == "pickup_missed":
         return "Pickup window missed"
     if action == "fulfilment_changed":
+        if data["old"] == data["new"]:
+            return f"Supplied quantities updated ({FULFILMENT[data['new']]})"
         return f"Fulfilment changed from {FULFILMENT[data['old']]} to {FULFILMENT[data['new']]}"
     if action == "status_changed":
         phrase = f"Status: {STATUS.get(data.get('old'))} → {STATUS.get(data.get('new'))}"

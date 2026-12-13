@@ -1,0 +1,59 @@
+{
+  "id": "teams-supply-stock-item",
+  "routes": ["teams:supply-stock-item"],
+  "title": "Supply stock item",
+  "purpose": "Record a fresh count or review and correct the last count at your performing laboratory.",
+  "summary": "Record stock for this item at the performing laboratory shown above the form. The history keeps each count and correction.",
+  "tasks": [
+    {
+      "title": "Record a fresh count",
+      "steps": [
+        "Enter the date in [[Counted on]] and the observed quantity in [[Count]].",
+        "Enter a [[Minimum]] if you want the item flagged at or below that amount.",
+        "Select [[Record count]]."
+      ]
+    },
+    {
+      "title": "Correct the last count",
+      "steps": [
+        "Enter the corrected date, count or minimum.",
+        "Tick [[Correct the last count]] and give a [[Correction reason]].",
+        "Select [[Record count]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A count changes only the stock record. Filling a client order leaves stock counts alone.",
+    "If the catalog unit changed, record a fresh count in the current unit.",
+    "If the record changed while you were editing, compare the history and reload the count form before saving."
+  ],
+  "sections": [
+    {
+      "title": "Record count",
+      "items": [
+        {"label": "Counted on", "description": "The day you counted stock. If the last count in this unit is from an earlier day, choose the date yourself. Otherwise, the date starts at today for this laboratory. A fresh count can use the last count's date or a later date through today."},
+        {"label": "Count", "description": "The quantity observed in the displayed catalog unit, including zero. Enter up to four decimal places and ten digits before the decimal point."},
+        {"label": "Minimum", "description": "Optional threshold in the same unit and format as the count. The previous minimum fills in when the unit is unchanged. Blank means no low-stock flag. Low stock appears on a count at or below the minimum."},
+        {"label": "Correct the last count", "description": "Select this to correct the date, count or minimum of the last entry in the current unit. A corrected date can be as early as the preceding independent count and cannot be after today."},
+        {"label": "Correction reason", "description": "Required for a correction. The reason stays in the history with your entry."},
+        {"label": "Record count", "description": "Saves a new observation with your account and the recording time. Only a current lead of an active team can save counts for its active performing laboratory and the catalogs in their access."}
+      ]
+    },
+    {
+      "title": "Count history",
+      "paragraphs": [
+        "Entries are newest first and show count date, count, minimum if entered, original unit, recording time and who recorded it. A correction also shows its reason. A different catalog unit leaves the earlier entries in place.",
+        "Count history is for this performing laboratory. A lead on a team that moved to another laboratory sees the record for the team's new laboratory when they reopen the page."
+      ]
+    }
+  ],
+  "sources": [
+    "teams/urls.py",
+    "desk/supply_stock.py",
+    "desk/supply_stock_views.py",
+    "desk/templates/desk/supply_stock_item.html",
+    "desk/templates/desk/_stock_count_history.html",
+    "request_forms/stock_models.py",
+    "desk/tests/test_supply_stock.py"
+  ]
+}

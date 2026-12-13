@@ -3,7 +3,7 @@
   "routes": ["desk:reports"],
   "title": "Desk reports",
   "purpose": "Review monthly ticket activity and download individual report tables.",
-  "summary": "Review ticket volumes, targets, elapsed times, complaints, time worked and problem reasons by month. Supervisors, administrators and current team leads can use these reports.",
+  "summary": "Review ticket volumes, service ratings, targets, elapsed times, complaints, time worked and problem reasons by month. Supervisors, administrators and current team leads can use these reports.",
   "tasks": [
     {
       "title": "Review a month's desk activity",
@@ -19,6 +19,14 @@
       "steps": [
         "Choose a [[Month]] and select [[Apply]].",
         "Open [[Problem reasons]] to see how many tickets opened for each organization, site, category and reason."
+      ]
+    },
+    {
+      "title": "Review service ratings",
+      "steps": [
+        "In [[Service ratings]], compare [[Responses]] with [[Eligible resolutions]] for the selected month.",
+        "Read [[Satisfied]], [[Neutral]] and [[Dissatisfied]] to see how the responses break down.",
+        "If you administer all regions, open [[Service rating settings]] to turn the question on or off."
       ]
     },
     {
@@ -177,6 +185,19 @@
       ]
     },
     {
+      "title": "Service ratings",
+      "paragraphs": [
+        "Each resolution counts in its resolution month, even if the customer rates it later or the ticket reopens or closes. A second eligible resolution counts separately. Current team and location limits apply. Restricted and privacy tickets are excluded.",
+        "The table shows zero counts when there are no eligible resolutions. The same counts are available in Download CSV without identifying tickets, requesters or staff."
+      ],
+      "items": [
+        {"label": "Service rating settings", "description": "Administrators with unrestricted region access can turn the question on or off for the laboratory. It starts off. Turning it off prevents answers and keeps earlier counts."},
+        {"label": "Eligible resolutions", "description": "Counts times a portal ticket moved to Resolved with ratings on and the original requester eligible. Their account and organization must be active and match the ticket. A site ticket also requires access to the active site. A duplicate closed without entering Resolved adds nothing."},
+        {"label": "Responses", "description": "Counts eligible resolutions with a rating. A skip or an unanswered question only counts toward Eligible resolutions."},
+        {"label": "Satisfied, Neutral and Dissatisfied", "description": "The count for each choice. These counts add up to Responses. Only the original requester can answer once for a resolution."}
+      ]
+    },
+    {
       "title": "Time worked",
       "paragraphs": [
         "Each table includes work dated in the selected month. Minutes adds the current corrected minutes in that group. A correction can move time to a different month. Only positive current minutes appear, so a canceled entry drops out."
@@ -219,6 +240,10 @@
     "desk/templates/desk/reports/results.html",
     "templates/includes/pagination.html",
     "desk/reporting.py",
+    "desk/ratings.py",
+    "desk/rating_settings.py",
+    "desk/rating_models.py",
+    "desk/tests/test_service_ratings.py",
     "desk/exports.py",
     "desk/date_filters.py",
     "desk/performance.py",

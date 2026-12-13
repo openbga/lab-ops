@@ -1989,3 +1989,64 @@ class ProficiencyEvent(models.Model):
 
     def __str__(self):
         return self.number
+
+
+class ServiceRisk(models.Model):
+    """The original assignment. Each review replaces its date, never its history."""
+
+    description = models.CharField(max_length=240)
+    action = models.TextField(max_length=4000)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    first_review_on = models.DateField()
+    capa = models.ForeignKey(
+        Capa, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(description__regex=NOT_BLANK, action__regex=NOT_BLANK),
+                name="service_risk_details",
+            ),
+        ]
+
+    @property
+    def number(self):
+        return f"RISK-{self.pk:06d}"
+
+
+class ServiceRiskReview(models.Model):
+    """A dated follow-up or the final decision to retire the risk."""
+
+    risk = models.ForeignKey(ServiceRisk, on_delete=models.PROTECT, related_name="reviews")
+    number = models.PositiveIntegerField()
+    changes = models.TextField(max_length=4000)
+    next_review_on = models.DateField(null=True, blank=True)
+    reason = models.TextField(blank=True, max_length=4000)
+    capa = models.ForeignKey(
+        Capa, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    reviewed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-number"]
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["risk", "number"], name="service_risk_review_number"),
+            models.CheckConstraint(
+                condition=Q(changes__regex=NOT_BLANK)
+                & (
+                    Q(next_review_on__isnull=False, reason="")
+                    | Q(next_review_on__isnull=True, reason__regex=NOT_BLANK)
+                ),
+                name="service_risk_review_decision",
+            ),
+        ]

@@ -32,7 +32,7 @@ from django.utils import timezone
 
 from accounts import signin_history
 from accounts.models import SignInEvent
-from accounts.roles import expand_roles
+from accounts.roles import ROLES, expand_roles
 from accounts.session_list import browser_label
 from agreements import selectors as agreement_selectors
 from agreements.models import Agreement, AgreementFile
@@ -47,13 +47,14 @@ from continuity import selectors as continuity
 from core.ids import whole_number
 from core.models import AccessKind, AccessRecord, AuditEvent, LabModule
 from core.templatetags.ui import action_label
-from desk import opened
+from desk import opened, supply_stock
 from desk.models import (
     EMERGENCY_PREFIX,
     ComplaintReview,
     EmergencyAccess,
     RequestEntry,
 )
+from desk.permissions import SUPERVISOR_ROLES
 from desk.selectors import review_requests, staff_requests, ticket_limits_enabled, ticket_limits_off
 from inbound.models import Activity as InboundActivity
 from inbound.models import Scope as InboundScope
@@ -68,6 +69,7 @@ from privacy.permissions import can_work
 from region_access.clients import staff_clients
 from region_access.scope import unrestricted_regions
 from request_forms.models import FilledForm
+from request_forms.stock_models import SupplyStockCount
 from service_levels.models import BusinessCalendar, RequestClock
 from teams.models import Team
 from ticket_mail import policy as mail_policy
@@ -510,6 +512,11 @@ ADMIN_EVENTS = (
 ADMIN_FILTERS = Q(source=Source.CHANGES, filters__has_key="action") & (
     Q(filters__action="attachment.scan_completed") | Q(filters__action__startswith="retention.")
 )
+SUPPLY_STOCK_EVENTS = Q(object_type=SupplyStockCount._meta.label_lower)
+SUPPLY_STOCK_FILTERS = Q(
+    source=Source.CHANGES, filters__has_key="action", filters__action__startswith="supply_stock."
+)
+
 PICKUP_EVENTS = Q(object_type__startswith="pickups.") | Q(action__startswith="pickups.")
 PICKUP_FILTERS = Q(
     source=Source.CHANGES, filters__has_key="action", filters__action__startswith="pickups."
@@ -696,6 +703,35 @@ class ReviewScope:
             return Q(pk__in=[])
         return unrestricted_regions(self.reader)
 
+    @cached_property
+    def supply_stock_leads(self):
+        return supply_stock.lead_memberships(self.reader)
+
+    @cached_property
+    def supply_stock_counts(self):
+        clients = self.clients
+        if self.roles.intersection(SUPERVISOR_ROLES):
+            # A named catalog may be reachable only through a supervisor's ticket access.
+            # Keep the ordinary directory scope if the reader loses the elevated role.
+            elevated_roles = ("admin", *SUPERVISOR_ROLES)
+            still_elevated = get_user_model().groups.through.objects.filter(
+                user_id=self.reader.pk, group__name__in=elevated_roles
+            )
+            ordinary_clients = staff_clients(
+                self.reader, roles=set(ROLES).difference(elevated_roles)
+            )
+            clients = ordinary_clients | clients.filter(Exists(still_elevated))
+        return SupplyStockCount.objects.filter(
+            laboratory_id__in=self.supply_stock_leads.values("team__laboratory_id"),
+            item__in=supply_stock.available_items(self.reader, clients=clients),
+        )
+
+    @cached_property
+    def supply_stock_events(self):
+        return ~SUPPLY_STOCK_EVENTS | (
+            SUPPLY_STOCK_EVENTS & Q(object_id__in=_text_ids(self.supply_stock_counts))
+        )
+
     def changes(self):
         from nonconformance.trends import visible_trends
 
@@ -706,6 +742,7 @@ class ReviewScope:
                     _personnel_events(self.reader),
                     self.agreement_and_onboarding_events,
                     self.pickup_events,
+                    self.supply_stock_events,
                     ~ADMIN_EVENTS | self.administrative_scope(),
                     ~CONTINUITY_EVENTS | Exists(continuity.managers(self.reader)),
                 ).exclude(MAIL_EVENTS),
@@ -829,9 +866,19 @@ class ReviewScope:
         all_onboarding = Exists(
             onboarding.client_managers(self.reader).filter(unrestricted_regions(self.reader))
         )
+        all_stock = Exists(self.supply_stock_leads) & ~Exists(
+            SupplyStockCount.objects.exclude(pk__in=self.supply_stock_counts)
+        )
+        countable_changes = Q(source=Source.CHANGES) & (
+            ~Q(filters__has_key="action") | SUPPLY_STOCK_FILTERS
+        )
+        stock_totals = (
+            (countable_changes | Q(source=Source.PEOPLE)) & Exists(SupplyStockCount.objects.all())
+        ) | (Q(source=Source.USES) & Exists(WorkspaceUse.objects.filter(SUPPLY_STOCK_FILTERS)))
         records = (
             WorkspaceUse.objects.annotate(
-                private_scope=Exists(
+                private_scope=stock_totals
+                | Exists(
                     LabModule.objects.filter(
                         key__in=("training", "agreements", "checklists", "continuity")
                     )
@@ -840,6 +887,7 @@ class ReviewScope:
             .alias(inbound_ticket=KT("filters__ticket"), mail_action=KT("filters__action"))
             .filter(
                 ~PICKUP_FILTERS | unrestricted_regions(self.reader),
+                ~SUPPLY_STOCK_FILTERS | all_stock,
                 ~ADMIN_FILTERS | self.administrative_scope(),
                 ~CONTINUITY_FILTERS | Exists(continuity.managers(self.reader)),
                 ~AGREEMENT_FILTERS | all_agreements,
@@ -887,6 +935,7 @@ def records_for(source, scope):
             ~PERSONNEL_EVENTS,
             ~ADMIN_EVENTS,
             ~PICKUP_EVENTS,
+            ~SUPPLY_STOCK_EVENTS,
             ~CONTINUITY_EVENTS,
             ~AGREEMENT_EVENTS,
             ~ONBOARDING_EVENTS,
@@ -907,6 +956,7 @@ def records_for(source, scope):
                 | CONTINUITY_FILTERS
                 | ADMIN_FILTERS
                 | PICKUP_FILTERS
+                | SUPPLY_STOCK_FILTERS
             )
             if source == Source.USES
             else records

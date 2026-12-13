@@ -38,6 +38,7 @@ when the request was raised with a request form, and "Request again" while the f
 {% elif service_request.status == "resolved" %}
 {% notice tone="success" label="Resolved" %}The laboratory has resolved this ticket. If something is still wrong, reply and it goes back to the laboratory.{% endnotice %}
 {% endif %}
+{% if rating_url %}{% include "desk/portal/_rating.html" with action=rating_url choices=rating_choices csrf_token=csrf_token only %}{% endif %}
 {% if client_review %}
 {% panel title="Your decision" heading_id="client-approval-heading" class="mb-3" %}
   {% include "approvals/client/_summary.html" with review=client_review only %}
@@ -53,7 +54,7 @@ when the request was raised with a request form, and "Request again" while the f
         {% fact label="Pickup window" wide=True %}{{ pickup.service_date|date:"Y-m-d" }} · {{ pickup.window }}{% endfact %}
         {% fact label="Pickup outcome" %}{% if pickup.missed %}{% status label=pickup.label tone="warning" %}{% else %}{{ pickup.label }}{% endif %}{% endfact %}
       {% endif %}
-      {% if fulfilment %}{% fact label="Fulfilment" value=fulfilment.label %}{% endif %}
+      {% if fulfilment %}{% fact label="Fulfilment" value=fulfilment.status.label %}{% endif %}
       {% if locations %}{% fact label="Performing laboratory" value=service_request.laboratory.name %}{% endif %}
       {% fact label="Site" value=service_request.site.name empty="Not about one site" %}
       {% fact label="Your reference" value=service_request.client_reference class="vr-id" empty="None given" %}
@@ -65,6 +66,7 @@ when the request was raised with a request form, and "Request again" while the f
     </dl>
   {% endpanel %}
   {% endfill %}
+{% if fulfilment.lines %}{% include "desk/_order_quantities.html" with lines=fulfilment.lines only %}{% endif %}
 {% request_form_details service_request %}
 {% if links %}
 {% panel title="References" heading_id="references-heading" count=links|length table=True class="mb-3" %}

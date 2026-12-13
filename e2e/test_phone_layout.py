@@ -40,6 +40,7 @@ STAFF = [
     "/time/settings/",
     "/setup/region-access/",
     "/teams/access/",
+    "/quality/service-risks/",
     "/quality/proficiency/",
     "/quality/indicators/",
     "/audits/assessments/",
@@ -110,6 +111,8 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     from continuity.models import Disruption, Exercise
     from documents.changes.models import ChangeRecord, ChangeState
     from equipment.models import Asset
+    from request_forms.stock_models import SupplyStockCount
+    from teams.models import Team
     from training.declarations.models import DeclarationResponse
     from training.models import TrainingRevision, TrainingType
     from training.personnel.models import Credential
@@ -130,6 +133,8 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
     credential = Credential.objects.get()
     agreement = Agreement.objects.get(client__isnull=False)
+    stock = SupplyStockCount.objects.get()
+    logistics = Team.objects.get(slug="logistics")
     for route, args in (
         ("checklists:templates", []),
         ("continuity:detail", [Disruption.objects.get().pk]),
@@ -146,6 +151,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
         ("training:declarations:detail", [DeclarationResponse.objects.get().assignment_id]),
         ("training:person", [credential.person_id]),
         ("training:personnel:detail", [credential.person_id, credential.pk]),
+        ("teams:supply-stock-item", [logistics.pk, stock.item_id]),
     ):
         url = reverse(route, args=args)
         assert page.goto(url).status == 200
@@ -214,6 +220,7 @@ LISTS = [
     "/privacy/requests/",
     "/privacy/disclosures/",
     "/privacy/incidents/",
+    "/quality/service-risks/",
     "/quality/proficiency/",
     "/quality/indicators/",
     "/audits/assessments/",
@@ -226,6 +233,7 @@ LISTS = [
     "/validation/reviews/",
     "/clients/",
     "/teams/",
+    "/teams/{logistics}/supply-stock/",
     "/setup/categories/",
     "/setup/reply-templates/",
     "/setup/ticket-tags/",
@@ -349,8 +357,10 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(
     from accounts.models import User
     from assistants.models import Activity
     from clients.models import Client
+    from teams.models import Team
 
     clinic = Client.objects.get(account_number="EXCLIN").pk
+    logistics = Team.objects.get(slug="logistics").pk
     post_announcement()
     record_inbound_read()
     seed_mail_pages(settings, monkeypatch)
@@ -377,7 +387,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(
                 from desk.models import ServiceRequest
 
                 page.goto(f"/requests/{ServiceRequest.objects.order_by('pk').first().pk}/")
-        page.goto(url.format(attendee=attendee, clinic=clinic))
+        page.goto(url.format(attendee=attendee, clinic=clinic, logistics=logistics))
         if url == "/training/people/{attendee}/":
             # This record opens on personnel details. Use the section link to reach its list.
             page.get_by_role("button", name="On this page", exact=True).press("Enter")

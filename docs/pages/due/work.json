@@ -102,6 +102,14 @@
       ]
     },
     {
+      "title": "Service risk reviews",
+      "paragraphs": [
+        "With Nonconformance and corrective action on, choose Service risk review under Work type. Follow the risk number to the original action and its reviews. The date becomes overdue the next day in the laboratory time zone.",
+        "My work shows the current review date for risks you own. Team views follow the owner’s active team memberships. Supervisors and administrators see all active risks in Oversight.",
+        "The owner or a supervisor can record what changed and set the next date or retire the risk with a reason. Only the current date appears here. Retirement removes the risk from Due and keeps its reviews in Service risks."
+      ]
+    },
+    {
       "title": "Proficiency testing",
       "paragraphs": [
         "With Nonconformance and corrective action on, Proficiency attestation opens the event for its current signer. My work shows the assignment to the analyst first, then the director. Team views show the current signer's assignments for members of the selected team. Oversight shows outstanding attestations.",
@@ -223,6 +231,7 @@
     "training/declarations/signing.py",
     "training/personnel/selectors.py",
     "due/quality.py",
+    "nonconformance/risks.py",
     "management_reviews/selectors.py",
     "agreements/selectors.py",
     "agreements/tests/test_integration.py",

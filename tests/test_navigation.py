@@ -80,6 +80,7 @@ NON_PAGE_ROUTES = {
     "desk:report-export",  # POST a single monthly table
     "desk:ticket-export",  # POST from the current ticket list
     "desk:request-entry",
+    "desk:handover-acknowledge",  # POST from a note in the ticket conversation
     "desk:request-templates",  # Staff composer JSON
     "desk:request-follow",
     "desk:request-take",
@@ -89,6 +90,7 @@ NON_PAGE_ROUTES = {
     "teams:member-remove",
     "teams:member-lead",
     # Clients and portal
+    "portal:request-rate",  # POST a rating or skip on the portal ticket
     # Setup: categories, service levels, external systems
     "taxonomy:category-move",
     "link_records:attachment-shown",
@@ -312,6 +314,7 @@ COMMON_MENU = {
     "clients",
     "locations",
     "nonconformances",
+    "service-risks",
     "proficiency",
     "documents",
     "training",

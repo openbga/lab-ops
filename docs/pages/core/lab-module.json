@@ -77,7 +77,7 @@
         },
         {
           "label": "Nonconformance and corrective action",
-          "description": "Records of problems found in the laboratory's work. While it is on, every staff role sees Nonconformances and Proficiency testing under Quality in the sidebar, and complaint tickets offer Open nonconformance. Supervisors and administrators with access to every region also see Quality indicators. While the module is off, complaint tickets offer the free-text Corrective action reference."
+          "description": "Records of problems found in the laboratory's work. While it is on, every staff role sees Nonconformances, Service risks and Proficiency testing under Quality. Supervisors can assign risks and owners see the current review date in Due. Complaint tickets offer Open nonconformance. Supervisors and administrators with access to every region also see Quality indicators. Turning the module off hides service risk history, exports and dates in Due. Complaint tickets then offer the free-text Corrective action reference."
         },
         {
           "label": "Controlled documents",
@@ -121,6 +121,9 @@
   "sources": [
     "config/urls.py",
     "core/modules.py",
+    "nonconformance/risks.py",
+    "nonconformance/tests/test_service_risk_pages.py",
+    "due/quality.py",
     "core/lab_profile_views.py",
     "core/lab_profile_forms.py",
     "templates/core/lab_module_form.html",

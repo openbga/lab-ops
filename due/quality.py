@@ -16,7 +16,7 @@ from internal_audits import selectors as audits
 from internal_audits.models import Audit, AuditStatus, ExternalFinding, Finding
 from labeval.history import scheduled_reviews
 from management_reviews import selectors as meetings
-from nonconformance import capa_selectors, proficiency
+from nonconformance import capa_selectors, proficiency, risks
 from nonconformance.models import (
     ActionStatus,
     Capa,
@@ -36,6 +36,7 @@ def sources(scope):
     if scope.modules.get("nonconformance"):
         yield from _actions(scope)
         yield from _proficiency(scope)
+        yield _risks(scope)
         if "supervisor" in scope.roles:
             yield review_work(scope)
     if scope.modules.get("internal_audits"):
@@ -192,6 +193,22 @@ def _external_findings(scope):
         url=lambda obj, target: (
             reverse("internal_audits:assessment-detail", args=[target]) + f"#finding-{obj}"
         ),
+    )
+
+
+def _risks(scope):
+    rows = risks.scheduled_risks().filter(review_on__isnull=False)
+    if not scope.supervising:
+        rows = rows.filter(owner_id__in=scope.owners)
+    return Source(
+        key="risk-review",
+        label="Service risk review",
+        rows=rows,
+        day="review_on",
+        # A new review may be scheduled for a date used before.
+        identity=Concat(Cast("pk", CharField()), Value("-"), Cast("revision", CharField())),
+        reference=register_number("RISK-", "pk"),
+        url=lambda obj, target: reverse("nonconformance:risk-detail", args=[target]),
     )
 
 

@@ -18,5 +18,10 @@ urlpatterns = [
     path("requests/", portal_views.request_list, name="request-list"),
     path("requests/new/", portal_views.request_create, name="request-create"),
     path("requests/<str:number>/", portal_views.request_detail, name="request-detail"),
+    path(
+        "requests/<str:number>/ratings/<int:resolution_id>/",
+        portal_views.request_rate,
+        name="request-rate",
+    ),
     path("requests/<str:number>/reply/", portal_views.request_reply, name="request-reply"),
 ]

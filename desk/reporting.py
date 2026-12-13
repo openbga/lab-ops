@@ -41,6 +41,7 @@ from .models import (
 )
 from .performance import RESOLVED, resolution_result, response_result
 from .problem_reasons.models import CATEGORY_KEYS
+from .rating_models import Rating, RatingInvitation
 from .selectors import staff_requests
 
 PAGE_SIZE = 50
@@ -53,6 +54,7 @@ REPORT_SLUGS = (
     "problem-reasons",
     "targets",
     "elapsed",
+    "service-ratings",
     "complaints",
     "work-person",
     "work-team",
@@ -141,6 +143,8 @@ class DeskReports(MonthlyReports):
             return _targets(self._tickets, period, self.now)
         if slug == "elapsed":
             return _elapsed(self._tickets, period)
+        if slug == "service-ratings":
+            return _ratings(self._tickets, period)
         if slug == "complaints":
             return _complaints(self._tickets, period)
         return _breakdown(self._tickets, period, slug, page)
@@ -182,6 +186,32 @@ def _targets(tickets, period, now):
             ),
             ("Resolution", results["resolution_met"], results["resolution_missed"], None),
         ),
+    )
+
+
+def _ratings(tickets, period):
+    # Eligibility belongs to the resolution. Visibility follows the ticket as it stands now.
+    counts = RatingInvitation.objects.filter(
+        period.dates("resolved_at"),
+        resolution__request__in=tickets.exclude(category__preset="privacy"),
+    ).aggregate(
+        eligible=Count("pk"),
+        responses=Count("decision__rating"),
+        **{choice: Count("pk", filter=Q(decision__rating=choice)) for choice in Rating},
+    )
+    return Table(
+        "service-ratings",
+        "Service ratings",
+        "Each eligible portal resolution counts once in the month it was resolved, "
+        "even if the ticket reopens or the rating arrives later. Skips and unanswered "
+        "questions add no response. Restricted and privacy tickets are excluded.",
+        ("Measure", "Count"),
+        (
+            ("Eligible resolutions", counts["eligible"]),
+            ("Responses", counts["responses"]),
+            *((choice.label, counts[choice]) for choice in Rating),
+        ),
+        group_count=2 + len(Rating),
     )
 
 

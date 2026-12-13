@@ -5,9 +5,9 @@ client portal to [order supplies](#sample-pickups-and-supply-orders)
 and see when the laboratory has filled part of the order. Staff can check
 [who needs to approve it](#ticket-approvals-and-tasks) and what work remains.
 
-Browse the [current features](#built), see [what comes next](#next) or check
-[what stays in other systems](#not-planned). Laboratory feedback helps prioritize
-[later work](#later) and [ideas under consideration](#exploring).
+Browse the [current features](#built), check the [Next](#next) and [Later](#later)
+lists, or see [what stays in other systems](#not-planned). Laboratory feedback helps
+prioritize [ideas under consideration](#exploring).
 Reviewed 2026-12-12.
 
 ## What the planned work claims
@@ -68,6 +68,7 @@ a single site.
 | --- | --- |
 | [Management reviews](product.md#management-reviews) | With the module on, supervisors and administrators with access to every region can record minutes, decisions and follow-up actions. Live counts cover the period reviewed and exclude restricted tickets. Staff members see and complete their assigned actions in Due. |
 | [Quality indicators](product.md#quality-indicators) | Supervisors with access to every region set monthly measures, targets, owners and review intervals. Ticket measures exclude restricted categories for every role. Staff can record external figures with notes and review decisions with a correction history. Due follows the earliest completed period still awaiting a review. |
+| [Service risks](product.md#service-risks) | Supervisors assign an owner, action and review date. The owner or a supervisor records what changed and sets another date or retires the risk with a reason. Due shows only the current review. Each review stays on record and can link a preventive CAPA. |
 | [Proficiency testing](product.md#proficiency-testing) | Supervisors register an external program’s event, due date, analyst and director. The analyst and director sign in order. Supervisors record the supplied score and evaluation. An unacceptable outcome opens a nonconformance. Due follows the next step. |
 | [External assessments](product.md#external-assessments) | Staff can review inspection and accreditation visits separately from internal audits. Findings name an owner, response date and plan of correction. Authorized staff can open a nonconformance or CAPA and trace the link from either record. Due follows open findings. |
 | Laboratory credentials | In Regions and laboratories, select a laboratory to record its certificates, licences and accreditations. Administrators can assign owners and attach evidence. Staff can review expiry dates and download current records. Due follows the owner and administrators can review all expiries. |
@@ -88,6 +89,7 @@ supervisor reviews the response.
 | [Ticket record export](product.md#ticket-record-export) | Staff can print one ticket or download a ZIP with its permitted files. The record includes the conversation, timeline, current form answers, history and any verified staff approval signatures. Protected answers and person-level keys require the capability and an explicit choice. Each export identifies the operator and time and is recorded. |
 | [Duplicate tickets](product.md#duplicate-tickets) | Staff review two tickets for the same organization and close one as a duplicate with a reason. Conversations and files stay on their original tickets. Staff and portal readers see reciprocal links when they can open both. The account that raised the duplicate can receive a sign-in notice. |
 | Desk queue | Open a ticket from a queue and use **Previous** or **Next** to follow its order. A saved view keeps the order you chose without changing your usual sort. Returning to the queue, including after a bulk change, uses your current sort and page size unless you chose different settings. |
+| [Shift handovers on open tickets](product.md#shift-handovers) | Flag an internal note with the next step. The **Shift handovers** queue follows the ticket's current team and ordinary access. Another team member can acknowledge each note. Resolution clears pending notes from the queue, with the outcome kept on each note. |
 | Sample and requisition problem reasons | Administrators maintain a reason list for each of the two ticket categories. Staff can record one reason per ticket. Desk reports and the client record show monthly counts by organization, site, category and reason, excluding restricted tickets for all roles. |
 
 ### Desk reports and work queues
@@ -95,6 +97,7 @@ supervisor reviews the response.
 | Feature | What you can do |
 | --- | --- |
 | [Request and approval counts](product.md#request-and-approval-counts) | Use **Desk reports** to check ticket volume by form, approval outcomes and elapsed times, missed deadlines, client decisions and team tasks by month. A form can name one number field for totals by outcome. Each table has an audited CSV. Restricted tickets are excluded for all roles. |
+| [Service ratings](product.md#service-ratings) | Laboratories can ask the original portal requester to rate service or skip the question once per resolution. **Desk reports** and the CSV count eligible resolutions and responses by rating for the month of resolution. Restricted and privacy tickets are excluded. |
 | [Service by client](product.md#desk-reports) | Use **Desk reports** to compare monthly ticket openings, service target outcomes and complaints for each client organization. The table and its CSV include activity on older tickets and exclude restricted tickets for all roles. |
 | Desk reports and list export | Supervisors and administrators see monthly ticket counts, service targets, elapsed times, complaints and corrected time worked within their current ticket scope. Team leads see the teams they lead. Restricted tickets are excluded from every report for every role. Each report table downloads as a CSV. Staff can also export the Tickets queue within their ordinary access, with its current filters and order. Every download is recorded |
 | Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
@@ -127,7 +130,8 @@ the record shows both the missed window and the eventual collection.
 | --- | --- |
 | [Ticket forms](product.md#ticket-forms) | Administrators can offer a form to named clients, organization types or both. Matching either list is enough. Forms distinguish client answers, shared details and staff notes. Staff need permission for patient fields and a reason for corrections. **Request again** copies eligible answers. The client must enter dates, times, confirmations and patient information again. |
 | [Standing pickups](product.md#standing-pickups) | Staff [set a weekly pickup window](workflows.md#schedule-and-follow-standing-pickups) for a client site. The scheduled job opens one ticket per service date and alerts eligible staff to a missed window. Staff give a reason when recording or correcting an outcome. The client sees the window and outcome in the portal. |
-| [Supply orders](product.md#supply-order-fulfilment) | Offer a catalog to everyone or to selected organizations. A clinic ordering boxes and labels can see **Partly filled** in the portal while it waits for the rest. The ticket and printable record show fulfilment separately from ticket status. Any required approvals must cover the current items before staff can mark an order partly or fully filled. [Record fulfilment](workflows.md#record-fulfilment-of-an-order) |
+| [Supply orders](product.md#supply-order-fulfilment) | Offer a catalog to everyone or to selected organizations. After any required approvals, staff record supplies by item. The desk and portal show how many were requested, supplied and remain. Supplying six of ten boxes leaves four due. The order shows **Partly filled** until all items are supplied. Staff review earlier supplies and check approvals after order corrections. [Record fulfilment](workflows.md#record-fulfilment-of-an-order) |
+| [Low stock for client supplies](product.md#low-stock-for-client-supplies) | Team leads record counts and optional minimums by item and performing laboratory. On orders their team members can open, staff see their laboratory’s latest count, unit and date beside the item. Three boxes against a minimum of four shows **Low stock**. A second laboratory with no count sees **Not counted**. Recounting six clears the flag and keeps earlier counts. The client sees order quantities. |
 | Links | Staff can link a ticket to orders, samples, reports and other records in laboratory systems. Optional person-level links stay masked. Adding, removing, showing or hiding a link changes the ticket. Most edits require the latest ticket revision, but a correction of form details checks the fields it changes. |
 
 ### Service targets and time worked
@@ -271,15 +275,14 @@ is still open. [Ask a client to approve a change](workflows.md#ask-the-client-to
 
 ## Why this order
 
-An internal note can tell the next shift about a promised callback. Staff still need
-to know whether anyone saw it. Likewise, **Partly filled** tells a clinic to expect
-more supplies but leaves it guessing which items are coming. These two gaps affect
-work already under way, so they come first. A rating gives clients a way to comment
-on the service once that work is done. All three changes can ship independently.
+Shift handovers and supply order quantities help with work already under way. Staff can
+see who acknowledged a promised callback, and a clinic can see what is still due on a
+partly filled order. Service risk reviews help staff follow up on a preventive action,
+such as testing a backup courier route. When the laboratory enables service ratings,
+clients can rate the service after their requests are resolved.
 
-Stock counts and service risks come later. Both need someone at the laboratory to
-keep a record up to date. A partial order alone cannot tell staff how much stock is
-on the shelf, and a single late pickup cannot tell them whether a route needs a backup.
+Stock counts build on the item list in supply orders. The responsible team can see a
+dated count for its laboratory alongside the quantities still due on an order.
 
 The maintainers prioritized quality records ([open decision](#open-decisions) 1):
 
@@ -421,83 +424,11 @@ Ticket actions require separate approval for each change the assistant may make.
 
 ## Next
 
-### Shift handovers on open tickets
-
-- **Delivers:** Staff can flag an internal note with the next step for the incoming shift.
-  The responsible team's queue shows pending handovers. Another team member opens the
-  ticket and acknowledges the note. The history names both people and records both times.
-  The queue and count follow current team membership and ordinary ticket access. Resolution
-  clears a pending handover without marking it acknowledged.
-- **Check:** A clinic is waiting for a callback about a missed pickup. Transfer the ticket
-  before anyone acknowledges the note. Only the new team sees it pending. Two colleagues
-  acknowledge it at once and the history records one acknowledgement. The callback is still due.
-- **Basis:** The UK Health and Safety Executive describes incoming staff checking outstanding
-  work with outgoing staff. The log supports that conversation.
-- **Depends on:** [Internal notes](#service-desk-and-complaints) and [team queues](#dashboards-by-role).
-- **Leaves out:** Shift scheduling, automatic reassignment and changes to ticket status or service targets.
-
-### Quantities still due on supply orders
-
-- **Delivers:** Once any required approvals cover the current order, staff record the
-  quantity supplied for each item. The desk and portal show requested, supplied and
-  remaining quantities on client-visible lines. A partial delivery shows **Partly filled**.
-  Supplying the last outstanding item changes it to **Filled**. Corrections keep earlier
-  quantities, who changed them, when and why. Keep older orders with only a status as they are.
-- **Check:** A clinic orders ten boxes and four rolls of labels. Issue six boxes and all
-  four rolls. The clinic sees four boxes outstanding. Refuse a further five boxes. After
-  an order correction, staff must check what they already supplied and confirm any
-  required approvals cover the new quantities before filling the rest.
-- **Basis:** Norman Regional's supply form records backorders by item. ARUP Laboratories
-  lets clients check pending orders online.
-- **Depends on:** [Supply order fulfilment](product.md#supply-order-fulfilment) and
-  [ticket approvals](#ticket-approvals-and-tasks).
-- **Leaves out:** Stock deductions, substitutions, purchasing and shipment tracking.
-
-### A service rating after resolution
-
-- **Delivers:** When the laboratory enables ratings, ask “How satisfied were you with the
-  service on this request?” Only the original portal requester with current access can
-  answer, once per resolution, while the ticket is **Resolved**. They can choose Satisfied,
-  Neutral or Dissatisfied, or skip the question. **Desk reports** show eligible resolutions
-  and responses by rating for the month of resolution within the reader's current scope.
-  Exclude restricted and privacy tickets from both the question and the counts.
-- **Check:** Of three eligible resolutions, two receive ratings. Show two responses out of
-  three. A rating leaves the ticket resolved. A reply reopens it and invalidates the old
-  rating form. Keep any previous response with its resolution and count each resolution once.
-- **Basis:** WHO guidance distinguishes asking clients about service from waiting for
-  complaints. Barnsley and Rotherham's laboratory survey asks about courier service.
-- **Depends on:** [Client portal](#client-portal-and-email) and [Desk reports](product.md#desk-reports).
-- **Leaves out:** Free text, email surveys, staff rankings and automatic complaints.
+No items are currently queued.
 
 ## Later
 
-### Low stock for client supplies
-
-- **Delivers:** Team leads record a dated count and an optional minimum for each client
-  catalog item at their performing laboratory. On orders their team can open, members
-  see their laboratory's last count, unit and date beside the item. Flag counts at or
-  below the minimum. Keep earlier counts, who recorded them and reasons for corrections.
-- **Check:** One laboratory counts three boxes against a minimum of four. Flag that item
-  there. A second laboratory with no count sees “Not counted”. The clinic sees only its
-  order quantities. A fresh count of six clears the flag and preserves the earlier count.
-- **Basis:** WHO inventory guidance describes setting a minimum for each item from local use.
-- **Depends on:** [Quantities still due on supply orders](#quantities-still-due-on-supply-orders).
-- **Leaves out:** Automatic deductions, reservations, purchase orders, reagent inventory and lot tracking.
-
-### Service risk register and review dates
-
-- **Delivers:** In the optional nonconformance module, supervisors record a service risk,
-  its owner, the action to take and a review date. The owner sees the review in **Due**.
-  The owner or a supervisor records what changed and sets another review date or retires
-  the risk with a reason. Keep each review and link an existing preventive CAPA when needed.
-- **Check:** One courier covers the Friday route. The owner records a trial of a backup
-  route and sets the next review. Only the new date appears in **Due**. Retiring the risk
-  clears that date and keeps both the trial and its review on record.
-- **Basis:** Maidstone and Tunbridge Wells' pathology quality manual describes reviewing
-  risks and checking whether actions worked. Each laboratory chooses its review interval.
-- **Depends on:** [Preventive action](product.md#corrective-and-preventive-action) and
-  [Due](product.md#dated-work-and-reminders).
-- **Leaves out:** Mandatory scoring, automatic CAPAs and a second list of CAPA actions.
+No items are currently planned. See [Exploring](#exploring) for ideas under consideration.
 
 ## Exploring
 
@@ -600,7 +531,7 @@ rules, accreditation and contracts that apply to it.
 | UK Health and Safety Executive, [Shift handover](https://www.hse.gov.uk/Humanfactors/topics/shift-handover.htm) | 2026-12-12 | General workplace guidance on two-way communication, written logs and checks by incoming staff. Acknowledging a ticket note is a product choice. |
 | Norman Regional, [Client lab supply form](https://www.normanregional.com/documents/Client_Supply_Form_2019.pdf), and ARUP Laboratories, [client supply ordering](https://www.aruplab.com/testing/resources/esupply) | 2026-12-12 | The form has a backorder column for individual items. The online service identifies backordered items and shows pending orders. |
 | WHO, [Measuring laboratory client satisfaction](https://extranet.who.int/lqsi/content/measure-satisfaction-clients-laboratory), and Barnsley and Rotherham Integrated Laboratory Services, [Community user satisfaction survey](https://www.barnsleyhospital.nhs.uk/sites/default/files/2023-07/Community-User-Satisfaction-Survey-Report-2021.pdf), 2021, page 6 | 2026-12-12 | WHO describes gathering feedback directly. The survey reports responses about courier service. Asking one question in the portal at resolution is a product choice. |
-| WHO, [Laboratory supplies and stock levels](https://extranet.who.int/lqsi/content/make-inventory-all-supplies-their-specifications-and-suppliers) | 2026-12-12 | Guidance on recording stock by item and choosing minimum quantities. The planned count covers client supplies only. |
+| WHO, [Laboratory supplies and stock levels](https://extranet.who.int/lqsi/content/make-inventory-all-supplies-their-specifications-and-suppliers) | 2026-12-12 | Guidance on recording stock by item and choosing minimum quantities. The stock count covers client supplies only. |
 | Maidstone and Tunbridge Wells NHS Trust, [Pathology quality manual](https://www.mtw.nhs.uk/wp-content/uploads/2024/03/Pathology-Quality-Manual.pdf), version 1.8, January 2024, section 16 | 2026-12-12 | One laboratory's use of a risk register to review progress and the effect of actions. Its local scores and review schedule stay local. |
 | US [42 CFR §493.1242(a)](https://www.law.cornell.edu/cfr/text/42/493.1242) | 2026-12-12 | Background for recording scheduled pickups and missed windows. Each laboratory defines its own policies. The desk records appointments and leaves routing of couriers and custody to the laboratory. |
 | US [42 CFR §493.1105](https://www.law.cornell.edu/cfr/text/42/493.1105), [45 CFR §164.316(b)](https://www.law.cornell.edu/cfr/text/45/164.316) and [§164.530(j)](https://www.law.cornell.edu/cfr/text/45/164.530) | 2026-12-12 | Minimum periods vary by record type. The six years for documentation required by the cited privacy and security rules run from creation or the last effective date, whichever is later. The laboratory chooses its own review periods and checks individual requirements. |

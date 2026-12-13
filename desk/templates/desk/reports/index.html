@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% load tz ui %}
 
+{% block page_actions %}
+  {% if manage_ratings %}<a class="btn btn-outline-secondary" href="{% url 'desk:rating-settings' %}">Service rating settings</a>{% endif %}
+{% endblock %}
+
 {% block page_intro %}
   <p class="vr-page-intro">{% if lead_only %}These reports cover the teams you currently lead and exclude restricted ticket categories.{% else %}These reports cover tickets you can access and exclude restricted ticket categories.{% endif %}</p>
 {% endblock %}

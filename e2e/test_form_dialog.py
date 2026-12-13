@@ -393,7 +393,13 @@ def nonconformance_surfaces():
     from desk.services import create_request
     from links.models import ExternalSystem
     from nonconformance import capa_services, services
-    from nonconformance.models import ActionStatus, CorrectiveAction, Nonconformance, Status
+    from nonconformance.models import (
+        ActionStatus,
+        CorrectiveAction,
+        Nonconformance,
+        ServiceRisk,
+        Status,
+    )
     from taxonomy.models import RequestCategory
 
     admin = User.objects.get(username="demo_admin")
@@ -529,6 +535,10 @@ def nonconformance_surfaces():
         ),
         "nonconformance:relation-remove": reverse(
             "nonconformance:relation-remove", args=[record, relation.pk]
+        ),
+        "nonconformance:risk-create": reverse("nonconformance:risk-create"),
+        "nonconformance:risk-review": reverse(
+            "nonconformance:risk-review", args=[ServiceRisk.objects.get().pk]
         ),
         "nonconformance:create": reverse("nonconformance:create"),
         "nonconformance:from-ticket": reverse("nonconformance:from-ticket", args=[ticket.pk]),
@@ -1432,6 +1442,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
             "lab-certificate-remove", args=[laboratory_id, certificate.pk]
         ),
         "jobs:settings-edit": reverse("jobs:settings-edit"),
+        "desk:rating-settings": reverse("desk:rating-settings"),
         "dashboard-settings": reverse("dashboard-settings"),
         "lab-contact-edit": reverse("lab-contact-edit", args=[laboratory_id, "privacy"]),
         "session-limits-edit": reverse("session-limits-edit", args=["portal"]),

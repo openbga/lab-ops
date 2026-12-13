@@ -558,7 +558,12 @@ Run `python manage.py migrate` with the new release, then run
 `request_forms.0008_catalog_clients` starts catalog organization lists empty.
 `desk.0016_fulfilment` adds fulfilment history. Existing item answers and decisions
 stay as recorded. An existing ticket with eligible items shows **Requested** until
-staff records a fulfilment change.
+staff record a fulfilment change.
+
+`desk.0017_fulfilment_lines` adds the supplied quantities for each item. A decision
+made before this migration keeps its status. Its supplied totals stay unknown until
+staff confirm them. Reversal is blocked after the first line is recorded. Keep older
+workers stopped during the upgrade so a status-only update cannot follow a quantity entry.
 
 Older code ignores named catalog audiences and cannot record fulfilment. Use a forward
 fix to keep those protections during recovery. Reversing the catalog migration is blocked

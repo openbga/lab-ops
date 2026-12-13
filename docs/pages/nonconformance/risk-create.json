@@ -1,0 +1,39 @@
+{
+  "id": "risk-create",
+  "routes": ["nonconformance:risk-create"],
+  "title": "New service risk",
+  "purpose": "Register a service risk with an owner, an action and a first review date.",
+  "summary": "Supervisors and administrators can assign a service risk to an active staff member. Its first review appears in the owner’s Due list.",
+  "tasks": [
+    {"title": "Register a risk", "steps": [
+      "Describe what could go wrong in [[Risk]] and how to address it in [[Action to take]].",
+      "Choose an [[Owner]].",
+      "Enter the [[Review date]] your laboratory has chosen.",
+      "Select [[Register risk]]."
+    ]},
+    {"title": "Link an existing preventive action", "steps": [
+      "Search [[Preventive CAPA]] by number or title.",
+      "Choose the existing record before selecting [[Register risk]]."
+    ]}
+  ],
+  "good_to_know": [
+    "The original assignment stays on record. Check the owner and date before saving.",
+    "No score is needed. Your laboratory chooses when to review the risk.",
+    "You can leave [[Preventive CAPA]] empty and link one during a review.",
+    "All staff can read this information. Leave out patient names and identifiers."
+  ],
+  "sections": [
+    {"title": "Fields", "items": [
+      {"label": "Risk", "description": "Required, up to 240 characters. For example, one courier covers the Friday route."},
+      {"label": "Action to take", "description": "Required, up to 4,000 characters. Describe the planned response, such as trying a backup route."},
+      {"label": "Owner", "description": "Required active staff member with a laboratory role. Search by name, username or email. Portal and automated accounts cannot own a risk."},
+      {"label": "Review date", "description": "Required first date for follow-up. Enter a calendar date. No review interval is set automatically."},
+      {"label": "Preventive CAPA", "description": "Optional. Choose an existing CAPA with a preventive origin. The link remains if the origin changes later. Saving creates no CAPA and leaves existing actions unchanged."}
+    ]},
+    {"title": "Actions", "items": [
+      {"label": "Register risk", "description": "Available only to supervisors and administrators with Nonconformance and corrective action on. Saves the original assignment with your name and time, then opens the record. If an owner or CAPA is no longer eligible, choose again before saving."},
+      {"label": "Cancel", "description": "Leave without creating a risk."}
+    ]}
+  ],
+  "sources": ["nonconformance/urls.py", "nonconformance/risks.py", "nonconformance/risk_forms.py", "nonconformance/risk_views.py", "nonconformance/models.py", "nonconformance/templates/nonconformance/risk_form.html", "core/lookups.py", "due/quality.py"]
+}
