@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_intro %}<p class="vr-page-intro">Stock for {{ team.laboratory.name }}. Open an item to record a count or see earlier counts.</p>{% endblock %}
+{% block content %}
+{% panel title="Supply stock" table=True hidden_title=True %}
+  {% grid_toolbar label="Find supply items" grid="desk.supply-stock" %}
+  {% list_results items=page_obj noun="items" filtered=active_filters invalid=filter_form.errors clear_url=clear_url empty_title="No catalog items" empty_body="Items from the client catalogs you can access appear here." %}
+    <div class="vr-table-wrap"><table class="table vr-table table-hover" data-vr-grid="desk.supply-stock" data-vr-grid-version="1">
+      <thead><tr>
+        {% sort_header label="Item" asc="item" desc="-item" col="item" locked=True %}
+        {% sort_header label="Catalog" asc="catalog" desc="-catalog" col="catalog" %}
+        <th scope="col">Last count</th>
+      </tr></thead>
+      <tbody>
+        {% for item in page_obj %}
+        <tr>
+          <th scope="row" class="vr-wrap">
+            <a class="vr-row-link" href="{% url 'teams:supply-stock-item' team.pk item.pk %}">{{ item }}</a>
+            {% if item.unit %}<div class="vr-muted">{{ item.unit }}</div>{% endif %}
+          </th>
+          <td class="vr-wrap">{{ item.catalog.name }}</td>
+          <td class="vr-wrap">
+            {% if item.stock_date and item.stock_unit == item.unit %}
+              {{ item.stock_quantity|floatformat:"-4" }}{% if item.unit %} {{ item.unit }}{% endif %} · {{ item.stock_date|date:"M j, Y" }}
+              {% if item.stock_minimum is not None and item.stock_quantity <= item.stock_minimum %}{% status label="Low stock" tone="warning" plain=True %}{% endif %}
+            {% else %}Not counted{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

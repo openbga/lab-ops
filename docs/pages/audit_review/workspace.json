@@ -62,6 +62,13 @@
       ]
     },
     {
+      "title": "Supply stock",
+      "paragraphs": [
+        "Changes, action choices, People totals and CSV exports include stock events for the laboratories where you currently lead an active team and the catalogs you can open. See quantities and correction reasons in the item's Count history.",
+        "Workspace use shows earlier searches for stock actions only to reviewers who can read all recorded counts. Earlier totals say Not shown when they could include stock changes or earlier searches for stock actions."
+      ]
+    },
+    {
       "title": "Record retention",
       "paragraphs": [
         "Period changes, holds and releases appear under Changes for administrators who have Can review access and audit records and access to every region. The action filter and export use the same limits.",
@@ -268,6 +275,8 @@
     }
   ],
   "sources": [
+    "desk/supply_stock.py",
+    "desk/tests/test_supply_stock.py",
     "teams/access.py",
     "audit_review/tests/test_team_scope.py",
     "internal_audits/services.py",

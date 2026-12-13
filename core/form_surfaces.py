@@ -153,6 +153,7 @@ FORM_SURFACES = {
     "client_notices:withdraw": "lg",
     "client_notices:follow-up": "lg",
     # Request desk
+    "desk:rating-settings": "lg",
     "desk:request-create": "lg",
     "desk:request-assign": "lg",
     "desk:request-status": "lg",

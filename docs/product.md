@@ -123,6 +123,24 @@ close can no longer save. Once the organization adds a second laboratory, ticket
 automatic closing use the performing laboratory's local day. The deployment time zone supplies
 the default.
 
+### Shift handovers
+
+On an open or waiting ticket, select **Add entry** to reach **Reply or add a note**.
+Choose **Note**, write the next step and select **Flag for shift handover**.
+In **Tickets**, **Shift handovers** shows the tickets in your current teams that you
+can open through ordinary access and that have at least one pending handover. A ticket
+is counted once. When it moves to another team, the queue entry and pending labels on
+the ticket move with it. Staff who retain ordinary access can still read the notes.
+
+Another member of the ticket's current team can select **Acknowledge handover** on
+each pending note. The conversation keeps the author and time of the note and the
+person and time of the acknowledgement. Resolving the ticket or closing it as a
+duplicate clears pending handovers and records who cleared them and when. Reopening
+the ticket keeps those handovers cleared. The handover flag and acknowledgement leave
+the ticket status, callbacks and service clocks as they are. Pending handovers are marked
+for current team members with ordinary ticket access on the ticket and in its export.
+Once acknowledged or cleared, the outcome is visible to all staff with ordinary access.
+
 ### Duplicate tickets
 
 Staff with ordinary permission to change both tickets can close a duplicate and link it
@@ -383,19 +401,40 @@ clients. Enable those fields only when that audience should see the information.
 A ticket shows **Fulfilment** when it has a current item list with quantities that clients
 could see when it was recorded and can still see, and that is clear of patient-information
 marks both at capture and now. This works on custom forms and existing tickets. The order
-starts as **Requested**. Staff with ordinary access can use **Update fulfilment** to record
-**In progress**, **Partly filled**, **Filled** or **Cancelled**, or correct it back to
-**Requested**, on an open, waiting or resolved ticket. Each change keeps the staff
-member, time and reason in the ticket history. The ticket's status and its approval
-workflow have their own actions.
+starts as **Requested**. The desk, portal and printable ticket show the requested, supplied
+and remaining quantities in the units recorded on each item. Older orders with only a
+status keep that status. Their supplied and remaining quantities are unknown until staff
+confirm the totals.
 
-When the ticket has approval steps, **Partly filled** and **Filled** require every step
-to be skipped or to have a successful approval covering the current item answers.
-**Approved with changes** qualifies where that outcome is available. Changing the item
-answers starts the current order at **Requested** again. Staff see **Review fulfilment**
-when there is a decision on a different set of answers. The portal shows the current
-fulfilment label on tickets the client can read. The laboratory handles stock, purchasing
-and shipping.
+Staff with ordinary ticket access can use **Update fulfilment** on open, waiting or
+resolved tickets. They can mark work **In progress**, cancel the order or record how many
+of each item they supplied. A partial supply makes the order **Partly filled**. It becomes
+**Filled** when every line is complete. Staff cannot supply more than remains on any line.
+A correction records a new supplied total. History keeps the earlier figures, who made
+each change, when and why. Fulfilment leaves the ticket status unchanged.
+
+Each approval step must be skipped or have a successful decision covering the current item
+answers before staff record or correct quantities. **Approved with changes** qualifies
+where available. A changed order returns to **Requested**. Staff must review earlier
+supplies against the new order. A line on the same item list with the same catalog item
+and unit keeps its supplied total. Staff can check removed items during review. If the
+new request is smaller than the amount already supplied, the actual total stays on
+record. That line has zero remaining. After review staff can supply the other items.
+
+### Low stock for client supplies
+
+An active team lead can open **Supply stock** on their team page and count catalog items for
+that team’s performing laboratory, including items without orders. The lead can search catalogs
+offered to every client or to organizations within their access. Each count records the day,
+quantity, catalog unit and an optional minimum. A count at or below the minimum displays
+**Low stock**. A new count replaces the current reading and preserves the earlier entries.
+A correction to the last count can amend its date, quantity or minimum and requires a reason.
+
+On a supply order, active members of the responsible team with ordinary ticket access see their
+laboratory’s latest count, unit and date beside the item. **Not counted** means there is no count
+for that laboratory in the order’s current catalog unit. The count history retains the original
+units when the catalog changes. The portal shows the client’s order quantities. Fulfilment
+leaves stock counts alone. The laboratory handles purchasing and shipping.
 
 ### Links to external records
 
@@ -1929,6 +1968,31 @@ categories for every role. Client portal accounts cannot see these counts.
 Staff can download each report table as CSV for the selected month. The export checks access
 again and records the account, table, month, row count and checksum. The figures and downloads
 exclude conversation, hidden drafts, form answers and person-level external keys.
+
+### Service ratings
+
+From **Desk reports**, an administrator with unrestricted region access can open
+**Service rating settings** and give a reason to turn ratings on or off. Ratings start off.
+Only a change to **Resolved** while ratings are on can offer the question. Closing an
+unresolved duplicate does not qualify.
+
+Only the account that raised the ticket through the portal can answer. At resolution and
+when answering, the account and its client organization must still be active and match
+the ticket. A ticket for a site requires a current grant covering that active site.
+A requester can rate their own ticket raised without a site even without a grant.
+Restricted and privacy tickets are excluded from the question and the counts.
+
+The portal asks “How satisfied were you with the service on this request?” The requester
+can choose **Satisfied**, **Neutral**, **Dissatisfied** or **Skip** once while the ticket is
+**Resolved**. The choice is final and leaves the ticket resolved. A reply reopens the
+ticket and ends that invitation. Resolving the ticket again can start a new one.
+Turning ratings off prevents answers and keeps the counts. Turning them back on restores
+pending questions only for resolutions that are still eligible.
+
+**Service ratings** and its CSV count each eligible resolution in its resolution month
+within the reader's current Desk reports scope, including after a reopening or closure.
+A later answer counts in that same month. Responses include only the three ratings.
+A skipped or unanswered question still counts toward eligible resolutions.
 
 ### Request and approval counts
 

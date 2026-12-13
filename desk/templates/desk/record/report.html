@@ -51,6 +51,10 @@
     {% if ticket.closed_at %}{% fact label="Closed" %}<time datetime="{% reader_time ticket.closed_at "c" %}">{% reader_time ticket.closed_at "Y-m-d H:i:s T" %}</time>{% endfact %}{% endif %}
     {% if ticket.is_complaint %}{% fact label="Complaint" %}Yes{% endfact %}{% endif %}
   </dl>
+  {% if fulfilment.lines %}
+    <h3 id="order-quantities-heading">Order quantities</h3>
+    {% include "desk/_order_lines.html" with lines=fulfilment.lines only %}
+  {% endif %}
   {% if pickup.history %}
     <h3>Pickup history</h3>
     {% history_panel events=pickup.history embedded=True %}

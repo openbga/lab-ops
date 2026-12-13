@@ -88,7 +88,7 @@
         },
         {
           "label": "Changes made",
-          "description": "Change events within your current review access. Disruption and continuity exercise changes count while Service disruptions is on for active staff supervisors and administrators with access to every region. Privacy records follow their own access. A connected system can contribute more than one event for a call, and these events count while all targets are in your access."
+          "description": "Change events within your current review access. Disruption and continuity exercise changes count while Service disruptions is on for active staff supervisors and administrators with access to every region. Privacy records follow their own access. Stock counts and corrections count for catalogs you can open at laboratories where you currently lead an active team. A connected system can contribute more than one event for a call, and these events count while all targets are in your access."
         },
         {
           "label": "Outside business hours",
@@ -171,6 +171,8 @@
     }
   ],
   "sources": [
+    "desk/supply_stock.py",
+    "desk/tests/test_supply_stock.py",
     "teams/access.py",
     "audit_review/tests/test_team_scope.py",
     "audit_review/people.py",

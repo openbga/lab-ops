@@ -105,6 +105,12 @@ STORY = (
                 "Office manager called back: the re-sent result has still not arrived.",
                 ("from_client", "phone", "Office manager", "spoke_with"),
             ),
+            (
+                "handover",
+                710,
+                AGENT,
+                "Call the clinic back after Interfaces verifies the report was delivered.",
+            ),
         ),
     },
     {
@@ -1086,7 +1092,7 @@ def _step(request, step, users, *, automatic):
         if request.assignee_id != actor.pk:
             actor = users["demo_admin"]
     revision = request.revision
-    if action in ("reply", "note"):
+    if action in ("reply", "note", "handover"):
         work_time = args.pop() if isinstance(args[-1], dict) else None
         body, *status = args
         services.add_entry(
@@ -1097,6 +1103,7 @@ def _step(request, step, users, *, automatic):
             expected_revision=revision,
             new_status=status[0] if status else None,
             work_time=work_time,
+            handover=action == "handover",
         )
     elif action == "client_reply":
         services.add_entry(
@@ -1188,7 +1195,7 @@ def _step(request, step, users, *, automatic):
         )
     elif action == "fill":
         from desk.fulfilment import change_fulfilment, staff_fulfilment
-        from desk.models import FulfilmentStatus
+        from desk.fulfilment_models import FulfilmentLine
 
         order = staff_fulfilment(actor=actor, request=request)
         change_fulfilment(
@@ -1196,7 +1203,8 @@ def _step(request, step, users, *, automatic):
             request=request,
             expected_revision=revision,
             order_token=order.token,
-            status=FulfilmentStatus.FILLED,
+            status=FulfilmentLine.Action.SUPPLY,
+            quantities={line.input_name: line.remaining for line in order.lines},
             reason=args[0],
         )
     elif action == "correct":

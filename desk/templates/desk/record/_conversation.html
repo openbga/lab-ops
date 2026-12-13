@@ -9,6 +9,15 @@
         <p>{{ entry.get_contact_direction_display }} by {{ entry.get_contact_channel_display|lower }}{% if entry.contact_with %}, {{ entry.contact_with }}{% endif %} · {{ entry.get_contact_outcome_display }}</p>
       {% endif %}
       {% if entry.kind != "event" %}<p class="text">{{ entry.body }}</p>{% endif %}
+      {% if entry.shift_handover %}
+        {% with ending=entry.shift_handover.ending %}
+          {% if ending %}
+            <p>Handover {{ ending.get_outcome_display|lower }} by {{ ending.actor|person }} · <time datetime="{% reader_time ending.created_at "c" %}">{% reader_time ending.created_at "Y-m-d H:i:s T" %}</time></p>
+          {% elif conversation.show_pending_handovers %}
+            <p>Handover pending</p>
+          {% endif %}
+        {% endwith %}
+      {% endif %}
       {% if entry.mentioned_staff %}
         <p>Mentioned {% for colleague in entry.mentioned_staff %}{{ colleague|person }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
       {% endif %}

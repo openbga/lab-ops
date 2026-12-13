@@ -1442,6 +1442,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
             "lab-certificate-remove", args=[laboratory_id, certificate.pk]
         ),
         "jobs:settings-edit": reverse("jobs:settings-edit"),
+        "desk:rating-settings": reverse("desk:rating-settings"),
         "dashboard-settings": reverse("dashboard-settings"),
         "lab-contact-edit": reverse("lab-contact-edit", args=[laboratory_id, "privacy"]),
         "session-limits-edit": reverse("session-limits-edit", args=["portal"]),

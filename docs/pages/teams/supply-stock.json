@@ -1,0 +1,40 @@
+{
+  "id": "teams-supply-stock",
+  "routes": ["teams:supply-stock"],
+  "title": "Supply stock",
+  "purpose": "Find a client supply item and open its count record for your team's performing laboratory.",
+  "summary": "Find client supplies and see the last count for your team's performing laboratory. Open an item to record a count or check its history.",
+  "tasks": [
+    {
+      "title": "Find a supply item",
+      "steps": ["Enter the item name, item code or catalog name in [[Search]] and select [[Apply]]."]
+    },
+    {
+      "title": "Open a count record",
+      "steps": ["Select the item's name. Record a count or look under [[Count history]] for earlier entries."]
+    }
+  ],
+  "good_to_know": [
+    "This page is available to active leads of this team at its performing laboratory.",
+    "You can count a catalog item before a client orders it.",
+    "[[Not counted]] means there is no count in the current unit for this item at this laboratory."
+  ],
+  "sections": [
+    {
+      "title": "Items",
+      "items": [
+        {"label": "Search", "description": "Searches names, item codes and catalog names across catalogs offered to everyone or to at least one organization you can open. Clear all restores the full list within that scope."},
+        {"label": "Item", "description": "Catalog item name, code and current unit when set. Open the item to record a count or see its history for the performing laboratory named above the list."},
+        {"label": "Catalog", "description": "Catalog that contains this item. You can sort by catalog or item name."},
+        {"label": "Last count", "description": "The quantity, catalog unit and count date. Low stock appears if the count is at or below its recorded minimum. If the last count uses a different unit, you see Not counted until you record a fresh count in the current unit."}
+      ]
+    }
+  ],
+  "sources": [
+    "teams/urls.py",
+    "desk/supply_stock.py",
+    "desk/supply_stock_views.py",
+    "desk/templates/desk/supply_stock_list.html",
+    "desk/tests/test_supply_stock.py"
+  ]
+}

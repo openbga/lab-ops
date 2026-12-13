@@ -64,7 +64,10 @@ def test_confirming_discard_after_edit_focuses_the_first_text_box(page, demo):
 
 def test_oversized_restore_keeps_subject_again_when_a_new_marker_is_available(page, demo):
     ticket.typed_new_ticket(page, demo)
-    key = int(native_select(field(page, "Ticket form")).input_value())
+    # Choosing the organization redraws this section and replaces the Tom Select control.
+    selected = page.locator('#category-section select[name="request_form"] option:checked')
+    expect(selected).to_have_text("Pickup")
+    key = int(selected.get_attribute("value"))
     ticket.signed_out_by_inactivity(page)
     TemplateField.objects.bulk_create(
         [

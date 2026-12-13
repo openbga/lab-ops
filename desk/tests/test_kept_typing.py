@@ -29,6 +29,7 @@ COMPOSER_FIELDS = [
     "work_note",
     "kind",
     "body",
+    "handover",
     "contact_direction",
     "contact_channel",
     "contact_with",
@@ -155,7 +156,9 @@ def test_a_page_drawn_for_a_visitor_carries_no_marker(db):
 @pytest.mark.parametrize("ending", [Ending.INACTIVITY, Ending.MAXIMUM, Ending.CHANGE_REFUSED])
 def test_typing_is_kept_when_a_limit_ends_the_session_and_given_back_once(agent, ticket, ending):
     browser, token = typed_then_signed_out(agent, ticket_page(ticket), ending)
-    values = composer(kind="note", body=TYPED, minutes="15", work_note="Call to confirm pickup.")
+    values = composer(
+        kind="note", body=TYPED, handover="on", minutes="15", work_note="Call to confirm pickup."
+    )
     assert send(browser, token, values) == 1
     draft = KeptDraft.objects.get()
     assert draft.user == agent and draft.form == f"ticket-entry-{ticket.pk}"
@@ -164,6 +167,7 @@ def test_typing_is_kept_when_a_limit_ends_the_session_and_given_back_once(agent,
     browser.force_login(agent)
     page = browser.get(ticket_page(ticket))
     assert given_back(page) == values
+    assert page.context["composer"]["handover"].value() is True
     text = page.content.decode()
     assert "is back in the form. Check it before you send it." in text
     assert "Files you had chosen were not kept." in text
@@ -250,8 +254,10 @@ def test_only_the_fields_the_token_names_are_kept_and_nothing_untyped(agent, tic
         )
         == 1
     )
-    assert set(KeptDraft.objects.get().values) == set(COMPOSER_FIELDS)
-    assert KeptDraft.objects.get().values["body"] == TYPED
+    saved = KeptDraft.objects.get().values
+    assert set(saved) == set(COMPOSER_FIELDS)
+    assert saved["body"] == TYPED
+    assert saved["handover"] == ""
 
 
 @pytest.mark.parametrize(
@@ -443,9 +449,17 @@ def test_a_ticket_now_out_of_reach_gives_nothing_back(agent, ticket, privacy_cat
     assert KeptDraft.objects.get().taken_at is None
 
 
-def test_a_closed_ticket_gives_the_note_back_with_only_note_offered(agent, ticket):
+@pytest.mark.parametrize(
+    "draft",
+    [
+        pytest.param({"kind": "reply"}, id="reply"),
+        pytest.param({"kind": "note", "handover": "on"}, id="flagged-note"),
+    ],
+)
+def test_a_closed_ticket_gives_the_note_back_with_only_note_offered(agent, ticket, draft):
     browser, token = typed_then_signed_out(agent, ticket_page(ticket))
-    assert send(browser, token, {"kind": "reply", "body": TYPED}) == 1
+    values = {"body": TYPED, **draft}
+    assert send(browser, token, values) == 1
     ServiceRequest.objects.filter(pk=ticket.pk).update(
         status=Status.CLOSED, resolved_at=Now(), closed_at=Now()
     )
@@ -453,11 +467,14 @@ def test_a_closed_ticket_gives_the_note_back_with_only_note_offered(agent, ticke
     page = browser.get(ticket_page(ticket))
     # Given back as kept; the page offers only a note now, so the kind is left as drawn (Note)
     # and the page says something could not be put back.
-    # The closed ticket offers no status change, so the form no longer has that field.
-    expected = {k: v for k, v in composer(kind="reply", body=TYPED).items() if k != "new_status"}
+    # On a closed ticket, the composer offers neither a status change nor a handover flag.
+    fields = [name for name in COMPOSER_FIELDS if name not in {"handover", "new_status"}]
+    assert marker(page)[1] == fields
+    expected = {name: values.get(name, "") for name in fields}
     assert given_back(page) == expected
     text = page.content.decode()
     assert 'value="reply"' not in text and "data-vr-kept-missed>" in text  # shown, not hidden
+    assert 'name="handover"' not in text
     assert page.context["composer"]["kind"].value() == "note"
     assert page.context["composer"]["body"].value() == TYPED
 

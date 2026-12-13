@@ -2,7 +2,9 @@
 {% with table=report.table heading_id=section_id|default:report.heading_id %}
   {% panel title=table.title heading_id=heading_id table=True %}
     {% fill count %}
-      {% if table.total is not None %}
+      {% if table.slug == "service-ratings" %}
+        {{ table.rows.1.1 }} response{{ table.rows.1.1|pluralize }} out of {{ table.rows.0.1 }} eligible resolution{{ table.rows.0.1|pluralize }}
+      {% elif table.total is not None %}
         {{ table.total|floatformat:"0g" }} {% if table.headers.1 == "Minutes" %}minute{% else %}ticket{% endif %}{{ table.total|pluralize }}
       {% endif %}
     {% endfill %}

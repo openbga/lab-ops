@@ -2,14 +2,18 @@
 the audited services. Categories come from the taxonomy presets, teams from teams.seed, systems
 from links.seed (all setups run before any records)."""
 
+from decimal import Decimal
+
 from accounts.models import User
 from teams.models import Team
 
 from . import oversight_seed, performance_seed, portal_seed
+from .fulfilment import staff_fulfilment
 from .models import EntryKind
 from .problem_reasons import services as reasons
 from .reply_templates import services as templates
 from .story import tell
+from .supply_stock import record_count, stock_today, stock_token
 from .tagging import services as tags
 
 
@@ -28,6 +32,7 @@ def seed_records(ctx):
             _reply_templates()
             _ticket_tags(ctx.created["requests"]["missing-result"])
             _problem_reasons(ctx.created["requests"])
+            _stock_example(ctx.created["requests"]["supplies-follow-up"])
 
 
 def _problem_reasons(tickets):
@@ -79,4 +84,22 @@ def _reply_templates():
         kind=EntryKind.NOTE,
         team=Team.objects.get(slug="client-services"),
         text="Handing off {ticket_number}. Next step and person responsible: ",
+    )
+
+
+def _stock_example(ticket):
+    # The established supply order pins the demonstration item and its performing laboratory.
+    lead = User.objects.get(username="demo_admin")
+    order = staff_fulfilment(actor=lead, request=ticket)
+    item = ticket.filled_form.template.fields.get(key="items").catalog.items.get(
+        pk=order.lines[0].item_id
+    )
+    record_count(
+        actor=lead,
+        team_id=ticket.team_id,
+        item_id=item.pk,
+        token=stock_token(ticket.team, item, None),
+        counted_on=stock_today(ticket.laboratory),
+        quantity=Decimal("3"),
+        minimum=Decimal("4"),
     )

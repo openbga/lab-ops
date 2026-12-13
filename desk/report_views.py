@@ -12,6 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST, require_safe
 
+from accounts.directory import is_unrestricted_admin
 from core.concurrency import one_reading, reading_account
 
 from .approval_reporting import ApprovalReports
@@ -29,6 +30,7 @@ DESK_SECTIONS = (
     ("client-service", "Service by client", ("client-service",)),
     ("problem-reasons", "Problem reasons", ("problem-reasons",)),
     ("service-performance", "Service performance", ("targets", "elapsed")),
+    ("service-ratings", "Service ratings", ("service-ratings",)),
     ("complaints", "Complaints", ("complaints",)),
     (
         "time-worked",
@@ -138,6 +140,7 @@ def _render(request, reader, form, page, period=None, tables=(), *, status=200):
         "form": form,
         "period": period,
         "lead_only": reader.lead_only,
+        "manage_ratings": page == DESK_PAGE and is_unrestricted_admin(request.user),
         "report_zone": timezone.get_default_timezone_name(),
         "counted_at": reader.now,
     }

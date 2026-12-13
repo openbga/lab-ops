@@ -24,6 +24,7 @@
   var active = "";
   var entry = "";
   var pending = null;
+  var focusAnchor = /^#(?:conversation-heading|handover-[1-9][0-9]*)$/;
 
   function split() {
     return wide.matches && window.vrPreferences.get("desk.split") === true;
@@ -146,9 +147,10 @@
 
     var invalid = content.querySelector("[aria-invalid=true], .is-invalid") ||
       content.querySelector(".vr-composer .alert-danger");
-    var sent = window.location.hash === "#conversation-heading";
-    if (sent) window.history.replaceState(null, "", address(active));
-    focus(invalid || (sent && content.querySelector("#conversation-heading")) ||
+    var anchor = window.location.hash;
+    var restoreFocus = focusAnchor.test(anchor);
+    if (restoreFocus) window.history.replaceState(null, "", address(active));
+    focus(invalid || (restoreFocus && content.querySelector(anchor)) ||
       content.querySelector(".vr-page-title"));
     pane.dispatchEvent(new CustomEvent("vr:ticket-opened", { bubbles: true, detail: { entry: entry } }));
     entry = "";
@@ -199,8 +201,9 @@
     var destination = new URL(redirect, queue);
     if (destination.origin !== queue.origin || destination.pathname !== fullPage.pathname) return;
     event.preventDefault();
-    if (result.elt.matches(".vr-composer")) {
-      window.history.replaceState(null, "", address(active) + "#conversation-heading");
+    var anchor = result.elt.matches(".vr-composer") ? "#conversation-heading" : destination.hash;
+    if (focusAnchor.test(anchor)) {
+      window.history.replaceState(null, "", address(active) + anchor);
     }
     window.location.reload();
   });

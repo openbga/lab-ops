@@ -105,7 +105,7 @@ STAFF_NAV = (
         "Desk reports",
         "desk:reports",
         "layout-three-columns",
-        ("desk:approval-reports",),
+        ("desk:approval-reports", "desk:rating-settings"),
     ),
     NavItem(
         "to-decide",
@@ -126,7 +126,13 @@ STAFF_NAV = (
         "Teams",
         "teams:team-list",
         "people",
-        ("teams:team-create", "teams:team-detail", "teams:team-edit"),
+        (
+            "teams:team-create",
+            "teams:team-detail",
+            "teams:team-edit",
+            "teams:supply-stock",
+            "teams:supply-stock-item",
+        ),
     ),
     # Clients
     NavItem(

@@ -30,6 +30,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Ask clients to rate service (2026-12-12, Desk reports)
+
+  Portal requesters can rate service once per resolution. Desk reports show eligible resolutions and responses by rating.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` before enabling Service rating settings in Desk reports.
+  Ratings start off. Only future eligible resolutions count. The migration cannot be reversed
+  once a setting or invitation is recorded.
+
+  </details>
+
 - **Added:** Assign and record client agreement reviews (2026-12-12, Client organizations)
 
   With Suppliers and agreements on, client managers can add an agreement file on an organization, name a reviewer and set the first review date. Due follows the current assignment. Reviewers can record an outcome, notes and the next date. Each review keeps its file version. Managers can end an agreement with a reason.
@@ -67,6 +79,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Single sign-on starts off. Apply the migrations and replace all web and worker processes before enabling the provider. A link is matched by issuer and subject. The migration preserves link history and cannot be reversed once the first link has been recorded. See `docs/operations.md` for provider setup and retirement.
+
+  </details>
+
+- **Added:** Count stock for client supplies (2026-12-12, Teams)
+
+  Team leads can record stock counts and minimums for their laboratory. Team members see low stock beside supplies on orders.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `request_forms.0009_supply_stock_counts` with `manage.py migrate`. It adds an empty history table. The migration can be reversed until the first stock count is recorded.
 
   </details>
 
@@ -108,6 +130,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Apply the new migrations with `python manage.py migrate`. Reminders and access review schedules start off. The existing `run_scheduled_jobs` command runs Due reminders once the laboratory sets both intervals.
+
+  </details>
+
+- **Added:** Hand over work between shifts (2026-12-12, Tickets)
+
+  Flag an internal note for the next shift so a colleague can find and acknowledge it in the team queue.
+
+  <details><summary>Technical notes</summary>
+
+  Apply desk migration 0017 and replace web and scheduled-job workers before staff begin flagging handovers. Clearing pending handovers at resolution requires upgraded workers. The migration refuses reversal once a handover has been recorded.
 
   </details>
 
@@ -339,6 +371,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Apply the pickups migration before serving requests. Include `standing_pickups` if you run selected jobs. With no schedules the job has no pickups to create. The migration cannot be reversed after a schedule has been recorded. See `docs/operations.md` for the upgrade steps.
+
+  </details>
+
+- **Added:** See quantities still due on supply orders (2026-12-12, Tickets)
+
+  Record partial supplies by item. Staff and clients can see how many were requested, how many were supplied and how many remain.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. The desk migration adds append-only supply lines. Older status-only orders keep their status until staff record a change. No supplied amounts are inferred. The migration cannot be reversed once a line is recorded.
 
   </details>
 

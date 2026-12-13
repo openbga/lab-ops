@@ -4,49 +4,82 @@
     "desk:request-fulfilment"
   ],
   "title": "Update fulfilment",
-  "purpose": "Record or correct the fulfilment status of the current order on a ticket.",
-  "summary": "Record how far the order has been filled or correct an earlier status. Give a reason for each change. The client sees the current status.",
+  "purpose": "Record supplies by item, correct supplied totals or change the progress of an order.",
+  "summary": "Record how many of each item you supplied. Clients see the order status, requested quantities, totals supplied and amounts remaining. Your reason stays with staff.",
   "tasks": [
     {
-      "title": "Record progress on the order",
+      "title": "Record a partial or final supply",
       "steps": [
-        "Check the ordered items in the ticket’s [[Form details]].",
-        "Choose [[In progress]], [[Partly filled]] or [[Filled]] in [[Fulfilment status]].",
+        "Check the amounts remaining. Choose [[Supply items]] in [[Fulfilment action]].",
+        "Enter how many you supplied this time for each item. Leave the others blank.",
         "Enter a [[Reason]] and select [[Update fulfilment]]."
       ]
     },
     {
-      "title": "Cancel the order or correct its status",
+      "title": "Correct a supplied quantity",
       "steps": [
-        "Choose the correct [[Fulfilment status]], such as [[Cancelled]] or [[Requested]].",
+        "Choose [[Correct supplied totals]].",
+        "Enter the correct total supplied so far for each affected item. Enter zero if none were supplied.",
+        "Explain the mistake in [[Reason]] and select [[Update fulfilment]]."
+      ]
+    },
+    {
+      "title": "Review supplies after the order changes",
+      "steps": [
+        "Check the earlier supplies, including any removed items. Check [[Approval steps]] on the ticket.",
+        "Choose [[Confirm supplied totals]] to keep the totals or choose [[Supply items]] to add new supplies.",
+        "Tick the review box. Enter a [[Reason]] and select [[Update fulfilment]]."
+      ]
+    },
+    {
+      "title": "Change progress or cancel the order",
+      "steps": [
+        "Choose the available status, such as [[In progress]] or [[Cancelled]]. Leave quantities blank.",
         "Enter a [[Reason]] and select [[Update fulfilment]]."
       ]
     }
   ],
   "good_to_know": [
-    "When approval steps apply, [[Partly filled]] and [[Filled]] require approval covering the current items.",
-    "If an order with a recorded status changes, check the items again. The current order starts at [[Requested]].",
-    "The ticket keeps the earlier status changes. The reason stays with staff.",
-    "Use the ticket’s [[Status]] action to resolve or close the ticket."
+    "Six of ten boxes supplied leaves four remaining. To supply the rest, enter four. A further five would be refused.",
+    "The order shows [[Partly filled]] until every item is complete. It then shows [[Filled]]. The ticket status is separate.",
+    "Any required approvals must cover the current order before you record or correct quantities.",
+    "If you supplied six boxes before the request dropped to five, leave the six on record. After review you can still supply other items.",
+    "For an older order with only a status, check and enter the supplied total for every item, including zeros."
   ],
   "sections": [
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "Opens as a dialog or full page from an eligible ticket. The form records one status for the whole order. Staff need ordinary ticket access. The action is available on a resolved ticket and ends when it closes."
+        "Opens as a dialog or full page. Staff need ordinary ticket access. Orders can change on open, waiting or resolved tickets. A closed ticket is read only."
       ],
       "items": [
         {
-          "label": "Fulfilment status",
-          "description": "Required. Choose Requested for an order at its starting point, In progress while work is under way, Partly filled when some of the order has been filled, Filled when the order has been filled or Cancelled when the order has been cancelled. The current status is left out of the choices."
+          "label": "Fulfilment action",
+          "description": "Choose an action or a different status. Requested returns an order to its starting point. In progress marks work under way. Neither is offered while positive totals are recorded. Cancelled keeps earlier totals. Leave quantities blank for these status changes."
+        },
+        {
+          "label": "Supply items",
+          "description": "Add the amount supplied this time to the earlier total. Enter a whole number in the unit shown for each affected item. Leave the others blank. At least one amount must be positive. If any amount exceeds the remaining quantity, nothing is saved."
+        },
+        {
+          "label": "Requested, Supplied and Remaining",
+          "description": "The order quantity, the total already supplied and how many are still due. Each item belongs to one list. The same item on another list has its own total. Partly filled and Filled follow the totals automatically."
+        },
+        {
+          "label": "Correct supplied totals",
+          "description": "Replace each total that was recorded incorrectly. Leave unaffected items blank. Zero clears a total. If every total is zero, the status returns to Requested. For an older order with only a status, enter the confirmed total for every line before recording new supplies."
+        },
+        {
+          "label": "Confirm supplied totals",
+          "description": "Keep the earlier supplies after an order change or resume a cancelled order with supplies. Leave quantities blank. The resulting status reflects the amounts supplied so far."
         },
         {
           "label": "Reason",
-          "description": "Required. Describe why the order status changed. The reason is recorded for staff with the change. Keep personal information out of it."
+          "description": "Required for every update. Explain the supply, correction or change of status. Keep personal information out of it."
         },
         {
           "label": "Update fulfilment",
-          "description": "Saves the status, reason, staff member and time. The timeline records the change. The previous status remains in history and the current label appears in the staff and client ticket details."
+          "description": "Saves the change with the staff member, time and reason. Earlier totals remain in the ticket’s audit history for supervisors. The client sees the current status and quantities."
         },
         {
           "label": "Cancel",
@@ -59,15 +92,15 @@
       "items": [
         {
           "label": "Approval required",
-          "description": "Partly filled and Filled become available when there are no approval steps, when all steps were skipped or when every step that applies has an Approved or Approved with changes decision covering all current order answers. A decision covering earlier answers is insufficient. Check Approval steps on the ticket."
+          "description": "Each step must be skipped or have an Approved or Approved with changes decision covering all current order answers. An earlier approval may need to be requested again. Check Approval steps on the ticket."
         },
         {
           "label": "Review fulfilment",
-          "description": "The current set of order answers differs from the set on the last fulfilment change. Review the order on the ticket. The current order is Requested until you record a new status."
+          "description": "The order has changed. It returns to Requested. A line keeps its earlier supplies only for the same list, item and unit. Check removed items and any reduction below the amount supplied. If earlier supplies exceed the corrected request, the item has zero remaining. Leave it blank to keep the actual total and supply other items. You cannot increase the excess. Correct the order if the request is wrong. Correct the supplied total only if the recorded figure is wrong. Tick the review box before saving."
         },
         {
           "label": "Order changed",
-          "description": "The order no longer matches the one the action was opened from. Return to the ticket and review the current items before saving a status. If the ticket changed while you worked, reload it before continuing."
+          "description": "The order or ticket changed after you opened it. Copy any unsaved entries still shown and return to the ticket to check the current order before trying again."
         }
       ]
     }
@@ -75,8 +108,12 @@
   "sources": [
     "desk/urls.py",
     "desk/fulfilment.py",
+    "desk/fulfilment_lines.py",
+    "desk/fulfilment_models.py",
     "desk/fulfilment_views.py",
     "desk/templates/desk/request_fulfilment.html",
-    "desk/templates/desk/request_action.html"
+    "desk/templates/desk/request_action.html",
+    "desk/tests/test_fulfilment_domain.py",
+    "desk/tests/test_fulfilment_pages.py"
   ]
 }
