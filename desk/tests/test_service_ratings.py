@@ -19,7 +19,14 @@ from accounts.models import User
 from clients.models import Client, ClientSite
 from core.models import AuditEvent
 from desk import rating_settings, ratings, services
-from desk.models import Channel, EntryKind, ServiceRequest, Status
+from desk.models import (
+    Channel,
+    EntryKind,
+    HandoverOutcome,
+    ServiceRequest,
+    ShiftHandoverEnd,
+    Status,
+)
 from desk.rating_models import Rating, RatingDecision, RatingInvitation, RatingSettings
 from desk.reporting import DeskReports
 from desk.story import happened_at
@@ -27,6 +34,7 @@ from region_access.models import RegionPolicy
 from taxonomy.models import RequestCategory
 
 from .test_contract import new_request
+from .test_handovers import flag
 from .test_portal_access_ends import end_now, grant
 from .test_review_assignment_lock_order_verify3 import Held, Session
 
@@ -415,21 +423,32 @@ def test_answer_audit_is_atomic_and_both_records_are_immutable(monkeypatch, tick
     assert RatingDecision.objects.get().rating == Rating.SATISFIED
 
 
-def test_audit_failure_rolls_back_invitation_and_resolution(
+def test_resolution_clears_the_handover_and_offers_a_rating_atomically(
     monkeypatch, enabled, category, clinic_portal, agent
 ):
     ticket = new_request(clinic_portal, category)
+    note = flag(agent, ticket)
+    ticket.refresh_from_db()
+    endings = ShiftHandoverEnd.objects.filter(handover_id=note.pk)
 
     def fail(**kwargs):
         raise RuntimeError("Audit unavailable")
 
-    monkeypatch.setattr(ratings, "record_event", fail)
-    with pytest.raises(RuntimeError, match="Audit unavailable"):
-        resolve(agent, ticket)
+    with monkeypatch.context() as patch:
+        patch.setattr(ratings, "record_event", fail)
+        with pytest.raises(RuntimeError, match="Audit unavailable"):
+            resolve(agent, ticket)
     ticket.refresh_from_db()
     assert ticket.status == Status.OPEN
     assert not ticket.entries.filter(event_action="status_changed").exists()
     assert not RatingInvitation.objects.exists()
+    assert not endings.exists()
+    assert not AuditEvent.objects.filter(action="request.handover_cleared").exists()
+
+    resolved = resolve(agent, ticket)
+    assert endings.get().outcome == HandoverOutcome.CLEARED
+    resolution = resolved.entries.get(event_action="status_changed")
+    assert ratings.pending_resolution(actor=clinic_portal, ticket=resolved) == resolution.pk
 
 
 @pytest.mark.django_db(transaction=True)
