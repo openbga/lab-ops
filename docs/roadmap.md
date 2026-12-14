@@ -8,7 +8,7 @@ and see when the laboratory has filled part of the order. Staff can check
 Browse the [current features](#built), check the [Next](#next) and [Later](#later)
 lists, or see [what stays in other systems](#not-planned). Laboratory feedback helps
 prioritize [ideas under consideration](#exploring).
-Reviewed 2026-12-12.
+Reviewed 2026-12-13.
 
 ## What the planned work claims
 
@@ -428,7 +428,19 @@ No items are currently queued.
 
 ## Later
 
-No items are currently planned. See [Exploring](#exploring) for ideas under consideration.
+### Multiple languages
+
+- **Delivers:** The application is in English today. The staff interface, the client portal,
+  emails and notifications become available in the ten most widely spoken languages by total
+  speakers: English, Mandarin Chinese, Hindi, Spanish, Standard Arabic, French, Bengali,
+  Portuguese, Indonesian and Urdu. Arabic and Urdu use a right-to-left layout.
+- **Check:** A page, an email and a notification read in each of the ten languages. Arabic and
+  Urdu pages read right to left at phone and desktop widths.
+- **Basis:** Ethnologue 200, 2026 edition, ranks languages by total speakers. The maintainers
+  chose the first ten on 2026-12-13.
+- **Depends on:** nothing unbuilt.
+- **Leaves out:** Translating what people enter, such as ticket text, reply templates and form
+  names, and locale-specific date, number and currency formats, which stay in Exploring.
 
 ## Exploring
 
@@ -455,8 +467,7 @@ These ideas need evidence of demand before the project schedules them.
   software, beside the equipment register.
 - Records particular to one laboratory type (biorepository, environmental, food, workplace drug
   testing) beyond the presets.
-- Interface languages and locale-specific date, number and currency formats for an organization
-  whose laboratories work in several languages.
+- Locale-specific date, number and currency formats, beside [multiple languages](#multiple-languages).
 - Read-only reporting views limited by region and performing laboratory through PostgreSQL
   row-level security, for deployments that grant database access to a reporting tool.
 - Reviewed emergency access to one ticket outside the account's regional and laboratory scope.
@@ -528,6 +539,7 @@ rules, accreditation and contracts that apply to it.
 
 | Source | Read | Note |
 | --- | --- | --- |
+| Ethnologue, [Ethnologue 200](https://www.ethnologue.com/insights/ethnologue200/), 2026 edition | 2026-12-13 | The most widely spoken languages by total speakers, first and second language together. The multiple languages item takes the first ten. |
 | UK Health and Safety Executive, [Shift handover](https://www.hse.gov.uk/Humanfactors/topics/shift-handover.htm) | 2026-12-12 | General workplace guidance on two-way communication, written logs and checks by incoming staff. Acknowledging a ticket note is a product choice. |
 | Norman Regional, [Client lab supply form](https://www.normanregional.com/documents/Client_Supply_Form_2019.pdf), and ARUP Laboratories, [client supply ordering](https://www.aruplab.com/testing/resources/esupply) | 2026-12-12 | The form has a backorder column for individual items. The online service identifies backordered items and shows pending orders. |
 | WHO, [Measuring laboratory client satisfaction](https://extranet.who.int/lqsi/content/measure-satisfaction-clients-laboratory), and Barnsley and Rotherham Integrated Laboratory Services, [Community user satisfaction survey](https://www.barnsleyhospital.nhs.uk/sites/default/files/2023-07/Community-User-Satisfaction-Survey-Report-2021.pdf), 2021, page 6 | 2026-12-12 | WHO describes gathering feedback directly. The survey reports responses about courier service. Asking one question in the portal at resolution is a product choice. |

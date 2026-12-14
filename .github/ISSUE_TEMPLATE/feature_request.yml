@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         The product scope is in docs/product.md and planned work in docs/roadmap.md. Requests from
-        any kind of US laboratory are welcome; the more concrete the problem, the easier to act
+        any kind of laboratory are welcome; the more concrete the problem, the easier to act
         on. Use synthetic examples only.
   - type: textarea
     id: problem
