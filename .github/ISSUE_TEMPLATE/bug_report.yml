@@ -29,7 +29,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Commit hash, or the date you pulled `main`.
+      description: Release tag or commit hash, or the branch and date you pulled.
     validations:
       required: true
   - type: dropdown

@@ -4,6 +4,8 @@ Start with [Contributing](CONTRIBUTING.md), the [product scope](docs/product.md)
 the [architecture](docs/architecture.md) and the source and tests for the change.
 One deployment serves one laboratory and its client organizations.
 
+Branch from `develop` and target it for changes. Only promote reviewed `develop` to `main` for a release.
+
 1. Document the behaviour a laboratory can rely on. Use synthetic examples. The deploying
    laboratory sets its own policies. Retain the project name, licence and notices.
 2. Use the existing Django and PostgreSQL conventions. Keep policy in the domain code and

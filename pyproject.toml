@@ -1,6 +1,6 @@
 [project]
 name = "lab-ops"
-version = "0.1.0"
+version = "1.0.0"
 description = "OpenBGA Lab Ops: free, open-source client service and operations software for laboratories"
 requires-python = ">=3.14,<3.15"
 license = "AGPL-3.0-only"

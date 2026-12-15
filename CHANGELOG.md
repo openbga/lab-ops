@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-12)
+## December 2026 (2026-12-01 to 2026-12-15)
 
 ### High impact
 
@@ -966,6 +966,17 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Changed:** Choose a stable release for deployment (2026-12-15)
+
+  Install a tagged release to keep your laboratory on a specific version while the public demo previews upcoming changes.
+
+  <details><summary>Technical notes</summary>
+
+  Version 1.0.0 starts the stable release series. The default branch is now `develop`.
+  If your deployment follows the repository default, select a release tag or follow `main` for release updates.
+
+  </details>
 
 - **Added:** Assign and track client onboarding steps (2026-12-12, Client organizations)
 

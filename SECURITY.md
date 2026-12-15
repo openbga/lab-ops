@@ -28,14 +28,14 @@ All four checks run weekly on `main` and can be started manually. Changes also t
 | When | Checks |
 | --- | --- |
 | Push to any branch or tag | [Secret scan](.github/workflows/secrets.yml) |
-| Push to `main` | [Static analysis](.github/workflows/codeql.yml) in addition to the secret scan |
-| Pull request from a fork | Secret scan, plus static analysis when targeting `main` |
-| Pull request into `main` that changes dependencies, vendored files, container configuration, workflows or scanner inputs | [Dependency audit and image scan](.github/workflows/security.yml) |
+| Push to `develop` or `main` | [Static analysis](.github/workflows/codeql.yml) in addition to the secret scan |
+| Pull request from a fork | Secret scan, plus static analysis when targeting `develop` or `main` |
+| Pull request into `develop` or `main` that changes dependencies, vendored files, container configuration, workflows or scanner inputs | [Dependency audit and image scan](.github/workflows/security.yml) |
 | Published release | Dependency audit, image scan and software bill of materials |
 
 | Check | What it covers | What fails it |
 | --- | --- | --- |
-| Static analysis (CodeQL, security-extended queries) | The application's Python code, its own JavaScript under `static/js/`, and the GitHub Actions workflows. Tests, browser journeys and the vendored third-party files are left out | On a fork pull request into `main`, a new alert at the repository's failure threshold. On `main`, alerts appear in the Security tab without failing the analysis job |
+| Static analysis (CodeQL, security-extended queries) | The application's Python code, its own JavaScript under `static/js/`, and the GitHub Actions workflows. Tests, browser journeys and the vendored third-party files are left out | On a fork pull request into `develop` or `main`, a new alert at the repository's failure threshold. On pushes to either branch, alerts appear in the Security tab without failing the analysis job |
 | Dependency audit (Grype) | Every package in `uv.lock`, in all dependency groups; the browser packages under `static/vendor/`, recorded in its `package-lock.json`; the actions the workflows use, directly or through a local composite action, an action or reusable workflow inside a repository (such as `github/codeql-action/init`) under its repository's name | Any published vulnerability, fixed or not, and an action whose pinned commit is not the release its version comment names |
 | Secret scan (gitleaks) | Every commit in the history of the change, merge commits included, read as text and file by file. The scan uses gitleaks' default rules without the default list of files it never scans by name (such as `package-lock.json` files and SVG images), so no file is skipped for its name | A match for gitleaks' default rules that is not a listed synthetic test value, and any `.gitleaksignore` file |
 | Container image (Grype) | The image the Dockerfile builds: the operating system and its packages, Python, the installed Python packages, every other program anywhere in the image that no Debian package installed as it is now (such as uv), and the vendored browser packages | A vulnerability rated High or Critical by its advisory for which a fixed version is published |

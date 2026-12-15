@@ -12,8 +12,9 @@ unless the change makes it wrong.
 ## 0. Scope the diff
 
 ```sh
-git fetch origin main -q
-git diff --name-only origin/main...HEAD   # committed on this branch
+base=develop  # set base=main only for a release promotion
+git fetch origin "$base" -q
+git diff --name-only "origin/$base...HEAD"   # committed on this branch
 git status --short                            # plus uncommitted and untracked work
 ```
 

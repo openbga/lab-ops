@@ -13,6 +13,7 @@ services:
   - type: cron
     name: openbga-lab-ops-demo-reset
     runtime: docker
+    branch: main
     # Same size as the web service. Billed for the seconds it runs.
     plan: 1c-2g
     region: virginia

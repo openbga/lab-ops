@@ -3222,7 +3222,7 @@ Run server tests with PostgreSQL, collect static files before testing templates,
 staff and portal journeys at desktop and phone widths. Use a separate database for restore
 checks. The contributor guide lists the test commands. [Contributing](../CONTRIBUTING.md)
 
-The demo deploys after the checks on a push to `main`. These cover the packaged application,
+The demo deploys after the checks on a push to `develop`. These cover the packaged application,
 static analysis and the secret scan. Dependency and image scans run separately so a new advisory
 cannot block deployment of an unrelated fix. The [security policy](../SECURITY.md#what-is-checked)
 lists the triggers and scope of each scan.
