@@ -8,7 +8,11 @@ and see when the laboratory has filled part of the order. Staff can check
 Browse the [current features](#built), check the [Next](#next) and [Later](#later)
 lists, or see [what stays in other systems](#not-planned). Laboratory feedback helps
 prioritize [ideas under consideration](#exploring).
-Reviewed 2026-12-13.
+Reviewed 2026-12-15.
+
+The [stable releases](https://github.com/openbga/lab-ops/releases) come from `main`.
+After version 1.0.0, maintenance prioritizes regressions and fixes to builds and deployments.
+Planned features continue on `develop`, where the public demo previews changes.
 
 ## What the planned work claims
 

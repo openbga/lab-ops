@@ -654,7 +654,11 @@ def action(uses, /, **inputs):
     return {"uses": uses, "with": inputs} if inputs else {"uses": uses}
 
 
-CHECKOUT = action("actions/checkout", **{"persist-credentials": False})
+SCHEDULE_REF = "${{ github.event_name == 'schedule' && 'refs/heads/main' || '' }}"
+CHECKOUT = {
+    "id": "source",
+    **action("actions/checkout", ref=SCHEDULE_REF, **{"persist-credentials": False}),
+}
 GRYPE_ENV = {"GRYPE": "${{ steps.grype.outputs.cmd }}"}
 SYFT_ENV = {"SYFT": "${{ steps.syft.outputs.cmd }}"}
 DOWNLOAD_SYFT = {"id": "syft", "uses": "anchore/sbom-action/download-syft"}
@@ -670,7 +674,8 @@ SECURITY_WORKFLOW = {
     "name": "security",
     "on": {
         "pull_request": {
-            "branches": ["main"],
+            "types": ["opened", "synchronize", "reopened", "edited"],
+            "branches": ["develop", "main"],
             "paths": [
                 ".github/**",
                 "**/action.yml",
@@ -747,7 +752,10 @@ SECURITY_WORKFLOW = {
                 DOWNLOAD_GRYPE,
                 {
                     "name": "Build the application image (no push)",
-                    "env": {"REVISION": "${{ github.event.release.tag_name || github.sha }}"},
+                    "env": {
+                        "REVISION": "${{ github.event.release.tag_name || "
+                        "steps.source.outputs.commit }}"
+                    },
                     "run": sh(
                         r"""
                         revision="${REVISION//[^A-Za-z0-9._-]/-}"
@@ -869,7 +877,11 @@ SECRETS_WORKFLOW = {
                 ),
             },
             "steps": [
-                action("actions/checkout", **{"fetch-depth": 0, "persist-credentials": False}),
+                action(
+                    "actions/checkout",
+                    ref=SCHEDULE_REF,
+                    **{"fetch-depth": 0, "persist-credentials": False},
+                ),
                 {
                     "name": "Install gitleaks",
                     "run": sh(
@@ -948,8 +960,11 @@ SECRETS_WORKFLOW = {
 CODEQL_WORKFLOW = {
     "name": "codeql",
     "on": {
-        "push": {"branches": ["main"]},
-        "pull_request": {"branches": ["main"]},
+        "push": {"branches": ["develop", "main"]},
+        "pull_request": {
+            "types": ["opened", "synchronize", "reopened", "edited"],
+            "branches": ["develop", "main"],
+        },
         "schedule": [{"cron": "17 5 * * 1"}],
         "workflow_dispatch": None,
     },
@@ -980,7 +995,13 @@ CODEQL_WORKFLOW = {
                         'paths-ignore:\n  - "**/tests/**"\n  - "e2e/**"\n  - "static/vendor/**"\n'
                     ),
                 ),
-                action("github/codeql-action/analyze", category="/language:${{ matrix.language }}"),
+                action(
+                    "github/codeql-action/analyze",
+                    ref=SCHEDULE_REF,
+                    sha="${{ github.event_name == 'schedule' && "
+                    "steps.source.outputs.commit || '' }}",
+                    category="/language:${{ matrix.language }}",
+                ),
             ],
         },
     },
@@ -1948,7 +1969,7 @@ WORKFLOW_MUTATIONS = {
         "anchore/scan-action/download-grype", "anchore/scan-action"
     ),
     ("security.yml", "missing lockfile trigger"): drop_line('      - "uv.lock"'),
-    ("security.yml", "all PR targets"): drop_line("    branches: [main]"),
+    ("security.yml", "all PR targets"): drop_line("    branches: [develop, main]"),
     ("security.yml", "a push trigger"): replace("\non:\n", "\non:\n  push:\n"),
     ("security.yml", "quoted 'if': false on a step"): after(
         "      - name: Audit them\n", "        'if': false\n"
@@ -2097,7 +2118,9 @@ WORKFLOW_MUTATIONS = {
     ("codeql.yml", "if added"): after(JOB_FIELDS, "    'if': false\n"),
     ("codeql.yml", "build mode"): replace("build-mode: none", "build-mode: autobuild"),
     ("codeql.yml", "pull request trigger removed"): replace(
-        "  pull_request:\n    branches: [main]\n", ""
+        "  pull_request:\n    types: [opened, synchronize, reopened, edited]\n"
+        "    branches: [develop, main]\n",
+        "",
     ),
     ("codeql.yml", "duplicate analysis on local PRs"): drop_line(FORK_PRS_ONLY),
     ("codeql.yml", "no longer cancels on a pull request only"): replace(

@@ -94,7 +94,7 @@ uv run python manage.py changelog --check  # fails when an entry is invalid or C
 ```
 
 Commit the entry and the regenerated `CHANGELOG.md` together. The `application` job checks the
-generated file on pull requests into `main`. It also requires a new entry for changes to application
+generated file on pull requests into `develop` or `main`. It also requires a new entry for changes to application
 source unless Dependabot opened the pull request or it carries the `no-changelog` label.
 `tests/test_changelog.py` covers parsing, ordering and the page.
 

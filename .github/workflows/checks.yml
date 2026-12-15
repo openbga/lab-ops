@@ -1,20 +1,18 @@
 name: checks
 on:
   push:
-    branches: [main]
+    branches: [develop, main]
   pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 permissions:
   contents: read
 
 # Run the unit and browser suites locally or start full-tests.yml by hand.
 jobs:
   application:
-    # Ignore unrelated labels before joining the group that cancels superseded runs.
-    if: >-
-      github.event_name == 'pull_request'
-      && (!github.event.label || github.event.label.name == 'no-changelog')
+    # A skipped required job could mask a failure after a label change.
+    if: github.event_name == 'pull_request'
     concurrency:
       group: checks-${{ github.ref }}
       cancel-in-progress: true
@@ -37,6 +35,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check the promotion source
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$BASE_BRANCH" == main && ( "$HEAD_REPO" != "$GITHUB_REPOSITORY" || "$HEAD_BRANCH" != develop ) ]]; then
+            echo "::error::Target develop. Only this repository's develop branch can promote to main."
+            exit 1
+          fi
       - name: Check the release note and identify migration changes
         id: changes
         env:
@@ -91,7 +99,7 @@ jobs:
         run: uv run pytest -q tests/test_dockerignore.py
 
   container-smoke:
-    # The demo deploys after the checks on main pass.
+    # The synthetic demo follows develop after checks pass.
     if: github.event_name == 'push'
     concurrency:
       group: checks-${{ github.ref }}

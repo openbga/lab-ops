@@ -4,6 +4,7 @@ services:
   - type: web
     name: openbga-lab-ops
     runtime: docker
+    branch: main
     plan: 1c-2g
     region: virginia
     autoDeployTrigger: "off"

@@ -1,9 +1,9 @@
 name: security
 
-# Audit dependencies and the image on pull requests to main that change their inputs,
+# Audit dependencies and the image on PRs to develop and main that change their inputs,
 # weekly on main, on demand and on each published release. Attach the software bill of
 # materials (SBOM) to the release. A new advisory should not hold up an unrelated demo
-# deployment, so these checks do not run on pushes to main. See SECURITY.md for coverage.
+# deployment, so these checks do not run on pushes. See SECURITY.md for coverage.
 #
 # Before trusting a clean result, each job proves that its scan can fail: the listing is compared
 # with what it must contain, and the scanner's settings are run against a known finding first.
@@ -11,7 +11,8 @@ name: security
 # There is no concurrency group, so a newer push never cancels a run.
 on:
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+    branches: [develop, main]
     paths:
       - ".github/**"
       - "**/action.yml"
@@ -46,9 +47,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'schedule' && 'refs/heads/main' || '' }}
       - name: Check that each pinned action is the release its comment names
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -83,16 +86,18 @@ jobs:
     outputs:
       sbom-complete: ${{ steps.coverage.outputs.complete }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'schedule' && 'refs/heads/main' || '' }}
       - id: syft
         uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
       - id: grype
         uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
       - name: Build the application image (no push)
         env:
-          REVISION: ${{ github.event.release.tag_name || github.sha }}
+          REVISION: ${{ github.event.release.tag_name || steps.source.outputs.commit }}
         run: |
           revision="${REVISION//[^A-Za-z0-9._-]/-}"
           echo "IMAGE=lab-ops:${revision}" >> "$GITHUB_ENV"

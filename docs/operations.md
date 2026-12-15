@@ -1221,7 +1221,11 @@ key. Set both demo passwords when configuring it. Its default schedule is 08:00 
 Change the schedule and the public reset notice together. A regular deployment uses
 `render.yaml`; its deploy button creates no reset job.
 
-Deploy each release to the web service and reset job together. If using automatic deploys,
+The public synthetic demo follows `develop` on both services. The Blueprints default to
+`main` with automatic deployment off. For a preview, select `develop` on both demo services.
+Verify the live commit on each service before checking the desk and portal.
+
+Deploy each revision to the web service and reset job together. If using automatic deploys,
 point both services at the same branch and enable deployment after CI passes. A web deploy
 applies migrations. Seed changes take effect on the next demonstration reset. A fresh
 demonstration includes Privacy records with example periods, methods and records. On a

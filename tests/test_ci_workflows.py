@@ -1,4 +1,4 @@
-"""Keep full test runs opt-in and the demo deployment check on main."""
+"""Keep full test runs opt-in and the container checks on both branches."""
 
 import os
 import subprocess
@@ -15,23 +15,20 @@ def workflow(name):
     return yaml.load((WORKFLOWS / name).read_text(), Loader=yaml.BaseLoader)
 
 
-def test_automatic_checks_run_one_application_job_and_smoke_test_main():
+def test_automatic_checks_run_one_application_job_and_smoke_test_both_branches():
     checks = workflow("checks.yml")
     assert set(checks["on"]) == {"pull_request", "push"}
-    assert checks["on"]["push"]["branches"] == ["main"]
+    assert checks["on"]["push"]["branches"] == ["develop", "main"]
     assert checks["on"]["pull_request"] == {
-        "branches": ["main"],
-        "types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"],
+        "branches": ["develop", "main"],
+        "types": ["opened", "synchronize", "reopened", "edited", "labeled", "unlabeled"],
     }
     assert not (WORKFLOWS / "changelog.yml").exists()
-    assert "concurrency" not in checks  # An unrelated label must not cancel a running check.
+    assert "concurrency" not in checks  # Concurrency is scoped to each job.
     jobs = checks["jobs"]
     assert set(jobs) == {"application", "container-smoke"}
     application = jobs["application"]
-    assert application["if"] == (
-        "github.event_name == 'pull_request' "
-        "&& (!github.event.label || github.event.label.name == 'no-changelog')"
-    )
+    assert application["if"] == "github.event_name == 'pull_request'"
     assert application["concurrency"]["cancel-in-progress"] == "true"
     assert "strategy" not in application
     commands = "\n".join(step.get("run", "") for step in application["steps"])
@@ -122,6 +119,8 @@ def test_pages_waits_for_the_current_upload(tmp_path, ids, success):
     pages = workflow("pages.yml")
     assert set(pages["jobs"]) == {"deploy"}
     job = pages["jobs"]["deploy"]
+    assert pages["on"]["push"]["branches"] == ["main"]
+    assert job["if"] == "github.ref == 'refs/heads/main'"
     assert job["permissions"]["actions"] == "read"
     assert job["env"]["PAGES_ARTIFACT"] == "github-pages-${{ github.run_attempt }}"
     upload, wait, deploy = job["steps"][-3:]
@@ -154,3 +153,36 @@ def test_pages_waits_for_the_current_upload(tmp_path, ids, success):
     )
     assert result.returncode == (0 if success else 1), result.stderr
     assert ("::error::" in result.stdout) != success
+
+
+@pytest.mark.parametrize(
+    ("base", "head", "repo", "allowed"),
+    [
+        ("develop", "feature", "fork/lab-ops", True),
+        ("main", "develop", "openbga/lab-ops", True),
+        ("main", "feature", "openbga/lab-ops", False),
+        ("main", "Develop", "openbga/lab-ops", False),
+        ("main", "develop", "fork/lab-ops", False),
+    ],
+)
+def test_only_local_develop_promotes_to_main(base, head, repo, allowed):
+    steps = workflow("checks.yml")["jobs"]["application"]["steps"]
+    gate = next(step for step in steps if step.get("name") == "Check the promotion source")
+    assert gate["env"] == {
+        "BASE_BRANCH": "${{ github.base_ref }}",
+        "HEAD_BRANCH": "${{ github.head_ref }}",
+        "HEAD_REPO": "${{ github.event.pull_request.head.repo.full_name }}",
+    }
+    result = subprocess.run(
+        ["bash", "-e", "-c", gate["run"]],
+        env=dict(
+            os.environ,
+            GITHUB_REPOSITORY="openbga/lab-ops",
+            BASE_BRANCH=base,
+            HEAD_BRANCH=head,
+            HEAD_REPO=repo,
+        ),
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == int(not allowed), result.stderr
