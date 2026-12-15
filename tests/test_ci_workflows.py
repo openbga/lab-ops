@@ -1,11 +1,14 @@
 """Keep full test runs opt-in and the container checks on both branches."""
 
 import os
+import shlex
 import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
+
+from tools.ci.unit_test_files import ROOT, unit_test_files
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github/workflows"
 
@@ -109,6 +112,46 @@ def test_only_manual_runs_start_the_full_suites():
         steps = full["jobs"][name]["steps"]
         commands = "\n".join(step.get("run", "") for step in steps)
         assert commands.index("collectstatic") < commands.index("pytest")
+
+
+@pytest.mark.parametrize(("suite", "parallel"), [("unit", 5), ("browser", 6)])
+def test_full_test_groups_cover_every_file_once(suite, parallel):
+    job = workflow("full-tests.yml")["jobs"][suite]
+    strategy = job["strategy"]
+    assert int(strategy["max-parallel"]) <= parallel
+    assert strategy["fail-fast"] == "false"
+    assert set(strategy["matrix"]) == {"shard"}
+    groups = strategy["matrix"]["shard"]
+    postgres = job["services"]["postgres"]
+    assert f"-d {postgres['env']['POSTGRES_DB']}" in postgres["options"]
+
+    files = (
+        unit_test_files()
+        if suite == "unit"
+        else sorted(path.relative_to(ROOT).as_posix() for path in ROOT.glob("e2e/test_*.py"))
+    )
+    # Run the selection from the actual workflow against the complete file list.
+    run = job["steps"][-1]["run"]
+    selector = (
+        run[run.index("awk ") :].split(")", 1)[0].removesuffix(' "$RUNNER_TEMP/unit-test-files"')
+    )
+    assert "test ${#files[@]} -gt 0" in run
+    assert '"${files[@]}"' in run.splitlines()[-1]
+    assigned = []
+    for group in groups:
+        command = selector.replace("${{ matrix.shard }}", group).replace(
+            "${{ strategy.job-total }}", str(len(groups))
+        )
+        result = subprocess.run(
+            shlex.split(command),
+            input="\n".join(files) + "\n",
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        assert result.stdout.strip()
+        assigned.extend(result.stdout.splitlines())
+    assert sorted(assigned) == files
 
 
 @pytest.mark.parametrize(
