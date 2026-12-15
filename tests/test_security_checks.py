@@ -236,6 +236,7 @@ INTENDED_WRITES = {
     "contents": ("security.yml", "release-sbom"),
     "pages": ("pages.yml", "deploy"),
     "id-token": ("pages.yml", "deploy"),
+    "packages": ("image.yml", "publish"),
 }
 
 
@@ -1125,6 +1126,7 @@ def test_write_permissions_appear_only_where_intended():
     assert set(write_grants(texts["codeql.yml"])) == {("security-events", "analyze")}
     assert set(write_grants(texts["security.yml"])) == {("contents", "release-sbom")}
     assert set(write_grants(texts["pages.yml"])) == {("pages", "deploy"), ("id-token", "deploy")}
+    assert set(write_grants(texts["image.yml"])) == {("packages", "publish")}
     assert not write_grants(texts["checks.yml"]) and not write_grants(texts["full-tests.yml"])
     assert not write_grants(texts["secrets.yml"])
 

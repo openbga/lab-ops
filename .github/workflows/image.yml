@@ -1,0 +1,144 @@
+name: image
+
+# Publish the application image built from the Dockerfile to ghcr.io/openbga/lab-ops for
+# linux/amd64. Runs when a stable release tag is pushed, and on demand from main or a release
+# tag. Hosts should pin the immutable digest this run writes to its summary, not a tag.
+# docs/operations.md "Published images" describes the image and the one-time package settings.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publish per ref at a time. A newer run never cancels one that may be pushing.
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io/openbga/lab-ops
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - name: Check the source ref
+        env:
+          REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ "$REPOSITORY" != "openbga/lab-ops" ]; then
+            echo "::error::Only openbga/lab-ops publishes this image."; exit 1
+          fi
+          case "$REF" in
+            refs/heads/main) ;;
+            refs/tags/v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::Publish from main or a vMAJOR.MINOR.PATCH release tag, not $REF."; exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve the source commit
+        id: source
+        run: |
+          commit="$(git rev-parse HEAD)"
+          if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Unexpected commit $commit"; exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Build the image for linux/amd64
+        env:
+          COMMIT: ${{ steps.source.outputs.commit }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          tags=(--tag "$IMAGE:sha-$COMMIT")
+          if [ "$REF_TYPE" = tag ]; then tags+=(--tag "$IMAGE:$REF_NAME"); fi
+          # A single-platform image manifest without attestations, so the digest names the
+          # linux/amd64 image itself. --pull and --no-cache take the base image's and Debian's
+          # current security updates.
+          docker build --pull --no-cache --platform linux/amd64 \
+            --provenance=false --sbom=false \
+            --label "org.opencontainers.image.source=$SOURCE_URL" \
+            --label "org.opencontainers.image.revision=$COMMIT" \
+            --label "org.opencontainers.image.licenses=AGPL-3.0-only" \
+            --label "org.opencontainers.image.title=OpenBGA Lab Ops" \
+            "${tags[@]}" .
+      - name: Check that the image starts and serves /ready/
+        env:
+          COMMIT: ${{ steps.source.outputs.commit }}
+        run: tools/ci/image_smoke.sh "$IMAGE:sha-$COMMIT"
+      - name: Push to the GitHub Container Registry
+        id: push
+        env:
+          COMMIT: ${{ steps.source.outputs.commit }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$COMMIT"
+          if [ "$REF_TYPE" = tag ]; then docker push "$IMAGE:$REF_NAME"; fi
+          docker logout ghcr.io
+          reference="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' \
+            "$IMAGE:sha-$COMMIT" | grep -m1 "^$IMAGE@sha256:")"
+          echo "reference=$reference" >> "$GITHUB_OUTPUT"
+      - name: Check the published manifest
+        env:
+          REFERENCE: ${{ steps.push.outputs.reference }}
+          COMMIT: ${{ steps.source.outputs.commit }}
+        run: |
+          if ! [[ "$REFERENCE" =~ ^ghcr\.io/openbga/lab-ops@sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Unexpected image reference: $REFERENCE"; exit 1
+          fi
+          # Read back from the registry: the digest must name one linux/amd64 image built
+          # from this commit.
+          docker buildx imagetools inspect --raw "$REFERENCE" > "$RUNNER_TEMP/manifest.json"
+          docker buildx imagetools inspect --format '{{json .Image}}' "$REFERENCE" \
+            > "$RUNNER_TEMP/image.json"
+          python3 - "$RUNNER_TEMP/manifest.json" "$RUNNER_TEMP/image.json" "$COMMIT" <<'PY'
+          import json, sys
+          manifest = json.load(open(sys.argv[1]))
+          image = json.load(open(sys.argv[2]))
+          single = {
+              "application/vnd.docker.distribution.manifest.v2+json",
+              "application/vnd.oci.image.manifest.v1+json",
+          }
+          media = manifest.get("mediaType", "application/vnd.oci.image.manifest.v1+json")
+          assert media in single, f"expected one image manifest, got {media}"
+          assert (image["os"], image["architecture"]) == ("linux", "amd64"), "not linux/amd64"
+          labels = image.get("config", {}).get("Labels") or {}
+          assert labels.get("org.opencontainers.image.revision") == sys.argv[3], "revision label"
+          assert labels.get("org.opencontainers.image.source") == (
+              "https://github.com/openbga/lab-ops"
+          ), "source label"
+          PY
+      - name: Summary
+        env:
+          REFERENCE: ${{ steps.push.outputs.reference }}
+          COMMIT: ${{ steps.source.outputs.commit }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          {
+            echo "## Published image"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Image | \`$REFERENCE\` |"
+            echo "| Digest | \`${REFERENCE#*@}\` |"
+            echo "| Source commit | \`$COMMIT\` |"
+            echo "| Platform | \`linux/amd64\` |"
+            echo "| Built from | $REF_TYPE \`$REF_NAME\` |"
+            echo
+            echo "Pin the digest, not a tag. The \`sha-$COMMIT\` tag and any release tag can be"
+            echo "pushed again by a later run."
+          } >> "$GITHUB_STEP_SUMMARY"

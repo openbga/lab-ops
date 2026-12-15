@@ -988,6 +988,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Published container images (2026-12-15)
+
+  Each stable release publishes a ready-to-run image to `ghcr.io/openbga/lab-ops`, so a host can deploy a release without building it.
+
+  <details><summary>Technical notes</summary>
+
+  The image is built for `linux/amd64`. Each publish writes the image digest and the 40-character source commit to its run summary. Deploy by the `@sha256:` digest. See "Published images" in `docs/operations.md`.
+
+  </details>
+
 - **Added:** Assign and track client onboarding steps (2026-12-12, Client organizations)
 
   With Checklists on, open a client organization to start a checklist for account setup or a change. Staff who manage the client can assign each step and its due date. Assignees find their steps in Due and can record results while they have access to the organization. The checklist keeps earlier assignments, results and reasons for corrections.
