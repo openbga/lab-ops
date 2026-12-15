@@ -978,6 +978,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Fixed:** Prevent timeouts when opening Audit review (2026-12-15, Audit review)
+
+  Reviewers can open lists and export records without waiting for PostgreSQL to compile complex access checks.
+
+  <details><summary>Technical notes</summary>
+
+  Audit review turns off PostgreSQL just-in-time compilation for the list or export transaction. Other requests keep the database setting.
+
+  </details>
+
 - **Added:** Assign and track client onboarding steps (2026-12-12, Client organizations)
 
   With Checklists on, open a client organization to start a checklist for account setup or a change. Staff who manage the client can assign each step and its due date. Assignees find their steps in Due and can record results while they have access to the organization. The checklist keeps earlier assignments, results and reasons for corrections.
