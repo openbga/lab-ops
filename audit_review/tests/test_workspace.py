@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from accounts.models import SignInEvent
 from assistants.models import Activity
-from audit_review import sources
+from audit_review import sources, views
 from audit_review.models import Source, UseKind, WorkspaceUse
 from core.models import AccessKind, AccessRecord, AuditEvent
 
@@ -514,6 +514,29 @@ def test_the_database_refuses_an_unknown_kind_or_list(reviewer):
 
 
 # ------------------------------------------------------------------------------ cost
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("name", ["changes", "changes-export", "uses", "people", "people-export"])
+def test_only_the_workspace_reading_turns_off_jit(client, reviewer, monkeypatch, name):
+    def jit():
+        with connection.cursor() as cursor:
+            cursor.execute("SHOW jit")
+            return cursor.fetchone()[0]
+
+    original = views.ReviewScope
+    observed = []
+
+    def observe(*args, **kwargs):
+        observed.append((connection.in_atomic_block, jit()))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(views, "ReviewScope", observe)
+    client.force_login(reviewer)
+    before = jit()
+    assert client.get(url(name)).status_code == 200
+    assert observed == [(True, "off")]
+    assert jit() == before
 
 
 @pytest.mark.parametrize("name", LISTS)
