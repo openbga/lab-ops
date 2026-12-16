@@ -41,12 +41,14 @@ def test_automatic_checks_run_one_application_job_and_smoke_test_both_branches()
     assert "changelog --check" in commands and "makemigrations --check" in commands
     steps = application["steps"]
     assert steps[0]["with"]["fetch-depth"] == "0"
-    assert [step["run"] for step in steps if "if" in step] == [
-        "uv run python manage.py migrate --noinput"
-    ]
-    assert next(step["if"] for step in steps if "if" in step) == (
-        "steps.changes.outputs.migrations == 'true'"
-    )
+    workflow_step = next(step for step in steps if step.get("id") == "workflow")
+    assert workflow_step["if"] == "github.base_ref == 'develop'"
+    assert "YAML.parse_file" in workflow_step["run"]
+    for step in steps[steps.index(workflow_step) + 1 :]:
+        if step.get("run") == "uv run python manage.py migrate --noinput":
+            assert step["if"] == "steps.changes.outputs.migrations == 'true'"
+        else:
+            assert step["if"] == "steps.workflow.outputs.only != 'true'"
     assert jobs["container-smoke"]["if"] == "github.event_name == 'push'"
 
 
