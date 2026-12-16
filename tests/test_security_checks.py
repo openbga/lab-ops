@@ -1461,7 +1461,6 @@ def test_a_yaml_extension_workflow_is_read_by_every_workflow_test(monkeypatch, t
 
 
 DOWNLOAD_V411 = "actions/download-artifact@6b208ae046db98c579e8a3aa621ab581ff575935"
-SETUP_UV = "      - uses: astral-sh/setup-uv@"
 
 
 def repository_copy(tmp_path, monkeypatch):
@@ -1469,6 +1468,14 @@ def repository_copy(tmp_path, monkeypatch):
     shutil.copytree(ROOT / ".github", tmp_path / ".github")
     monkeypatch.setitem(globals(), "ROOT", tmp_path)
     return tmp_path
+
+
+def add_local_action_step(copy, action_path):
+    workflow = copy / ".github/workflows/checks.yml"
+    text = workflow.read_text()
+    steps = "\n    steps:\n"
+    assert steps in text
+    workflow.write_text(text.replace(steps, f"{steps}      - uses: {action_path}\n", 1))
 
 
 def add_composite_action(copy, uses_lines, name="fetch"):
@@ -1480,12 +1487,7 @@ def add_composite_action(copy, uses_lines, name="fetch"):
         "name: fetch\ndescription: Fetch the build output\nruns:\n  using: composite\n"
         f"  steps:\n{steps}"
     )
-    workflow = copy / ".github/workflows/checks.yml"
-    text = workflow.read_text()
-    assert SETUP_UV in text
-    workflow.write_text(
-        text.replace(SETUP_UV, f"      - uses: ./.github/actions/{name}\n" + SETUP_UV, 1)
-    )
+    add_local_action_step(copy, f"./.github/actions/{name}")
     return action
 
 
@@ -1565,9 +1567,7 @@ def test_a_layout_of_uses_the_script_cannot_read_in_a_composite_action_is_report
 
 def test_a_local_action_that_does_not_exist_is_reported(monkeypatch, tmp_path):
     copy = repository_copy(tmp_path, monkeypatch)
-    workflow = copy / ".github/workflows/checks.yml"
-    text = workflow.read_text()
-    workflow.write_text(text.replace(SETUP_UV, "      - uses: ./missing\n" + SETUP_UV, 1))
+    add_local_action_step(copy, "./missing")
     with pytest.raises(AssertionError) as failure:
         test_every_local_action_a_workflow_runs_is_read_by_the_checks()
     assert "checks.yml" in str(failure.value) and "./missing" in str(failure.value)
