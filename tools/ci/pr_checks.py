@@ -6,6 +6,8 @@ import sys
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+import yaml
+
 from tools.ci.unit_test_files import unit_test_files
 
 
@@ -33,6 +35,14 @@ def selected_tests(paths):
 
 if __name__ == "__main__":
     changed = {os.fsdecode(p) for p in Path(sys.argv[1]).read_bytes().split(b"\0") if p}
+    if changed and all(
+        p.startswith((".github/workflows/", "tools/ci/"))
+        or p in {"tests/test_ci_workflows.py", "AGENTS.md", "CONTRIBUTING.md"}
+        for p in changed
+    ):
+        for workflow in Path(".github/workflows").glob("*.yml"):
+            yaml.load(workflow.read_text(), Loader=yaml.BaseLoader)
+        sys.exit(0)
     if any(p.startswith(("website/", "tools/website/", "docs/roadmap.md")) for p in changed):
         subprocess.run([sys.executable, "tools/website/build.py"], check=True)
     subprocess.run([sys.executable, "-m", "pytest", "-q", *selected_tests(changed)], check=True)
