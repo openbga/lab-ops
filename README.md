@@ -1,6 +1,6 @@
 # OpenBGA Lab Ops: free, open-source client service desk for laboratories
 
-[![Checks](https://github.com/openbga/lab-ops/actions/workflows/checks.yml/badge.svg?branch=develop)](https://github.com/openbga/lab-ops/actions/workflows/checks.yml)
+[![Checks](https://github.com/openbga/lab-ops/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/openbga/lab-ops/actions/workflows/checks.yml)
 
 OpenBGA Lab Ops is a free, open-source client service desk for laboratories. Staff track
 questions, complaints, pickups and supply orders from intake to resolution. Clients use a

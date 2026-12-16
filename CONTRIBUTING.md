@@ -25,8 +25,8 @@ describe the workflows and design constraints.
   desktop in both light and dark themes. Update the operator help in `docs/pages/` for changes
   to a page, field, action, permission or workflow.
 - For a change visible to users, deployers or integrators, add a release note and regenerate
-  `CHANGELOG.md`. For internal-only changes, explain this in the pull request so a maintainer
-  can apply the `no-changelog` label if needed.
+  `CHANGELOG.md`. Explain internal-only changes in the PR. The `no-changelog` exemption
+  applies only to release PRs without observable changes.
 
 ### Release notes
 
@@ -104,35 +104,21 @@ examples to `form_examples` in `e2e/test_form_dialog.py` and other pages to the 
 accessibility journey. Keep conditional screens separate from pages reached through a
 real workflow. Check keyboard focus, error recovery and speech for changed interactions.
 
-### What CI runs
+### What runs on GitHub
 
-Run affected unit tests and browser journeys locally. Record the tested commit, commands and
-results on the PR. Request independent review while the checks run. The application job
-runs changed unit tests and matching files such as `clients/tests/test_views.py` for a
-change to `clients/views.py`. CI changes run the workflow tests. Changes such as permissions
-and migrations add authorization and history tests. Changes to the presentation site, its
-build scripts or the roadmap trigger a site build.
+Development uses local verification. Run the affected tests and browser journeys before
+opening a PR into `develop`. Include a regression test and cover affected callers and
+failure cases. Broaden the local checks for migrations, access control or shared code.
+For workflow-only changes, run `actionlint` and the relevant workflow tests locally.
+Record the tested commit, commands and results for the reviewer.
 
-For changes to access control, audit history, migrations or shared contracts, run the
-affected regression and browser journeys before merge. Ask the reviewer to check scope
-and failure cases. Use the full suites if the impact reaches several modules or is unclear.
+GitHub scans pushes for secrets and scans fork PRs whose pushes happened elsewhere.
+A ready PR touching dependency or scanner inputs also gets a dependency audit.
+The synthetic demo follows `develop` after the push scan passes.
 
-The complete suites run on `develop` every Monday at 02:10 UTC. Let the integration owner
-coordinate exceptional runs so only one broad batch starts across projects at a time. In
-**Actions → full tests → Run workflow**, choose `integration` on `develop` for an integrated
-batch or `high-risk` for a reviewed branch that needs the full suites before merge.
-Enter the full commit SHA. The run stops before starting the suites if the branch has moved.
-Reuse matching results and resolve any integration failure before promotion.
-
-The application job checks pull requests into `develop` and `main`. It runs Ruff, Django system checks, migration drift
-checks and static asset collection. It checks the generated changelog, the release note and
-whether Docker includes every installed application. If migration files changed, it also
-applies migrations to an empty database. Adding or removing `no-changelog` reruns the job.
-That label and Dependabot exempt a pull request only from adding a release note.
-
-On pushes to either branch, the container test checks the packaged application.
-The synthetic demo follows `develop` after checks pass.
-It covers migrations, sign-in, static assets and health endpoints.
+A ready PR into `main` runs the application checks, including migration and changelog
+checks, packaging tests and the website build. A push to `main` tests the packaged
+container. Reserve full GitHub test suites for releases.
 
 ### Security checks
 

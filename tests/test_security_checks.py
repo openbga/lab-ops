@@ -675,7 +675,7 @@ SECURITY_WORKFLOW = {
     "name": "security",
     "on": {
         "pull_request": {
-            "types": ["opened", "synchronize", "reopened", "edited"],
+            "types": ["opened", "synchronize", "reopened", "ready_for_review"],
             "branches": ["develop", "main"],
             "paths": [
                 ".github/**",
@@ -702,6 +702,7 @@ SECURITY_WORKFLOW = {
     "jobs": {
         "dependencies": {
             "name": "dependency audit",
+            "if": "github.event_name != 'pull_request' || !github.event.pull_request.draft",
             "runs-on": "ubuntu-latest",
             "timeout-minutes": 10,
             "steps": [
@@ -744,6 +745,8 @@ SECURITY_WORKFLOW = {
         },
         "image": {
             "name": "image scan and SBOM",
+            "if": "github.event_name != 'pull_request' || "
+            "(github.base_ref == 'main' && !github.event.pull_request.draft)",
             "runs-on": "ubuntu-latest",
             "timeout-minutes": 20,
             "outputs": {"sbom-complete": "${{ steps.coverage.outputs.complete }}"},
@@ -864,7 +867,9 @@ SECRETS_WORKFLOW = {
     "permissions": READ_ONLY,
     "jobs": {
         "secrets": {
-            "name": "secret scan",
+            "name": "${{ github.event_name == 'pull_request' && "
+            "github.event.pull_request.head.repo.full_name == github.repository "
+            "&& 'covered by push' || 'secret scan' }}",
             "if": FORK_PRS_ONLY,
             "runs-on": "ubuntu-latest",
             "timeout-minutes": 10,
@@ -961,11 +966,8 @@ SECRETS_WORKFLOW = {
 CODEQL_WORKFLOW = {
     "name": "codeql",
     "on": {
-        "push": {"branches": ["develop", "main"]},
-        "pull_request": {
-            "types": ["opened", "synchronize", "reopened", "edited"],
-            "branches": ["develop", "main"],
-        },
+        "push": {"branches": ["main"]},
+        "pull_request": {"branches": ["main"]},
         "schedule": [{"cron": "17 5 * * 1"}],
         "workflow_dispatch": None,
     },
@@ -2100,9 +2102,7 @@ WORKFLOW_MUTATIONS = {
     ("secrets.yml", "quoted 'if': false on the history scan"): after(
         SCAN_STEP, "        'if': false\n"
     ),
-    ("secrets.yml", "quoted 'if' on the job"): after(
-        "    name: secret scan\n", "    'if': ${{ false }}\n"
-    ),
+    ("secrets.yml", "quoted 'if' on the job"): after("  secrets:\n", "    'if': ${{ false }}\n"),
     ("secrets.yml", "continue-on-error"): after(JOB_FIELDS, "    continue-on-error: true\n"),
     ("secrets.yml", "job can write"): after(JOB_FIELDS, "    permissions: write-all\n"),
     ("secrets.yml", "defaults shell"): after(TOP, "defaults:\n  run:\n    shell: bash {0}\n"),
@@ -2120,9 +2120,7 @@ WORKFLOW_MUTATIONS = {
     ("codeql.yml", "if added"): after(JOB_FIELDS, "    'if': false\n"),
     ("codeql.yml", "build mode"): replace("build-mode: none", "build-mode: autobuild"),
     ("codeql.yml", "pull request trigger removed"): replace(
-        "  pull_request:\n    types: [opened, synchronize, reopened, edited]\n"
-        "    branches: [develop, main]\n",
-        "",
+        "  pull_request:\n    branches: [main]\n", ""
     ),
     ("codeql.yml", "duplicate analysis on local PRs"): drop_line(FORK_PRS_ONLY),
     ("codeql.yml", "no longer cancels on a pull request only"): replace(

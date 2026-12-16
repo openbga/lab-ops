@@ -1,6 +1,6 @@
 ---
 name: project-code-review
-description: The pre-PR quality gate for OpenBGA Lab Ops. It reviews the current diff against AGENTS.md (server-side authorization including roles, capabilities, client ownership and lookups, changes committed with their audit events, stale-edit checks, exact values, immutable history), the frontend rules and ui-standards, migrations, tests and page help, fixes what it finds in place, runs the CI checks plus the affected pytest and browser journeys, checks UI changes at phone and desktop widths and captures before/after screenshots, and ends with a summary table. Use it whenever you finish a change and before you commit, push or open a pull request, and whenever someone asks to review, check or verify the work on a branch.
+description: The pre-PR quality gate for OpenBGA Lab Ops. It reviews the current diff against AGENTS.md (server-side authorization including roles, capabilities, client ownership and lookups, changes committed with their audit events, stale-edit checks, exact values, immutable history), the frontend rules and ui-standards, migrations, tests and page help, fixes what it finds in place, runs the affected tests and browser journeys locally, checks UI changes at phone and desktop widths and captures before/after screenshots, and ends with a summary table. Use it whenever you finish a change and before you commit, push or open a pull request, and whenever someone asks to review, check or verify the work on a branch.
 ---
 
 # Pre-PR review and gate
@@ -88,7 +88,10 @@ Code that reimplements one of them is a finding. Fix violations in place:
 
 ## 5. Run the gate
 
-From the repository root, with your own test database so parallel runs don't collide:
+Verify the change locally. For workflow-only edits, run `actionlint` and the affected
+workflow tests. Check documentation against its source. For application changes,
+use a separate local test database and run the relevant commands below. Record the
+revision and results once and reuse them while the tested inputs stay unchanged.
 
 ```sh
 export DEBUG=true   # and your local DATABASE_URL (see README)
@@ -133,7 +136,7 @@ relevant pairs to the PR description. Never commit the screenshots.
 
 ## 7. Summary
 
-End with this table, then a short list of anything that needs a human:
+Report only applicable rows. Include the tested commit and note unresolved issues.
 
 ```markdown
 ## Review summary

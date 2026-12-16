@@ -23,9 +23,8 @@ Branch from `develop` and target it for changes. Only promote reviewed `develop`
    operator help, the changelog or release checks.
 9. Follow the verification commands in CONTRIBUTING.md. Use PostgreSQL for authorization,
    concurrency and history tests. Collect static assets before template and browser tests.
-   Run affected tests locally and record the tested commit and results. Start independent
-   review while CI runs. Let the integration owner coordinate full runs across repositories.
-   Reserve full GitHub suites for integrated batches, release candidates or a specific
-   high-risk change that needs broader verification.
+   Run the affected tests and journeys locally. Record the commit, commands and results
+   for review. For workflow-only edits, check the YAML and relevant workflow tests.
+   GitHub runs only security scans for development. Reserve full GitHub suites for releases.
 10. Update the affected operator help under docs/pages/ when a field, action, permission or
     workflow changes. Record observable changes in changelog.d/ and regenerate CHANGELOG.md.
