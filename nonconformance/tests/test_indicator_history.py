@@ -6,7 +6,8 @@ import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.formats import date_format
 
 from accounts.models import User
 from core import history
@@ -145,6 +146,36 @@ def test_manual_and_review_corrections_keep_exact_values_notes_and_decisions(
         decisions.compare(1, 2)
     )
     assert len(history.read_history(lead, "indicator", indicator.pk).entries) == 1
+
+
+@pytest.mark.parametrize("route", ["print", "csv"])
+@pytest.mark.parametrize("family", ["indicator_value", "indicator_review"])
+def test_history_exports_keep_english_months_when_the_page_is_french(
+    client, indicator, lead, route, family
+):
+    entered = "Vérifié par le service."
+    if family == "indicator_value":
+        record = _record_value(indicator, lead, note=entered)
+        month = record.month
+    else:
+        record = _record_review(indicator, lead, action=entered)
+        month = record.period_start
+    with translation.override("en"):
+        english = date_format(month, "F Y")
+    with translation.override("fr"):
+        french = date_format(month, "F Y")
+
+    client.force_login(lead)
+    assert client.post(reverse("account-language"), {"language": "fr"}).status_code == 302
+    assert french in client.get(_url("detail", family, record)).text
+
+    response = client.post(_url(route, family, record))
+    assert response.status_code == 200
+    body = b"".join(response.streaming_content).decode("utf-8-sig")
+    assert english in body
+    assert french not in body
+    assert entered in body
+    assert response["Content-Language"] == "en"
 
 
 def test_current_scope_applies_to_all_indicators_and_children(
