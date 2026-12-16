@@ -1,0 +1,367 @@
+# Interface text of OpenBGA Lab Ops (CONTRIBUTING.md, Translations).
+# This file is distributed under the same license as OpenBGA Lab Ops.
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenBGA Lab Ops\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"PO-Revision-Date: 2026-12-16 00:00+0000\n"
+"Last-Translator: OpenBGA Lab Ops contributors\n"
+"Language-Team: OpenBGA Lab Ops contributors\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Use a passkey or security key"
+msgstr "Utilizar uma chave de acesso ou chave de segurança"
+
+msgid "Use a code"
+msgstr "Utilizar um código"
+
+msgid "Authenticator or recovery code"
+msgstr "Código do autenticador ou de recuperação"
+
+msgid "Recovery code"
+msgstr "Código de recuperação"
+
+msgid "Key sign-in is unavailable."
+msgstr "O início de sessão com chave não está disponível."
+
+msgid "Invalid key response."
+msgstr "Resposta da chave inválida."
+
+msgid "Start passkey sign-in again."
+msgstr "Recomece o início de sessão com a chave de acesso."
+
+msgid "This key is for the second step only."
+msgstr "Esta chave serve apenas para o segundo passo."
+
+msgid "We could not verify this key. Try again or use another sign-in method."
+msgstr ""
+"Não foi possível verificar esta chave. Tente novamente ou utilize outro "
+"método de início de sessão."
+
+msgid "Interface language"
+msgstr "Idioma da interface"
+
+msgid ""
+"Menus, buttons and messages appear in this language. What people write, such "
+"as ticket text, stays as written. Text not yet translated appears in English."
+msgstr ""
+"Os menus, botões e mensagens aparecem neste idioma. O que as pessoas "
+"escrevem, como o texto dos tickets, mantém-se como foi escrito. O texto "
+"ainda não traduzido aparece em inglês."
+
+msgid "Language saved."
+msgstr "Idioma guardado."
+
+msgid "Language"
+msgstr "Idioma"
+
+msgctxt "portal menu"
+msgid "Home"
+msgstr "Início"
+
+msgctxt "portal menu"
+msgid "Tickets"
+msgstr "Tickets"
+
+msgctxt "portal menu"
+msgid "Notices"
+msgstr "Avisos"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "Instruções"
+
+msgctxt "notice"
+msgid "Note"
+msgstr "Nota"
+
+msgctxt "notice"
+msgid "In progress"
+msgstr "Em curso"
+
+msgctxt "notice"
+msgid "Done"
+msgstr "Concluído"
+
+msgctxt "notice"
+msgid "Warning"
+msgstr "Aviso"
+
+msgctxt "notice"
+msgid "Error"
+msgstr "Erro"
+
+msgctxt "notice"
+msgid "On hold"
+msgstr "Em espera"
+
+msgid "Sign In"
+msgstr "Iniciar sessão"
+
+msgid "Sign in"
+msgstr "Iniciar sessão"
+
+msgid "Use the account your laboratory issued to you."
+msgstr "Utilize a conta que o seu laboratório lhe atribuiu."
+
+msgid "Remember me"
+msgstr "Lembrar-me"
+
+msgid "Forgot your password?"
+msgstr "Esqueceu-se da palavra-passe?"
+
+msgid "or"
+msgstr "ou"
+
+msgid "Use a passkey"
+msgstr "Utilizar uma chave de acesso"
+
+msgid "Staff single sign-on"
+msgstr "Início de sessão único do pessoal"
+
+msgid "Email me a sign-in code"
+msgstr "Enviar-me um código de início de sessão por e-mail"
+
+msgid "Reset password"
+msgstr "Repor a palavra-passe"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we'll send you "
+"an email allowing you to reset it."
+msgstr ""
+"Esqueceu-se da palavra-passe? Introduza o seu endereço de e-mail abaixo e "
+"enviar-lhe-emos uma mensagem para a repor."
+
+msgid "Reset my password"
+msgstr "Repor a minha palavra-passe"
+
+msgid "Please contact us if you have any trouble resetting your password."
+msgstr "Contacte-nos se tiver dificuldades em repor a palavra-passe."
+
+msgid "Sign in with an emailed code"
+msgstr "Iniciar sessão com um código enviado por e-mail"
+
+msgid ""
+"Enter the email address on your laboratory account. We will send a one-time "
+"code to type into this window; it expires in 5 minutes."
+msgstr ""
+"Introduza o endereço de e-mail da sua conta do laboratório. Enviaremos um "
+"código de utilização única para escrever nesta janela; expira em 5 minutos."
+
+msgid "Send code"
+msgstr "Enviar código"
+
+msgid "Sign in with a password instead"
+msgstr "Iniciar sessão com palavra-passe"
+
+msgid ""
+"Email recovery is unavailable because this laboratory has turned off "
+"outgoing email. Contact your laboratory administrator to reset your password."
+msgstr ""
+"A recuperação por e-mail não está disponível porque este laboratório "
+"desativou o e-mail de saída. Contacte o administrador do seu laboratório "
+"para repor a palavra-passe."
+
+msgid "Back to sign in"
+msgstr "Voltar ao início de sessão"
+
+msgid ""
+"Choose the language of your pages. Dates and numbers keep their usual "
+"formats."
+msgstr ""
+"Escolha o idioma das suas páginas. As datas e os números mantêm o formato "
+"habitual."
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "Corrija o erro abaixo."
+msgstr[1] "Corrija os erros abaixo."
+
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr ""
+"Introduza uma nova palavra-passe para o utilizador <strong>%(username)s</"
+"strong>."
+
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+"Esta ação vai <strong>ativar</strong> a autenticação por palavra-passe para "
+"este utilizador."
+
+msgid "Change password"
+msgstr "Alterar a palavra-passe"
+
+msgid "Disable password-based authentication"
+msgstr "Desativar a autenticação por palavra-passe"
+
+msgid "Enable password-based authentication"
+msgstr "Ativar a autenticação por palavra-passe"
+
+msgid "Error:"
+msgstr "Erro:"
+
+msgid "Home"
+msgstr "Início"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"Tem a certeza de que pretende eliminar %(object_name)s "
+"\"%(escaped_object)s\"? Todos os seguintes itens relacionados serão "
+"eliminados:"
+
+msgid "Objects"
+msgstr "Objetos"
+
+msgid "Yes, I’m sure"
+msgstr "Sim, tenho a certeza"
+
+msgid "No, take me back"
+msgstr "Não, voltar atrás"
+
+msgid "Help"
+msgstr "Ajuda"
+
+msgid "Page documentation"
+msgstr "Documentação da página"
+
+msgid "Save changes"
+msgstr "Guardar alterações"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Check the highlighted field below."
+msgid_plural "Check the highlighted fields below."
+msgstr[0] "Verifique o campo assinalado abaixo."
+msgstr[1] "Verifique os campos assinalados abaixo."
+
+msgid "Type the passwords again."
+msgstr "Escreva novamente as palavras-passe."
+
+msgid "Your entries were kept, except the passwords: type them again."
+msgstr ""
+"Os seus dados foram mantidos, exceto as palavras-passe: escreva-as novamente."
+
+msgid "Your entries were kept."
+msgstr "Os seus dados foram mantidos."
+
+msgid "Dismiss"
+msgstr "Fechar"
+
+msgid ""
+"Fields marked <span class=\"vr-req\" aria-hidden=\"true\">*</span><span "
+"class=\"visually-hidden\">with an asterisk</span> are required."
+msgstr ""
+"Os campos marcados com <span class=\"vr-req\" aria-hidden=\"true\">*</"
+"span><span class=\"visually-hidden\">um asterisco</span> são obrigatórios."
+
+msgid "Times are laboratory local time."
+msgstr "As horas estão na hora local do laboratório."
+
+msgid "Source code"
+msgstr "Código-fonte"
+
+msgid "System"
+msgstr "Sistema"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "Tema: %(name)s"
+
+#, python-format
+msgid "Theme: <span data-vr-theme-label>%(name)s</span>"
+msgstr "Tema: <span data-vr-theme-label>%(name)s</span>"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Dark"
+msgstr "Escuro"
+
+msgid "Account"
+msgstr "Conta"
+
+msgid "No lab role assigned"
+msgstr "Sem função de laboratório atribuída"
+
+msgid ""
+"Shared demonstration account: its password and two-factor settings cannot be "
+"changed."
+msgstr ""
+"Conta de demonstração partilhada: a palavra-passe e as definições de "
+"autenticação de dois fatores não podem ser alteradas."
+
+msgid "Email addresses"
+msgstr "Endereços de e-mail"
+
+msgid "Two-factor authentication"
+msgstr "Autenticação de dois fatores"
+
+msgid "Time zone"
+msgstr "Fuso horário"
+
+msgid "Where you are signed in"
+msgstr "Onde tem sessão iniciada"
+
+msgid "Assistant connections"
+msgstr "Ligações de assistentes"
+
+msgid "Sign-in history"
+msgstr "Histórico de inícios de sessão"
+
+msgid "Email notices"
+msgstr "Avisos por e-mail"
+
+msgid "Sign out"
+msgstr "Terminar sessão"
+
+msgid "Skip to main content"
+msgstr "Saltar para o conteúdo principal"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Primary"
+msgstr "Principal"
+
+msgid "Close navigation"
+msgstr "Fechar a navegação"
+
+msgid "Expand menu"
+msgstr "Expandir o menu"
+
+msgid "Collapse menu"
+msgstr "Recolher o menu"
+
+msgid "On this page"
+msgstr "Nesta página"
+
+#, python-format
+msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
+msgstr ""
+"Horas em %(reader_zone)s. As datas da organização usam %(organization_zone)s."
+
+msgid "Quick actions"
+msgstr "Ações rápidas"
+
+msgid "Find"
+msgstr "Procurar"
+
+msgid "Portal"
+msgstr "Portal"

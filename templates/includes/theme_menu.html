@@ -1,16 +1,18 @@
-{% load ui %}{% comment %}
+{% load i18n ui %}{% comment %}
 Colour theme menu (Bootstrap colour-mode pattern). Choice stored in localStorage "vr-theme"
 (light | dark | system) and applied before paint by static/js/theme-init.js; app.js handles clicks
 and follows the system preference live when "System" is chosen. The button names the current
-choice in [data-vr-theme-label] (app.js; "System" until it runs).
-{% endcomment %}
+choice in [data-vr-theme-label] (app.js; "System" until it runs). The names come from the
+options' [data-vr-theme-name] and the button's label from data-vr-theme-template, so both follow
+the account's language (core.languages).
+{% endcomment %}{% translate "System" as system_label %}
 <div class="dropdown">
-  <button class="btn btn-sm vr-topbar-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Theme: System" data-vr-theme-button>
-    {% icon name="circle-half" %}<span class="d-none d-xl-inline">Theme: <span data-vr-theme-label>System</span></span>
+  <button class="btn btn-sm vr-topbar-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% blocktranslate with name=system_label %}Theme: {{ name }}{% endblocktranslate %}" data-vr-theme-button data-vr-theme-template="{% blocktranslate with name="{}" %}Theme: {{ name }}{% endblocktranslate %}">
+    {% icon name="circle-half" %}<span class="d-none d-xl-inline">{% blocktranslate with name=system_label %}Theme: <span data-vr-theme-label>{{ name }}</span>{% endblocktranslate %}</span>
   </button>
-  <div class="dropdown-menu dropdown-menu-end" role="group" aria-label="Theme">
-    <button type="button" class="dropdown-item vr-theme-option" data-vr-theme-value="light" aria-pressed="false">{% icon name="sun" %}Light{% icon name="check2" class="vr-theme-check" %}</button>
-    <button type="button" class="dropdown-item vr-theme-option" data-vr-theme-value="dark" aria-pressed="false">{% icon name="moon-stars" %}Dark{% icon name="check2" class="vr-theme-check" %}</button>
-    <button type="button" class="dropdown-item vr-theme-option" data-vr-theme-value="system" aria-pressed="false">{% icon name="circle-half" %}System{% icon name="check2" class="vr-theme-check" %}</button>
+  <div class="dropdown-menu dropdown-menu-end" role="group" aria-label="{% translate "Theme" %}">
+    <button type="button" class="dropdown-item vr-theme-option" data-vr-theme-value="light" aria-pressed="false">{% icon name="sun" %}<span data-vr-theme-name>{% translate "Light" %}</span>{% icon name="check2" class="vr-theme-check" %}</button>
+    <button type="button" class="dropdown-item vr-theme-option" data-vr-theme-value="dark" aria-pressed="false">{% icon name="moon-stars" %}<span data-vr-theme-name>{% translate "Dark" %}</span>{% icon name="check2" class="vr-theme-check" %}</button>
+    <button type="button" class="dropdown-item vr-theme-option" data-vr-theme-value="system" aria-pressed="false">{% icon name="circle-half" %}<span data-vr-theme-name>{{ system_label }}</span>{% icon name="check2" class="vr-theme-check" %}</button>
   </div>
 </div>

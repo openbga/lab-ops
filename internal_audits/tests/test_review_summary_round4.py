@@ -53,10 +53,10 @@ def test_layout_preferences_are_read_before_the_summary(
     with connection.execute_wrapper(capture):
         response = getattr(client, method)(URL)
     assert response.status_code == 200
-    # Adapted after round 4: a GET reads layout preferences before the view (core.preferences);
-    # the preference middleware skips HEAD, whose page reads them while it is drawn. The view's
-    # comment makes no claim about them.
-    assert reads == (["before view"] if method == "get" else ["render"])
+    # Adapted after round 4: preferences are read once, before the view, for GET and HEAD alike:
+    # the language middleware (core.languages) reads them for every signed-in request, and the page
+    # reuses that reading while it is drawn. The view's comment makes no claim about them.
+    assert reads == ["before view"]
 
 
 @pytest.mark.django_db

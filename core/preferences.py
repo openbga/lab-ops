@@ -9,6 +9,8 @@ Keys and the values they accept:
   whats_new.seen          {"date": "YYYY-MM-DD", "ids": [entry id, …]}, set by the What's new
                           page (core.views.whats_new) for its unread indicator (core.changelog)
   display.timezone        an IANA name set by the Time zone page (accounts.time_zone)
+  display.language        a code of settings.LANGUAGES other than English, set by the Language
+                          page (accounts.language) and read by core.languages
   notifications.email     true | false, set by the Email notices page (desk.notification_views);
                           false turns a staff member's ticket notices off (desk.notifications)
 
@@ -25,6 +27,7 @@ import json
 import logging
 import re
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError, IntegrityError, connection, transaction
@@ -48,6 +51,7 @@ PAGE_KEY = re.compile(r"^page:[a-z0-9_:-]{1,100}$")
 COLUMN_ID = re.compile(r"^[a-z0-9_-]{1,40}$")
 SORT = re.compile(r"^-?[a-z0-9_]{1,40}$")
 TIME_ZONE_KEY = "display.timezone"
+LANGUAGE_KEY = "display.language"
 WHATS_NEW_KEY = "whats_new.seen"  # written only by the What's new page, never by /preferences/
 DISPLAY_FLAGS = ("nav.collapsed", "desk.split", "desk.shortcuts")
 CLIENT_KEYS = re.compile(r"^(grid:|nav\.|desk\.(split|shortcuts)$)")
@@ -82,6 +86,9 @@ def clean(key, value):
         return value if isinstance(value, bool) else None
     if key == TIME_ZONE_KEY:
         return value if isinstance(value, str) and (value, value) in zone_choices() else None
+    if key == LANGUAGE_KEY:
+        codes = [code for code, _name in settings.LANGUAGES if code != settings.LANGUAGE_CODE]
+        return value if isinstance(value, str) and value in codes else None
     if key == WHATS_NEW_KEY:
         return value if valid_marker(value) else None
     return None

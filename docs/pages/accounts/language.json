@@ -1,0 +1,38 @@
+{
+  "id": "accounts-language",
+  "routes": ["account-language"],
+  "title": "Language",
+  "purpose": "Choose the language of menus, buttons and messages on your pages.",
+  "summary": "Choose one of ten interface languages for your own account. English is used until you choose another. Arabic and Urdu pages read right to left.",
+  "tasks": [
+    {"title": "Use another language", "steps": [
+      "Open Language in your account menu.",
+      "Choose a language under [[Interface language]]. Each is named in its own language.",
+      "Select [[Save]]. The confirmation and the next pages use the new language."
+    ]},
+    {"title": "Return to English", "steps": [
+      "Choose English under [[Interface language]] and select [[Save]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Translation is under way. Text not yet translated, including this help, appears in English.",
+    "What people write, such as ticket text, names and form answers, stays as written.",
+    "Dates, times and numbers keep their usual formats. Month and day names and the standard form messages follow the language.",
+    "The choice follows your account across devices. A shared demonstration account keeps it for this sign-in only."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Interface language", "description": "Required. English, Simplified Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Indonesian or Urdu, each named in its own language. English is the default. The menus of the client portal, the account and theme menus, help and footer links, shared form messages and this page are translated."},
+      {"label": "Save", "description": "Saves your own choice and confirms it in the new language. A change records the previous and new language in the audit log. A missing or unknown choice is refused. If two pages save different choices, the last one saved applies."}
+    ]},
+    {"title": "Who can change this setting", "paragraphs": [
+      "Every signed-in account, staff or client portal, can choose its own language from the account menu. The choice changes nothing for other people and grants no access.",
+      "A shared demonstration account keeps the choice in the current sign-in, so its other visitors keep their own language. Its change is still recorded.",
+      "Pages for people who are not signed in, such as sign-in, use English. Printed records, exports, emails and notifications stay in English, month names included."
+    ]},
+    {"title": "Right-to-left languages", "paragraphs": [
+      "Arabic and Urdu pages read right to left: the menus, panels and form controls are mirrored. A sentence or value in a left-to-right language, such as a ticket subject typed in English, keeps its own direction."
+    ]}
+  ],
+  "sources": ["config/urls.py", "config/settings.py", "accounts/language.py", "core/languages.py", "core/preferences.py", "templates/accounts/language.html", "templates/includes/user_menu.html", "templates/layouts/document.html", "config/formats/__init__.py", "static/css/app.css"]
+}

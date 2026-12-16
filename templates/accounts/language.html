@@ -1,0 +1,11 @@
+{% extends user.client|yesno:"layouts/portal.html,base.html" %}
+{% load i18n ui %}
+{% comment %}
+Language (accounts.language.language), for every signed-in account, staff or client portal,
+reached from the user menu: the interface language of this account's pages (core.languages).
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">{% translate "Choose the language of your pages. Dates and numbers keep their usual formats." %}</p>{% endblock %}
+{% block content %}
+{% translate "Save" as save_label %}
+{% form_page form=form submit_label=save_label class="vr-narrow" no_required_note=True %}{% endform_page %}
+{% endblock %}

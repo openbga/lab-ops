@@ -20,9 +20,9 @@ Further buttons or links with markup: the {% form_actions %} block tag ({% load 
 same parameters and renders this row with its body as extra:
   {% form_actions cancel_url=batch_url submit_label=label %}<a class="btn btn-link" href="...">Start over</a>{% endform_actions %}
 {% endcomment %}
-<div class="vr-form-actions">
-  {% if destructive and not no_submit %}<button class="btn btn-outline-danger vr-form-actions-start" type="submit">{{ submit_label|default:"Save changes" }}</button>{% endif %}
-  {% if cancel_url %}<a class="btn btn-link" href="{{ cancel_url }}">Cancel</a>{% endif %}
-  {% if not destructive and not no_submit %}<button class="btn {% if secondary %}btn-outline-secondary{% else %}btn-primary{% endif %}{% if extra %} order-last{% endif %}" type="submit">{{ submit_label|default:"Save changes" }}</button>{% endif %}
+{% load i18n %}{% translate "Save changes" as save_changes %}<div class="vr-form-actions">
+  {% if destructive and not no_submit %}<button class="btn btn-outline-danger vr-form-actions-start" type="submit">{{ submit_label|default:save_changes }}</button>{% endif %}
+  {% if cancel_url %}<a class="btn btn-link" href="{{ cancel_url }}">{% translate "Cancel" %}</a>{% endif %}
+  {% if not destructive and not no_submit %}<button class="btn {% if secondary %}btn-outline-secondary{% else %}btn-primary{% endif %}{% if extra %} order-last{% endif %}" type="submit">{{ submit_label|default:save_changes }}</button>{% endif %}
   {% if extra %}{{ extra }}{% endif %}
 </div>

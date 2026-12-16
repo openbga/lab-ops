@@ -1,0 +1,365 @@
+# Interface text of OpenBGA Lab Ops (CONTRIBUTING.md, Translations).
+# This file is distributed under the same license as OpenBGA Lab Ops.
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenBGA Lab Ops\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"PO-Revision-Date: 2026-12-16 00:00+0000\n"
+"Last-Translator: OpenBGA Lab Ops contributors\n"
+"Language-Team: OpenBGA Lab Ops contributors\n"
+"Language: ur\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Use a passkey or security key"
+msgstr "پاس کی یا سیکیورٹی کی استعمال کریں"
+
+msgid "Use a code"
+msgstr "کوڈ استعمال کریں"
+
+msgid "Authenticator or recovery code"
+msgstr "تصدیق کنندہ یا بحالی کوڈ"
+
+msgid "Recovery code"
+msgstr "بحالی کوڈ"
+
+msgid "Key sign-in is unavailable."
+msgstr "کی کے ذریعے سائن ان دستیاب نہیں ہے۔"
+
+msgid "Invalid key response."
+msgstr "کی کا جواب غلط ہے۔"
+
+msgid "Start passkey sign-in again."
+msgstr "پاس کی سے سائن ان دوبارہ شروع کریں۔"
+
+msgid "This key is for the second step only."
+msgstr "یہ کی صرف دوسرے مرحلے کے لیے ہے۔"
+
+msgid "We could not verify this key. Try again or use another sign-in method."
+msgstr ""
+"ہم اس کی کی تصدیق نہیں کر سکے۔ دوبارہ کوشش کریں یا سائن ان کا کوئی اور طریقہ "
+"استعمال کریں۔"
+
+msgid "Interface language"
+msgstr "انٹرفیس کی زبان"
+
+msgid ""
+"Menus, buttons and messages appear in this language. What people write, such "
+"as ticket text, stays as written. Text not yet translated appears in English."
+msgstr ""
+"مینو، بٹن اور پیغامات اس زبان میں دکھائی دیتے ہیں۔ لوگ جو لکھتے ہیں، جیسے "
+"ٹکٹ کا متن، وہ ویسا ہی رہتا ہے جیسا لکھا گیا۔ جس متن کا ابھی ترجمہ نہیں ہوا "
+"وہ انگریزی میں دکھائی دیتا ہے۔"
+
+msgid "Language saved."
+msgstr "زبان محفوظ ہو گئی۔"
+
+msgid "Language"
+msgstr "زبان"
+
+msgctxt "portal menu"
+msgid "Home"
+msgstr "ہوم"
+
+msgctxt "portal menu"
+msgid "Tickets"
+msgstr "ٹکٹ"
+
+msgctxt "portal menu"
+msgid "Notices"
+msgstr "نوٹس"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "ہدایات"
+
+msgctxt "notice"
+msgid "Note"
+msgstr "نوٹ"
+
+msgctxt "notice"
+msgid "In progress"
+msgstr "جاری ہے"
+
+msgctxt "notice"
+msgid "Done"
+msgstr "مکمل"
+
+msgctxt "notice"
+msgid "Warning"
+msgstr "انتباہ"
+
+msgctxt "notice"
+msgid "Error"
+msgstr "خرابی"
+
+msgctxt "notice"
+msgid "On hold"
+msgstr "روکا گیا"
+
+msgid "Sign In"
+msgstr "سائن ان"
+
+msgid "Sign in"
+msgstr "سائن ان کریں"
+
+msgid "Use the account your laboratory issued to you."
+msgstr "وہ اکاؤنٹ استعمال کریں جو آپ کی لیبارٹری نے آپ کو جاری کیا ہے۔"
+
+msgid "Remember me"
+msgstr "مجھے یاد رکھیں"
+
+msgid "Forgot your password?"
+msgstr "پاس ورڈ بھول گئے؟"
+
+msgid "or"
+msgstr "یا"
+
+msgid "Use a passkey"
+msgstr "پاس کی استعمال کریں"
+
+msgid "Staff single sign-on"
+msgstr "عملے کا سنگل سائن آن"
+
+msgid "Email me a sign-in code"
+msgstr "مجھے سائن ان کوڈ ای میل کریں"
+
+msgid "Reset password"
+msgstr "پاس ورڈ ری سیٹ کریں"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we'll send you "
+"an email allowing you to reset it."
+msgstr ""
+"پاس ورڈ بھول گئے؟ نیچے اپنا ای میل پتہ درج کریں، ہم آپ کو ایک ای میل بھیجیں "
+"گے جس سے آپ اسے ری سیٹ کر سکیں گے۔"
+
+msgid "Reset my password"
+msgstr "میرا پاس ورڈ ری سیٹ کریں"
+
+msgid "Please contact us if you have any trouble resetting your password."
+msgstr "پاس ورڈ ری سیٹ کرنے میں کوئی مشکل ہو تو براہ کرم ہم سے رابطہ کریں۔"
+
+msgid "Sign in with an emailed code"
+msgstr "ای میل کیے گئے کوڈ سے سائن ان کریں"
+
+msgid ""
+"Enter the email address on your laboratory account. We will send a one-time "
+"code to type into this window; it expires in 5 minutes."
+msgstr ""
+"اپنے لیبارٹری اکاؤنٹ کا ای میل پتہ درج کریں۔ ہم ایک بار استعمال ہونے والا "
+"کوڈ بھیجیں گے جو اسی ونڈو میں لکھنا ہے؛ یہ 5 منٹ میں ختم ہو جاتا ہے۔"
+
+msgid "Send code"
+msgstr "کوڈ بھیجیں"
+
+msgid "Sign in with a password instead"
+msgstr "اس کے بجائے پاس ورڈ سے سائن ان کریں"
+
+msgid ""
+"Email recovery is unavailable because this laboratory has turned off "
+"outgoing email. Contact your laboratory administrator to reset your password."
+msgstr ""
+"ای میل کے ذریعے بحالی دستیاب نہیں کیونکہ اس لیبارٹری نے باہر جانے والی ای "
+"میل بند کر دی ہے۔ اپنا پاس ورڈ ری سیٹ کرنے کے لیے اپنی لیبارٹری کے منتظم سے "
+"رابطہ کریں۔"
+
+msgid "Back to sign in"
+msgstr "سائن ان پر واپس جائیں"
+
+msgid ""
+"Choose the language of your pages. Dates and numbers keep their usual "
+"formats."
+msgstr ""
+"اپنے صفحات کی زبان منتخب کریں۔ تاریخیں اور اعداد اپنی معمول کی شکل میں رہتے "
+"ہیں۔"
+
+msgid "Save"
+msgstr "محفوظ کریں"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "براہ کرم نیچے دی گئی غلطی درست کریں۔"
+msgstr[1] "براہ کرم نیچے دی گئی غلطیاں درست کریں۔"
+
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr "صارف <strong>%(username)s</strong> کے لیے نیا پاس ورڈ درج کریں۔"
+
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+"یہ کارروائی اس صارف کے لیے پاس ورڈ پر مبنی تصدیق <strong>فعال</strong> کر دے "
+"گی۔"
+
+msgid "Change password"
+msgstr "پاس ورڈ تبدیل کریں"
+
+msgid "Disable password-based authentication"
+msgstr "پاس ورڈ پر مبنی تصدیق غیر فعال کریں"
+
+msgid "Enable password-based authentication"
+msgstr "پاس ورڈ پر مبنی تصدیق فعال کریں"
+
+msgid "Error:"
+msgstr "خرابی:"
+
+msgid "Home"
+msgstr "ہوم"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"کیا آپ واقعی %(object_name)s \"%(escaped_object)s\" کو حذف کرنا چاہتے ہیں؟ "
+"درج ذیل تمام متعلقہ اشیاء حذف کر دی جائیں گی:"
+
+msgid "Objects"
+msgstr "اشیاء"
+
+msgid "Yes, I’m sure"
+msgstr "جی ہاں، مجھے یقین ہے"
+
+msgid "No, take me back"
+msgstr "نہیں، مجھے واپس لے جائیں"
+
+msgid "Help"
+msgstr "مدد"
+
+msgid "Page documentation"
+msgstr "صفحے کی دستاویز"
+
+msgid "Save changes"
+msgstr "تبدیلیاں محفوظ کریں"
+
+msgid "Cancel"
+msgstr "منسوخ کریں"
+
+msgid "Check the highlighted field below."
+msgid_plural "Check the highlighted fields below."
+msgstr[0] "نیچے نمایاں کردہ خانہ دیکھیں۔"
+msgstr[1] "نیچے نمایاں کردہ خانے دیکھیں۔"
+
+msgid "Type the passwords again."
+msgstr "پاس ورڈ دوبارہ لکھیں۔"
+
+msgid "Your entries were kept, except the passwords: type them again."
+msgstr ""
+"آپ کے اندراجات محفوظ رکھے گئے ہیں، سوائے پاس ورڈ کے: انہیں دوبارہ لکھیں۔"
+
+msgid "Your entries were kept."
+msgstr "آپ کے اندراجات محفوظ رکھے گئے ہیں۔"
+
+msgid "Dismiss"
+msgstr "بند کریں"
+
+msgid ""
+"Fields marked <span class=\"vr-req\" aria-hidden=\"true\">*</span><span "
+"class=\"visually-hidden\">with an asterisk</span> are required."
+msgstr ""
+"<span class=\"vr-req\" aria-hidden=\"true\">*</span><span class=\"visually-"
+"hidden\">ستارے</span> سے نشان زدہ خانے لازمی ہیں۔"
+
+msgid "Times are laboratory local time."
+msgstr "اوقات لیبارٹری کے مقامی وقت کے مطابق ہیں۔"
+
+msgid "Source code"
+msgstr "سورس کوڈ"
+
+msgid "System"
+msgstr "سسٹم"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "تھیم: %(name)s"
+
+#, python-format
+msgid "Theme: <span data-vr-theme-label>%(name)s</span>"
+msgstr "تھیم: <span data-vr-theme-label>%(name)s</span>"
+
+msgid "Theme"
+msgstr "تھیم"
+
+msgid "Light"
+msgstr "ہلکا"
+
+msgid "Dark"
+msgstr "گہرا"
+
+msgid "Account"
+msgstr "اکاؤنٹ"
+
+msgid "No lab role assigned"
+msgstr "کوئی لیبارٹری کردار تفویض نہیں"
+
+msgid ""
+"Shared demonstration account: its password and two-factor settings cannot be "
+"changed."
+msgstr ""
+"مشترکہ ڈیمو اکاؤنٹ: اس کا پاس ورڈ اور دو مرحلہ تصدیق کی ترتیبات تبدیل نہیں "
+"کی جا سکتیں۔"
+
+msgid "Email addresses"
+msgstr "ای میل پتے"
+
+msgid "Two-factor authentication"
+msgstr "دو مرحلہ تصدیق"
+
+msgid "Time zone"
+msgstr "ٹائم زون"
+
+msgid "Where you are signed in"
+msgstr "جہاں آپ سائن ان ہیں"
+
+msgid "Assistant connections"
+msgstr "اسسٹنٹ کنکشنز"
+
+msgid "Sign-in history"
+msgstr "سائن ان کی تاریخ"
+
+msgid "Email notices"
+msgstr "ای میل نوٹس"
+
+msgid "Sign out"
+msgstr "سائن آؤٹ کریں"
+
+msgid "Skip to main content"
+msgstr "مرکزی مواد پر جائیں"
+
+msgid "Menu"
+msgstr "مینو"
+
+msgid "Primary"
+msgstr "مرکزی"
+
+msgid "Close navigation"
+msgstr "نیویگیشن بند کریں"
+
+msgid "Expand menu"
+msgstr "مینو کھولیں"
+
+msgid "Collapse menu"
+msgstr "مینو سمیٹیں"
+
+msgid "On this page"
+msgstr "اس صفحے پر"
+
+#, python-format
+msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
+msgstr ""
+"اوقات %(reader_zone)s میں ہیں۔ ادارے کی تاریخیں %(organization_zone)s کے "
+"مطابق ہیں۔"
+
+msgid "Quick actions"
+msgstr "فوری اقدامات"
+
+msgid "Find"
+msgstr "تلاش کریں"
+
+msgid "Portal"
+msgstr "پورٹل"

@@ -1,0 +1,367 @@
+# Interface text of OpenBGA Lab Ops (CONTRIBUTING.md, Translations).
+# This file is distributed under the same license as OpenBGA Lab Ops.
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenBGA Lab Ops\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"PO-Revision-Date: 2026-12-16 00:00+0000\n"
+"Last-Translator: OpenBGA Lab Ops contributors\n"
+"Language-Team: OpenBGA Lab Ops contributors\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
+"&& n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+msgid "Use a passkey or security key"
+msgstr "استخدم مفتاح مرور أو مفتاح أمان"
+
+msgid "Use a code"
+msgstr "استخدم رمزًا"
+
+msgid "Authenticator or recovery code"
+msgstr "رمز المصادقة أو رمز الاسترداد"
+
+msgid "Recovery code"
+msgstr "رمز الاسترداد"
+
+msgid "Key sign-in is unavailable."
+msgstr "تسجيل الدخول بالمفتاح غير متاح."
+
+msgid "Invalid key response."
+msgstr "استجابة المفتاح غير صالحة."
+
+msgid "Start passkey sign-in again."
+msgstr "ابدأ تسجيل الدخول بمفتاح المرور من جديد."
+
+msgid "This key is for the second step only."
+msgstr "هذا المفتاح للخطوة الثانية فقط."
+
+msgid "We could not verify this key. Try again or use another sign-in method."
+msgstr ""
+"تعذّر التحقق من هذا المفتاح. حاول مرة أخرى أو استخدم طريقة أخرى لتسجيل الدخول."
+
+msgid "Interface language"
+msgstr "لغة الواجهة"
+
+msgid ""
+"Menus, buttons and messages appear in this language. What people write, such "
+"as ticket text, stays as written. Text not yet translated appears in English."
+msgstr ""
+"تظهر القوائم والأزرار والرسائل بهذه اللغة. يبقى ما يكتبه الأشخاص، مثل نص "
+"التذاكر، كما كُتب. يظهر النص الذي لم يُترجم بعد باللغة الإنجليزية."
+
+msgid "Language saved."
+msgstr "تم حفظ اللغة."
+
+msgid "Language"
+msgstr "اللغة"
+
+msgctxt "portal menu"
+msgid "Home"
+msgstr "الرئيسية"
+
+msgctxt "portal menu"
+msgid "Tickets"
+msgstr "التذاكر"
+
+msgctxt "portal menu"
+msgid "Notices"
+msgstr "الإشعارات"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "التعليمات"
+
+msgctxt "notice"
+msgid "Note"
+msgstr "ملاحظة"
+
+msgctxt "notice"
+msgid "In progress"
+msgstr "قيد التنفيذ"
+
+msgctxt "notice"
+msgid "Done"
+msgstr "تم"
+
+msgctxt "notice"
+msgid "Warning"
+msgstr "تحذير"
+
+msgctxt "notice"
+msgid "Error"
+msgstr "خطأ"
+
+msgctxt "notice"
+msgid "On hold"
+msgstr "معلّق"
+
+msgid "Sign In"
+msgstr "تسجيل الدخول"
+
+msgid "Sign in"
+msgstr "تسجيل الدخول"
+
+msgid "Use the account your laboratory issued to you."
+msgstr "استخدم الحساب الذي أصدره لك مختبرك."
+
+msgid "Remember me"
+msgstr "تذكرني"
+
+msgid "Forgot your password?"
+msgstr "هل نسيت كلمة المرور؟"
+
+msgid "or"
+msgstr "أو"
+
+msgid "Use a passkey"
+msgstr "استخدم مفتاح مرور"
+
+msgid "Staff single sign-on"
+msgstr "تسجيل الدخول الموحد للموظفين"
+
+msgid "Email me a sign-in code"
+msgstr "أرسل إليّ رمز تسجيل الدخول بالبريد الإلكتروني"
+
+msgid "Reset password"
+msgstr "إعادة تعيين كلمة المرور"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we'll send you "
+"an email allowing you to reset it."
+msgstr ""
+"هل نسيت كلمة المرور؟ أدخل عنوان بريدك الإلكتروني أدناه، وسنرسل إليك رسالة "
+"تتيح لك إعادة تعيينها."
+
+msgid "Reset my password"
+msgstr "إعادة تعيين كلمة المرور الخاصة بي"
+
+msgid "Please contact us if you have any trouble resetting your password."
+msgstr "يُرجى التواصل معنا إذا واجهت أي مشكلة في إعادة تعيين كلمة المرور."
+
+msgid "Sign in with an emailed code"
+msgstr "سجّل الدخول برمز مُرسَل بالبريد الإلكتروني"
+
+msgid ""
+"Enter the email address on your laboratory account. We will send a one-time "
+"code to type into this window; it expires in 5 minutes."
+msgstr ""
+"أدخل عنوان البريد الإلكتروني المسجّل في حساب المختبر. سنرسل رمزًا لمرة واحدة "
+"لتكتبه في هذه النافذة؛ تنتهي صلاحيته خلال 5 دقائق."
+
+msgid "Send code"
+msgstr "إرسال الرمز"
+
+msgid "Sign in with a password instead"
+msgstr "سجّل الدخول بكلمة المرور بدلًا من ذلك"
+
+msgid ""
+"Email recovery is unavailable because this laboratory has turned off "
+"outgoing email. Contact your laboratory administrator to reset your password."
+msgstr ""
+"الاسترداد عبر البريد الإلكتروني غير متاح لأن هذا المختبر أوقف البريد الصادر. "
+"تواصل مع مسؤول المختبر لإعادة تعيين كلمة المرور."
+
+msgid "Back to sign in"
+msgstr "العودة إلى تسجيل الدخول"
+
+msgid ""
+"Choose the language of your pages. Dates and numbers keep their usual "
+"formats."
+msgstr "اختر لغة صفحاتك. تحتفظ التواريخ والأرقام بتنسيقاتها المعتادة."
+
+msgid "Save"
+msgstr "حفظ"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "يُرجى تصحيح الأخطاء أدناه."
+msgstr[1] "يُرجى تصحيح الخطأ أدناه."
+msgstr[2] "يُرجى تصحيح الخطأين أدناه."
+msgstr[3] "يُرجى تصحيح الأخطاء أدناه."
+msgstr[4] "يُرجى تصحيح الأخطاء أدناه."
+msgstr[5] "يُرجى تصحيح الأخطاء أدناه."
+
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr "أدخل كلمة مرور جديدة للمستخدم <strong>%(username)s</strong>."
+
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+"سيؤدي هذا الإجراء إلى <strong>تفعيل</strong> المصادقة بكلمة المرور لهذا "
+"المستخدم."
+
+msgid "Change password"
+msgstr "تغيير كلمة المرور"
+
+msgid "Disable password-based authentication"
+msgstr "تعطيل المصادقة بكلمة المرور"
+
+msgid "Enable password-based authentication"
+msgstr "تفعيل المصادقة بكلمة المرور"
+
+msgid "Error:"
+msgstr "خطأ:"
+
+msgid "Home"
+msgstr "الرئيسية"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"هل أنت متأكد من أنك تريد حذف %(object_name)s \"%(escaped_object)s\"؟ سيتم "
+"حذف جميع العناصر المرتبطة التالية:"
+
+msgid "Objects"
+msgstr "العناصر"
+
+msgid "Yes, I’m sure"
+msgstr "نعم، أنا متأكد"
+
+msgid "No, take me back"
+msgstr "لا، أعدني"
+
+msgid "Help"
+msgstr "مساعدة"
+
+msgid "Page documentation"
+msgstr "وثائق الصفحة"
+
+msgid "Save changes"
+msgstr "حفظ التغييرات"
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Check the highlighted field below."
+msgid_plural "Check the highlighted fields below."
+msgstr[0] "تحقق من الحقول المميزة أدناه."
+msgstr[1] "تحقق من الحقل المميز أدناه."
+msgstr[2] "تحقق من الحقلين المميزين أدناه."
+msgstr[3] "تحقق من الحقول المميزة أدناه."
+msgstr[4] "تحقق من الحقول المميزة أدناه."
+msgstr[5] "تحقق من الحقول المميزة أدناه."
+
+msgid "Type the passwords again."
+msgstr "اكتب كلمات المرور مرة أخرى."
+
+msgid "Your entries were kept, except the passwords: type them again."
+msgstr "تم الاحتفاظ بما أدخلته باستثناء كلمات المرور: اكتبها مرة أخرى."
+
+msgid "Your entries were kept."
+msgstr "تم الاحتفاظ بما أدخلته."
+
+msgid "Dismiss"
+msgstr "إغلاق"
+
+msgid ""
+"Fields marked <span class=\"vr-req\" aria-hidden=\"true\">*</span><span "
+"class=\"visually-hidden\">with an asterisk</span> are required."
+msgstr ""
+"الحقول المميزة بـ<span class=\"vr-req\" aria-hidden=\"true\">*</span><span "
+"class=\"visually-hidden\">علامة النجمة</span> مطلوبة."
+
+msgid "Times are laboratory local time."
+msgstr "الأوقات بالتوقيت المحلي للمختبر."
+
+msgid "Source code"
+msgstr "الشيفرة المصدرية"
+
+msgid "System"
+msgstr "النظام"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "السمة: %(name)s"
+
+#, python-format
+msgid "Theme: <span data-vr-theme-label>%(name)s</span>"
+msgstr "السمة: <span data-vr-theme-label>%(name)s</span>"
+
+msgid "Theme"
+msgstr "السمة"
+
+msgid "Light"
+msgstr "فاتح"
+
+msgid "Dark"
+msgstr "داكن"
+
+msgid "Account"
+msgstr "الحساب"
+
+msgid "No lab role assigned"
+msgstr "لم يُسنَد أي دور في المختبر"
+
+msgid ""
+"Shared demonstration account: its password and two-factor settings cannot be "
+"changed."
+msgstr ""
+"حساب تجريبي مشترك: لا يمكن تغيير كلمة المرور الخاصة به ولا إعدادات المصادقة "
+"الثنائية."
+
+msgid "Email addresses"
+msgstr "عناوين البريد الإلكتروني"
+
+msgid "Two-factor authentication"
+msgstr "المصادقة الثنائية"
+
+msgid "Time zone"
+msgstr "المنطقة الزمنية"
+
+msgid "Where you are signed in"
+msgstr "أماكن تسجيل دخولك"
+
+msgid "Assistant connections"
+msgstr "اتصالات المساعدين"
+
+msgid "Sign-in history"
+msgstr "سجل تسجيل الدخول"
+
+msgid "Email notices"
+msgstr "إشعارات البريد الإلكتروني"
+
+msgid "Sign out"
+msgstr "تسجيل الخروج"
+
+msgid "Skip to main content"
+msgstr "الانتقال إلى المحتوى الرئيسي"
+
+msgid "Menu"
+msgstr "القائمة"
+
+msgid "Primary"
+msgstr "الرئيسي"
+
+msgid "Close navigation"
+msgstr "إغلاق التنقل"
+
+msgid "Expand menu"
+msgstr "توسيع القائمة"
+
+msgid "Collapse menu"
+msgstr "طي القائمة"
+
+msgid "On this page"
+msgstr "في هذه الصفحة"
+
+#, python-format
+msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
+msgstr ""
+"الأوقات بتوقيت %(reader_zone)s. تستخدم تواريخ المؤسسة %(organization_zone)s."
+
+msgid "Quick actions"
+msgstr "إجراءات سريعة"
+
+msgid "Find"
+msgstr "بحث"
+
+msgid "Portal"
+msgstr "البوابة"

@@ -35,6 +35,7 @@ STAFF_MENU_LINKS = {
     "Email addresses": "account_email",
     "Two-factor authentication": "mfa_index",
     "Time zone": "account-time-zone",
+    "Language": "account-language",
     "Sign-in history": "account-sign-ins",
 }
 
@@ -105,6 +106,9 @@ def test_account_pages_accessibility(page, view, demo, settings, monkeypatch, li
     audit.check("account-sessions")
     menu.get_by_role("link", name="Sign-in history", exact=True).click()
     audit.check("account-sign-ins")
+    _, menu = open_account_menu(page, view, "Demo Family Clinic")
+    menu.get_by_role("link", name="Language", exact=True).click()
+    audit.check("account-language")  # in the portal shell
 
     page.context.clear_cookies()
     configure_provider(settings)

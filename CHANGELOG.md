@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-15)
+## December 2026 (2026-12-01 to 2026-12-16)
 
 ### High impact
 
@@ -966,6 +966,22 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Added:** Choose the language of your pages (2026-12-16)
+
+  Choose English, Simplified Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese,
+  Indonesian or Urdu from **Language** in your account menu. Arabic and Urdu pages read right to
+  left. This first part translates the client portal's menus, the account and theme menus, shared
+  form messages and the Language page. Other text appears in English until it is translated.
+  Dates, times and numbers keep their usual formats, and nothing changes for people who keep
+  English.
+
+  <details><summary>Technical notes</summary>
+
+  Translations live in `locale/<language>/LC_MESSAGES/` with their compiled `django.mo`, which the
+  image includes. No migration or setting is needed.
+
+  </details>
 
 - **Changed:** Choose a stable release for deployment (2026-12-15)
 
