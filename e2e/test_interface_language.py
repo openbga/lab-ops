@@ -1,0 +1,67 @@
+"""A portal account reads its pages in Arabic, right to left, and returns to English."""
+
+import secrets
+
+import pytest
+from helpers import make_user, sign_in
+from playwright.sync_api import Page, expect
+
+from clients.models import Client
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def open_language(page: Page, account: str, language_label: str):
+    page.get_by_role("button", name=account, exact=True).press("Enter")
+    page.get_by_role("link", name=language_label, exact=True).press("Enter")
+
+
+def test_interface_language(page: Page):
+    password = secrets.token_urlsafe(18)
+    clinic = Client.objects.create(name="Synthetic Harbor Clinic", account_number="SYNHBR")
+    make_user("local-clinic", password, client=clinic)
+    sign_in(page, "local-clinic", password)
+    html = page.locator("html")
+    expect(html).to_have_attribute("lang", "en")
+
+    open_language(page, "E2E local-clinic", "Language")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Language")
+    page.get_by_role("radio", name="العربيّة", exact=True).check()
+    page.get_by_role("button", name="Save", exact=True).press("Enter")
+
+    expect(html).to_have_attribute("dir", "rtl")
+    expect(html).to_have_attribute("lang", "ar")
+    expect(page.get_by_text("تم حفظ اللغة.", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", level=1)).to_have_text("اللغة")
+    expect(page.get_by_role("radio", name="العربيّة", exact=True)).to_be_checked()
+    portal = page.get_by_role("navigation", name="البوابة", exact=True)
+    expect(portal.get_by_role("link", name="الرئيسية", exact=True)).to_be_visible()
+    for width in (1280, 360, 430):
+        page.set_viewport_size({"width": width, "height": 840})
+        for theme in ("light", "dark"):
+            page.emulate_media(color_scheme=theme)
+            expect(html).to_have_attribute("data-bs-theme", theme)
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    # Mirrored: the brand at the right edge, the page's start, at desktop width.
+    page.set_viewport_size({"width": 1280, "height": 840})
+    brand = page.locator(".vr-topbar .vr-brand, .vr-topbar a").first.bounding_box()
+    assert brand["x"] > 640
+
+    theme = page.locator("[data-vr-theme-button]")
+    theme.press("Enter")
+    page.get_by_role("button", name="داكن", exact=True).press("Enter")
+    expect(theme).to_have_attribute("aria-label", "السمة: داكن")
+    expect(html).to_have_attribute("data-bs-theme", "dark")
+
+    page.locator("[data-vr-documentation-toggle]").first.press("Enter")
+    help_panel = page.locator("#vr-documentation")
+    expect(help_panel).to_contain_text("Choose one of ten interface languages")
+    page.keyboard.press("Escape")
+
+    open_language(page, "E2E local-clinic", "اللغة")
+    page.get_by_role("radio", name="English", exact=True).check()
+    page.get_by_role("button", name="حفظ", exact=True).press("Enter")
+    expect(html).to_have_attribute("dir", "ltr")
+    expect(page.get_by_text("Language saved.", exact=True)).to_be_visible()
+    expect(theme).to_have_attribute("aria-label", "Theme: Dark")
+    assert not page.console_errors

@@ -1,0 +1,340 @@
+# Interface text of OpenBGA Lab Ops (CONTRIBUTING.md, Translations).
+# This file is distributed under the same license as OpenBGA Lab Ops.
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenBGA Lab Ops\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"PO-Revision-Date: 2026-12-16 00:00+0000\n"
+"Last-Translator: OpenBGA Lab Ops contributors\n"
+"Language-Team: OpenBGA Lab Ops contributors\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Use a passkey or security key"
+msgstr "使用通行密钥或安全密钥"
+
+msgid "Use a code"
+msgstr "使用验证码"
+
+msgid "Authenticator or recovery code"
+msgstr "身份验证器代码或恢复码"
+
+msgid "Recovery code"
+msgstr "恢复码"
+
+msgid "Key sign-in is unavailable."
+msgstr "无法使用密钥登录。"
+
+msgid "Invalid key response."
+msgstr "密钥响应无效。"
+
+msgid "Start passkey sign-in again."
+msgstr "请重新开始通行密钥登录。"
+
+msgid "This key is for the second step only."
+msgstr "此密钥仅用于第二步验证。"
+
+msgid "We could not verify this key. Try again or use another sign-in method."
+msgstr "无法验证此密钥。请重试或使用其他登录方式。"
+
+msgid "Interface language"
+msgstr "界面语言"
+
+msgid ""
+"Menus, buttons and messages appear in this language. What people write, such "
+"as ticket text, stays as written. Text not yet translated appears in English."
+msgstr "菜单、按钮和消息将以此语言显示。用户填写的内容（例如工单文本）保持原样。尚未翻译的文字以英文显示。"
+
+msgid "Language saved."
+msgstr "语言已保存。"
+
+msgid "Language"
+msgstr "语言"
+
+msgctxt "portal menu"
+msgid "Home"
+msgstr "首页"
+
+msgctxt "portal menu"
+msgid "Tickets"
+msgstr "工单"
+
+msgctxt "portal menu"
+msgid "Notices"
+msgstr "通知"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "说明"
+
+msgctxt "notice"
+msgid "Note"
+msgstr "注意"
+
+msgctxt "notice"
+msgid "In progress"
+msgstr "进行中"
+
+msgctxt "notice"
+msgid "Done"
+msgstr "完成"
+
+msgctxt "notice"
+msgid "Warning"
+msgstr "警告"
+
+msgctxt "notice"
+msgid "Error"
+msgstr "错误"
+
+msgctxt "notice"
+msgid "On hold"
+msgstr "暂停"
+
+msgid "Sign In"
+msgstr "登录"
+
+msgid "Sign in"
+msgstr "登录"
+
+msgid "Use the account your laboratory issued to you."
+msgstr "请使用实验室为您分配的账户。"
+
+msgid "Remember me"
+msgstr "记住我"
+
+msgid "Forgot your password?"
+msgstr "忘记密码？"
+
+msgid "or"
+msgstr "或"
+
+msgid "Use a passkey"
+msgstr "使用通行密钥"
+
+msgid "Staff single sign-on"
+msgstr "员工单点登录"
+
+msgid "Email me a sign-in code"
+msgstr "通过电子邮件向我发送登录码"
+
+msgid "Reset password"
+msgstr "重置密码"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we'll send you "
+"an email allowing you to reset it."
+msgstr "忘记密码了？请在下方输入您的电子邮件地址，我们将向您发送一封可用于重置密码的邮件。"
+
+msgid "Reset my password"
+msgstr "重置我的密码"
+
+msgid "Please contact us if you have any trouble resetting your password."
+msgstr "如果重置密码时遇到问题，请联系我们。"
+
+msgid "Sign in with an emailed code"
+msgstr "使用电子邮件验证码登录"
+
+msgid ""
+"Enter the email address on your laboratory account. We will send a one-time "
+"code to type into this window; it expires in 5 minutes."
+msgstr "请输入您实验室账户中的电子邮件地址。我们将发送一个一次性验证码，请在此窗口中输入；该验证码 5 分钟后失效。"
+
+msgid "Send code"
+msgstr "发送验证码"
+
+msgid "Sign in with a password instead"
+msgstr "改用密码登录"
+
+msgid ""
+"Email recovery is unavailable because this laboratory has turned off outgoing"
+" email. Contact your laboratory administrator to reset your password."
+msgstr "由于本实验室已关闭外发电子邮件，无法通过电子邮件恢复。请联系实验室管理员重置密码。"
+
+msgid "Back to sign in"
+msgstr "返回登录"
+
+msgid ""
+"Choose the language of your pages. Dates and numbers keep their usual "
+"formats."
+msgstr "选择页面的显示语言。日期和数字保持原有格式。"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "请更正下面的错误。"
+
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr "为用户 <strong>%(username)s</strong> 输入新密码。"
+
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr "此操作将为该用户<strong>启用</strong>基于密码的身份验证。"
+
+msgid "Change password"
+msgstr "更改密码"
+
+msgid "Disable password-based authentication"
+msgstr "禁用基于密码的身份验证"
+
+msgid "Enable password-based authentication"
+msgstr "启用基于密码的身份验证"
+
+msgid "Error:"
+msgstr "错误："
+
+msgid "Home"
+msgstr "首页"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr "您确定要删除%(object_name)s“%(escaped_object)s”吗？以下所有相关项目都将被删除："
+
+msgid "Objects"
+msgstr "对象"
+
+msgid "Yes, I’m sure"
+msgstr "是的，我确定"
+
+msgid "No, take me back"
+msgstr "不，返回"
+
+msgid "Help"
+msgstr "帮助"
+
+msgid "Page documentation"
+msgstr "页面说明"
+
+msgid "Save changes"
+msgstr "保存更改"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Check the highlighted field below."
+msgid_plural "Check the highlighted fields below."
+msgstr[0] "请检查下面突出显示的字段。"
+
+msgid "Type the passwords again."
+msgstr "请重新输入密码。"
+
+msgid "Your entries were kept, except the passwords: type them again."
+msgstr "您填写的内容已保留，但密码除外：请重新输入密码。"
+
+msgid "Your entries were kept."
+msgstr "您填写的内容已保留。"
+
+msgid "Dismiss"
+msgstr "关闭"
+
+msgid ""
+"Fields marked <span class=\"vr-req\" aria-hidden=\"true\">*</span><span "
+"class=\"visually-hidden\">with an asterisk</span> are required."
+msgstr ""
+"标有<span class=\"vr-req\" aria-hidden=\"true\">*</span><span class=\"visually-"
+"hidden\">星号</span>的字段为必填项。"
+
+msgid "Times are laboratory local time."
+msgstr "时间为实验室当地时间。"
+
+msgid "Source code"
+msgstr "源代码"
+
+msgid "System"
+msgstr "跟随系统"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "主题：%(name)s"
+
+#, python-format
+msgid "Theme: <span data-vr-theme-label>%(name)s</span>"
+msgstr "主题：<span data-vr-theme-label>%(name)s</span>"
+
+msgid "Theme"
+msgstr "主题"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Account"
+msgstr "账户"
+
+msgid "No lab role assigned"
+msgstr "未分配实验室角色"
+
+msgid ""
+"Shared demonstration account: its password and two-factor settings cannot be "
+"changed."
+msgstr "共享演示账户：无法更改其密码和双重身份验证设置。"
+
+msgid "Email addresses"
+msgstr "电子邮件地址"
+
+msgid "Two-factor authentication"
+msgstr "双重身份验证"
+
+msgid "Time zone"
+msgstr "时区"
+
+msgid "Where you are signed in"
+msgstr "登录位置"
+
+msgid "Assistant connections"
+msgstr "助手连接"
+
+msgid "Sign-in history"
+msgstr "登录记录"
+
+msgid "Email notices"
+msgstr "电子邮件通知"
+
+msgid "Sign out"
+msgstr "退出登录"
+
+msgid "Skip to main content"
+msgstr "跳到主要内容"
+
+msgid "Menu"
+msgstr "菜单"
+
+msgid "Primary"
+msgstr "主要"
+
+msgid "Close navigation"
+msgstr "关闭导航"
+
+msgid "Expand menu"
+msgstr "展开菜单"
+
+msgid "Collapse menu"
+msgstr "收起菜单"
+
+msgid "On this page"
+msgstr "本页内容"
+
+#, python-format
+msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
+msgstr "时间采用 %(reader_zone)s。机构日期采用 %(organization_zone)s。"
+
+msgid "Quick actions"
+msgstr "快捷操作"
+
+msgid "Find"
+msgstr "查找"
+
+msgid "Portal"
+msgstr "门户"

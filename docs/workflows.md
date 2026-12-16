@@ -1451,7 +1451,11 @@ read it. If the laboratory asks you to confirm you read it, select **Acknowledge
 The page shows when your account acknowledged it. An email about a new notice opens the
 portal after you sign in.
 
-## Time zones and notifications
+## Time zones, languages and notifications
+
+Anyone signed in can choose **Language** from the account menu. English is the default, and
+Arabic and Urdu pages read right to left. Text not yet translated, and what people write, appears
+as it is. Dates, times and numbers keep their usual formats.
 
 Once the organization has added a second performing laboratory, staff can choose **Time zone**
 from the account menu. Automatic uses the zone shared by their active teams' laboratories,

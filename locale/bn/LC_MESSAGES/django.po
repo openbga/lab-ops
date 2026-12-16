@@ -1,0 +1,364 @@
+# Interface text of OpenBGA Lab Ops (CONTRIBUTING.md, Translations).
+# This file is distributed under the same license as OpenBGA Lab Ops.
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenBGA Lab Ops\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"PO-Revision-Date: 2026-12-16 00:00+0000\n"
+"Last-Translator: OpenBGA Lab Ops contributors\n"
+"Language-Team: OpenBGA Lab Ops contributors\n"
+"Language: bn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Use a passkey or security key"
+msgstr "পাসকি বা সিকিউরিটি কি ব্যবহার করুন"
+
+msgid "Use a code"
+msgstr "একটি কোড ব্যবহার করুন"
+
+msgid "Authenticator or recovery code"
+msgstr "অথেন্টিকেটর বা রিকভারি কোড"
+
+msgid "Recovery code"
+msgstr "রিকভারি কোড"
+
+msgid "Key sign-in is unavailable."
+msgstr "কি দিয়ে সাইন ইন উপলব্ধ নয়।"
+
+msgid "Invalid key response."
+msgstr "কি-এর প্রতিক্রিয়া অবৈধ।"
+
+msgid "Start passkey sign-in again."
+msgstr "পাসকি দিয়ে আবার সাইন ইন শুরু করুন।"
+
+msgid "This key is for the second step only."
+msgstr "এই কি শুধু দ্বিতীয় ধাপের জন্য।"
+
+msgid "We could not verify this key. Try again or use another sign-in method."
+msgstr ""
+"আমরা এই কি যাচাই করতে পারিনি। আবার চেষ্টা করুন বা সাইন ইনের অন্য পদ্ধতি "
+"ব্যবহার করুন।"
+
+msgid "Interface language"
+msgstr "ইন্টারফেসের ভাষা"
+
+msgid ""
+"Menus, buttons and messages appear in this language. What people write, such "
+"as ticket text, stays as written. Text not yet translated appears in English."
+msgstr ""
+"মেনু, বোতাম ও বার্তা এই ভাষায় দেখা যায়। মানুষ যা লেখেন, যেমন টিকিটের লেখা, "
+"তা যেমন লেখা হয়েছে তেমনই থাকে। যে লেখা এখনও অনুবাদ হয়নি তা ইংরেজিতে দেখা "
+"যায়।"
+
+msgid "Language saved."
+msgstr "ভাষা সংরক্ষিত হয়েছে।"
+
+msgid "Language"
+msgstr "ভাষা"
+
+msgctxt "portal menu"
+msgid "Home"
+msgstr "হোম"
+
+msgctxt "portal menu"
+msgid "Tickets"
+msgstr "টিকিট"
+
+msgctxt "portal menu"
+msgid "Notices"
+msgstr "বিজ্ঞপ্তি"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "নির্দেশাবলি"
+
+msgctxt "notice"
+msgid "Note"
+msgstr "নোট"
+
+msgctxt "notice"
+msgid "In progress"
+msgstr "চলছে"
+
+msgctxt "notice"
+msgid "Done"
+msgstr "সম্পন্ন"
+
+msgctxt "notice"
+msgid "Warning"
+msgstr "সতর্কতা"
+
+msgctxt "notice"
+msgid "Error"
+msgstr "ত্রুটি"
+
+msgctxt "notice"
+msgid "On hold"
+msgstr "স্থগিত"
+
+msgid "Sign In"
+msgstr "সাইন ইন"
+
+msgid "Sign in"
+msgstr "সাইন ইন করুন"
+
+msgid "Use the account your laboratory issued to you."
+msgstr "আপনার ল্যাবরেটরি আপনাকে যে অ্যাকাউন্ট দিয়েছে সেটি ব্যবহার করুন।"
+
+msgid "Remember me"
+msgstr "আমাকে মনে রাখুন"
+
+msgid "Forgot your password?"
+msgstr "পাসওয়ার্ড ভুলে গেছেন?"
+
+msgid "or"
+msgstr "অথবা"
+
+msgid "Use a passkey"
+msgstr "পাসকি ব্যবহার করুন"
+
+msgid "Staff single sign-on"
+msgstr "কর্মীদের সিঙ্গেল সাইন-অন"
+
+msgid "Email me a sign-in code"
+msgstr "আমাকে সাইন ইন কোড ইমেল করুন"
+
+msgid "Reset password"
+msgstr "পাসওয়ার্ড রিসেট করুন"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we'll send you "
+"an email allowing you to reset it."
+msgstr ""
+"পাসওয়ার্ড ভুলে গেছেন? নিচে আপনার ইমেল ঠিকানা লিখুন, আমরা আপনাকে একটি ইমেল "
+"পাঠাব যার মাধ্যমে আপনি এটি রিসেট করতে পারবেন।"
+
+msgid "Reset my password"
+msgstr "আমার পাসওয়ার্ড রিসেট করুন"
+
+msgid "Please contact us if you have any trouble resetting your password."
+msgstr "পাসওয়ার্ড রিসেট করতে কোনো সমস্যা হলে আমাদের সঙ্গে যোগাযোগ করুন।"
+
+msgid "Sign in with an emailed code"
+msgstr "ইমেলে পাঠানো কোড দিয়ে সাইন ইন করুন"
+
+msgid ""
+"Enter the email address on your laboratory account. We will send a one-time "
+"code to type into this window; it expires in 5 minutes."
+msgstr ""
+"আপনার ল্যাবরেটরি অ্যাকাউন্টের ইমেল ঠিকানা লিখুন। আমরা একবার ব্যবহারযোগ্য একটি"
+" কোড পাঠাব, যা এই উইন্ডোতে লিখবেন; এর মেয়াদ 5 মিনিটে শেষ হয়।"
+
+msgid "Send code"
+msgstr "কোড পাঠান"
+
+msgid "Sign in with a password instead"
+msgstr "এর বদলে পাসওয়ার্ড দিয়ে সাইন ইন করুন"
+
+msgid ""
+"Email recovery is unavailable because this laboratory has turned off outgoing"
+" email. Contact your laboratory administrator to reset your password."
+msgstr ""
+"ইমেলের মাধ্যমে পুনরুদ্ধার উপলব্ধ নয়, কারণ এই ল্যাবরেটরি বহির্গামী ইমেল বন্ধ "
+"রেখেছে। পাসওয়ার্ড রিসেট করতে আপনার ল্যাবরেটরির প্রশাসকের সঙ্গে যোগাযোগ করুন।"
+
+msgid "Back to sign in"
+msgstr "সাইন ইনে ফিরে যান"
+
+msgid ""
+"Choose the language of your pages. Dates and numbers keep their usual "
+"formats."
+msgstr ""
+"আপনার পৃষ্ঠাগুলোর ভাষা বেছে নিন। তারিখ ও সংখ্যা তাদের স্বাভাবিক বিন্যাসেই "
+"থাকে।"
+
+msgid "Save"
+msgstr "সংরক্ষণ করুন"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "অনুগ্রহ করে নিচের ত্রুটিটি সংশোধন করুন।"
+msgstr[1] "অনুগ্রহ করে নিচের ত্রুটিগুলো সংশোধন করুন।"
+
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr ""
+"ব্যবহারকারী <strong>%(username)s</strong>-এর জন্য একটি নতুন পাসওয়ার্ড লিখুন।"
+
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+"এই পদক্ষেপ এই ব্যবহারকারীর জন্য পাসওয়ার্ড-ভিত্তিক প্রমাণীকরণ "
+"<strong>চালু</strong> করবে।"
+
+msgid "Change password"
+msgstr "পাসওয়ার্ড পরিবর্তন করুন"
+
+msgid "Disable password-based authentication"
+msgstr "পাসওয়ার্ড-ভিত্তিক প্রমাণীকরণ বন্ধ করুন"
+
+msgid "Enable password-based authentication"
+msgstr "পাসওয়ার্ড-ভিত্তিক প্রমাণীকরণ চালু করুন"
+
+msgid "Error:"
+msgstr "ত্রুটি:"
+
+msgid "Home"
+msgstr "হোম"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"আপনি কি নিশ্চিতভাবে %(object_name)s \"%(escaped_object)s\" মুছে ফেলতে চান? "
+"নিচের সব সম্পর্কিত আইটেম মুছে ফেলা হবে:"
+
+msgid "Objects"
+msgstr "অবজেক্ট"
+
+msgid "Yes, I’m sure"
+msgstr "হ্যাঁ, আমি নিশ্চিত"
+
+msgid "No, take me back"
+msgstr "না, আমাকে ফিরিয়ে নিন"
+
+msgid "Help"
+msgstr "সহায়তা"
+
+msgid "Page documentation"
+msgstr "পৃষ্ঠার ডকুমেন্টেশন"
+
+msgid "Save changes"
+msgstr "পরিবর্তন সংরক্ষণ করুন"
+
+msgid "Cancel"
+msgstr "বাতিল করুন"
+
+msgid "Check the highlighted field below."
+msgid_plural "Check the highlighted fields below."
+msgstr[0] "নিচের চিহ্নিত ঘরটি দেখুন।"
+msgstr[1] "নিচের চিহ্নিত ঘরগুলো দেখুন।"
+
+msgid "Type the passwords again."
+msgstr "পাসওয়ার্ডগুলো আবার লিখুন।"
+
+msgid "Your entries were kept, except the passwords: type them again."
+msgstr "পাসওয়ার্ড ছাড়া আপনার লেখা সব রাখা হয়েছে: পাসওয়ার্ডগুলো আবার লিখুন।"
+
+msgid "Your entries were kept."
+msgstr "আপনার লেখা সব রাখা হয়েছে।"
+
+msgid "Dismiss"
+msgstr "বন্ধ করুন"
+
+msgid ""
+"Fields marked <span class=\"vr-req\" aria-hidden=\"true\">*</span><span "
+"class=\"visually-hidden\">with an asterisk</span> are required."
+msgstr ""
+"<span class=\"vr-req\" aria-hidden=\"true\">*</span><span class=\"visually-"
+"hidden\">তারকাচিহ্ন</span> দেওয়া ঘরগুলো পূরণ করা আবশ্যক।"
+
+msgid "Times are laboratory local time."
+msgstr "সময়গুলো ল্যাবরেটরির স্থানীয় সময় অনুযায়ী।"
+
+msgid "Source code"
+msgstr "সোর্স কোড"
+
+msgid "System"
+msgstr "সিস্টেম"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "থিম: %(name)s"
+
+#, python-format
+msgid "Theme: <span data-vr-theme-label>%(name)s</span>"
+msgstr "থিম: <span data-vr-theme-label>%(name)s</span>"
+
+msgid "Theme"
+msgstr "থিম"
+
+msgid "Light"
+msgstr "হালকা"
+
+msgid "Dark"
+msgstr "গাঢ়"
+
+msgid "Account"
+msgstr "অ্যাকাউন্ট"
+
+msgid "No lab role assigned"
+msgstr "কোনো ল্যাবরেটরি ভূমিকা দেওয়া হয়নি"
+
+msgid ""
+"Shared demonstration account: its password and two-factor settings cannot be "
+"changed."
+msgstr ""
+"শেয়ার করা ডেমো অ্যাকাউন্ট: এর পাসওয়ার্ড ও টু-ফ্যাক্টর সেটিং পরিবর্তন করা "
+"যায় না।"
+
+msgid "Email addresses"
+msgstr "ইমেল ঠিকানা"
+
+msgid "Two-factor authentication"
+msgstr "টু-ফ্যাক্টর প্রমাণীকরণ"
+
+msgid "Time zone"
+msgstr "সময় অঞ্চল"
+
+msgid "Where you are signed in"
+msgstr "যেখানে আপনি সাইন ইন করে আছেন"
+
+msgid "Assistant connections"
+msgstr "সহকারী সংযোগ"
+
+msgid "Sign-in history"
+msgstr "সাইন ইনের ইতিহাস"
+
+msgid "Email notices"
+msgstr "ইমেল বিজ্ঞপ্তি"
+
+msgid "Sign out"
+msgstr "সাইন আউট করুন"
+
+msgid "Skip to main content"
+msgstr "মূল বিষয়বস্তুতে যান"
+
+msgid "Menu"
+msgstr "মেনু"
+
+msgid "Primary"
+msgstr "প্রধান"
+
+msgid "Close navigation"
+msgstr "নেভিগেশন বন্ধ করুন"
+
+msgid "Expand menu"
+msgstr "মেনু প্রসারিত করুন"
+
+msgid "Collapse menu"
+msgstr "মেনু সংকুচিত করুন"
+
+msgid "On this page"
+msgstr "এই পৃষ্ঠায়"
+
+#, python-format
+msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
+msgstr ""
+"সময় %(reader_zone)s অনুযায়ী। প্রতিষ্ঠানের তারিখ %(organization_zone)s "
+"অনুযায়ী।"
+
+msgid "Quick actions"
+msgstr "দ্রুত কাজ"
+
+msgid "Find"
+msgstr "খুঁজুন"
+
+msgid "Portal"
+msgstr "পোর্টাল"

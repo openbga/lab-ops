@@ -443,6 +443,13 @@ No items are currently queued.
 - **Basis:** Ethnologue 200, 2026 edition, ranks languages by total speakers. The maintainers
   chose the first ten on 2026-12-13.
 - **Depends on:** nothing unbuilt.
+- **Built so far:** each signed-in account chooses its language on a Language page in the
+  account menu, kept with its other display settings. A shared demonstration account keeps it for
+  the sign-in. Arabic and Urdu pages read right to left at phone and desktop widths. The client
+  portal's menu, the account and theme menus, the help and footer links, shared form and notice
+  text and the Language page itself read in all ten languages. Other text appears in English.
+- **Remaining:** the client portal's pages, the sign-in pages, the staff interface, emails and
+  notifications, and the page help.
 - **Leaves out:** Translating what people enter, such as ticket text, reply templates and form
   names, and locale-specific date, number and currency formats, which stay in Exploring.
 

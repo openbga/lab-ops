@@ -13,7 +13,7 @@ so that the dependency audit and the software bill of materials include them (se
 
 | Package | Version | Files | License | Tarball integrity (sha512) |
 | --- | --- | --- | --- | --- |
-| bootstrap | 5.3.8 | `dist/css/bootstrap.min.css`, `dist/js/bootstrap.bundle.min.js` (+ maps) | MIT | `HP1SZDqaLDPwsNiqRqi5NcP0SSXciX2s9E+RyqJIIqGo+vJeN5AJVM98CXmW/Wux0nQ5L7jeWUdplCEf0Ee+tg==` |
+| bootstrap | 5.3.8 | `dist/css/bootstrap.min.css`, `dist/css/bootstrap.rtl.min.css` (Arabic and Urdu pages), `dist/js/bootstrap.bundle.min.js` (+ maps) | MIT | `HP1SZDqaLDPwsNiqRqi5NcP0SSXciX2s9E+RyqJIIqGo+vJeN5AJVM98CXmW/Wux0nQ5L7jeWUdplCEf0Ee+tg==` |
 | htmx.org | 2.0.11 | `dist/htmx.min.js` | 0BSD | `Thx/WtpeOQqSrqBCw/A1cwGJGg4UrVa3+sW0GmrM3p4gJgO89ecH4qtbnyzDDWFvBTqjnIMCgELTNt636dtamA==` |
 | tom-select | 2.7.0 | `dist/js/tom-select.complete.js` and `.min.js` (+ maps; the page loads the minified one), `dist/css/tom-select.bootstrap5.css` (+ map) | Apache-2.0 | `i/iuTfrzYfGPAILfgPdU9/CCSm8XcnomjO2bHjAcFQPV7od0ghVngjaMfB5x5Agkrpe+49/tK6soegrwWyi6Lg==` |
 | vanilla-calendar-pro | 3.4.0 | `index.js` (browser-global build: `window.VanillaCalendarPro`), `styles/layout.css` kept as `layout.css` (layout only; app.css colours it), `LICENSE` | MIT | `HLWjzHOWvMIrjI77tXK5bYzp0s5TeBSrZC247STjcTAdWI7kqEwWT6Xvu20vqdwzF498H1Da8l4WpdgVIGtc1Q==` |

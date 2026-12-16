@@ -1,4 +1,4 @@
-{% load static ui preferences whats_new %}<!doctype html>
+{% load i18n static ui preferences whats_new %}<!doctype html>
 {% comment %}
 Application document and staff shell. Block contract (docs/ui-standards.md section 4):
   title          <title>; defaults to "{{ page_title }} · OpenBGA Lab Ops"
@@ -30,7 +30,8 @@ session_held, the shell leaves out the navigation, Find and What's new, which it
 The sidebar and portal items, and which one a page marks, are declared in
 core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for signed-in users.
 {% endcomment %}
-<html lang="en" data-bs-theme="light">
+{% get_current_language as language_code %}{% get_current_language_bidi as language_bidi %}
+<html lang="{{ language_code }}" dir="{{ language_bidi|yesno:'rtl,ltr' }}" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -54,7 +55,8 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
   <meta property="og:image:alt" content="OpenBGA Lab Ops">
   {% endif %}
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="{% static 'vendor/bootstrap-5.3.8/css/bootstrap.min.css' %}">
+  {# Arabic and Urdu read right to left: Bootstrap's mirrored build (core.languages). #}
+  <link rel="stylesheet" href="{% if language_bidi %}{% static 'vendor/bootstrap-5.3.8/css/bootstrap.rtl.min.css' %}{% else %}{% static 'vendor/bootstrap-5.3.8/css/bootstrap.min.css' %}{% endif %}">
   <link rel="stylesheet" href="{% static 'vendor/datatables/dataTables.bootstrap5.min.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/datatables/colReorder.bootstrap5.min.css' %}">
   {# Shared form controls (static/js/controls.js): Tom Select for selects and Vanilla Calendar Pro for dates and times, on every page. Themed in app.css. #}
@@ -79,13 +81,13 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
   <script src="{% static 'js/form-dialog.js' %}" defer></script>
 </head>
 <body class="{% block body_class %}vr-app vr-staff{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if user.is_authenticated %} data-vr-user="{{ user.pk }}"{% endif %} data-vr-icons="{% static 'img/icons.svg' %}">
-  <a class="visually-hidden-focusable vr-skip" href="#main">Skip to main content</a>
+  <a class="visually-hidden-focusable vr-skip" href="#main">{% translate "Skip to main content" %}</a>
   {% include "includes/script_icons.html" %}
   {% block body %}
   {% url 'dashboard' as dashboard_url %}
   {% block topbar %}
   <header class="vr-topbar">
-    {% if not session_held %}<button class="btn btn-sm vr-topbar-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#vr-nav" aria-controls="vr-nav">{% icon name="list" %}<span>Menu</span></button>{% endif %}
+    {% if not session_held %}<button class="btn btn-sm vr-topbar-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#vr-nav" aria-controls="vr-nav">{% icon name="list" %}<span>{% translate "Menu" %}</span></button>{% endif %}
     {% brand href=dashboard_url|default:"/" %}
     {% if lab.name %}<span class="vr-lab-name d-none d-lg-inline">{{ lab.name }}</span>{% endif %}
     <div class="vr-topbar-end">
@@ -102,13 +104,13 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
   {% preference "nav.collapsed" as nav_collapsed %}
   <div class="vr-shell{% if session_held %} vr-shell-bare{% elif nav_collapsed %} vr-nav-collapsed{% endif %}">
     {% block sidenav %}{% if not session_held %}
-    <nav class="vr-sidenav offcanvas-lg offcanvas-start" id="vr-nav" tabindex="-1" aria-label="Primary">
+    <nav class="vr-sidenav offcanvas-lg offcanvas-start" id="vr-nav" tabindex="-1" aria-label="{% translate "Primary" %}">
       <div class="offcanvas-header d-lg-none">
         <p class="offcanvas-title h5 mb-0">OpenBGA Lab Ops</p>
-        <button type="button" class="vr-nav-close ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#vr-nav" aria-label="Close navigation">{% icon name="x-lg" %}</button>
+        <button type="button" class="vr-nav-close ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#vr-nav" aria-label="{% translate "Close navigation" %}">{% icon name="x-lg" %}</button>
       </div>
       <div class="offcanvas-body">
-        <button type="button" class="vr-nav-toggle" data-vr-nav-toggle aria-controls="vr-nav" aria-expanded="{% if nav_collapsed %}false{% else %}true{% endif %}" aria-label="{% if nav_collapsed %}Expand menu{% else %}Collapse menu{% endif %}">{% icon name="chevron-double-left" %}<span class="vr-nav-toggle-label">Collapse menu</span></button>
+        <button type="button" class="vr-nav-toggle" data-vr-nav-toggle aria-controls="vr-nav" aria-expanded="{% if nav_collapsed %}false{% else %}true{% endif %}" aria-label="{% if nav_collapsed %}{% translate "Expand menu" %}{% else %}{% translate "Collapse menu" %}{% endif %}">{% icon name="chevron-double-left" %}<span class="vr-nav-toggle-label">{% translate "Collapse menu" %}</span></button>
         {% include "includes/nav_staff.html" %}
       </div>
     </nav>
@@ -125,7 +127,7 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
             {% block page_meta %}{% endblock %}
             {% block page_intro %}{% endblock %}
             {% if toc and not session_held %}
-            <button type="button" class="btn btn-outline-secondary d-xl-none mt-2" data-bs-toggle="offcanvas" data-bs-target="#vr-context" aria-controls="vr-context" aria-expanded="false">On this page</button>
+            <button type="button" class="btn btn-outline-secondary d-xl-none mt-2" data-bs-toggle="offcanvas" data-bs-target="#vr-context" aria-controls="vr-context" aria-expanded="false">{% translate "On this page" %}</button>
             {% endif %}
           </div>
           <div class="vr-page-actions">{% block page_actions %}{% endblock %}</div>
@@ -136,7 +138,7 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
       {% block content %}{% endblock %}
       {% block record_foot %}{% endblock %}
       {% if reader_zone and not session_held %}
-      <p class="vr-muted small mt-3 mb-0 text-break">Times in {{ reader_zone }}. Organization dates use {{ organization_zone }}.</p>
+      <p class="vr-muted small mt-3 mb-0 text-break">{% blocktranslate %}Times in {{ reader_zone }}. Organization dates use {{ organization_zone }}.{% endblocktranslate %}</p>
       {% endif %}
       {% source_footer css="vr-page-only" %}
     </main>
@@ -145,9 +147,9 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
   {% comment %}Phones only (app.css "Phones"): the menu, Find (tickets and client organizations) and, placed beside them by CSS, the page's primary action (the .btn-primary in page_actions), within thumb reach. The portal has no staff menu and leaves it out.{% endcomment %}
   {% url 'desk:request-find' as find_url %}
   {% if not session_held %}
-  <nav class="vr-thumbbar" aria-label="Quick actions">
-    <button class="vr-thumbbar-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#vr-nav" aria-controls="vr-nav">{% icon name="list" %}<span>Menu</span></button>
-    {% if find_url %}<a class="vr-thumbbar-btn" href="{{ find_url }}">{% icon name="search" %}<span>Find</span></a>{% endif %}
+  <nav class="vr-thumbbar" aria-label="{% translate "Quick actions" %}">
+    <button class="vr-thumbbar-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#vr-nav" aria-controls="vr-nav">{% icon name="list" %}<span>{% translate "Menu" %}</span></button>
+    {% if find_url %}<a class="vr-thumbbar-btn" href="{{ find_url }}">{% icon name="search" %}<span>{% translate "Find" %}</span></a>{% endif %}
   </nav>
   {% endif %}
   {% endblock thumbbar %}

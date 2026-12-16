@@ -1,0 +1,363 @@
+# Interface text of OpenBGA Lab Ops (CONTRIBUTING.md, Translations).
+# This file is distributed under the same license as OpenBGA Lab Ops.
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenBGA Lab Ops\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"PO-Revision-Date: 2026-12-16 00:00+0000\n"
+"Last-Translator: OpenBGA Lab Ops contributors\n"
+"Language-Team: OpenBGA Lab Ops contributors\n"
+"Language: id\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Use a passkey or security key"
+msgstr "Gunakan kunci sandi atau kunci keamanan"
+
+msgid "Use a code"
+msgstr "Gunakan kode"
+
+msgid "Authenticator or recovery code"
+msgstr "Kode autentikator atau pemulihan"
+
+msgid "Recovery code"
+msgstr "Kode pemulihan"
+
+msgid "Key sign-in is unavailable."
+msgstr "Masuk dengan kunci tidak tersedia."
+
+msgid "Invalid key response."
+msgstr "Respons kunci tidak valid."
+
+msgid "Start passkey sign-in again."
+msgstr "Mulai lagi masuk dengan kunci sandi."
+
+msgid "This key is for the second step only."
+msgstr "Kunci ini hanya untuk langkah kedua."
+
+msgid "We could not verify this key. Try again or use another sign-in method."
+msgstr ""
+"Kami tidak dapat memverifikasi kunci ini. Coba lagi atau gunakan cara masuk "
+"lain."
+
+msgid "Interface language"
+msgstr "Bahasa antarmuka"
+
+msgid ""
+"Menus, buttons and messages appear in this language. What people write, such "
+"as ticket text, stays as written. Text not yet translated appears in English."
+msgstr ""
+"Menu, tombol, dan pesan ditampilkan dalam bahasa ini. Apa yang ditulis orang,"
+" seperti teks tiket, tetap seperti yang ditulis. Teks yang belum "
+"diterjemahkan ditampilkan dalam bahasa Inggris."
+
+msgid "Language saved."
+msgstr "Bahasa disimpan."
+
+msgid "Language"
+msgstr "Bahasa"
+
+msgctxt "portal menu"
+msgid "Home"
+msgstr "Beranda"
+
+msgctxt "portal menu"
+msgid "Tickets"
+msgstr "Tiket"
+
+msgctxt "portal menu"
+msgid "Notices"
+msgstr "Pemberitahuan"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "Petunjuk"
+
+msgctxt "notice"
+msgid "Note"
+msgstr "Catatan"
+
+msgctxt "notice"
+msgid "In progress"
+msgstr "Sedang berlangsung"
+
+msgctxt "notice"
+msgid "Done"
+msgstr "Selesai"
+
+msgctxt "notice"
+msgid "Warning"
+msgstr "Peringatan"
+
+msgctxt "notice"
+msgid "Error"
+msgstr "Kesalahan"
+
+msgctxt "notice"
+msgid "On hold"
+msgstr "Ditunda"
+
+msgid "Sign In"
+msgstr "Masuk"
+
+msgid "Sign in"
+msgstr "Masuk"
+
+msgid "Use the account your laboratory issued to you."
+msgstr "Gunakan akun yang diberikan laboratorium Anda."
+
+msgid "Remember me"
+msgstr "Ingat saya"
+
+msgid "Forgot your password?"
+msgstr "Lupa kata sandi?"
+
+msgid "or"
+msgstr "atau"
+
+msgid "Use a passkey"
+msgstr "Gunakan kunci sandi"
+
+msgid "Staff single sign-on"
+msgstr "Masuk tunggal staf"
+
+msgid "Email me a sign-in code"
+msgstr "Kirimi saya kode masuk melalui email"
+
+msgid "Reset password"
+msgstr "Atur ulang kata sandi"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we'll send you "
+"an email allowing you to reset it."
+msgstr ""
+"Lupa kata sandi? Masukkan alamat email Anda di bawah ini, dan kami akan "
+"mengirimkan email untuk mengatur ulang kata sandi Anda."
+
+msgid "Reset my password"
+msgstr "Atur ulang kata sandi saya"
+
+msgid "Please contact us if you have any trouble resetting your password."
+msgstr "Hubungi kami jika Anda mengalami kesulitan mengatur ulang kata sandi."
+
+msgid "Sign in with an emailed code"
+msgstr "Masuk dengan kode yang dikirim melalui email"
+
+msgid ""
+"Enter the email address on your laboratory account. We will send a one-time "
+"code to type into this window; it expires in 5 minutes."
+msgstr ""
+"Masukkan alamat email akun laboratorium Anda. Kami akan mengirimkan kode "
+"sekali pakai untuk diketik di jendela ini; kode berlaku selama 5 menit."
+
+msgid "Send code"
+msgstr "Kirim kode"
+
+msgid "Sign in with a password instead"
+msgstr "Masuk dengan kata sandi saja"
+
+msgid ""
+"Email recovery is unavailable because this laboratory has turned off outgoing"
+" email. Contact your laboratory administrator to reset your password."
+msgstr ""
+"Pemulihan melalui email tidak tersedia karena laboratorium ini menonaktifkan "
+"email keluar. Hubungi administrator laboratorium Anda untuk mengatur ulang "
+"kata sandi."
+
+msgid "Back to sign in"
+msgstr "Kembali ke halaman masuk"
+
+msgid ""
+"Choose the language of your pages. Dates and numbers keep their usual "
+"formats."
+msgstr ""
+"Pilih bahasa halaman Anda. Tanggal dan angka tetap menggunakan format "
+"biasanya."
+
+msgid "Save"
+msgstr "Simpan"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "Perbaiki kesalahan di bawah ini."
+
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr "Masukkan kata sandi baru untuk pengguna <strong>%(username)s</strong>."
+
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+"Tindakan ini akan <strong>mengaktifkan</strong> autentikasi berbasis kata "
+"sandi untuk pengguna ini."
+
+msgid "Change password"
+msgstr "Ubah kata sandi"
+
+msgid "Disable password-based authentication"
+msgstr "Nonaktifkan autentikasi berbasis kata sandi"
+
+msgid "Enable password-based authentication"
+msgstr "Aktifkan autentikasi berbasis kata sandi"
+
+msgid "Error:"
+msgstr "Kesalahan:"
+
+msgid "Home"
+msgstr "Beranda"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"Apakah Anda yakin ingin menghapus %(object_name)s \"%(escaped_object)s\"? "
+"Semua item terkait berikut akan dihapus:"
+
+msgid "Objects"
+msgstr "Objek"
+
+msgid "Yes, I’m sure"
+msgstr "Ya, saya yakin"
+
+msgid "No, take me back"
+msgstr "Tidak, kembali"
+
+msgid "Help"
+msgstr "Bantuan"
+
+msgid "Page documentation"
+msgstr "Dokumentasi halaman"
+
+msgid "Save changes"
+msgstr "Simpan perubahan"
+
+msgid "Cancel"
+msgstr "Batal"
+
+msgid "Check the highlighted field below."
+msgid_plural "Check the highlighted fields below."
+msgstr[0] "Periksa kolom yang ditandai di bawah ini."
+
+msgid "Type the passwords again."
+msgstr "Ketik ulang kata sandinya."
+
+msgid "Your entries were kept, except the passwords: type them again."
+msgstr ""
+"Isian Anda tetap disimpan, kecuali kata sandi: ketik ulang kata sandinya."
+
+msgid "Your entries were kept."
+msgstr "Isian Anda tetap disimpan."
+
+msgid "Dismiss"
+msgstr "Tutup"
+
+msgid ""
+"Fields marked <span class=\"vr-req\" aria-hidden=\"true\">*</span><span "
+"class=\"visually-hidden\">with an asterisk</span> are required."
+msgstr ""
+"Kolom yang ditandai <span class=\"vr-req\" aria-hidden=\"true\">*</span><span"
+" class=\"visually-hidden\">tanda bintang</span> wajib diisi."
+
+msgid "Times are laboratory local time."
+msgstr "Waktu mengikuti waktu setempat laboratorium."
+
+msgid "Source code"
+msgstr "Kode sumber"
+
+msgid "System"
+msgstr "Sistem"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "Tema: %(name)s"
+
+#, python-format
+msgid "Theme: <span data-vr-theme-label>%(name)s</span>"
+msgstr "Tema: <span data-vr-theme-label>%(name)s</span>"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Light"
+msgstr "Terang"
+
+msgid "Dark"
+msgstr "Gelap"
+
+msgid "Account"
+msgstr "Akun"
+
+msgid "No lab role assigned"
+msgstr "Tidak ada peran laboratorium"
+
+msgid ""
+"Shared demonstration account: its password and two-factor settings cannot be "
+"changed."
+msgstr ""
+"Akun demonstrasi bersama: kata sandi dan pengaturan autentikasi dua faktornya"
+" tidak dapat diubah."
+
+msgid "Email addresses"
+msgstr "Alamat email"
+
+msgid "Two-factor authentication"
+msgstr "Autentikasi dua faktor"
+
+msgid "Time zone"
+msgstr "Zona waktu"
+
+msgid "Where you are signed in"
+msgstr "Tempat Anda masuk"
+
+msgid "Assistant connections"
+msgstr "Koneksi asisten"
+
+msgid "Sign-in history"
+msgstr "Riwayat masuk"
+
+msgid "Email notices"
+msgstr "Pemberitahuan email"
+
+msgid "Sign out"
+msgstr "Keluar"
+
+msgid "Skip to main content"
+msgstr "Langsung ke konten utama"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Primary"
+msgstr "Utama"
+
+msgid "Close navigation"
+msgstr "Tutup navigasi"
+
+msgid "Expand menu"
+msgstr "Bentangkan menu"
+
+msgid "Collapse menu"
+msgstr "Ciutkan menu"
+
+msgid "On this page"
+msgstr "Di halaman ini"
+
+#, python-format
+msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
+msgstr ""
+"Waktu dalam %(reader_zone)s. Tanggal organisasi menggunakan "
+"%(organization_zone)s."
+
+msgid "Quick actions"
+msgstr "Tindakan cepat"
+
+msgid "Find"
+msgstr "Cari"
+
+msgid "Portal"
+msgstr "Portal"

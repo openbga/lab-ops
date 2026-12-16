@@ -105,6 +105,9 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "core.preferences.GridPreferenceMiddleware",
+    # The signed-in account's chosen interface language, for the rest of the request
+    # (core.languages); English for everyone else.
+    "core.languages.LanguageMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "accounts.middleware.LockedCredentialsMiddleware",
@@ -278,7 +281,24 @@ ASSISTANT_DEMO_CLIENTS = tuple(
 ACCOUNT_LOGIN_BY_CODE_ENABLED = EMAIL_BACKEND != "django.core.mail.backends.dummy.EmailBackend"
 ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 300
 ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND = True
-LANGUAGE_CODE = "en-us"
+# The interface languages a signed-in account can choose (accounts.language, core.languages).
+# English is the default: nothing changes for a person who has chosen nothing. Dates and numbers
+# keep the English formats in every language (config/formats).
+LANGUAGE_CODE = "en"
+LANGUAGES = [
+    ("en", "English"),
+    ("zh-hans", "Simplified Chinese"),
+    ("hi", "Hindi"),
+    ("es", "Spanish"),
+    ("ar", "Arabic"),
+    ("fr", "French"),
+    ("bn", "Bengali"),
+    ("pt", "Portuguese"),
+    ("id", "Indonesian"),
+    ("ur", "Urdu"),
+]
+LOCALE_PATHS = [BASE_DIR / "locale"]
+FORMAT_MODULE_PATH = ["config.formats"]
 TIME_ZONE = os.environ.get("TIME_ZONE", "America/New_York")
 USE_I18N = True
 USE_TZ = True
