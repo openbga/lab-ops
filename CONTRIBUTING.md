@@ -71,6 +71,12 @@ PostgreSQL must allow the configured user to create a separate test database. To
 test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beginning with
 `test_`. Collect static assets again after changing templates' assets.
 
+Separate databases on one PostgreSQL server share its lock table. The local Compose service
+allows extra room for concurrent migrations and database resets. For parallel tests on a
+private local server, pass `-c max_locks_per_transaction=512` to `postgres` at startup
+(or add it to `pg_ctl`'s `-o` options). If the server runs out of locks and you cannot
+restart it, run the tests one session at a time.
+
 To test ticket email with [Mailpit](https://mailpit.axllent.org/docs/configuration/pop3/)
 on your path, run `TEST_MAILPIT=1 uv run pytest ticket_mail/tests/test_mailpit.py`.
 The test starts a temporary loopback service with its own certificate, password and inbox.
