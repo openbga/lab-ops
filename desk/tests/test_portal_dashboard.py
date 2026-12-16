@@ -98,18 +98,29 @@ def test_queue_links_headings_and_status_follow_the_account_language(
     assert [row.pk for row in page.context["queues"]["open"].rows] == [ticket.pk]
 
 
-def test_translated_counts_empty_states_and_failed_queues(
-    client, whole, agent, category, clinic, monkeypatch
+@pytest.mark.parametrize(
+    ("language", "singular", "plural"),
+    [
+        ("es", ("1 ticket abierto", "Verlo</a>"), ("2 tickets abiertos", "Verlos</a>")),
+        ("hi", ("1 खुला टिकट", "1 टिकट के लिए"), ("2 खुले टिकट", "2 टिकटों के लिए")),
+    ],
+)
+def test_translated_open_counts_and_waiting_prompts(
+    client, whole, agent, category, clinic, language, singular, plural
 ):
+    client.force_login(whole)
+    client.post(reverse("account-language"), {"language": language})
+    for count, prompt in (singular, plural):
+        set_status(raise_staff(agent, category, clinic), Status.WAITING_CLIENT)
+        html = main(home(client))
+        assert count in html and prompt in html
+
+
+def test_translated_empty_and_failed_queues_are_distinct(client, whole, monkeypatch):
     client.force_login(whole)
     client.post(reverse("account-language"), {"language": "es"})
     empty = main(home(client))
     assert "No hay tickets abiertos" in empty and "No hay respuestas nuevas" in empty
-    for count, expected in ((1, "1 ticket abierto"), (2, "2 tickets abiertos")):
-        set_status(raise_staff(agent, category, clinic), Status.WAITING_CLIENT)
-        html = main(home(client))
-        assert expected in html
-        assert ("Verlo</a>" if count == 1 else "Verlos</a>") in html
 
     def unavailable(*args, **kwargs):
         raise RuntimeError("Queue unavailable")
