@@ -87,7 +87,6 @@ jobs:
           printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
           docker push "$IMAGE:sha-$COMMIT"
           if [ "$REF_TYPE" = tag ]; then docker push "$IMAGE:$REF_NAME"; fi
-          docker logout ghcr.io
           reference="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' \
             "$IMAGE:sha-$COMMIT" | grep -m1 "^$IMAGE@sha256:")"
           echo "reference=$reference" >> "$GITHUB_OUTPUT"
@@ -121,6 +120,10 @@ jobs:
               "https://github.com/openbga/lab-ops"
           ), "source label"
           PY
+      # The first push creates a private package. Both registry reads need the login.
+      - name: Log out of the GitHub Container Registry
+        if: always() && steps.push.outcome != 'skipped'
+        run: docker logout ghcr.io
       - name: Summary
         env:
           REFERENCE: ${{ steps.push.outputs.reference }}

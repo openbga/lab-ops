@@ -18,6 +18,21 @@ def workflow(name):
     return yaml.load((WORKFLOWS / name).read_text(), Loader=yaml.BaseLoader)
 
 
+def test_image_keeps_private_registry_login_until_both_manifest_reads_finish():
+    steps = workflow("image.yml")["jobs"]["publish"]["steps"]
+    push = next(step for step in steps if step.get("id") == "push")
+    assert "docker login ghcr.io" in push["run"]
+    commands = "\n".join(step.get("run", "") for step in steps)
+    login = commands.index("docker login ghcr.io")
+    logout = commands.index("docker logout ghcr.io")
+    for flag in ("--raw", "--format"):
+        assert login < commands.index(f"docker buildx imagetools inspect {flag}") < logout
+
+    # Clean up even if a push or either read failed.
+    cleanup = next(step for step in steps if step.get("run") == "docker logout ghcr.io")
+    assert cleanup["if"] == "always() && steps.push.outcome != 'skipped'"
+
+
 def test_application_checks_are_reserved_for_main():
     checks = workflow("checks.yml")
     assert set(checks["on"]) == {"pull_request", "push"}
