@@ -236,6 +236,7 @@ INTENDED_WRITES = {
     "contents": ("security.yml", "release-sbom"),
     "pages": ("pages.yml", "deploy"),
     "id-token": ("pages.yml", "deploy"),
+    "packages": ("image.yml", "publish"),
 }
 
 
@@ -654,7 +655,11 @@ def action(uses, /, **inputs):
     return {"uses": uses, "with": inputs} if inputs else {"uses": uses}
 
 
-CHECKOUT = action("actions/checkout", **{"persist-credentials": False})
+SCHEDULE_REF = "${{ github.event_name == 'schedule' && 'refs/heads/main' || '' }}"
+CHECKOUT = {
+    "id": "source",
+    **action("actions/checkout", ref=SCHEDULE_REF, **{"persist-credentials": False}),
+}
 GRYPE_ENV = {"GRYPE": "${{ steps.grype.outputs.cmd }}"}
 SYFT_ENV = {"SYFT": "${{ steps.syft.outputs.cmd }}"}
 DOWNLOAD_SYFT = {"id": "syft", "uses": "anchore/sbom-action/download-syft"}
@@ -670,7 +675,8 @@ SECURITY_WORKFLOW = {
     "name": "security",
     "on": {
         "pull_request": {
-            "branches": ["main"],
+            "types": ["opened", "synchronize", "reopened", "ready_for_review"],
+            "branches": ["develop", "main"],
             "paths": [
                 ".github/**",
                 "**/action.yml",
@@ -696,6 +702,7 @@ SECURITY_WORKFLOW = {
     "jobs": {
         "dependencies": {
             "name": "dependency audit",
+            "if": "github.event_name != 'pull_request' || !github.event.pull_request.draft",
             "runs-on": "ubuntu-latest",
             "timeout-minutes": 10,
             "steps": [
@@ -738,6 +745,8 @@ SECURITY_WORKFLOW = {
         },
         "image": {
             "name": "image scan and SBOM",
+            "if": "github.event_name != 'pull_request' || "
+            "(github.base_ref == 'main' && !github.event.pull_request.draft)",
             "runs-on": "ubuntu-latest",
             "timeout-minutes": 20,
             "outputs": {"sbom-complete": "${{ steps.coverage.outputs.complete }}"},
@@ -747,7 +756,10 @@ SECURITY_WORKFLOW = {
                 DOWNLOAD_GRYPE,
                 {
                     "name": "Build the application image (no push)",
-                    "env": {"REVISION": "${{ github.event.release.tag_name || github.sha }}"},
+                    "env": {
+                        "REVISION": "${{ github.event.release.tag_name || "
+                        "steps.source.outputs.commit }}"
+                    },
                     "run": sh(
                         r"""
                         revision="${REVISION//[^A-Za-z0-9._-]/-}"
@@ -855,7 +867,9 @@ SECRETS_WORKFLOW = {
     "permissions": READ_ONLY,
     "jobs": {
         "secrets": {
-            "name": "secret scan",
+            "name": "${{ github.event_name == 'pull_request' && "
+            "github.event.pull_request.head.repo.full_name == github.repository "
+            "&& 'covered by push' || 'secret scan' }}",
             "if": FORK_PRS_ONLY,
             "runs-on": "ubuntu-latest",
             "timeout-minutes": 10,
@@ -869,7 +883,11 @@ SECRETS_WORKFLOW = {
                 ),
             },
             "steps": [
-                action("actions/checkout", **{"fetch-depth": 0, "persist-credentials": False}),
+                action(
+                    "actions/checkout",
+                    ref=SCHEDULE_REF,
+                    **{"fetch-depth": 0, "persist-credentials": False},
+                ),
                 {
                     "name": "Install gitleaks",
                     "run": sh(
@@ -980,7 +998,13 @@ CODEQL_WORKFLOW = {
                         'paths-ignore:\n  - "**/tests/**"\n  - "e2e/**"\n  - "static/vendor/**"\n'
                     ),
                 ),
-                action("github/codeql-action/analyze", category="/language:${{ matrix.language }}"),
+                action(
+                    "github/codeql-action/analyze",
+                    ref=SCHEDULE_REF,
+                    sha="${{ github.event_name == 'schedule' && "
+                    "steps.source.outputs.commit || '' }}",
+                    category="/language:${{ matrix.language }}",
+                ),
             ],
         },
     },
@@ -1104,6 +1128,7 @@ def test_write_permissions_appear_only_where_intended():
     assert set(write_grants(texts["codeql.yml"])) == {("security-events", "analyze")}
     assert set(write_grants(texts["security.yml"])) == {("contents", "release-sbom")}
     assert set(write_grants(texts["pages.yml"])) == {("pages", "deploy"), ("id-token", "deploy")}
+    assert set(write_grants(texts["image.yml"])) == {("packages", "publish")}
     assert not write_grants(texts["checks.yml"]) and not write_grants(texts["full-tests.yml"])
     assert not write_grants(texts["secrets.yml"])
 
@@ -1438,7 +1463,6 @@ def test_a_yaml_extension_workflow_is_read_by_every_workflow_test(monkeypatch, t
 
 
 DOWNLOAD_V411 = "actions/download-artifact@6b208ae046db98c579e8a3aa621ab581ff575935"
-SETUP_UV = "      - uses: astral-sh/setup-uv@"
 
 
 def repository_copy(tmp_path, monkeypatch):
@@ -1446,6 +1470,14 @@ def repository_copy(tmp_path, monkeypatch):
     shutil.copytree(ROOT / ".github", tmp_path / ".github")
     monkeypatch.setitem(globals(), "ROOT", tmp_path)
     return tmp_path
+
+
+def add_local_action_step(copy, action_path):
+    workflow = copy / ".github/workflows/checks.yml"
+    text = workflow.read_text()
+    steps = "\n    steps:\n"
+    assert steps in text
+    workflow.write_text(text.replace(steps, f"{steps}      - uses: {action_path}\n", 1))
 
 
 def add_composite_action(copy, uses_lines, name="fetch"):
@@ -1457,12 +1489,7 @@ def add_composite_action(copy, uses_lines, name="fetch"):
         "name: fetch\ndescription: Fetch the build output\nruns:\n  using: composite\n"
         f"  steps:\n{steps}"
     )
-    workflow = copy / ".github/workflows/checks.yml"
-    text = workflow.read_text()
-    assert SETUP_UV in text
-    workflow.write_text(
-        text.replace(SETUP_UV, f"      - uses: ./.github/actions/{name}\n" + SETUP_UV, 1)
-    )
+    add_local_action_step(copy, f"./.github/actions/{name}")
     return action
 
 
@@ -1542,9 +1569,7 @@ def test_a_layout_of_uses_the_script_cannot_read_in_a_composite_action_is_report
 
 def test_a_local_action_that_does_not_exist_is_reported(monkeypatch, tmp_path):
     copy = repository_copy(tmp_path, monkeypatch)
-    workflow = copy / ".github/workflows/checks.yml"
-    text = workflow.read_text()
-    workflow.write_text(text.replace(SETUP_UV, "      - uses: ./missing\n" + SETUP_UV, 1))
+    add_local_action_step(copy, "./missing")
     with pytest.raises(AssertionError) as failure:
         test_every_local_action_a_workflow_runs_is_read_by_the_checks()
     assert "checks.yml" in str(failure.value) and "./missing" in str(failure.value)
@@ -1948,7 +1973,7 @@ WORKFLOW_MUTATIONS = {
         "anchore/scan-action/download-grype", "anchore/scan-action"
     ),
     ("security.yml", "missing lockfile trigger"): drop_line('      - "uv.lock"'),
-    ("security.yml", "all PR targets"): drop_line("    branches: [main]"),
+    ("security.yml", "all PR targets"): drop_line("    branches: [develop, main]"),
     ("security.yml", "a push trigger"): replace("\non:\n", "\non:\n  push:\n"),
     ("security.yml", "quoted 'if': false on a step"): after(
         "      - name: Audit them\n", "        'if': false\n"
@@ -2077,9 +2102,7 @@ WORKFLOW_MUTATIONS = {
     ("secrets.yml", "quoted 'if': false on the history scan"): after(
         SCAN_STEP, "        'if': false\n"
     ),
-    ("secrets.yml", "quoted 'if' on the job"): after(
-        "    name: secret scan\n", "    'if': ${{ false }}\n"
-    ),
+    ("secrets.yml", "quoted 'if' on the job"): after("  secrets:\n", "    'if': ${{ false }}\n"),
     ("secrets.yml", "continue-on-error"): after(JOB_FIELDS, "    continue-on-error: true\n"),
     ("secrets.yml", "job can write"): after(JOB_FIELDS, "    permissions: write-all\n"),
     ("secrets.yml", "defaults shell"): after(TOP, "defaults:\n  run:\n    shell: bash {0}\n"),

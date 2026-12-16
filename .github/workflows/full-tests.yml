@@ -1,23 +1,62 @@
 name: full tests
 on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   workflow_dispatch:
+    inputs:
+      candidate:
+        description: Full commit SHA reviewed for this run
+        type: string
+        required: true
 permissions:
   contents: read
+
+# Separate manual verification from a release PR. Ignore body-only edits.
 concurrency:
-  group: full-tests-${{ github.ref }}
-  cancel-in-progress: true
+  group: full-tests-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || github.ref }}
+  cancel-in-progress: false
 
 # Each job has its own PostgreSQL database. Split the suites by file to keep
-# individual jobs within their time limits.
+# individual jobs within their time limits. Bound concurrency independently
+# of the number of groups. Each matrix has one dimension (the file group).
 jobs:
+  candidate:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (!github.event.pull_request.draft && (github.event.action != 'edited' || github.event.changes.base))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify the selected revision
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            workflow_dispatch)
+              test "$GITHUB_REF" = refs/heads/main && test "$CANDIDATE" = "$GITHUB_SHA" || {
+                echo "::error::Select main at the reviewed release commit."
+                exit 1
+              } ;;
+            pull_request)
+              test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+              test "$HEAD_BRANCH" = develop ;;
+            *) exit 1 ;;
+          esac
+          echo "Full suites for \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+
   unit:
-    name: unit (${{ matrix.shard }} of 5)
-    timeout-minutes: 105
+    needs: candidate
+    name: unit (${{ matrix.shard }} of ${{ strategy.job-total }})
+    timeout-minutes: 240
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     services:
       postgres:
         image: postgres:17
@@ -26,7 +65,7 @@ jobs:
           POSTGRES_PASSWORD: lab_ops
           POSTGRES_DB: lab_ops
         ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U lab_ops" --health-interval 5s --health-retries 10
+        options: --health-cmd "pg_isready -U lab_ops -d lab_ops" --health-interval 5s --health-retries 10
     env:
       DEBUG: "true"
       DATABASE_URL: postgresql://lab_ops:lab_ops@127.0.0.1:5432/lab_ops
@@ -44,18 +83,20 @@ jobs:
         # share is refused: pytest given no files would run the whole suite.
         run: |
           uv run python tools/ci/unit_test_files.py > "$RUNNER_TEMP/unit-test-files"
-          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 5 == s % 5' "$RUNNER_TEMP/unit-test-files")
+          mapfile -t files < <(awk -v s=${{ matrix.shard }} -v n=${{ strategy.job-total }} 'NR % n == s % n' "$RUNNER_TEMP/unit-test-files")
           test ${#files[@]} -gt 0
-          uv run pytest "${files[@]}"
+          uv run pytest --durations=10 "${files[@]}"
 
   browser:
-    name: browser (${{ matrix.shard }} of 6)
+    needs: candidate
+    name: browser (${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     services:
       postgres:
         image: postgres:17
@@ -64,7 +105,7 @@ jobs:
           POSTGRES_PASSWORD: lab_ops
           POSTGRES_DB: lab_ops_browser
         ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U lab_ops" --health-interval 5s --health-retries 10
+        options: --health-cmd "pg_isready -U lab_ops -d lab_ops_browser" --health-interval 5s --health-retries 10
     env:
       DEBUG: "true"
       DATABASE_URL: postgresql://lab_ops:lab_ops@127.0.0.1:5432/lab_ops_browser
@@ -84,6 +125,22 @@ jobs:
         run: uv run --group e2e python manage.py collectstatic --noinput
       - name: Isolated browser journeys (one worker, disposable test database)
         run: |
-          mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} 'NR % 6 == s % 6')
+          mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} -v n=${{ strategy.job-total }} 'NR % n == s % n')
           test ${#files[@]} -gt 0
-          uv run --group e2e pytest -c e2e/pytest.ini "${files[@]}"
+          uv run --group e2e pytest -c e2e/pytest.ini --durations=10 "${files[@]}"
+
+  release-tests:
+    # Only a ready promotion may report the required release-tests status.
+    # A skipped job must not satisfy main's rule.
+    name: ${{ github.event_name == 'pull_request' && needs.candidate.result != 'skipped' && 'release-tests' || 'batch-summary' }}
+    if: always() && needs.candidate.result != 'skipped'
+    needs: [candidate, unit, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require both complete suites
+        env:
+          CANDIDATE: ${{ needs.candidate.result }}
+          UNIT: ${{ needs.unit.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: test "$CANDIDATE:$UNIT:$BROWSER" = success:success:success

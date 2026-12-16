@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-12)
+## December 2026 (2026-12-01 to 2026-12-15)
 
 ### High impact
 
@@ -967,6 +967,37 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Changed:** Choose a stable release for deployment (2026-12-15)
+
+  Install a tagged release to keep your laboratory on a specific version while the public demo previews upcoming changes.
+
+  <details><summary>Technical notes</summary>
+
+  Version 1.0.0 starts the stable release series. The default branch is now `develop`.
+  If your deployment follows the repository default, select a release tag or follow `main` for release updates.
+
+  </details>
+
+- **Fixed:** Prevent timeouts when opening Audit review (2026-12-15, Audit review)
+
+  Reviewers can open lists and export records without waiting for PostgreSQL to compile complex access checks.
+
+  <details><summary>Technical notes</summary>
+
+  Audit review turns off PostgreSQL just-in-time compilation for the list or export transaction. Other requests keep the database setting.
+
+  </details>
+
+- **Added:** Published container images (2026-12-15)
+
+  Each stable release publishes a ready-to-run image to `ghcr.io/openbga/lab-ops`, so a host can deploy a release without building it.
+
+  <details><summary>Technical notes</summary>
+
+  The image is built for `linux/amd64`. Each publish writes the image digest and the 40-character source commit to its run summary. Deploy by the `@sha256:` digest. See "Published images" in `docs/operations.md`.
+
+  </details>
+
 - **Added:** Assign and track client onboarding steps (2026-12-12, Client organizations)
 
   With Checklists on, open a client organization to start a checklist for account setup or a change. Staff who manage the client can assign each step and its due date. Assignees find their steps in Due and can record results while they have access to the organization. The checklist keeps earlier assignments, results and reasons for corrections.
@@ -1159,6 +1190,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Keep laboratory columns in view (2026-12-15, Tickets)
+
+  The ticket queue fits beside the navigation on smaller desktop screens when you group tickets by laboratory.
 
 - **Fixed:** Announce a change of guide while reading Help (2026-12-12)
 

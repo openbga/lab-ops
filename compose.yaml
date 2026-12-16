@@ -5,6 +5,8 @@
 services:
   db:
     image: postgres:17
+    # Parallel test runs share the lock table during migrations and database resets.
+    command: ["postgres", "-c", "max_locks_per_transaction=512"]
     environment:
       POSTGRES_USER: lab_ops
       POSTGRES_PASSWORD: lab_ops

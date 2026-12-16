@@ -1,6 +1,7 @@
 ## What changed and why
 
-<!-- One coherent change. Link the issue if there is one. -->
+<!-- Target develop. Only a release promotion from this repository’s develop targets main.
+     One coherent change. Link the issue if there is one. -->
 
 ## How it was verified
 
@@ -8,11 +9,12 @@
 
 ## Before / after
 
-<!-- UI changes: before (main) and after (this branch) screenshots, light and dark, at a
+<!-- UI changes: before (base branch) and after (this branch) screenshots, light and dark, at a
 desktop and a phone width. Delete this section when nothing visible changed. -->
 
 ## Checklist
 
+- [ ] Correct target branch and independent review requested for the current revision
 - [ ] Tests added or updated for changed behaviour
 - [ ] Before/after screenshots for UI changes, light and dark, desktop and phone
 - [ ] Page help under `docs/pages/` updated for any changed page, field, action, permission or rule

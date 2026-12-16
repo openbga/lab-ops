@@ -18,7 +18,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Subquery
+from django.db.models import CharField, Func, Subquery, Value
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -112,6 +112,12 @@ def reading_account(request):
     """The same snapshot supplies both reviewer access and the workspace policy."""
     return current_account(
         request,
+        # Compiling the workspace's permission subqueries can exceed the entire
+        # request time. Set jit only for one_reading's transaction (third argument)
+        # in this first query, before building any list, count or export.
+        workspace_jit=Func(
+            Value("jit"), Value("off"), Value(True), function="set_config", output_field=CharField()
+        ),
         ticket_limits_off=ticket_limits_off(),
         privacy_state=Subquery(LabModule.objects.filter(key="privacy").values("is_enabled")),
     )

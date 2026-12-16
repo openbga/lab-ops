@@ -1,11 +1,14 @@
-"""Keep full test runs opt-in and the demo deployment check on main."""
+"""Keep development security-only and verify release checks."""
 
 import os
+import shlex
 import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
+
+from tools.ci.unit_test_files import ROOT, unit_test_files
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github/workflows"
 
@@ -15,30 +18,39 @@ def workflow(name):
     return yaml.load((WORKFLOWS / name).read_text(), Loader=yaml.BaseLoader)
 
 
-def test_automatic_checks_run_one_application_job_and_smoke_test_main():
+def test_application_checks_are_reserved_for_main():
     checks = workflow("checks.yml")
     assert set(checks["on"]) == {"pull_request", "push"}
     assert checks["on"]["push"]["branches"] == ["main"]
     assert checks["on"]["pull_request"] == {
         "branches": ["main"],
-        "types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"],
+        "types": [
+            "opened",
+            "synchronize",
+            "reopened",
+            "ready_for_review",
+            "edited",
+            "labeled",
+            "unlabeled",
+        ],
     }
     assert not (WORKFLOWS / "changelog.yml").exists()
-    assert "concurrency" not in checks  # An unrelated label must not cancel a running check.
     jobs = checks["jobs"]
     assert set(jobs) == {"application", "container-smoke"}
     application = jobs["application"]
-    assert application["if"] == (
-        "github.event_name == 'pull_request' "
-        "&& (!github.event.label || github.event.label.name == 'no-changelog')"
+    assert (
+        application["if"]
+        == "github.event_name == 'pull_request' && !github.event.pull_request.draft"
+    )
+    assert application["name"] == (
+        "${{ github.event_name == 'pull_request' && !github.event.pull_request.draft "
+        "&& 'application' || 'deferred checks' }}"
     )
     assert application["concurrency"]["cancel-in-progress"] == "true"
     assert "strategy" not in application
     commands = "\n".join(step.get("run", "") for step in application["steps"])
     assert "playwright" not in commands
-    assert [line for line in commands.splitlines() if "pytest" in line] == [
-        "uv run pytest -q tests/test_dockerignore.py"
-    ]
+    assert "tests/test_dockerignore.py" in commands and "tests/test_ci_workflows.py" in commands
     assert "changelog --check" in commands and "makemigrations --check" in commands
     steps = application["steps"]
     assert steps[0]["with"]["fetch-depth"] == "0"
@@ -105,13 +117,113 @@ def test_release_note_and_migration_decisions(tmp_path, paths, exempt, migration
     assert output.read_text().strip() == f"migrations={str(migrations).lower()}"
 
 
-def test_only_manual_runs_start_the_full_suites():
+@pytest.mark.parametrize(
+    ("event", "ref", "commit", "allowed"),
+    [
+        ("workflow_dispatch", "refs/heads/main", "abc", True),
+        ("workflow_dispatch", "refs/heads/main", "stale", False),
+        ("workflow_dispatch", "refs/heads/develop", "abc", False),
+        ("workflow_dispatch", "refs/heads/feature", "abc", False),
+        ("workflow_dispatch", "refs/tags/v1", "abc", False),
+        ("pull_request", "refs/pull/19/merge", "", True),
+    ],
+)
+def test_full_test_candidate(tmp_path, event, ref, commit, allowed):
+    command = workflow("full-tests.yml")["jobs"]["candidate"]["steps"][0]["run"]
+    result = subprocess.run(
+        ["bash", "-e", "-c", command],
+        env=dict(
+            os.environ,
+            GITHUB_EVENT_NAME=event,
+            GITHUB_SHA="abc",
+            GITHUB_REF=ref,
+            CANDIDATE=commit,
+            GITHUB_STEP_SUMMARY=str(tmp_path / "summary"),
+            GITHUB_REPOSITORY="openbga/lab-ops",
+            HEAD_REPO="openbga/lab-ops",
+            HEAD_BRANCH="develop",
+        ),
+        capture_output=True,
+        text=True,
+    )
+    assert (result.returncode == 0) == allowed, result.stderr
+
+
+def test_full_tests_are_bounded_and_only_run_for_releases():
     full = workflow("full-tests.yml")
-    assert set(full["on"]) == {"workflow_dispatch"}
+    assert set(full["on"]) == {"workflow_dispatch", "pull_request"}
+    assert full["on"]["pull_request"] == {
+        "branches": ["main"],
+        "types": ["opened", "synchronize", "reopened", "ready_for_review", "edited"],
+    }
+    assert "!github.event.pull_request.draft" in full["jobs"]["candidate"]["if"]
+    assert full["on"]["workflow_dispatch"]["inputs"]["candidate"]["required"] == "true"
+    assert "github.ref" in full["concurrency"]["group"]
+    assert full["concurrency"]["cancel-in-progress"] == "false"
     for name in ("unit", "browser"):
-        steps = full["jobs"][name]["steps"]
-        commands = "\n".join(step.get("run", "") for step in steps)
+        job = full["jobs"][name]
+        assert job["needs"] == "candidate"
+        assert int(job["strategy"]["max-parallel"]) <= 2
+        commands = "\n".join(step.get("run", "") for step in job["steps"])
         assert commands.index("collectstatic") < commands.index("pytest")
+
+
+@pytest.mark.parametrize("status", ["success", "skipped", "cancelled", "failure"])
+def test_release_gate_rejects_any_incomplete_suite(status):
+    gate = workflow("full-tests.yml")["jobs"]["release-tests"]
+    assert gate["needs"] == ["candidate", "unit", "browser"]
+    assert gate["if"] == "always() && needs.candidate.result != 'skipped'"
+    assert gate["name"] == (
+        "${{ github.event_name == 'pull_request' && needs.candidate.result != 'skipped' "
+        "&& 'release-tests' || 'batch-summary' }}"
+    )
+    step = gate["steps"][0]
+    for job in gate["needs"]:
+        assert step["env"][job.upper()] == "${{ needs." + job + ".result }}"
+        env = dict(os.environ, UNIT="success", BROWSER="success", CANDIDATE="success")
+        env[job.upper()] = status
+        result = subprocess.run(["bash", "-e", "-c", step["run"]], env=env)
+        assert (result.returncode == 0) == (status == "success")
+
+
+@pytest.mark.parametrize(("suite", "parallel"), [("unit", 2), ("browser", 2)])
+def test_full_test_groups_cover_every_file_once(suite, parallel):
+    job = workflow("full-tests.yml")["jobs"][suite]
+    strategy = job["strategy"]
+    assert int(strategy["max-parallel"]) <= parallel
+    assert strategy["fail-fast"] == "false"
+    assert set(strategy["matrix"]) == {"shard"}
+    groups = strategy["matrix"]["shard"]
+    postgres = job["services"]["postgres"]
+    assert f"-d {postgres['env']['POSTGRES_DB']}" in postgres["options"]
+
+    files = (
+        unit_test_files()
+        if suite == "unit"
+        else sorted(path.relative_to(ROOT).as_posix() for path in ROOT.glob("e2e/test_*.py"))
+    )
+    # Run the selection from the actual workflow against the complete file list.
+    run = job["steps"][-1]["run"]
+    selector = (
+        run[run.index("awk ") :].split(")", 1)[0].removesuffix(' "$RUNNER_TEMP/unit-test-files"')
+    )
+    assert "test ${#files[@]} -gt 0" in run
+    assert '"${files[@]}"' in run.splitlines()[-1]
+    assigned = []
+    for group in groups:
+        command = selector.replace("${{ matrix.shard }}", group).replace(
+            "${{ strategy.job-total }}", str(len(groups))
+        )
+        result = subprocess.run(
+            shlex.split(command),
+            input="\n".join(files) + "\n",
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        assert result.stdout.strip()
+        assigned.extend(result.stdout.splitlines())
+    assert sorted(assigned) == files
 
 
 @pytest.mark.parametrize(
@@ -122,6 +234,8 @@ def test_pages_waits_for_the_current_upload(tmp_path, ids, success):
     pages = workflow("pages.yml")
     assert set(pages["jobs"]) == {"deploy"}
     job = pages["jobs"]["deploy"]
+    assert pages["on"]["push"]["branches"] == ["main"]
+    assert job["if"] == "github.ref == 'refs/heads/main'"
     assert job["permissions"]["actions"] == "read"
     assert job["env"]["PAGES_ARTIFACT"] == "github-pages-${{ github.run_attempt }}"
     upload, wait, deploy = job["steps"][-3:]
@@ -154,3 +268,36 @@ def test_pages_waits_for_the_current_upload(tmp_path, ids, success):
     )
     assert result.returncode == (0 if success else 1), result.stderr
     assert ("::error::" in result.stdout) != success
+
+
+@pytest.mark.parametrize(
+    ("base", "head", "repo", "allowed"),
+    [
+        ("develop", "feature", "fork/lab-ops", True),
+        ("main", "develop", "openbga/lab-ops", True),
+        ("main", "feature", "openbga/lab-ops", False),
+        ("main", "Develop", "openbga/lab-ops", False),
+        ("main", "develop", "fork/lab-ops", False),
+    ],
+)
+def test_only_local_develop_promotes_to_main(base, head, repo, allowed):
+    steps = workflow("checks.yml")["jobs"]["application"]["steps"]
+    gate = next(step for step in steps if step.get("name") == "Check the promotion source")
+    assert gate["env"] == {
+        "BASE_BRANCH": "${{ github.base_ref }}",
+        "HEAD_BRANCH": "${{ github.head_ref }}",
+        "HEAD_REPO": "${{ github.event.pull_request.head.repo.full_name }}",
+    }
+    result = subprocess.run(
+        ["bash", "-e", "-c", gate["run"]],
+        env=dict(
+            os.environ,
+            GITHUB_REPOSITORY="openbga/lab-ops",
+            BASE_BRANCH=base,
+            HEAD_BRANCH=head,
+            HEAD_REPO=repo,
+        ),
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == int(not allowed), result.stderr

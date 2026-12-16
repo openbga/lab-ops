@@ -7,8 +7,8 @@ report vulnerabilities through the [security policy](SECURITY.md).
 ## Before you start
 
 Search existing issues and pull requests. Discuss new workflows, schema changes and dependencies
-in an issue before starting implementation. Branch from `main` and open your pull request
-against `main`. The [product scope](docs/product.md) and [architecture](docs/architecture.md)
+in an issue before starting implementation. Branch from `develop` and open your pull request
+against `develop`. The [product scope](docs/product.md) and [architecture](docs/architecture.md)
 describe the workflows and design constraints.
 
 ## Making a change
@@ -25,8 +25,8 @@ describe the workflows and design constraints.
   desktop in both light and dark themes. Update the operator help in `docs/pages/` for changes
   to a page, field, action, permission or workflow.
 - For a change visible to users, deployers or integrators, add a release note and regenerate
-  `CHANGELOG.md`. For internal-only changes, explain this in the pull request so a maintainer
-  can apply the `no-changelog` label if needed.
+  `CHANGELOG.md`. Explain internal-only changes in the PR. The `no-changelog` exemption
+  applies only to release PRs without observable changes.
 
 ### Release notes
 
@@ -61,12 +61,21 @@ uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py changelog --check
 uv run python manage.py collectstatic --noinput
-uv run pytest
+uv run pytest tests/test_dockerignore.py  # add the affected test files
 ```
+
+Use `uv run pytest` for the complete unit suite. Include affected dependents when changing
+shared code. Run the complete suite for migration or shared infrastructure changes.
 
 PostgreSQL must allow the configured user to create a separate test database. To run concurrent
 test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beginning with
 `test_`. Collect static assets again after changing templates' assets.
+
+Separate databases on one PostgreSQL server share its lock table. The local Compose service
+allows extra room for concurrent migrations and database resets. For parallel tests on a
+private local server, pass `-c max_locks_per_transaction=512` to `postgres` at startup
+(or add it to `pg_ctl`'s `-o` options). If the server runs out of locks and you cannot
+restart it, run the tests one session at a time.
 
 To test ticket email with [Mailpit](https://mailpit.axllent.org/docs/configuration/pop3/)
 on your path, run `TEST_MAILPIT=1 uv run pytest ticket_mail/tests/test_mailpit.py`.
@@ -101,20 +110,21 @@ examples to `form_examples` in `e2e/test_form_dialog.py` and other pages to the 
 accessibility journey. Keep conditional screens separate from pages reached through a
 real workflow. Check keyboard focus, error recovery and speech for changed interactions.
 
-### What CI runs
+### What runs on GitHub
 
-Run the unit tests and browser journeys that cover your change locally and report the results
-in the pull request. To run both full suites on GitHub, choose **Actions → full tests → Run
-workflow** and select the branch.
+Development uses local verification. Run the affected tests and browser journeys before
+opening a PR into `develop`. Include a regression test and cover affected callers and
+failure cases. Broaden the local checks for migrations, access control or shared code.
+For workflow-only changes, run `actionlint` and the relevant workflow tests locally.
+Record the tested commit, commands and results for the reviewer.
 
-One job checks pull requests into `main`. It runs Ruff, Django system checks, migration drift
-checks and static asset collection. It checks the generated changelog, the release note and
-whether Docker includes every installed application. If migration files changed, it also
-applies migrations to an empty database. Adding or removing `no-changelog` reruns the job.
-That label and Dependabot exempt a pull request only from adding a release note.
+GitHub scans pushes for secrets and scans fork PRs whose pushes happened elsewhere.
+A ready PR touching dependency or scanner inputs also gets a dependency audit.
+The synthetic demo follows `develop` after the push scan passes.
 
-On a push to `main`, the container test checks the packaged application before the demo deploys.
-It covers migrations, sign-in, static assets and health endpoints.
+A ready PR into `main` runs the application checks, including migration and changelog
+checks, packaging tests and the website build. A push to `main` tests the packaged
+container. Reserve full GitHub test suites for releases.
 
 ### Security checks
 
@@ -196,6 +206,25 @@ in `e2e/test_website_shots.py`, then check their alt text and captions in `websi
 
 Describe the change, why it matters and how you tested it. Call out changes to permissions,
 stored history or migrations. Include before and after screenshots for interface changes.
+
+Get an independent review of the final revision, resolve conversations and wait for the
+required checks before merging. Include the review outcome in the pull request. If the
+branch changes, review the new diff and verify the updated checks.
+
+## Stable releases
+
+1. Prepare the version in `pyproject.toml` and `uv.lock`, the changelog and upgrade notes
+   through a pull request into `develop`. Check that both synthetic demo services report
+   the expected commit and exercise the staff desk and client portal without resetting data.
+2. Open a release pull request from this repository's `develop` to `main`. Review the
+   full change since the last release. Mark the PR ready for review to run both complete suites
+   against the proposed merge. Require the `release-tests` status on `main` alongside
+   `application`. If the candidate changes, verify the new revision. After independent
+   review and passing checks, merge with a merge commit to keep the promoted history.
+   Verify the resulting tree matches the candidate and that the checks on `main` pass.
+3. Publish a stable GitHub release tagged `vMAJOR.MINOR.PATCH` at that exact `main` commit.
+   Include highlights, upgrade steps and a link to the tagged changelog. Verify the tag,
+   release URL, release checks and attached SPDX and CycloneDX files.
 
 ## Licence of contributions
 

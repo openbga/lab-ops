@@ -3,9 +3,9 @@ name: codeql
 # Static analysis with CodeQL's security-extended queries of the application's own code (Python
 # and the JavaScript under static/js) and of these workflows (GitHub Actions); SECURITY.md ("What
 # is checked") describes it. Results are code scanning alerts in the repository's Security tab.
-# Analyze each push to main, weekly and on demand. Forks targeting main also get a CodeQL
+# Analyze pushes to main, weekly and on demand. Forks targeting main also get a CodeQL
 # check before merge. That check fails on new alerts at the repository's failure threshold.
-# Alerts on main do not fail the analysis job.
+# Alerts on pushes do not fail the analysis job.
 on:
   push:
     branches: [main]
@@ -36,9 +36,11 @@ jobs:
       matrix:
         language: [python, javascript-typescript, actions]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'schedule' && 'refs/heads/main' || '' }}
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
@@ -53,4 +55,6 @@ jobs:
               - "static/vendor/**"
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
+          ref: ${{ github.event_name == 'schedule' && 'refs/heads/main' || '' }}
+          sha: ${{ github.event_name == 'schedule' && steps.source.outputs.commit || '' }}
           category: /language:${{ matrix.language }}

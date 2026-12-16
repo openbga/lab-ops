@@ -4,6 +4,8 @@ Start with [Contributing](CONTRIBUTING.md), the [product scope](docs/product.md)
 the [architecture](docs/architecture.md) and the source and tests for the change.
 One deployment serves one laboratory and its client organizations.
 
+Branch from `develop` and target it for changes. Only promote reviewed `develop` to `main` for a release.
+
 1. Document the behaviour a laboratory can rely on. Use synthetic examples. The deploying
    laboratory sets its own policies. Retain the project name, licence and notices.
 2. Use the existing Django and PostgreSQL conventions. Keep policy in the domain code and
@@ -21,5 +23,8 @@ One deployment serves one laboratory and its client organizations.
    operator help, the changelog or release checks.
 9. Follow the verification commands in CONTRIBUTING.md. Use PostgreSQL for authorization,
    concurrency and history tests. Collect static assets before template and browser tests.
+   Run the affected tests and journeys locally. Record the commit, commands and results
+   for review. For workflow-only edits, check the YAML and relevant workflow tests.
+   GitHub runs only security scans for development. Reserve full GitHub suites for releases.
 10. Update the affected operator help under docs/pages/ when a field, action, permission or
     workflow changes. Record observable changes in changelog.d/ and regenerate CHANGELOG.md.

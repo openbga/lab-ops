@@ -10,6 +10,9 @@ or several performing laboratories.
 
 [Product website](https://openbga.github.io/lab-ops/) · [Compare laboratory service workflows](https://openbga.github.io/lab-ops/#service-workflows) · [Try the public demo](https://openbga-lab-ops.onrender.com/) · [Deployment guide](#deploy-to-render) · [Roadmap](docs/roadmap.md)
 
+Use a [stable release](https://github.com/openbga/lab-ops/releases) or `main` for deployment.
+The default branch, `develop`, receives pull requests and runs on the synthetic public demo.
+
 ## What you can do
 
 | Area | Features |
@@ -41,7 +44,7 @@ With Docker Compose installed, run these commands in Bash or Zsh. The applicatio
 PostgreSQL listen on your machine's loopback interface. This configuration is for evaluation.
 
 ```sh
-git clone https://github.com/openbga/lab-ops.git
+git clone --branch main https://github.com/openbga/lab-ops.git
 cd lab-ops
 docker compose --profile app up --build --wait
 # Type a password of at least 15 characters, not a common or predictable one, and press Enter.

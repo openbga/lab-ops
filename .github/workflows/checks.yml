@@ -4,17 +4,16 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review, edited, labeled, unlabeled]
 permissions:
   contents: read
 
-# Run the unit and browser suites locally or start full-tests.yml by hand.
+# A draft promotion can stay open while develop changes. Only a ready PR
+# reports the application status. A skipped duplicate must not satisfy it.
 jobs:
   application:
-    # Ignore unrelated labels before joining the group that cancels superseded runs.
-    if: >-
-      github.event_name == 'pull_request'
-      && (!github.event.label || github.event.label.name == 'no-changelog')
+    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && 'application' || 'deferred checks' }}
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     concurrency:
       group: checks-${{ github.ref }}
       cancel-in-progress: true
@@ -37,6 +36,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check the promotion source
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$BASE_BRANCH" == main && ( "$HEAD_REPO" != "$GITHUB_REPOSITORY" || "$HEAD_BRANCH" != develop ) ]]; then
+            echo "::error::Target develop. Only this repository's develop branch can promote to main."
+            exit 1
+          fi
       - name: Check the release note and identify migration changes
         id: changes
         env:
@@ -87,11 +96,12 @@ jobs:
         if: steps.changes.outputs.migrations == 'true'
         run: uv run python manage.py migrate --noinput
       - run: uv run python manage.py collectstatic --noinput
-      - name: Check that Docker includes every installed app
-        run: uv run pytest -q tests/test_dockerignore.py
+      - name: Check packaging and workflow configuration
+        run: uv run pytest -q tests/test_dockerignore.py tests/test_ci_workflows.py tests/test_security_checks.py
+      - name: Check the release website
+        run: python3 tools/website/build.py
 
   container-smoke:
-    # The demo deploys after the checks on main pass.
     if: github.event_name == 'push'
     concurrency:
       group: checks-${{ github.ref }}

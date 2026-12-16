@@ -1,6 +1,6 @@
 ---
 name: changelog
-description: Record a change for What's new and CHANGELOG.md in OpenBGA Lab Ops. Every change that users, deployers or integrators can observe adds one entry file in changelog.d/ in the same change and regenerates CHANGELOG.md. Covers when an entry is needed, the file format, how to rate impact, how to word it, the regenerate and check commands, and how to move hand edits of CHANGELOG.md into entry files. Use it whenever you finish a feature, fix, removal, security fix, migration, setting, dependency or upgrade step, before you commit or open a pull request, and whenever the changelog check fails in CI.
+description: Record a change for What's new and CHANGELOG.md in OpenBGA Lab Ops. Every change that users, deployers or integrators can observe adds one entry file in changelog.d/ in the same change and regenerates CHANGELOG.md. Covers when an entry is needed, the file format, how to rate impact, how to word it, the regenerate and check commands, and how to move hand edits of CHANGELOG.md into entry files. Use it whenever you finish a feature, fix, removal, security fix, migration, setting, dependency or upgrade step, before you commit or open a pull request, and when a local or release check fails.
 ---
 
 # Record a change
@@ -22,9 +22,8 @@ conflict. `CHANGELOG.md` is generated and never edited by hand. The parser and t
 | Migration, new setting or environment variable, management command, dependency, Docker or Render change, upgrade step | Yes, with `## Technical notes` |
 | Refactor, tests, CI, agent instructions, internal docs, presentation website (`website/`), roadmap | No |
 
-A pull request with nothing observable carries the `no-changelog` label and says so in its
-description. One coherent change is usually one entry; a large pull request that delivers
-separate capabilities may add one entry for each.
+Explain internal-only changes in the PR. The `no-changelog` label is a release-only
+exemption. Write one entry per distinct capability.
 
 ## The file
 
@@ -94,7 +93,7 @@ uv run python manage.py changelog --check  # fails when an entry is invalid or C
 ```
 
 Commit the entry and the regenerated `CHANGELOG.md` together. The `application` job checks the
-generated file on pull requests into `main`. It also requires a new entry for changes to application
+generated file on ready pull requests into `main`. It also requires a new entry for changes to application
 source unless Dependabot opened the pull request or it carries the `no-changelog` label.
 `tests/test_changelog.py` covers parsing, ordering and the page.
 
