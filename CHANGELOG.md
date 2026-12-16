@@ -1215,6 +1215,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   The organization form now rejects account codes that differ from another organization's code only in letter case.
 
+- **Fixed:** Verify private container images (2026-12-16)
+
+  The publishing workflow now reports the image digest even when the package is still private.
+
+  <details><summary>Technical notes</summary>
+
+  The workflow stays signed in to the registry while it checks the image. Hosts still need credentials to pull a private image.
+
+  </details>
+
 - **Fixed:** Keep laboratory columns in view (2026-12-15, Tickets)
 
   The ticket queue fits beside the navigation on smaller desktop screens when you group tickets by laboratory.

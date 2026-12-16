@@ -1183,7 +1183,9 @@ has no request to take the address from. If you set `DATA_ENCRYPTION_KEYS`, give
 service and the scheduler the same value. The published image is built separately from the
 release's attached SBOM, so its operating-system packages can be newer.
 
-The first publish creates a private package. A repository owner makes it public once, under
+The first publish creates a private package. The workflow stays signed in to read the image
+by digest and check its platform, source repository and commit before reporting the digest.
+A repository owner makes it public once, under
 **Packages → lab-ops → Package settings → Change visibility**. Hosts pull without credentials
 afterwards. The organization must allow public packages.
 
