@@ -7,11 +7,14 @@ through clients.services so each one is audited.
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F
 from django.db.models.functions import Upper
 
 from core.addresses import PostalAddress
+
+DUPLICATE_ACCOUNT_CODE = "Another client organization already uses this account code."
 
 
 class OrganizationType(models.TextChoices):
@@ -85,8 +88,7 @@ class Client(PostalAddress):
                 fields=["account_number"],
                 condition=~models.Q(account_number=""),
                 name="client_account_number",
-                violation_error_message="Another client organization already uses this account "
-                "code.",
+                violation_error_message=DUPLICATE_ACCOUNT_CODE,
             ),
             models.CheckConstraint(
                 condition=~models.Q(parent=models.F("pk")),
@@ -94,6 +96,19 @@ class Client(PostalAddress):
                 violation_error_message="An organization cannot be its own parent.",
             ),
         ]
+
+    def clean(self):
+        super().clean()
+        code = self.account_number
+        # Leave existing case collisions for staff to correct without blocking unrelated edits.
+        if not code or (
+            self.pk and Client.objects.filter(pk=self.pk, account_number=code).exists()
+        ):
+            return
+        # Match imports across the whole directory. The services repeat form validation
+        # under the directory lock before creating an organization or changing its code.
+        if Client.objects.filter(account_number__iexact=code).exclude(pk=self.pk).exists():
+            raise ValidationError({"account_number": DUPLICATE_ACCOUNT_CODE})
 
     def __str__(self):
         return self.name

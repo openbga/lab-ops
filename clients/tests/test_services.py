@@ -151,9 +151,10 @@ def test_an_update_that_changes_nothing_is_refused(manager, clinic):
     assert clinic.revision == 1 and not AuditEvent.objects.exists()
 
 
-def test_account_code_is_unique_when_given_and_may_be_left_blank(manager, clinic):
+@pytest.mark.parametrize("code", ["EXCLIN", " exClin "])
+def test_account_code_is_unique_when_given_and_may_be_left_blank(manager, clinic, code):
     with pytest.raises(ValidationError, match="account code"):
-        create_client(actor=manager, name="Another Clinic", account_number="EXCLIN")
+        create_client(actor=manager, name="Another Clinic", account_number=code)
     create_client(actor=manager, name="No code one")
     create_client(actor=manager, name="No code two")  # blank codes never collide
     other = create_client(actor=manager, name="Another Clinic", account_number="EXOTHER")
@@ -163,12 +164,46 @@ def test_account_code_is_unique_when_given_and_may_be_left_blank(manager, clinic
             client_id=other.pk,
             expected_revision=1,
             reason="Retype code",
-            account_number="EXCLIN",
+            account_number=code,
         )
     other.refresh_from_db()
     assert other.account_number == "EXOTHER" and other.revision == 1
     assert Client.objects.count() == 4
     assert AuditEvent.objects.filter(action="client.created").count() == 3
+    assert not AuditEvent.objects.filter(action="client.updated").exists()
+
+
+def test_account_code_keeps_its_case_and_can_be_corrected(manager, clinic):
+    update_client(
+        actor=manager,
+        client_id=clinic.pk,
+        expected_revision=1,
+        reason="Correct the capitalization",
+        account_number="ExClin",
+    )
+    clinic.refresh_from_db()
+    assert clinic.account_number == "ExClin"
+    assert AuditEvent.objects.get(action="client.updated").after["account_number"] == "ExClin"
+
+
+def test_existing_case_collision_allows_other_edits_and_repair(manager, clinic):
+    other = Client.objects.create(name="Example Annex", account_number="exclin")
+    update_client(
+        actor=manager,
+        client_id=other.pk,
+        expected_revision=1,
+        reason="New number",
+        phone="555-0102",
+    )
+    update_client(
+        actor=manager,
+        client_id=other.pk,
+        expected_revision=2,
+        reason="Resolve duplicate",
+        account_number="ANNEX",
+    )
+    other.refresh_from_db()
+    assert (other.account_number, other.phone) == ("ANNEX", "555-0102")
 
 
 def test_a_client_needs_a_name(manager):

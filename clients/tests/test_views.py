@@ -240,21 +240,27 @@ def test_an_edit_that_changes_nothing_is_refused(client, make_user, clinic):
     assert clinic.revision == 1
 
 
-def test_the_account_code_must_be_unique(client, make_user, clinic, water):
+@pytest.mark.parametrize("code", ["EXCLIN", "ExClin"])
+def test_the_account_code_must_be_unique(client, make_user, clinic, water, code):
     client.force_login(make_user("manager", "account_manager"))
     refused = client.post(
-        reverse("clients:client-create"), {"name": "Another Clinic", "account_number": "EXCLIN"}
+        reverse("clients:client-create"), {"name": "Another Clinic", "account_number": code}
     )
     assert refused.status_code == 200
+    assert "account_number" in refused.context["form"].errors
+    assert refused.context["form"]["account_number"].value() == code
     assert b"already uses this account code" in refused.content
     assert b"Another Clinic" in refused.content  # input kept
     assert Client.objects.count() == 2
     refused = client.post(
-        reverse("clients:client-edit", args=[water.pk]), edit_data(water, account_number="EXCLIN")
+        reverse("clients:client-edit", args=[water.pk]), edit_data(water, account_number=code)
     )
     assert refused.status_code == 200 and b"already uses this account code" in refused.content
+    assert "account_number" in refused.context["form"].errors
+    assert refused.context["form"]["account_number"].value() == code
     water.refresh_from_db()
     assert water.account_number == "EXWATER" and water.revision == 1
+    assert not AuditEvent.objects.filter(action__in=["client.created", "client.updated"]).exists()
 
 
 def test_a_contact_needs_an_email_address_or_a_phone_number(client, make_user, clinic, pat):

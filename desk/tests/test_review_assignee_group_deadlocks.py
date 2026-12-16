@@ -104,7 +104,10 @@ def test_editing_only_the_phone_of_a_group_member_is_independent(client, agent, 
     assert state == "ended", statement
 
 
-def test_two_creations_under_a_parent_return_the_duplicate_code_on_the_form(client, agent, clinic):
+@pytest.mark.parametrize("submitted", ["EXBRANCH", "ExBranch"])
+def test_two_creations_under_a_parent_return_the_duplicate_code_on_the_form(
+    client, agent, clinic, submitted
+):
     """The two submissions pass their form validation while the first insert is uncommitted."""
     client.force_login(agent)
     client.raise_request_exception = False
@@ -118,7 +121,7 @@ def test_two_creations_under_a_parent_return_the_duplicate_code_on_the_form(clie
             account_number=code,
         )
     )
-    data = {"name": "Example West", "parent": clinic.pk, "account_number": code}
+    data = {"name": "Example West", "parent": clinic.pk, "account_number": submitted}
     edit = Session(lambda: client.post(url, data)).start()
     try:
         state, _ = observe(edit, other.session)
@@ -134,6 +137,7 @@ def test_two_creations_under_a_parent_return_the_duplicate_code_on_the_form(clie
     database_error = edit.result.exc_info[1].__cause__ if edit.result.exc_info else None
     assert edit.result.status_code == 200, getattr(database_error, "sqlstate", None)
     assert b"already uses this account code" in edit.result.content
+    assert "account_number" in edit.result.context["form"].errors
     assert edit.result.context["form"]["name"].value() == "Example West"
 
 
