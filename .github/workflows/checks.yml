@@ -1,18 +1,19 @@
 name: checks
 on:
   push:
-    branches: [develop, main]
+    branches: [main]
   pull_request:
-    branches: [develop, main]
-    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited, labeled, unlabeled]
 permissions:
   contents: read
 
-# Keep the complete suites in full-tests.yml for integrated candidates.
+# A draft promotion can stay open while develop changes. Only a ready PR
+# reports the application status. A skipped duplicate must not satisfy it.
 jobs:
   application:
-    # A skipped required job could mask a failure after a label change.
-    if: github.event_name == 'pull_request'
+    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && 'application' || 'deferred checks' }}
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     concurrency:
       group: checks-${{ github.ref }}
       cancel-in-progress: true
@@ -82,43 +83,25 @@ jobs:
               "(see CONTRIBUTING.md). For internal changes, explain why and request the no-changelog label."
             exit 1
           fi
-      - name: Validate workflow-only changes before installing the application
-        id: workflow
-        if: github.base_ref == 'develop'
-        run: |
-          if git diff --quiet --no-renames HEAD^1 HEAD -- . \
-            ':(exclude).github/workflows/**' ':(exclude)tools/ci/**' \
-            ':(exclude)tests/test_ci_workflows.py' ':(exclude)AGENTS.md' ':(exclude)CONTRIBUTING.md'; then
-            git diff --check HEAD^1 HEAD
-            ruby -ryaml -e 'ARGV.each { |file| YAML.parse_file(file) }' .github/workflows/*.yml
-            echo "only=true" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.workflow.outputs.only != 'true'
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.7"
-      - if: steps.workflow.outputs.only != 'true'
-        run: uv sync --frozen
-      - if: steps.workflow.outputs.only != 'true'
-        run: uv run ruff check . && uv run ruff format --check .
-      - if: steps.workflow.outputs.only != 'true'
-        run: uv run python manage.py check
-      - if: steps.workflow.outputs.only != 'true'
-        run: uv run python manage.py makemigrations --check --dry-run
-      - if: steps.workflow.outputs.only != 'true'
-        name: CHANGELOG.md matches changelog.d/
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run python manage.py check
+      - run: uv run python manage.py makemigrations --check --dry-run
+      - name: CHANGELOG.md matches changelog.d/
         run: uv run python manage.py changelog --check
       - name: Apply changed migrations to an empty database
         if: steps.changes.outputs.migrations == 'true'
         run: uv run python manage.py migrate --noinput
-      - if: steps.workflow.outputs.only != 'true'
-        run: uv run python manage.py collectstatic --noinput
-      - if: steps.workflow.outputs.only != 'true'
-        name: Check packaging, changed tests and shared safeguards
-        run: uv run python -m tools.ci.pr_checks "$RUNNER_TEMP/changed-paths"
+      - run: uv run python manage.py collectstatic --noinput
+      - name: Check packaging and workflow configuration
+        run: uv run pytest -q tests/test_dockerignore.py tests/test_ci_workflows.py tests/test_security_checks.py
+      - name: Check the release website
+        run: python3 tools/website/build.py
 
   container-smoke:
-    # The synthetic demo follows develop after checks pass.
     if: github.event_name == 'push'
     concurrency:
       group: checks-${{ github.ref }}

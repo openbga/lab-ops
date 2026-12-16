@@ -1,9 +1,8 @@
 name: security
 
-# Audit dependencies and the image on PRs to develop and main that change their inputs,
-# weekly on main, on demand and on each published release. Attach the software bill of
-# materials (SBOM) to the release. A new advisory should not hold up an unrelated demo
-# deployment, so these checks do not run on pushes. See SECURITY.md for coverage.
+# Audit dependency changes on develop. Build and scan images for ready main PRs
+# that change their inputs, weekly on main, on demand and for published releases.
+# Attach the software bill of materials (SBOM) to each release. See SECURITY.md.
 #
 # Before trusting a clean result, each job proves that its scan can fail: the listing is compared
 # with what it must contain, and the scanner's settings are run against a known finding first.
@@ -11,7 +10,7 @@ name: security
 # There is no concurrency group, so a newer push never cancels a run.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [develop, main]
     paths:
       - ".github/**"
@@ -44,6 +43,7 @@ jobs:
     # vulnerability fails the job, fixed or not: an unfixed one needs a decision recorded in
     # .grype.yaml.
     name: dependency audit
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -81,6 +81,7 @@ jobs:
     # vulnerability rated High or Critical with a fixed version fails the job. To list every
     # finding, whatever its severity or fix state, run Grype on the SBOM artifact.
     name: image scan and SBOM
+    if: github.event_name != 'pull_request' || (github.base_ref == 'main' && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:

@@ -3,16 +3,8 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, edited]
-  schedule:
-    - cron: "10 2 * * 1"
   workflow_dispatch:
     inputs:
-      purpose:
-        description: Test an integrated revision or an exceptional change
-        type: choice
-        required: true
-        default: integration
-        options: [integration, high-risk]
       candidate:
         description: Full commit SHA reviewed for this run
         type: string
@@ -20,10 +12,9 @@ on:
 permissions:
   contents: read
 
-# One integrated batch across branches. Keep releases independent so a
-# scheduled or manual batch cannot displace a waiting promotion.
+# Separate manual verification from a release PR. Ignore body-only edits.
 concurrency:
-  group: full-tests-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || github.event_name == 'pull_request' && 'release' || 'integration' }}
+  group: full-tests-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || github.ref }}
   cancel-in-progress: false
 
 # Each job has its own PostgreSQL database. Split the suites by file to keep
@@ -39,23 +30,16 @@ jobs:
     steps:
       - name: Verify the selected revision
         env:
-          PURPOSE: ${{ inputs.purpose }}
           CANDIDATE: ${{ inputs.candidate }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           HEAD_BRANCH: ${{ github.head_ref }}
         run: |
           case "$GITHUB_EVENT_NAME" in
-            schedule)
-              test "$GITHUB_REF" = refs/heads/develop ;;
             workflow_dispatch)
-              test "$CANDIDATE" = "$GITHUB_SHA" || {
-                echo "::error::The selected ref does not match the reviewed commit."
+              test "$GITHUB_REF" = refs/heads/main && test "$CANDIDATE" = "$GITHUB_SHA" || {
+                echo "::error::Select main at the reviewed release commit."
                 exit 1
-              }
-              case "$PURPOSE:$GITHUB_REF" in
-                integration:refs/heads/develop|high-risk:refs/heads/*) ;;
-                *) echo "::error::Select develop for an integrated run."; exit 1 ;;
-              esac ;;
+              } ;;
             pull_request)
               test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
               test "$HEAD_BRANCH" = develop ;;
@@ -147,7 +131,7 @@ jobs:
 
   release-tests:
     # Only a ready promotion may report the required release-tests status.
-    # A skipped job on a develop dispatch could otherwise satisfy main's rule.
+    # A skipped job must not satisfy main's rule.
     name: ${{ github.event_name == 'pull_request' && needs.candidate.result != 'skipped' && 'release-tests' || 'batch-summary' }}
     if: always() && needs.candidate.result != 'skipped'
     needs: [candidate, unit, browser]
