@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"POT-Creation-Date: 2026-12-16 02:20-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -59,6 +59,122 @@ msgstr "ভাষা সংরক্ষিত হয়েছে।"
 msgid "Language"
 msgstr "ভাষা"
 
+#, python-format
+msgid "%(waiting_count)s waiting for you"
+msgstr "আপনার উত্তরের অপেক্ষায় %(waiting_count)sটি"
+
+#, python-format
+msgid "%(count)s open ticket"
+msgid_plural "%(count)s open tickets"
+msgstr[0] "%(count)sটি খোলা টিকিট"
+msgstr[1] "%(count)sটি খোলা টিকিট"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "নির্দেশাবলি"
+
+msgid "New ticket"
+msgstr "নতুন টিকিট"
+
+msgid "On this page"
+msgstr "এই পৃষ্ঠায়"
+
+#, python-format
+msgid ""
+"Could not be counted. <a href=\"%(url)s\">Show tickets waiting for you</a>."
+msgstr ""
+"গণনা করা যায়নি। <a href=\"%(url)s\">আপনার উত্তরের অপেক্ষায় থাকা টিকিট দেখুন</a>।"
+
+#, python-format
+msgid ""
+"The laboratory is waiting for information from you on %(count)s ticket. <a "
+"href=\"%(url)s\">Show it</a>."
+msgid_plural ""
+"The laboratory is waiting for information from you on %(count)s tickets. <a "
+"href=\"%(url)s\">Show them</a>."
+msgstr[0] ""
+"পরীক্ষাগার %(count)sটি টিকিটের বিষয়ে আপনার কাছ থেকে তথ্যের অপেক্ষায় আছে। <a "
+"href=\"%(url)s\">টিকিট দেখুন</a>।"
+msgstr[1] ""
+"পরীক্ষাগার %(count)sটি টিকিটের বিষয়ে আপনার কাছ থেকে তথ্যের অপেক্ষায় আছে। <a "
+"href=\"%(url)s\">টিকিট দেখুন</a>।"
+
+#, python-format
+msgid "Could not be counted. <a href=\"%(url)s\">Check approvals</a>."
+msgstr "গণনা করা যায়নি। <a href=\"%(url)s\">অনুমোদনের অনুরোধ দেখুন</a>।"
+
+#, python-format
+msgid ""
+"You can decide %(count)s pending approval. <a href=\"%(url)s\">Review "
+"approval</a>."
+msgid_plural ""
+"You can decide %(count)s pending approvals. <a href=\"%(url)s\">Review "
+"approvals</a>."
+msgstr[0] ""
+"আপনি অনুমোদনের জন্য অপেক্ষমাণ %(count)sটি অনুরোধের বিষয়ে সিদ্ধান্ত নিতে পারেন। <a "
+"href=\"%(url)s\">অনুরোধ দেখুন</a>।"
+msgstr[1] ""
+"আপনি অনুমোদনের জন্য অপেক্ষমাণ %(count)sটি অনুরোধের বিষয়ে সিদ্ধান্ত নিতে পারেন। <a "
+"href=\"%(url)s\">অনুরোধ দেখুন</a>।"
+
+msgid "All new replies"
+msgstr "সব নতুন উত্তর"
+
+msgid "Could not be counted"
+msgstr "গণনা করা যায়নি"
+
+msgid "No new replies"
+msgstr "নতুন কোনো উত্তর নেই"
+
+msgid "Ticket"
+msgstr "টিকিট"
+
+msgid "Subject"
+msgstr "বিষয়"
+
+msgid "Team"
+msgstr "দল"
+
+msgid "Replied"
+msgstr "উত্তরের সময়"
+
+msgid "All open tickets"
+msgstr "সব খোলা টিকিট"
+
+msgid "No open tickets"
+msgstr "কোনো খোলা টিকিট নেই"
+
+msgid "Start a new ticket when you need something from the laboratory."
+msgstr "পরীক্ষাগারের সহায়তা প্রয়োজন হলে নতুন টিকিট খুলুন।"
+
+msgid "Status"
+msgstr "অবস্থা"
+
+msgid "Last update"
+msgstr "সর্বশেষ আপডেট"
+
+#, python-format
+msgid "Showing %(shown)s of %(total)s."
+msgstr "%(total)sটির মধ্যে %(shown)sটি দেখানো হচ্ছে।"
+
+msgid "All resolved tickets"
+msgstr "সমাধান হওয়া সব টিকিট"
+
+msgid "No resolved tickets"
+msgstr "সমাধান হওয়া কোনো টিকিট নেই"
+
+msgid "Resolved"
+msgstr "সমাধান হয়েছে"
+
+msgid "Auto-close from"
+msgstr "যে তারিখ থেকে স্বয়ংক্রিয়ভাবে বন্ধ হতে পারে"
+
+msgid "A reply reopens a resolved ticket."
+msgstr "উত্তর দিলে সমাধান হওয়া টিকিট আবার খুলে যায়।"
+
+msgid "Both dates use the ticket’s performing laboratory time zone."
+msgstr "দুটি তারিখই টিকিটের দায়িত্বে থাকা পরীক্ষাগারের সময় অঞ্চল অনুযায়ী দেখানো হয়।"
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "হোম"
@@ -70,10 +186,6 @@ msgstr "টিকিট"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "বিজ্ঞপ্তি"
-
-msgctxt "portal menu"
-msgid "Instructions"
-msgstr "নির্দেশাবলি"
 
 msgctxt "notice"
 msgid "Note"
@@ -98,6 +210,33 @@ msgstr "ত্রুটি"
 msgctxt "notice"
 msgid "On hold"
 msgstr "স্থগিত"
+
+msgid "With the laboratory"
+msgstr "পরীক্ষাগারে আছে"
+
+msgid "Waiting for you"
+msgstr "আপনার উত্তরের অপেক্ষায়"
+
+msgid "With a third party"
+msgstr "তৃতীয় পক্ষের কাছে"
+
+msgid "Closed"
+msgstr "বন্ধ"
+
+msgid "The laboratory"
+msgstr "পরীক্ষাগার"
+
+msgid "Needs my decision"
+msgstr "আমার সিদ্ধান্ত প্রয়োজন"
+
+msgid "New replies from the laboratory"
+msgstr "পরীক্ষাগারের নতুন উত্তর"
+
+msgid "Open tickets"
+msgstr "খোলা টিকিট"
+
+msgid "Resolved tickets"
+msgstr "সমাধান হওয়া টিকিট"
 
 msgid "Sign In"
 msgstr "সাইন ইন"
@@ -341,9 +480,6 @@ msgstr "মেনু প্রসারিত করুন"
 
 msgid "Collapse menu"
 msgstr "মেনু সংকুচিত করুন"
-
-msgid "On this page"
-msgstr "এই পৃষ্ঠায়"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

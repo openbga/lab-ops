@@ -983,6 +983,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Changed:** Read portal ticket queues in your language (2026-12-16)
+
+  The portal home page shows ticket statuses, counts and requests for a reply or decision in your chosen language.
+
 - **Changed:** Choose a stable release for deployment (2026-12-15)
 
   Install a tagged release to keep your laboratory on a specific version while the public demo previews upcoming changes.

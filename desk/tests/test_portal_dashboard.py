@@ -63,6 +63,76 @@ def test_portal_has_its_own_section_links_and_no_staff_menu(client, whole):
         assert f'id="{anchor}"' in markup
 
 
+@pytest.mark.parametrize(
+    ("language", "heading", "status"),
+    [
+        ("en", "Open tickets", "With the laboratory"),
+        ("zh-hans", "未结工单", "实验室处理中"),
+        ("hi", "खुले टिकट", "प्रयोगशाला के पास"),
+        ("es", "Tickets abiertos", "En el laboratorio"),
+        ("ar", "التذاكر المفتوحة", "لدى المختبر"),
+        ("fr", "Tickets ouverts", "Au laboratoire"),
+        ("bn", "খোলা টিকিট", "পরীক্ষাগারে আছে"),
+        ("pt", "Tickets abertos", "No laboratório"),
+        ("id", "Tiket terbuka", "Di laboratorium"),
+        ("ur", "کھلے ٹکٹ", "لیبارٹری کے پاس"),
+    ],
+)
+def test_queue_links_headings_and_status_follow_the_account_language(
+    client, whole, agent, category, clinic, water, language, heading, status
+):
+    # Labels change, even when a ticket subject and a team name match catalog entries.
+    ticket = raise_staff(agent, category, clinic, subject="New ticket")
+    ticket.team.name = "The laboratory"
+    ticket.team.save(update_fields=["name"])
+    hidden = raise_staff(agent, category, water, subject="Other organization")
+    client.force_login(whole)
+    client.post(reverse("account-language"), {"language": language})
+    page = home(client)
+    html = main(page)
+    assert f'href="#portal-requests-heading">{heading}</a>' in html
+    assert f'id="portal-requests-heading">{heading}</h2>' in html
+    assert f"{status}</span>" in html
+    assert ">New ticket</td>" in html and ">The laboratory</td>" in html
+    assert hidden.number not in html and hidden.subject not in html
+    assert [row.pk for row in page.context["queues"]["open"].rows] == [ticket.pk]
+
+
+@pytest.mark.parametrize(
+    ("language", "singular", "plural"),
+    [
+        ("es", ("1 ticket abierto", "Verlo</a>"), ("2 tickets abiertos", "Verlos</a>")),
+        ("hi", ("1 खुला टिकट", "1 टिकट के लिए"), ("2 खुले टिकट", "2 टिकटों के लिए")),
+    ],
+)
+def test_translated_open_counts_and_waiting_prompts(
+    client, whole, agent, category, clinic, language, singular, plural
+):
+    client.force_login(whole)
+    client.post(reverse("account-language"), {"language": language})
+    for count, prompt in (singular, plural):
+        set_status(raise_staff(agent, category, clinic), Status.WAITING_CLIENT)
+        html = main(home(client))
+        assert count in html and prompt in html
+
+
+def test_translated_empty_and_failed_queues_are_distinct(client, whole, monkeypatch):
+    client.force_login(whole)
+    client.post(reverse("account-language"), {"language": "es"})
+    empty = main(home(client))
+    assert "No hay tickets abiertos" in empty and "No hay respuestas nuevas" in empty
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("Queue unavailable")
+
+    monkeypatch.setattr(portal_dashboard, "list_rows", unavailable)
+    html = main(home(client))
+    assert "No se pudo obtener el total" in html
+    assert "No hay tickets abiertos" not in html
+    url = reverse("portal:request-list", query={"approval": "mine"})
+    assert f'href="{url}">Consultar aprobaciones</a>' in html
+
+
 def test_every_declared_queue_matches_its_list_under_site_raiser_and_category_scope(
     client,
     agent,

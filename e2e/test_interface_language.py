@@ -58,6 +58,15 @@ def test_interface_language(page: Page):
     expect(help_panel).to_contain_text("Choose one of ten interface languages")
     page.keyboard.press("Escape")
 
+    portal.get_by_role("link", name="الرئيسية", exact=True).press("Enter")
+    queue = page.get_by_role("region", name="التذاكر المفتوحة", exact=True)
+    expect(queue.get_by_text("لا توجد تذاكر مفتوحة", exact=True)).to_be_visible()
+    for width in (1280, 360):
+        page.set_viewport_size({"width": width, "height": 840})
+        expect(queue.get_by_role("link", name="كل التذاكر المفتوحة")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1280, "height": 840})
+
     open_language(page, "E2E local-clinic", "اللغة")
     page.get_by_role("radio", name="English", exact=True).check()
     page.get_by_role("button", name="حفظ", exact=True).press("Enter")
@@ -65,6 +74,22 @@ def test_interface_language(page: Page):
     expect(page.get_by_text("Language saved.", exact=True)).to_be_visible()
     expect(theme).to_have_attribute("aria-label", "Theme: Dark")
     assert not page.console_errors
+
+
+def test_long_ticket_subjects_fit_beside_translated_statuses(page: Page, demo):
+    sign_in(page, "demo_client_water", demo.password)
+    page.goto("/account/language/")
+    page.get_by_role("radio", name="français", exact=True).check()
+    page.get_by_role("button", name="Save", exact=True).press("Enter")
+    expect(page.locator("html")).to_have_attribute("lang", "fr")
+    page.set_viewport_size({"width": 768, "height": 1024})
+    page.goto("/portal/")
+    queue = page.get_by_role("region", name="Tickets ouverts", exact=True)
+    expect(queue.get_by_text("Au laboratoire", exact=True).first).to_be_visible()
+    expect(
+        queue.get_by_text("Two samples on COC-TEST-000021 without a collection time")
+    ).to_be_visible()
+    assert queue.locator(".vr-table-wrap").evaluate("el => el.scrollWidth <= el.clientWidth")
 
 
 def test_staff_shell_right_to_left(page: Page):

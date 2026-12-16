@@ -22,7 +22,7 @@
   ],
   "sections": [
     {"title": "Fields and actions", "items": [
-      {"label": "Interface language", "description": "Required. English, Simplified Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Indonesian or Urdu, each named in its own language. English is the default. The menus of the client portal, the account and theme menus, help and footer links, shared form messages and this page are translated."},
+      {"label": "Interface language", "description": "Required. English, Simplified Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Indonesian or Urdu, each named in its own language. English is the default. The client portal menu and the ticket queues on the portal home page are translated. So are the account and theme menus, help and footer links, shared form messages and this page."},
       {"label": "Save", "description": "Saves your own choice and confirms it in the new language. A change records the previous and new language in the audit log. A missing or unknown choice is refused. If two pages save different choices, the last one saved applies."}
     ]},
     {"title": "Who can change this setting", "paragraphs": [
@@ -34,5 +34,5 @@
       "Arabic and Urdu pages read right to left: the menus, panels and form controls are mirrored. A sentence or value in a left-to-right language, such as a ticket subject typed in English, keeps its own direction."
     ]}
   ],
-  "sources": ["config/urls.py", "config/settings.py", "accounts/language.py", "core/languages.py", "core/preferences.py", "templates/accounts/language.html", "templates/includes/user_menu.html", "templates/layouts/document.html", "config/formats/__init__.py", "static/css/app.css"]
+  "sources": ["config/urls.py", "config/settings.py", "accounts/language.py", "core/languages.py", "core/preferences.py", "templates/accounts/language.html", "clients/templates/clients/portal/home.html", "templates/includes/user_menu.html", "templates/layouts/document.html", "config/formats/__init__.py", "static/css/app.css"]
 }

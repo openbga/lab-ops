@@ -56,6 +56,7 @@
     {
       "title": "Tickets",
       "paragraphs": [
+        "Choose Language in your account menu to read ticket counts, statuses and requests for a reply or decision in your language. Ticket subjects and team names stay as written. Other parts of the page and the ticket list may still appear in English.",
         "Counts use the same filters as the Tickets list at the time the home page is shown. If a queue cannot be read, it says Could not be counted and keeps its link to Tickets."
       ],
       "items": [
@@ -205,6 +206,9 @@
     "clients/templates/clients/portal/home.html",
     "core/lab_profile.py",
     "core/templatetags/announcements.py",
+    "accounts/language.py",
+    "core/languages.py",
+    "desk/models.py",
     "desk/portal_forms.py",
     "desk/portal_scope.py",
     "request_forms/selectors.py",

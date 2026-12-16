@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"POT-Creation-Date: 2026-12-16 02:20-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -57,6 +57,111 @@ msgstr "语言已保存。"
 msgid "Language"
 msgstr "语言"
 
+#, python-format
+msgid "%(waiting_count)s waiting for you"
+msgstr "待您回复：%(waiting_count)s"
+
+#, python-format
+msgid "%(count)s open ticket"
+msgid_plural "%(count)s open tickets"
+msgstr[0] "%(count)s 个未结工单"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "说明"
+
+msgid "New ticket"
+msgstr "新建工单"
+
+msgid "On this page"
+msgstr "本页内容"
+
+#, python-format
+msgid ""
+"Could not be counted. <a href=\"%(url)s\">Show tickets waiting for you</a>."
+msgstr "无法统计。<a href=\"%(url)s\">查看待您回复的工单</a>。"
+
+#, python-format
+msgid ""
+"The laboratory is waiting for information from you on %(count)s ticket. <a "
+"href=\"%(url)s\">Show it</a>."
+msgid_plural ""
+"The laboratory is waiting for information from you on %(count)s tickets. <a "
+"href=\"%(url)s\">Show them</a>."
+msgstr[0] ""
+"有 %(count)s 个工单需要您向实验室补充信息。<a href=\"%(url)s\">查看工单</a>。"
+
+#, python-format
+msgid "Could not be counted. <a href=\"%(url)s\">Check approvals</a>."
+msgstr "无法统计。<a href=\"%(url)s\">查看审批</a>。"
+
+#, python-format
+msgid ""
+"You can decide %(count)s pending approval. <a href=\"%(url)s\">Review "
+"approval</a>."
+msgid_plural ""
+"You can decide %(count)s pending approvals. <a href=\"%(url)s\">Review "
+"approvals</a>."
+msgstr[0] "有 %(count)s 项申请待您审批。<a href=\"%(url)s\">查看申请</a>。"
+
+msgid "All new replies"
+msgstr "所有新回复"
+
+msgid "Could not be counted"
+msgstr "无法统计"
+
+msgid "No new replies"
+msgstr "没有新回复"
+
+msgid "Ticket"
+msgstr "工单"
+
+msgid "Subject"
+msgstr "主题"
+
+msgid "Team"
+msgstr "团队"
+
+msgid "Replied"
+msgstr "回复时间"
+
+msgid "All open tickets"
+msgstr "所有未结工单"
+
+msgid "No open tickets"
+msgstr "没有未结工单"
+
+msgid "Start a new ticket when you need something from the laboratory."
+msgstr "如需实验室协助，请新建工单。"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Last update"
+msgstr "上次更新"
+
+#, python-format
+msgid "Showing %(shown)s of %(total)s."
+msgstr "共 %(total)s 条，显示 %(shown)s 条。"
+
+msgid "All resolved tickets"
+msgstr "所有已解决的工单"
+
+msgid "No resolved tickets"
+msgstr "没有已解决的工单"
+
+msgid "Resolved"
+msgstr "已解决"
+
+msgid "Auto-close from"
+msgstr "最早自动关闭日期"
+
+msgid "A reply reopens a resolved ticket."
+msgstr "回复后，已解决的工单将重新打开。"
+
+msgid "Both dates use the ticket’s performing laboratory time zone."
+msgstr "两个日期均采用处理该工单的实验室所在的时区。"
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "首页"
@@ -68,10 +173,6 @@ msgstr "工单"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "通知"
-
-msgctxt "portal menu"
-msgid "Instructions"
-msgstr "说明"
 
 msgctxt "notice"
 msgid "Note"
@@ -96,6 +197,33 @@ msgstr "错误"
 msgctxt "notice"
 msgid "On hold"
 msgstr "暂停"
+
+msgid "With the laboratory"
+msgstr "实验室处理中"
+
+msgid "Waiting for you"
+msgstr "等待您回复"
+
+msgid "With a third party"
+msgstr "第三方处理中"
+
+msgid "Closed"
+msgstr "已关闭"
+
+msgid "The laboratory"
+msgstr "实验室"
+
+msgid "Needs my decision"
+msgstr "待我决定"
+
+msgid "New replies from the laboratory"
+msgstr "实验室的新回复"
+
+msgid "Open tickets"
+msgstr "未结工单"
+
+msgid "Resolved tickets"
+msgstr "已解决的工单"
 
 msgid "Sign In"
 msgstr "登录"
@@ -332,9 +460,6 @@ msgstr "展开菜单"
 
 msgid "Collapse menu"
 msgstr "收起菜单"
-
-msgid "On this page"
-msgstr "本页内容"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

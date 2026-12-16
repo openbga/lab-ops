@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"POT-Creation-Date: 2026-12-16 02:20-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -60,6 +60,123 @@ msgstr "زبان محفوظ ہو گئی۔"
 msgid "Language"
 msgstr "زبان"
 
+#, python-format
+msgid "%(waiting_count)s waiting for you"
+msgstr "آپ کے جواب کے منتظر: %(waiting_count)s"
+
+#, python-format
+msgid "%(count)s open ticket"
+msgid_plural "%(count)s open tickets"
+msgstr[0] "%(count)s کھلا ٹکٹ"
+msgstr[1] "%(count)s کھلے ٹکٹ"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "ہدایات"
+
+msgid "New ticket"
+msgstr "نیا ٹکٹ"
+
+msgid "On this page"
+msgstr "اس صفحے پر"
+
+#, python-format
+msgid ""
+"Could not be counted. <a href=\"%(url)s\">Show tickets waiting for you</a>."
+msgstr ""
+"گنتی نہیں ہو سکی۔ <a href=\"%(url)s\">وہ ٹکٹ دیکھیں جو آپ کے جواب کے منتظر "
+"ہیں</a>۔"
+
+#, python-format
+msgid ""
+"The laboratory is waiting for information from you on %(count)s ticket. <a "
+"href=\"%(url)s\">Show it</a>."
+msgid_plural ""
+"The laboratory is waiting for information from you on %(count)s tickets. <a "
+"href=\"%(url)s\">Show them</a>."
+msgstr[0] ""
+"لیبارٹری کو %(count)s ٹکٹ کے لیے آپ سے معلومات درکار ہیں۔ <a "
+"href=\"%(url)s\">ٹکٹ دیکھیں</a>۔"
+msgstr[1] ""
+"لیبارٹری کو %(count)s ٹکٹوں کے لیے آپ سے معلومات درکار ہیں۔ <a "
+"href=\"%(url)s\">ٹکٹ دیکھیں</a>۔"
+
+#, python-format
+msgid "Could not be counted. <a href=\"%(url)s\">Check approvals</a>."
+msgstr "گنتی نہیں ہو سکی۔ <a href=\"%(url)s\">منظوری کی درخواستیں دیکھیں</a>۔"
+
+#, python-format
+msgid ""
+"You can decide %(count)s pending approval. <a href=\"%(url)s\">Review "
+"approval</a>."
+msgid_plural ""
+"You can decide %(count)s pending approvals. <a href=\"%(url)s\">Review "
+"approvals</a>."
+msgstr[0] ""
+"آپ منظوری کی %(count)s زیر التوا درخواست پر فیصلہ کر سکتے ہیں۔ <a "
+"href=\"%(url)s\">درخواست کا جائزہ لیں</a>۔"
+msgstr[1] ""
+"آپ منظوری کی %(count)s زیر التوا درخواستوں پر فیصلہ کر سکتے ہیں۔ <a "
+"href=\"%(url)s\">درخواستوں کا جائزہ لیں</a>۔"
+
+msgid "All new replies"
+msgstr "تمام نئے جوابات"
+
+msgid "Could not be counted"
+msgstr "گنتی نہیں ہو سکی"
+
+msgid "No new replies"
+msgstr "کوئی نیا جواب نہیں"
+
+msgid "Ticket"
+msgstr "ٹکٹ"
+
+msgid "Subject"
+msgstr "موضوع"
+
+msgid "Team"
+msgstr "ٹیم"
+
+msgid "Replied"
+msgstr "جواب کا وقت"
+
+msgid "All open tickets"
+msgstr "تمام کھلے ٹکٹ"
+
+msgid "No open tickets"
+msgstr "کوئی کھلا ٹکٹ نہیں"
+
+msgid "Start a new ticket when you need something from the laboratory."
+msgstr "لیبارٹری سے کسی چیز کی ضرورت ہو تو نیا ٹکٹ کھولیں۔"
+
+msgid "Status"
+msgstr "حالت"
+
+msgid "Last update"
+msgstr "آخری تازہ کاری"
+
+#, python-format
+msgid "Showing %(shown)s of %(total)s."
+msgstr "کل %(total)s میں سے %(shown)s دکھائے گئے ہیں۔"
+
+msgid "All resolved tickets"
+msgstr "تمام حل شدہ ٹکٹ"
+
+msgid "No resolved tickets"
+msgstr "کوئی ٹکٹ حل نہیں ہوا"
+
+msgid "Resolved"
+msgstr "حل ہو گیا"
+
+msgid "Auto-close from"
+msgstr "اس تاریخ سے خود بخود بند ہو سکتا ہے"
+
+msgid "A reply reopens a resolved ticket."
+msgstr "جواب دینے سے حل شدہ ٹکٹ دوبارہ کھل جاتا ہے۔"
+
+msgid "Both dates use the ticket’s performing laboratory time zone."
+msgstr "دونوں تاریخیں ٹکٹ پر کام کرنے والی لیبارٹری کے مقامی وقت کے مطابق ہیں۔"
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "ہوم"
@@ -71,10 +188,6 @@ msgstr "ٹکٹ"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "نوٹس"
-
-msgctxt "portal menu"
-msgid "Instructions"
-msgstr "ہدایات"
 
 msgctxt "notice"
 msgid "Note"
@@ -99,6 +212,33 @@ msgstr "خرابی"
 msgctxt "notice"
 msgid "On hold"
 msgstr "روکا گیا"
+
+msgid "With the laboratory"
+msgstr "لیبارٹری کے پاس"
+
+msgid "Waiting for you"
+msgstr "آپ کے جواب کا انتظار ہے"
+
+msgid "With a third party"
+msgstr "فریق ثالث کے پاس"
+
+msgid "Closed"
+msgstr "بند"
+
+msgid "The laboratory"
+msgstr "لیبارٹری"
+
+msgid "Needs my decision"
+msgstr "میرا فیصلہ درکار ہے"
+
+msgid "New replies from the laboratory"
+msgstr "لیبارٹری کے نئے جوابات"
+
+msgid "Open tickets"
+msgstr "کھلے ٹکٹ"
+
+msgid "Resolved tickets"
+msgstr "حل شدہ ٹکٹ"
 
 msgid "Sign In"
 msgstr "سائن ان"
@@ -345,9 +485,6 @@ msgstr "مینو کھولیں"
 
 msgid "Collapse menu"
 msgstr "مینو سمیٹیں"
-
-msgid "On this page"
-msgstr "اس صفحے پر"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
