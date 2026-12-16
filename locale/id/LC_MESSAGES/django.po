@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"POT-Creation-Date: 2026-12-16 02:20-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -60,6 +60,118 @@ msgstr "Bahasa disimpan."
 msgid "Language"
 msgstr "Bahasa"
 
+#, python-format
+msgid "%(waiting_count)s waiting for you"
+msgstr "Menunggu tanggapan Anda: %(waiting_count)s"
+
+#, python-format
+msgid "%(count)s open ticket"
+msgid_plural "%(count)s open tickets"
+msgstr[0] "%(count)s tiket terbuka"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "Petunjuk"
+
+msgid "New ticket"
+msgstr "Tiket baru"
+
+msgid "On this page"
+msgstr "Di halaman ini"
+
+#, python-format
+msgid ""
+"Could not be counted. <a href=\"%(url)s\">Show tickets waiting for you</a>."
+msgstr ""
+"Jumlah tidak dapat dihitung. <a href=\"%(url)s\">Lihat tiket yang menunggu "
+"tanggapan Anda</a>."
+
+#, python-format
+msgid ""
+"The laboratory is waiting for information from you on %(count)s ticket. <a "
+"href=\"%(url)s\">Show it</a>."
+msgid_plural ""
+"The laboratory is waiting for information from you on %(count)s tickets. <a "
+"href=\"%(url)s\">Show them</a>."
+msgstr[0] ""
+"Laboratorium menunggu informasi dari Anda untuk %(count)s tiket. <a "
+"href=\"%(url)s\">Lihat tiket</a>."
+
+#, python-format
+msgid "Could not be counted. <a href=\"%(url)s\">Check approvals</a>."
+msgstr ""
+"Jumlah tidak dapat dihitung. <a href=\"%(url)s\">Periksa persetujuan</a>."
+
+#, python-format
+msgid ""
+"You can decide %(count)s pending approval. <a href=\"%(url)s\">Review "
+"approval</a>."
+msgid_plural ""
+"You can decide %(count)s pending approvals. <a href=\"%(url)s\">Review "
+"approvals</a>."
+msgstr[0] ""
+"Anda dapat memutuskan %(count)s permintaan persetujuan yang tertunda. <a "
+"href=\"%(url)s\">Tinjau permintaan</a>."
+
+msgid "All new replies"
+msgstr "Semua balasan baru"
+
+msgid "Could not be counted"
+msgstr "Jumlah tidak dapat dihitung"
+
+msgid "No new replies"
+msgstr "Tidak ada balasan baru"
+
+msgid "Ticket"
+msgstr "Tiket"
+
+msgid "Subject"
+msgstr "Subjek"
+
+msgid "Team"
+msgstr "Tim"
+
+msgid "Replied"
+msgstr "Waktu balasan"
+
+msgid "All open tickets"
+msgstr "Semua tiket terbuka"
+
+msgid "No open tickets"
+msgstr "Tidak ada tiket terbuka"
+
+msgid "Start a new ticket when you need something from the laboratory."
+msgstr "Buka tiket baru jika Anda memerlukan sesuatu dari laboratorium."
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Last update"
+msgstr "Pembaruan terakhir"
+
+#, python-format
+msgid "Showing %(shown)s of %(total)s."
+msgstr "Menampilkan %(shown)s dari %(total)s."
+
+msgid "All resolved tickets"
+msgstr "Semua tiket yang terselesaikan"
+
+msgid "No resolved tickets"
+msgstr "Tidak ada tiket yang terselesaikan"
+
+msgid "Resolved"
+msgstr "Terselesaikan"
+
+msgid "Auto-close from"
+msgstr "Penutupan otomatis mulai"
+
+msgid "A reply reopens a resolved ticket."
+msgstr "Balasan akan membuka kembali tiket yang sudah terselesaikan."
+
+msgid "Both dates use the ticket’s performing laboratory time zone."
+msgstr ""
+"Kedua tanggal menggunakan zona waktu laboratorium yang menangani tiket."
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "Beranda"
@@ -71,10 +183,6 @@ msgstr "Tiket"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "Pemberitahuan"
-
-msgctxt "portal menu"
-msgid "Instructions"
-msgstr "Petunjuk"
 
 msgctxt "notice"
 msgid "Note"
@@ -99,6 +207,33 @@ msgstr "Kesalahan"
 msgctxt "notice"
 msgid "On hold"
 msgstr "Ditunda"
+
+msgid "With the laboratory"
+msgstr "Di laboratorium"
+
+msgid "Waiting for you"
+msgstr "Menunggu tanggapan Anda"
+
+msgid "With a third party"
+msgstr "Di pihak ketiga"
+
+msgid "Closed"
+msgstr "Ditutup"
+
+msgid "The laboratory"
+msgstr "Laboratorium"
+
+msgid "Needs my decision"
+msgstr "Perlu keputusan saya"
+
+msgid "New replies from the laboratory"
+msgstr "Balasan baru dari laboratorium"
+
+msgid "Open tickets"
+msgstr "Tiket terbuka"
+
+msgid "Resolved tickets"
+msgstr "Tiket yang terselesaikan"
 
 msgid "Sign In"
 msgstr "Masuk"
@@ -343,9 +478,6 @@ msgstr "Bentangkan menu"
 
 msgid "Collapse menu"
 msgstr "Ciutkan menu"
-
-msgid "On this page"
-msgstr "Di halaman ini"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"POT-Creation-Date: 2026-12-16 02:20-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -59,6 +59,149 @@ msgstr "تم حفظ اللغة."
 msgid "Language"
 msgstr "اللغة"
 
+#, python-format
+msgid "%(waiting_count)s waiting for you"
+msgstr "بانتظار ردك: %(waiting_count)s"
+
+#, python-format
+msgid "%(count)s open ticket"
+msgid_plural "%(count)s open tickets"
+msgstr[0] "عدد التذاكر المفتوحة: %(count)s"
+msgstr[1] "عدد التذاكر المفتوحة: %(count)s"
+msgstr[2] "عدد التذاكر المفتوحة: %(count)s"
+msgstr[3] "عدد التذاكر المفتوحة: %(count)s"
+msgstr[4] "عدد التذاكر المفتوحة: %(count)s"
+msgstr[5] "عدد التذاكر المفتوحة: %(count)s"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "التعليمات"
+
+msgid "New ticket"
+msgstr "تذكرة جديدة"
+
+msgid "On this page"
+msgstr "في هذه الصفحة"
+
+#, python-format
+msgid ""
+"Could not be counted. <a href=\"%(url)s\">Show tickets waiting for you</a>."
+msgstr "تعذّر حساب العدد. <a href=\"%(url)s\">عرض التذاكر التي تنتظر ردك</a>."
+
+#, python-format
+msgid ""
+"The laboratory is waiting for information from you on %(count)s ticket. <a "
+"href=\"%(url)s\">Show it</a>."
+msgid_plural ""
+"The laboratory is waiting for information from you on %(count)s tickets. <a "
+"href=\"%(url)s\">Show them</a>."
+msgstr[0] ""
+"ينتظر المختبر معلومات منك. عدد التذاكر المعنية: %(count)s. <a "
+"href=\"%(url)s\">عرض التذاكر</a>."
+msgstr[1] ""
+"ينتظر المختبر معلومات منك. عدد التذاكر المعنية: %(count)s. <a "
+"href=\"%(url)s\">عرض التذاكر</a>."
+msgstr[2] ""
+"ينتظر المختبر معلومات منك. عدد التذاكر المعنية: %(count)s. <a "
+"href=\"%(url)s\">عرض التذاكر</a>."
+msgstr[3] ""
+"ينتظر المختبر معلومات منك. عدد التذاكر المعنية: %(count)s. <a "
+"href=\"%(url)s\">عرض التذاكر</a>."
+msgstr[4] ""
+"ينتظر المختبر معلومات منك. عدد التذاكر المعنية: %(count)s. <a "
+"href=\"%(url)s\">عرض التذاكر</a>."
+msgstr[5] ""
+"ينتظر المختبر معلومات منك. عدد التذاكر المعنية: %(count)s. <a "
+"href=\"%(url)s\">عرض التذاكر</a>."
+
+#, python-format
+msgid "Could not be counted. <a href=\"%(url)s\">Check approvals</a>."
+msgstr "تعذّر حساب العدد. <a href=\"%(url)s\">مراجعة طلبات الموافقة</a>."
+
+#, python-format
+msgid ""
+"You can decide %(count)s pending approval. <a href=\"%(url)s\">Review "
+"approval</a>."
+msgid_plural ""
+"You can decide %(count)s pending approvals. <a href=\"%(url)s\">Review "
+"approvals</a>."
+msgstr[0] ""
+"يمكنك البت في طلبات الموافقة المعلّقة وعددها %(count)s. <a "
+"href=\"%(url)s\">مراجعة الطلبات</a>."
+msgstr[1] ""
+"يمكنك البت في طلبات الموافقة المعلّقة وعددها %(count)s. <a "
+"href=\"%(url)s\">مراجعة الطلبات</a>."
+msgstr[2] ""
+"يمكنك البت في طلبات الموافقة المعلّقة وعددها %(count)s. <a "
+"href=\"%(url)s\">مراجعة الطلبات</a>."
+msgstr[3] ""
+"يمكنك البت في طلبات الموافقة المعلّقة وعددها %(count)s. <a "
+"href=\"%(url)s\">مراجعة الطلبات</a>."
+msgstr[4] ""
+"يمكنك البت في طلبات الموافقة المعلّقة وعددها %(count)s. <a "
+"href=\"%(url)s\">مراجعة الطلبات</a>."
+msgstr[5] ""
+"يمكنك البت في طلبات الموافقة المعلّقة وعددها %(count)s. <a "
+"href=\"%(url)s\">مراجعة الطلبات</a>."
+
+msgid "All new replies"
+msgstr "كل الردود الجديدة"
+
+msgid "Could not be counted"
+msgstr "تعذّر حساب العدد"
+
+msgid "No new replies"
+msgstr "لا توجد ردود جديدة"
+
+msgid "Ticket"
+msgstr "التذكرة"
+
+msgid "Subject"
+msgstr "الموضوع"
+
+msgid "Team"
+msgstr "الفريق"
+
+msgid "Replied"
+msgstr "وقت الرد"
+
+msgid "All open tickets"
+msgstr "كل التذاكر المفتوحة"
+
+msgid "No open tickets"
+msgstr "لا توجد تذاكر مفتوحة"
+
+msgid "Start a new ticket when you need something from the laboratory."
+msgstr "افتح تذكرة جديدة عندما تحتاج إلى شيء من المختبر."
+
+msgid "Status"
+msgstr "الحالة"
+
+msgid "Last update"
+msgstr "آخر تحديث"
+
+#, python-format
+msgid "Showing %(shown)s of %(total)s."
+msgstr "يُعرض %(shown)s من أصل %(total)s."
+
+msgid "All resolved tickets"
+msgstr "كل التذاكر التي تم حلها"
+
+msgid "No resolved tickets"
+msgstr "لا توجد تذاكر تم حلها"
+
+msgid "Resolved"
+msgstr "تم الحل"
+
+msgid "Auto-close from"
+msgstr "بدء الإغلاق التلقائي"
+
+msgid "A reply reopens a resolved ticket."
+msgstr "يؤدي الرد إلى إعادة فتح التذكرة التي تم حلها."
+
+msgid "Both dates use the ticket’s performing laboratory time zone."
+msgstr "يُعرض التاريخان حسب المنطقة الزمنية للمختبر الذي يتولى التذكرة."
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "الرئيسية"
@@ -70,10 +213,6 @@ msgstr "التذاكر"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "الإشعارات"
-
-msgctxt "portal menu"
-msgid "Instructions"
-msgstr "التعليمات"
 
 msgctxt "notice"
 msgid "Note"
@@ -98,6 +237,33 @@ msgstr "خطأ"
 msgctxt "notice"
 msgid "On hold"
 msgstr "معلّق"
+
+msgid "With the laboratory"
+msgstr "لدى المختبر"
+
+msgid "Waiting for you"
+msgstr "بانتظار ردك"
+
+msgid "With a third party"
+msgstr "لدى جهة خارجية"
+
+msgid "Closed"
+msgstr "مغلقة"
+
+msgid "The laboratory"
+msgstr "المختبر"
+
+msgid "Needs my decision"
+msgstr "تحتاج إلى قراري"
+
+msgid "New replies from the laboratory"
+msgstr "ردود جديدة من المختبر"
+
+msgid "Open tickets"
+msgstr "التذاكر المفتوحة"
+
+msgid "Resolved tickets"
+msgstr "التذاكر التي تم حلها"
 
 msgid "Sign In"
 msgstr "تسجيل الدخول"
@@ -348,9 +514,6 @@ msgstr "توسيع القائمة"
 
 msgid "Collapse menu"
 msgstr "طي القائمة"
-
-msgid "On this page"
-msgstr "في هذه الصفحة"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

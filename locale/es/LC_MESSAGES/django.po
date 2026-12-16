@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 20:26-0500\n"
+"POT-Creation-Date: 2026-12-16 02:20-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -61,6 +61,133 @@ msgstr "Idioma guardado."
 msgid "Language"
 msgstr "Idioma"
 
+#, python-format
+msgid "%(waiting_count)s waiting for you"
+msgstr "A la espera de su respuesta: %(waiting_count)s"
+
+#, python-format
+msgid "%(count)s open ticket"
+msgid_plural "%(count)s open tickets"
+msgstr[0] "%(count)s ticket abierto"
+msgstr[1] "%(count)s tickets abiertos"
+msgstr[2] "%(count)s tickets abiertos"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "Instrucciones"
+
+msgid "New ticket"
+msgstr "Nuevo ticket"
+
+msgid "On this page"
+msgstr "En esta página"
+
+#, python-format
+msgid ""
+"Could not be counted. <a href=\"%(url)s\">Show tickets waiting for you</a>."
+msgstr ""
+"No se pudo obtener el total. <a href=\"%(url)s\">Ver tickets que esperan su "
+"respuesta</a>."
+
+#, python-format
+msgid ""
+"The laboratory is waiting for information from you on %(count)s ticket. <a "
+"href=\"%(url)s\">Show it</a>."
+msgid_plural ""
+"The laboratory is waiting for information from you on %(count)s tickets. <a "
+"href=\"%(url)s\">Show them</a>."
+msgstr[0] ""
+"El laboratorio espera información suya sobre %(count)s ticket. <a "
+"href=\"%(url)s\">Verlo</a>."
+msgstr[1] ""
+"El laboratorio espera información suya sobre %(count)s tickets. <a "
+"href=\"%(url)s\">Verlos</a>."
+msgstr[2] ""
+"El laboratorio espera información suya sobre %(count)s tickets. <a "
+"href=\"%(url)s\">Verlos</a>."
+
+#, python-format
+msgid "Could not be counted. <a href=\"%(url)s\">Check approvals</a>."
+msgstr ""
+"No se pudo obtener el total. <a href=\"%(url)s\">Consultar aprobaciones</a>."
+
+#, python-format
+msgid ""
+"You can decide %(count)s pending approval. <a href=\"%(url)s\">Review "
+"approval</a>."
+msgid_plural ""
+"You can decide %(count)s pending approvals. <a href=\"%(url)s\">Review "
+"approvals</a>."
+msgstr[0] ""
+"Puede decidir sobre %(count)s solicitud de aprobación pendiente. <a "
+"href=\"%(url)s\">Revisar solicitud</a>."
+msgstr[1] ""
+"Puede decidir sobre %(count)s solicitudes de aprobación pendientes. <a "
+"href=\"%(url)s\">Revisar solicitudes</a>."
+msgstr[2] ""
+"Puede decidir sobre %(count)s solicitudes de aprobación pendientes. <a "
+"href=\"%(url)s\">Revisar solicitudes</a>."
+
+msgid "All new replies"
+msgstr "Todas las respuestas nuevas"
+
+msgid "Could not be counted"
+msgstr "No se pudo obtener el total"
+
+msgid "No new replies"
+msgstr "No hay respuestas nuevas"
+
+msgid "Ticket"
+msgstr "Ticket"
+
+msgid "Subject"
+msgstr "Asunto"
+
+msgid "Team"
+msgstr "Equipo"
+
+msgid "Replied"
+msgstr "Fecha de respuesta"
+
+msgid "All open tickets"
+msgstr "Todos los tickets abiertos"
+
+msgid "No open tickets"
+msgstr "No hay tickets abiertos"
+
+msgid "Start a new ticket when you need something from the laboratory."
+msgstr "Abra un ticket cuando necesite algo del laboratorio."
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Last update"
+msgstr "Última actualización"
+
+#, python-format
+msgid "Showing %(shown)s of %(total)s."
+msgstr "Se muestran %(shown)s de %(total)s."
+
+msgid "All resolved tickets"
+msgstr "Todos los tickets resueltos"
+
+msgid "No resolved tickets"
+msgstr "No hay tickets resueltos"
+
+msgid "Resolved"
+msgstr "Resuelto"
+
+msgid "Auto-close from"
+msgstr "Cierre automático a partir del"
+
+msgid "A reply reopens a resolved ticket."
+msgstr "Al responder, se vuelve a abrir el ticket resuelto."
+
+msgid "Both dates use the ticket’s performing laboratory time zone."
+msgstr ""
+"Ambas fechas corresponden a la zona horaria del laboratorio que atiende el "
+"ticket."
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "Inicio"
@@ -72,10 +199,6 @@ msgstr "Tickets"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "Avisos"
-
-msgctxt "portal menu"
-msgid "Instructions"
-msgstr "Instrucciones"
 
 msgctxt "notice"
 msgid "Note"
@@ -100,6 +223,33 @@ msgstr "Error"
 msgctxt "notice"
 msgid "On hold"
 msgstr "En espera"
+
+msgid "With the laboratory"
+msgstr "En el laboratorio"
+
+msgid "Waiting for you"
+msgstr "A la espera de su respuesta"
+
+msgid "With a third party"
+msgstr "En manos de un tercero"
+
+msgid "Closed"
+msgstr "Cerrado"
+
+msgid "The laboratory"
+msgstr "El laboratorio"
+
+msgid "Needs my decision"
+msgstr "Requieren mi decisión"
+
+msgid "New replies from the laboratory"
+msgstr "Nuevas respuestas del laboratorio"
+
+msgid "Open tickets"
+msgstr "Tickets abiertos"
+
+msgid "Resolved tickets"
+msgstr "Tickets resueltos"
 
 msgid "Sign In"
 msgstr "Iniciar sesión"
@@ -353,9 +503,6 @@ msgstr "Expandir el menú"
 
 msgid "Collapse menu"
 msgstr "Contraer el menú"
-
-msgid "On this page"
-msgstr "En esta página"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

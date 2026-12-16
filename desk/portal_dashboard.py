@@ -22,6 +22,8 @@ from django.db.models import (
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast, Extract
 from django.urls import reverse
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from core.lists import list_rows
 from core.models import AccessCapacity, AccessKind, AccessRecord
@@ -136,7 +138,7 @@ def _reply_previews(queryset, limit):
         .values_list("pk", "team_name")
     )
     for row in rows:
-        row.reply_team = reply_teams[row.reply_id] or "The laboratory"
+        row.reply_team = reply_teams[row.reply_id] or gettext("The laboratory")
     return rows
 
 
@@ -177,23 +179,28 @@ class QueueDefinition:
 
 QUEUES = (
     QueueDefinition(
-        "waiting", "Waiting for you", "portal-waiting", {"status": Status.WAITING_CLIENT}
+        "waiting", _("Waiting for you"), "portal-waiting", {"status": Status.WAITING_CLIENT}
     ),
-    QueueDefinition("decisions", "Needs my decision", "portal-decisions", {"approval": "mine"}),
+    QueueDefinition("decisions", _("Needs my decision"), "portal-decisions", {"approval": "mine"}),
     QueueDefinition(
         "new_replies",
-        "New replies from the laboratory",
+        _("New replies from the laboratory"),
         "portal-new-replies-heading",
         {"replies": "new"},
         _reply_previews,
         5,
     ),
     QueueDefinition(
-        "open", "Open tickets", "portal-requests-heading", {"status": "active"}, _open_previews, 10
+        "open",
+        _("Open tickets"),
+        "portal-requests-heading",
+        {"status": "active"},
+        _open_previews,
+        10,
     ),
     QueueDefinition(
         "resolved",
-        "Resolved tickets",
+        _("Resolved tickets"),
         "portal-resolved-heading",
         {"status": Status.RESOLVED},
         _resolved_previews,
