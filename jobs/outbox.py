@@ -46,7 +46,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.db import connection, transaction
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from .locks import is_lock_unavailable
 from .models import Notice, NoticeStatus, NotSentReason
@@ -299,7 +299,16 @@ def _clock(now):
 def attempt(pk, now=None):
     """Try to send notice `pk` once. Returns "sent", "retrying", "failed", "not_sent", "busy"
     (a row the decision rests on is being changed; tried again a minute later, uncounted) or
-    "skipped" (locked by another sender, no longer waiting, or not due yet)."""
+    "skipped" (locked by another sender, no longer waiting, or not due yet).
+
+    Worded in the deployment's language: the first attempt runs as the change commits, inside the
+    request of the person who made it, whose own interface language (core.languages) is not the
+    recipient's."""
+    with translation.override(settings.LANGUAGE_CODE):
+        return _attempt(pk, now)
+
+
+def _attempt(pk, now=None):
     now = now or timezone.now()
     seen = None  # (attempts, last attempt, next attempt) as this attempt found them
     try:

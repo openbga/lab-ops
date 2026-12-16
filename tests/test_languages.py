@@ -250,3 +250,28 @@ def test_catalogs_list_the_same_text():
 def test_image_carries_the_compiled_catalogs():
     rules = (ROOT / ".dockerignore").read_text().split()
     assert "!locale/*/LC_MESSAGES/django.mo" in rules
+
+
+def test_notices_to_other_people_are_worded_in_the_deployment_language(staff, monkeypatch):
+    """The first attempt runs inside the request of the person who made the change."""
+    from jobs import outbox
+
+    recipient = staff("recipient", "technical")
+    notice = outbox.record(
+        recipient=recipient,
+        topic="desk.request",
+        object_id=1,
+        reference="REQ-000001",
+        events=["assigned"],
+    )
+    seen = []
+
+    def handler(found):
+        seen.append(translation.get_language())
+
+    monkeypatch.setattr(outbox, "mail_enabled", lambda: True)
+    monkeypatch.setattr(outbox, "notice_handler", lambda topic: handler)
+    with translation.override("fr"):
+        assert outbox.attempt(notice.pk) == "not_sent"  # the handler found nothing to send
+        assert translation.get_language() == "fr"  # the request's language is restored
+    assert seen == [settings.LANGUAGE_CODE]
