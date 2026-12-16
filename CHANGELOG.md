@@ -1211,6 +1211,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Prevent duplicate client account codes (2026-12-16, Client organizations)
+
+  The organization form now rejects account codes that differ from another organization's code only in letter case.
+
 - **Fixed:** Keep laboratory columns in view (2026-12-15, Tickets)
 
   The ticket queue fits beside the navigation on smaller desktop screens when you group tickets by laboratory.

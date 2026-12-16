@@ -298,18 +298,14 @@ def test_phone_edit_keeps_an_imports_account_code_unambiguous_until_commit(
             commit.join()
             if edit.connected.is_set():
                 edit.join()
-    assert state in {"waiting", "ended"} and commit.outcome in {"done", "refused"}, commit.error
-    assert edit.outcome == "done", edit.error
+    assert state == "waiting" and commit.outcome == "done", commit.error
+    assert bindings_before_write == [clinic.pk]
+    assert edit.outcome == "refused" and "already uses this account code" in str(edit.error)
     annex.refresh_from_db()
-    assert (annex.phone, annex.revision) == ("555-0134", 2)
+    assert (annex.account_number, annex.phone, annex.revision) == (padded_code, "", 1)
     sites = list(ClientSite.objects.filter(code="EAST").values_list("client_id", flat=True))
     summaries = AuditEvent.objects.filter(action=importing.SUMMARY_ACTION).count()
-    if len(bindings_before_write) == 1:
-        assert (commit.outcome, sites, summaries) == ("done", [clinic.pk], 1)
-    else:
-        fresh = importing.preview_file(spec, **args)
-        assert not fresh.ok and "matches more than one organization" in str(fresh.rows[0].errors)
-        assert (commit.outcome, sites, summaries) == ("refused", [], 0), bindings_before_write
+    assert (sites, summaries) == ([clinic.pk], 1)
 
 
 def test_form_returns_a_duplicate_code_error_even_if_the_other_writer_then_releases_it(
