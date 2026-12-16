@@ -61,8 +61,11 @@ uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py changelog --check
 uv run python manage.py collectstatic --noinput
-uv run pytest
+uv run pytest tests/test_dockerignore.py  # add the affected test files
 ```
+
+Use `uv run pytest` for the complete unit suite. Include affected dependents when changing
+shared code. Run the complete suite for migration or shared infrastructure changes.
 
 PostgreSQL must allow the configured user to create a separate test database. To run concurrent
 test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beginning with
@@ -103,9 +106,23 @@ real workflow. Check keyboard focus, error recovery and speech for changed inter
 
 ### What CI runs
 
-Run the unit tests and browser journeys that cover your change locally and report the results
-in the pull request. To run both full suites on GitHub, choose **Actions → full tests → Run
-workflow** and select the branch.
+Run affected unit tests and browser journeys locally. Record the tested commit, commands and
+results on the PR. Request independent review while the checks run. The application job
+runs changed unit tests and matching files such as `clients/tests/test_views.py` for a
+change to `clients/views.py`. CI changes run the workflow tests. Changes such as permissions
+and migrations add authorization and history tests. Changes to the presentation site, its
+build scripts or the roadmap trigger a site build.
+
+For changes to access control, audit history, migrations or shared contracts, run the
+affected regression and browser journeys before merge. Ask the reviewer to check scope
+and failure cases. Use the full suites if the impact reaches several modules or is unclear.
+
+The complete suites run on `develop` every Monday at 02:10 UTC. Let the integration owner
+coordinate exceptional runs so only one broad batch starts across projects at a time. In
+**Actions → full tests → Run workflow**, choose `integration` on `develop` for an integrated
+batch or `high-risk` for a reviewed branch that needs the full suites before merge.
+Enter the full commit SHA. The run stops before starting the suites if the branch has moved.
+Reuse matching results and resolve any integration failure before promotion.
 
 The application job checks pull requests into `develop` and `main`. It runs Ruff, Django system checks, migration drift
 checks and static asset collection. It checks the generated changelog, the release note and
@@ -205,13 +222,14 @@ branch changes, review the new diff and verify the updated checks.
 ## Stable releases
 
 1. Prepare the version in `pyproject.toml` and `uv.lock`, the changelog and upgrade notes
-   through a pull request into `develop`. Run the full unit and browser suites on the
-   candidate. Check that both synthetic demo services report the expected commit and
-   exercise the staff desk and client portal without resetting data.
+   through a pull request into `develop`. Check that both synthetic demo services report
+   the expected commit and exercise the staff desk and client portal without resetting data.
 2. Open a release pull request from this repository's `develop` to `main`. Review the
-   full change since the last release. After independent review and passing checks, merge
-   with a merge commit to keep the promoted history. Verify the resulting tree matches
-   the candidate and that the checks on `main` pass.
+   full change since the last release. Mark the PR ready for review to run both complete suites
+   against the proposed merge. Require the `release-tests` status on `main` alongside
+   `application`. If the candidate changes, verify the new revision. After independent
+   review and passing checks, merge with a merge commit to keep the promoted history.
+   Verify the resulting tree matches the candidate and that the checks on `main` pass.
 3. Publish a stable GitHub release tagged `vMAJOR.MINOR.PATCH` at that exact `main` commit.
    Include highlights, upgrade steps and a link to the tagged changelog. Verify the tag,
    release URL, release checks and attached SPDX and CycloneDX files.

@@ -1,23 +1,74 @@
 name: full tests
 on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: "10 2 * * 1"
   workflow_dispatch:
+    inputs:
+      purpose:
+        description: Test an integrated revision or an exceptional change
+        type: choice
+        required: true
+        default: integration
+        options: [integration, high-risk]
+      candidate:
+        description: Full commit SHA reviewed for this run
+        type: string
+        required: true
 permissions:
   contents: read
+
+# One integrated batch across branches. Keep releases independent so a
+# scheduled or manual batch cannot displace a waiting promotion.
 concurrency:
-  group: full-tests-${{ github.ref }}
-  cancel-in-progress: true
+  group: full-tests-${{ github.event_name == 'pull_request' && 'release' || 'integration' }}
+  cancel-in-progress: false
 
 # Each job has its own PostgreSQL database. Split the suites by file to keep
 # individual jobs within their time limits. Bound concurrency independently
 # of the number of groups. Each matrix has one dimension (the file group).
 jobs:
+  candidate:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify the selected revision
+        env:
+          PURPOSE: ${{ inputs.purpose }}
+          CANDIDATE: ${{ inputs.candidate }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            schedule)
+              test "$GITHUB_REF" = refs/heads/develop ;;
+            workflow_dispatch)
+              test "$CANDIDATE" = "$GITHUB_SHA" || {
+                echo "::error::The selected ref does not match the reviewed commit."
+                exit 1
+              }
+              case "$PURPOSE:$GITHUB_REF" in
+                integration:refs/heads/develop|high-risk:refs/heads/*) ;;
+                *) echo "::error::Select develop for an integrated run."; exit 1 ;;
+              esac ;;
+            pull_request)
+              test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+              test "$HEAD_BRANCH" = develop ;;
+            *) exit 1 ;;
+          esac
+          echo "Full suites for \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+
   unit:
+    needs: candidate
     name: unit (${{ matrix.shard }} of ${{ strategy.job-total }})
     timeout-minutes: 240
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 2
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     services:
@@ -51,12 +102,13 @@ jobs:
           uv run pytest --durations=10 "${files[@]}"
 
   browser:
+    needs: candidate
     name: browser (${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 2
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     services:
@@ -90,3 +142,19 @@ jobs:
           mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} -v n=${{ strategy.job-total }} 'NR % n == s % n')
           test ${#files[@]} -gt 0
           uv run --group e2e pytest -c e2e/pytest.ini --durations=10 "${files[@]}"
+
+  release-tests:
+    # Only a ready promotion may report the required release-tests status.
+    # A skipped job on a develop dispatch could otherwise satisfy main's rule.
+    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && 'release-tests' || 'batch-summary' }}
+    if: always() && !github.event.pull_request.draft
+    needs: [candidate, unit, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require both complete suites
+        env:
+          CANDIDATE: ${{ needs.candidate.result }}
+          UNIT: ${{ needs.unit.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: test "$CANDIDATE:$UNIT:$BROWSER" = success:success:success

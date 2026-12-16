@@ -1,4 +1,4 @@
-"""Keep full test runs opt-in and the container checks on both branches."""
+"""Check focused pull requests, full release tests and integrated batches."""
 
 import os
 import shlex
@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tools.ci.pr_checks import selected_tests
 from tools.ci.unit_test_files import ROOT, unit_test_files
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github/workflows"
@@ -36,9 +37,7 @@ def test_automatic_checks_run_one_application_job_and_smoke_test_both_branches()
     assert "strategy" not in application
     commands = "\n".join(step.get("run", "") for step in application["steps"])
     assert "playwright" not in commands
-    assert [line for line in commands.splitlines() if "pytest" in line] == [
-        "uv run pytest -q tests/test_dockerignore.py"
-    ]
+    assert 'uv run python -m tools.ci.pr_checks "$RUNNER_TEMP/changed-paths"' in commands
     assert "changelog --check" in commands and "makemigrations --check" in commands
     steps = application["steps"]
     assert steps[0]["with"]["fetch-depth"] == "0"
@@ -105,16 +104,101 @@ def test_release_note_and_migration_decisions(tmp_path, paths, exempt, migration
     assert output.read_text().strip() == f"migrations={str(migrations).lower()}"
 
 
-def test_only_manual_runs_start_the_full_suites():
+def test_focused_checks_use_existing_unit_files_and_cover_shared_changes():
+    always = ["tests/test_dockerignore.py"]
+    assert (
+        selected_tests({"docs/roadmap.md", "e2e/test_login.py", "tests/test_deleted.py"}) == always
+    )
+    assert selected_tests({"tests/test_icons.py"}) == [*always, "tests/test_icons.py"]
+    assert "clients/tests/test_views.py" in selected_tests({"clients/views.py"})
+    assert "tests/test_ci_workflows.py" in selected_tests({".github/workflows/checks.yml"})
+    for path in ("clients/migrations/0001.py", "clients/permissions.py", "accounts/views.py"):
+        assert set(selected_tests({path})) == {
+            *always,
+            "tests/test_admin_access.py",
+            "tests/test_auth.py",
+            "tests/test_history_guards.py",
+        }
+
+
+@pytest.mark.parametrize(
+    ("event", "purpose", "ref", "commit", "allowed"),
+    [
+        ("schedule", "", "refs/heads/develop", "", True),
+        ("workflow_dispatch", "integration", "refs/heads/develop", "abc", True),
+        ("workflow_dispatch", "integration", "refs/heads/feature", "abc", False),
+        ("workflow_dispatch", "integration", "refs/heads/develop", "stale", False),
+        ("workflow_dispatch", "high-risk", "refs/heads/feature", "abc", True),
+        ("workflow_dispatch", "high-risk", "refs/tags/v1", "abc", False),
+        ("pull_request", "", "refs/pull/19/merge", "", True),
+    ],
+)
+def test_full_test_candidate(tmp_path, event, purpose, ref, commit, allowed):
+    command = workflow("full-tests.yml")["jobs"]["candidate"]["steps"][0]["run"]
+    result = subprocess.run(
+        ["bash", "-e", "-c", command],
+        env=dict(
+            os.environ,
+            GITHUB_EVENT_NAME=event,
+            GITHUB_SHA="abc",
+            GITHUB_REF=ref,
+            PURPOSE=purpose,
+            CANDIDATE=commit,
+            GITHUB_STEP_SUMMARY=str(tmp_path / "summary"),
+            GITHUB_REPOSITORY="openbga/lab-ops",
+            HEAD_REPO="openbga/lab-ops",
+            HEAD_BRANCH="develop",
+        ),
+        capture_output=True,
+        text=True,
+    )
+    assert (result.returncode == 0) == allowed, result.stderr
+
+
+def test_full_tests_are_bounded_and_releases_have_an_independent_queue():
     full = workflow("full-tests.yml")
-    assert set(full["on"]) == {"workflow_dispatch"}
+    assert set(full["on"]) == {"workflow_dispatch", "schedule", "pull_request"}
+    assert full["on"]["schedule"] == [{"cron": "10 2 * * 1"}]
+    assert full["on"]["workflow_dispatch"]["inputs"]["candidate"]["required"] == "true"
+    assert full["concurrency"] == {
+        "group": (
+            "full-tests-${{ github.event_name == 'pull_request' && 'release' || 'integration' }}"
+        ),
+        "cancel-in-progress": "false",
+    }
+
+    assert full["on"]["pull_request"] == {
+        "branches": ["main"],
+        "types": ["opened", "synchronize", "reopened", "ready_for_review"],
+    }
+    assert "!github.event.pull_request.draft" in full["jobs"]["candidate"]["if"]
     for name in ("unit", "browser"):
-        steps = full["jobs"][name]["steps"]
-        commands = "\n".join(step.get("run", "") for step in steps)
+        job = full["jobs"][name]
+        assert job["needs"] == "candidate"
+        assert int(job["strategy"]["max-parallel"]) <= 2
+        commands = "\n".join(step.get("run", "") for step in job["steps"])
         assert commands.index("collectstatic") < commands.index("pytest")
 
 
-@pytest.mark.parametrize(("suite", "parallel"), [("unit", 5), ("browser", 6)])
+@pytest.mark.parametrize("status", ["success", "skipped", "cancelled", "failure"])
+def test_release_gate_rejects_any_incomplete_suite(status):
+    gate = workflow("full-tests.yml")["jobs"]["release-tests"]
+    assert gate["needs"] == ["candidate", "unit", "browser"]
+    assert gate["if"] == "always() && !github.event.pull_request.draft"
+    assert gate["name"] == (
+        "${{ github.event_name == 'pull_request' && !github.event.pull_request.draft "
+        "&& 'release-tests' || 'batch-summary' }}"
+    )
+    step = gate["steps"][0]
+    for job in gate["needs"]:
+        assert step["env"][job.upper()] == "${{ needs." + job + ".result }}"
+        env = dict(os.environ, UNIT="success", BROWSER="success", CANDIDATE="success")
+        env[job.upper()] = status
+        result = subprocess.run(["bash", "-e", "-c", step["run"]], env=env)
+        assert (result.returncode == 0) == (status == "success")
+
+
+@pytest.mark.parametrize(("suite", "parallel"), [("unit", 2), ("browser", 2)])
 def test_full_test_groups_cover_every_file_once(suite, parallel):
     job = workflow("full-tests.yml")["jobs"][suite]
     strategy = job["strategy"]
