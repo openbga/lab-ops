@@ -2,7 +2,7 @@ name: full tests
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   schedule:
     - cron: "10 2 * * 1"
   workflow_dispatch:
@@ -23,7 +23,7 @@ permissions:
 # One integrated batch across branches. Keep releases independent so a
 # scheduled or manual batch cannot displace a waiting promotion.
 concurrency:
-  group: full-tests-${{ github.event_name == 'pull_request' && 'release' || 'integration' }}
+  group: full-tests-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || github.event_name == 'pull_request' && 'release' || 'integration' }}
   cancel-in-progress: false
 
 # Each job has its own PostgreSQL database. Split the suites by file to keep
@@ -31,7 +31,9 @@ concurrency:
 # of the number of groups. Each matrix has one dimension (the file group).
 jobs:
   candidate:
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: >-
+      github.event_name != 'pull_request' ||
+      (!github.event.pull_request.draft && (github.event.action != 'edited' || github.event.changes.base))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -146,8 +148,8 @@ jobs:
   release-tests:
     # Only a ready promotion may report the required release-tests status.
     # A skipped job on a develop dispatch could otherwise satisfy main's rule.
-    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && 'release-tests' || 'batch-summary' }}
-    if: always() && !github.event.pull_request.draft
+    name: ${{ github.event_name == 'pull_request' && needs.candidate.result != 'skipped' && 'release-tests' || 'batch-summary' }}
+    if: always() && needs.candidate.result != 'skipped'
     needs: [candidate, unit, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 2

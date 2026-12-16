@@ -164,14 +164,15 @@ def test_full_tests_are_bounded_and_releases_have_an_independent_queue():
     assert full["on"]["workflow_dispatch"]["inputs"]["candidate"]["required"] == "true"
     assert full["concurrency"] == {
         "group": (
-            "full-tests-${{ github.event_name == 'pull_request' && 'release' || 'integration' }}"
+            "full-tests-${{ github.event.action == 'edited' && !github.event.changes.base "
+            "&& github.run_id || github.event_name == 'pull_request' && 'release' || 'integration' }}"
         ),
         "cancel-in-progress": "false",
     }
 
     assert full["on"]["pull_request"] == {
         "branches": ["main"],
-        "types": ["opened", "synchronize", "reopened", "ready_for_review"],
+        "types": ["opened", "synchronize", "reopened", "ready_for_review", "edited"],
     }
     assert "!github.event.pull_request.draft" in full["jobs"]["candidate"]["if"]
     for name in ("unit", "browser"):
@@ -186,9 +187,9 @@ def test_full_tests_are_bounded_and_releases_have_an_independent_queue():
 def test_release_gate_rejects_any_incomplete_suite(status):
     gate = workflow("full-tests.yml")["jobs"]["release-tests"]
     assert gate["needs"] == ["candidate", "unit", "browser"]
-    assert gate["if"] == "always() && !github.event.pull_request.draft"
+    assert gate["if"] == "always() && needs.candidate.result != 'skipped'"
     assert gate["name"] == (
-        "${{ github.event_name == 'pull_request' && !github.event.pull_request.draft "
+        "${{ github.event_name == 'pull_request' && needs.candidate.result != 'skipped' "
         "&& 'release-tests' || 'batch-summary' }}"
     )
     step = gate["steps"][0]
