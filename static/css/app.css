@@ -187,6 +187,7 @@
   --vr-help-label-bg: #f0ecf0;
   --vr-help-mark: #fcd8f7;
   --vr-help-shadow: -12px 0 32px rgba(37, 31, 36, 0.09), -1px 0 0 rgba(37, 31, 36, 0.06);
+  --vr-help-shadow-rtl: 12px 0 32px rgba(37, 31, 36, 0.09), 1px 0 0 rgba(37, 31, 36, 0.06);
 }
 
 /* Damson, dark: plum at night. Composed, not inverted: deep aubergine ground, the shell darker than
@@ -302,6 +303,7 @@
   --vr-help-label-bg: #382f36;
   --vr-help-mark: #5d445a;
   --vr-help-shadow: -14px 0 36px rgba(0, 0, 0, 0.45), -1px 0 0 rgba(255, 255, 255, 0.04);
+  --vr-help-shadow-rtl: 14px 0 36px rgba(0, 0, 0, 0.45), 1px 0 0 rgba(255, 255, 255, 0.04);
 }
 :root {
   --vr-document-paper: #ffffff; /* printed documents print on white in every mode */
@@ -2710,13 +2712,13 @@ a.vr-navlink[aria-current]:hover {
 }
 
 .vr-table > * > tr > :first-child {
-  border-top-left-radius: var(--vr-radius-lg);
-  border-bottom-left-radius: var(--vr-radius-lg);
+  border-start-start-radius: var(--vr-radius-lg);
+  border-end-start-radius: var(--vr-radius-lg);
 }
 
 .vr-table > * > tr > :last-child {
-  border-top-right-radius: var(--vr-radius-lg);
-  border-bottom-right-radius: var(--vr-radius-lg);
+  border-start-end-radius: var(--vr-radius-lg);
+  border-end-end-radius: var(--vr-radius-lg);
 }
 
 .vr-table > tbody > tr {
@@ -5847,8 +5849,8 @@ details.card:not([open]) > summary.card-header {
     column-gap: var(--vr-space-2);
     align-items: baseline;
     min-width: 0;
-    border-top-right-radius: var(--vr-radius-lg);
-    border-bottom-right-radius: var(--vr-radius-lg);
+    border-start-end-radius: var(--vr-radius-lg);
+    border-end-end-radius: var(--vr-radius-lg);
   }
 
   .is-split .vr-ticket-preview {
@@ -6834,7 +6836,8 @@ p.vr-entry-contact {
 }
 
 /* Text in another direction (an English sentence not yet translated, a ticket subject typed in
-   English) takes its own direction from its first letter, so its punctuation stays at its end. */
-[dir="rtl"] :is(p, li, dd, td, th, label, .form-text, .alert > div) {
+   English) takes its own direction from its first letter, so its punctuation stays at its end.
+   Table cells keep the page's direction, so that a column stays aligned. */
+[dir="rtl"] :is(p, li, dd, label, .form-text, .alert > div) {
   unicode-bidi: plaintext;
 }

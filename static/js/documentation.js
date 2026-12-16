@@ -139,7 +139,12 @@
       var step = event.shiftKey ? 80 : 16;
       var actual = Number(separator.getAttribute("aria-valuenow"));
       var limits = bounds();
-      var next = { ArrowLeft: actual + step, ArrowRight: actual - step, Home: limits.min, End: limits.max }[event.key];
+      // The panel sits at the inline end: the right edge, or the left edge right to left.
+      var wider = getComputedStyle(panel).direction === "rtl" ? "ArrowRight" : "ArrowLeft";
+      var keys = { Home: limits.min, End: limits.max };
+      keys[wider] = actual + step;
+      keys[wider === "ArrowLeft" ? "ArrowRight" : "ArrowLeft"] = actual - step;
+      var next = keys[event.key];
       if (next === undefined) { return; }
       event.preventDefault();
       setWidth(next, true);
@@ -154,7 +159,10 @@
       document.body.classList.add("vr-documentation-resizing");
     });
     separator.addEventListener("pointermove", function (event) {
-      if (pointerId === event.pointerId) { setWidth(window.innerWidth - event.clientX, true); }
+      if (pointerId === event.pointerId) {
+        var rtl = getComputedStyle(panel).direction === "rtl";
+        setWidth(rtl ? event.clientX : window.innerWidth - event.clientX, true);
+      }
     });
     function endResize() {
       pointerId = null;

@@ -65,3 +65,42 @@ def test_interface_language(page: Page):
     expect(page.get_by_text("Language saved.", exact=True)).to_be_visible()
     expect(theme).to_have_attribute("aria-label", "Theme: Dark")
     assert not page.console_errors
+
+
+def test_staff_shell_right_to_left(page: Page):
+    password = secrets.token_urlsafe(18)
+    make_user("local-reader", password, "technical")
+    sign_in(page, "local-reader", password)
+    page.set_viewport_size({"width": 1366, "height": 840})
+    open_language(page, "E2E local-reader", "Language")
+    page.get_by_role("radio", name="اردو", exact=True).check()
+    page.get_by_role("button", name="Save", exact=True).press("Enter")
+    html = page.locator("html")
+    expect(html).to_have_attribute("dir", "rtl")
+    expect(page.get_by_text("زبان محفوظ ہو گئی۔", exact=True)).to_be_visible()
+
+    # The menu sits at the right, the page's start, and its toggle keeps the language.
+    nav = page.locator("#vr-nav").bounding_box()
+    assert nav["x"] + nav["width"] > 1366 - 4
+    toggle = page.locator("[data-vr-nav-toggle]")
+    expect(toggle).to_have_attribute("aria-label", "مینو سمیٹیں")
+    toggle.press("Enter")
+    expect(toggle).to_have_attribute("aria-label", "مینو کھولیں")
+    toggle.press("Enter")
+    expect(toggle).to_have_attribute("aria-label", "مینو سمیٹیں")
+
+    # Help opens at the left, the page's end, and the page makes room for it there.
+    page.locator("[data-vr-documentation-toggle]").first.press("Enter")
+    panel = page.locator("#vr-documentation")
+    expect(panel).to_be_visible()
+    assert panel.bounding_box()["x"] < 4
+    main = page.locator("#main").bounding_box()
+    assert main["x"] >= panel.bounding_box()["width"] - 4
+    page.keyboard.press("Escape")
+
+    for width in (1366, 390):
+        page.set_viewport_size({"width": width, "height": 840})
+        page.goto("/requests/")
+        expect(html).to_have_attribute("dir", "rtl")
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert not page.console_errors

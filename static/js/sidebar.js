@@ -45,7 +45,13 @@
     }
     root.classList.toggle("vr-nav-collapsed", collapsed);
     toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-    toggle.setAttribute("aria-label", collapsed ? "Expand menu" : "Collapse menu");
+    // The labels in the page's language (layouts/document.html), English if absent.
+    toggle.setAttribute(
+      "aria-label",
+      collapsed
+        ? toggle.getAttribute("data-vr-label-expand") || "Expand menu"
+        : toggle.getAttribute("data-vr-label-collapse") || "Collapse menu"
+    );
     syncTooltips(collapsed);
     if (save && window.vrPreferences) {
       window.vrPreferences.set("nav.collapsed", collapsed);

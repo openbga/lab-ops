@@ -420,6 +420,7 @@ VENDOR_FILES = {"README.md", "package-lock.json"}
 # (file, package, banner the file carries for the locked version, bytes searched or None)
 VENDOR_BANNERS = [
     ("bootstrap-5.3.8/css/bootstrap.min.css", "bootstrap", "v{version}", 400),
+    ("bootstrap-5.3.8/css/bootstrap.rtl.min.css", "bootstrap", "v{version}", 400),
     ("bootstrap-5.3.8/js/bootstrap.bundle.min.js", "bootstrap", "v{version}", 400),
     ("htmx-2.0.11/htmx.min.js", "htmx.org", 'version:"{version}"', None),
     ("datatables/dataTables.min.js", "datatables.net", "DataTables {version}", None),

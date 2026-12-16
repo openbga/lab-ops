@@ -442,7 +442,8 @@
   document.addEventListener("scroll", function (event) {
     var wrap = event.target;
     if (wrap.classList && wrap.classList.contains("vr-table-wrap")) {
-      wrap.classList.toggle("is-scrolled-x", wrap.scrollLeft > 0);
+      // Right to left, scrollLeft runs from 0 to negative values.
+      wrap.classList.toggle("is-scrolled-x", Math.abs(wrap.scrollLeft) > 0);
     }
   }, true);
 
@@ -456,9 +457,13 @@
     if (!identifier || identifier.contains(control) || getComputedStyle(identifier).position !== "sticky") {
       return;
     }
-    var overlap = identifier.getBoundingClientRect().right - control.getBoundingClientRect().left;
+    // The identifier is at the row's start: the left edge, or the right edge right to left.
+    var held = identifier.getBoundingClientRect();
+    var field = control.getBoundingClientRect();
+    var rtl = getComputedStyle(wrap).direction === "rtl";
+    var overlap = rtl ? field.right - held.left : held.right - field.left;
     if (overlap > 0) {
-      wrap.scrollLeft -= overlap + 4;
+      wrap.scrollLeft += rtl ? overlap + 4 : -(overlap + 4);
     }
   });
 

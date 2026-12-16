@@ -17,7 +17,7 @@
   "good_to_know": [
     "Translation is under way. Text not yet translated, including this help, appears in English.",
     "What people write, such as ticket text, names and form answers, stays as written.",
-    "Dates, times and numbers keep their usual formats in every language.",
+    "Dates, times and numbers keep their usual formats. Month and day names and the standard form messages follow the language.",
     "The choice follows your account across devices. A shared demonstration account keeps it for this sign-in only."
   ],
   "sections": [
@@ -28,7 +28,7 @@
     {"title": "Who can change this setting", "paragraphs": [
       "Every signed-in account, staff or client portal, can choose its own language from the account menu. The choice changes nothing for other people and grants no access.",
       "A shared demonstration account keeps the choice in the current sign-in, so its other visitors keep their own language. Its change is still recorded.",
-      "Pages for people who are not signed in, such as sign-in, use English. Records, exports, emails and notifications are not translated yet."
+      "Pages for people who are not signed in, such as sign-in, use English. Printed records, exports, emails and notifications stay in English, month names included."
     ]},
     {"title": "Right-to-left languages", "paragraphs": [
       "Arabic and Urdu pages read right to left: the menus, panels and form controls are mirrored. A sentence or value in a left-to-right language, such as a ticket subject typed in English, keeps its own direction."

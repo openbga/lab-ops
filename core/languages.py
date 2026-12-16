@@ -13,6 +13,7 @@ appears in English.
 """
 
 from django.conf import settings
+from django.template.loader import render_to_string
 from django.utils import translation
 
 from core import preferences
@@ -49,6 +50,13 @@ def chosen(request):
     else:
         value = preferences.for_request(request).get(preferences.LANGUAGE_KEY)
     return value if valid(value) else DEFAULT
+
+
+def render_record(template_name, context, request=None):
+    """A record or export, rendered in the deployment's language whoever produces it: a printed
+    or archived record reads the same, month names included, for every reader."""
+    with translation.override(settings.LANGUAGE_CODE):
+        return render_to_string(template_name, context, request=request)
 
 
 class LanguageMiddleware:

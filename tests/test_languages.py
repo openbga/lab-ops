@@ -275,3 +275,36 @@ def test_notices_to_other_people_are_worded_in_the_deployment_language(staff, mo
         assert outbox.attempt(notice.pk) == "not_sent"  # the handler found nothing to send
         assert translation.get_language() == "fr"  # the request's language is restored
     assert seen == [settings.LANGUAGE_CODE]
+
+
+def test_records_and_exports_are_rendered_in_the_deployment_language(monkeypatch):
+    """A printed or archived record reads the same whoever produced it (month names included)."""
+    seen = []
+
+    def render(*args, **kwargs):
+        seen.append(translation.get_language())
+
+    monkeypatch.setattr(languages, "render_to_string", render)
+    with translation.override("ar"):
+        languages.render_record("desk/record/report.html", {})
+        assert translation.get_language() == "ar"
+    assert seen == [settings.LANGUAGE_CODE]
+    for module in ("desk/record/service.py", "labeval/packages.py", "core/record_history_views.py"):
+        source = (ROOT / module).read_text()
+        assert "render_record(" in source and "render_to_string(" not in source, module
+
+
+def test_server_error_page_stays_english():
+    from django.template.loader import get_template
+
+    with translation.override("ar"):
+        page = get_template("500.html").render({})
+    assert '<html lang="en"' in page and ">Help<" in page and "مساعدة" not in page
+
+
+def test_menu_toggle_carries_its_labels_in_the_language(client, staff):
+    client.force_login(staff("reader", "technical"))
+    choose(client, "fr")
+    page = client.get(reverse("account-sessions")).text
+    assert 'data-vr-label-expand="Développer le menu"' in page
+    assert 'data-vr-label-collapse="Réduire le menu"' in page

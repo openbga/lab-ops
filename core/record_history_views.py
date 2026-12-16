@@ -14,13 +14,13 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import FileResponse
 from django.shortcuts import redirect, render
-from django.template.loader import render_to_string
 from django.urls import Resolver404, resolve
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.acting import holding
+from core.languages import render_record
 from dataimport.importing import FORMULA_STARTS
 from locations.timezones import reader_zone
 
@@ -238,7 +238,7 @@ def _export(request, family, pk, *, kind):
             if kind == "csv":
                 _write_csv(output, record_history, signatures, actor, exported_at)
             else:
-                report = render_to_string(
+                report = render_record(
                     "core/record_history_print.html",
                     {
                         "history": record_history,
