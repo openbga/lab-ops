@@ -1164,6 +1164,29 @@ Authenticated signing refusals appear in database Sign-in history and as `signin
 change events. The signing pause uses its own per-account counter. Keep credentials, bodies,
 URLs carrying tokens and ticket contents out of operational logs.
 
+## Published images
+
+Each stable release tag `vMAJOR.MINOR.PATCH` publishes a `linux/amd64` image built from the
+Dockerfile to `ghcr.io/openbga/lab-ops`. A maintainer can also publish from `main` or a release
+tag with **Actions → image → Run workflow**. The run's summary gives the image's
+`ghcr.io/openbga/lab-ops@sha256:…` reference and the 40-character source commit. The image's
+`org.opencontainers.image.revision` label records the same commit.
+
+Deploy by that digest, not by a tag: a later run can move the `sha-<commit>` and release tags.
+Before publishing, the run starts the image against a disposable database. It runs migrations
+and creates the laboratory, then checks `/ready/` and runs the scheduled jobs once.
+
+The image runs the web server on `$PORT` (8000 if unset). Run `python manage.py migrate
+--noinput` before each deployment and `python manage.py run_scheduled_jobs` from the same image
+as described in [Scheduled jobs](#scheduled-jobs). Give the scheduler `PUBLIC_URL`, since it
+has no request to take the address from. If you set `DATA_ENCRYPTION_KEYS`, give the web
+service and the scheduler the same value. The published image is built separately from the
+release's attached SBOM, so its operating-system packages can be newer.
+
+The first publish creates a private package. A repository owner makes it public once, under
+**Packages → lab-ops → Package settings → Change visibility**. Hosts pull without credentials
+afterwards. The organization must allow public packages.
+
 ## Software bill of materials
 
 Each release published on GitHub carries a software bill of materials (SBOM) of the container

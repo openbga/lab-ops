@@ -165,7 +165,8 @@ def test_full_tests_are_bounded_and_releases_have_an_independent_queue():
     assert full["concurrency"] == {
         "group": (
             "full-tests-${{ github.event.action == 'edited' && !github.event.changes.base "
-            "&& github.run_id || github.event_name == 'pull_request' && 'release' || 'integration' }}"
+            "&& github.run_id || github.event_name == 'pull_request' && 'release' "
+            "|| 'integration' }}"
         ),
         "cancel-in-progress": "false",
     }
