@@ -1211,6 +1211,11 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Keep indicator history exports in English (2026-12-16)
+
+  Printable history and CSV exports for quality indicator values and reviews now use English
+  month names regardless of your interface language.
+
 - **Fixed:** Prevent duplicate client account codes (2026-12-16, Client organizations)
 
   The organization form now rejects account codes that differ from another organization's code only in letter case.

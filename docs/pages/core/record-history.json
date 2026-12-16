@@ -67,7 +67,7 @@
         },
         {
           "label": "Quality indicator",
-          "description": "The indicator definition, each manual value and each review have separate histories. Open Record history beside the relevant record on the indicator page. Calculated monthly figures come from the current source records. These histories cover saved details, notes and decisions."
+          "description": "The indicator definition, each manual value and each review have separate histories. Open Record history beside the relevant record on the indicator page. Calculated monthly figures come from the current source records. These histories cover saved details, notes and decisions. Printable history and the CSV use English month names in record titles. Notes and decisions stay as entered."
         },
         {
           "label": "Management review and action",
