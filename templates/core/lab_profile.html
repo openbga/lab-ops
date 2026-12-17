@@ -42,7 +42,7 @@ Every staff role can read the profile. Only administrators see the actions.
     {% panel title="Contact details" heading_id="details-heading" %}
       {% fill actions %}{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-profile-edit' laboratory.pk %}">Edit contact details</a>{% endif %}{% endfill %}
       <dl class="vr-facts">
-        {% fact label="Phone" value=laboratory.phone empty="Not recorded" %}
+        {% fact label="Phone" value=laboratory.phone|phone_number empty="Not recorded" %}
         {% fact label="Email" empty="Not recorded" %}{% if laboratory.email %}<a href="mailto:{{ laboratory.email }}">{{ laboratory.email }}</a>{% endif %}{% endfact %}
         {% fact label="Website" value=laboratory.website empty="Not recorded" wide=True %}
       </dl>

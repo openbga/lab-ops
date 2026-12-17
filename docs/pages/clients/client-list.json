@@ -134,7 +134,7 @@
         },
         {
           "label": "Phone",
-          "description": "The main phone, or a dash. Sortable."
+          "description": "The main phone number reads left to right in every language. A dash means no number is recorded. Sortable."
         },
         {
           "label": "City, State",
@@ -205,6 +205,7 @@
     }
   ],
   "sources": [
+    "core/templatetags/ui.py",
     "clients/urls.py",
     "clients/views.py",
     "clients/models.py",

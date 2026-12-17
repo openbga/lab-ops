@@ -26,7 +26,7 @@ and contacts_note then replace the panel's title, heading id and footer.
           <td class="vr-wrap">{% if c.name %}{{ c.name }}{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
           <td class="vr-wrap">{% if c.title %}{{ c.title }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
-          <td class="vr-nowrap">{% if c.phone %}{{ c.phone }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td class="vr-nowrap">{% if c.phone %}{{ c.phone|phone_number }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

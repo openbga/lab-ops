@@ -250,7 +250,7 @@
         },
         {
           "label": "Contact",
-          "description": "The contact's name with their phone and email as tap-to-call and tap-to-email links, or No contact."
+          "description": "The contact's name with links to call or email them, or No contact. The phone number reads left to right in every language."
         },
         {
           "label": "Reported by",
@@ -785,6 +785,7 @@
     }
   ],
   "sources": [
+    "core/templatetags/ui.py",
     "desk/supply_stock.py",
     "desk/tests/test_supply_stock.py",
     "teams/access.py",
