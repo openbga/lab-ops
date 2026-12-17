@@ -72,8 +72,10 @@ def test_the_complaint_review_shows_the_record_opened_from_the_complaint(
     )
     client.force_login(lead2)
     page = client.get(reverse("desk:complaint-review", args=[decided.pk])).content.decode()
-    assert nc.number in page and "Reference recorded earlier" in page
-    assert nc.get_status_display() not in page[page.index("Corrective action") :][:400]
+    start = page.index("<dt>Corrective action</dt>")
+    fact = page[start : page.index("</div>", start)]
+    assert nc.number in fact and "Reference recorded earlier" in fact
+    assert nc.get_status_display() not in fact
     # Part of the complaint's record: the number stays, as text, while the module is off.
     LabModule.objects.filter(key="nonconformance").update(is_enabled=False)
     page = client.get(reverse("desk:complaint-review", args=[decided.pk])).content.decode()

@@ -1857,7 +1857,9 @@ def test_emergency_demo_reset_clears_use_review_and_reseeds_its_advertised_grant
     )
     assert grant_event.actor.username == "demo_admin" and grant_event.object_id == str(holder.pk)
     advertised = [
-        line for line in Announcement.objects.get().body.splitlines() if "emergency access" in line
+        line
+        for line in Announcement.objects.get(title="Demo accounts").body.splitlines()
+        if "emergency access" in line
     ]
     # Adapted (coordinator): the notice now writes each username in bold, as **name**:.
     assert len(advertised) == 1 and advertised[0].startswith("**demo_client_services**:")

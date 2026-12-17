@@ -254,7 +254,7 @@ def test_enabled_team_policy_refuses_to_publish_demo_accounts(demo_env):
 
 def test_the_clean_seed_reads_exactly_what_it_announces(demo_env):
     call_command("seed_demo", announce_accounts=True, verbosity=0)
-    body = Announcement.objects.get().body
+    body = Announcement.objects.get(title="Demo accounts").body
     for name, sentence in seed_demo.ANNOUNCED_ACCOUNTS:
         assert f"**{name}**: {sentence}" in body
         user = User.objects.get(username=name)
