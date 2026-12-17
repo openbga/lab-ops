@@ -151,6 +151,11 @@ def _directory_page(view):
 @_directory_page
 def client_list(request):
     directory = list_query(request.user)
+    directory["queryset"] = directory["queryset"].annotate(
+        has_active_contact=Exists(
+            ClientContact.objects.filter(client=OuterRef("pk"), is_active=True)
+        )
+    )
     more = (
         "organization_type",
         "country",
@@ -416,6 +421,7 @@ def client_detail(request, pk):
             "client": client,
             "children": scope.filter(parent=client).order_by("-is_active", "name"),
             "contacts": contacts,
+            "has_active_contact": any(contact.is_active for contact in contacts),
             "sites": sites,
             "portal_users": portal_users,
             **overview,

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 02:20-0500\n"
+"POT-Creation-Date: 2026-12-17 07:14-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -60,6 +60,12 @@ msgstr "Bahasa disimpan."
 msgid "Language"
 msgstr "Bahasa"
 
+msgid "Ticket number, subject or step"
+msgstr "Nomor tiket, subjek, atau langkah"
+
+msgid "No active contact"
+msgstr "Tidak ada kontak aktif"
+
 #, python-format
 msgid "%(waiting_count)s waiting for you"
 msgstr "Menunggu tanggapan Anda: %(waiting_count)s"
@@ -75,9 +81,6 @@ msgstr "Petunjuk"
 
 msgid "New ticket"
 msgstr "Tiket baru"
-
-msgid "On this page"
-msgstr "Di halaman ini"
 
 #, python-format
 msgid ""
@@ -112,6 +115,9 @@ msgid_plural ""
 msgstr[0] ""
 "Anda dapat memutuskan %(count)s permintaan persetujuan yang tertunda. <a "
 "href=\"%(url)s\">Tinjau permintaan</a>."
+
+msgid "On this page"
+msgstr "Di halaman ini"
 
 msgid "All new replies"
 msgstr "Semua balasan baru"
@@ -220,6 +226,13 @@ msgstr "Di pihak ketiga"
 msgid "Closed"
 msgstr "Ditutup"
 
+msgid ""
+"Includes ticket updates, approvals, reminders and quality alerts. This "
+"setting does not affect sign-in security notices."
+msgstr ""
+"Mencakup pembaruan tiket, persetujuan, pengingat, dan peringatan mutu. "
+"Pengaturan ini tidak memengaruhi pemberitahuan keamanan masuk."
+
 msgid "The laboratory"
 msgstr "Laboratorium"
 
@@ -234,6 +247,33 @@ msgstr "Tiket terbuka"
 
 msgid "Resolved tickets"
 msgstr "Tiket yang terselesaikan"
+
+msgid "Conversation"
+msgstr "Percakapan"
+
+msgid "Reply"
+msgstr "Balas"
+
+msgid "New reply"
+msgstr "Balasan baru"
+
+msgid "Overdue only"
+msgstr "Hanya yang terlambat"
+
+msgid "Limit staff access by team"
+msgstr "Batasi akses staf menurut tim"
+
+msgid "Unrestricted tickets"
+msgstr "Tiket tanpa pembatasan"
+
+msgid "Restricted tickets"
+msgstr "Tiket dengan akses terbatas"
+
+msgid "Location"
+msgstr "Lokasi"
+
+msgid "Assigned work"
+msgstr "Pekerjaan yang ditugaskan"
 
 msgid "Sign In"
 msgstr "Masuk"
@@ -315,6 +355,29 @@ msgstr ""
 msgid "Save"
 msgstr "Simpan"
 
+msgid "Sign-in history"
+msgstr "Riwayat masuk"
+
+#, python-format
+msgid ""
+"%(browser)s signed in at %(started)s. That browser goes to the sign-in page "
+"at its next request. Anything typed there and not saved is lost."
+msgstr ""
+"%(browser)s masuk pada %(started)s. Pada permintaan berikutnya, peramban "
+"tersebut akan membuka halaman masuk. Semua yang diketik di sana dan belum "
+"disimpan akan hilang."
+
+#, python-format
+msgid ""
+"Review up to %(recent_limit)s sign-ins, sign-outs and failed attempts from "
+"the last %(recent_days)s days."
+msgstr ""
+"Tinjau hingga %(recent_limit)s aktivitas masuk, keluar, dan percobaan yang "
+"gagal dalam %(recent_days)s hari terakhir."
+
+msgid "Where you are signed in"
+msgstr "Tempat Anda masuk"
+
 msgid "Please correct the error below."
 msgid_plural "Please correct the errors below."
 msgstr[0] "Perbaiki kesalahan di bawah ini."
@@ -388,6 +451,28 @@ msgstr ""
 msgid "Your entries were kept."
 msgstr "Isian Anda tetap disimpan."
 
+msgid "Search menu"
+msgstr "Cari di menu"
+
+msgid ""
+"Search by name or purpose. Down arrow moves to the first result. Escape "
+"clears the search."
+msgstr ""
+"Cari berdasarkan nama atau fungsi. Panah bawah menuju hasil pertama. Escape "
+"menghapus pencarian."
+
+msgid "Expand menu"
+msgstr "Bentangkan menu"
+
+msgid "Collapse menu"
+msgstr "Ciutkan menu"
+
+msgid "Matches"
+msgstr "Hasil"
+
+msgid "No matches. Try a name or task."
+msgstr "Tidak ada hasil. Coba nama atau tugas."
+
 msgid "Dismiss"
 msgstr "Tutup"
 
@@ -446,14 +531,8 @@ msgstr "Autentikasi dua faktor"
 msgid "Time zone"
 msgstr "Zona waktu"
 
-msgid "Where you are signed in"
-msgstr "Tempat Anda masuk"
-
 msgid "Assistant connections"
 msgstr "Koneksi asisten"
-
-msgid "Sign-in history"
-msgstr "Riwayat masuk"
 
 msgid "Email notices"
 msgstr "Pemberitahuan email"
@@ -473,12 +552,6 @@ msgstr "Utama"
 msgid "Close navigation"
 msgstr "Tutup navigasi"
 
-msgid "Expand menu"
-msgstr "Bentangkan menu"
-
-msgid "Collapse menu"
-msgstr "Ciutkan menu"
-
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
 msgstr ""
@@ -493,3 +566,6 @@ msgstr "Cari"
 
 msgid "Portal"
 msgstr "Portal"
+
+msgid "Ticket number, subject or task"
+msgstr "Nomor tiket, subjek, atau tugas"

@@ -180,7 +180,6 @@ def guidance_attrs(*, category=False):
 
 class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
     groups = (
-        ("What it is about", (("category", "col-md-8"), ("priority", "col-md-4"))),
         (
             "Who it is from",
             (
@@ -193,6 +192,7 @@ class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
                 ("country", "col-md-6"),
             ),
         ),
+        ("What it is about", (("category", "col-md-8"), ("priority", "col-md-4"))),
         (
             "The ticket",
             (

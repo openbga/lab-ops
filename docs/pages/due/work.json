@@ -8,8 +8,7 @@
     {
       "title": "Find work that is overdue",
       "steps": [
-        "On a phone, open [[Filter and sort]].",
-        "Choose [[Overdue only]] under [[Timing]] and select [[Apply]].",
+        "Select [[Overdue only]] at the top of the page to keep your current view and work type.",
         "Open the record identifier to see the work."
       ]
     },
@@ -184,7 +183,7 @@
         },
         {
           "label": "Timing",
-          "description": "All dates is the default. Overdue only shows work that carries the Overdue label."
+          "description": "All dates is the default. Overdue only shows work that carries the Overdue label. The Overdue only shortcut applies this filter from page one, keeping the view, work type and order. Remove the Timing filter to return to all dates."
         },
         {
           "label": "Filter and sort",

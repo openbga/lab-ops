@@ -769,7 +769,8 @@ time,
 
 /* A value that can be one long unbroken word (a username) wraps anywhere, so its row fits its
    card. */
-.vr-break-anywhere {
+.vr-break-anywhere,
+.vr-break-anywhere code {
   overflow-wrap: anywhere;
 }
 
@@ -2065,7 +2066,115 @@ html:hover::-webkit-scrollbar-thumb,
 
 .vr-sidenav .offcanvas-body {
   display: block;
-  padding: var(--vr-space-2) var(--vr-space-2) var(--vr-space-8) var(--vr-space-3);
+  padding: 0 var(--vr-space-2) var(--vr-space-8) var(--vr-space-3);
+}
+
+.vr-menu-tools {
+  position: sticky;
+  top: 0;
+  z-index: var(--vr-z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vr-space-1);
+  padding-block: var(--vr-space-3);
+  background: var(--vr-rail-bg);
+}
+
+.vr-menu-search {
+  container: menu-search / inline-size;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  color: var(--vr-topbar-text-muted);
+}
+
+.vr-menu-search .form-control {
+  min-height: var(--vr-control-height);
+  padding-inline: var(--vr-space-8) var(--vr-control-height);
+  color: var(--vr-topbar-text);
+  background: var(--vr-shell-hover);
+  border-color: var(--vr-topbar-text-muted);
+  font-size: var(--vr-font-size-2);
+}
+
+.vr-menu-search .form-control::placeholder {
+  color: var(--vr-topbar-text-muted);
+}
+
+.vr-menu-search > .vr-icon,
+.vr-menu-search kbd {
+  position: absolute;
+  pointer-events: none;
+}
+
+.vr-menu-search > .vr-icon {
+  inset-inline-start: var(--vr-space-2-5);
+}
+
+.vr-menu-search kbd {
+  inset-inline-end: var(--vr-space-2);
+  padding: 0;
+  font-size: var(--vr-font-size-1);
+  color: inherit;
+  background: transparent;
+}
+
+.vr-menu-search input:not(:placeholder-shown) ~ kbd {
+  display: none;
+}
+
+/* The hint yields to the prompt. A typed query still reserves the clear button. */
+@container menu-search (width < 10.25rem) {
+  .vr-menu-search kbd {
+    display: none;
+  }
+
+  .vr-menu-search .form-control:placeholder-shown {
+    padding-inline-end: var(--vr-space-2);
+  }
+}
+
+.vr-menu-search .vr-search-clear,
+.vr-menu-search .vr-search-clear:hover {
+  color: var(--vr-topbar-text);
+}
+
+.vr-menu-reason {
+  margin: 0 var(--vr-space-3) var(--vr-space-2);
+  color: var(--vr-topbar-text-muted);
+  font-size: var(--vr-font-size-1);
+  line-height: var(--vr-line-height-snug);
+  overflow-wrap: anywhere;
+}
+
+.vr-menu-tab small {
+  display: block;
+  font-size: var(--vr-font-size-1);
+}
+
+@media (max-width: 575.98px) {
+  .vr-menu-search .vr-search-clear {
+    width: var(--vr-touch-target);
+  }
+}
+
+.vr-menu-result {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--vr-topbar-text-muted);
+  font-size: var(--vr-font-size-2);
+}
+
+.vr-menu-result:empty {
+  /* Keep the live region available before its first update, without a gap in the menu. */
+  position: absolute;
+}
+
+.vr-sidenav, .vr-sidenav .offcanvas-body {
+  scroll-padding-top: calc(var(--vr-control-height) + var(--vr-space-12));
 }
 
 .vr-nav-list + .vr-nav-section,
@@ -2293,10 +2402,10 @@ a.vr-navlink[aria-current]:hover {
     display: flex;
     align-items: center;
     gap: var(--vr-space-2-5);
-    width: 100%;
+    width: var(--vr-control-height);
+    justify-content: center;
     min-height: var(--vr-nav-item-height);
-    margin-bottom: var(--vr-space-2);
-    padding: 0 var(--vr-space-3);
+    padding: 0;
     background: transparent;
     color: var(--vr-topbar-text-muted);
     border: 0;
@@ -2336,7 +2445,14 @@ a.vr-navlink[aria-current]:hover {
     padding: 0;
   }
 
-  .vr-nav-collapsed .vr-nav-toggle-label,
+  .vr-nav-collapsed .vr-menu-search {
+    display: none;
+  }
+
+  .vr-nav-collapsed .vr-menu-tools {
+    justify-content: center;
+  }
+
   .vr-nav-collapsed .vr-sidenav .vr-navlink > span {
     position: absolute;
     width: 1px;
@@ -2735,7 +2851,7 @@ a.vr-navlink[aria-current]:hover {
 
 /* Selected rows: the selection fill, also while hovered and in DataTables-enhanced lists. */
 .vr-table > tbody > tr:has(> * > input[type="checkbox"]:checked),
-.vr-table > tbody > tr:has(> * > .form-check > input[type="checkbox"]:checked) {
+.vr-table > tbody > tr:has(> * > :is(.form-check, .vr-ticket-select) > input[type="checkbox"]:checked) {
   --vr-row-fill: var(--vr-selection);
 }
 
@@ -2817,8 +2933,15 @@ a.vr-navlink[aria-current]:hover {
 }
 
 /* Leave room for dates and controls when several text columns share a record panel. */
-.vr-table.vr-table-compact > tbody > tr > .vr-wrap {
+.vr-table.vr-table-compact > tbody > tr > .vr-wrap,
+.vr-table-compact td:has(> a[href^="mailto:"]) {
   min-width: 9rem;
+}
+
+/* A long email address must not push the contact's phone number off the panel. */
+.vr-table-compact td > a[href^="mailto:"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* A list in a cell (intended tests, containers) wraps its items, so a record table fits its card. */
@@ -5310,8 +5433,16 @@ details.card:not([open]) > summary.card-header {
   --vr-queue-tint: var(--vr-info-bg);
 }
 
-.vr-queue-list li:nth-child(odd) .vr-queue-link {
+.vr-queue-list li:nth-child(odd) {
+  border-radius: var(--vr-radius-lg);
   background: var(--vr-row-stripe);
+}
+
+.vr-queue-empty .vr-queue-copy strong,
+.vr-queue-empty .vr-queue-count {
+  color: var(--vr-text-muted);
+  font-size: var(--vr-font-size-3);
+  font-weight: var(--vr-font-weight-regular);
 }
 
 .vr-queue-list li .vr-queue-link:hover {
@@ -5623,6 +5754,12 @@ details.card:not([open]) > summary.card-header {
     flex-wrap: wrap;
     padding-bottom: var(--vr-space-2);
     font-size: var(--vr-font-size-3);
+  }
+
+  /* A stacked row shares its width with the field label, even for long statuses. */
+  table.vr-table[data-vr-grid]:not(.vr-table-scroll) td .vr-status {
+    white-space: normal;
+    border-radius: var(--vr-radius-lg);
   }
 
   table.vr-table:not(.vr-table-scroll) th[scope="row"] > .vr-row-link {
@@ -6251,12 +6388,45 @@ p.vr-entry-contact {
   }
 
   #ticket-list .vr-clock-badge time {
+    display: block;
     white-space: normal;
+  }
+
+  #ticket-list table:not(:has([data-vr-col="laboratory"])) .vr-clock-badge time {
+    white-space: nowrap;
   }
 
   #ticket-list table:has([data-vr-col="laboratory"]) .vr-sort {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* Keep the two locked columns together at the head of each phone row. */
+@media (max-width: 575.98px) {
+  #ticket-list table.vr-table > tbody > tr {
+    display: grid;
+    grid-template-columns: var(--vr-touch-target) minmax(0, 1fr);
+    column-gap: var(--vr-space-2);
+  }
+
+  #ticket-list table.vr-table > tbody > tr > td:first-child {
+    min-width: 0;
+  }
+
+  #ticket-list table.vr-table > tbody > tr > td:not(:first-child) {
+    grid-column: 1 / -1;
+  }
+
+  #ticket-list .vr-ticket-select {
+    display: grid;
+    place-items: center;
+    width: var(--vr-touch-target);
+    height: var(--vr-touch-target);
+  }
+
+  #ticket-list .vr-ticket-select input {
+    margin: 0;
   }
 }
 

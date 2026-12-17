@@ -32,6 +32,7 @@ from core.templatetags.navigation import (
     STAFF_MENU_ROLES,
     STAFF_NAV,
     STAFF_SECTIONS,
+    menu_descriptions,
 )
 
 pytestmark = pytest.mark.django_db
@@ -297,6 +298,20 @@ def test_shared_routes_name_declared_routes_and_other_items():
         assert ROUTE_ITEMS[route] not in alternatives, route
 
 
+def test_search_descriptions_cover_the_staff_menu_and_only_the_supplied_items():
+    from core.page_docs import document_for_route
+
+    descriptions = menu_descriptions([{"items": STAFF_KEYS}])
+    assert set(descriptions) == {item.url_name for item in STAFF_NAV}
+    calendars = ITEMS["business-calendars"].url_name
+    guide = document_for_route(calendars)
+    assert guide["purpose"] in descriptions[calendars]
+    assert guide["summary"] in descriptions[calendars]
+    assert guide["tasks"][0]["title"] in descriptions[calendars]
+    assert "Workspace controls" not in descriptions[calendars]
+    assert menu_descriptions([{"items": ["dashboard"]}]) == {"dashboard": descriptions["dashboard"]}
+
+
 def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
     grouped = [key for _, _, keys in STAFF_SECTIONS for key in keys]
     assert len(grouped) == len(set(grouped))
@@ -374,6 +389,8 @@ def test_staff_menu_matches_work_capabilities_and_every_destination_opens(client
     assert response.status_code == 200
     assert sidebar_links(response) == menu_urls(ROLE_MENUS[role])
     nav = region(response.content, '<nav class="vr-sidenav')
+    assert 'id="vr-menu-search"' in nav
+    assert ("opening hours and holidays" in nav) == ("business-calendars" in ROLE_MENUS[role])
     # Hidden destinations must not leave empty headings or inaccessible list labels behind.
     for key, label, keys in STAFF_SECTIONS:
         if label:

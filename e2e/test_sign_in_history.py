@@ -67,7 +67,8 @@ def test_a_portal_account_reads_its_history_on_a_phone(page: Page, demo):
     expect(rows(page).first).to_contain_text("This browser")
     expect(page.get_by_text("Check the attempts that failed")).to_have_count(0)
     # The way to Where you are signed in, to sign out a session it lists.
-    page.get_by_role("link", name="Where you are signed in").last.click()
+    activity = page.get_by_role("region", name="Recent activity")
+    activity.get_by_role("link", name="Where you are signed in").press("Enter")
     expect(page.get_by_role("heading", level=1, name="Where you are signed in")).to_be_visible()
 
 

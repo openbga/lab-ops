@@ -292,7 +292,7 @@
         },
         {
           "label": "Filter and sort (phones)",
-          "description": "On a phone the search, filters, Apply, Clear all, Columns and the sort choices are behind one Filter and sort button, so the first rows show straight away. The button shows how many filters are active. Tickets show as stacked rows instead of a wide table."
+          "description": "On a phone the search, filters, Apply, Clear all, Columns and the sort choices are behind one Filter and sort button, so the first rows show straight away. The button shows how many filters are active. Tickets show as stacked rows. Select the checkbox beside a number for a bulk change, or the number itself to open the ticket."
         },
         {
           "label": "Region",
@@ -342,7 +342,7 @@
         },
         {
           "label": "Priority",
-          "description": "Low, Normal, High or Urgent. Sorting orders by urgency, not alphabetically."
+          "description": "High and Urgent have a warning symbol. Low and Normal appear as plain text. Sorting orders by urgency, not alphabetically."
         },
         {
           "label": "Organization",

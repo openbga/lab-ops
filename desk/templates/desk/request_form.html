@@ -20,7 +20,7 @@ section; its notice (Put back, Discard) at the top of the form.
     <div class="row g-3">
       {% for field, css in fields %}<div class="{{ css }}">{{ field.as_field_group }}</div>{% endfor %}
     </div>
-    {% if forloop.first %}<div id="category-section" aria-live="polite">{% include "desk/_category_section.html" %}</div>{% endif %}
+    {% if fields.0.0.name == "category" %}<div id="category-section" aria-live="polite">{% include "desk/_category_section.html" %}</div>{% endif %}
   </fieldset>
   {% endfor %}{% endwith %}
 {% endform_page %}

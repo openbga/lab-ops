@@ -224,7 +224,9 @@ class Counted:
     @property
     def part_links(self):
         """Filter links beside the main link. A link must never contain another link."""
-        return [part for part in self.parts if part["url"]] if self.row.link_parts else []
+        if not self.row.link_parts:
+            return []
+        return [part for part in self.parts if part["url"] and (part["count"] or part["show_zero"])]
 
     @property
     def details(self):
@@ -541,6 +543,7 @@ MY_OPEN = Row(
     tone="info",
     oldest=_latest_assignment_to,
     oldest_label="Oldest assigned to you",
+    link_parts=True,
     parts=(
         Part("overdue", "overdue", _clock("overdue"), {"clock": "overdue"}),
         Part("due_soon", "due soon", _clock("due_soon"), {"clock": "due_soon"}, tone="warning"),

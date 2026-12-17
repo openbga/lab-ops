@@ -10,7 +10,7 @@
     {
       "title": "Reply to the laboratory",
       "steps": [
-        "Write your message in [[Your reply]] under Reply.",
+        "Select [[Conversation]] to read the messages, then [[Reply]] to jump to [[Your reply]].",
         "Select [[Send reply]]. Your message joins the Conversation."
       ]
     },
@@ -56,6 +56,10 @@
     {
       "title": "Header and notices",
       "items": [
+        {
+          "label": "Conversation and Reply",
+          "description": "Conversation jumps to the messages. Reply moves to the message field when the ticket accepts replies. It sends nothing until you select Send reply. When a decision is waiting for you, Review client approval stays the main action."
+        },
         {
           "label": "Status",
           "description": "Where the ticket stands, in your wording: With the laboratory, Waiting for you, With a third party, Resolved or Closed. The header also shows the ticket number, the topic and the site."

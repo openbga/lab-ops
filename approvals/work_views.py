@@ -10,6 +10,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
@@ -46,7 +47,7 @@ def todo_query(user, *, now, team=None, teams=None):
     return {
         "queryset": waiting.select_related("ticket__team", "slot"),
         "form_class": partial(WorkFilter, teams=teams),
-        "search_fields": ("ticket__number", "slot__name"),
+        "search_fields": ("ticket__subject", "ticket__number", "slot__name"),
         "filter_fields": {},
         "refine": lambda qs, data: work.overdue(qs, now) if data["overdue"] else qs,
     }
@@ -81,7 +82,7 @@ def todo(request):
             template="approvals/work_list.html",
             title="To decide",
             inline=inline,
-            placeholder="Ticket number or step",
+            placeholder=_("Ticket number, subject or step"),
             extra={"now": now, "team": team},
         )
 

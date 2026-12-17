@@ -59,7 +59,11 @@ def test_ticket_actions_lists_and_workflow(
         assert page.status_code == 200
         assert list(page.context["page_obj"]) == [task]
         assert b"Overdue" in page.content and b"Confirm address" in page.content
-        assert not list(client.get(path, {"q": "Other task"}).context["page_obj"])
+        assert ticket.subject in page.text
+        assert list(client.get(path, {"q": "billing"}).context["page_obj"]) == [task]
+        missing = client.get(path, {"q": "Other task"})
+        assert not list(missing.context["page_obj"])
+        assert "No tasks match these filters" in missing.text
     assert client.get(finish).status_code == 200
     member.delete()
     assert client.get(finish).status_code == 404

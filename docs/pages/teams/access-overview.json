@@ -26,10 +26,10 @@
   ],
   "sections": [
     {"title": "Setting and history", "items": [
-      {"label": "On or Off", "description": "With On, active staff with a laboratory role normally need to belong to the ticket's current team. Administrators and supervisors skip the team check. Off allows ordinary cross-team access to unrestricted tickets. Lists, search, counts, history and notices use the reader’s scope. The page and setting change require the administrator role."},
+      {"label": "Limit staff access by team (On or Off)", "description": "With On, active staff with a laboratory role normally need to belong to the ticket's current team. Administrators and supervisors skip the team check. Off allows ordinary cross-team access to unrestricted tickets. Lists, search, counts, history and notices use the reader’s scope. The page and setting change require the administrator role."},
       {"label": "Last changed", "description": "The time of the latest recorded change. Omitted before the first recorded change."},
       {"label": "Edit team access", "description": "Opens the setting and reason form. Each save is attributed and requires recent identity confirmation."},
-      {"label": "History", "description": "The latest 20 setting changes, oldest first, with the previous and new values, reason, who made the change and when. Earlier changes stay recorded. No changes recorded appears before the first change."}
+      {"label": "History", "description": "The count is the number shown. The list shows up to 20 recent setting changes, oldest first, with the previous and new values, reason, who made the change and when. Earlier changes stay recorded. No changes recorded appears before the first change."}
     ]},
     {"title": "Membership and grants", "items": [
       {"label": "Teams", "description": "Opens the team list. Administrators and supervisors add or remove members on each team’s page. Membership gives access to the team's tickets subject to location limits. Changing the setting keeps memberships."},
