@@ -6,7 +6,6 @@ import pytest
 from conftest import DESKTOP
 from helpers import (
     column_headers,
-    column_values,
     make_clients,
     make_user,
     pick,
@@ -33,7 +32,9 @@ def test_grid_columns_page_size_and_sort_are_saved_per_user(page: Page, demo):
     sign_in(page, "pref_first", PASSWORD)
     page.goto("/clients/")
     defaults = column_headers(page)
-    assert column_values(page, "Organization")[0].startswith("Example ")  # name, ascending
+    first_row_header = page.get_by_role("table").get_by_role("rowheader").first
+    first_name = first_row_header.get_by_role("link")
+    expect(first_name).to_have_text(re.compile("^Example "))  # name, ascending
     page.get_by_role("button", name="Columns", exact=True).click()
     dialog = page.get_by_role("dialog", name="Columns")
     dialog.get_by_role("checkbox", name="City", exact=True).uncheck()
@@ -46,12 +47,13 @@ def test_grid_columns_page_size_and_sort_are_saved_per_user(page: Page, demo):
         "link", name=re.compile("^Organization")
     ).click()
     expect(page).to_have_url(re.compile(r"sort=-name"))
-    assert column_values(page, "Organization")[0] == "Synthetic Organization 060"
+    expect(first_name).to_have_text("Synthetic Organization 060")
+    expect(first_row_header).to_contain_text("No active contact")
     settled(page)
 
     page.goto("/clients/")  # no parameters: the saved sort, page size and columns apply
     expect(page.get_by_text(re.compile(r"Showing 1–50"))).to_be_visible()
-    assert column_values(page, "Organization")[0] == "Synthetic Organization 060"
+    expect(first_name).to_have_text("Synthetic Organization 060")
     assert "City" not in column_headers(page)
     assert page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('vr-grid'))") == []
     sign_out(page)
@@ -61,13 +63,13 @@ def test_grid_columns_page_size_and_sort_are_saved_per_user(page: Page, demo):
     page.goto("/clients/")
     expect(page.get_by_text(re.compile(r"Showing 1–25"))).to_be_visible()
     assert column_headers(page) == defaults
-    assert column_values(page, "Organization")[0].startswith("Example ")
+    expect(first_name).to_have_text(re.compile("^Example "))
     sign_out(page)
 
     sign_in(page, "pref_first", PASSWORD)  # and the first user's settings are still there
     page.goto("/clients/")
     expect(page.get_by_text(re.compile(r"Showing 1–50"))).to_be_visible()
-    assert column_values(page, "Organization")[0] == "Synthetic Organization 060"
+    expect(first_name).to_have_text("Synthetic Organization 060")
     assert "City" not in column_headers(page)
 
 
