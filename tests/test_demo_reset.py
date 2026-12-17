@@ -80,7 +80,7 @@ def test_reset_returns_a_used_demo_to_the_seed_state(demo):
         expected_revision=1,
         reason="Pause the synthetic training register.",
     )
-    withdraw_announcement(actor=admin, pk=Announcement.objects.get().pk)
+    withdraw_announcement(actor=admin, pk=Announcement.objects.get(title="Demo accounts").pk)
     save_announcement(
         actor=admin, instance=Announcement(title="Left behind", body="x", show_on_sign_in=True)
     )
@@ -89,7 +89,10 @@ def test_reset_returns_a_used_demo_to_the_seed_state(demo):
     assert state() == seeded
     assert User.objects.get(username="demo_technical").check_password(SHARED)
     assert User.objects.get(username="demo_admin").check_password(ADMIN_ONLY)
-    assert [a.title for a in announcements_for(AnonymousUser())] == ["Demo accounts"]
+    assert [a.title for a in announcements_for(AnonymousUser())] == [
+        "Demo accounts",
+        "Free hosting for small labs",
+    ]
     assert Client.objects.order_by("pk").first().pk == 1  # identity columns restart too
 
 

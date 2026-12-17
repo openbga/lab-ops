@@ -1216,6 +1216,13 @@ permissions, organization, site access and approval authority. On a fresh demons
 `demo_client` can decide eligible clinic tickets and has a pending decision on the portal
 home page. Self-approval starts off. Running the seed again preserves existing portal grants.
 
+The same option posts a second announcement, **Free hosting for small labs**, with BGASoft's
+registration link, on the sign-in page and the staff dashboard. **Demo accounts** stays first on
+the sign-in page. The seed posts each of the two once, by title, and leaves one that exists, even
+if it was changed or withdrawn. The account list ends with `DEMO_RESET_NOTE` when it is set,
+otherwise with a sentence saying the demonstration can be reset at any time. Without
+`--announce-accounts`, neither is posted.
+
 Publishing credentials requires a demonstration
 initialized from an empty database, with team and regional ticket access off and no regional
 grants on the shared accounts.
