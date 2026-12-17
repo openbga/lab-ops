@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from django.db.models import Count, Q
 from django.urls import reverse
+from django.utils.text import slugify
 
 from accounts.roles import ROLES
 from desk.date_filters import between_dates
@@ -295,7 +296,7 @@ def details(reading, params):
         selected = teams[0]
     active = annotate_clock_state(tickets.filter(status__in=ACTIVE), reading.now)
     show_overdue_work = dashboards.human_staff(reading)
-    return {
+    tables = {
         "work": _count("work", _work, rows, active),
         "ages": _count("ages", _ages, rows, active, reading),
         "show_overdue_work": show_overdue_work,
@@ -306,3 +307,11 @@ def details(reading, params):
         "members": _count("members", _members, selected, active),
         "performance": performance(tickets, reading.now),
     }
+    # Offer only destinations that rendered a heading in this reading.
+    panels = [tables[key] for key in ("work", "ages", "overdue_work", "members")]
+    tables["toc"] = [
+        (f"{slugify(panel['title'])}-heading", panel["title"])
+        for panel in (*panels, *tables["performance"])
+        if panel
+    ]
+    return tables

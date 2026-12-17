@@ -20,7 +20,7 @@
       {% for ask in page_obj %}
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'desk:request-detail' ask.ticket.pk %}#approvals-heading">{{ ask.ticket.number }}</a></th>
-          <td class="vr-wrap">{{ ask.slot.name }}</td>
+          <td class="vr-wrap"><div>{{ ask.slot.name }}<span class="vr-sub">{{ ask.ticket.subject }}</span></div></td>
           <td class="vr-wrap">{{ ask.ticket.team.name }}</td>
           <td><time datetime="{% reader_time ask.asked_at 'c' %}">{% reader_time ask.asked_at %}</time></td>
           <td><div>{% if ask.due_at %}<time datetime="{% reader_time ask.due_at 'c' %}">{% reader_time ask.due_at %}</time>{% if ask.due_at < now %} {% status label="Overdue" tone="danger" plain=True %}{% endif %}{% else %}<span class="vr-muted">No target</span>{% endif %}</div></td>

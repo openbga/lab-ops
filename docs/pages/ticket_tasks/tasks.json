@@ -10,7 +10,7 @@
       "Open the ticket number to read the task."]},
     {"title": "See a team's work", "steps": [
       "Select [[Team tasks]] and choose the team.",
-      "Use [[Search]] for a task title or ticket number, then select [[Apply]]."]},
+      "Use [[Search]] for a task title, ticket subject or number, then select [[Apply]]."]},
     {"title": "Record what happened", "steps": [
       "Open the ticket number and choose [[Finish task]] on the task.",
       "Choose [[Done]] or [[Cancelled]] and describe the work or the reason for cancelling."]}
@@ -29,12 +29,12 @@
     {"title": "Columns and actions", "items": [
       {"label": "Ticket", "description": "Select the number to go to this task on the ticket. Several rows can point to the same ticket."},
       {"label": "Due", "description": "The optional due date. An overdue task has passed that date at the performing laboratory. A single laboratory uses the organization's day. A dash means no due date."},
-      {"label": "Task", "description": "The title. The ticket holds its note, who added it and when, and any recorded outcome."},
+      {"label": "Task", "description": "The task title with the ticket subject below it. The ticket holds its note, who added it and when, and any recorded outcome."},
       {"label": "Team and Person", "description": "The responsible team and any named team member. Team only means anyone on that team with access can act."},
       {"label": "Finish task", "description": "On the ticket, an eligible task team member or supervisor can finish or cancel the task once. Every open task blocks resolution."}
     ]},
     {"title": "Filters and table controls", "items": [
-      {"label": "Search and Due", "description": "Search up to 200 characters anywhere in the title or ticket number. All dates includes undated tasks. Overdue shows only tasks past their due date. On a phone use Filter and sort."},
+      {"label": "Search and Due", "description": "Search up to 200 characters anywhere in the task title, ticket subject or number. All dates includes undated tasks. Overdue shows only tasks past their due date. On a phone use Filter and sort."},
       {"label": "Apply and Clear all", "description": "Apply the filters together. Remove a filter or clear them all to widen the list. Fix any invalid filter before results appear. An empty unfiltered list means you have no visible open tasks here."},
       {"label": "Columns and sorting", "description": "Choose which columns to display and their order. Select a heading to sort within overdue and other tasks. The default is earliest due date first, undated last, then creation order for ties. Person sorts by username."},
       {"label": "Rows per page", "description": "Choose 25, 50 or 100 and use the page links. Your sort, row count and column layout are saved."}

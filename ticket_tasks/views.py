@@ -7,6 +7,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 
 from accounts.roles import require_staff
@@ -32,7 +33,7 @@ def queue_query(actor, *, now, team=None):
     return {
         "queryset": tasks,
         "form_class": TaskFilter,
-        "search_fields": ("title", "ticket__number"),
+        "search_fields": ("ticket__subject", "title", "ticket__number"),
         "filter_fields": {},
         "refine": lambda qs, data: qs.filter(is_overdue=True) if data.get("overdue") else qs,
     }
@@ -61,7 +62,7 @@ def queue(request, pk=None):
             template="ticket_tasks/list.html",
             title=f"Team tasks · {team.name}" if team else "My tasks",
             inline=("overdue",),
-            placeholder="Task title or ticket number",
+            placeholder=_("Ticket number, subject or task"),
             extra={"team": team, "teams": Team.objects.all()},
         )
 

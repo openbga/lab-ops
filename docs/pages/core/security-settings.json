@@ -285,7 +285,7 @@
         },
         {
           "label": "In force",
-          "description": "The value the running application uses now, worked out when the page opens. Counts are of active accounts or active fields at that moment."
+          "description": "The bold value is what the running application uses when you open the page. Counts are of active accounts or active fields at that moment."
         },
         {
           "label": "Set by",

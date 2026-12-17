@@ -161,9 +161,30 @@ def test_broken_local_links_fail_the_check(tmp_path):
 
 def test_only_the_published_copy_counts_visits(tmp_path):
     published = builder.build(tmp_path / "published", analytics=True)
-    for page in ("index.html", "roadmap/index.html"):
-        assert (published / page).read_text().count("plausible.io/js/") == 1
+    for page in published.rglob("*.html"):
+        assert page.read_text().count("plausible.io/js/") == 1
     assert "plausible" not in OVERVIEW + FRAME
+
+
+def test_workflow_guides_are_reachable_and_have_distinct_search_previews(site):
+    readme = (ROOT / "README.md").read_text()
+    titles, descriptions = set(), set()
+    for slug in ("", "help-desk/", "client-portal/", "client-records/", "complaints/"):
+        page = (site / slug / "index.html").read_text()
+        if slug:
+            assert f'href="{slug}"' in OVERVIEW
+            assert 'href="../"' in page
+            assert 'href="https://openbga-lab-ops.onrender.com/"' in page
+        assert f'<link rel="canonical" href="{SITE_URL}{slug}">' in page
+        assert page.count("<h1 ") == 1
+        assert "plausible.io/js/" not in page
+        title = re.search(r"<title>(.+?)</title>", page)[1]
+        description = re.search(r'<meta name="description" content="([^"]+)">', page)[1]
+        assert title not in titles and description not in descriptions
+        titles.add(title)
+        descriptions.add(description)
+        for account in re.findall(r"<code>(demo_\w+)</code>", page):
+            assert f"`{account}`" in readme, account
 
 
 def test_structured_data_says_the_software_is_free_and_agpl(site):

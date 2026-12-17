@@ -1,5 +1,5 @@
 {% extends "layouts/portal.html" %}
-{% load request_forms ui %}
+{% load i18n request_forms ui %}
 {% comment %}
 Client portal request list (requirement P1): the requests this account may see
 (desk.portal_scope.portal_requests), open first (the Status sort), filterable by status and new replies from the laboratory.
@@ -10,11 +10,12 @@ toolbar context. Never shows team, assignee, priority or clocks.
 {% block page_actions %}{% portal_new_request_url as create_url %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New ticket</a>{% endblock %}
 {% block content %}
 {% portal_new_request_url as create_url %}
-{% panel title="Tickets" table=True hidden_title=True %}
+{% translate "New reply" as new_reply %}
+{% panel title="Tickets" heading_id="portal-tickets-heading" table=True hidden_title=True %}
   {% grid_toolbar label="Filter tickets" grid="portal.requests" invalid=filter_form.errors chips=active_filters sort=sort %}
   {% list_results items=page_obj noun="tickets" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No tickets are hidden by an invalid filter." no_results_title="No tickets match these filters" empty_title="No tickets yet" empty_body="Open a ticket when you need something from the laboratory." action_url=create_url action_label="New ticket" %}
   <div class="vr-table-wrap">
-    <table class="table table-hover vr-table" data-vr-grid="portal.requests" data-vr-grid-version="1">
+    <table class="table table-hover vr-table" aria-labelledby="portal-tickets-heading" data-vr-grid="portal.requests" data-vr-grid-version="1">
       <thead>
         <tr>
           {% sort_header label="Ticket" asc="number" desc="-number" col="number" locked=True %}
@@ -28,7 +29,7 @@ toolbar context. Never shows team, assignee, priority or clocks.
       {% chosen_query_string as list_query %}<tbody>
         {% for item in page_obj %}
         <tr>
-          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ item.number }}</a></th>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ item.number }}</a>{% if item.has_new_reply %}<div>{% status label=new_reply tone="info" plain=True %}</div>{% endif %}</th>
           <td>{{ item.subject }}</td>
           <td>{{ item.category.portal_label }}</td>
           <td>{{ item.site.name|default:"—" }}</td>

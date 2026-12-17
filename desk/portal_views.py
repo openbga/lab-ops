@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -72,7 +73,7 @@ def request_list(request):
         query = ticket_list_query(reader)
         query["queryset"] = ordered_for_queue(
             with_approval_state(query["queryset"]).select_related("category", "site")
-        )
+        ).annotate(has_new_reply=F("unread"))
         return list_response(
             request,
             **query,

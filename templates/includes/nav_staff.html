@@ -1,8 +1,20 @@
-{% load navigation %}{% comment %}
+{% load i18n navigation ui %}{% comment %}
 Staff work destinations and their visibility are declared in core/templatetags/navigation.py.
 Empty sections disappear. Views and domain services continue to enforce every permission.
 {% endcomment %}
 {% staff_nav_sections as sections %}
+{% menu_descriptions sections as menu_guides %}
+<div class="vr-menu-tools">
+  <div class="vr-menu-search" hidden>
+    <label class="visually-hidden" for="vr-menu-search">{% translate "Search menu" %}</label>
+    {% icon name="search" %}
+    <input type="search" class="form-control form-control-sm" id="vr-menu-search" placeholder="{% translate "Search menu" %}" autocomplete="off" spellcheck="false" aria-describedby="vr-menu-help" aria-keyshortcuts="Control+k Meta+k">
+    <kbd aria-hidden="true"></kbd>
+    <span id="vr-menu-help" class="visually-hidden">{% translate "Search by name or purpose. Down arrow moves to the first result. Escape clears the search." %}</span>
+  </div>
+  <button type="button" class="vr-nav-toggle" data-vr-nav-toggle aria-controls="vr-nav" aria-expanded="{% if nav_collapsed %}false{% else %}true{% endif %}" aria-label="{% if nav_collapsed %}{% translate "Expand menu" %}{% else %}{% translate "Collapse menu" %}{% endif %}" data-vr-label-expand="{% translate "Expand menu" %}" data-vr-label-collapse="{% translate "Collapse menu" %}">{% icon name="chevron-double-left" %}</button>
+  <p class="vr-menu-result" role="status" aria-atomic="true" data-results="{% translate "Matches" %}" data-empty="{% translate "No matches. Try a name or task." %}"></p>
+</div>
 {% for section in sections %}
 {% if section.label %}
 <div class="vr-nav-section">

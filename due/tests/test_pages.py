@@ -55,15 +55,22 @@ def test_due_links_and_filters_use_native_dates(client, admin, agent, pickup, mo
         f"{ticket_url}#task-{task.pk}",
         f"{ticket_url}#approvals-heading",
     ]
+    assert response.context["overdue_url"] == f"{url}?overdue=1"
+    assert 'aria-describedby="due-kind-1"' in response.text
     assert rows[0]["late"]
     assert rows[1]["moment"] == ask.due_at and not rows[1]["late"]
     assert b"Confirm mailing address" not in response.content
     assert b"Review the shipping request" not in response.content
 
     overdue = client.get(url, {"overdue": "1"})
+    assert not overdue.context["overdue_url"]
     assert overdue.context["total"] == 1
     assert overdue.context["items"][0]["identity"] == str(task.pk)
     approval = client.get(url, {"kind": "approval", "overdue": "1"})
+    filtered = client.get(url, {"kind": "approval", "sort": "-date", "page": "2"})
+    shortcut = filtered.context["overdue_url"]
+    assert "page=" not in shortcut and "sort=-date" in shortcut
+    assert "kind=approval" in shortcut and "overdue=1" in shortcut
     assert approval.context["total"] == 0
     assert b"No matching work" in approval.content
 

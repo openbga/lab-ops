@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Track a missing report from the first call to the next shift. See which notes stay with lab staff and which replies the clinic can read in OpenBGA Lab Ops.">
+  <meta name="theme-color" content="#eee8ed" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1e171e" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <title>Open-source laboratory help desk and ticketing system | OpenBGA Lab Ops</title>
+  <link rel="canonical" href="https://openbga.github.io/lab-ops/help-desk/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OpenBGA Lab Ops">
+  <meta property="og:title" content="Open-source laboratory help desk and ticketing system | OpenBGA Lab Ops">
+  <meta property="og:description" content="Track a missing report from the first call to the next shift. See which notes stay with lab staff and which replies the clinic can read in OpenBGA Lab Ops.">
+  <meta property="og:url" content="https://openbga.github.io/lab-ops/help-desk/">
+  <meta property="og:image" content="https://openbga.github.io/lab-ops/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The OpenBGA Lab Ops mark, a flask inside an open ring, beside the name OpenBGA Lab Ops and the line: client service tickets, pickups and supply orders for laboratories. Free and open source.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/overpass-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+   <div class="site-header-inner">
+    <a class="brand" href="../">
+      <img src="../assets/mark.svg" alt="" width="40" height="40">
+      <span class="wordmark"><span class="wordmark-parent">OpenBGA</span> <span class="wordmark-name">Lab Ops</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../">Overview</a>
+      <a href="../help-desk/" aria-current="page">Help desk</a>
+      <a href="../client-portal/">Client portal</a>
+      <a href="../client-records/">Client records</a>
+      <a href="../complaints/">Complaints</a>
+    </nav>
+   </div>
+  </header>
+  <main class="guide" id="main">
+    <section class="hero" aria-labelledby="guide-title">
+      <div class="wrap hero-inner">
+        <div class="hero-description">
+          <p class="eyebrow">Clinical laboratory · Call tracking</p>
+          <h1 id="guide-title">Who calls the clinic back about a missing report?</h1>
+          <p>The clinic called this morning. Now it’s almost five and the report still hasn’t arrived. The next shift needs to know what the lab promised.</p>
+          <p>The OpenBGA Lab Ops help desk keeps the call log, the staff handover and the clinic’s replies on one service ticket.</p>
+          <div class="actions">
+            <a class="button" href="#try">Try this in the demo</a>
+            <a class="button button-quiet" href="https://youtu.be/amwKTUF0UQM">Watch the clinic example</a>
+          </div>
+        </div>
+        <figure class="shot">
+          <div class="window">
+            <a href="../assets/shots/ticket-1440.webp" aria-label="Enlarge screenshot" aria-describedby="screen">
+              <picture>
+                <source media="(prefers-color-scheme: dark)" srcset="../assets/shots/ticket-dark-1440.webp">
+                <img id="screen" src="../assets/shots/ticket-1440.webp" width="1440" height="900" fetchpriority="high"
+                     alt="The missing-result ticket shows a pending handover note asking the next shift to call the clinic after report delivery is verified. The conversation also shows replies, logged calls, internal notes and timeline events, newest first.">
+              </picture>
+            </a>
+          </div>
+          <figcaption>Shift handover on a missing report ticket · Demo data · Select the image to enlarge it</figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="section band">
+      <div class="wrap story">
+        <article>
+          <h2>Track a call in the laboratory ticketing system</h2>
+          <p>Use <strong>Find</strong> to look up a ticket by its number or a linked order number. If this is the first call, choose <strong>New ticket</strong>, record the question and give the caller the ticket number.</p>
+          <h3>Can the clinic see the call notes?</h3>
+          <p>No. Use <strong>Log contact</strong> to record a call and <strong>Note</strong> for a staff reminder. Choose <strong>Reply</strong> to tell the clinic when to expect the next update. The <a href="../client-portal/">client portal</a> shows that reply.</p>
+          <h3>What happens at shift change?</h3>
+          <p>On the open ticket, write a note asking the next shift to confirm delivery and call the clinic. Select <strong>Flag for shift handover</strong>. A teammate can acknowledge the note in <strong>Shift handovers</strong>. The ticket keeps the acknowledgement.</p>
+          <h3>How long has the clinic waited?</h3>
+          <p>Sort the queue by <strong>Service clock</strong> to find overdue work. The lab sets its own first response and resolution targets. Flagging a handover leaves those deadlines in place.</p>
+          <p>Lab Ops tracks the inquiry. The laboratory issues the report through its existing system.</p>
+        </article>
+        <aside id="try" aria-labelledby="try-title">
+          <h2 id="try-title">Compare the staff and clinic views</h2>
+          <p>Sign in as <code>demo_client_services</code>. Open an Example Family Clinic ticket and compare a staff note with a reply.</p>
+          <p>Then sign in as <code>demo_client</code> and look for that ticket number. Check which entries reached the clinic.</p>
+          <p>Use demo data only. The public demo resets daily.</p>
+          <div class="actions">
+            <a class="button" href="https://openbga-lab-ops.onrender.com/">Open the public demo</a>
+            <a class="button button-quiet" href="../#start">Run it locally</a>
+          </div>
+          <p class="links"><a href="../roadmap/#desk-reports-and-work-queues">Explore queues and service reports</a></p>
+        </aside>
+      </div>
+    </div>
+    <nav class="wrap guide-index" id="guides" aria-label="Lab Ops workflow guides">
+      <a href="../help-desk/" aria-current="page"><strong>Help desk</strong>Who calls the clinic back?</a>
+      <a href="../client-portal/"><strong>Client portal</strong>How do clients track requests?</a>
+      <a href="../client-records/"><strong>Client records</strong>Which sites can a client see?</a>
+      <a href="../complaints/"><strong>Complaint management</strong>Who can close a complaint?</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <span>OpenBGA Lab Ops</span>
+    <a href="https://github.com/openbga/lab-ops">Source code</a>
+    <a href="https://github.com/openbga/lab-ops/blob/main/LICENSE">AGPL-3.0-only</a>
+    <a href="../assets/overpass-OFL.txt">Overpass font licence (OFL-1.1)</a>
+    <a href="../assets/icons.LICENSE.txt">Icons licence (MIT)</a>
+  </footer>
+</body>
+</html>

@@ -35,7 +35,13 @@ def test_on_created_failure_undoes_the_whole_creation(agent, category):
 def test_category_section_is_one_swappable_block(client, agent, category):
     client.force_login(agent)
     form = client.get(reverse("desk:request-create")).content.decode()
-    assert 'id="category-section"' in form
+    # Set the caller before reaching questions whose availability depends on that choice.
+    assert form.index('name="contact"') < form.index('name="category"')
+    assert (
+        form.index('name="category"')
+        < form.index('id="category-section"')
+        < form.index('name="subject"')
+    )
     partial = client.get(reverse("desk:category-guidance"), {"category": category.pk})
     assert partial.status_code == 200
     names = [t.name for t in partial.templates]

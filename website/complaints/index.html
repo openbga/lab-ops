@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Record a laboratory complaint, investigate the cause and check who can approve closure. Follow a late report from the client call to independent review.">
+  <meta name="theme-color" content="#eee8ed" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1e171e" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <title>Laboratory complaint management and corrective action | OpenBGA Lab Ops</title>
+  <link rel="canonical" href="https://openbga.github.io/lab-ops/complaints/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OpenBGA Lab Ops">
+  <meta property="og:title" content="Laboratory complaint management and corrective action | OpenBGA Lab Ops">
+  <meta property="og:description" content="Record a laboratory complaint, investigate the cause and check who can approve closure. Follow a late report from the client call to independent review.">
+  <meta property="og:url" content="https://openbga.github.io/lab-ops/complaints/">
+  <meta property="og:image" content="https://openbga.github.io/lab-ops/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The OpenBGA Lab Ops mark, a flask inside an open ring, beside the name OpenBGA Lab Ops and the line: client service tickets, pickups and supply orders for laboratories. Free and open source.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/overpass-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+   <div class="site-header-inner">
+    <a class="brand" href="../">
+      <img src="../assets/mark.svg" alt="" width="40" height="40">
+      <span class="wordmark"><span class="wordmark-parent">OpenBGA</span> <span class="wordmark-name">Lab Ops</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../">Overview</a>
+      <a href="../help-desk/">Help desk</a>
+      <a href="../client-portal/">Client portal</a>
+      <a href="../client-records/">Client records</a>
+      <a href="../complaints/" aria-current="page">Complaints</a>
+    </nav>
+   </div>
+  </header>
+  <main class="guide" id="main">
+    <section class="hero" aria-labelledby="guide-title">
+      <div class="wrap hero-inner">
+        <div class="hero-description">
+          <p class="eyebrow">Laboratory complaint management</p>
+          <h1 id="guide-title">The report arrived. Can the lab close the complaint?</h1>
+          <p>A clinic has received three late reports. Sending the latest one answers today’s call, but the clinic still wants to know why it keeps happening.</p>
+          <p>In OpenBGA Lab Ops, staff can resolve the immediate issue while the complaint waits for independent review.</p>
+          <div class="actions">
+            <a class="button" href="#try">Try this in the demo</a>
+            <a class="button button-quiet" href="https://youtu.be/WMm17j_ktCc">Watch the lot number case</a>
+          </div>
+        </div>
+        <figure class="shot">
+          <div class="window">
+            <a href="../assets/shots/complaint-1440.webp" aria-label="Enlarge screenshot" aria-describedby="screen">
+              <picture>
+                <source media="(prefers-color-scheme: dark)" srcset="../assets/shots/complaint-dark-1440.webp">
+                <img id="screen" src="../assets/shots/complaint-1440.webp" width="1440" height="900" fetchpriority="high"
+                     alt="The complaint panel records a decision to investigate repeated late results. A later courier pickup caused results to miss the evening run. The panel links to the corrective action and shows that the outcome has yet to be communicated and the independent review is pending.">
+              </picture>
+            </a>
+          </div>
+          <figcaption>Resolved complaint awaiting review · Demo data · Select the image to enlarge it</figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="section band">
+      <div class="wrap story">
+        <article>
+          <h2>From complaint to investigation</h2>
+          <p>Mark the <a href="../help-desk/">service ticket</a> as a complaint and give a reason. The assignee or a supervisor records whether to investigate and why. Record what the team found, what it did and what it told the clinic.</p>
+          <h3>What if the pickup time was the cause?</h3>
+          <p>In this example the courier arrived too late for the evening run. Staff can record a corrective action reference. With the optional nonconformance module enabled, choose <strong>Open nonconformance</strong> to keep the investigation linked to the complaint.</p>
+          <p>The team can give the follow-up an owner and a due date. If the lab opens a corrective and preventive action (CAPA) plan, it can record a check that the new pickup time worked.</p>
+          <h3>Who can review the complaint?</h3>
+          <p>The reviewer must be a supervisor who never held the assignment and never recorded or revised the investigation decision. That review must happen before the complaint can close.</p>
+        </article>
+        <aside id="try" aria-labelledby="try-title">
+          <h2 id="try-title">Find a complaint waiting for review</h2>
+          <p>Sign in as <code>demo_supervisor</code>. Open <strong>Complaints awaiting review</strong> and compare the ticket status with the complaint review.</p>
+          <p>The video follows a different case at a manufacturing quality control lab. The lot number on a certificate differs from the order.</p>
+          <p>Use demo data only. The public demo resets daily.</p>
+          <div class="actions">
+            <a class="button" href="https://openbga-lab-ops.onrender.com/">Open the public demo</a>
+            <a class="button button-quiet" href="../#start">Run it locally</a>
+          </div>
+          <p class="links"><a href="../roadmap/#internal-audits-and-corrective-action">Follow a corrective action through verification</a></p>
+        </aside>
+      </div>
+    </div>
+    <nav class="wrap guide-index" id="guides" aria-label="Lab Ops workflow guides">
+      <a href="../help-desk/"><strong>Help desk</strong>Who calls the clinic back?</a>
+      <a href="../client-portal/"><strong>Client portal</strong>How do clients track requests?</a>
+      <a href="../client-records/"><strong>Client records</strong>Which sites can a client see?</a>
+      <a href="../complaints/" aria-current="page"><strong>Complaint management</strong>Who can close a complaint?</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <span>OpenBGA Lab Ops</span>
+    <a href="https://github.com/openbga/lab-ops">Source code</a>
+    <a href="https://github.com/openbga/lab-ops/blob/main/LICENSE">AGPL-3.0-only</a>
+    <a href="../assets/overpass-OFL.txt">Overpass font licence (OFL-1.1)</a>
+    <a href="../assets/icons.LICENSE.txt">Icons licence (MIT)</a>
+  </footer>
+</body>
+</html>
