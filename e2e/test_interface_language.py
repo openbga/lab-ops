@@ -6,7 +6,7 @@ import pytest
 from helpers import make_user, sign_in
 from playwright.sync_api import Page, expect
 
-from clients.models import Client
+from clients.models import Client, ClientContact
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -19,6 +19,7 @@ def open_language(page: Page, account: str, language_label: str):
 def test_interface_language(page: Page):
     password = secrets.token_urlsafe(18)
     clinic = Client.objects.create(name="Synthetic Harbor Clinic", account_number="SYNHBR")
+    ClientContact.objects.create(client=clinic, name="Synthetic Reception", phone="+1 202 555 0101")
     make_user("local-clinic", password, client=clinic)
     sign_in(page, "local-clinic", password)
     html = page.locator("html")
@@ -61,8 +62,11 @@ def test_interface_language(page: Page):
     portal.get_by_role("link", name="الرئيسية", exact=True).press("Enter")
     queue = page.get_by_role("region", name="التذاكر المفتوحة", exact=True)
     expect(queue.get_by_text("لا توجد تذاكر مفتوحة", exact=True)).to_be_visible()
+    call = page.get_by_role("link", name="+1 202 555 0101")
+    expect(call).to_have_attribute("href", "tel:+12025550101")
     for width in (1280, 360):
         page.set_viewport_size({"width": width, "height": 840})
+        expect(call).to_have_css("direction", "ltr")
         expect(queue.get_by_role("link", name="كل التذاكر المفتوحة")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.set_viewport_size({"width": 1280, "height": 840})
@@ -94,6 +98,7 @@ def test_long_ticket_subjects_fit_beside_translated_statuses(page: Page, demo):
 
 def test_staff_shell_right_to_left(page: Page):
     password = secrets.token_urlsafe(18)
+    Client.objects.create(name="Synthetic Harbor Clinic", phone="+1 202 555 0100")
     make_user("local-reader", password, "technical")
     sign_in(page, "local-reader", password)
     page.set_viewport_size({"width": 1366, "height": 840})
@@ -125,6 +130,8 @@ def test_staff_shell_right_to_left(page: Page):
 
     for width in (1366, 390):
         page.set_viewport_size({"width": width, "height": 840})
+        page.goto("/clients/")
+        expect(page.get_by_text("+1 202 555 0100", exact=True)).to_have_css("direction", "ltr")
         page.goto("/requests/")
         expect(html).to_have_attribute("dir", "rtl")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

@@ -146,7 +146,7 @@
         },
         {
           "label": "Title or role, Email, Phone",
-          "description": "As recorded, or a dash when blank. The email address opens your mail program."
+          "description": "As recorded, or a dash when blank. Phone numbers read left to right in every language. The email address opens your mail program."
         }
       ]
     },

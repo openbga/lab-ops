@@ -152,7 +152,7 @@ to the account's fixed audience and current access.
           {% fact label="Organization" value=client.name %}
           {% fact label="Account" value=client.account_number %}
           {% fact label="General email" %}{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% endif %}{% endfact %}
-          {% fact label="Main phone" class="vr-nowrap" %}{% if client.phone %}<a href="tel:{{ client.phone|cut:' ' }}">{{ client.phone }}</a>{% endif %}{% endfact %}
+          {% fact label="Main phone" class="vr-nowrap" %}{% if client.phone %}<a dir="ltr" href="tel:{{ client.phone|cut:' ' }}">{{ client.phone }}</a>{% endif %}{% endfact %}
           {% fact label="Mailing address" wide=True empty="Not recorded" %}{% for line in client.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
         </dl>
       </div>
@@ -165,7 +165,7 @@ to the account's fixed audience and current access.
         <dl class="vr-facts">
           {% fact label="Laboratory" value=laboratory.name %}
           {% if logo %}{% fact label="Logo scan" wide=True %}{% scan_label logo_scan %}{% endfact %}{% endif %}
-          {% fact label="Phone" class="vr-nowrap" %}{% if laboratory.phone %}<a href="tel:{{ laboratory.phone|cut:' ' }}">{{ laboratory.phone }}</a>{% endif %}{% endfact %}
+          {% fact label="Phone" class="vr-nowrap" %}{% if laboratory.phone %}<a dir="ltr" href="tel:{{ laboratory.phone|cut:' ' }}">{{ laboratory.phone }}</a>{% endif %}{% endfact %}
           {% fact label="Email" %}{% if laboratory.email %}<a href="mailto:{{ laboratory.email }}">{{ laboratory.email }}</a>{% endif %}{% endfact %}
           {% fact label="Address" wide=True empty="Not recorded" %}{% for line in laboratory.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
         </dl>
@@ -179,7 +179,7 @@ to the account's fixed audience and current access.
         <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Email</th><th scope="col">Phone</th></tr></thead>
         <tbody>
           {% for contact in contacts %}
-          <tr><th scope="row">{{ contact.name }}</th><td>{{ contact.role|default:"—" }}</td><td>{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% else %}—{% endif %}</td><td class="vr-nowrap">{% if contact.phone %}<a href="tel:{{ contact.phone|cut:' ' }}">{{ contact.phone }}</a>{% else %}—{% endif %}</td></tr>
+          <tr><th scope="row">{{ contact.name }}</th><td>{{ contact.role|default:"—" }}</td><td>{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% else %}—{% endif %}</td><td class="vr-nowrap">{% if contact.phone %}<a dir="ltr" href="tel:{{ contact.phone|cut:' ' }}">{{ contact.phone }}</a>{% else %}—{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table></div>

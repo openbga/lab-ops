@@ -84,7 +84,7 @@ follows the conversation. In the pane it opens just above the conversation.
           {% fact label="Country" value=req.get_country_display empty="No country recorded" %}
           {% fact label="Region" value=req.region.name empty="No region" %}
           {% endif %}
-          {% fact label="Contact" empty="No contact" %}{% if req.contact %}{{ req.contact.name }}{% if req.contact.phone %} · <a href="tel:{{ req.contact.phone }}">{{ req.contact.phone }}</a>{% endif %}{% if req.contact.email %} · <a href="mailto:{{ req.contact.email }}">{{ req.contact.email }}</a>{% endif %}{% endif %}{% endfact %}
+          {% fact label="Contact" empty="No contact" %}{% if req.contact %}{{ req.contact.name }}{% if req.contact.phone %} · <a dir="ltr" href="tel:{{ req.contact.phone }}">{{ req.contact.phone }}</a>{% endif %}{% if req.contact.email %} · <a href="mailto:{{ req.contact.email }}">{{ req.contact.email }}</a>{% endif %}{% endif %}{% endfact %}
           {% if req.reported_by %}{% fact label="Reported by" value=req.reported_by %}{% endif %}
         </dl>
       </section>

@@ -33,7 +33,7 @@ active, placeholder). can_manage_clients comes from the workspace context proces
           <td>{{ client.get_organization_type_display|default:"—" }}{% if client.parent %}<br><span class="vr-muted small">Part of {{ client.parent.name }}</span>{% endif %}</td>
           <td>{% if client.is_active == False %}{% status label="Inactive" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</td>
           <td>{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% else %}—{% endif %}</td>
-          <td class="vr-nowrap">{{ client.phone|default:"—" }}</td>
+          <td class="vr-nowrap">{% if client.phone %}<bdi dir="ltr">{{ client.phone }}</bdi>{% else %}—{% endif %}</td>
           <td>{{ client.city|default:"—" }}{% if client.country %}<br><span class="vr-muted small">{{ client.get_country_display }}</span>{% endif %}</td>
           <td class="vr-wrap">{{ client.state|default:"—" }}</td>
         </tr>

@@ -983,6 +983,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Fixed:** Phone numbers keep their digit order (2026-12-16)
+
+  On Arabic and Urdu pages, phone numbers now read left to right, with the country code first.
+
 - **Changed:** Read portal ticket queues in your language (2026-12-16)
 
   The portal home page shows ticket statuses, counts and requests for a reply or decision in your chosen language.
