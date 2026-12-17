@@ -9,6 +9,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import strip_tags
 from PIL import Image
 
 from accounts.models import User
@@ -476,7 +477,9 @@ def test_selected_profile_scopes_the_record_and_its_actions(client, lab, admin, 
     assert reverse("locations:laboratory-edit", args=[other.pk]) in text
     team_link = reverse("teams:team-detail", args=[team.pk])
     assert team_link in text and "Northern team" in text and "Northern region" in text
-    assert "Optional modules" not in text
+    # The directory's menu search metadata mentions this panel. A profile must never render it.
+    assert "Optional modules" not in strip_tags(text)
+    assert 'id="modules-heading"' not in text
     logo_url = reverse("lab-logo-image", args=[LabLogo.objects.get().sha256])
     details = (
         "North City",
