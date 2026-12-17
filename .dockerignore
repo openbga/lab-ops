@@ -57,6 +57,7 @@
 !templates/**/*.html
 !*/templates/**/*.html
 !*/templates/**/*.txt
+!locale/*/LC_MESSAGES/django.mo
 **/tests/**
 **/__pycache__/
 **/.DS_Store

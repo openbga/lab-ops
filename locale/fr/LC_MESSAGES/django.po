@@ -1,0 +1,511 @@
+# Interface text of OpenBGA Lab Ops (CONTRIBUTING.md, Translations).
+# This file is distributed under the same license as OpenBGA Lab Ops.
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenBGA Lab Ops\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 02:20-0500\n"
+"PO-Revision-Date: 2026-12-16 00:00+0000\n"
+"Last-Translator: OpenBGA Lab Ops contributors\n"
+"Language-Team: OpenBGA Lab Ops contributors\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Use a passkey or security key"
+msgstr "Utiliser une clé d’accès ou une clé de sécurité"
+
+msgid "Use a code"
+msgstr "Utiliser un code"
+
+msgid "Authenticator or recovery code"
+msgstr "Code d’authentification ou de récupération"
+
+msgid "Recovery code"
+msgstr "Code de récupération"
+
+msgid "Key sign-in is unavailable."
+msgstr "La connexion par clé n’est pas disponible."
+
+msgid "Invalid key response."
+msgstr "Réponse de la clé non valide."
+
+msgid "Start passkey sign-in again."
+msgstr "Recommencez la connexion par clé d’accès."
+
+msgid "This key is for the second step only."
+msgstr "Cette clé ne sert qu’à la deuxième étape."
+
+msgid "We could not verify this key. Try again or use another sign-in method."
+msgstr ""
+"Nous n’avons pas pu vérifier cette clé. Réessayez ou utilisez une autre "
+"méthode de connexion."
+
+msgid "Interface language"
+msgstr "Langue de l’interface"
+
+msgid ""
+"Menus, buttons and messages appear in this language. What people write, such "
+"as ticket text, stays as written. Text not yet translated appears in English."
+msgstr ""
+"Les menus, boutons et messages s’affichent dans cette langue. Ce que les "
+"personnes écrivent, comme le texte des tickets, reste tel quel. Le texte pas "
+"encore traduit s’affiche en anglais."
+
+msgid "Language saved."
+msgstr "Langue enregistrée."
+
+msgid "Language"
+msgstr "Langue"
+
+#, python-format
+msgid "%(waiting_count)s waiting for you"
+msgstr "En attente de votre réponse : %(waiting_count)s"
+
+#, python-format
+msgid "%(count)s open ticket"
+msgid_plural "%(count)s open tickets"
+msgstr[0] "%(count)s ticket ouvert"
+msgstr[1] "%(count)s tickets ouverts"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "Instructions"
+
+msgid "New ticket"
+msgstr "Nouveau ticket"
+
+msgid "On this page"
+msgstr "Sur cette page"
+
+#, python-format
+msgid ""
+"Could not be counted. <a href=\"%(url)s\">Show tickets waiting for you</a>."
+msgstr ""
+"Impossible de calculer le total. <a href=\"%(url)s\">Voir les tickets en "
+"attente de votre réponse</a>."
+
+#, python-format
+msgid ""
+"The laboratory is waiting for information from you on %(count)s ticket. <a "
+"href=\"%(url)s\">Show it</a>."
+msgid_plural ""
+"The laboratory is waiting for information from you on %(count)s tickets. <a "
+"href=\"%(url)s\">Show them</a>."
+msgstr[0] ""
+"Le laboratoire attend des informations de votre part sur %(count)s ticket. "
+"<a href=\"%(url)s\">Voir le ticket</a>."
+msgstr[1] ""
+"Le laboratoire attend des informations de votre part sur %(count)s tickets. "
+"<a href=\"%(url)s\">Voir les tickets</a>."
+
+#, python-format
+msgid "Could not be counted. <a href=\"%(url)s\">Check approvals</a>."
+msgstr ""
+"Impossible de calculer le total. <a href=\"%(url)s\">Vérifier les demandes "
+"d’approbation</a>."
+
+#, python-format
+msgid ""
+"You can decide %(count)s pending approval. <a href=\"%(url)s\">Review "
+"approval</a>."
+msgid_plural ""
+"You can decide %(count)s pending approvals. <a href=\"%(url)s\">Review "
+"approvals</a>."
+msgstr[0] ""
+"Vous pouvez statuer sur %(count)s demande d’approbation en attente. <a "
+"href=\"%(url)s\">Examiner la demande</a>."
+msgstr[1] ""
+"Vous pouvez statuer sur %(count)s demandes d’approbation en attente. <a "
+"href=\"%(url)s\">Examiner les demandes</a>."
+
+msgid "All new replies"
+msgstr "Toutes les nouvelles réponses"
+
+msgid "Could not be counted"
+msgstr "Impossible de calculer le total"
+
+msgid "No new replies"
+msgstr "Aucune nouvelle réponse"
+
+msgid "Ticket"
+msgstr "Ticket"
+
+msgid "Subject"
+msgstr "Objet"
+
+msgid "Team"
+msgstr "Équipe"
+
+msgid "Replied"
+msgstr "Date de réponse"
+
+msgid "All open tickets"
+msgstr "Tous les tickets ouverts"
+
+msgid "No open tickets"
+msgstr "Aucun ticket ouvert"
+
+msgid "Start a new ticket when you need something from the laboratory."
+msgstr "Ouvrez un ticket si vous avez besoin de contacter le laboratoire."
+
+msgid "Status"
+msgstr "Statut"
+
+msgid "Last update"
+msgstr "Dernière mise à jour"
+
+#, python-format
+msgid "Showing %(shown)s of %(total)s."
+msgstr "Affichage de %(shown)s sur %(total)s."
+
+msgid "All resolved tickets"
+msgstr "Tous les tickets résolus"
+
+msgid "No resolved tickets"
+msgstr "Aucun ticket résolu"
+
+msgid "Resolved"
+msgstr "Résolu"
+
+msgid "Auto-close from"
+msgstr "Clôture automatique possible dès le"
+
+msgid "A reply reopens a resolved ticket."
+msgstr "Une réponse rouvre un ticket résolu."
+
+msgid "Both dates use the ticket’s performing laboratory time zone."
+msgstr ""
+"Les deux dates suivent le fuseau horaire du laboratoire qui traite le ticket."
+
+msgctxt "portal menu"
+msgid "Home"
+msgstr "Accueil"
+
+msgctxt "portal menu"
+msgid "Tickets"
+msgstr "Tickets"
+
+msgctxt "portal menu"
+msgid "Notices"
+msgstr "Avis"
+
+msgctxt "notice"
+msgid "Note"
+msgstr "Remarque"
+
+msgctxt "notice"
+msgid "In progress"
+msgstr "En cours"
+
+msgctxt "notice"
+msgid "Done"
+msgstr "Terminé"
+
+msgctxt "notice"
+msgid "Warning"
+msgstr "Avertissement"
+
+msgctxt "notice"
+msgid "Error"
+msgstr "Erreur"
+
+msgctxt "notice"
+msgid "On hold"
+msgstr "En attente"
+
+msgid "With the laboratory"
+msgstr "Au laboratoire"
+
+msgid "Waiting for you"
+msgstr "En attente de votre réponse"
+
+msgid "With a third party"
+msgstr "Chez un tiers"
+
+msgid "Closed"
+msgstr "Fermé"
+
+msgid "The laboratory"
+msgstr "Le laboratoire"
+
+msgid "Needs my decision"
+msgstr "À moi de décider"
+
+msgid "New replies from the laboratory"
+msgstr "Nouvelles réponses du laboratoire"
+
+msgid "Open tickets"
+msgstr "Tickets ouverts"
+
+msgid "Resolved tickets"
+msgstr "Tickets résolus"
+
+msgid "Sign In"
+msgstr "Connexion"
+
+msgid "Sign in"
+msgstr "Se connecter"
+
+msgid "Use the account your laboratory issued to you."
+msgstr "Utilisez le compte que votre laboratoire vous a attribué."
+
+msgid "Remember me"
+msgstr "Se souvenir de moi"
+
+msgid "Forgot your password?"
+msgstr "Mot de passe oublié ?"
+
+msgid "or"
+msgstr "ou"
+
+msgid "Use a passkey"
+msgstr "Utiliser une clé d’accès"
+
+msgid "Staff single sign-on"
+msgstr "Authentification unique du personnel"
+
+msgid "Email me a sign-in code"
+msgstr "M’envoyer un code de connexion par e-mail"
+
+msgid "Reset password"
+msgstr "Réinitialiser le mot de passe"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we'll send you "
+"an email allowing you to reset it."
+msgstr ""
+"Mot de passe oublié ? Saisissez votre adresse e-mail ci-dessous et nous vous "
+"enverrons un e-mail pour le réinitialiser."
+
+msgid "Reset my password"
+msgstr "Réinitialiser mon mot de passe"
+
+msgid "Please contact us if you have any trouble resetting your password."
+msgstr ""
+"Contactez-nous si vous rencontrez des difficultés pour réinitialiser votre "
+"mot de passe."
+
+msgid "Sign in with an emailed code"
+msgstr "Se connecter avec un code reçu par e-mail"
+
+msgid ""
+"Enter the email address on your laboratory account. We will send a one-time "
+"code to type into this window; it expires in 5 minutes."
+msgstr ""
+"Saisissez l’adresse e-mail de votre compte du laboratoire. Nous vous "
+"enverrons un code à usage unique à saisir dans cette fenêtre ; il expire au "
+"bout de 5 minutes."
+
+msgid "Send code"
+msgstr "Envoyer le code"
+
+msgid "Sign in with a password instead"
+msgstr "Se connecter plutôt avec un mot de passe"
+
+msgid ""
+"Email recovery is unavailable because this laboratory has turned off "
+"outgoing email. Contact your laboratory administrator to reset your password."
+msgstr ""
+"La récupération par e-mail n’est pas disponible, car ce laboratoire a "
+"désactivé les e-mails sortants. Contactez l’administrateur de votre "
+"laboratoire pour réinitialiser votre mot de passe."
+
+msgid "Back to sign in"
+msgstr "Retour à la connexion"
+
+msgid ""
+"Choose the language of your pages. Dates and numbers keep their usual "
+"formats."
+msgstr ""
+"Choisissez la langue de vos pages. Les dates et les nombres conservent leur "
+"format habituel."
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "Corrigez l’erreur ci-dessous."
+msgstr[1] "Corrigez les erreurs ci-dessous."
+
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr ""
+"Saisissez un nouveau mot de passe pour l’utilisateur <strong>%(username)s</"
+"strong>."
+
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+"Cette action va <strong>activer</strong> l’authentification par mot de passe "
+"pour cet utilisateur."
+
+msgid "Change password"
+msgstr "Changer le mot de passe"
+
+msgid "Disable password-based authentication"
+msgstr "Désactiver l’authentification par mot de passe"
+
+msgid "Enable password-based authentication"
+msgstr "Activer l’authentification par mot de passe"
+
+msgid "Error:"
+msgstr "Erreur :"
+
+msgid "Home"
+msgstr "Accueil"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"Voulez-vous vraiment supprimer l’objet %(object_name)s "
+"« %(escaped_object)s » ? Tous les éléments liés suivants seront supprimés :"
+
+msgid "Objects"
+msgstr "Objets"
+
+msgid "Yes, I’m sure"
+msgstr "Oui, je suis sûr"
+
+msgid "No, take me back"
+msgstr "Non, revenir en arrière"
+
+msgid "Help"
+msgstr "Aide"
+
+msgid "Page documentation"
+msgstr "Documentation de la page"
+
+msgid "Save changes"
+msgstr "Enregistrer les modifications"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Check the highlighted field below."
+msgid_plural "Check the highlighted fields below."
+msgstr[0] "Vérifiez le champ mis en évidence ci-dessous."
+msgstr[1] "Vérifiez les champs mis en évidence ci-dessous."
+
+msgid "Type the passwords again."
+msgstr "Saisissez à nouveau les mots de passe."
+
+msgid "Your entries were kept, except the passwords: type them again."
+msgstr ""
+"Vos saisies ont été conservées, sauf les mots de passe : saisissez-les à "
+"nouveau."
+
+msgid "Your entries were kept."
+msgstr "Vos saisies ont été conservées."
+
+msgid "Dismiss"
+msgstr "Fermer"
+
+msgid ""
+"Fields marked <span class=\"vr-req\" aria-hidden=\"true\">*</span><span "
+"class=\"visually-hidden\">with an asterisk</span> are required."
+msgstr ""
+"Les champs marqués d’un <span class=\"vr-req\" aria-hidden=\"true\">*</"
+"span><span class=\"visually-hidden\">astérisque</span> sont obligatoires."
+
+msgid "Times are laboratory local time."
+msgstr "Les heures sont à l’heure locale du laboratoire."
+
+msgid "Source code"
+msgstr "Code source"
+
+msgid "System"
+msgstr "Système"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "Thème : %(name)s"
+
+#, python-format
+msgid "Theme: <span data-vr-theme-label>%(name)s</span>"
+msgstr "Thème : <span data-vr-theme-label>%(name)s</span>"
+
+msgid "Theme"
+msgstr "Thème"
+
+msgid "Light"
+msgstr "Clair"
+
+msgid "Dark"
+msgstr "Sombre"
+
+msgid "Account"
+msgstr "Compte"
+
+msgid "No lab role assigned"
+msgstr "Aucun rôle de laboratoire attribué"
+
+msgid ""
+"Shared demonstration account: its password and two-factor settings cannot be "
+"changed."
+msgstr ""
+"Compte de démonstration partagé : son mot de passe et ses paramètres "
+"d’authentification à deux facteurs ne peuvent pas être modifiés."
+
+msgid "Email addresses"
+msgstr "Adresses e-mail"
+
+msgid "Two-factor authentication"
+msgstr "Authentification à deux facteurs"
+
+msgid "Time zone"
+msgstr "Fuseau horaire"
+
+msgid "Where you are signed in"
+msgstr "Où vous êtes connecté"
+
+msgid "Assistant connections"
+msgstr "Connexions d’assistants"
+
+msgid "Sign-in history"
+msgstr "Historique des connexions"
+
+msgid "Email notices"
+msgstr "Avis par e-mail"
+
+msgid "Sign out"
+msgstr "Se déconnecter"
+
+msgid "Skip to main content"
+msgstr "Aller au contenu principal"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Primary"
+msgstr "Principal"
+
+msgid "Close navigation"
+msgstr "Fermer la navigation"
+
+msgid "Expand menu"
+msgstr "Développer le menu"
+
+msgid "Collapse menu"
+msgstr "Réduire le menu"
+
+#, python-format
+msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
+msgstr ""
+"Heures en %(reader_zone)s. Les dates de l’organisation utilisent "
+"%(organization_zone)s."
+
+msgid "Quick actions"
+msgstr "Actions rapides"
+
+msgid "Find"
+msgstr "Rechercher"
+
+msgid "Portal"
+msgstr "Portail"

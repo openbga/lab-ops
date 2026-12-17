@@ -33,6 +33,7 @@ from django.template.base import token_kwargs
 from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 from django.utils.text import slugify
+from django.utils.translation import pgettext_lazy
 
 from core.grids import PageSizeForm, chosen_query
 
@@ -70,14 +71,15 @@ def viewed_at():
 
 # The one mapping from a status tone (includes/status.html) to a Bootstrap alert variant and the
 # label a notice opens with when the caller gives none.
+# The default labels follow the account's language (core.languages).
 NOTICE_TONES = {
-    "neutral": ("secondary", "Note"),
-    "info": ("info", "Note"),
-    "progress": ("progress", "In progress"),
-    "success": ("success", "Done"),
-    "warning": ("warning", "Warning"),
-    "danger": ("danger", "Error"),
-    "hold": ("hold", "On hold"),
+    "neutral": ("secondary", pgettext_lazy("notice", "Note")),
+    "info": ("info", pgettext_lazy("notice", "Note")),
+    "progress": ("progress", pgettext_lazy("notice", "In progress")),
+    "success": ("success", pgettext_lazy("notice", "Done")),
+    "warning": ("warning", pgettext_lazy("notice", "Warning")),
+    "danger": ("danger", pgettext_lazy("notice", "Error")),
+    "hold": ("hold", pgettext_lazy("notice", "On hold")),
 }
 
 # Page variables every component may read.

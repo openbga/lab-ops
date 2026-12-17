@@ -1,0 +1,495 @@
+# Interface text of OpenBGA Lab Ops (CONTRIBUTING.md, Translations).
+# This file is distributed under the same license as OpenBGA Lab Ops.
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenBGA Lab Ops\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 02:20-0500\n"
+"PO-Revision-Date: 2026-12-16 00:00+0000\n"
+"Last-Translator: OpenBGA Lab Ops contributors\n"
+"Language-Team: OpenBGA Lab Ops contributors\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Use a passkey or security key"
+msgstr "पासकी या सुरक्षा कुंजी का उपयोग करें"
+
+msgid "Use a code"
+msgstr "कोड का उपयोग करें"
+
+msgid "Authenticator or recovery code"
+msgstr "ऑथेंटिकेटर या रिकवरी कोड"
+
+msgid "Recovery code"
+msgstr "रिकवरी कोड"
+
+msgid "Key sign-in is unavailable."
+msgstr "कुंजी से साइन इन उपलब्ध नहीं है।"
+
+msgid "Invalid key response."
+msgstr "कुंजी की प्रतिक्रिया अमान्य है।"
+
+msgid "Start passkey sign-in again."
+msgstr "पासकी से साइन इन फिर से शुरू करें।"
+
+msgid "This key is for the second step only."
+msgstr "यह कुंजी केवल दूसरे चरण के लिए है।"
+
+msgid "We could not verify this key. Try again or use another sign-in method."
+msgstr ""
+"हम इस कुंजी को सत्यापित नहीं कर सके। फिर से प्रयास करें या साइन इन का कोई अन्य तरीका "
+"अपनाएँ।"
+
+msgid "Interface language"
+msgstr "इंटरफ़ेस की भाषा"
+
+msgid ""
+"Menus, buttons and messages appear in this language. What people write, such "
+"as ticket text, stays as written. Text not yet translated appears in English."
+msgstr ""
+"मेन्यू, बटन और संदेश इस भाषा में दिखाई देते हैं। लोगों द्वारा लिखी गई सामग्री, जैसे टिकट का "
+"पाठ, जैसी लिखी गई है वैसी ही रहती है। जिस पाठ का अभी अनुवाद नहीं हुआ है, वह अंग्रेज़ी में "
+"दिखाई देता है।"
+
+msgid "Language saved."
+msgstr "भाषा सहेजी गई।"
+
+msgid "Language"
+msgstr "भाषा"
+
+#, python-format
+msgid "%(waiting_count)s waiting for you"
+msgstr "आपके जवाब की प्रतीक्षा में %(waiting_count)s"
+
+#, python-format
+msgid "%(count)s open ticket"
+msgid_plural "%(count)s open tickets"
+msgstr[0] "%(count)s खुला टिकट"
+msgstr[1] "%(count)s खुले टिकट"
+
+msgctxt "portal menu"
+msgid "Instructions"
+msgstr "निर्देश"
+
+msgid "New ticket"
+msgstr "नया टिकट"
+
+msgid "On this page"
+msgstr "इस पृष्ठ पर"
+
+#, python-format
+msgid ""
+"Could not be counted. <a href=\"%(url)s\">Show tickets waiting for you</a>."
+msgstr ""
+"गिनती नहीं हो सकी। <a href=\"%(url)s\">आपके जवाब की प्रतीक्षा वाले टिकट देखें</a>।"
+
+#, python-format
+msgid ""
+"The laboratory is waiting for information from you on %(count)s ticket. <a "
+"href=\"%(url)s\">Show it</a>."
+msgid_plural ""
+"The laboratory is waiting for information from you on %(count)s tickets. <a "
+"href=\"%(url)s\">Show them</a>."
+msgstr[0] ""
+"प्रयोगशाला को %(count)s टिकट के लिए आपसे जानकारी चाहिए। <a "
+"href=\"%(url)s\">टिकट देखें</a>।"
+msgstr[1] ""
+"प्रयोगशाला को %(count)s टिकटों के लिए आपसे जानकारी चाहिए। <a "
+"href=\"%(url)s\">टिकट देखें</a>।"
+
+#, python-format
+msgid "Could not be counted. <a href=\"%(url)s\">Check approvals</a>."
+msgstr "गिनती नहीं हो सकी। <a href=\"%(url)s\">अनुमोदन जाँचें</a>।"
+
+#, python-format
+msgid ""
+"You can decide %(count)s pending approval. <a href=\"%(url)s\">Review "
+"approval</a>."
+msgid_plural ""
+"You can decide %(count)s pending approvals. <a href=\"%(url)s\">Review "
+"approvals</a>."
+msgstr[0] ""
+"आप अनुमोदन के %(count)s लंबित अनुरोध पर निर्णय ले सकते हैं। <a href=\"%(url)s\">अनुरोध "
+"देखें</a>।"
+msgstr[1] ""
+"आप अनुमोदन के %(count)s लंबित अनुरोधों पर निर्णय ले सकते हैं। <a "
+"href=\"%(url)s\">अनुरोध देखें</a>।"
+
+msgid "All new replies"
+msgstr "सभी नए जवाब"
+
+msgid "Could not be counted"
+msgstr "गिनती नहीं हो सकी"
+
+msgid "No new replies"
+msgstr "कोई नया जवाब नहीं है"
+
+msgid "Ticket"
+msgstr "टिकट"
+
+msgid "Subject"
+msgstr "विषय"
+
+msgid "Team"
+msgstr "टीम"
+
+msgid "Replied"
+msgstr "जवाब का समय"
+
+msgid "All open tickets"
+msgstr "सभी खुले टिकट"
+
+msgid "No open tickets"
+msgstr "कोई खुला टिकट नहीं है"
+
+msgid "Start a new ticket when you need something from the laboratory."
+msgstr "प्रयोगशाला से कुछ चाहिए तो नया टिकट खोलें।"
+
+msgid "Status"
+msgstr "स्थिति"
+
+msgid "Last update"
+msgstr "पिछला अपडेट"
+
+#, python-format
+msgid "Showing %(shown)s of %(total)s."
+msgstr "कुल %(total)s में से %(shown)s दिखाए गए हैं।"
+
+msgid "All resolved tickets"
+msgstr "सभी हल किए गए टिकट"
+
+msgid "No resolved tickets"
+msgstr "कोई टिकट हल नहीं हुआ है"
+
+msgid "Resolved"
+msgstr "हल हो गया"
+
+msgid "Auto-close from"
+msgstr "इस तारीख से अपने आप बंद हो सकता है"
+
+msgid "A reply reopens a resolved ticket."
+msgstr "जवाब देने से हल किया गया टिकट फिर से खुल जाता है।"
+
+msgid "Both dates use the ticket’s performing laboratory time zone."
+msgstr "दोनों तारीखें टिकट पर काम करने वाली प्रयोगशाला के समय क्षेत्र के अनुसार हैं।"
+
+msgctxt "portal menu"
+msgid "Home"
+msgstr "होम"
+
+msgctxt "portal menu"
+msgid "Tickets"
+msgstr "टिकट"
+
+msgctxt "portal menu"
+msgid "Notices"
+msgstr "सूचनाएँ"
+
+msgctxt "notice"
+msgid "Note"
+msgstr "नोट"
+
+msgctxt "notice"
+msgid "In progress"
+msgstr "प्रगति पर"
+
+msgctxt "notice"
+msgid "Done"
+msgstr "पूर्ण"
+
+msgctxt "notice"
+msgid "Warning"
+msgstr "चेतावनी"
+
+msgctxt "notice"
+msgid "Error"
+msgstr "त्रुटि"
+
+msgctxt "notice"
+msgid "On hold"
+msgstr "रोका गया"
+
+msgid "With the laboratory"
+msgstr "प्रयोगशाला के पास"
+
+msgid "Waiting for you"
+msgstr "आपके जवाब की प्रतीक्षा है"
+
+msgid "With a third party"
+msgstr "तीसरे पक्ष के पास"
+
+msgid "Closed"
+msgstr "बंद"
+
+msgid "The laboratory"
+msgstr "प्रयोगशाला"
+
+msgid "Needs my decision"
+msgstr "मेरा निर्णय चाहिए"
+
+msgid "New replies from the laboratory"
+msgstr "प्रयोगशाला से नए जवाब"
+
+msgid "Open tickets"
+msgstr "खुले टिकट"
+
+msgid "Resolved tickets"
+msgstr "हल किए गए टिकट"
+
+msgid "Sign In"
+msgstr "साइन इन करें"
+
+msgid "Sign in"
+msgstr "साइन इन करें"
+
+msgid "Use the account your laboratory issued to you."
+msgstr "अपनी प्रयोगशाला द्वारा जारी किए गए खाते का उपयोग करें।"
+
+msgid "Remember me"
+msgstr "मुझे याद रखें"
+
+msgid "Forgot your password?"
+msgstr "अपना पासवर्ड भूल गए?"
+
+msgid "or"
+msgstr "या"
+
+msgid "Use a passkey"
+msgstr "पासकी का उपयोग करें"
+
+msgid "Staff single sign-on"
+msgstr "स्टाफ़ सिंगल साइन-ऑन"
+
+msgid "Email me a sign-in code"
+msgstr "मुझे साइन इन कोड ईमेल करें"
+
+msgid "Reset password"
+msgstr "पासवर्ड रीसेट करें"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we'll send you "
+"an email allowing you to reset it."
+msgstr ""
+"अपना पासवर्ड भूल गए? नीचे अपना ईमेल पता दर्ज करें, और हम आपको एक ईमेल भेजेंगे जिससे आप इसे "
+"रीसेट कर सकेंगे।"
+
+msgid "Reset my password"
+msgstr "मेरा पासवर्ड रीसेट करें"
+
+msgid "Please contact us if you have any trouble resetting your password."
+msgstr "पासवर्ड रीसेट करने में कोई समस्या हो तो कृपया हमसे संपर्क करें।"
+
+msgid "Sign in with an emailed code"
+msgstr "ईमेल किए गए कोड से साइन इन करें"
+
+msgid ""
+"Enter the email address on your laboratory account. We will send a one-time "
+"code to type into this window; it expires in 5 minutes."
+msgstr ""
+"अपने प्रयोगशाला खाते का ईमेल पता दर्ज करें। हम एक बार उपयोग होने वाला कोड भेजेंगे, जिसे "
+"इसी विंडो में लिखें; यह 5 मिनट में समाप्त हो जाता है।"
+
+msgid "Send code"
+msgstr "कोड भेजें"
+
+msgid "Sign in with a password instead"
+msgstr "इसके बजाय पासवर्ड से साइन इन करें"
+
+msgid ""
+"Email recovery is unavailable because this laboratory has turned off "
+"outgoing email. Contact your laboratory administrator to reset your password."
+msgstr ""
+"ईमेल से पुनर्प्राप्ति उपलब्ध नहीं है क्योंकि इस प्रयोगशाला ने बाहर जाने वाले ईमेल बंद कर दिए "
+"हैं। अपना पासवर्ड रीसेट करने के लिए अपनी प्रयोगशाला के व्यवस्थापक से संपर्क करें।"
+
+msgid "Back to sign in"
+msgstr "साइन इन पर वापस जाएँ"
+
+msgid ""
+"Choose the language of your pages. Dates and numbers keep their usual "
+"formats."
+msgstr "अपने पृष्ठों की भाषा चुनें। तिथियाँ और संख्याएँ अपने सामान्य प्रारूप में रहती हैं।"
+
+msgid "Save"
+msgstr "सहेजें"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "कृपया नीचे दी गई त्रुटि ठीक करें।"
+msgstr[1] "कृपया नीचे दी गई त्रुटियाँ ठीक करें।"
+
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr "उपयोगकर्ता <strong>%(username)s</strong> के लिए नया पासवर्ड दर्ज करें।"
+
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+"यह कार्रवाई इस उपयोगकर्ता के लिए पासवर्ड-आधारित प्रमाणीकरण <strong>सक्षम</strong> "
+"करेगी।"
+
+msgid "Change password"
+msgstr "पासवर्ड बदलें"
+
+msgid "Disable password-based authentication"
+msgstr "पासवर्ड-आधारित प्रमाणीकरण अक्षम करें"
+
+msgid "Enable password-based authentication"
+msgstr "पासवर्ड-आधारित प्रमाणीकरण सक्षम करें"
+
+msgid "Error:"
+msgstr "त्रुटि:"
+
+msgid "Home"
+msgstr "होम"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"क्या आप वाकई %(object_name)s \"%(escaped_object)s\" को हटाना चाहते हैं? "
+"निम्नलिखित सभी संबंधित आइटम हटा दिए जाएँगे:"
+
+msgid "Objects"
+msgstr "ऑब्जेक्ट"
+
+msgid "Yes, I’m sure"
+msgstr "हाँ, मुझे यक़ीन है"
+
+msgid "No, take me back"
+msgstr "नहीं, मुझे वापस ले चलें"
+
+msgid "Help"
+msgstr "सहायता"
+
+msgid "Page documentation"
+msgstr "पृष्ठ का दस्तावेज़"
+
+msgid "Save changes"
+msgstr "परिवर्तन सहेजें"
+
+msgid "Cancel"
+msgstr "रद्द करें"
+
+msgid "Check the highlighted field below."
+msgid_plural "Check the highlighted fields below."
+msgstr[0] "नीचे हाइलाइट किया गया फ़ील्ड जाँचें।"
+msgstr[1] "नीचे हाइलाइट किए गए फ़ील्ड जाँचें।"
+
+msgid "Type the passwords again."
+msgstr "पासवर्ड फिर से लिखें।"
+
+msgid "Your entries were kept, except the passwords: type them again."
+msgstr "आपकी प्रविष्टियाँ रखी गई हैं, पासवर्ड को छोड़कर: उन्हें फिर से लिखें।"
+
+msgid "Your entries were kept."
+msgstr "आपकी प्रविष्टियाँ रखी गई हैं।"
+
+msgid "Dismiss"
+msgstr "बंद करें"
+
+msgid ""
+"Fields marked <span class=\"vr-req\" aria-hidden=\"true\">*</span><span "
+"class=\"visually-hidden\">with an asterisk</span> are required."
+msgstr ""
+"<span class=\"vr-req\" aria-hidden=\"true\">*</span><span class=\"visually-"
+"hidden\">तारांकन</span> से चिह्नित फ़ील्ड आवश्यक हैं।"
+
+msgid "Times are laboratory local time."
+msgstr "समय प्रयोगशाला के स्थानीय समय में हैं।"
+
+msgid "Source code"
+msgstr "सोर्स कोड"
+
+msgid "System"
+msgstr "सिस्टम"
+
+#, python-format
+msgid "Theme: %(name)s"
+msgstr "थीम: %(name)s"
+
+#, python-format
+msgid "Theme: <span data-vr-theme-label>%(name)s</span>"
+msgstr "थीम: <span data-vr-theme-label>%(name)s</span>"
+
+msgid "Theme"
+msgstr "थीम"
+
+msgid "Light"
+msgstr "हल्का"
+
+msgid "Dark"
+msgstr "गहरा"
+
+msgid "Account"
+msgstr "खाता"
+
+msgid "No lab role assigned"
+msgstr "कोई प्रयोगशाला भूमिका नहीं दी गई"
+
+msgid ""
+"Shared demonstration account: its password and two-factor settings cannot be "
+"changed."
+msgstr ""
+"साझा प्रदर्शन खाता: इसका पासवर्ड और दो-चरणीय प्रमाणीकरण सेटिंग बदली नहीं जा सकतीं।"
+
+msgid "Email addresses"
+msgstr "ईमेल पते"
+
+msgid "Two-factor authentication"
+msgstr "दो-चरणीय प्रमाणीकरण"
+
+msgid "Time zone"
+msgstr "समय क्षेत्र"
+
+msgid "Where you are signed in"
+msgstr "जहाँ आप साइन इन हैं"
+
+msgid "Assistant connections"
+msgstr "सहायक कनेक्शन"
+
+msgid "Sign-in history"
+msgstr "साइन इन इतिहास"
+
+msgid "Email notices"
+msgstr "ईमेल सूचनाएँ"
+
+msgid "Sign out"
+msgstr "साइन आउट करें"
+
+msgid "Skip to main content"
+msgstr "मुख्य सामग्री पर जाएँ"
+
+msgid "Menu"
+msgstr "मेन्यू"
+
+msgid "Primary"
+msgstr "मुख्य"
+
+msgid "Close navigation"
+msgstr "नेविगेशन बंद करें"
+
+msgid "Expand menu"
+msgstr "मेन्यू खोलें"
+
+msgid "Collapse menu"
+msgstr "मेन्यू छोटा करें"
+
+#, python-format
+msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
+msgstr ""
+"समय %(reader_zone)s में हैं। संगठन की तिथियाँ %(organization_zone)s के अनुसार हैं।"
+
+msgid "Quick actions"
+msgstr "त्वरित कार्य"
+
+msgid "Find"
+msgstr "खोजें"
+
+msgid "Portal"
+msgstr "पोर्टल"

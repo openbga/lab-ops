@@ -84,6 +84,7 @@ def open_dialog(page, opener, submit_label):
     opener.press("Enter")
     dialog = page.get_by_role("dialog").and_(page.locator("#vr-form-dialog"))
     expect(dialog.get_by_role("button", name=submit_label, exact=True)).to_be_visible()
+    expect(dialog.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
     return dialog
 
 

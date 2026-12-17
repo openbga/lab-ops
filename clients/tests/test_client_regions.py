@@ -197,6 +197,22 @@ def test_every_directory_route_refuses_organization_outside_access(
     assert not AuditEvent.objects.filter(actor=manager).exists()
 
 
+def test_duplicate_code_error_does_not_identify_an_inactive_client_outside_access(
+    client, manager, water
+):
+    water.is_active = False
+    water.save()
+    client.force_login(manager)
+    refused = client.post(
+        reverse("clients:client-create"),
+        {"name": "Example North", "country": "CA", "account_number": "ExWater"},
+    )
+    assert refused.status_code == 200
+    assert "account_number" in refused.context["form"].errors
+    assert water.name.encode() not in refused.content
+    assert water.account_number.encode() not in refused.content
+
+
 def test_new_organization_owner_and_parent_follow_the_proposed_address(
     client, manager, make_user, water
 ):

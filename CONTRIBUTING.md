@@ -49,6 +49,27 @@ Use `high` for new workflows, security fixes or required operator action, `mediu
 noticeable improvement and `low` for small fixes. Run `uv run python manage.py changelog` and
 include the generated file with your entry.
 
+### Translations
+
+The interface is being translated into the ten languages in `settings.LANGUAGES`, part by part
+(see the [roadmap](docs/roadmap.md#multiple-languages)). English is the default. Mark interface
+text with `{% translate %}`, `{% blocktranslate %}` or `gettext_lazy` and use `pgettext_lazy`
+when a short word needs context. Leave what people enter, records and exports as they are. After
+marking text, run the following command with GNU gettext installed, then translate each new
+entry in every language and compile the catalogs:
+
+```sh
+uv run python manage.py makemessages -l zh_Hans -l hi -l es -l ar -l fr -l bn -l pt -l id -l ur \
+  --no-obsolete --no-location --ignore='.venv/*' --ignore='website/*' --ignore='staticfiles/*' \
+  --ignore='.local/*' --ignore='tests/*' --ignore='e2e/*' --ignore='*/tests/*' --ignore='build/*'
+uv run python manage.py compilemessages --ignore='.venv/*' --ignore='website/*'
+```
+
+Commit both `django.po` and `django.mo`. `tests/test_languages.py` refuses an empty, fuzzy or
+stale entry and a placeholder or tag that differs from the English text. Portuguese follows
+Django's `pt` catalog (Portugal). Check Arabic or Urdu at phone and desktop widths after a layout
+change. Use logical CSS properties such as `margin-inline-start` so that pages mirror.
+
 ## Verify your change
 
 Follow [Local development](README.md#local-development). With `DEBUG=true` and the local

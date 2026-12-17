@@ -1,5 +1,5 @@
 {% extends "layouts/portal.html" %}
-{% load announcements file_scans request_forms ui %}
+{% load announcements file_scans i18n request_forms ui %}
 {% comment %}
 Client portal home (clients.portal.home). The ticket queues are declared in desk.portal_dashboard
 and contain only tickets this account can open. The organization, contacts, and access notice
@@ -9,35 +9,56 @@ to the account's fixed audience and current access.
 {% block page_dateline %}{% include "includes/dateline.html" with counted_at=counted_at reader_zone=reader_zone only %}{% endblock %}
 {% block page_meta %}
 {% page_meta %}
-  {% if waiting_count %}<li>{% status label=waiting_count|stringformat:"d"|add:" waiting for you" tone="warning" plain=True %}</li>{% endif %}
-  {% if open_count is not None %}<li>{{ open_count }} open ticket{{ open_count|pluralize }}</li>{% endif %}
+  {% if waiting_count %}
+    {% blocktranslate asvar waiting_label %}{{ waiting_count }} waiting for you{% endblocktranslate %}
+    <li>{% status label=waiting_label tone="warning" plain=True %}</li>
+  {% endif %}
+  {% if open_count is not None %}
+    <li>{% blocktranslate count count=open_count %}{{ count }} open ticket{% plural %}{{ count }} open tickets{% endblocktranslate %}</li>
+  {% endif %}
 {% endpage_meta %}
 {% endblock %}
 {% block page_actions %}
-{% if show_instructions %}<a class="btn btn-outline-secondary" href="{% url 'portal:instructions' %}">Instructions</a>{% endif %}
-{% portal_new_request_url as new_request_url %}<a class="btn btn-primary" href="{{ new_request_url }}">{% icon name="plus-lg" %}New ticket</a>{% endblock %}
+{% if show_instructions %}<a class="btn btn-outline-secondary" href="{% url 'portal:instructions' %}">{% translate "Instructions" context "portal menu" %}</a>{% endif %}
+{% portal_new_request_url as new_request_url %}<a class="btn btn-primary" href="{{ new_request_url }}">{% icon name="plus-lg" %}{% translate "New ticket" %}</a>{% endblock %}
 {% block content %}
 {% announcements %}
 {% if access_last_day %}
   {% notice tone="warning" label="Portal access ends" %}Your current portal access lasts through <time datetime="{{ access_last_day|date:'Y-m-d' }}">{{ access_last_day|date:"j F Y" }}</time>. Contact the laboratory if you need access after that day.{% endnotice %}
 {% endif %}
-<nav class="d-flex flex-wrap column-gap-3 mb-3 small d-print-none" aria-label="On this page">
-  <span class="vr-muted fw-bold" aria-hidden="true">On this page</span>
+<nav class="d-flex flex-wrap column-gap-3 mb-3 small d-print-none" aria-label="{% translate "On this page" %}">
+  <span class="vr-muted fw-bold" aria-hidden="true">{% translate "On this page" %}</span>
   <ul class="list-unstyled vr-link-list d-flex flex-wrap column-gap-3 mb-0">
     {% for anchor, text in portal_sections %}<li><a href="#{{ anchor }}">{{ text }}</a></li>{% endfor %}
   </ul>
 </nav>
 {% with waiting=queues.waiting decisions=queues.decisions replies=queues.new_replies open=queues.open resolved=queues.resolved %}
 {% if waiting.failed %}
-  {% notice tone="neutral" label=waiting.queue.title id=waiting.queue.anchor %}Could not be counted. <a href="{{ waiting.url }}">Show tickets waiting for you</a>.{% endnotice %}
+  {% notice tone="neutral" label=waiting.queue.title id=waiting.queue.anchor %}
+    {% blocktranslate with url=waiting.url %}Could not be counted. <a href="{{ url }}">Show tickets waiting for you</a>.{% endblocktranslate %}
+  {% endnotice %}
 {% elif waiting.count %}
-  {% notice tone="warning" label=waiting.queue.title id=waiting.queue.anchor %}The laboratory is waiting for information from you on {{ waiting.count }} ticket{{ waiting.count|pluralize }}. <a href="{{ waiting.url }}">Show {{ waiting.count|pluralize:"it,them" }}</a>.{% endnotice %}
+  {% notice tone="warning" label=waiting.queue.title id=waiting.queue.anchor %}
+    {% blocktranslate with url=waiting.url count count=waiting.count trimmed %}
+      The laboratory is waiting for information from you on {{ count }} ticket. <a href="{{ url }}">Show it</a>.
+    {% plural %}
+      The laboratory is waiting for information from you on {{ count }} tickets. <a href="{{ url }}">Show them</a>.
+    {% endblocktranslate %}
+  {% endnotice %}
 {% endif %}
 
 {% if decisions.failed %}
-  {% notice tone="neutral" label=decisions.queue.title id=decisions.queue.anchor %}Could not be counted. <a href="{{ decisions.url }}">Check approvals</a>.{% endnotice %}
+  {% notice tone="neutral" label=decisions.queue.title id=decisions.queue.anchor %}
+    {% blocktranslate with url=decisions.url %}Could not be counted. <a href="{{ url }}">Check approvals</a>.{% endblocktranslate %}
+  {% endnotice %}
 {% elif decisions.count %}
-  {% notice tone="warning" label=decisions.queue.title id=decisions.queue.anchor %}You can decide {{ decisions.count }} pending approval{{ decisions.count|pluralize }}. <a href="{{ decisions.url }}">Review approval{{ decisions.count|pluralize }}</a>.{% endnotice %}
+  {% notice tone="warning" label=decisions.queue.title id=decisions.queue.anchor %}
+    {% blocktranslate with url=decisions.url count count=decisions.count trimmed %}
+      You can decide {{ count }} pending approval. <a href="{{ url }}">Review approval</a>.
+    {% plural %}
+      You can decide {{ count }} pending approvals. <a href="{{ url }}">Review approvals</a>.
+    {% endblocktranslate %}
+  {% endnotice %}
 {% endif %}
 
 {% panel title="Notices" heading_id="portal-notices-heading" table=True class="mb-3" %}
@@ -49,18 +70,18 @@ to the account's fixed audience and current access.
 {% endpanel %}
 
 {% panel title=replies.queue.title heading_id=replies.queue.anchor count=replies.count table=True class="mb-3" %}
-  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ replies.url }}">All new replies</a>{% endfill %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ replies.url }}">{% translate "All new replies" %}</a>{% endfill %}
   {% if replies.failed %}
-    {% list_results items=replies.rows empty_title="Could not be counted" %}{% endlist_results %}
+    {% list_results items=replies.rows empty_title=_("Could not be counted") %}{% endlist_results %}
   {% else %}
-    {% list_results items=replies.rows empty_title="No new replies" %}
+    {% list_results items=replies.rows empty_title=_("No new replies") %}
       <div class="vr-table-wrap"><table class="table table-hover vr-table">
-        <thead><tr><th scope="col">Ticket</th><th scope="col">Subject</th><th scope="col">Team</th><th scope="col">Replied</th></tr></thead>
+        <thead><tr><th scope="col">{% translate "Ticket" %}</th><th scope="col">{% translate "Subject" %}</th><th scope="col">{% translate "Team" %}</th><th scope="col">{% translate "Replied" %}</th></tr></thead>
         <tbody>
           {% for item in replies.rows %}
           <tr>
             <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
-            <td>{{ item.subject }}</td>
+            <td class="vr-wrap">{{ item.subject }}</td>
             <td>{{ item.reply_team }}</td>
             <td class="vr-nowrap"><time datetime="{% reader_time item.new_reply_at "c" %}">{% reader_time item.new_reply_at %}</time></td>
           </tr>
@@ -75,19 +96,19 @@ to the account's fixed audience and current access.
 
 {% portal_new_request_url as create_url %}
 {% panel title=open.queue.title heading_id=open.queue.anchor count=open.count table=True class="mb-3" %}
-  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ open.url }}">All open tickets</a>{% endfill %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ open.url }}">{% translate "All open tickets" %}</a>{% endfill %}
   {% if open.failed %}
-    {% list_results items=open.rows empty_title="Could not be counted" %}{% endlist_results %}
+    {% list_results items=open.rows empty_title=_("Could not be counted") %}{% endlist_results %}
   {% else %}
-    {% list_results items=open.rows empty_title="No open tickets" empty_body="Start a new ticket when you need something from the laboratory." action_url=create_url action_label="New ticket" %}
+    {% list_results items=open.rows empty_title=_("No open tickets") empty_body=_("Start a new ticket when you need something from the laboratory.") action_url=create_url action_label=_("New ticket") %}
       <div class="vr-table-wrap"><table class="table table-hover vr-table">
-        <thead><tr><th scope="col">Ticket</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Last update</th></tr></thead>
+        <thead><tr><th scope="col">{% translate "Ticket" %}</th><th scope="col">{% translate "Subject" %}</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Last update" %}</th></tr></thead>
         <tbody>
           {% for item in open.rows %}
           <tr>
             <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
-            <td>{{ item.subject }}</td>
-            <td class="vr-nowrap">{% status label=item.client_status_label tone=item.client_status_tone plain=True %}</td>
+            <td class="vr-wrap">{{ item.subject }}</td>
+            <td class="vr-nowrap">{% translate item.client_status_label as status_label %}{% status label=status_label tone=item.client_status_tone plain=True %}</td>
             <td class="vr-nowrap"><time datetime="{% reader_time item.updated_at "c" %}">{% reader_time item.updated_at %}</time></td>
           </tr>
           {% endfor %}
@@ -95,22 +116,22 @@ to the account's fixed audience and current access.
       </table></div>
     {% endlist_results %}
   {% endif %}
-  {% fill footer %}{% if open.count > open.rows|length %}Showing {{ open.rows|length }} of {{ open.count }}.{% endif %}{% endfill %}
+  {% fill footer %}{% if open.count > open.rows|length %}{% blocktranslate with shown=open.rows|length total=open.count %}Showing {{ shown }} of {{ total }}.{% endblocktranslate %}{% endif %}{% endfill %}
 {% endpanel %}
 
 {% panel title=resolved.queue.title heading_id=resolved.queue.anchor count=resolved.count table=True class="mb-3" %}
-  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ resolved.url }}">All resolved tickets</a>{% endfill %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ resolved.url }}">{% translate "All resolved tickets" %}</a>{% endfill %}
   {% if resolved.failed %}
-    {% list_results items=resolved.rows empty_title="Could not be counted" %}{% endlist_results %}
+    {% list_results items=resolved.rows empty_title=_("Could not be counted") %}{% endlist_results %}
   {% else %}
-    {% list_results items=resolved.rows empty_title="No resolved tickets" %}
+    {% list_results items=resolved.rows empty_title=_("No resolved tickets") %}
       <div class="vr-table-wrap"><table class="table table-hover vr-table">
-        <thead><tr><th scope="col">Ticket</th><th scope="col">Subject</th><th scope="col">Resolved</th><th scope="col">Auto-close from</th></tr></thead>
+        <thead><tr><th scope="col">{% translate "Ticket" %}</th><th scope="col">{% translate "Subject" %}</th><th scope="col">{% translate "Resolved" %}</th><th scope="col">{% translate "Auto-close from" %}</th></tr></thead>
         <tbody>
           {% for item in resolved.rows %}
           <tr>
             <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
-            <td>{{ item.subject }}</td>
+            <td class="vr-wrap">{{ item.subject }}</td>
             <td class="vr-nowrap"><time datetime="{{ item.resolved_day|date:'Y-m-d' }}">{{ item.resolved_day|date:"j F Y" }}</time></td>
             <td class="vr-nowrap">{% if item.auto_close_day %}<time datetime="{{ item.auto_close_day|date:'Y-m-d' }}">{{ item.auto_close_day|date:"j F Y" }}</time>{% else %}—{% endif %}</td>
           </tr>
@@ -119,7 +140,7 @@ to the account's fixed audience and current access.
       </table></div>
     {% endlist_results %}
   {% endif %}
-  {% fill footer %}{% if resolved.rows %}A reply reopens a resolved ticket.{% if reader_zone %} Both dates use the ticket’s performing laboratory time zone.{% endif %}{% endif %}{% endfill %}
+  {% fill footer %}{% if resolved.rows %}{% translate "A reply reopens a resolved ticket." %}{% if reader_zone %} {% translate "Both dates use the ticket’s performing laboratory time zone." %}{% endif %}{% endif %}{% endfill %}
 {% endpanel %}
 {% endwith %}
 

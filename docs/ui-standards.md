@@ -503,6 +503,12 @@ Hide it in dialogs and print views. History displays both the previous and new v
 Dates and times are rendered by the server in the laboratory's time zone (`TIME_ZONE`), never the
 browser's.
 
+**Languages.** The page's `lang` and `dir` follow the account's chosen language
+(`core.languages`). Arabic and Urdu load Bootstrap's mirrored stylesheet. Write spacing and
+positions with logical properties (`margin-inline-start`, `inset-inline-end`, `text-align: start`)
+and mirror icons that point a way under `[dir="rtl"]`. Dates and numbers keep the English formats
+in every language (`config/formats`).
+
 **Dark mode** is damson night, composed rather than inverted: a deep plum ground, the shell
 darker than the panels, pale orchid for action and the current item.
 

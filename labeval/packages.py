@@ -8,13 +8,13 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
-from django.template.loader import render_to_string
 from django.utils import timezone
 
 from attachments import scanning
 from attachments.inspection import KINDS
 from core import signoffs
 from core.audit import record_event
+from core.languages import render_record
 
 from . import release
 from .common import lock_actor, lock_version
@@ -112,7 +112,7 @@ def _write(version, decision, output, archive=None):
         evidence.append((file.pk, path, file.size, file.sha256, scanning.state(file)))
         if archive:
             add(path, data)
-    report = render_to_string(
+    report = render_record(
         "labeval/package.html",
         {
             "version": record["version"],

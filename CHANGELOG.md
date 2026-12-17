@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-15)
+## December 2026 (2026-12-01 to 2026-12-16)
 
 ### High impact
 
@@ -967,6 +967,26 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Choose the language of your pages (2026-12-16)
+
+  Choose English, Simplified Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese,
+  Indonesian or Urdu from **Language** in your account menu. Arabic and Urdu pages read right to
+  left. This first part translates the client portal's menus, the account and theme menus, shared
+  form messages and the Language page. Other text appears in English until it is translated.
+  Dates, times and numbers keep their usual formats, and nothing changes for people who keep
+  English.
+
+  <details><summary>Technical notes</summary>
+
+  Translations live in `locale/<language>/LC_MESSAGES/` with their compiled `django.mo`, which the
+  image includes. No migration or setting is needed.
+
+  </details>
+
+- **Changed:** Read portal ticket queues in your language (2026-12-16)
+
+  The portal home page shows ticket statuses, counts and requests for a reply or decision in your chosen language.
+
 - **Changed:** Choose a stable release for deployment (2026-12-15)
 
   Install a tagged release to keep your laboratory on a specific version while the public demo previews upcoming changes.
@@ -1190,6 +1210,25 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Keep indicator history exports in English (2026-12-16)
+
+  Printable history and CSV exports for quality indicator values and reviews now use English
+  month names regardless of your interface language.
+
+- **Fixed:** Prevent duplicate client account codes (2026-12-16, Client organizations)
+
+  The organization form now rejects account codes that differ from another organization's code only in letter case.
+
+- **Fixed:** Verify private container images (2026-12-16)
+
+  The publishing workflow now reports the image digest even when the package is still private.
+
+  <details><summary>Technical notes</summary>
+
+  The workflow stays signed in to the registry while it checks the image. Hosts still need credentials to pull a private image.
+
+  </details>
 
 - **Fixed:** Keep laboratory columns in view (2026-12-15, Tickets)
 

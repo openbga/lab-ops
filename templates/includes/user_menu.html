@@ -1,4 +1,4 @@
-{% load ui %}{% comment %}Signed-in user dropdown for the top bar. Account links resolve with the non-raising url-as form, so an unmounted route just hides. Sign-out is a POST (allauth default). A shared demonstration account (user.credentials_locked) gets a note instead of the password and two-factor links; accounts.middleware refuses those pages. Where you are signed in and Sign-in history are for every account (a shared one sees only its own browser there, and no other visitor's browser or address in the history). While the session must add a second sign-in factor first (second_factor_pending, accounts.enrolment), only Two-factor authentication and Sign out are offered; while it must choose a new password (password_change_pending, accounts.compromised), only Sign out.{% endcomment %}
+{% load i18n ui %}{% comment %}Signed-in user dropdown for the top bar. Account links resolve with the non-raising url-as form, so an unmounted route just hides. Sign-out is a POST (allauth default). A shared demonstration account (user.credentials_locked) gets a note instead of the password and two-factor links; accounts.middleware refuses those pages. Where you are signed in and Sign-in history are for every account (a shared one sees only its own browser there, and no other visitor's browser or address in the history). While the session must add a second sign-in factor first (second_factor_pending, accounts.enrolment), only Two-factor authentication and Sign out are offered; while it must choose a new password (password_change_pending, accounts.compromised), only Sign out.{% endcomment %}
 {% url 'account_logout' as logout_url %}
 {% url 'account_change_password' as password_url %}
 {% url 'mfa_index' as mfa_url %}
@@ -7,36 +7,38 @@
 {% url 'account-sessions' as sessions_url %}
 {% url 'account-sign-ins' as sign_ins_url %}
 {% url 'account-time-zone' as time_zone_url %}
+{% url 'account-language' as language_url %}
 {% url 'assistants:connections' as assistant_url %}
 <div class="dropdown">
   <button class="btn btn-sm vr-topbar-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-    {% icon name="person-circle" %}<span class="d-none d-md-inline">{{ user.get_full_name|default:user.get_username }}</span><span class="visually-hidden d-md-none">Account</span>{% icon name="chevron-down" class="vr-caret" %}
+    {% icon name="person-circle" %}<span class="d-none d-md-inline">{{ user.get_full_name|default:user.get_username }}</span><span class="visually-hidden d-md-none">{% translate "Account" %}</span>{% icon name="chevron-down" class="vr-caret" %}
   </button>
   <div class="dropdown-menu dropdown-menu-end">
     <div class="px-2 py-2 mb-1 border-bottom">
       <strong>{{ user.get_full_name|default:user.get_username }}</strong>
       {% if user.client %}<span class="vr-user-roles">{{ user.client }}</span>
-      {% else %}<span class="vr-user-roles">{% for group in user.groups.all %}{{ group.name|role_label }}{% if not forloop.last %}, {% endif %}{% empty %}No lab role assigned{% endfor %}</span>{% endif %}
+      {% else %}<span class="vr-user-roles">{% for group in user.groups.all %}{{ group.name|role_label }}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "No lab role assigned" %}{% endfor %}</span>{% endif %}
     </div>
     {% if password_change_pending %}
     {% elif user.credentials_locked %}
-    <p class="dropdown-item-text vr-muted small mb-0">Shared demonstration account: its password and two-factor settings cannot be changed.</p>
+    <p class="dropdown-item-text vr-muted small mb-0">{% translate "Shared demonstration account: its password and two-factor settings cannot be changed." %}</p>
     {% else %}
-    {% if password_url and not second_factor_pending %}<a class="dropdown-item" href="{{ password_url }}">{% icon name="key" %}Change password</a>{% endif %}
-    {% if email_url and not second_factor_pending %}<a class="dropdown-item" href="{{ email_url }}">{% icon name="envelope" %}Email addresses</a>{% endif %}
-    {% if mfa_url %}<a class="dropdown-item" href="{{ mfa_url }}">{% icon name="lock" %}Two-factor authentication</a>{% endif %}
+    {% if password_url and not second_factor_pending %}<a class="dropdown-item" href="{{ password_url }}">{% icon name="key" %}{% translate "Change password" %}</a>{% endif %}
+    {% if email_url and not second_factor_pending %}<a class="dropdown-item" href="{{ email_url }}">{% icon name="envelope" %}{% translate "Email addresses" %}</a>{% endif %}
+    {% if mfa_url %}<a class="dropdown-item" href="{{ mfa_url }}">{% icon name="lock" %}{% translate "Two-factor authentication" %}</a>{% endif %}
     {% endif %}
     {% if not session_held %}
-    {% if time_zone_url and can_choose_zone %}<a class="dropdown-item" href="{{ time_zone_url }}">{% icon name="clock-history" %}Time zone</a>{% endif %}
-    {% if sessions_url %}<a class="dropdown-item" href="{{ sessions_url }}">{% icon name="shield-lock" %}Where you are signed in</a>{% endif %}
-    {% if assistant_url %}<a class="dropdown-item" href="{{ assistant_url }}">{% icon name="key" %}Assistant connections</a>{% endif %}
-    {% if sign_ins_url %}<a class="dropdown-item" href="{{ sign_ins_url }}">{% icon name="clock-history" %}Sign-in history</a>{% endif %}
-    {% if notices_url and not user.client_id %}<a class="dropdown-item" href="{{ notices_url }}">{% icon name="envelope" %}Email notices</a>{% endif %}
+    {% if time_zone_url and can_choose_zone %}<a class="dropdown-item" href="{{ time_zone_url }}">{% icon name="clock-history" %}{% translate "Time zone" %}</a>{% endif %}
+    {% if language_url %}<a class="dropdown-item" href="{{ language_url }}">{% icon name="translate" %}{% translate "Language" %}</a>{% endif %}
+    {% if sessions_url %}<a class="dropdown-item" href="{{ sessions_url }}">{% icon name="shield-lock" %}{% translate "Where you are signed in" %}</a>{% endif %}
+    {% if assistant_url %}<a class="dropdown-item" href="{{ assistant_url }}">{% icon name="key" %}{% translate "Assistant connections" %}</a>{% endif %}
+    {% if sign_ins_url %}<a class="dropdown-item" href="{{ sign_ins_url }}">{% icon name="clock-history" %}{% translate "Sign-in history" %}</a>{% endif %}
+    {% if notices_url and not user.client_id %}<a class="dropdown-item" href="{{ notices_url }}">{% icon name="envelope" %}{% translate "Email notices" %}</a>{% endif %}
     {% endif %}
     {% if logout_url %}
     <form method="post" action="{{ logout_url }}">
       {% csrf_token %}
-      <button class="dropdown-item" type="submit">{% icon name="box-arrow-right" %}Sign out</button>
+      <button class="dropdown-item" type="submit">{% icon name="box-arrow-right" %}{% translate "Sign out" %}</button>
     </form>
     {% endif %}
   </div>

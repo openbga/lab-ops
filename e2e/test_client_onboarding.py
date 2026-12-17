@@ -219,7 +219,9 @@ def finish_checklist(page, capture):
     for label in STEPS[1:]:
         row = step_row(page, label)
         dialog = open_dialog(page, step_action(row, "Record result"), "Save result")
-        dialog.get_by_role("radio", name="Done", exact=True).press("Space")
+        done = dialog.get_by_role("radio", name="Done", exact=True)
+        done.press("Space")
+        expect(done).to_be_checked()
         submit(dialog, "Save result")
         expect(row).to_contain_text("Done")
     dialog = open_dialog(page, main_link(page, "Finish checklist"), "Finish checklist")

@@ -44,13 +44,21 @@
     var dark = choice === "dark" || (choice === "system" && systemDark && systemDark.matches);
     document.documentElement.setAttribute("data-bs-theme", dark ? "dark" : "light");
     document.documentElement.setAttribute("data-vr-theme-choice", choice);
+    // The choice's name as the page writes it, in the account's language (theme_menu.html).
     var label = choice.charAt(0).toUpperCase() + choice.slice(1);
     document.querySelectorAll("[data-vr-theme-value]").forEach(function (option) {
-      option.setAttribute("aria-pressed", option.getAttribute("data-vr-theme-value") === choice ? "true" : "false");
+      var chosen = option.getAttribute("data-vr-theme-value") === choice;
+      option.setAttribute("aria-pressed", chosen ? "true" : "false");
+      var named = chosen && option.querySelector("[data-vr-theme-name]");
+      if (named && named.textContent.trim()) {
+        label = named.textContent.trim();
+      }
     });
     document.querySelectorAll("[data-vr-theme-button]").forEach(function (button) {
-      button.setAttribute("aria-label", "Theme: " + label);
-      button.setAttribute("title", "Theme: " + label);
+      var template = button.getAttribute("data-vr-theme-template") || "Theme: {}";
+      var text = template.split("{}").join(label);
+      button.setAttribute("aria-label", text);
+      button.setAttribute("title", text);
     });
     // The visible label names the current choice (the server cannot know the stored one).
     document.querySelectorAll("[data-vr-theme-label]").forEach(function (text) {
@@ -434,7 +442,8 @@
   document.addEventListener("scroll", function (event) {
     var wrap = event.target;
     if (wrap.classList && wrap.classList.contains("vr-table-wrap")) {
-      wrap.classList.toggle("is-scrolled-x", wrap.scrollLeft > 0);
+      // Right to left, scrollLeft runs from 0 to negative values.
+      wrap.classList.toggle("is-scrolled-x", Math.abs(wrap.scrollLeft) > 0);
     }
   }, true);
 
@@ -448,9 +457,13 @@
     if (!identifier || identifier.contains(control) || getComputedStyle(identifier).position !== "sticky") {
       return;
     }
-    var overlap = identifier.getBoundingClientRect().right - control.getBoundingClientRect().left;
+    // The identifier is at the row's start: the left edge, or the right edge right to left.
+    var held = identifier.getBoundingClientRect();
+    var field = control.getBoundingClientRect();
+    var rtl = getComputedStyle(wrap).direction === "rtl";
+    var overlap = rtl ? field.right - held.left : held.right - field.left;
     if (overlap > 0) {
-      wrap.scrollLeft -= overlap + 4;
+      wrap.scrollLeft += rtl ? overlap + 4 : -(overlap + 4);
     }
   });
 

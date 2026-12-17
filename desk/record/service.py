@@ -5,13 +5,13 @@ from hashlib import file_digest
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404
-from django.template.loader import render_to_string
 from django.utils import timezone
 
 from accounts.acting import holding
 from accounts.roles import require_capability
 from core import access, reveal_confirmation
 from core.audit import record_event
+from core.languages import render_record
 from core.models import AccessKind
 from desk.fulfilment import staff_fulfilment
 from desk.models import ServiceRequest
@@ -75,7 +75,7 @@ def export_record(
         conversation = read_conversation(actor, ticket, request=request)
         answers = read_answers(actor, ticket, include_patient=include_patient)
         files = file_list(actor, ticket)
-        report = render_to_string(
+        report = render_record(
             "desk/record/report.html",
             {
                 "ticket": ticket,

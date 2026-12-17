@@ -81,7 +81,8 @@ def base_app():
     if present.returncode != 0:
         pytest.skip(f"The release before ({BASE[:7]}) is not in this clone's history.")
     archive = subprocess.check_output(["git", "archive", BASE], cwd=ROOT)
-    with TemporaryDirectory(dir=ROOT, prefix=".review-base-") as directory:
+    # Concurrent tests scan this checkout for assets. Keep the old release outside it.
+    with TemporaryDirectory(prefix=".review-base-") as directory:
         with tarfile.open(fileobj=io.BytesIO(archive)) as files:
             files.extractall(directory, filter="data")
         yield directory

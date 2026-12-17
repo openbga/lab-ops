@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from django import template
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import NoReverseMatch, reverse
+from django.utils.translation import pgettext_lazy
 
 from accounts.roles import ROLES, roles_and_capabilities
 from core.modules import enabled_for
@@ -911,12 +912,13 @@ STAFF_NAV = (
     NavItem("accounts-roles", "Accounts & roles", "admin:index", "people"),
 )
 
+# The portal's labels follow the account's language (core.languages).
 PORTAL_NAV = (
-    NavItem("portal-home", "Home", "portal:home"),
+    NavItem("portal-home", pgettext_lazy("portal menu", "Home"), "portal:home"),
     # Portal
     NavItem(
         "portal-requests",
-        "Tickets",
+        pgettext_lazy("portal menu", "Tickets"),
         "portal:request-list",
         "",
         (
@@ -929,10 +931,16 @@ PORTAL_NAV = (
             "portal_forms:raise",
         ),
     ),
-    NavItem("portal-notices", "Notices", "portal:notices", "", ("portal:notice",)),
+    NavItem(
+        "portal-notices",
+        pgettext_lazy("portal menu", "Notices"),
+        "portal:notices",
+        "",
+        ("portal:notice",),
+    ),
     NavItem(
         "portal-instructions",
-        "Instructions",
+        pgettext_lazy("portal menu", "Instructions"),
         "portal:instructions",
         "",
         ("portal:instruction-file",),
@@ -1188,6 +1196,7 @@ ACCOUNT_ROUTES = frozenset(
         "account-sessions",
         "account-sign-ins",
         "account-time-zone",
+        "account-language",
         "assistants:connections",
         "assistants:authorize",
         "account-second-factor",

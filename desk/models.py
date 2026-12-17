@@ -11,6 +11,7 @@ from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_noop
 
 from core.countries import country_choices
 from taxonomy.choices import Priority
@@ -26,13 +27,13 @@ class Status(models.TextChoices):
     CLOSED = "closed", "Closed"
 
 
-# How the portal names each status.
+# Mark for translation at display time. The assistant API also reads these English labels.
 CLIENT_STATUS_LABELS = {
-    Status.OPEN: "With the laboratory",
-    Status.WAITING_CLIENT: "Waiting for you",
-    Status.WAITING_THIRD_PARTY: "With a third party",
-    Status.RESOLVED: "Resolved",
-    Status.CLOSED: "Closed",
+    Status.OPEN: gettext_noop("With the laboratory"),
+    Status.WAITING_CLIENT: gettext_noop("Waiting for you"),
+    Status.WAITING_THIRD_PARTY: gettext_noop("With a third party"),
+    Status.RESOLVED: gettext_noop("Resolved"),
+    Status.CLOSED: gettext_noop("Closed"),
 }
 
 

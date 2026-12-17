@@ -1,5 +1,6 @@
-{% load ui %}{% load static documentation %}<!doctype html>
-{% comment %}Rendered without a request context: no user, URL reversal or database access.{% endcomment %}
+{% load i18n ui %}{% load static documentation %}<!doctype html>
+{% comment %}Rendered without a request context: no user, URL reversal or database access. In English, as
+its lang says, whatever language the failed request had (core.languages).{% endcomment %}{% language "en" %}
 <html lang="en" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
@@ -28,4 +29,4 @@
   {% page_help "documentation:unavailable" as error_help %}
   {% include "documentation/panel.html" with page_documentation=error_help %}
 </body>
-</html>
+</html>{% endlanguage %}
