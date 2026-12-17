@@ -1246,6 +1246,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Changed:** Container image uses Python 3.14.11 (2026-12-17)
+
+  The application image now runs Python 3.14.11 with the same deployment settings.
+
+  <details><summary>Technical notes</summary>
+
+  The Dockerfile uses `python:3.14.11-slim-bookworm` and installs dependencies with `uv` 0.13.17. The image scan no longer excludes CVE-2026-119170 for Python 3.14.10.
+
+  </details>
+
 - **Fixed:** Read team access changes in order (2026-12-17)
 
   Team access now shows the most recent changes from oldest to newest and counts the changes

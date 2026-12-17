@@ -1,5 +1,5 @@
 FROM ghcr.io/astral-sh/uv:0.13.17 AS uv
-FROM python:3.14.10-slim-bookworm
+FROM python:3.14.11-slim-bookworm
 # Debian's published updates, security fixes included, which the base image can lag behind
 # (SECURITY.md: the image check fails on a High or Critical vulnerability with a published fix).
 # Docker caches this step: build with --pull --no-cache to fetch updates published since.

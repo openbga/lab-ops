@@ -763,12 +763,17 @@ def python_binary_sboms(tmp_path):
 
 
 @pytest.mark.parametrize("fmt", ["cyclonedx", "spdx"])
-def test_the_grype_exception_applies_to_both_published_sbom_formats(tmp_path, fmt):
-    """docs/operations.md tells operators to scan an SPDX SBOM with --config .grype.yaml (its
-    .grype.yaml applies). Syft writes the Python binary into both formats the same way (copied
-    from the image SBOM); CycloneDX is the control."""
+def test_the_grype_exception_applies_to_both_published_sbom_formats(tmp_path, fmt, checks):
+    """The 3.14.10 exception expired. Check the old SBOM with and without that exception."""
     sbom = python_binary_sboms(tmp_path)[fmt]
-    shutil.copy(ROOT / ".grype.yaml", tmp_path / "grype.yaml")
+    _, report = run_grype(sbom, "-c", str(ROOT / ".grype.yaml"), cwd=tmp_path)
+    assert EXCUSED_CVE in matched_ids(report)
+    assert EXCUSED_CVE not in ignored_ids(report)
+
+    # Exercise the exception in a fixture even when the shipped ignore list is empty.
+    example = checks.parse_yaml(checks.GOOD_GRYPE)["ignore"][0]
+    example["vulnerability"] = EXCUSED_CVE
+    (tmp_path / "grype.yaml").write_text(yaml.safe_dump({"ignore": [example]}))
     _, report = run_grype(sbom, "-c", "grype.yaml", cwd=tmp_path)
     assert EXCUSED_CVE not in matched_ids(report), f"{fmt}: .grype.yaml does not excuse it"
     assert EXCUSED_CVE in ignored_ids(report)
