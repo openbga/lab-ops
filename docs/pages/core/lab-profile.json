@@ -96,7 +96,7 @@
         },
         {
           "label": "Active teams",
-          "description": "Administrators see the active teams at this laboratory, or None when there are none."
+          "description": "Administrators can select an active team to see its members and details. None means the laboratory has no active teams."
         },
         {
           "label": "Phone, Email, Website",

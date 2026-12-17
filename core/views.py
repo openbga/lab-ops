@@ -53,6 +53,11 @@ def dashboard(request):
             }
             for other in boards
         ]
+        details = dashboards.board_details(board, reading, request.GET)
+        toc = []
+        if board.key == "desk-oversight" and details:
+            toc = [(f"{section['key']}-heading", section["title"]) for section in sections]
+            toc.extend(details["toc"])
         response = render(
             request,
             "core/dashboard.html",
@@ -63,7 +68,8 @@ def dashboard(request):
                 "sections": sections,
                 "queues": rows,
                 "queues_clear": bool(rows) and all(row.count == 0 for row in rows),
-                "details": dashboards.board_details(board, reading, request.GET),
+                "details": details,
+                "toc": toc,
                 "counted_at": reading.now,
                 "settings": reading.settings,
                 "can_change_settings": can_change_settings,

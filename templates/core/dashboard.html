@@ -31,7 +31,7 @@ from the context processor (New organization, the page's primary action for thos
           <h3 class="vr-dashboard-area" data-family="{{ group.family }}">{{ group.name }}</h3>
           <ul class="vr-queue-list" aria-label="{{ group.name }}: {{ section.title }}">
             {% for row in group.rows %}
-            <li>
+            <li{% if row.count == 0 %} class="vr-queue-empty"{% endif %}>
               <a class="vr-queue-link" data-tone="{{ row.tone }}" data-row="{{ row.row.key }}" href="{{ row.url }}">
                 <span class="vr-queue-icon">{% icon name=row.row.icon %}</span>
                 <span class="vr-queue-copy">

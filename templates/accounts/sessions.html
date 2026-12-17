@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load i18n ui %}
 {% comment %}
 Where you are signed in (accounts.session_views.sessions_page), for every signed-in account, staff
 or client portal, reached from the user menu. Lists the account's own sessions that are open and
@@ -19,6 +19,7 @@ sessions as they stand when it is saved.
 {% notice tone="info" label="Shared demonstration account" %}Other visitors use this account too. {% if other_count %}{{ other_count }} other session{{ other_count|pluralize }} {{ other_count|pluralize:"is,are" }} open now.{% else %}No other session is open now.{% endif %} Other visitors' sessions are not listed here and cannot be signed out from this page.{% endnotice %}
 {% endif %}
 {% panel title="Open sessions" heading_id="sessions-heading" count=listed_count table=True flush=True class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'account-sign-ins' %}">{% translate "Sign-in history" %}</a>{% endfill %}
   <div class="vr-table-wrap">
     <table class="table vr-table" aria-labelledby="sessions-heading">
       <thead><tr>
@@ -50,14 +51,16 @@ sessions as they stand when it is saved.
       </tbody>
     </table>
   </div>
-  {% fill footer %}<p class="vr-muted small mb-0">The browser and the address are as they were reported when each session signed in, and can be wrong. A session leaves this list when it is signed out or passes a session limit. <a href="{% url 'account-sign-ins' %}">Sign-in history</a> lists past sign-ins, sign-outs and failed attempts.</p>{% endfill %}
+  {% fill footer %}<p class="vr-muted small mb-0">The browser and the address are as they were reported when each session signed in, and can be wrong. A session leaves this list when it is signed out or passes a session limit.</p>{% endfill %}
 {% endpanel %}
 {% if other_sessions %}
 {% url 'account-sessions-sign-out-others' as others_url %}
 {% confirm_dialog id="sign-out-others" label="Sign out of all other sessions" action=others_url body="Every other browser where your account is signed in goes to the sign-in page at its next request, including any signed in after you opened this page. Anything typed there and not saved is lost. This browser stays signed in." hidden_name="drawn_at" hidden_value=drawn_at %}
 {% for row in other_sessions %}
 {% url 'account-session-sign-out' row.id as sign_out_url %}
-{% with dialog_id="sign-out-"|add:row.id %}{% confirm_dialog id=dialog_id label="Sign out" object=row.browser title="Sign out this session?" action=sign_out_url body="That browser goes to the sign-in page at its next request. Anything typed there and not saved is lost." %}{% endwith %}
+{% reader_time row.started_at "exact" as started %}
+{% blocktranslate with browser=row.browser asvar warning %}{{ browser }} signed in at {{ started }}. That browser goes to the sign-in page at its next request. Anything typed there and not saved is lost.{% endblocktranslate %}
+{% with dialog_id="sign-out-"|add:row.id %}{% confirm_dialog id=dialog_id label="Sign out" object=row.browser title="Sign out this session?" action=sign_out_url body=warning %}{% endwith %}
 {% endfor %}
 {% endif %}
 {% endblock %}

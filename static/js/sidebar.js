@@ -58,12 +58,226 @@
     }
   }
 
-  document.addEventListener("click", function (event) {
-    var toggle = event.target.closest("[data-vr-nav-toggle]");
-    if (toggle) {
-      apply(!shell().classList.contains("vr-nav-collapsed"), true);
+  // Match words in any order, including hyphenated descriptions such as "first-response".
+  function normalize(text) {
+    return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  }
+
+  // Filter the links already offered to this account. No record searches or preference writes.
+  function setupMenu(nav) {
+    var input = nav.querySelector("#vr-menu-search");
+    if (!input) return;
+    var desktop = window.matchMedia("(min-width: 992px)");
+    var status = nav.querySelector(".vr-menu-result");
+    var groups = Array.from(nav.querySelectorAll(".vr-nav-section, :scope > .offcanvas-body > ul"));
+    var items = Array.from(nav.querySelectorAll(".vr-navlink")).map(function (link) {
+      var section = link.closest(".vr-nav-section");
+      var group = section ? section.querySelector(".vr-nav-heading").textContent : "My work";
+      var setup = section && section.querySelector("#vr-nav-setup");
+      if (setup) group += " configuration configure";
+      var tabs = link.parentElement.querySelector("[data-vr-menu-tabs]");
+      return {
+        link: link,
+        row: link.parentElement,
+        setup: Boolean(setup),
+        name: normalize([group, label(link), link.dataset.vrMenuTerms].join(" ")),
+        descriptions: (link.dataset.vrMenuPurpose || "").split(" | ").map(function (text) {
+          return { text: text, words: " " + normalize(text) };
+        }),
+        tabs: tabs ? Array.from(tabs.content.children) : []
+      };
+    });
+    var searching = false;
+    var returnTo = null;
+    var restoreRail = false;
+    var results = [];
+    var toggle = nav.querySelector("[data-vr-nav-toggle]");
+    var box = input.closest(".vr-menu-search");
+    box.hidden = false;
+    box.querySelector("kbd").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+
+    function rail() {
+      return desktop.matches && shell().classList.contains("vr-nav-collapsed");
     }
-  });
+
+    function scroller() {
+      return desktop.matches ? nav : nav.querySelector(".offcanvas-body");
+    }
+
+    function filter() {
+      var query = normalize(input.value);
+      var words = query ? query.split(" ") : [];
+      var setupOnly = words.includes("setup");
+      searching = Boolean(input.value.trim());
+      results = [];
+      items.forEach(function (item, index) {
+        var eligible = !searching || (words.length > 0 && (!setupOnly || item.setup));
+        var remaining = words.filter(function (word) { return !item.name.includes(word); });
+        // A specific tab name takes the reader directly to that list.
+        var tabs = item.tabs.filter(function (tab) {
+          var title = normalize(tab.dataset.vrTab);
+          return eligible && remaining.length && remaining.every(function (word) { return title.includes(word); });
+        });
+        // Use one description at a time and start at a word boundary in prose,
+        // so "sign" does not find "assigned". Show why an indirect match appears.
+        var reason = eligible && remaining.length && !tabs.length && item.descriptions.find(function (description) {
+          return remaining.every(function (word) { return description.words.includes(" " + word); });
+        });
+        item.link.hidden = !eligible || (remaining.length > 0 && !reason);
+        var note = item.row.querySelector(".vr-menu-reason");
+        if (reason) {
+          if (!note) {
+            note = document.createElement("p");
+            note.className = "vr-menu-reason";
+            note.id = "vr-menu-reason-" + index;
+            item.row.append(note);
+            item.link.setAttribute("aria-describedby", note.id);
+          }
+          note.textContent = reason.text;
+        } else if (note) {
+          item.link.removeAttribute("aria-describedby");
+          note.remove();
+        }
+        if (!item.link.hidden && item.link.href) results.push(item.link);
+        item.tabs.forEach(function (tab) {
+          if (tabs.includes(tab)) {
+            item.row.append(tab);
+            results.push(tab);
+          } else {
+            tab.remove();
+          }
+        });
+        item.row.hidden = item.link.hidden && !tabs.length;
+      });
+      groups.forEach(function (group) {
+        group.hidden = searching && !group.querySelector("li:not([hidden])");
+      });
+      var message = !searching ? "" : results.length
+        ? status.dataset.results + " · " + results.length : status.dataset.empty;
+      if (status.textContent !== message) status.textContent = message;
+      if (searching) scroller().scrollTop = 0;
+    }
+
+    function reset() {
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function finishShortcut(focusOrigin) {
+      var origin = returnTo;
+      returnTo = null;
+      if (restoreRail) {
+        restoreRail = false;
+        apply(true, false);
+        filter();
+      }
+      if (!focusOrigin || !origin) return;
+      // Some browsers focus the navigation container after a pointer click on
+      // its toggle. Return to the button that can expand the menu.
+      if (origin === nav && desktop.matches) origin = toggle;
+      origin.focus();
+      if (document.activeElement !== origin || origin === document.body) {
+        // The previous result may have disappeared or the layout may have changed.
+        if (desktop.matches) toggle.focus();
+        else {
+          var opener = Array.from(document.querySelectorAll('[data-bs-toggle][aria-controls="vr-nav"]'))
+            .find(function (button) { return button.getClientRects().length; });
+          if (opener) opener.focus();
+        }
+      }
+    }
+
+    function showCurrent() {
+      var link = nav.querySelector('a[aria-current="page"]');
+      if (!link || searching) return;
+      var scroll = scroller();
+      var top = link.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+      if (top < box.parentElement.offsetHeight || top + link.offsetHeight > scroll.clientHeight) {
+        scroll.scrollTop += top - scroll.clientHeight / 2;
+      }
+    }
+
+    toggle.addEventListener("click", function () {
+      restoreRail = false;
+      returnTo = null;
+      apply(!rail(), true);
+      reset();
+    });
+    desktop.addEventListener("change", function () {
+      if (!desktop.matches) {
+        reset();
+        finishShortcut(nav.contains(document.activeElement));
+      }
+      syncTooltips(rail());
+      filter();
+    });
+    input.addEventListener("input", filter);
+    nav.addEventListener("shown.bs.offcanvas", showCurrent);
+    nav.addEventListener("hidden.bs.offcanvas", function () {
+      reset();
+      finishShortcut(true);
+    });
+    function leaveMenu(target) {
+      if (desktop.matches && returnTo && !nav.contains(target)) {
+        reset();
+        finishShortcut(false);
+      }
+    }
+    // A pointer focus happens before mouseup. Wait for click so restoring the
+    // narrow rail cannot move the target out from under the pointer.
+    document.addEventListener("click", function (event) { leaveMenu(event.target); }, true);
+
+    // Escape first clears the filter, then returns from a shortcut. Leave Tab native.
+    nav.addEventListener("keydown", function (event) {
+      if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.key === "Tab" && returnTo) {
+        requestAnimationFrame(function () { leaveMenu(document.activeElement); });
+      }
+      if (event.key === "Escape" && (input.value || (desktop.matches && returnTo))) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (input.value) {
+          reset();
+          input.focus();
+        } else {
+          finishShortcut(true);
+        }
+      } else if (searching && results.length) {
+        var index = results.indexOf(event.target);
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          var next = index + (event.key === "ArrowDown" ? 1 : -1);
+          (next < 0 || next >= results.length ? input : results[next]).focus();
+        } else if (event.key === "Enter" && event.target === input) {
+          event.preventDefault();
+          if (results.length === 1) results[0].click();
+          else results[0].focus();
+        }
+      }
+    }, true);
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey) ||
+          event.defaultPrevented || event.shiftKey || event.altKey || event.repeat || event.isComposing ||
+          event.target.isContentEditable || event.target.closest("input, textarea, select, [role=textbox], [role=combobox]") ||
+          document.querySelector('dialog[open], [aria-modal="true"]:not(#vr-nav), .dropdown-menu.show')) return;
+      event.preventDefault();
+      if (!returnTo) returnTo = document.activeElement;
+      if (rail()) {
+        restoreRail = true;
+        apply(false, false);
+        filter();
+      }
+      if (desktop.matches || nav.classList.contains("show")) input.focus();
+      else {
+        nav.addEventListener("shown.bs.offcanvas", function () { input.focus(); }, { once: true });
+        window.bootstrap.Offcanvas.getOrCreateInstance(nav).show();
+      }
+    });
+    filter();
+    if (desktop.matches) showCurrent();
+  }
 
   // Track the section at the reading edge, just below the sticky header. Near the end
   // of a record a short section may never reach that edge. Prefer the requested
@@ -137,6 +351,8 @@
     var root = shell();
     if (root) {
       apply(root.classList.contains("vr-nav-collapsed"), false); // the server rendered the state
+      var nav = document.getElementById("vr-nav");
+      if (nav) setupMenu(nav);
     }
   });
 })();

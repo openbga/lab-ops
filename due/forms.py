@@ -1,6 +1,7 @@
 """Due list filters and the laboratory's reminder settings."""
 
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from core.forms import StyledForm
 
@@ -8,7 +9,7 @@ from core.forms import StyledForm
 class WorkFilters(StyledForm, forms.Form):
     kind = forms.ChoiceField(label="Work type", required=False)
     overdue = forms.ChoiceField(
-        label="Timing", choices=(("", "All dates"), ("1", "Overdue only")), required=False
+        label="Timing", choices=(("", "All dates"), ("1", _("Overdue only"))), required=False
     )
 
     def __init__(self, *args, sources, **kwargs):

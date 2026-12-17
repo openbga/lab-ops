@@ -31,8 +31,8 @@ contents list, the latest signature and audit seal checks and the history of set
         {% for fact in group.facts %}
         <tr>
           <th scope="row" class="vr-wrap">{% if fact.key == "assistant-access" %}<a href="{% url 'assistants:settings' %}">{{ fact.label }}</a>{% else %}{{ fact.label }}{% endif %}</th>
-          <td class="vr-wrap">{{ fact.value }}</td>
-          <td class="vr-wrap">{{ fact.source_label }}{% if fact.setting %}<br><code>{{ fact.setting }}</code>{% endif %}</td>
+          <td class="vr-wrap"><strong>{{ fact.value }}</strong></td>
+          <td class="vr-wrap vr-muted"><div class="vr-break-anywhere">{{ fact.source_label }}{% if fact.setting %}<br><code>{{ fact.setting }}</code>{% endif %}</div></td>
           <td class="vr-wrap">{% if fact.note %}{{ fact.note }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
         </tr>
         {% endfor %}

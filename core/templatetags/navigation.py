@@ -24,6 +24,7 @@ from django.utils.translation import pgettext_lazy
 
 from accounts.roles import ROLES, roles_and_capabilities
 from core.modules import enabled_for
+from core.page_docs import documents
 
 register = template.Library()
 
@@ -35,6 +36,7 @@ class NavItem:
     url_name: str  # the list or overview the item opens; it marks the item too
     icon: str = ""
     routes: tuple[str, ...] = ()  # further view names (record, form, action pages) it marks
+    search_terms: str = ""  # familiar names for the same destination
 
 
 @dataclass(frozen=True)
@@ -51,7 +53,7 @@ class TabSet:
 
 STAFF_NAV = (
     NavItem("dashboard", "Dashboard", "dashboard", "house", ("dashboard-settings",)),
-    NavItem("due", "Due", "due:work", "calendar3", ("due:reminders",)),
+    NavItem("due", "Due", "due:work", "calendar3", ("due:reminders",), search_terms="reminders"),
     # Desk
     NavItem(
         "requests",
@@ -114,6 +116,7 @@ STAFF_NAV = (
         "approvals:todo",
         "check2",
         ("approvals:decide", "approvals:withdraw", "approvals:ask-again"),
+        search_terms="approvals decisions",
     ),
     NavItem(
         "my-tasks",
@@ -169,6 +172,7 @@ STAFF_NAV = (
             "checklists:onboarding-finish",
             "checklists:onboarding-cancel",
         ),
+        search_terms="contacts sites organisations onboarding",
     ),
     NavItem(
         "client-notices",
@@ -640,6 +644,7 @@ STAFF_NAV = (
             "lab-module",
             "lab-contact-edit",
         ),
+        search_terms="laboratory locations",
     ),
     NavItem(
         "privacy-requests",
@@ -747,6 +752,7 @@ STAFF_NAV = (
             "decision_tables:table-reference",
             "decision_tables:column-reference",
         ),
+        search_terms="routing automatic assignment assign tickets placement decision tables",
     ),
     NavItem(
         "request-categories",
@@ -759,6 +765,7 @@ STAFF_NAV = (
             "taxonomy:category-edit",
             "taxonomy:preset-load",
         ),
+        search_terms="category",
     ),
     NavItem(
         "problem-reasons",
@@ -798,6 +805,7 @@ STAFF_NAV = (
         "service_levels:target-list",
         "clock-history",
         ("service_levels:target-create", "service_levels:target-edit"),
+        search_terms="service clocks",
     ),
     NavItem(
         "business-calendars",
@@ -858,6 +866,7 @@ STAFF_NAV = (
             "request_forms:item-create",
             "request_forms:item-edit",
         ),
+        search_terms="catalogs",
     ),
     NavItem(
         "assistant-access",
@@ -886,6 +895,7 @@ STAFF_NAV = (
             "change-reason-create",
             "change-reason-edit",
         ),
+        search_terms="login two factor authentication MFA session limits",
     ),
     NavItem(
         "record-retention",
@@ -909,7 +919,13 @@ STAFF_NAV = (
         ("announcement-create", "announcement-edit"),
     ),
     # Django admin renders its own chrome, so no shell page marks this item.
-    NavItem("accounts-roles", "Accounts & roles", "admin:index", "people"),
+    NavItem(
+        "accounts-roles",
+        "Accounts & roles",
+        "admin:index",
+        "people",
+        search_terms="users permissions",
+    ),
 )
 
 # The portal's labels follow the account's language (core.languages).
@@ -1349,8 +1365,44 @@ def _url(url_name):
         return ""
 
 
+# These are the same sibling lists offered by the destination's section tabs.
+MENU_TABS = {group.tabs[0].url_name: group for group in SECTION_TABS.values()}
+
+
+@register.simple_tag
+def menu_descriptions(sections):
+    """Use only the guides for visible menu destinations, before shared Help is appended.
+
+    Resolve all routes in one pass. In development documents() reloads the files on each call.
+    Exclude route arguments, record pages, authoring metadata and shared workspace controls.
+    """
+    routes = {ITEMS[key].url_name for section in sections for key in section["items"]}
+    result = {}
+    for page in documents():
+        if page.get("match") or not (matches := routes.intersection(page["routes"])):
+            continue
+        # Keep the descriptions separate. Matching words in unrelated fields would
+        # turn a query like "opening hours" into a match for unrelated pages.
+        descriptions = [page["purpose"], page.get("summary", ""), page["title"]]
+        descriptions.extend(task["title"] for task in page.get("tasks", []))
+        headings = [section["title"] for section in page["sections"]]
+        for route in matches:
+            result[route] = " | ".join(text for text in (*descriptions, *headings) if text)
+    return result
+
+
+def _tab_links(context, tab_set):
+    match = getattr(context.get("request"), "resolver_match", None)
+    view_name = match.view_name if match else None
+    return [
+        {"label": tab.label, "url": _url(tab.url_name), "current": tab.url_name == view_name}
+        for tab in tab_set.tabs
+    ]
+
+
 def _item_context(context, key, portal):
     item = ITEMS[key]
+    tabs = MENU_TABS.get(item.url_name) if not portal else None
     request = context.get("request")
     return {
         "url": _url(item.url_name),
@@ -1359,6 +1411,9 @@ def _item_context(context, key, portal):
         "current": request is not None
         and current_item_key(request, context.get("nav_item")) == key,
         "portal": portal,
+        "description": context.get("menu_guides", {}).get(item.url_name),
+        "search_terms": item.search_terms,
+        "menu_tabs": _tab_links(context, tabs) if tabs else (),
     }
 
 
@@ -1384,12 +1439,4 @@ def portal_nav_item(context, key):
 def section_tabs(context, name):
     """A declared tab set rendered through includes/section_tabs.html."""
     tab_set = SECTION_TABS[name]
-    match = getattr(context.get("request"), "resolver_match", None)
-    view_name = match.view_name if match else None
-    return {
-        "label": tab_set.label,
-        "tabs": [
-            {"label": tab.label, "url": _url(tab.url_name), "current": tab.url_name == view_name}
-            for tab in tab_set.tabs
-        ],
-    }
+    return {"label": tab_set.label, "tabs": _tab_links(context, tab_set)}

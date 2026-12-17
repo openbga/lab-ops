@@ -15,7 +15,7 @@
       "Set [[Due]] to [[Overdue]] and select [[Apply]]."
     ]},
     {"title": "Find a particular step", "steps": [
-      "Enter part of the ticket number or step name in [[Search]].",
+      "Enter part of the ticket number, subject or step name in [[Search]].",
       "Select [[Apply]]."
     ]}
   ],
@@ -32,7 +32,7 @@
       "A current assignment can let you read an unrestricted ticket outside your ordinary scope and record this decision. When team access is on, that ticket must be within your location access. When the assignment ends you may lose access. Restricted tickets always require normal regional and team or supervisor access. Privacy tickets also require Can view patient information and ordinary ticket access, including for reminders. Emergency access adds nothing to this list."
     ]},
     {"title": "Filters and controls", "items": [
-      {"label": "Search", "description": "Matches part of a ticket number or step name, ignoring case. Enter up to 200 characters. Answers and reasons are never searched."},
+      {"label": "Search", "description": "Matches part of a ticket number, subject or step name, ignoring case. Enter up to 200 characters. Answers and reasons are never searched."},
       {"label": "Team", "description": "Supervisors and team leads can switch from My decisions to the visible tickets of a team they oversee. That view uses ordinary ticket access and includes waits assigned to other approvers, including the client organization."},
       {"label": "Due", "description": "Any time includes steps with no target. Overdue limits the list to steps still waiting past their due time."},
       {"label": "Apply and Clear all", "description": "Apply combines the filters. Remove a chip to drop one filter or clear them all to return to your decisions. Correct an invalid filter before viewing results. A team outside your oversight cannot be opened."},
@@ -40,7 +40,7 @@
       {"label": "Columns and Rows per page", "description": "Show, hide or reorder columns except Ticket. Choose 25, 50 or 100 rows and use the page links. The application remembers your column layout, sort and page size."}
     ]},
     {"title": "Reading the list", "items": [
-      {"label": "Ticket", "description": "Select the number to see the approval steps. An empty unfiltered list means no step is waiting for you."},
+      {"label": "Ticket", "description": "The ticket subject appears below the step name. Select the number to see the approval steps. An empty unfiltered list means no step is waiting for you."},
       {"label": "Step", "description": "The approval requested now. Its name comes from the form as it was when the ticket was raised."},
       {"label": "Team", "description": "The team responsible for the ticket. The approval may be assigned separately."},
       {"label": "Asked", "description": "The time this request for a decision started, including a repeat request."},

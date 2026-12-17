@@ -19,6 +19,7 @@ OVERFLOW = "() => document.documentElement.scrollWidth - window.innerWidth"
 
 
 def test_admin_edits_a_contact_and_staff_read_it_on_the_profile(page: Page, demo):
+    page.set_viewport_size({"width": 1280, "height": 900})
     sign_in(page, "demo_admin", demo.password)
     page.get_by_role("link", name="Security settings", exact=True).click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Security settings")
@@ -26,6 +27,14 @@ def test_admin_edits_a_contact_and_staff_read_it_on_the_profile(page: Page, demo
     for title in ("Sign-in", "Sessions", "Patient information", "Connection"):
         expect(main.get_by_role("heading", name=title, exact=True)).to_be_visible()
     expect(main).to_contain_text("Information Security Office")
+    contacts_table = main.get_by_role("region", name="Security and privacy contacts").locator(
+        ".vr-table-wrap"
+    )
+    assert contacts_table.evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.set_viewport_size({"width": 320, "height": 780})
+    connection = main.get_by_role("region", name="Connection", exact=True)
+    assert connection.locator(".vr-table-wrap").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.set_viewport_size({"width": 1280, "height": 900})
 
     # The privacy contact, in the form dialog opened from this page.
     main.get_by_role("link", name="Privacy contact", exact=True).click()
@@ -55,6 +64,7 @@ def test_admin_edits_a_contact_and_staff_read_it_on_the_profile(page: Page, demo
 
     page.goto(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     expect(page.get_by_role("main")).to_contain_text("Example Privacy Desk")
+    assert contacts_table.evaluate("el => el.scrollWidth <= el.clientWidth")
     assert page.console_errors == []
 
     # A phone, in both themes: nothing scrolls sideways.

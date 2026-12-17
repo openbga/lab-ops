@@ -444,7 +444,7 @@ def test_selected_profile_scopes_the_record_and_its_actions(client, lab, admin, 
         all_regions=False,
     )
     other.regions.add(Region.objects.create(name="Northern region"))
-    Team.objects.create(name="Northern team", slug="north", laboratory=other)
+    team = Team.objects.create(name="Northern team", slug="north", laboratory=other)
     client.force_login(admin)
     profile = reverse("lab-profile", args=[other.pk])
     for route, data in (
@@ -474,7 +474,8 @@ def test_selected_profile_scopes_the_record_and_its_actions(client, lab, admin, 
     assert page.context["lab"].name == "Example Reference Laboratory"
     assert reverse("locations:overview") in text and "Regions and laboratories" in text
     assert reverse("locations:laboratory-edit", args=[other.pk]) in text
-    assert "Northern team" in text and "Northern region" in text
+    team_link = reverse("teams:team-detail", args=[team.pk])
+    assert team_link in text and "Northern team" in text and "Northern region" in text
     assert "Optional modules" not in text
     logo_url = reverse("lab-logo-image", args=[LabLogo.objects.get().sha256])
     details = (
@@ -496,7 +497,7 @@ def test_selected_profile_scopes_the_record_and_its_actions(client, lab, admin, 
     client.force_login(staff("profiles-reader", "technical"))
     text = client.get(profile).content.decode()
     assert all(value in text for value in details)
-    assert "Northern team" not in text and "Northern region" not in text
+    assert team_link not in text and "Northern team" not in text and "Northern region" not in text
     for route in ("locations:laboratory-edit", "lab-profile-edit"):
         assert f'href="{reverse(route, args=[other.pk])}"' not in text
     assert client.get(logo_url).status_code == 200

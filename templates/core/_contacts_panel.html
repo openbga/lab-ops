@@ -11,7 +11,7 @@ and contacts_note then replace the panel's title, heading id and footer.
 {% endcomment %}
 {% panel title=contacts_title|default:"Security and privacy contacts" heading_id=contacts_heading|default:"contacts-heading" table=True flush=True class="mb-3" %}
   <div class="vr-table-wrap">
-    <table class="table vr-table" aria-labelledby="{{ contacts_heading|default:'contacts-heading' }}">
+    <table class="table vr-table vr-table-compact" aria-labelledby="{{ contacts_heading|default:'contacts-heading' }}">
       <thead><tr>
         <th scope="col">Contact</th>
         <th scope="col">Name or office</th>
@@ -25,7 +25,7 @@ and contacts_note then replace the panel's title, heading id and footer.
           <th scope="row">{% if can_edit_contacts %}<a class="vr-row-link" href="{% url 'lab-contact-edit' c.laboratory_id c.kind %}{% if contact_from %}?from={{ contact_from|urlencode }}{% endif %}">{{ c.get_kind_display }}</a>{% else %}{{ c.get_kind_display }}{% endif %}</th>
           <td class="vr-wrap">{% if c.name %}{{ c.name }}{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
           <td class="vr-wrap">{% if c.title %}{{ c.title }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
-          <td>{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td class="vr-wrap vr-break-anywhere">{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap">{% if c.phone %}{{ c.phone }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
         </tr>
         {% endfor %}

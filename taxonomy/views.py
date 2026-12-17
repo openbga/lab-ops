@@ -102,6 +102,12 @@ def category_list(request):
         {
             "page_title": LIST_TITLE,
             "groups": groups,
+            "toc": [
+                (group.heading_id, f"{group.name} ({len(group.shown_children)})")
+                for group in groups
+            ]
+            if len(groups) >= 4
+            else [],
             "show": show,
             "missing": missing,
             "has_any": RequestCategory.objects.exists(),

@@ -212,11 +212,15 @@ def test_last_open_is_per_account_and_only_ticket_access_marks_it_read(
     client.force_login(whole)
     assert [row.pk for row in replies(client).rows] == [ticket.pk]
     assert client.get(replies(client).url).context["page_obj"].paginator.count == 1
+    listing = reverse("portal:request-list")
+    assert "New reply</span>" in client.get(listing).text
+    assert f"{ticket.number}/#conversation" in home(client).text
     assert opens(client, ticket).status_code == 200
     assert AccessRecord.objects.filter(
         account=whole, kind=AccessKind.TICKET, ticket_id=ticket.pk
     ).exists()
     assert replies(client).count == 0
+    assert "New reply</span>" not in client.get(listing).text
     entry(agent, ticket, EntryKind.NOTE)
     entry(whole, ticket)
     assert replies(client).count == 0
