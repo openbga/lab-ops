@@ -201,6 +201,16 @@ def test_workflow_guides_are_reachable_and_have_distinct_search_previews(site):
             assert f"`{account}`" in readme, account
 
 
+def test_guides_keep_shared_screenshot_descriptions_in_sync(site):
+    """A refreshed demo screenshot can change the counts described on both pages."""
+    shot = re.compile(r'<img\b[^>]*src="(?:\.\./)?assets/shots/([^"]+)"[^>]*alt="([^"]+)"')
+    overview = dict(shot.findall(OVERVIEW))
+    for guide in site.glob("*/index.html"):
+        for filename, description in shot.findall(guide.read_text()):
+            if filename in overview:
+                assert description == overview[filename], guide.parent.name
+
+
 def test_structured_data_says_the_software_is_free_and_agpl(site):
     block = re.search(r'<script type="application/ld\+json">(.*?)</script>', OVERVIEW, re.S)
     data = json.loads(block[1])
