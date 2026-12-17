@@ -126,7 +126,7 @@
         },
         {
           "label": "Status",
-          "description": "Active or Inactive. Sortable."
+          "description": "Active or Inactive. Sortable. An active organization with no active contact also shows a warning under its name, even if it has a general email or phone."
         },
         {
           "label": "Email",

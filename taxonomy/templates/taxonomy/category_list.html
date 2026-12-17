@@ -14,7 +14,7 @@ edit form. Reordering is a POST per row (Move up, Move down).
 {% if groups %}<a class="btn btn-primary" href="{% url 'taxonomy:category-create' %}">{% icon name="plus-lg" %}New category</a>{% endif %}
 {% endblock %}
 {% block content %}
-{% panel title="Filter ticket categories" table=True hidden_title=True %}
+{% panel title="Filter ticket categories" table=True hidden_title=True class="mb-3" %}
   {% grid_toolbar label="Filter ticket categories" no_search=True hidden=filter_form.hidden_fields %}
 {% endpanel %}
 {% if not groups %}
@@ -42,7 +42,7 @@ edit form. Reordering is a POST per row (Move up, Move down).
     {% if group.is_active and group.preset != "privacy" %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'taxonomy:category-create' %}?group={{ group.pk }}">Add category</a>{% endif %}
   {% endfill %}
   {% list_results items=group.shown_children empty_title="No categories in this group" empty_body="Add a category, or show inactive ones." %}
-    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="taxonomy.group" data-vr-grid-version="1">
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" aria-labelledby="{{ group.heading_id }}" data-vr-grid="taxonomy.group" data-vr-grid-version="1">
       <thead><tr>
         <th scope="col">Category</th>
         <th scope="col">Default team</th>
@@ -55,11 +55,11 @@ edit form. Reordering is a POST per row (Move up, Move down).
       <tbody>
         {% for category in group.shown_children %}
         <tr>
-          <th scope="row"><a class="vr-row-link" href="{% url 'taxonomy:category-edit' category.pk %}">{{ category.name }}</a>{% if not category.is_active %} {% status label="Inactive" tone="neutral" plain=True %}{% endif %}</th>
+          <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'taxonomy:category-edit' category.pk %}">{{ category.name }}</a>{% if not category.is_active %} {% status label="Inactive" tone="neutral" plain=True %}{% endif %}</th>
           <td>{{ category.default_team.name|default:"Default team" }}</td>
           <td>{{ category.get_default_priority_display }}</td>
           <td>{% if category.client_may_raise %}Clients may raise{% else %}<span class="vr-muted">Staff only</span>{% endif %}</td>
-          <td>{% if category.is_complaint %}{% status label="Complaint" tone="warning" plain=True %} {% endif %}{% if category.is_restricted %}{% status label="Restricted" tone="hold" plain=True %}{% endif %}{% if not category.is_complaint and not category.is_restricted %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td><div class="d-flex flex-wrap gap-1">{% if category.is_complaint %}{% status label="Complaint" tone="warning" plain=True %} {% endif %}{% if category.is_restricted %}{% status label="Restricted" tone="hold" plain=True %}{% endif %}{% if not category.is_complaint and not category.is_restricted %}<span class="vr-muted">—</span>{% endif %}</div></td>
           <td>{{ category.client_label|default:"Same as name" }}</td>
           <td>
             {% if not missing %}{% url 'taxonomy:category-move' category.pk 'up' as up_url %}{% url 'taxonomy:category-move' category.pk 'down' as down_url %}

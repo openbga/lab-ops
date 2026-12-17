@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext_lazy as _
 
 from accounts.models import User
 from accounts.roles import require_staff
@@ -20,12 +21,10 @@ class EmailNoticesForm(StyledForm, forms.Form):
     enabled = forms.BooleanField(
         required=False,
         label="Email me ticket notices",
-        help_text="Get a short email when someone assigns you a ticket, a client replies on "
-        "one of your tickets, a service target passes or a ticket rule selects you. You can "
-        "also receive updates on tickets you follow and alerts when a colleague mentions you "
-        "in a note. This setting covers approval requests and reminders, overdue approvals "
-        "and trends for supervisors, and possible recurrences for CAPA owners. "
-        "Sign in to read the details.",
+        help_text=_(
+            "Includes ticket updates, approvals, reminders and quality alerts. "
+            "This setting does not affect sign-in security notices."
+        ),
     )
 
 

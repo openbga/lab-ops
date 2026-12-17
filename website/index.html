@@ -60,6 +60,7 @@
     </a>
     <nav class="site-nav" aria-label="Main navigation">
       <a href="#guides">Guides</a>
+      <a href="#industries">By industry</a>
       <a href="#closer-look">Screens</a>
       <a href="#features">Features</a>
       <a href="#free">Free to use</a>
@@ -104,9 +105,66 @@
                srcset="assets/shots/dashboard-1440.webp 1440w, assets/shots/dashboard-2880.webp 2880w"
                sizes="(min-width: 1280px) 1184px, 92vw"
                width="1440" height="1000"
-               alt="The client services dashboard has a New organization button and work queues, two of them at zero (To decide and My tasks). Seven open tickets are assigned to the account, one overdue. One ticket is waiting for our answer, one is unassigned in the account's teams, and one complaint needs a decision. The organizations row says Incomplete and counts two active organizations without an active contact. Due counts four dated items, zero overdue. At risk shows one ticket waiting on the client for more than seven days."></picture></div>
+               alt="The client services dashboard has a New organization button and work queues, two of them at zero (To decide and My tasks). Seven open tickets are assigned to the account, with links to one overdue ticket and one due soon. One ticket is waiting for our answer, one is unassigned in the account's teams, and one complaint needs a decision. The organizations row says Incomplete and counts two active organizations without an active contact. Due counts four dated items. At risk shows one ticket waiting on the client for more than seven days."></picture></div>
           <figcaption>The client services dashboard shows overdue work, unassigned tickets and complaints waiting for a decision. All screens show demo data.</figcaption>
         </figure>
+      </div>
+    </section>
+
+    <section class="section" id="industries" aria-labelledby="industries-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="industries-title">Lab Ops by industry</h2>
+          <p>Customize the built-in request forms for your lab. Any lab can add optional tools for internal audits, corrective actions and <a href="roadmap/#signatures-and-document-control">document control</a>.</p>
+        </div>
+        <div class="table-scroll">
+          <table aria-labelledby="industries-title">
+            <thead>
+              <tr>
+                <th scope="col">Lab or team</th>
+                <th scope="col">Example</th>
+                <th scope="col">What you can do</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Clinical laboratories</th>
+                <td><span class="cell-label" aria-hidden="true">Example</span>A clinic calls back about a missing report.</td>
+                <td><span class="cell-label" aria-hidden="true">What you can do</span>Find the ticket by its linked order number, log the call and <a href="help-desk/">hand the follow-up to the next shift</a>.</td>
+              </tr>
+              <tr>
+                <th scope="row">Quality management (QM)</th>
+                <td><span class="cell-label" aria-hidden="true">Example</span>An internal audit finds gaps in the pickup log.</td>
+                <td><span class="cell-label" aria-hidden="true">What you can do</span>Link the finding to a <a href="roadmap/#internal-audits-and-corrective-action">corrective and preventive action (CAPA) plan</a>. Assign owners and due dates, then check for gaps in the next month’s log.</td>
+              </tr>
+              <tr>
+                <th scope="row">Toxicology</th>
+                <td><span class="cell-label" aria-hidden="true">Example</span>A collection site spots an error on a custody and control form.</td>
+                <td><span class="cell-label" aria-hidden="true">What you can do</span>Record the form number, the correction and who authorized it. Only staff see the <a href="#record">callback notes</a>.</td>
+              </tr>
+              <tr>
+                <th scope="row">Environmental testing</th>
+                <td><span class="cell-label" aria-hidden="true">Example</span>A field crew needs bottle kits before a site visit.</td>
+                <td><span class="cell-label" aria-hidden="true">What you can do</span>Collect the project number and sampling date with each <a href="roadmap/#sample-pickups-and-supply-orders">kit order</a>. Share the tracking number in the portal.</td>
+              </tr>
+              <tr>
+                <th scope="row">Food testing</th>
+                <td><span class="cell-label" aria-hidden="true">Example</span>A producer questions a result for one batch.</td>
+                <td><span class="cell-label" aria-hidden="true">What you can do</span>Capture the lot number and specification version on the ticket. <a href="roadmap/#ticket-routing-and-staff-access">Route the question</a> to the technical team.</td>
+              </tr>
+              <tr>
+                <th scope="row">Manufacturing quality control</th>
+                <td><span class="cell-label" aria-hidden="true">Example</span>A customer asks for a correction to a certificate of analysis.</td>
+                <td><span class="cell-label" aria-hidden="true">What you can do</span>Record the certificate number and version. Set the form to <a href="roadmap/#ticket-approvals-and-tasks">assign a review task</a> when the request arrives.</td>
+              </tr>
+              <tr>
+                <th scope="row">Biorepositories</th>
+                <td><span class="cell-label" aria-hidden="true">Example</span>A researcher asks where an access request stands.</td>
+                <td><span class="cell-label" aria-hidden="true">What you can do</span>Collect the study reference, ask for missing documents and share the approval status in the <a href="client-portal/">client portal</a>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -229,7 +287,7 @@
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/portal-dark-1440.webp">
               <img src="assets/shots/portal-1440.webp" width="1440" height="900" loading="lazy" decoding="async"
-                   alt="Example Family Clinic's portal shows seven open tickets, one waiting for information from the clinic. An approval needs a decision and a notice about new service desk hours needs acknowledgement. The page lists five of nine tickets with new replies from the laboratory."></picture></div>
+                   alt="Example Family Clinic's portal shows seven open tickets, one waiting for information from the clinic. An approval needs a decision and a notice about new service desk hours needs acknowledgement. The page lists five of twelve tickets with new replies from the laboratory."></picture></div>
             <figcaption>The client portal brings together tickets awaiting a reply, approvals, notices and new messages from the laboratory.</figcaption>
           </figure>
         </div>

@@ -72,7 +72,7 @@
         },
         {
           "label": "Contacts count",
-          "description": "The number of contacts listed below, active or not."
+          "description": "The heading counts all contacts, including inactive ones. For an active organization without an active contact, it shows No active contact instead. The Contacts section still lists everyone. The main email and phone come first under Organization."
         },
         {
           "label": "Timeline",

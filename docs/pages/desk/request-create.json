@@ -10,16 +10,16 @@
     {
       "title": "Log a ticket from a call",
       "steps": [
-        "Choose the [[Category]]. Its intake guidance and the team and priority it proposes appear.",
         "Find the [[Organization]], or the [[Contact]] who called. Leave them empty for an anonymous caller or an internal problem.",
         "If [[Country]] appears and neither the site nor the organization has a country, choose one if known.",
+        "Choose the [[Category]]. Check the suggested team and priority and complete any ticket form.",
         "Type a [[Subject]] and what the caller asked in [[What the client asked]], then select [[Log ticket]]."
       ]
     },
     {
       "title": "Choose an order form for an organization",
       "steps": [
-        "Choose the [[Category]] and [[Organization]]. You can choose them in either order.",
+        "Choose the [[Organization]] before the [[Category]] to see its available forms right away.",
         "Open [[Ticket form]] and choose an available order form.",
         "Enter the quantities and the other ticket details before you select [[Log ticket]]."
       ]
@@ -65,7 +65,7 @@
     {
       "title": "Fields",
       "paragraphs": [
-        "Any active staff role may log a ticket. Client portal accounts raise tickets from the portal instead. The form is one column on a phone, with Log ticket at the bottom of the screen. Category, Channel, Subject, The first entry is and What the client asked are required; everything else is optional."
+        "Any active staff role may log a ticket. Client portal accounts raise tickets from the portal instead. Choose the caller before the category to see the forms available to that organization. You can still choose either first. The form is one column on a phone, with Log ticket at the bottom of the screen. Category, Channel, Subject, The first entry is and What the client asked are required; everything else is optional."
       ],
       "items": [
         {

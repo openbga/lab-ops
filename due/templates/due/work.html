@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load i18n ui %}
 {% block page_intro %}<p class="vr-page-intro">{{ scope_title }}</p>{% endblock %}
 {% block page_actions %}
+  {% if overdue_url %}<a class="btn btn-outline-secondary" href="{{ overdue_url }}">{% translate "Overdue only" %}</a>{% endif %}
   {% if views|length > 1 %}
     {% more_actions label="Views" %}
       {% for view in views %}<li><a class="dropdown-item" href="{{ view.url }}"{% if view.url == clear_url %} aria-current="page"{% endif %}>{{ view.label }}</a></li>{% endfor %}
@@ -23,8 +24,8 @@
         <tbody>
         {% for item in items %}
           <tr>
-            <th scope="row"><a class="vr-row-link vr-id" href="{{ item.url }}">{{ item.number }}</a></th>
-            <td class="vr-wrap">{{ item.label }}</td>
+            <th scope="row"><a class="vr-row-link vr-id" href="{{ item.url }}" aria-describedby="due-kind-{{ forloop.counter }}">{{ item.number }}</a></th>
+            <td class="vr-wrap" id="due-kind-{{ forloop.counter }}">{{ item.label }}</td>
             <td><div>
               <span class="vr-muted">{{ item.date_label }}</span>
               {% if item.moment %}

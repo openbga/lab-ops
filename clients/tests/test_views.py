@@ -54,6 +54,27 @@ def contact_data(contact, **changes):
     return data | changes
 
 
+def test_missing_contact_warning_ignores_inactive_contacts(client, make_user, clinic, pat):
+    client.force_login(make_user("reader", "technical"))
+    page = urls(clinic, pat)
+    for active, contact_active, warning in [
+        (True, True, False),
+        (True, False, True),
+        (False, False, False),
+    ]:
+        Client.objects.filter(pk=clinic.pk).update(is_active=active)
+        ClientContact.objects.filter(pk=pat.pk).update(is_active=contact_active)
+        for name in ("list", "detail"):
+            response = client.get(page[name])
+            # The same words also occur in the Contacts filter and its help.
+            region = (
+                response.text.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
+                if name == "list"
+                else response.text.split('class="vr-page-meta"', 1)[1].split("</ul>", 1)[0]
+            )
+            assert ("No active contact</span>" in region) == warning
+
+
 @pytest.mark.parametrize("role", READERS)
 def test_every_staff_role_reads_the_list_and_the_record(client, make_user, clinic, pat, role):
     client.force_login(make_user(f"reader-{role}", role))

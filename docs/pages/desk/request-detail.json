@@ -76,7 +76,7 @@
       "items": [
         {
           "label": "Heading and badges",
-          "description": "The ticket number and full subject appear above the actions. Below the subject, check the status, any overdue service clock, priority, team and assignee. Complaints are marked Complaint."
+          "description": "The ticket number and full subject appear above the actions. Below the subject, check the status, any service clock due soon or overdue, priority, team and assignee. Complaints are marked Complaint."
         },
         {
           "label": "Waiting for a decision, Approved or Declined",
@@ -314,7 +314,7 @@
         },
         {
           "label": "First response / Resolution",
-          "description": "Each service clock with a target shows its status and the target in business hours or minutes. Due gives its deadline, Met gives the time the response or resolution was recorded, and Paused since gives the start of the pause. The ticket heading names any overdue clock. An approval wait pauses the resolution clock only if the service target says so. Each approval has its own deadline when a target is set."
+          "description": "Each service clock with a target shows its status and the target in business hours or minutes. Due gives its deadline, Met gives the time the response or resolution was recorded, and Paused since gives the start of the pause. The heading flags clocks that are due soon or overdue. Check the deadline at the start of Ticket details. Select Conversation there to jump to the newest entries. An approval wait pauses the resolution clock only if the service target says so. Each approval has its own deadline when a target is set."
         }
       ]
     },

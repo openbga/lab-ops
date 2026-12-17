@@ -76,6 +76,9 @@ def test_sign_out_one_other_session(page: Page, demo, contexts):
     row_sign_out_buttons(page).click()
     dialog = page.get_by_role("dialog", name="Sign out this session?")
     expect(dialog).to_be_visible()
+    other_row = rows(page).filter(has_not_text="This browser")
+    expect(dialog).to_contain_text(other_row.get_by_role("rowheader").inner_text())
+    expect(dialog).to_contain_text(other_row.locator("time").first.inner_text())
     dialog.get_by_role("button", name=re.compile(r"^Sign out \S")).click()
 
     expect(

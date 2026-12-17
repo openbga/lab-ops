@@ -1,5 +1,6 @@
 from django import forms
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 from core.address_forms import AddressFormMixin
 from core.countries import COUNTRIES
@@ -325,7 +326,7 @@ class ClientFilter(AccountOwnerFilter, ActiveFilter):
     state = forms.ChoiceField(required=False, choices=[("", "Any state"), *US_STATES])
     contacts = forms.ChoiceField(
         required=False,
-        choices=[("", "Any contacts"), ("none", "No active contact")],
+        choices=[("", "Any contacts"), ("none", _("No active contact"))],
         label="Contacts",
     )
 

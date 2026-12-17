@@ -28,7 +28,7 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | DataTables 3.1.5 / ColReorder 3.1.2 (with Bootstrap 5 integrations) | MIT; https://datatables.net/license/mit; retain bundled License.txt under static/vendor/datatables/ |
 | Playwright / pytest-playwright (optional test tools) | Apache-2.0; https://github.com/microsoft/playwright-python/blob/main/LICENSE |
 
-The container image is built on `python:3.14.10-slim-bookworm` (Debian 12) plus the `uv` binary
+The container image is built on `python:3.14.11-slim-bookworm` (Debian 12) plus the `uv` binary
 from `ghcr.io/astral-sh/uv`. The base image keeps the licences and notices recorded under
 `/usr/share/doc/<package>/copyright`; Debian publishes the corresponding source for its packages.
 Python wheels for Linux bundle native libraries whose notices ship in each package's metadata.
