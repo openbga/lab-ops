@@ -35,12 +35,20 @@ Contacts have no page of their own: the name links to the edit form for those wh
     <dl class="vr-facts">
       {% fact label="General email" %}{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% endif %}{% endfact %}
       {% fact label="Main phone" class="vr-nowrap" %}{% if client.phone %}<a href="tel:{{ client.phone|cut:' ' }}">{{ client.phone }}</a>{% endif %}{% endfact %}
-      {% fact label="Organization type" value=client.get_organization_type_display empty="Not recorded" %}
-      {% fact label="Parent organization" empty="None" %}{% if client.parent_visible %}<a href="{% url 'clients:client-detail' client.parent.pk %}">{{ client.parent.name }}</a>{% elif client.parent %}{{ client.parent.name }}{% endif %}{% endfact %}
-      {% fact label="Member organizations" empty="None" %}{% for child in children %}<a href="{% url 'clients:client-detail' child.pk %}">{{ child.name }}</a>{% if not child.is_active %} <span class="vr-muted">(inactive)</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
-      {% fact label="Account owner" empty="Not assigned" %}{% if client.account_owner %}{{ client.account_owner.get_full_name|default:client.account_owner.get_username }}{% endif %}{% endfact %}
-      {% fact label="Approvers may decide tickets they raised" value=client.allow_self_approval|yesno:"Yes,No" %}
       {% fact label="Mailing address" wide=True empty="Not recorded" %}{% for line in client.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+      {% fact label="Organization type" value=client.get_organization_type_display empty="Not recorded" %}
+      {% fact label="Parent organization" empty="None" %}
+        {% if client.parent_visible %}<a href="{% url 'clients:client-detail' client.parent.pk %}">{{ client.parent.name }}</a>{% elif client.parent %}{{ client.parent.name }}{% endif %}
+      {% endfact %}
+      {% fact label="Member organizations" empty="None" %}
+        {% for child in children %}
+          <a href="{% url 'clients:client-detail' child.pk %}">{{ child.name }}</a>{% if not child.is_active %} <span class="vr-muted">(inactive)</span>{% endif %}{% if not forloop.last %}<br>{% endif %}
+        {% endfor %}
+      {% endfact %}
+      {% fact label="Account owner" empty="Not assigned" %}
+        {% if client.account_owner %}{{ client.account_owner.get_full_name|default:client.account_owner.get_username }}{% endif %}
+      {% endfact %}
+      {% fact label="Approvers may decide tickets they raised" value=client.allow_self_approval|yesno:"Yes,No" %}
       {% fact label="Internal notes" wide=True value=client.notes|linebreaksbr empty="None recorded" %}
     </dl>
   {% endpanel %}

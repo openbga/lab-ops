@@ -2933,8 +2933,15 @@ a.vr-navlink[aria-current]:hover {
 }
 
 /* Leave room for dates and controls when several text columns share a record panel. */
-.vr-table.vr-table-compact > tbody > tr > .vr-wrap {
+.vr-table.vr-table-compact > tbody > tr > .vr-wrap,
+.vr-table-compact td:has(> a[href^="mailto:"]) {
   min-width: 9rem;
+}
+
+/* A long email address must not push the contact's phone number off the panel. */
+.vr-table-compact td > a[href^="mailto:"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* A list in a cell (intended tests, containers) wraps its items, so a record table fits its card. */
