@@ -1053,7 +1053,7 @@ def test_populated_upgrade_preserves_complaint_and_audit_history():
 
 def corrective_action_fact(page):
     html = page.content.decode()
-    start = html.index("Corrective action")
+    start = html.index("<dt>Corrective action</dt>")
     return html[start : html.index("</div>", start)]
 
 
