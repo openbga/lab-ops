@@ -588,8 +588,8 @@ def test_sound_the_guard_finds_a_gitleaksignore_anywhere(tmp_path, relative):
 
 @pytest.mark.parametrize("value", ["!!str", "' '", "'*'", "!!null 3.14.10", "&v ''"])
 def test_sound_the_grype_check_rejects_versions_that_read_as_empty_or_any(checks, value):
-    text = read(".grype.yaml").replace("version: 3.14.10", f"version: {value}")
-    assert text != read(".grype.yaml")
+    text = checks.GOOD_GRYPE.replace("version: 3.14.10", f"version: {value}")
+    assert text != checks.GOOD_GRYPE
     assert checks.grype_problems(text), value
 
 
