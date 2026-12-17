@@ -5,7 +5,7 @@ from time import monotonic
 from urllib.parse import urlencode
 
 import pytest
-from helpers import field, make_user, sign_in
+from helpers import field, grid_search, make_user, sign_in
 from playwright.sync_api import expect
 
 from clients.models import Client
@@ -98,7 +98,7 @@ def test_overlength_search_shows_its_field_error_where_it_can_be_corrected(page,
     page.goto("/clients/")
     if view.phone:
         filter_button(page).click()
-    search = page.get_by_role("searchbox", name="Search")
+    search = grid_search(page, "Filter client organizations")
     search.fill("a" * 201)
     page.get_by_role("button", name="Apply", exact=True).click()
     expect(page.get_by_text("These filters cannot be applied", exact=True)).to_be_attached()
