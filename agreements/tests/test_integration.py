@@ -12,6 +12,7 @@ from agreements.models import Outcome
 from due import sources
 from due.models import Reminder, ReminderPolicy
 from due.reminders import TOPIC, notice_reminders
+from due.tests.links import assert_work_link
 from jobs import outbox
 from jobs.models import Notice, NotSentReason
 from region_access.models import RegionPolicy
@@ -91,7 +92,7 @@ def test_reviewer_can_finish_or_reschedule_the_work(
     work = client.get(reverse("due:work"), {"kind": "agreement-review"})
     link = reverse("agreements:detail", args=[contract.pk])
     assert work.status_code == 200
-    assert f'href="{link}">{contract.number}</a>' in work.content.decode()
+    assert_work_link(work, link, contract.number)
     contract = services.review(
         actor=tech,
         agreement=contract,
