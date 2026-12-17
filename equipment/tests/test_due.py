@@ -10,6 +10,7 @@ from django.utils import timezone
 from due import sources
 from due.models import ReminderPolicy
 from due.reminders import TOPIC, notice_reminders
+from due.tests.links import assert_work_link
 from equipment import services
 from equipment.models import Kind
 from jobs import outbox
@@ -62,7 +63,7 @@ def test_independent_dates_and_current_custodians(client, manager, custodian, as
     client.force_login(custodian)
     response = client.get(reverse("due:work"), {"kind": "equipment-calibration"})
     link = reverse("equipment:detail", args=[item.pk])
-    assert f'href="{link}">{item.number}</a>' in response.content.decode()
+    assert_work_link(response, link, item.number)
     services.record(
         actor=custodian,
         asset=item,

@@ -13,6 +13,7 @@ from clients.models import Client
 from due import sources
 from due.models import Reminder, ReminderPolicy
 from due.reminders import TOPIC, notice_reminders
+from due.tests.links import assert_work_link
 from jobs import outbox
 from jobs.models import Notice, NotSentReason
 from region_access.models import RegionPolicy
@@ -98,7 +99,7 @@ def test_work_numbers_and_dates_track_progress(client, customer, manager, tech, 
     link = reverse("checklists:onboarding-detail", args=[run.pk])
     assert work.status_code == 200
     for ref in expected:
-        assert f'href="{link}">{ref}</a>' in work.content.decode()
+        assert_work_link(work, link, ref)
     run = services.record(
         actor=tech,
         run=run,
