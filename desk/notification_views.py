@@ -22,7 +22,8 @@ class EmailNoticesForm(StyledForm, forms.Form):
         required=False,
         label="Email me ticket notices",
         help_text=_(
-            "Includes ticket updates, approvals, reminders and quality alerts. "
+            "Includes ticket updates, approvals, reminders and alerts about trends "
+            "and possible recurrences. "
             "This setting does not affect sign-in security notices."
         ),
     )

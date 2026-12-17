@@ -970,8 +970,9 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 - **Changed:** Check a session before signing out (2026-12-17)
 
   Switch between open sessions and sign-in history above either list. Check the browser and
-  sign-in time before ending another session. Email notices explains which messages you can turn
-  off.
+  sign-in time before ending another session. The Email notices page explains that opting out also stops
+  trend alerts for supervisors and possible recurrence alerts for CAPA owners. Sign-in security
+  notices stay on.
 
 - **Changed:** Find assigned work by ticket subject (2026-12-17)
 
