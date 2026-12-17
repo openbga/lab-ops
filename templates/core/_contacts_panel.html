@@ -11,7 +11,7 @@ and contacts_note then replace the panel's title, heading id and footer.
 {% endcomment %}
 {% panel title=contacts_title|default:"Security and privacy contacts" heading_id=contacts_heading|default:"contacts-heading" table=True flush=True class="mb-3" %}
   <div class="vr-table-wrap">
-    <table class="table vr-table" aria-labelledby="{{ contacts_heading|default:'contacts-heading' }}">
+    <table class="table vr-table vr-table-compact" aria-labelledby="{{ contacts_heading|default:'contacts-heading' }}">
       <thead><tr>
         <th scope="col">Contact</th>
         <th scope="col">Name or office</th>

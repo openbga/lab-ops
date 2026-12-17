@@ -68,7 +68,8 @@ def _laboratory_replies():
     ).order_by("-created_at", "-pk")
 
 
-def _with_new_replies(queryset, user):
+def _reply_activity(queryset, user):
+    """One definition for the list marker and the home page's filtered count."""
     last_open = AccessRecord.objects.filter(
         ticket_id=OuterRef("pk"),
         account_id=user.pk,
@@ -76,10 +77,12 @@ def _with_new_replies(queryset, user):
         kind=AccessKind.TICKET,
     ).order_by("-occurred_at")
     return (
-        queryset.annotate(new_reply_at=Subquery(_laboratory_replies().values("created_at")[:1]))
+        queryset.alias(latest_reply=Subquery(_laboratory_replies().values("created_at")[:1]))
         .alias(last_open=Subquery(last_open.values("occurred_at")[:1]))
-        .filter(new_reply_at__isnull=False)
-        .filter(Q(last_open__isnull=True) | Q(new_reply_at__gt=F("last_open")))
+        .alias(
+            unread=Q(latest_reply__isnull=False)
+            & (Q(last_open__isnull=True) | Q(latest_reply__gt=F("last_open")))
+        )
     )
 
 
@@ -90,7 +93,7 @@ def _refine(queryset, cleaned, *, user):
     elif status:
         queryset = queryset.filter(status=status)
     if cleaned.get("replies") == "new":
-        queryset = _with_new_replies(queryset, user)
+        queryset = queryset.filter(unread=True)
     if cleaned.get("approval") == "mine":
         from clients.approvers import awaiting_decision
 
@@ -100,7 +103,7 @@ def _refine(queryset, cleaned, *, user):
 
 def ticket_list_query(user):
     return {
-        "queryset": portal_requests(user),
+        "queryset": _reply_activity(portal_requests(user), user),
         "form_class": PortalRequestFilter,
         "search_fields": ("number", "subject", "client_reference"),
         "filter_fields": {},
@@ -110,7 +113,10 @@ def ticket_list_query(user):
 
 def _reply_previews(queryset, limit):
     rows = list(
-        queryset.annotate(reply_id=Subquery(_laboratory_replies().values("pk")[:1]))
+        queryset.annotate(
+            new_reply_at=F("latest_reply"),
+            reply_id=Subquery(_laboratory_replies().values("pk")[:1]),
+        )
         .order_by("-new_reply_at", "-reply_id")
         .only("number", "subject")[:limit]
     )

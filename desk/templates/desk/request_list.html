@@ -85,7 +85,7 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
       <tbody>
         {% for req in page_obj %}
         <tr>
-          <td>{% with key=req.pk|stringformat:"s" seen=req.revision|stringformat:"s" %}{% row_select name="requests" value=key|add:":"|add:seen label="Select "|add:req.number form_id="bulk-form" selected_values=selected_rows %}{% endwith %}</td>
+          <td><label class="vr-ticket-select">{% with key=req.pk|stringformat:"s" seen=req.revision|stringformat:"s" %}{% row_select name="requests" value=key|add:":"|add:seen label="Select "|add:req.number form_id="bulk-form" selected_values=selected_rows %}{% endwith %}</label></td>
           <th scope="row">
             {% if locations and group_by == "region" %}{% ifchanged req.region_id %}<span class="vr-ticket-group text-wrap text-break">{{ req.region.name|default:"No region" }}</span>{% endifchanged %}
             {% elif locations and group_by == "laboratory" %}{% ifchanged req.laboratory_id %}<span class="vr-ticket-group text-wrap text-break">{{ req.laboratory.name }}</span>{% endifchanged %}{% endif %}
@@ -112,7 +112,7 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
             {% if req.is_complaint %}<div>{% status label="Complaint" tone="warning" plain=True %}</div>{% endif %}
           </div></td>
           <td>{% include "service_levels/_clock_badge.html" with request=req %}</td>
-          <td>{% status label=req.get_priority_display tone=req.priority|priority_tone plain=True %}</td>
+          <td>{% if req.priority == "high" or req.priority == "urgent" %}{% status label=req.get_priority_display tone=req.priority|priority_tone plain=True %}{% else %}<span class="vr-muted">{{ req.get_priority_display }}</span>{% endif %}</td>
           <td><div class="vr-clip">
             {% if req.client %}<span class="vr-clip-main" title="{{ req.client.name }}">{{ req.client.name }}</span>
             {% if req.site %}<span class="vr-sub" title="{{ req.site.name }}">{{ req.site.name }}</span>{% endif %}

@@ -376,7 +376,9 @@ def test_email_notices_page(client, make_user, clinic, settings):
     staff = make_user("staffer", "technical")
     client.force_login(staff)
     url = reverse("email-notices")
-    assert client.get(url).context["form"].initial["enabled"] is True
+    preference = client.get(url)
+    assert preference.context["form"].initial["enabled"] is True
+    assert "does not affect sign-in security notices" in preference.text
     client.post(url, {})
     assert UserPreference.objects.get(user=staff, key=OPT_OUT_KEY).value is False
     saved = client.post(url, {"enabled": "on"}, follow=True)

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 02:20-0500\n"
+"POT-Creation-Date: 2026-12-17 07:14-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -60,6 +60,12 @@ msgstr "Idioma guardado."
 msgid "Language"
 msgstr "Idioma"
 
+msgid "Ticket number, subject or step"
+msgstr "Número do ticket, assunto ou etapa"
+
+msgid "No active contact"
+msgstr "Sem contacto ativo"
+
 #, python-format
 msgid "%(waiting_count)s waiting for you"
 msgstr "A aguardar a sua resposta: %(waiting_count)s"
@@ -76,9 +82,6 @@ msgstr "Instruções"
 
 msgid "New ticket"
 msgstr "Novo ticket"
-
-msgid "On this page"
-msgstr "Nesta página"
 
 #, python-format
 msgid ""
@@ -120,6 +123,9 @@ msgstr[0] ""
 msgstr[1] ""
 "Pode decidir sobre %(count)s pedidos de aprovação pendentes. <a "
 "href=\"%(url)s\">Rever pedidos</a>."
+
+msgid "On this page"
+msgstr "Nesta página"
 
 msgid "All new replies"
 msgstr "Todas as novas respostas"
@@ -228,6 +234,14 @@ msgstr "Com terceiros"
 msgid "Closed"
 msgstr "Fechado"
 
+msgid ""
+"Includes ticket updates, approvals, reminders and quality alerts. This "
+"setting does not affect sign-in security notices."
+msgstr ""
+"Inclui atualizações de tickets, aprovações, lembretes e alertas de "
+"qualidade. Esta definição não afeta os avisos de segurança relativos ao "
+"início de sessão."
+
 msgid "The laboratory"
 msgstr "O laboratório"
 
@@ -242,6 +256,33 @@ msgstr "Tickets abertos"
 
 msgid "Resolved tickets"
 msgstr "Tickets resolvidos"
+
+msgid "Conversation"
+msgstr "Conversa"
+
+msgid "Reply"
+msgstr "Responder"
+
+msgid "New reply"
+msgstr "Nova resposta"
+
+msgid "Overdue only"
+msgstr "Apenas em atraso"
+
+msgid "Limit staff access by team"
+msgstr "Limitar o acesso do pessoal por equipa"
+
+msgid "Unrestricted tickets"
+msgstr "Tickets sem restrições"
+
+msgid "Restricted tickets"
+msgstr "Tickets com acesso restrito"
+
+msgid "Location"
+msgstr "Localização"
+
+msgid "Assigned work"
+msgstr "Trabalho atribuído"
 
 msgid "Sign In"
 msgstr "Iniciar sessão"
@@ -323,6 +364,29 @@ msgstr ""
 msgid "Save"
 msgstr "Guardar"
 
+msgid "Sign-in history"
+msgstr "Histórico de inícios de sessão"
+
+#, python-format
+msgid ""
+"%(browser)s signed in at %(started)s. That browser goes to the sign-in page "
+"at its next request. Anything typed there and not saved is lost."
+msgstr ""
+"Sessão iniciada em %(browser)s a %(started)s. No próximo pedido, esse "
+"navegador mostrará a página de início de sessão. Perderá os dados "
+"introduzidos nesse navegador que não tenham sido guardados."
+
+#, python-format
+msgid ""
+"Review up to %(recent_limit)s sign-ins, sign-outs and failed attempts from "
+"the last %(recent_days)s days."
+msgstr ""
+"Consulte até %(recent_limit)s inícios de sessão, fins de sessão e tentativas "
+"falhadas dos últimos %(recent_days)s dias."
+
+msgid "Where you are signed in"
+msgstr "Onde tem sessão iniciada"
+
 msgid "Please correct the error below."
 msgid_plural "Please correct the errors below."
 msgstr[0] "Corrija o erro abaixo."
@@ -401,6 +465,28 @@ msgstr ""
 msgid "Your entries were kept."
 msgstr "Os seus dados foram mantidos."
 
+msgid "Search menu"
+msgstr "Pesquisar no menu"
+
+msgid ""
+"Search by name or purpose. Down arrow moves to the first result. Escape "
+"clears the search."
+msgstr ""
+"Pesquise por nome ou finalidade. A seta para baixo leva ao primeiro "
+"resultado. Escape limpa a pesquisa."
+
+msgid "Expand menu"
+msgstr "Expandir o menu"
+
+msgid "Collapse menu"
+msgstr "Recolher o menu"
+
+msgid "Matches"
+msgstr "Resultados"
+
+msgid "No matches. Try a name or task."
+msgstr "Sem resultados. Experimente um nome ou uma tarefa."
+
 msgid "Dismiss"
 msgstr "Fechar"
 
@@ -459,14 +545,8 @@ msgstr "Autenticação de dois fatores"
 msgid "Time zone"
 msgstr "Fuso horário"
 
-msgid "Where you are signed in"
-msgstr "Onde tem sessão iniciada"
-
 msgid "Assistant connections"
 msgstr "Ligações de assistentes"
-
-msgid "Sign-in history"
-msgstr "Histórico de inícios de sessão"
 
 msgid "Email notices"
 msgstr "Avisos por e-mail"
@@ -486,12 +566,6 @@ msgstr "Principal"
 msgid "Close navigation"
 msgstr "Fechar a navegação"
 
-msgid "Expand menu"
-msgstr "Expandir o menu"
-
-msgid "Collapse menu"
-msgstr "Recolher o menu"
-
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
 msgstr ""
@@ -505,3 +579,6 @@ msgstr "Procurar"
 
 msgid "Portal"
 msgstr "Portal"
+
+msgid "Ticket number, subject or task"
+msgstr "Número do ticket, assunto ou tarefa"

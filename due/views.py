@@ -108,6 +108,12 @@ def _work_page(request, scope, grid, filters, page):
     chosen = chosen_query(request)
     carry = {name: chosen[name] for name in ViewState.base_fields if chosen.get(name)}
     state = ViewState(initial=carry)
+    overdue_url = ""
+    if filters.is_valid() and not filters.cleaned_data["overdue"]:
+        query = {**carry, "overdue": "1"}
+        if kind := filters.cleaned_data["kind"]:
+            query["kind"] = kind
+        overdue_url = reverse("due:work", query=query)
     return render(
         request,
         "due/work.html",
@@ -117,6 +123,7 @@ def _work_page(request, scope, grid, filters, page):
             if scope.team
             else ("Oversight" if scope.supervising else "My work"),
             "views": views,
+            "overdue_url": overdue_url,
             "clear_url": clear_url,
             "show_settings": "admin" in scope.roles and policy.can_manage(scope.user),
             "filter_form": filters,

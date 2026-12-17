@@ -63,7 +63,7 @@
         },
         {
           "label": "Replies",
-          "description": "Any replies keeps all tickets that meet the other filters. New replies keeps tickets with a visible laboratory reply after you last opened them, including tickets you have never opened. Replies withdrawn by the laboratory do not count."
+          "description": "New reply beside a ticket number means you have a new laboratory reply, even when the list is unfiltered. Any replies keeps all tickets that meet the other filters. New replies keeps tickets with a visible laboratory reply after you last opened them, including tickets you have never opened. Replies withdrawn by the laboratory do not count."
         },
         {
           "label": "Approval",

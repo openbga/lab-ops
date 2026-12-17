@@ -37,7 +37,11 @@ def test_set_up_categories_calendar_target_and_system(page: Page, demo, view: Vi
     # Ticket categories: the demo already loaded every preset; loading again adds nothing.
     page.goto("/setup/categories/")
     expect(page.get_by_role("heading", level=1, name="Ticket categories")).to_be_visible()
-    expect(page.get_by_role("heading", name="Supplies and logistics")).to_be_visible()
+    if view.phone:
+        page.get_by_role("button", name="On this page").press("Enter")
+    index = page.get_by_role("navigation", name="On this page")
+    index.get_by_role("link", name="Supplies and logistics").press("Enter")
+    expect(page.get_by_role("heading", name="Supplies and logistics")).to_be_focused()
     expect(page.get_by_role("link", name="Bottle kit order")).to_be_visible()
     page.get_by_role("link", name="Load presets").click()
     expect(page.get_by_role("heading", level=1, name="Load presets")).to_be_visible()

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load i18n ui %}
 {% comment %}
 Client organizations. Context (core.lists.list_response): page_obj (Client), filter_form
 (ClientFilter), q, sort, per_page, active_filters and the toolbar context (inline, more, more_open,
@@ -8,7 +8,8 @@ active, placeholder). can_manage_clients comes from the workspace context proces
 {% block page_actions %}{% if can_manage_clients %}<a class="btn btn-primary" href="{% url 'clients:client-create' %}">{% icon name="plus-lg" %}New organization</a>{% endif %}{% endblock %}
 {% block content %}
 {% if can_manage_clients %}{% url 'clients:client-create' as create_url %}{% endif %}
-{% panel title="Client organizations" table=True hidden_title=True %}
+{% translate "No active contact" as missing_contact %}
+{% panel title="Client organizations" heading_id="clients-heading" table=True hidden_title=True %}
   {% grid_toolbar label="Filter client organizations" grid="clients.clients" invalid=filter_form.errors chips=active_filters sort=sort %}
   {% list_results items=page_obj noun="organizations" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No organizations are hidden by an invalid filter." no_results_title="No organizations match these filters" empty_title="No client organizations yet" empty_body="Add the organizations your laboratory serves, then their contacts and portal accounts." action_url=create_url action_label="New organization" %}
   <div class="vr-table-wrap">
@@ -28,7 +29,7 @@ active, placeholder). can_manage_clients comes from the workspace context proces
       {% chosen_query_string as list_query %}<tbody>
         {% for client in page_obj %}
         <tr>
-          <th scope="row"><a class="vr-row-link" href="{% url 'clients:client-detail' client.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ client.name }}</a></th>
+          <th scope="row"><a class="vr-row-link" href="{% url 'clients:client-detail' client.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ client.name }}</a>{% if client.is_active and not client.has_active_contact %}<div>{% status label=missing_contact tone="warning" plain=True %}</div>{% endif %}</th>
           <td class="vr-id">{{ client.account_number|default:"—" }}</td>
           <td>{{ client.get_organization_type_display|default:"—" }}{% if client.parent %}<br><span class="vr-muted small">Part of {{ client.parent.name }}</span>{% endif %}</td>
           <td>{% if client.is_active == False %}{% status label="Inactive" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</td>

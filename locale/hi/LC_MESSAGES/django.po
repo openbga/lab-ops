@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 02:20-0500\n"
+"POT-Creation-Date: 2026-12-17 07:14-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -60,6 +60,12 @@ msgstr "भाषा सहेजी गई।"
 msgid "Language"
 msgstr "भाषा"
 
+msgid "Ticket number, subject or step"
+msgstr "टिकट नंबर, विषय या चरण"
+
+msgid "No active contact"
+msgstr "कोई सक्रिय संपर्क नहीं"
+
 #, python-format
 msgid "%(waiting_count)s waiting for you"
 msgstr "आपके जवाब की प्रतीक्षा में %(waiting_count)s"
@@ -76,9 +82,6 @@ msgstr "निर्देश"
 
 msgid "New ticket"
 msgstr "नया टिकट"
-
-msgid "On this page"
-msgstr "इस पृष्ठ पर"
 
 #, python-format
 msgid ""
@@ -117,6 +120,9 @@ msgstr[0] ""
 msgstr[1] ""
 "आप अनुमोदन के %(count)s लंबित अनुरोधों पर निर्णय ले सकते हैं। <a "
 "href=\"%(url)s\">अनुरोध देखें</a>।"
+
+msgid "On this page"
+msgstr "इस पृष्ठ पर"
 
 msgid "All new replies"
 msgstr "सभी नए जवाब"
@@ -224,6 +230,13 @@ msgstr "तीसरे पक्ष के पास"
 msgid "Closed"
 msgstr "बंद"
 
+msgid ""
+"Includes ticket updates, approvals, reminders and quality alerts. This "
+"setting does not affect sign-in security notices."
+msgstr ""
+"इसमें टिकट के अपडेट, स्वीकृतियाँ, रिमाइंडर और गुणवत्ता अलर्ट शामिल हैं। इस सेटिंग का असर "
+"साइन-इन संबंधी सुरक्षा सूचनाओं पर नहीं पड़ता।"
+
 msgid "The laboratory"
 msgstr "प्रयोगशाला"
 
@@ -238,6 +251,33 @@ msgstr "खुले टिकट"
 
 msgid "Resolved tickets"
 msgstr "हल किए गए टिकट"
+
+msgid "Conversation"
+msgstr "बातचीत"
+
+msgid "Reply"
+msgstr "जवाब दें"
+
+msgid "New reply"
+msgstr "नया जवाब"
+
+msgid "Overdue only"
+msgstr "केवल समय सीमा पार कर चुके"
+
+msgid "Limit staff access by team"
+msgstr "टीम के अनुसार कर्मचारियों की पहुँच सीमित करें"
+
+msgid "Unrestricted tickets"
+msgstr "बिना प्रतिबंध वाले टिकट"
+
+msgid "Restricted tickets"
+msgstr "प्रतिबंधित टिकट"
+
+msgid "Location"
+msgstr "स्थान"
+
+msgid "Assigned work"
+msgstr "सौंपा गया काम"
 
 msgid "Sign In"
 msgstr "साइन इन करें"
@@ -316,6 +356,28 @@ msgstr "अपने पृष्ठों की भाषा चुनें�
 msgid "Save"
 msgstr "सहेजें"
 
+msgid "Sign-in history"
+msgstr "साइन इन इतिहास"
+
+#, python-format
+msgid ""
+"%(browser)s signed in at %(started)s. That browser goes to the sign-in page "
+"at its next request. Anything typed there and not saved is lost."
+msgstr ""
+"%(browser)s में %(started)s को साइन इन किया गया था। अगले अनुरोध पर वह ब्राउज़र "
+"साइन-इन पेज पर जाएगा। वहाँ टाइप की गई और सहेजी न गई जानकारी खो जाएगी।"
+
+#, python-format
+msgid ""
+"Review up to %(recent_limit)s sign-ins, sign-outs and failed attempts from "
+"the last %(recent_days)s days."
+msgstr ""
+"पिछले %(recent_days)s दिनों के साइन-इन, साइन-आउट और विफल प्रयासों के अधिकतम "
+"%(recent_limit)s रिकॉर्ड देखें।"
+
+msgid "Where you are signed in"
+msgstr "जहाँ आप साइन इन हैं"
+
 msgid "Please correct the error below."
 msgid_plural "Please correct the errors below."
 msgstr[0] "कृपया नीचे दी गई त्रुटि ठीक करें।"
@@ -390,6 +452,28 @@ msgstr "आपकी प्रविष्टियाँ रखी गई ह�
 msgid "Your entries were kept."
 msgstr "आपकी प्रविष्टियाँ रखी गई हैं।"
 
+msgid "Search menu"
+msgstr "मेन्यू में खोजें"
+
+msgid ""
+"Search by name or purpose. Down arrow moves to the first result. Escape "
+"clears the search."
+msgstr ""
+"नाम या उद्देश्य से खोजें। नीचे का तीर दबाकर पहले नतीजे पर जाएँ। खोज साफ़ करने के लिए "
+"Escape दबाएँ।"
+
+msgid "Expand menu"
+msgstr "मेन्यू खोलें"
+
+msgid "Collapse menu"
+msgstr "मेन्यू छोटा करें"
+
+msgid "Matches"
+msgstr "नतीजे"
+
+msgid "No matches. Try a name or task."
+msgstr "कोई नतीजा नहीं। कोई नाम या कार्य आज़माएँ।"
+
 msgid "Dismiss"
 msgstr "बंद करें"
 
@@ -447,14 +531,8 @@ msgstr "दो-चरणीय प्रमाणीकरण"
 msgid "Time zone"
 msgstr "समय क्षेत्र"
 
-msgid "Where you are signed in"
-msgstr "जहाँ आप साइन इन हैं"
-
 msgid "Assistant connections"
 msgstr "सहायक कनेक्शन"
-
-msgid "Sign-in history"
-msgstr "साइन इन इतिहास"
 
 msgid "Email notices"
 msgstr "ईमेल सूचनाएँ"
@@ -474,12 +552,6 @@ msgstr "मुख्य"
 msgid "Close navigation"
 msgstr "नेविगेशन बंद करें"
 
-msgid "Expand menu"
-msgstr "मेन्यू खोलें"
-
-msgid "Collapse menu"
-msgstr "मेन्यू छोटा करें"
-
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
 msgstr ""
@@ -493,3 +565,6 @@ msgstr "खोजें"
 
 msgid "Portal"
 msgstr "पोर्टल"
+
+msgid "Ticket number, subject or task"
+msgstr "टिकट नंबर, विषय या कार्य"
