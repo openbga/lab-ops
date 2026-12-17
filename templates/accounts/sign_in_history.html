@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends user.client|yesno:"layouts/portal.html,base.html" %}
 {% load i18n ui %}
 {% comment %}
 Sign-in history (accounts.session_views.sign_in_history_page), for every signed-in account, staff

@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends user.client|yesno:"layouts/portal.html,base.html" %}
 {% load i18n ui %}
 {% comment %}
 Where you are signed in (accounts.session_views.sessions_page), for every signed-in account, staff

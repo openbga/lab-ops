@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends user.client|yesno:"layouts/portal.html,base.html" %}
 {% load ui %}
 {% block page_intro %}<p class="vr-page-intro">{% if admin %}Review connections across accounts and manage approved assistants in <a href="{% url 'assistants:settings' %}">Assistant access</a>.{% else %}End any connection you no longer use or recognize.{% endif %}</p>{% endblock %}
 {% block content %}

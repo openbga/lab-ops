@@ -599,12 +599,23 @@ def test_item_labels_equal_their_page_titles(client, admin_user, client_user, ac
     assert not problems, "\n".join(problems)
 
 
-def test_account_pages_keep_the_shell_and_mark_nothing(client, admin_user, client_user):
-    url = reverse("account_change_password")
+@pytest.mark.parametrize(
+    "route",
+    ["account_change_password", "account-sessions", "assistants:connections", "account-sign-ins"],
+)
+def test_account_pages_keep_the_shell_and_mark_nothing(client, admin_user, client_user, route):
+    url = reverse(route)
     client.force_login(admin_user)
-    assert sidebar_current(client.get(url)) == []
+    response = client.get(url)
+    assert response.status_code == 200
+    assert sidebar_current(response) == []
+
     client.force_login(client_user)
-    assert portal_current(client.get(url)) == []
+    response = client.get(url)
+    assert response.status_code == 200
+    assert portal_current(response) == []
+    assert b"vr-sidenav" not in response.content
+    assert b'id="vr-lookup-q"' not in response.content
 
 
 def test_error_pages_keep_the_shell_for_signed_in_users(client, admin_user, client_user):

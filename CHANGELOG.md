@@ -1261,6 +1261,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Fixed:** Keep the portal menu on account pages (2026-12-17)
+
+  Clients can return to Home or Tickets from Where you are signed in, Assistant connections and Sign-in history.
+
 - **Fixed:** Read team access changes in order (2026-12-17)
 
   Team access now shows the most recent changes from oldest to newest and counts the changes
