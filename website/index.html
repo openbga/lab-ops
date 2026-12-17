@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="OpenBGA Lab Ops is a free, open-source laboratory client portal and service desk. Clients track sample pickup requests, supply orders and replies from the lab.">
+  <meta name="description" content="OpenBGA Lab Ops is an open-source laboratory help desk and client portal. Track calls, assign requests and follow complaints through independent review.">
   <meta name="theme-color" content="#eee8ed" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1e171e" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
-  <title>OpenBGA Lab Ops · Free, open-source laboratory client portal</title>
+  <title>Laboratory client services software | OpenBGA Lab Ops</title>
   <link rel="canonical" href="https://openbga.github.io/lab-ops/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenBGA Lab Ops">
-  <meta property="og:title" content="OpenBGA Lab Ops · Free, open-source laboratory client portal">
-  <meta property="og:description" content="Clients request sample pickups and order supplies through the portal. Laboratory staff assign tickets and reply from the service desk.">
+  <meta property="og:title" content="Laboratory client services software | OpenBGA Lab Ops">
+  <meta property="og:description" content="OpenBGA Lab Ops is an open-source laboratory help desk and client portal. Track calls, assign requests and follow complaints through independent review.">
   <meta property="og:url" content="https://openbga.github.io/lab-ops/">
   <meta property="og:image" content="https://openbga.github.io/lab-ops/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -27,10 +27,17 @@
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "OpenBGA Lab Ops",
-      "description": "OpenBGA Lab Ops is a free, open-source laboratory client portal and service desk. Clients track sample pickup requests, supply orders and replies from the lab.",
+      "description": "OpenBGA Lab Ops is an open-source laboratory help desk and client portal. Track calls, assign requests and follow complaints through independent review.",
       "url": "https://openbga.github.io/lab-ops/",
       "applicationCategory": "BusinessApplication",
-      "applicationSubCategory": "Laboratory client service desk",
+      "applicationSubCategory": "Laboratory client services software",
+      "featureList": [
+        "Service tickets and shift handovers",
+        "Client portal for requests and replies",
+        "Organization and site records",
+        "Complaint investigation and independent review",
+        "Optional nonconformance and corrective action tracking"
+      ],
       "operatingSystem": "Any. Self-hosted with Docker and used in a web browser",
       "license": "https://spdx.org/licenses/AGPL-3.0-only.html",
       "isAccessibleForFree": true,
@@ -52,8 +59,7 @@
       <span class="wordmark"><span class="wordmark-parent">OpenBGA</span> <span class="wordmark-name">Lab Ops</span></span>
     </a>
     <nav class="site-nav" aria-label="Main navigation">
-      <a href="#workflow">Workflow</a>
-      <a href="#record">History</a>
+      <a href="#guides">Guides</a>
       <a href="#closer-look">Screens</a>
       <a href="#features">Features</a>
       <a href="#free">Free to use</a>
@@ -68,21 +74,27 @@
       <div class="wrap">
         <div class="hero-inner">
           <div class="hero-description">
-            <h1 id="intro-title">A laboratory client portal for pickup requests and supply orders</h1>
-            <p>OpenBGA Lab Ops is a free, open-source client portal and service desk for laboratories.</p>
-            <p>Clients can request a sample pickup, order supplies or ask about a delayed result. Staff assign each ticket to a team and reply through the portal. Clients can follow the conversation until the team resolves the request.</p>
+            <p class="eyebrow">Free and open source · AGPL-3.0-only</p>
+            <h1 id="intro-title">Laboratory client services and quality management</h1>
+            <p>OpenBGA Lab Ops gives your staff a shared help desk and your clients a portal to request service and follow each ticket.</p>
+            <p>Log calls, assign follow-ups and hand open tickets to the next shift. For a complaint, record the investigation and the supervisor’s review. Optional modules cover corrective actions, internal audits and document control.</p>
             <div class="actions">
-              <a class="button" href="https://openbga-lab-ops.onrender.com/">Try the public demo</a>
-              <a class="button button-quiet" href="#start">Run it yourself</a>
-              <a class="button button-quiet" href="https://github.com/openbga/lab-ops">View on GitHub</a>
+              <a class="button" href="https://openbga-lab-ops.onrender.com/">Try the demo</a>
+              <a class="button button-quiet" href="#start">Run locally</a>
+              <a class="button button-quiet" href="https://github.com/openbga/lab-ops">GitHub</a>
             </div>
-            <p class="project-status">AGPL-3.0-only · Free to use</p>
           </div>
           <picture class="scene">
             <source media="(prefers-color-scheme: dark)" srcset="assets/scene-dark.svg">
             <img src="assets/scene-light.svg" alt="" width="1100" height="1000" fetchpriority="high">
           </picture>
         </div>
+        <nav class="guide-index" id="guides" aria-label="Lab Ops workflow guides">
+          <a href="help-desk/"><strong>Help desk</strong>Who calls the clinic back?</a>
+          <a href="client-portal/"><strong>Client portal</strong>How do clients track requests?</a>
+          <a href="client-records/"><strong>Client records</strong>Which sites can a client see?</a>
+          <a href="complaints/"><strong>Complaint management</strong>Who can close a complaint?</a>
+        </nav>
         <figure class="shot hero-shot">
           <div class="window"><picture>
           <source media="(prefers-color-scheme: dark)"
@@ -93,7 +105,7 @@
                sizes="(min-width: 1280px) 1184px, 92vw"
                width="1440" height="1000"
                alt="The client services dashboard has a New organization button and work queues, two of them at zero (To decide and My tasks). Seven open tickets are assigned to the account, one overdue. One ticket is waiting for our answer, one is unassigned in the account's teams, and one complaint needs a decision. The organizations row says Incomplete and counts two active organizations without an active contact. Due counts four dated items, zero overdue. At risk shows one ticket waiting on the client for more than seven days."></picture></div>
-          <figcaption>The dashboard for a client services account. Every screen on this page shows synthetic demo data.</figcaption>
+          <figcaption>The client services dashboard shows overdue work, unassigned tickets and complaints waiting for a decision. All screens show demo data.</figcaption>
         </figure>
       </div>
     </section>
@@ -101,8 +113,8 @@
     <section class="section" id="workflow" aria-labelledby="workflow-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="workflow-title">How a sample pickup request works</h2>
-          <p>A clinic has two coolers ready for collection. The clinic and the laboratory follow the same ticket from the first request to the final reply.</p>
+          <h2 id="workflow-title">How a laboratory service request works</h2>
+          <p>A clinic has two coolers ready for collection. When the clinic submits a laboratory service request (LSR) for pickup, both teams can follow the same ticket.</p>
         </div>
         <ol class="workflow">
           <li><h3>Request</h3><p>The clinic selects <strong>Request a pickup</strong> in the portal and enters the cooler count, ready time and pickup contact.</p></li>
@@ -131,7 +143,7 @@
           <div>
             <h3>The client portal home</h3>
             <p>Clients see tickets waiting for their answer and new replies since they last opened each ticket. They can request a service, check closing dates and find contact details for their organization and the laboratory.</p>
-            <p><a href="roadmap/#client-portal-and-email">How do clients follow up?</a></p>
+            <p><a href="client-portal/">Track a pickup or supply order</a></p>
           </div>
         </div>
       </div>
@@ -147,9 +159,9 @@
           <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-clock-history"></use></svg>Corrections keep the original</dt><dd>Entries keep their original text. A correction adds a record with its reason, and every change carries who made it and when.</dd></div>
           <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-eye"></use></svg>Portal access</dt><dd>Clients see tickets they raised for their current organization and those their access covers. Only the client who opened a restricted ticket can see it in the portal. Internal notes and logged calls stay with staff.</dd></div>
           <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-lock"></use></svg>Patient information needs a grant</dt><dd>Person-level links are masked and marked form answers are protected. Staff need an explicit grant, and each reveal is audited.</dd></div>
-          <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-list-check"></use></svg>Independent complaint review</dt><dd>A complaint closes after review by a supervisor who never held the ticket and never recorded its investigation decision.</dd></div>
+          <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-list-check"></use></svg>Independent complaint review</dt><dd>A supervisor reviews the complaint before it closes. The reviewer must never have held the assignment or recorded or revised the investigation decision.</dd></div>
           <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Clocks follow your calendar</dt><dd>First-response and resolution targets run on the laboratory's business hours and holidays. The resolution clock pauses while the laboratory waits on the client.</dd></div>
-          <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-file-earmark-text"></use></svg>Links to your other systems</dt><dd>A ticket links to an order, sample, report or invoice in your systems. Testing, result reporting and billing stay where they are.</dd></div>
+          <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-file-earmark-text"></use></svg>Links to your other systems</dt><dd>Staff can link a ticket to an order, sample, report or invoice. The lab keeps issuing results and invoices in its existing systems.</dd></div>
         </dl>
       </div>
     </section>
@@ -157,15 +169,15 @@
     <section class="section" id="closer-look" aria-labelledby="closer-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="closer-title">Screens from the demo.</h2>
-          <p>Five screens from the demo laboratory that ships with the project: a team queue, a conversation, a complaint, the client portal and a client's record.</p>
+          <h2 id="closer-title">Inside the laboratory help desk</h2>
+          <p>A clinic calls twice about a missing report. Find the original ticket, check what the last shift told the clinic and see who needs to call back.</p>
         </div>
 
         <div class="features">
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Service desk</p>
-            <h3>A team queue for the laboratory help desk.</h3>
+            <h3>Who has the ticket?</h3>
             <p>Staff track requests from calls, email, fax, visits and the portal. Filter the queue by status, assignee, organization or service clock, save the view, and assign several tickets at once.</p>
           </div>
           <figure class="shot">
@@ -180,8 +192,8 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Conversation</p>
-            <h3>Reply, note or log a call.</h3>
-            <p>A reply is visible to the client. A note and a logged contact stay internal, and the composer says who will see a message before it is sent. Links tie the ticket to the order, sample or report it is about.</p>
+            <h3>What can the clinic read?</h3>
+            <p>Choose <strong>Reply</strong> to update the clinic. A note or a logged phone call stays with staff. If the next shift needs to call back, <a href="help-desk/">flag a handover note</a> on the ticket.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
@@ -195,8 +207,8 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Complaints</p>
-            <h3>A recorded decision, then an independent review.</h3>
-            <p>Record whether to investigate a complaint and why, what the team found and what it told the client. With the optional quality module, staff can open a nonconformance from the complaint to track corrective action. An independent supervisor must review the complaint before it can close.</p>
+            <h3>The clinic has an answer. Can the ticket close?</h3>
+            <p>Record whether to investigate a complaint and why, what the team found and what it told the client. With the optional quality module, staff can open a nonconformance from the complaint to track corrective action. An independent supervisor must <a href="complaints/">review the complaint before it can close</a>.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
@@ -210,8 +222,8 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Client portal</p>
-            <h3>Clients request and follow their work.</h3>
-            <p>From a phone or a desktop, clients request a pickup, order supplies or ask about a result on the forms your laboratory offers. They see what the laboratory is working on and what is waiting for them.</p>
+            <h3>Which requests need an answer?</h3>
+            <p>A client can open <strong>Waiting for you</strong> on a phone or desktop and answer the lab on the same ticket. The <a href="client-portal/">laboratory client portal</a> also shows new replies and the quantities still due on supply orders.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
@@ -225,8 +237,8 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Client records</p>
-            <h3>See a client's whole record.</h3>
-            <p>Each organization brings together its sites, contacts, portal accounts, open tickets and identifiers in your other systems. Import a directory from CSV files and check the preview before anything is saved.</p>
+            <h3>Which site is calling?</h3>
+            <p>Each organization brings together its sites, contacts, portal accounts, open tickets and identifiers in your other systems. When a coordinator takes over a second clinic, check <a href="client-records/">which sites their account can access</a>.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
@@ -243,8 +255,8 @@
     <section class="section band" id="features" aria-labelledby="features-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="features-title">Laboratory service desk features</h2>
-          <p>One organization can run a shared service desk across several laboratories. Compare <a href="#service-workflows">laboratory service workflows</a> or <a href="roadmap/#built">browse all features by topic</a>.</p>
+          <h2 id="features-title">Client services and quality tools</h2>
+          <p>One organization can run a shared service desk across several laboratories. See <a href="#workflow">a pickup request</a>, check <a href="#record">who can read the ticket</a> or <a href="roadmap/#built">browse all features by topic</a>.</p>
         </div>
         <div class="table-scroll">
         <table>
@@ -257,6 +269,8 @@
             <tr><th scope="row">Service requests</th><td>Set up <a href="roadmap/#sample-pickups-and-supply-orders">one-time or recurring pickups</a>. Choose which supplies a client can order and show whether staff have filled the order in part or in full.</td></tr>
             <tr><th scope="row">Targets and references</th><td>Track <a href="roadmap/#service-targets-and-time-worked">first response and resolution times</a> on local business calendars. Link a ticket to the order, sample or report in your laboratory system.</td></tr>
             <tr><th scope="row">Quality records</th><td>With the optional quality module, open a nonconformance from a complaint. Record containment and the impact on reported results. Follow a <a href="roadmap/#internal-audits-and-corrective-action">corrective action plan</a> through independent review and an effectiveness check.</td></tr>
+            <tr><th scope="row">Document control</th><td>With <a href="roadmap/#signatures-and-document-control">controlled documents</a> enabled, assign a new procedure to a team and check who has acknowledged that version.</td></tr>
+            <tr><th scope="row">Internal audits</th><td>With internal audits enabled, record findings and link them to corrective actions. <a href="roadmap/#internal-audits-and-corrective-action">See the audit workflow</a>.</td></tr>
             <tr><th scope="row">Administration</th><td>Set roles, account permissions and laboratory contact details. Review <a href="roadmap/#privacy-and-audit-records">who opened a ticket</a> and who changed it.</td></tr>
             <tr><th scope="row">Everyday use</th><td>Use a passkey or an authenticator app. Staff can also use <a href="roadmap/#sign-in-and-account-settings">single sign-on</a> when the laboratory enables it. Page help works on phones and desktops in both themes.</td></tr>
           </tbody>
@@ -278,43 +292,43 @@
     <section class="section" id="service-workflows" aria-labelledby="service-workflows-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="service-workflows-title">Which laboratory service workflows does OpenBGA Lab Ops support?</h2>
-          <p>A clinic can ask the lab to add a test to a sample it already sent. The service desk tracks the request and the lab's answer. The test order and the result stay in the laboratory information system.</p>
+          <h2 id="service-workflows-title">Which requests belong on a service ticket?</h2>
+          <p>Lab Ops records what the client asked and how the lab answered. Testing and result reporting stay in your laboratory information system (LIS) or laboratory information management system (LIMS).</p>
         </div>
         <div class="table-scroll">
           <table aria-labelledby="service-workflows-title">
-            <thead><tr><th scope="col">Software category</th><th scope="col">Example from a laboratory</th></tr></thead>
+            <thead><tr><th scope="col">Client request</th><th scope="col">Example from a laboratory</th></tr></thead>
             <tbody>
               <tr>
-                <th scope="row">Laboratory service management software</th>
+                <th scope="row">Late pickup</th>
                 <td>A clinic reports a late pickup. The team can see when the request came in, when someone first replied and whether the team met its resolution target.</td>
               </tr>
               <tr>
-                <th scope="row">Laboratory request management software</th>
+                <th scope="row">Supply order</th>
                 <td>A site orders shipping boxes and labels. Staff send the boxes first and mark the order <strong>Partly filled</strong>. The site can check progress on the original ticket.</td>
               </tr>
               <tr>
-                <th scope="row">Laboratory customer portal software</th>
+                <th scope="row">Access for a new site</th>
                 <td>An office manager checks for new replies and requests that need an answer. A colleague who covers one site can follow requests there and check tickets they raised for the same organization.</td>
               </tr>
               <tr>
-                <th scope="row">Laboratory test request management</th>
+                <th scope="row">Add a test to an existing order</th>
                 <td>The client selects <strong>Add a test or change an order</strong> and enters the sample reference. Staff check whether the lab can take the request before replying. Sending the ticket does not authorize a test.</td>
               </tr>
               <tr>
-                <th scope="row">Technical service management software</th>
+                <th scope="row">Technical support</th>
                 <td>A client reports a label printer problem. Technical support can record troubleshooting notes for colleagues and send the client a separate reply on the same ticket.</td>
               </tr>
               <tr>
-                <th scope="row">Scientific service management platform</th>
+                <th scope="row">Sample requirements</th>
                 <td>A researcher asks about sample requirements or turnaround time. The core facility can answer in the portal and handle instrument bookings and billing in its own systems.</td>
               </tr>
               <tr>
-                <th scope="row">Laboratory operations management software</th>
-                <td>A team lead checks overdue tickets and sees which requests are waiting on the client. The laboratory information system handles bench testing.</td>
+                <th scope="row">Overdue response</th>
+                <td>A team lead sorts tickets by service clock to check first response and resolution deadlines. The resolution clock pauses while the team waits for the client.</td>
               </tr>
               <tr>
-                <th scope="row">Laboratory business process management</th>
+                <th scope="row">Repeated delays</th>
                 <td>After repeated delays, a client files a complaint. Staff document their decision to investigate and any action they took. An independent supervisor reviews the response before closing.</td>
               </tr>
             </tbody>
@@ -326,7 +340,7 @@
     <section class="section" id="free" aria-labelledby="free-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="free-title">Free software<br>under the AGPL.</h2>
+          <h2 id="free-title">Free software under the AGPL</h2>
           <p>OpenBGA Lab Ops is licensed under the GNU Affero General Public License, version 3 only. There is no licence fee.</p>
         </div>
         <ul class="terms">
@@ -358,8 +372,8 @@
       <div class="wrap">
       <div class="start-inner">
         <div>
-          <h2 id="start-title">Try the demo<br>or run it yourself.</h2>
-          <p><a href="https://openbga-lab-ops.onrender.com/">Track a sample pickup request in the demo</a>. Sign in as <code>demo_client</code> and choose <strong>Request a pickup</strong>. The sign-in page lists the shared accounts and password. The demo resets daily.</p>
+          <h2 id="start-title">Try the demo or run it locally</h2>
+          <p><a href="https://openbga-lab-ops.onrender.com/">Open the public demo</a>. Sign in as <code>demo_client_services</code> to check the team queue or <code>demo_client</code> to follow a request from the clinic. The sign-in page lists the shared accounts and password. The demo resets daily.</p>
           <p>To run it on your own machine with Docker Compose, use the commands here. The trial listens only on your machine and is for evaluation. Use synthetic data in both.</p>
           <ul class="next-steps">
             <li><a href="https://github.com/openbga/lab-ops/blob/main/README.md#local-development">Develop locally without Docker<svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-arrow-right"></use></svg></a></li>
@@ -387,7 +401,7 @@ unset DEMO_PASSWORD</code></pre>
 
     <section class="section" id="project" aria-labelledby="project-title">
       <div class="wrap project">
-        <h2 id="project-title">About the project.</h2>
+        <h2 id="project-title">About the project</h2>
         <p>OpenBGA Lab Ops is maintained in <a href="https://github.com/openbga/lab-ops">openbga/lab-ops</a>. It uses Django and PostgreSQL, with a browser-based desk for laboratory staff and a portal for clients. It is part of <a href="https://github.com/openbga">OpenBGA</a>, the open-source projects of <a href="https://bgasoft.com">BGASoft</a>.</p>
         <p>The software records what people did and when. It does not make a laboratory compliant, accredited or certified. The laboratory that deploys it sets its own policies, service targets and retention.</p>
         <p class="links">

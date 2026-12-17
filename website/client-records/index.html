@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Manage laboratory clients, sites and contacts in OpenBGA Lab Ops. See how to give one coordinator access across sites and another access to a single plant.">
+  <meta name="theme-color" content="#eee8ed" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1e171e" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <title>Laboratory client management and portal access | OpenBGA Lab Ops</title>
+  <link rel="canonical" href="https://openbga.github.io/lab-ops/client-records/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OpenBGA Lab Ops">
+  <meta property="og:title" content="Laboratory client management and portal access | OpenBGA Lab Ops">
+  <meta property="og:description" content="Manage laboratory clients, sites and contacts in OpenBGA Lab Ops. See how to give one coordinator access across sites and another access to a single plant.">
+  <meta property="og:url" content="https://openbga.github.io/lab-ops/client-records/">
+  <meta property="og:image" content="https://openbga.github.io/lab-ops/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The OpenBGA Lab Ops mark, a flask inside an open ring, beside the name OpenBGA Lab Ops and the line: client service tickets, pickups and supply orders for laboratories. Free and open source.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/overpass-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+   <div class="site-header-inner">
+    <a class="brand" href="../">
+      <img src="../assets/mark.svg" alt="" width="40" height="40">
+      <span class="wordmark"><span class="wordmark-parent">OpenBGA</span> <span class="wordmark-name">Lab Ops</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../">Overview</a>
+      <a href="../help-desk/">Help desk</a>
+      <a href="../client-portal/">Client portal</a>
+      <a href="../client-records/" aria-current="page">Client records</a>
+      <a href="../complaints/">Complaints</a>
+    </nav>
+   </div>
+  </header>
+  <main class="guide" id="main">
+    <section class="hero" aria-labelledby="guide-title">
+      <div class="wrap hero-inner">
+        <div class="hero-description">
+          <p class="eyebrow">Client records · Site access</p>
+          <h1 id="guide-title">Which tickets can each client see?</h1>
+          <p>A water utility sends samples from two treatment plants. Its coordinator follows both sites, but the north plant operator only needs the north plant’s queue.</p>
+          <p>OpenBGA Lab Ops keeps the utility’s contacts and sites on one client record. Staff set portal access separately for each account.</p>
+          <div class="actions">
+            <a class="button" href="#try">Try this in the demo</a>
+            <a class="button button-quiet" href="https://youtu.be/OTWZhR80ESg">Watch the two-plant example</a>
+          </div>
+        </div>
+        <figure class="shot">
+          <div class="window">
+            <a href="../assets/shots/organization-1440.webp" aria-label="Enlarge screenshot" aria-describedby="screen">
+              <picture>
+                <source media="(prefers-color-scheme: dark)" srcset="../assets/shots/organization-dark-1440.webp">
+                <img id="screen" src="../assets/shots/organization-1440.webp" width="1440" height="900" fetchpriority="high"
+                     alt="Example Family Clinic's record shows its organization type, account owner, phone, email and address. The On this page menu links to sites, contacts, portal accounts and other sections. The Open tickets panel counts seven and lists their status, site, team and last update.">
+              </picture>
+            </a>
+          </div>
+          <figcaption>Client record with sites and open tickets · Demo data · Select the image to enlarge it</figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="section band">
+      <div class="wrap story">
+        <article>
+          <h2>Set access for a client with two sites</h2>
+          <p>Find the organization by name or account code. Check its sites and contacts. Under <strong>Portal accounts</strong>, choose <strong>Set access</strong> beside the account you want to change.</p>
+          <h3>Who sees the south plant’s tickets?</h3>
+          <p>Give the coordinator access across the organization. Select just the north site for its operator. That grant covers north plant tickets. An account can also read tickets it raised for its current organization. Only the client account that raised a restricted ticket can read it in the portal.</p>
+          <h3>What if someone is covering a shift?</h3>
+          <p>Set a last day for temporary access. Once that day ends in the lab’s time zone, the grant expires. The account keeps access to tickets it raised for its current organization.</p>
+          <h3>Which client records can the lab manage?</h3>
+          <p>If you’re comparing laboratory customer relationship management (CRM) software, start with the service history. See who owns the account, look up a site contact or open <strong>Timeline</strong> to check recent activity you can access. Keep sales leads and forecasts in your sales system.</p>
+        </article>
+        <aside id="try" aria-labelledby="try-title">
+          <h2 id="try-title">Compare two sites</h2>
+          <p>As <code>demo_account_manager</code>, open the water utility’s record and check its sites and portal accounts.</p>
+          <p>Switch to <code>demo_client_water</code> and check the tickets available to that site. The screenshot shows a clinic’s record.</p>
+          <p>Use demo data only. The public demo resets daily.</p>
+          <div class="actions">
+            <a class="button" href="https://openbga-lab-ops.onrender.com/">Open the public demo</a>
+            <a class="button button-quiet" href="../#start">Run it locally</a>
+          </div>
+          <p class="links"><a href="../roadmap/#client-organizations-and-sites">Explore client records and service notices</a></p>
+        </aside>
+      </div>
+    </div>
+    <nav class="wrap guide-index" id="guides" aria-label="Lab Ops workflow guides">
+      <a href="../help-desk/"><strong>Help desk</strong>Who calls the clinic back?</a>
+      <a href="../client-portal/"><strong>Client portal</strong>How do clients track requests?</a>
+      <a href="../client-records/" aria-current="page"><strong>Client records</strong>Which sites can a client see?</a>
+      <a href="../complaints/"><strong>Complaint management</strong>Who can close a complaint?</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <span>OpenBGA Lab Ops</span>
+    <a href="https://github.com/openbga/lab-ops">Source code</a>
+    <a href="https://github.com/openbga/lab-ops/blob/main/LICENSE">AGPL-3.0-only</a>
+    <a href="../assets/overpass-OFL.txt">Overpass font licence (OFL-1.1)</a>
+    <a href="../assets/icons.LICENSE.txt">Icons licence (MIT)</a>
+  </footer>
+</body>
+</html>
