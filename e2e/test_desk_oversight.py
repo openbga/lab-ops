@@ -13,6 +13,11 @@ def test_team_and_member_drill_down(page: Page, demo, view: View):
     tabs = page.get_by_role("navigation", name="Dashboards")
     expect(tabs.get_by_role("link", name="My work")).to_have_attribute("aria-current", "page")
     tabs.get_by_role("link", name="Desk oversight").click()
+    if view.phone:
+        page.get_by_role("button", name="On this page").press("Enter")
+    index = page.get_by_role("navigation", name="On this page")
+    index.get_by_role("link", name="Open tickets by team").press("Enter")
+    expect(page.get_by_role("heading", name="Open tickets by team")).to_be_focused()
     work = page.get_by_role("table", name="Open tickets by team")
     expect(work.locator("tbody tr")).to_have_count(1)
     expect(page.locator('[data-row="complaints-over-age"]')).to_contain_text("More than 5 days")

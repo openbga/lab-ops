@@ -139,6 +139,10 @@ def test_request_list_rows_come_first_and_the_sheet_keeps_the_view(page: Page, d
     row = page.locator("table.vr-table tbody tr").first
     expect(row).to_be_visible()
     assert row.bounding_box()["y"] < phone["height"] - THUMBBAR - 80
+    choice = row.locator(".vr-ticket-select").bounding_box()
+    number = row.locator(".vr-row-link").bounding_box()
+    assert min(choice["width"], choice["height"]) >= 44
+    assert choice["y"] == number["y"]
     assert filter_button(page).bounding_box()["height"] >= 44
     sheet = open_filter_sheet(page)
     sheet.get_by_role("searchbox").fill("Example")

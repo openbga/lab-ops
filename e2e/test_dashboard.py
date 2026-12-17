@@ -62,9 +62,15 @@ def test_my_work_counts_what_its_lists_show(page: Page, demo, view: View):
     assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]
 
     # A part of a count says what it is in words, and a row at zero keeps the neutral tone.
-    expect(row(page, "My open tickets").locator(".vr-queue-part").first).to_have_text(
-        re.compile(r"^\d+ overdue$")
-    )
+    for label, clock in (("overdue", "overdue"), ("due soon", "due_soon")):
+        link = work.get_by_role("link", name=re.compile(rf"^\d+ {label} · My open tickets$"))
+        expected = int(link.inner_text().split()[0])
+        assert expected > 0
+        link.press("Enter")
+        expect(page).to_have_url(re.compile(rf"/requests/\?view=my-open&clock={clock}$"))
+        assert listed(page) == expected
+        page.goto("/")
+    expect(work.get_by_role("link", name="0 overdue · To decide")).to_have_count(0)
     nothing = row(page, "To decide")
     assert count_of(nothing) == 0
     expect(nothing).to_have_attribute("data-tone", "neutral")

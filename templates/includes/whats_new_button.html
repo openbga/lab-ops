@@ -5,6 +5,6 @@ tooltip say "What's new: N new changes". Rendered only by the {% whats_new_butto
 (core/templatetags/whats_new.py), which decides whether to show it and counts the unread entries.
 {% endcomment %}{% if show %}
 <a class="btn btn-sm vr-topbar-btn vr-whats-new" href="{{ url }}"{% if current %} aria-current="page"{% endif %}{% if count %} aria-label="What's new: {{ count }} new change{{ count|pluralize }}" title="What's new: {{ count }} new change{{ count|pluralize }}" data-vr-unread="{{ count }}"{% else %} aria-label="What's new" title="What's new"{% endif %}>
-  {% icon name="stars" %}<span class="d-none d-xl-inline">What's new</span>{% if count %}<span class="vr-topbar-count" aria-hidden="true">{{ badge }}</span>{% endif %}
+  {% icon name="stars" %}<span class="d-none d-xl-inline">What's new</span>{% if count %} <span class="vr-topbar-count" aria-hidden="true">{{ badge }}</span>{% endif %}
 </a>
 {% endif %}

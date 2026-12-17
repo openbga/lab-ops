@@ -18,7 +18,7 @@
     {
       "title": "Read new replies",
       "steps": [
-        "Under New replies from the laboratory, select a ticket number to read the reply.",
+        "Under [[New replies from the laboratory]], select a ticket number to jump to [[Conversation]].",
         "Select [[All new replies]] to see every ticket with a new reply."
       ]
     },
@@ -70,7 +70,7 @@
         },
         {
           "label": "On this page",
-          "description": "Jumps to each part of the home page."
+          "description": "Requests for a reply or decision appear first. Use these links to jump to notices, new replies, services, ticket lists and organization details below."
         },
         {
           "label": "Portal access ends",

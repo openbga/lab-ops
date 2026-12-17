@@ -83,6 +83,8 @@ def test_policy_form_saves_audited_changes_and_preserves_a_stale_edit(client, ad
     assert b"<del" in response.content and b"changed to" in response.content
     assert b"Separate receiving and testing work." in response.content
     assert b"Combined desk." in response.content
+    assert response.text.index(on["reason"]) < response.text.index(off["reason"])
+    assert "Limit staff access by team" in response.text
 
 
 @pytest.mark.confirmation
