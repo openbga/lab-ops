@@ -199,6 +199,7 @@
     }
   ],
   "sources": [
+    "core/templatetags/ui.py",
     "attachments/scanning.py",
     "clients/models.py",
     "clients/portal.py",

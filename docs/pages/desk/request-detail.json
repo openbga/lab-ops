@@ -785,6 +785,7 @@
     }
   ],
   "sources": [
+    "core/templatetags/ui.py",
     "desk/supply_stock.py",
     "desk/tests/test_supply_stock.py",
     "teams/access.py",

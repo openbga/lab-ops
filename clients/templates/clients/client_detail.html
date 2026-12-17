@@ -37,7 +37,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
       {% fact label="Account owner" empty="Not assigned" %}{% if client.account_owner %}{{ client.account_owner.get_full_name|default:client.account_owner.get_username }}{% endif %}{% endfact %}
       {% fact label="Approvers may decide tickets they raised" value=client.allow_self_approval|yesno:"Yes,No" %}
       {% fact label="General email" %}{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% endif %}{% endfact %}
-      {% fact label="Main phone" class="vr-nowrap" %}{% if client.phone %}<a dir="ltr" href="tel:{{ client.phone|cut:' ' }}">{{ client.phone }}</a>{% endif %}{% endfact %}
+      {% fact label="Main phone" class="vr-nowrap" %}{% if client.phone %}<a href="tel:{{ client.phone|cut:' ' }}">{{ client.phone|phone_number }}</a>{% endif %}{% endfact %}
       {% fact label="Mailing address" wide=True empty="Not recorded" %}{% for line in client.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
       {% fact label="Internal notes" wide=True value=client.notes|linebreaksbr empty="None recorded" %}
     </dl>
@@ -102,7 +102,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
           <th scope="row">{% if can_manage_clients %}<a class="vr-row-link" href="{% url 'clients:site-edit' client.pk site.pk %}">{{ site.name }}</a>{% else %}{{ site.name }}{% endif %}{% if not site.is_active %} {% status label="Inactive" tone="neutral" plain=True %}{% endif %}</th>
           <td class="vr-id">{{ site.code|default:"—" }}</td>
           <td>{{ site.get_kind_display }}</td>
-          <td class="vr-nowrap">{% if site.phone %}<a dir="ltr" href="tel:{{ site.phone|cut:' ' }}">{{ site.phone }}</a>{% else %}—{% endif %}</td>
+          <td class="vr-nowrap">{% if site.phone %}<a href="tel:{{ site.phone|cut:' ' }}">{{ site.phone|phone_number }}</a>{% else %}—{% endif %}</td>
           <td class="vr-wrap">{{ site.address_lines|join:", "|default:"—" }}</td>
           <td>{% if site.pickups_visible %}<a href="{% url 'pickups:site' client.pk site.pk %}">Standing pickups<span class="visually-hidden"> for {{ site.name }}</span></a>{% else %}—{% endif %}</td>
         </tr>
@@ -124,7 +124,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
           <td>{{ contact.get_responsibilities_display|join:", "|default:"—" }}</td>
           <td>{% for site in contact.sites.all %}{{ site.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="vr-muted">Whole organization</span>{% endfor %}</td>
           <td>{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% else %}—{% endif %}</td>
-          <td class="vr-nowrap">{% if contact.phone %}<a dir="ltr" href="tel:{{ contact.phone|cut:' ' }}">{{ contact.phone }}</a>{% else %}—{% endif %}</td>
+          <td class="vr-nowrap">{% if contact.phone %}<a href="tel:{{ contact.phone|cut:' ' }}">{{ contact.phone|phone_number }}</a>{% else %}—{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

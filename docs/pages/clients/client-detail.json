@@ -378,6 +378,7 @@
     }
   ],
   "sources": [
+    "core/templatetags/ui.py",
     "clients/urls.py",
     "accounts/grant_ends.py",
     "clients/views.py",

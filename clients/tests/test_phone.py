@@ -6,11 +6,21 @@ from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.template import Context, Template
 from django.urls import reverse
 
 pytestmark = pytest.mark.django_db
 
 APP_CSS = Path(settings.BASE_DIR, "static", "css", "app.css").read_text()
+
+
+def test_phone_number_keeps_extensions_readable_and_escapes_free_text():
+    template = Template('{% load ui %}{{ phone|phone_number|default:"—" }}')
+    assert template.render(Context({"phone": ""})) == "—"
+    assert template.render(Context({"phone": "+١ ٢٠٢ ٥٥٥ ٠١٠١ تحويلة ٢ <test>"})) == (
+        '<bdi dir="ltr"><bdo dir="ltr">+١ ٢٠٢ ٥٥٥ ٠١٠١ </bdo>'
+        'تحويلة <bdo dir="ltr">٢ </bdo>&lt;test&gt;</bdi>'
+    )
 
 
 def test_staff_pages_have_the_thumb_bar_and_the_portal_does_not(client, make_user, clinic):

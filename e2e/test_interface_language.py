@@ -4,7 +4,7 @@ import secrets
 
 import pytest
 from helpers import make_user, sign_in
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from clients.models import Client, ClientContact
 
@@ -16,10 +16,33 @@ def open_language(page: Page, account: str, language_label: str):
     page.get_by_role("link", name=language_label, exact=True).press("Enter")
 
 
+def expect_phone_order(number: Locator):
+    # Arabic-Indic groups can reverse even when the computed direction is ltr.
+    # Check the actual positions of the characters in this single-line number.
+    expect(number).to_be_visible()
+    positions = number.evaluate(
+        """el => {
+            const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            const left = [];
+            while (nodes.nextNode()) {
+                const text = nodes.currentNode;
+                for (let i = 0; i < text.length; i++) {
+                    range.setStart(text, i);
+                    range.setEnd(text, i + 1);
+                    left.push(range.getBoundingClientRect().left);
+                }
+            }
+            return left;
+        }"""
+    )
+    assert positions and positions == sorted(positions)
+
+
 def test_interface_language(page: Page):
     password = secrets.token_urlsafe(18)
     clinic = Client.objects.create(name="Synthetic Harbor Clinic", account_number="SYNHBR")
-    ClientContact.objects.create(client=clinic, name="Synthetic Reception", phone="+1 202 555 0101")
+    ClientContact.objects.create(client=clinic, name="Synthetic Reception", phone="+١ ٢٠٢ ٥٥٥ ٠١٠١")
     make_user("local-clinic", password, client=clinic)
     sign_in(page, "local-clinic", password)
     html = page.locator("html")
@@ -62,11 +85,11 @@ def test_interface_language(page: Page):
     portal.get_by_role("link", name="الرئيسية", exact=True).press("Enter")
     queue = page.get_by_role("region", name="التذاكر المفتوحة", exact=True)
     expect(queue.get_by_text("لا توجد تذاكر مفتوحة", exact=True)).to_be_visible()
-    call = page.get_by_role("link", name="+1 202 555 0101")
-    expect(call).to_have_attribute("href", "tel:+12025550101")
+    call = page.get_by_role("link", name="+١ ٢٠٢ ٥٥٥ ٠١٠١")
+    expect(call).to_have_attribute("href", "tel:+١٢٠٢٥٥٥٠١٠١")
     for width in (1280, 360):
         page.set_viewport_size({"width": width, "height": 840})
-        expect(call).to_have_css("direction", "ltr")
+        expect_phone_order(call)
         expect(queue.get_by_role("link", name="كل التذاكر المفتوحة")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.set_viewport_size({"width": 1280, "height": 840})
@@ -131,7 +154,7 @@ def test_staff_shell_right_to_left(page: Page):
     for width in (1366, 390):
         page.set_viewport_size({"width": width, "height": 840})
         page.goto("/clients/")
-        expect(page.get_by_text("+1 202 555 0100", exact=True)).to_have_css("direction", "ltr")
+        expect_phone_order(page.get_by_text("+1 202 555 0100", exact=True))
         page.goto("/requests/")
         expect(html).to_have_attribute("dir", "rtl")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

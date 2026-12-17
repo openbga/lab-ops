@@ -318,6 +318,7 @@
     }
   ],
   "sources": [
+    "core/templatetags/ui.py",
     "audit_review/permissions.py",
     "config/urls.py",
     "core/security_settings_views.py",

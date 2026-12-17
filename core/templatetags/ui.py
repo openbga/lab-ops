@@ -24,13 +24,14 @@ written directly inside the tag (not inside an {% if %}), renders into the named
 whitespace, so an empty body is falsy.
 """
 
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from django import template
 from django.http import QueryDict
 from django.template.base import token_kwargs
-from django.utils.html import strip_tags
+from django.utils.html import format_html, format_html_join, strip_tags
 from django.utils.safestring import mark_safe
 from django.utils.text import slugify
 from django.utils.translation import pgettext_lazy
@@ -49,6 +50,22 @@ def reader_time(context, moment, fmt="Y-m-d H:i"):
     request = getattr(context, "request", None)
     zone = reader_zone(request) if request else context.get("reader_zone", "")
     return display_time(moment, zone, fmt)
+
+
+@register.filter
+def phone_number(value):
+    """Keep the dial string in order, including spaced Arabic-Indic digit groups."""
+    if not value or not value.strip():
+        return ""
+
+    def parts():
+        # A plain ltr direction still reverses groups of Arabic-Indic digits. Override
+        # the number only, leaving words such as an extension label in their own direction.
+        for index, part in enumerate(re.split(r"([+()\d][\d\s().+#*/-]*)", value)):
+            if part:
+                yield (format_html('<bdo dir="ltr">{}</bdo>', part) if index % 2 else part,)
+
+    return format_html('<bdi dir="ltr">{}</bdi>', format_html_join("", "{}", parts()))
 
 
 @register.filter
