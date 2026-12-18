@@ -24,12 +24,13 @@ def test_menu_search_by_purpose(page, sign_in_as, viewport):
     original = results.count()
     assert original > 10
 
-    # The purpose, summary and common tasks come from each visible page's own guide.
+    # The purpose, summary, common tasks and names no other page uses come from its own guide.
     for query, name in [
         ("  SETUP   hours   OPENING ", "Business calendars"),
         ("audit seals", "Security settings"),
         ("second sign in factor", "Security settings"),
         ("first-response times", "Service targets"),
+        ("metadata hosts", "Assistant access"),
     ]:
         search.fill(query)
         expect(results).to_have_count(1)
@@ -38,6 +39,18 @@ def test_menu_search_by_purpose(page, sign_in_as, viewport):
         expect(nav.locator("#vr-nav-clients")).to_be_hidden()
         expect(nav.locator("#vr-nav-setup")).to_be_visible()
         expect(status).to_contain_text("1")
+    # A familiar name, or something set up beneath the destination, finds it by name.
+    for query, name in [
+        ("rule conditions", "Ticket rules"),
+        ("SLA", "Service targets"),
+        ("webhooks", "External systems"),
+        ("passkeys", "Security settings"),
+    ]:
+        search.fill(query)
+        expect(results).to_have_count(1)
+        expect(results).to_have_accessible_name(name)
+        expect(nav.locator(".vr-menu-reason")).to_have_count(0)
+    search.fill("metadata hosts")
     search.press("ArrowDown")
     expect(results).to_be_focused()
     results.press("ArrowUp")
