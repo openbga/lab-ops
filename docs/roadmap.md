@@ -411,6 +411,13 @@ accept and whether software is fit for its intended use.
 - The findings most often concerned a supplier change whose effects went unrecorded or a system
   that was never reviewed again. Keep every approved version and start the next change from it.
 
+Four later items extend Lab eVal after a 2026-12-18 review of validation projects for
+laboratory systems ([Sources](#sources)). The projects kept requirements, matrices and lists of
+deliverables in documents and spreadsheets that repeated each other. Few stated which
+deliverables a minor release or an urgent fix needs. The first three can be built in any order and the
+fourth needs the first. Each describes an outcome. The build researches the details and the laboratory supplies its own
+categories, profiles, questions and controls ([open decision](#open-decisions) 40).
+
 Assistant access was proposed on 2026-12-09 ([open decision](#open-decisions) 30). It uses
 the Model Context Protocol to let an assistant act as the person who connects it. The
 laboratory decides whether to turn it on and which assistants may connect. Connections and reads followed Lab eVal ([open decision](#open-decisions) 31).
@@ -766,6 +773,107 @@ order form already has a tracking number shown to the client.
 - **Leaves out:** Scoring, supplier and client audits, and a shipped question library.
 - **Size:** One run, small.
 
+### Requirement sets and a traceability matrix in Lab eVal
+
+- **Delivers:** A requirement in a Lab eVal plan gains an identifier that stays with it across
+  plan revisions and versions, a group such as an area or workflow, and a type the laboratory
+  names. Requirements can be imported from a file after a preview. The coverage page becomes a
+  matrix: it gains the identifier, group and type, shows each test's latest result and can be
+  downloaded. The printable package already lists requirements and coverage and gains the same
+  columns. The build decides the fields, the file format and the layout of the matrix.
+- **Rules:** The existing plan rules stay: a signed revision does not change, and a change starts
+  the next revision with a reason. Identifiers are unique within a system. The download is
+  recorded like other exports.
+- **Check:** A seeded plan imports a file of requirements in two groups. After testing, the matrix
+  shows which requirements passed, failed or have no test, and the same identifiers appear in the
+  next version's plan.
+- **Basis:** 21 CFR §11.10(a) on validating systems. EU GMP Annex 11 (2011) §4.4 on requirements
+  traceable through the life cycle. The FDA guidance on computer software assurance (2026) on
+  assurance sized to risk. Validation projects reviewed on 2026-12-18 kept between 100 and 200
+  requirements per system in spreadsheets that doubled as the matrix
+  ([Sources](#sources)).
+- **Depends on:** [Lab eVal](product.md#lab-eval).
+- **Leaves out:** Writing long requirement documents in the application, which remains under
+  [exploration](#exploring), and any shipped requirement list.
+- **Size:** One run, small.
+
+### Deliverables by software category and kind of change in Lab eVal
+
+- **Delivers:** The laboratory keeps its own list of software categories and of kinds of change,
+  such as a first validation, a major release, a minor release and an urgent fix. A reusable
+  profile says which deliverables each combination needs, for example an assessment, a plan,
+  testing of a given depth, a summary and a release decision. A system has a category and a
+  proposed version has a kind of change. The version then lists the deliverables its profile asks
+  for, with the state of each, who is responsible and the record or file that meets it. The
+  release decision shows what is outstanding. The build decides how a deliverable links to
+  existing Lab eVal records, controlled documents and uploaded evidence.
+- **Rules:** Profiles are versioned. A version under validation keeps the profile it started
+  with. Leaving out a deliverable the profile asks for takes a reason that the release signers
+  see. A laboratory with no profiles uses Lab eVal as it does today. Lab Ops ships no category
+  names and no profile ([open decision](#open-decisions) 40).
+- **Check:** A seeded laboratory has two categories and three kinds of change. A minor release of
+  a configured system lists fewer deliverables than its first validation. One deliverable left
+  out with a reason appears on the release decision.
+- **Basis:** EU GMP Annex 11 (2011) §4.1, §4.2 and §10 on validation documents and controlled changes.
+  The FDA guidance on computer software assurance (2026) and ISPE GAMP 5, Second Edition, an
+  industry guide, on effort that follows the kind of software and its risk. ISO/IEC 17025:2017
+  §7.11.2 on validating changes before use. In the validation projects reviewed on 2026-12-18,
+  one procedure stated which documents each class of change needs. The others decided release by
+  release ([Sources](#sources)).
+- **Depends on:** [Lab eVal](product.md#lab-eval).
+- **Leaves out:** A shipped set of categories or profiles, and any statement that a profile meets
+  a regulation. The laboratory writes and approves its own.
+- **Size:** One run.
+
+### A signed system assessment in Lab eVal
+
+- **Delivers:** Supervisors keep reusable sets of assessment questions, such as whether the
+  system holds regulated records, uses electronic signatures or affects results. A system is
+  assessed against a set: an answer and comment for each question, the software category where the
+  laboratory keeps categories, a risk rating with its reasons and a conclusion. The assessment is signed and each version's plan
+  shows the assessment it rests on. A later version can confirm the earlier assessment or start a
+  new one from it. The build decides whether the risk rating can be calculated from factors the
+  laboratory scores.
+- **Rules:** Question sets are versioned and an assessment keeps the set it answered. A signed
+  assessment does not change. The rating uses the laboratory's risk scale. The build decides
+  whether it sets the version's existing risk rating or sits beside it. Lab Ops supplies no questions and no scoring scale
+  ([open decision](#open-decisions) 40).
+- **Check:** A supervisor publishes a set of six questions. A seeded system is assessed and
+  signed, and its plan names that assessment. A question added to the set later does not appear
+  in the signed assessment.
+- **Basis:** 21 CFR §11.1 on the records Part 11 covers and the FDA guidance on its scope and
+  application (2003). ICH Q9(R1) on quality risk management. EU GMP Annex 11 (2011) §1 on risk
+  management through the life cycle. Each validation project reviewed on 2026-12-18 opened with
+  an assessment of this kind ([Sources](#sources)).
+- **Depends on:** [Lab eVal](product.md#lab-eval) and
+  [electronic signatures](#signatures-and-document-control).
+- **Leaves out:** A shipped question set, and any conclusion drawn by the application about
+  whether a rule applies.
+- **Size:** One run.
+
+### Reusable requirement libraries and regression scope in Lab eVal
+
+- **Delivers:** Supervisors keep libraries of requirements that several systems share, such as the
+  laboratory's controls for audit trails, access and electronic signatures. Each entry can name
+  the clause or policy it answers. A plan copies the entries it needs and records the library
+  version. When a new version starts from an approved one, the plan marks which requirements the
+  change affects and which earlier results it relies on, so the testing to repeat is visible. The
+  build decides how an entry maps to clauses and how regression runs appear in the matrix.
+- **Rules:** Copied entries are copies. A later library change does not alter a signed plan.
+  Relying on an earlier result takes a reason and names that result, where today it takes a
+  reason and a file.
+- **Check:** A library of four controls is copied into the plans of two seeded systems. A minor
+  release of one system marks two requirements as affected. The matrix shows those two awaiting
+  tests and the others resting on the earlier version's results.
+- **Basis:** 21 CFR §11.10, §11.50 and §11.300 as examples of controls a laboratory may list. EU
+  GMP Annex 11 (2011) §10 and §11 on changes and periodic evaluation. The FDA guidance on computer
+  software assurance (2026) on relying on earlier and supplier evidence. The validation projects
+  reviewed on 2026-12-18 applied one control list to several systems ([Sources](#sources)).
+- **Depends on:**
+  [Requirement sets and a traceability matrix](#requirement-sets-and-a-traceability-matrix-in-lab-eval).
+- **Leaves out:** A shipped control library and the text of any standard.
+- **Size:** One run.
+
 ## Exploring
 
 Periodic client surveys and calendar subscriptions are still under consideration.
@@ -783,12 +891,14 @@ These ideas need evidence of demand before the project schedules them.
   categories.
 - A calendar feed of due dates.
 - Disposal of records past their retention period.
-- Validation records of the system and a map of requirements to the tests that check them, as
-  OpenBGA QM LIMS keeps.
+- Validation records of Lab Ops itself and a map of its requirements to the tests that check
+  them, as OpenBGA QM LIMS keeps.
 - Opening supply orders and pickups from another OpenBGA product through the API.
 - For Lab eVal: a record that data moved between systems arrived complete, results of automated
   tests sent by a test tool through the API, and qualification records of an instrument with its
   software, beside the equipment register.
+- For Lab eVal: reviewers and signers outside the laboratory, such as a supplier or a client who
+  approves a plan, and several signers with a stated meaning on one plan.
 - Records particular to one laboratory type (biorepository, environmental, food, workplace drug
   testing) beyond the presets.
 - Locale-specific date, number and currency formats, beside [multiple languages](#multiple-languages).
@@ -866,6 +976,7 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 37 | Whether help articles are controlled documents | No. An article has its own publish step and revision history. A laboratory that wants an approved, read-acknowledged text links the article to an **Instruction for clients** document. |
 | 38 | What the identity provider may change through provisioning | It may list, create, rename and deactivate staff accounts linked to its issuer. It never grants or removes a role, a capability, a team or a region, never reactivates an account and never reaches a portal account. |
 | 39 | What a courier route and its stop records hold about samples | Counts of containers, the handling requested and the condition observed. Nothing about an individual specimen or patient, which stays in the laboratory information system. |
+| 40 | Whether Lab eVal ships software categories, deliverable profiles, assessment questions, requirement lists or control lists | No. The laboratory defines its own, as it does the risk scale. Whether to offer optional examples, such as categories named after an industry guide, waits for the maintainers. |
 
 ## Sources
 
@@ -926,6 +1037,7 @@ rules, accreditation and contracts that apply to it.
 | For Lab eVal: ISO/IEC 17025:2017 §7.11 and §6.4.13, ISO 15189:2022 §7.6, ISO 13485:2016 §4.1.6, TNI 2016 Volume 1 Module 2, [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/section-493.1291) and 21 CFR §11.10 | 2026-12-08 | The standards in secondary reproductions and handbooks, among them the [Eurolab Handbook](https://aphl.org/docs/default-source/food-safety/human-and-animal-food-testing/eurolab-handbook-iso-iec-17025-2017.pdf); the licensed texts were not read, so clause numbers can differ. TNI has a draft of Module 2 (2026-05-14) built on ISO/IEC 17025:2017, not adopted. The CAP checklist items on testing after changes, interfaces and autoverification were read in secondary sources from older editions, and their numbers and intervals are not relied on |
 | For Lab eVal, outside the United States: [EU GMP Annex 11](https://health.ec.europa.eu/medicinal-products/eudralex/eudralex-volume-4_en) (2011), [PIC/S PI 041-1](https://picscheme.org/docview/4234) (2021), [OECD GLP Advisory Document No. 17](https://www.oecd.org/en/topics/sub-issues/testing-of-chemicals/good-laboratory-practice-and-compliance-monitoring.html) (2016) with its supplement on cloud computing (2023), and ISPE GAMP 5, Second Edition (2022) | 2026-12-08 | Annex 11 is the 2011 text, in force; section numbers are from that text and were not read again. A revised Annex 11 and a new Annex 22 on AI were consulted on in 2025 and were not found published: a proposal, not in force. GAMP 5 is an industry guide, read in summaries only |
 | For Lab eVal, published accounts of software validation in practice: summaries of FDA warning letters and of ISO/IEC 17025 nonconformities, consultants' and suppliers' descriptions of validating releases of hosted software, the OMCL guideline on validation of computerised systems ([EDQM](https://www.edqm.eu/en/quality-management-qm-documents), 2018), and public documentation of digital validation products | 2026-12-08 | Secondary sources, read for what goes wrong and what laboratories record: unvalidated spreadsheets and instrument software, upgrades and supplier releases with no assessment, requirements with no test, no inventory and no periodic review. No ranked figures from accreditation bodies were found. The products are not named here, since this page describes no other product |
+| For the Lab eVal extensions: validation plans, system assessments, requirement and control specifications, reports and a change procedure from six validation projects for laboratory systems, 2016 to 2026 | 2026-12-18 | Working documents, not public, read for what each project produced and tracked. Most predate 2020 and the requirement spreadsheets were sampled. Organizations and systems are not named. Annex 11 §1, §4.1, §4.2, §4.4, §10 and §11 and 21 CFR §11.1, §11.10, §11.50 and §11.300 were read again on 2026-12-18. ISO/IEC 17025:2017 §7.11.2 was checked in assessment material only |
 | For the dashboards: ISO/IEC 17025:2017 §7.9, §8.3, §8.7, §8.8 and §8.9.2, and ISO 15189:2022 §7.7, §8.3, §8.7, §8.8 and §8.9 | 2026-12-09 | Read in the [PJLA working document](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf) for ISO/IEC 17025:2017 and the [NATA worksheet](https://nata.com.au/files/2023/06/15189-Assessment-Worksheet-2022.pdf) for ISO 15189:2022. The licensed texts were not read, so clause numbers can differ |
 | ISO 10002:2018, Guidelines for complaints handling in organizations, §8.2 | 2026-12-17 | The clause title, analysis and evaluation of complaints, read in the contents of the [public sample](https://cdn.standards.iteh.ai/samples/71580/6db527fdda0a42ac8f597ffd406e3509/ISO-10002-2018.pdf). The sample does not include the clause text. Guidance, not a requirement |
 | For the dashboards: ISO 10002:2018, Guidelines for complaints handling in organizations, §7.3 and §8.4 and its annex on performance | 2026-12-09 | Read in the [public sample](https://cdn.standards.iteh.ai/samples/71580/6db527fdda0a42ac8f597ffd406e3509/ISO-10002-2018.pdf) and in secondary summaries; the licensed text was not read. Guidance, not a requirement |
