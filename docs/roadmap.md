@@ -882,6 +882,10 @@ These ideas need evidence of demand before the project schedules them.
 - A periodic client survey covering service across several requests.
 - A staff suggestion list.
 - Writing and redlining documents inside the application.
+- A progress summary like the nonconformance record's on CAPA, audit and controlled document
+  records, once laboratories have used the first.
+- A record beside the list on lists other than tickets, once laboratories have used the tickets
+  workspace.
 - Read-through look-ups in one laboratory system, built with a laboratory that runs it.
 - A flag and a redisclosure notice for records under 42 CFR Part 2, for laboratories that handle
   them.
