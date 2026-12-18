@@ -36,7 +36,7 @@
         },
         {
           "label": "Search menu",
-          "description": "In the staff menu, type a name, group or task. For example, try opening hours to find Business calendars if you have access. The menu checks the page descriptions and common tasks in Help and hides unrelated links and empty groups. The matching description appears below a link found by purpose. Search uses the English menu and Help text. It searches no records and saves no query. Ctrl+K or Command+K opens the search outside text fields and dialogs. Use the arrow keys to move through matches. Enter opens the only result or focuses the first of several. Escape or Clear text restores the menu."
+          "description": "In the staff menu, type a name, group or task, or something a page sets up. For example, try opening hours to find Business calendars or conditions to find Ticket rules if you have access. The menu checks other names for each destination, then the page descriptions and common tasks in Help and a column or setting name whose words no other page uses. It hides unrelated links and empty groups. The matching description appears below a link found by purpose. Search uses the English menu and Help text. It searches no records and saves no query. Ctrl+K or Command+K opens the search outside text fields and dialogs. Use the arrow keys to move through matches. Enter opens the only result or focuses the first of several. Escape or Clear text restores the menu."
         },
         {
           "label": "Menus and section tabs",

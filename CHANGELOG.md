@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-17)
+## December 2026 (2026-12-01 to 2026-12-18)
 
 ### High impact
 
@@ -966,6 +966,11 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Changed:** Find menu pages by what they set up (2026-12-18)
+
+  Search menu also finds the pages in your menu by other names and by what they set up. For
+  example, SLA finds Service targets and conditions finds Ticket rules.
 
 - **Changed:** Check a session before signing out (2026-12-17)
 
