@@ -194,6 +194,10 @@ def test_a_message_links_web_addresses_without_letting_markup_through(client, ad
     ) in text
     assert "<script>alert" not in text and 'href="javascript' not in text
 
+    client.force_login(admin)
+    form = client.get(reverse("announcement-create")).context["form"]
+    assert "Web and email addresses become links" in form["body"].help_text
+
 
 def test_only_the_admin_role_manages_announcements(client, staff, admin, portal_user):
     existing = post(admin, "Standing notice", "to_staff")
