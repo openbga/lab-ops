@@ -427,15 +427,20 @@ Ticket actions require separate approval for each change the assistant may make.
 - Counts and indicators stay on the pages that define them.
 
 A 2026-12-17 comparison with service desk, laboratory client service and laboratory quality
-products found the quality side nearly complete and the desk side behind. The items in Later
-after multiple languages follow what an evaluating laboratory meets first:
+products found the quality side nearly complete and the desk side behind. The maintainers
+placed help articles and set-up reports in Next, ahead of multiple languages.
+Multiple languages is a large item that ships over many runs, and an evaluating laboratory meets
+help and reports first:
 
-- Help articles come first. A clinic looks for packing instructions or opening hours before it
-  raises a ticket, and ISO 15189:2022 §7.2.2 expects that information to be available. Suggestions
-  on the new ticket page and staff articles build on the same records.
-- A report the supervisor sets up answers questions the fixed monthly tables cannot, such as
-  weekly pickup requests by site. It reuses the fixed reports' scope, so restricted tickets stay
-  out.
+- Help articles come first in Next. A clinic looks for packing instructions or opening hours
+  before it raises a ticket, and ISO 15189:2022 §7.2.2 expects that information to be available.
+  Suggestions on the new ticket page and staff articles build on the same records.
+- A report the supervisor sets up follows in Next. It answers questions the fixed monthly tables
+  cannot, such as weekly pickup requests by site, and reuses the fixed reports' scope, so
+  restricted tickets stay out.
+
+The other new items follow multiple languages in Later:
+
 - Provisioning from the identity provider starts with deactivation, because an account left
   active after someone leaves is the larger risk. Creating accounts follows and never grants a role.
 - Competency for testing personnel extends the built competency records, which name
@@ -452,32 +457,6 @@ would need their own staffing and consent design, the interface works on phones,
 order form already has a tracking number shown to the client.
 
 ## Next
-
-No items are currently queued.
-
-## Later
-
-### Multiple languages
-
-- **Delivers:** The application is in English today. The staff interface, the client portal,
-  emails and notifications become available in the ten most widely spoken languages by total
-  speakers: English, Mandarin Chinese, Hindi, Spanish, Standard Arabic, French, Bengali,
-  Portuguese, Indonesian and Urdu. Arabic and Urdu use a right-to-left layout.
-- **Check:** A page, an email and a notification read in each of the ten languages. Arabic and
-  Urdu pages read right to left at phone and desktop widths.
-- **Basis:** Ethnologue 200, 2026 edition, ranks languages by total speakers. The maintainers
-  chose the first ten on 2026-12-13.
-- **Depends on:** nothing unbuilt.
-- **Built so far:** each signed-in account chooses its language on a Language page in the
-  account menu, kept with its other display settings. A shared demonstration account keeps it for
-  the sign-in. Arabic and Urdu pages read right to left at phone and desktop widths. The client
-  portal menu and the ticket queues on the portal home page read in all ten languages, including
-  prompts to reply or review an approval. So do the account and theme menus, help and footer links,
-  shared form and notice text and the Language page itself.
-- **Remaining:** the rest of the portal home page, other client portal pages, sign-in pages, the
-  staff interface, emails and notifications, and page help.
-- **Leaves out:** Translating what people enter, such as ticket text, reply templates and form
-  names, and locale-specific date, number and currency formats, which stay in Exploring.
 
 ### Help articles for clients
 
@@ -596,6 +575,30 @@ No items are currently queued.
 - **Depends on:** [A ticket report you set up](#a-ticket-report-you-set-up).
 - **Leaves out:** Scheduled email of results and dashboards built from saved reports.
 - **Size:** One run, small.
+
+## Later
+
+### Multiple languages
+
+- **Delivers:** The application is in English today. The staff interface, the client portal,
+  emails and notifications become available in the ten most widely spoken languages by total
+  speakers: English, Mandarin Chinese, Hindi, Spanish, Standard Arabic, French, Bengali,
+  Portuguese, Indonesian and Urdu. Arabic and Urdu use a right-to-left layout.
+- **Check:** A page, an email and a notification read in each of the ten languages. Arabic and
+  Urdu pages read right to left at phone and desktop widths.
+- **Basis:** Ethnologue 200, 2026 edition, ranks languages by total speakers. The maintainers
+  chose the first ten on 2026-12-13.
+- **Depends on:** nothing unbuilt.
+- **Built so far:** each signed-in account chooses its language on a Language page in the
+  account menu, kept with its other display settings. A shared demonstration account keeps it for
+  the sign-in. Arabic and Urdu pages read right to left at phone and desktop widths. The client
+  portal menu and the ticket queues on the portal home page read in all ten languages, including
+  prompts to reply or review an approval. So do the account and theme menus, help and footer links,
+  shared form and notice text and the Language page itself.
+- **Remaining:** the rest of the portal home page, other client portal pages, sign-in pages, the
+  staff interface, emails and notifications, and page help.
+- **Leaves out:** Translating what people enter, such as ticket text, reply templates and form
+  names, and locale-specific date, number and currency formats, which stay in Exploring.
 
 ### Staff account provisioning from the identity provider
 
