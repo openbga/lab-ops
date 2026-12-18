@@ -25,6 +25,7 @@ from clients.models import Client
 from core.templatetags.navigation import (
     ACCOUNT_ROUTES,
     ITEMS,
+    MENU_TABS,
     PORTAL_NAV,
     ROUTE_ITEMS,
     SECTION_TABS,
@@ -32,7 +33,9 @@ from core.templatetags.navigation import (
     STAFF_MENU_ROLES,
     STAFF_NAV,
     STAFF_SECTIONS,
+    _words,
     menu_descriptions,
+    menu_names,
 )
 
 pytestmark = pytest.mark.django_db
@@ -310,6 +313,38 @@ def test_search_descriptions_cover_the_staff_menu_and_only_the_supplied_items():
     assert guide["tasks"][0]["title"] in descriptions[calendars]
     assert "Workspace controls" not in descriptions[calendars]
     assert menu_descriptions([{"items": ["dashboard"]}]) == {"dashboard": descriptions["dashboard"]}
+
+
+def test_search_descriptions_add_only_the_names_that_set_a_destination_apart():
+    names = {
+        item.key: menu_descriptions([{"items": [item.key]}])[item.url_name].split(" | ")
+        for item in STAFF_NAV
+    }
+    # A column or setting whose words no other destination's pages use finds its page.
+    assert "Custodian" in names["equipment"]
+    assert "Metadata hosts" in names["assistant-access"]
+    # Most pages have these, so they would find all of them.
+    common = {"Status", "Columns", "Cancel", "Search and actions", "Table controls"}
+    assert not any(common.intersection(found) for found in names.values())
+    # A link to another destination, or a group's name, finds those destinations instead.
+    assert "Service targets" not in names["business-calendars"]
+    assert "Announcements" not in names["dashboard"]
+    assert "Oversight" not in names["due"]
+    # A control that shared Help describes for every page.
+    assert "Toggle theme" not in names["accounts-roles"]
+
+
+def test_every_staff_destination_has_search_terms_that_leave_its_tabs_findable():
+    names = menu_names()
+    for item in STAFF_NAV:
+        assert item.search_terms, f"{item.key}: add what staff call it and what is set up there"
+        if item.url_name not in MENU_TABS:
+            continue
+        # Search menu offers a tab for the words its destination's own name leaves unmatched
+        # (static/js/sidebar.js). Terms that cover a whole tab name would hide that tab.
+        for tab in MENU_TABS[item.url_name].tabs[1:]:
+            covered = all(word in names[item.key] for word in _words(tab.label))
+            assert not covered, (item.key, tab.label)
 
 
 def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
