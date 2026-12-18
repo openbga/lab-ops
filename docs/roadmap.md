@@ -8,7 +8,7 @@ and see when the laboratory has filled part of the order. Staff can check
 Browse the [current features](#built), check the [Next](#next) and [Later](#later)
 lists, or see [what stays in other systems](#not-planned). Laboratory feedback helps
 prioritize [ideas under consideration](#exploring).
-Reviewed 2026-12-15.
+Reviewed 2026-12-17.
 
 The [stable releases](https://github.com/openbga/lab-ops/releases) come from `main`.
 After version 1.0.0, maintenance prioritizes regressions and fixes to builds and deployments.
@@ -426,6 +426,31 @@ Ticket actions require separate approval for each change the assistant may make.
   and paged. Signatures, approvals and reviews stay in the application.
 - Counts and indicators stay on the pages that define them.
 
+A 2026-12-17 comparison with service desk, laboratory client service and laboratory quality
+products found the quality side nearly complete and the desk side behind. The items in Later
+after multiple languages follow what an evaluating laboratory meets first:
+
+- Help articles come first. A clinic looks for packing instructions or opening hours before it
+  raises a ticket, and ISO 15189:2022 §7.2.2 expects that information to be available. Suggestions
+  on the new ticket page and staff articles build on the same records.
+- A report the supervisor sets up answers questions the fixed monthly tables cannot, such as
+  weekly pickup requests by site. It reuses the fixed reports' scope, so restricted tickets stay
+  out.
+- Provisioning from the identity provider starts with deactivation, because an account left
+  active after someone leaves is the larger risk. Creating accounts follows and never grants a role.
+- Competency for testing personnel extends the built competency records, which name
+  administrative work as their example, to testing work: evidence for each element, first-year
+  timing and written delegation of assessors, as the CMS brochure describes. The laboratory still
+  enters its elements and periods (decision 4).
+- Courier routes turn the pickup requests and standing windows already recorded into a daily list,
+  then record collection and receipt so the laboratory can review transport times.
+- Checklist templates come last. Audits already work, and templates save retyping.
+
+Merging ticket conversations, live chat, a mobile application and shipment tracking were
+considered and left out: duplicate tickets already close with reciprocal links, chat and texts
+would need their own staffing and consent design, the interface works on phones, and the supply
+order form already has a tracking number shown to the client.
+
 ## Next
 
 No items are currently queued.
@@ -453,6 +478,290 @@ No items are currently queued.
   staff interface, emails and notifications, and page help.
 - **Leaves out:** Translating what people enter, such as ticket text, reply templates and form
   names, and locale-specific date, number and currency formats, which stay in Exploring.
+
+### Help articles for clients
+
+- **Delivers:** Supervisors and administrators write help articles that signed-in portal accounts
+  can read and search, such as how to pack a refrigerated box, the opening hours of each
+  laboratory or how to make a complaint. An article (`KB-000123`) has a title, a one-line summary,
+  a body of paragraphs, bulleted lists and links, the ticket categories it concerns, the
+  organizations or organization types it is offered to (matching either list is enough, as for
+  ticket forms) and an optional link to a controlled document of type **Instruction for clients**.
+  An article is **Draft**, **Published** or **Retired**. Publishing makes the current text the
+  next numbered revision. Editing a published article starts a new draft while readers keep the
+  published revision. Retiring takes a reason. The portal gains **Help** in its menu: a list by
+  category, a search over title, summary and body, and the article page with its last published
+  date and a link to the ticket form for its category. Staff see every article with its state and
+  revisions under **Help articles**.
+- **Rules:** The portal shows only published articles offered to the account's current
+  organization, checked on the server for the list, the search and each article. A linked
+  instruction downloads only under the existing client instructions rules. Publishing, revising
+  and retiring are attributed in record history with the revision. The form warns against
+  patient information. Article text is shown as written and is not translated.
+- **Check:** In the demo, a clinic portal account searches for "refrigerated" and finds the
+  seeded packing article. An article offered only to research organizations does not appear for
+  the clinic, in the list, in the search or by its address. A supervisor edits the published
+  article; the clinic still reads revision 1 until revision 2 is published. A retired article
+  disappears from the portal and keeps its history.
+- **Basis:** ISO 15189:2022 §7.2.2 asks the laboratory to make information available to its
+  users, including locations and hours, how to request and collect samples, advisory services and
+  the complaint process. The Knowledge-Centered Service practices (KCS v6, technique 5.11) describe
+  self-service through published articles.
+- **Depends on:** [Client portal](#client-portal-and-email), [record history](#signatures-and-document-control)
+  and, for linked instructions, the [client instructions library](product.md#client-instructions-library).
+- **Leaves out:** Staff-only articles and links from replies (a later item), suggestions while a
+  client raises a ticket (the next item), images, ratings of articles, read counts and translation.
+  Articles are not controlled documents ([open decision](#open-decisions) 37).
+- **Size:** One run. The models, staff pages, portal list, search and article page.
+
+### Suggested articles when a client raises a ticket
+
+- **Delivers:** On the portal's new ticket page, once the client has chosen a form, up to five
+  published articles for its category appear beside the form, with those whose words match the
+  subject first. Opening one shows it in a dialog, so the client keeps what they typed. **Desk
+  reports** gain a monthly table of each article's showings and openings, with its CSV.
+- **Rules:** The suggestions follow the same server-side offer rules as **Help**. The counts are
+  per article and month only, and record no account, organization or ticket. A client who
+  submits after reading an article raises the ticket as before.
+- **Check:** A clinic account picks the pickup form and sees the packing article. Opening it and
+  closing the dialog leaves the typed subject and details in place. The month's table shows one
+  showing and one opening for that article, and the CSV download is recorded like other reports.
+- **Basis:** KCS v6, techniques 5.11 and 5.12, on self-service and measuring its use. ISO
+  15189:2022 §7.2.2 b) on how to request and collect samples.
+- **Depends on:** [Help articles for clients](#help-articles-for-clients) and
+  [Desk reports](product.md#desk-reports).
+- **Leaves out:** A claim that a ticket was avoided, suggestions by email and a per-person trail.
+- **Size:** One run, small.
+
+### Staff articles and article links in replies
+
+- **Delivers:** An article can be for staff only, optionally limited to named teams, for
+  internal procedures such as how to log a missed pickup. Staff search articles from the ticket
+  page. In a reply, staff can insert a link to a client article. The conversation shows the
+  article and the revision linked, and the client opens it in the portal. On the article, staff
+  see how many tickets they can open link to it.
+- **Rules:** A staff article never reaches the portal or a reply. Inserting a client article is
+  refused when the article is not offered to the ticket's organization or is not published. The
+  count follows each reader's ordinary ticket access and excludes restricted tickets.
+- **Check:** A Client services account finds the staff article from a ticket and links the
+  packing article in a reply. The clinic follows the link from the portal conversation. A link to
+  the research-only article is refused on the clinic's ticket. A Technical staff account outside
+  the named team does not find a team-limited article.
+- **Basis:** KCS v6, techniques 3.1 and 3.3, on searching articles while handling a request and
+  linking the article used to the request.
+- **Depends on:** [Help articles for clients](#help-articles-for-clients) and
+  [reply templates](#service-desk-and-complaints).
+- **Leaves out:** Writing an article from a ticket automatically, article approval workflows and
+  read acknowledgement, which stays with [controlled documents](product.md#controlled-documents).
+- **Size:** One run.
+
+### A ticket report you set up
+
+- **Delivers:** In **Desk reports**, supervisors and administrators, and team leads for their
+  teams, choose one measure from a fixed list: tickets opened, tickets resolved, first-response
+  and resolution targets met and missed, median time to first response and to resolution,
+  complaints opened, and minutes worked. They group rows by one of organization, site, category,
+  form, team, assignee, priority, tag, region or performing laboratory, and columns by week,
+  month or quarter over a range of up to 24 months. Filters cover the same fields. The page shows
+  the table with totals and downloads it as CSV.
+- **Rules:** The report reads the same ticket scope as the fixed reports and excludes restricted
+  tickets for every role. Time measures use the service clocks and calendars already recorded.
+  At most 500 rows are shown, with a message when the limit is reached. Each CSV download is
+  recorded like other report downloads.
+- **Check:** For one month and grouped by category, ticket counts and service target outcomes
+  equal those in the fixed monthly report for that month. A team lead sees only their teams'
+  tickets. A restricted ticket never counts. Grouping by tag counts a ticket with two tags under
+  each tag and says so above the table.
+- **Basis:** ISO 15189:2022 §8.8.2 on quality indicators for pre-examination and
+  post-examination processes, and ISO 10002:2018 §8.2 on analysing and evaluating complaints.
+  The laboratory chooses its own measures.
+- **Depends on:** [Desk reports](product.md#desk-reports) and
+  [service clocks](#service-targets-and-time-worked).
+- **Leaves out:** Saving and sharing a report (the next item), charts, measures over quality
+  records, form answers and patient information, and direct database access, which stays in
+  Exploring.
+- **Size:** One run. Reuse the fixed reports' queries and scope.
+
+### Saved reports
+
+- **Delivers:** A person who can set up a ticket report saves it with a name, keeps it private or
+  shares it with teams they belong to, and opens it again from **Desk reports**. The owner can
+  rename, change or retire it.
+- **Rules:** A shared report gives no extra access: each reader sees results within their own
+  ticket scope. Changes and retirement are attributed in record history.
+- **Check:** A supervisor shares "Pickup requests by site, weekly" with the dispatch team. A team
+  lead in that team opens it and sees only their teams' tickets. After the owner retires it, it
+  leaves the list and keeps its history.
+- **Basis:** As for [a ticket report you set up](#a-ticket-report-you-set-up).
+- **Depends on:** [A ticket report you set up](#a-ticket-report-you-set-up).
+- **Leaves out:** Scheduled email of results and dashboards built from saved reports.
+- **Size:** One run, small.
+
+### Staff account provisioning from the identity provider
+
+- **Delivers:** An administrator with access to every region connects the laboratory's identity
+  provider for provisioning and issues one expiring bearer token for it. The provider can list
+  staff accounts linked to its sign-on issuer, find one by user name or external identifier, and
+  deactivate one by setting it inactive. Deactivation follows the existing **Deactivate** path: it
+  ends sessions, returns held tickets and keeps the deactivation record, with the connection named
+  as the reason. Security settings show the connection, the token's expiry and the last call.
+- **Rules:** Only staff accounts linked to the connection's issuer are visible. Portal accounts
+  never are. Setting an account active again is refused with a message to ask an administrator.
+  The token is shown once, can be rotated and is revoked with a reason. Each call is recorded in
+  audit review like inbound API calls. The responses use the SCIM core schema and error format.
+- **Check:** With synthetic requests, a provider token lists the two demo staff accounts linked to
+  the demo issuer and not an unlinked one. Deactivating one ends its session and records the
+  deactivation. A request to reactivate it, a request with a revoked token and a request for a
+  portal account are refused and recorded.
+- **Basis:** 45 CFR §164.308(a)(3)(ii)(C), procedures for ending access when employment ends
+  (addressable). RFC 7643 and RFC 7644 define the provisioning schema and protocol.
+- **Depends on:** [Staff single sign-on](operations.md#staff-single-sign-on) and the
+  [inbound API](inbound-api.md) token handling.
+- **Leaves out:** Creating accounts (the next item), groups, roles and capabilities
+  ([open decision](#open-decisions) 38).
+- **Size:** One run.
+
+### Creating staff accounts from the identity provider
+
+- **Delivers:** The provisioning connection can create a staff account and update its name and
+  email. A new account is linked to the connection's issuer by the subject the provider sends. It
+  holds no role, so it can sign in only after an administrator grants one. The staff account list
+  shows **Provisioned, no role yet**.
+- **Rules:** Creation never grants a role, a capability, a team or a region. A user name or
+  subject already in use is refused with the SCIM conflict error. Changes are attributed to the
+  connection in record history.
+- **Check:** A synthetic request creates an account. It appears with no role and cannot open the
+  desk. An administrator grants Client services and the account signs in through the demo
+  provider. A second request with the same subject is refused.
+- **Basis:** RFC 7644 §3.3 and §3.5.2 on creating and modifying resources.
+- **Depends on:** [Staff account provisioning from the identity provider](#staff-account-provisioning-from-the-identity-provider).
+- **Leaves out:** Roles and teams from provider groups, portal accounts and SAML or LDAP, which
+  stay in Exploring.
+- **Size:** One run.
+
+### Competency of testing personnel
+
+- **Delivers:** Supervisors mark a competency area as testing work and list the tests or test
+  systems it covers. For each person in that area they record the date the person started testing
+  patient specimens. The area holds the laboratory's own first-period rule: its length in months,
+  how many assessments it needs and their interval. **Due** uses that interval until the person
+  has that many passing assessments dated within the first period, then the repeat interval. Each
+  element of an assessment records a result of **Satisfactory** or **Not satisfactory** and its
+  evidence: a file, a link to a [proficiency testing](product.md#proficiency-testing) event, or
+  the identifier of a record in another system. A new assessment starts from the area's elements
+  last used.
+- **Rules:** An assessment with a Not satisfactory element cannot be recorded as Pass. Files are
+  inspected, given checksums and withdrawn with a reason, as on other quality records. A
+  reference to a patient, participant or donor is refused. Corrections keep the earlier revision.
+  Lab Ops supplies no element list and no period ([open decision](#open-decisions) 4).
+- **Check:** A seeded technical staff member started testing on 2026-07-01 in an area whose
+  first period is 12 months with two assessments six months apart and a 12-month repeat. A pass on
+  2026-12-15 shows the next date 2027-06-15. A second pass on 2027-06-10 shows 2028-06-10. An
+  assessment with a Not satisfactory element cannot be saved as Pass.
+- **Basis:** 42 CFR §493.1451(b)(8)-(9) and §493.1413(b)(8)-(9). The CMS brochure on assessing
+  personnel competency (revised May 2025) explains the six procedures for each test, two
+  assessments in the first year and annual assessment after that. ISO 15189:2022 §6.2.2 and
+  ISO/IEC 17025:2017 §6.2.5 ask for competence criteria, assessment and records.
+- **Depends on:** [Competency and task authorization](product.md#competency-and-task-authorization).
+- **Leaves out:** Assessors and follow-up (the next item), checking qualifications and any gate
+  on testing, which stays in the laboratory's own systems.
+- **Size:** One run.
+
+### Competency assessors and follow-up
+
+- **Delivers:** Administrators record who may assess each testing area: the staff account, the
+  areas, the start date, who delegated it with their role, an optional delegation file and an end
+  with a reason. In a testing area, the assessor is chosen from the current designations and signs
+  the assessment with an electronic signature (meaning **Assessed**). A result of **Further work
+  needed** asks for a follow-up: the training planned, an optional link to the training record and
+  a reassessment date no later than the next due date. **Due** shows the reassessment to the
+  supervisor and the assessor, and the person's record shows **Further work needed since** that
+  date until a pass is recorded.
+- **Rules:** No one assesses themselves. The signature uses the existing signing rules and keeps
+  the revision it signed. Ending a designation keeps the assessments it covered. Only supervisors,
+  administrators and the person see the follow-up.
+- **Check:** The assessor designated for the chemistry area signs a demo assessment. An
+  undesignated supervisor cannot be chosen. Further work needed with a reassessment date one
+  month later appears in **Due**, and the next pass clears the note from the person's record.
+- **Basis:** The CMS brochure (revised May 2025) on who may assess testing personnel and written
+  delegation. 42 CFR §493.1451(b)(8) and §493.1413(b)(8). ISO 15189:2022 §6.2.3 on authorization.
+- **Depends on:** [Competency of testing personnel](#competency-of-testing-personnel),
+  [electronic signatures](#signatures-and-document-control) and
+  [training records](product.md#training-records).
+- **Leaves out:** Checking an assessor's qualifications, which the laboratory does.
+- **Size:** One run.
+
+### Courier routes and the day's run list
+
+- **Delivers:** Supervisors and team leads set up courier routes for their team: a name, the
+  performing laboratory, weekdays, a planned start time, the client sites in stop order and the
+  courier, either a staff account on the team or a named outside courier. Changes take a reason.
+  **Run list** shows a route's stops for a date. A stop includes the site's standing pickups for
+  that day and open pickup requests at that site with a ready time on that date. Each stop shows
+  the address, access notes, site contact, number of containers and handling requested. Pickups
+  on no route are listed separately. Client services can move one pickup to another route for
+  that day with a reason. The list prints on one page per route and fits a phone.
+- **Rules:** The run list shows only tickets the reader can open. Printing is recorded like other
+  exports. A route records no patient or specimen details ([open decision](#open-decisions) 39).
+  Retired routes keep their history.
+- **Check:** The demo route "North clinics" runs on Tuesdays with three sites. Tuesday's list
+  shows one standing pickup and one one-off request in stop order. Moving the request to another
+  route records the reason and changes both lists. A pickup at a site on no route appears under
+  **Not on a route**.
+- **Basis:** ISO 15189:2022 §7.2.5 asks the laboratory to keep the time from collection to
+  receipt suitable and to evaluate its transport arrangements. 42 CFR §493.1242(a) on written
+  procedures for specimen transport.
+- **Depends on:** [Standing pickups](product.md#standing-pickups) and pickup
+  [ticket forms](product.md#ticket-forms).
+- **Leaves out:** Route optimization, maps and live location, which stay in Exploring, and a
+  route shown in the portal.
+- **Size:** One run.
+
+### Collection and receipt on the run list
+
+- **Delivers:** From the run list, the courier or Client services records each stop: the time of
+  arrival, containers collected, nothing ready or site closed, and the transport condition
+  observed, chosen from the laboratory's own list (such as refrigerated in range or out of range).
+  At the laboratory they record the receipt time and the receiver. Saving records the standing
+  pickup's outcome or fills the request's **Picked up at**, through the existing checks. A count
+  that differs from the request, or a condition the laboratory marks as a problem, asks for a note
+  and offers a nonconformance when that module is on. **Desk reports** gain a monthly table by
+  route: stops, collections, missed stops, median time from collection to receipt and problem
+  conditions.
+- **Rules:** Corrections take a reason and keep the earlier entry. The client portal shows the
+  collection time as it does today. Nothing is recorded about individual specimens or patients.
+- **Check:** On the demo route, two of three stops are collected and one records site closed. One
+  collection records an out-of-range condition and leads to a nonconformance with the route and
+  date. The month's table shows three stops, two collections and the median collection-to-receipt
+  time.
+- **Basis:** ISO 15189:2022 §7.2.5 a), b) and c) on time and temperature in transport,
+  notification when integrity is compromised and evaluation of transport arrangements.
+- **Depends on:** [Courier routes and the day's run list](#courier-routes-and-the-days-run-list)
+  and [nonconformances](product.md#nonconformance-and-corrective-action).
+- **Leaves out:** Specimen-level chain of custody, which stays in the laboratory information
+  system, temperature logger downloads and signatures captured on a device.
+- **Size:** One run.
+
+### Checklist templates for internal audits
+
+- **Delivers:** Supervisors and holders of **Can conduct internal audits** keep checklist
+  templates: a name, the area or process, and questions, each with its requirement or clause.
+  Editing a template publishes its next version, and retiring takes a reason. While an audit is
+  planned or in progress, its lead auditor adds the questions of a template version or of an
+  earlier audit planned from the same programme item. The audit records the source and version.
+  Questions can also be imported from a CSV file after a preview.
+- **Rules:** Added questions are copies. Later template changes do not alter an audit. Removing a
+  copied question follows the existing checklist rules. Templates carry no scores.
+- **Check:** A supervisor publishes "Client services desk" version 2 with six questions. A planned
+  audit adds them and shows "from Client services desk, version 2". A seventh question added to the
+  template later does not appear in that audit. A CSV with an empty question is refused with the
+  line number.
+- **Basis:** ISO 19011:2018 §6.3.4 on preparing checklists and other work documents for an audit.
+  ISO 15189:2022 §8.8.3 and ISO/IEC 17025:2017 §8.8.2 on planning the audit programme.
+- **Depends on:** [Internal audits](product.md#internal-audits) and the
+  [audit programme](product.md#audit-programme).
+- **Leaves out:** Scoring, supplier and client audits, and a shipped question library.
+- **Size:** One run, small.
 
 ## Exploring
 
@@ -483,6 +792,15 @@ These ideas need evidence of demand before the project schedules them.
 - Read-only reporting views limited by region and performing laboratory through PostgreSQL
   row-level security, for deployments that grant database access to a reporting tool.
 - Reviewed emergency access to one ticket outside the account's regional and laboratory scope.
+- Staff sign-in through SAML 2.0 or an LDAP directory, and roles or teams taken from the identity
+  provider's groups. Each needs a library choice and a test provider or directory to build against.
+- Single sign-on for portal accounts through a client organization's own identity provider, built
+  with a client that runs one.
+- Live courier location, maps and handheld scanning at a stop, which need devices or a courier
+  service to test with.
+- A structured test directory with specimen requirements, once the maintainers decide which
+  OpenBGA product keeps the test menu.
+- Supply orders that repeat on a schedule for a client site.
 - For assistant access: files sent to an assistant, a reply to a client that an assistant drafts and
   a person sends from the application, and assistants approved through the laboratory's identity
   provider instead of one person at a time.
@@ -542,6 +860,9 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 34 | Whether a staff role reads every region | No. Supervisors and administrators follow the same location predicate as other staff. Every region is a separate, reviewable grant that also covers tickets without a region. |
 | 35 | Whether earlier readers retain access after a transfer or country correction | Access follows the ticket's current region and laboratory. Readers who lose their only basis for access no longer see the ticket. Its change and access history is preserved. |
 | 36 | Whether quality records are limited by performing laboratory | Records are labelled, filtered and counted by laboratory within one quality system. They retain the existing quality access rules. A ticket linked from a quality record keeps its own scope. |
+| 37 | Whether help articles are controlled documents | No. An article has its own publish step and revision history. A laboratory that wants an approved, read-acknowledged text links the article to an **Instruction for clients** document. |
+| 38 | What the identity provider may change through provisioning | It may list, create, rename and deactivate staff accounts linked to its issuer. It never grants or removes a role, a capability, a team or a region, never reactivates an account and never reaches a portal account. |
+| 39 | What a courier route and its stop records hold about samples | Counts of containers, the handling requested and the condition observed. Nothing about an individual specimen or patient, which stays in the laboratory information system. |
 
 ## Sources
 
@@ -551,6 +872,11 @@ rules, accreditation and contracts that apply to it.
 
 | Source | Read | Note |
 | --- | --- | --- |
+| Consortium for Service Innovation, [KCS v6 Practices Guide](https://library.serviceinnovation.org/KCS/KCS_v6/KCS_v6_Practices_Guide), techniques 3.1, 3.3, 5.11 and 5.12 | 2026-12-17 | Practitioners' method for searching and linking articles while handling requests and for self-service. Read in the guide's section overview. The article states it describes are not copied; Lab Ops keeps Draft, Published and Retired |
+| CMS, [What do I need to do to assess personnel competency?](https://www.cms.gov/Regulations-and-Guidance/Legislation/CLIA/Downloads/CLIA_CompBrochure_508.pdf), CLIA brochure, revised May 2025, with 42 CFR [§493.1413](https://www.law.cornell.edu/cfr/text/42/493.1413) and [§493.1451](https://www.law.cornell.edu/cfr/text/42/493.1451) | 2026-12-17 | Six procedures for each test, assessment twice in the first year of testing and yearly after, assessors who meet the technical consultant, technical supervisor or general supervisor qualifications, and written delegation. Training and personnel evaluations are not competency assessments. Guidance, not a rule; accreditation bodies can ask for more |
+| ISO 15189:2022 §§6.2.2, 6.2.3, 7.2.2, 7.2.5, 8.8.2 and 8.8.3, in the [PJLA working document](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) (revised October 2025) | 2026-12-17 | Competence and authorization, information for users, sample transportation, quality indicators and internal audits. The licensed text was not read, so clause numbers can differ |
+| ISO 19011:2018, Guidelines for auditing management systems, §6.3.4 | 2026-12-17 | Checklists among the documents an audit team prepares. Read in secondary copies of the clause; a newer edition may number it differently |
+| [RFC 7643](https://www.rfc-editor.org/rfc/rfc7643.html) and [RFC 7644](https://www.rfc-editor.org/rfc/rfc7644.html), System for Cross-domain Identity Management, and public documentation of identity providers' provisioning clients | 2026-12-17 | Read for the user resource, filtering by user name, deactivation by setting active to false and bearer tokens. The providers are not named here. Synthetic requests can test the server without a provider account |
 | Ethnologue, [Ethnologue 200](https://www.ethnologue.com/insights/ethnologue200/), 2026 edition | 2026-12-13 | The most widely spoken languages by total speakers, first and second language together. The multiple languages item takes the first ten. |
 | UK Health and Safety Executive, [Shift handover](https://www.hse.gov.uk/Humanfactors/topics/shift-handover.htm) | 2026-12-12 | General workplace guidance on two-way communication, written logs and checks by incoming staff. Acknowledging a ticket note is a product choice. |
 | Norman Regional, [Client lab supply form](https://www.normanregional.com/documents/Client_Supply_Form_2019.pdf), and ARUP Laboratories, [client supply ordering](https://www.aruplab.com/testing/resources/esupply) | 2026-12-12 | The form has a backorder column for individual items. The online service identifies backordered items and shows pending orders. |
@@ -598,6 +924,7 @@ rules, accreditation and contracts that apply to it.
 | For Lab eVal, outside the United States: [EU GMP Annex 11](https://health.ec.europa.eu/medicinal-products/eudralex/eudralex-volume-4_en) (2011), [PIC/S PI 041-1](https://picscheme.org/docview/4234) (2021), [OECD GLP Advisory Document No. 17](https://www.oecd.org/en/topics/sub-issues/testing-of-chemicals/good-laboratory-practice-and-compliance-monitoring.html) (2016) with its supplement on cloud computing (2023), and ISPE GAMP 5, Second Edition (2022) | 2026-12-08 | Annex 11 is the 2011 text, in force; section numbers are from that text and were not read again. A revised Annex 11 and a new Annex 22 on AI were consulted on in 2025 and were not found published: a proposal, not in force. GAMP 5 is an industry guide, read in summaries only |
 | For Lab eVal, published accounts of software validation in practice: summaries of FDA warning letters and of ISO/IEC 17025 nonconformities, consultants' and suppliers' descriptions of validating releases of hosted software, the OMCL guideline on validation of computerised systems ([EDQM](https://www.edqm.eu/en/quality-management-qm-documents), 2018), and public documentation of digital validation products | 2026-12-08 | Secondary sources, read for what goes wrong and what laboratories record: unvalidated spreadsheets and instrument software, upgrades and supplier releases with no assessment, requirements with no test, no inventory and no periodic review. No ranked figures from accreditation bodies were found. The products are not named here, since this page describes no other product |
 | For the dashboards: ISO/IEC 17025:2017 §7.9, §8.3, §8.7, §8.8 and §8.9.2, and ISO 15189:2022 §7.7, §8.3, §8.7, §8.8 and §8.9 | 2026-12-09 | Read in the [PJLA working document](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf) for ISO/IEC 17025:2017 and the [NATA worksheet](https://nata.com.au/files/2023/06/15189-Assessment-Worksheet-2022.pdf) for ISO 15189:2022. The licensed texts were not read, so clause numbers can differ |
+| ISO 10002:2018, Guidelines for complaints handling in organizations, §8.2 | 2026-12-17 | The clause title, analysis and evaluation of complaints, read in the contents of the [public sample](https://cdn.standards.iteh.ai/samples/71580/6db527fdda0a42ac8f597ffd406e3509/ISO-10002-2018.pdf). The sample does not include the clause text. Guidance, not a requirement |
 | For the dashboards: ISO 10002:2018, Guidelines for complaints handling in organizations, §7.3 and §8.4 and its annex on performance | 2026-12-09 | Read in the [public sample](https://cdn.standards.iteh.ai/samples/71580/6db527fdda0a42ac8f597ffd406e3509/ISO-10002-2018.pdf) and in secondary summaries; the licensed text was not read. Guidance, not a requirement |
 | For the dashboards: HDI SupportWorld, [Why Most Service Desk Metrics Fail](https://www.thinkhdi.com/library/supportworld/2026/why-most-service-desk-metrics-fail) (2026) and [Metrics Matter for IT Support](https://www.thinkhdi.com/library/supportworld/2023/metrics-matter-for-it-support) (2023) | 2026-12-09 | Practitioners' definitions of backlog age, reopened tickets and first-contact resolution, read in excerpts. No targets are taken from them |
 | For the dashboards: public documentation of service desk and quality management products | 2026-12-09 | Read for what each shows a person on signing in: their own work, unassigned and overdue work, tickets with no reply, the age of open work, and decisions and overdue actions in quality records. Not named here, since this page describes no other product |
