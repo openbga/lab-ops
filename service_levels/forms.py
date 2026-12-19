@@ -112,8 +112,6 @@ class CalendarForm(GroupedForm, StyledForm, forms.ModelForm):
             except HoursError as error:
                 self.add_error(f"hours_{key}", str(error))
                 days.append(())
-        if not self.errors and not any(days):
-            raise forms.ValidationError("Give at least one opening interval.")
         data["hours"] = hours_to_json(days)
         self.instance.hours = data["hours"]
         return data

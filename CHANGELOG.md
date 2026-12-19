@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-18)
+## December 2026 (2026-12-01 to 2026-12-19)
 
 ### High impact
 
@@ -1255,6 +1255,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** One reminder for missing opening hours (2026-12-19, Business calendars)
+
+  When you leave all seven days empty on a new business calendar, the form asks for opening hours only once.
 
 - **Changed:** Container image uses Python 3.14.11 (2026-12-17)
 
