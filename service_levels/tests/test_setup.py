@@ -60,10 +60,14 @@ def test_calendar_form_refuses_bad_hours_on_the_day(db, text):
     assert "hours_tue" in form.errors
 
 
-def test_calendar_needs_one_opening_interval(db):
-    form = CalendarForm({"name": "Closed"})
-    assert not form.is_valid()
+def test_calendar_needs_one_opening_interval(client, admin):
+    client.force_login(admin)
+    response = client.post(reverse("service_levels:calendar-create"), {"name": "Closed"})
+    assert response.status_code == 200
+    form = response.context["form"]
     assert form.non_field_errors() == ["Give at least one opening interval."]
+    assert form["name"].value() == "Closed"
+    assert not BusinessCalendar.objects.exists()
     with pytest.raises(ValidationError):
         BusinessCalendar(name="Closed", hours={}).full_clean()
 
