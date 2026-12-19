@@ -41,12 +41,14 @@
     {
       "title": "Find a connection",
       "paragraphs": [
+        "Open Assistant connections from your account menu. If you use the client portal, select Home or Tickets to return to your work. On a phone, the portal menu is at the bottom of the screen.",
         "Search matches part of the assistant name. Select Apply or clear the search to see all rows again. Sort by Assistant, Approved or Last used. Columns changes the column layout. Choose 25, 50 or 100 rows per page.",
         "No connections yet means you have no recorded approvals. If a search has no matches, check the spelling or clear the filters. Correct any highlighted filter error before trying again."
       ]
     }
   ],
   "sources": [
+    "templates/includes/user_menu.html", "templates/layouts/portal.html", "core/templatetags/navigation.py", "static/css/app.css",
     "assistants/urls.py", "assistants/connection_views.py", "assistants/templates/assistants/connections.html", "assistants/base.py", "core/forms.py", "core/grids.py", "core/lists.py", "assistants/tests/test_connection_views.py"
   ]
 }

@@ -1266,6 +1266,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Fixed:** Keep the portal menu on account pages (2026-12-17)
+
+  Clients can return to Home or Tickets from Where you are signed in, Assistant connections and Sign-in history.
+
 - **Added:** Open web addresses from an announcement (2026-12-17, Announcements)
 
   Web and email addresses in an announcement's message are now links that readers can select.

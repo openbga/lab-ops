@@ -37,6 +37,7 @@
     {
       "title": "Who can use this page",
       "paragraphs": [
+        "If you use the client portal, select Home or Tickets to return to your work. On a phone, the portal menu is at the bottom of the screen.",
         "Every signed-in account, staff or client portal, opens it from the account menu (Where you are signed in). It shows only your own account's sessions; nobody else's sessions are listed, and a superuser in the admin console sees only how many of your sessions are open, not their times, browsers or addresses.",
         "A shared demonstration account, one whose password the deployment publishes on the sign-in page, sees only the session it is using, a notice with how many other sessions are open, and no Sign out buttons: the other sessions are other visitors', so they cannot be listed or signed out here."
       ]
@@ -71,6 +72,9 @@
     }
   ],
   "sources": [
+    "templates/layouts/portal.html",
+    "core/templatetags/navigation.py",
+    "static/css/app.css",
     "accounts/session_views.py",
     "accounts/session_list.py",
     "accounts/sessions.py",
