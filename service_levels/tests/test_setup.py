@@ -63,7 +63,7 @@ def test_calendar_form_refuses_bad_hours_on_the_day(db, text):
 def test_calendar_needs_one_opening_interval(db):
     form = CalendarForm({"name": "Closed"})
     assert not form.is_valid()
-    assert "at least one opening interval" in str(form.errors)
+    assert form.non_field_errors() == ["Give at least one opening interval."]
     with pytest.raises(ValidationError):
         BusinessCalendar(name="Closed", hours={}).full_clean()
 
@@ -224,6 +224,24 @@ def test_setup_pages_are_admin_only(client, admin, agent, name):
     assert client.get(reverse(name)).status_code == 403
     client.login(username=admin.username, password=PASSWORD)
     assert client.get(reverse(name)).status_code == 200
+
+
+def test_clearing_all_hours_shows_one_error_and_keeps_the_saved_hours(client, admin):
+    calendar = create_calendar(actor=admin, name="Lab hours", hours=HOURS)
+    client.force_login(admin)
+    response = client.post(
+        reverse("service_levels:calendar-edit", args=[calendar.pk]),
+        {
+            "name": calendar.name,
+            "expected_revision": calendar.revision,
+            "is_active": "on",
+            "reason": "Change opening hours",
+        },
+    )
+    assert response.status_code == 200
+    assert response.context["form"].non_field_errors() == ["Give at least one opening interval."]
+    calendar.refresh_from_db()
+    assert calendar.hours == HOURS
 
 
 def test_calendar_pages_render_and_save(client, admin):
