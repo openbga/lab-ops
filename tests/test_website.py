@@ -122,6 +122,20 @@ def test_stacked_tables_repeat_column_labels_only_for_multiple_values():
     assert 'class="cell-label"' not in builder.render_roadmap(FRAME, ITEMS)
 
 
+def test_industry_comparison_keeps_its_column_labels_on_phones(site):
+    """The overview writes its own phone labels, unlike the generated roadmap tables."""
+    page = (site / "index.html").read_text()
+    assert 'href="#industries"' in page
+    table = page.split('id="industries"', 1)[1].split("</table>", 1)[0]
+    headings = re.findall(r'<th scope="col">([^<]+)</th>', table)
+    assert len(headings) == 3
+    rows = re.findall(r'<th scope="row">([^<]+)</th>(.*?)</tr>', table, re.S)
+    assert {"Clinical laboratories", "Quality management (QM)"} <= {name for name, _ in rows}
+    for name, cells in rows:
+        labels = re.findall(r'<span class="cell-label" aria-hidden="true">([^<]+)</span>', cells)
+        assert labels == headings[1:], name
+
+
 def test_feature_index_links_every_built_topic_beyond_the_board_preview():
     topics = "\n\n".join(f"### Topic & {n}\n\nDescription." for n in range(8))
     page = builder.render_roadmap(FRAME, f"## Built\n\n{topics}")
@@ -185,6 +199,16 @@ def test_workflow_guides_are_reachable_and_have_distinct_search_previews(site):
         descriptions.add(description)
         for account in re.findall(r"<code>(demo_\w+)</code>", page):
             assert f"`{account}`" in readme, account
+
+
+def test_guides_keep_shared_screenshot_descriptions_in_sync(site):
+    """A refreshed demo screenshot can change the counts described on both pages."""
+    shot = re.compile(r'<img\b[^>]*src="(?:\.\./)?assets/shots/([^"]+)"[^>]*alt="([^"]+)"')
+    overview = dict(shot.findall(OVERVIEW))
+    for guide in site.glob("*/index.html"):
+        for filename, description in shot.findall(guide.read_text()):
+            if filename in overview:
+                assert description == overview[filename], guide.parent.name
 
 
 def test_structured_data_says_the_software_is_free_and_agpl(site):

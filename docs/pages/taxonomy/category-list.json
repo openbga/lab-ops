@@ -82,7 +82,7 @@
     {
       "title": "Group headings",
       "paragraphs": [
-        "Each group is its own table. The heading shows the group name, an Inactive mark when it is inactive and the number of categories shown."
+        "When four or more groups are visible, On this page links to each group and shows how many categories it contains with the current filters. Each group has its own table. The heading shows the group name, an Inactive mark when it is inactive and the number of categories shown."
       ],
       "items": [
         {

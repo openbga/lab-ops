@@ -72,7 +72,7 @@
         },
         {
           "label": "Contacts count",
-          "description": "The number of contacts listed below, active or not."
+          "description": "The heading counts all contacts, including inactive ones. For an active organization without an active contact, it shows No active contact instead. The Contacts section still lists everyone. The main email and phone come first under Organization."
         },
         {
           "label": "Timeline",
@@ -121,7 +121,7 @@
         },
         {
           "label": "Main phone",
-          "description": "The organization's main telephone number. On a phone, tap it to call."
+          "description": "Tap to call the organization. Phone numbers for the organization, sites and contacts read left to right in every language."
         },
         {
           "label": "Mailing address",
@@ -378,6 +378,7 @@
     }
   ],
   "sources": [
+    "core/templatetags/ui.py",
     "clients/urls.py",
     "accounts/grant_ends.py",
     "clients/views.py",

@@ -172,7 +172,7 @@ def test_announcement_on_an_empty_demo_uses_the_two_checked_values(
         seed("reset_demo", interactive=False, announce_accounts=True)
         assert erasures == [True]
         assert User.objects.get(username="demo_admin").check_password(private)
-        body = Announcement.objects.get(show_on_sign_in=True).body
+        body = Announcement.objects.get(title="Demo accounts").body
         assert PHRASE in body and private not in body
 
 

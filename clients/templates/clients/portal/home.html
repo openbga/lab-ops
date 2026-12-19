@@ -26,12 +26,6 @@ to the account's fixed audience and current access.
 {% if access_last_day %}
   {% notice tone="warning" label="Portal access ends" %}Your current portal access lasts through <time datetime="{{ access_last_day|date:'Y-m-d' }}">{{ access_last_day|date:"j F Y" }}</time>. Contact the laboratory if you need access after that day.{% endnotice %}
 {% endif %}
-<nav class="d-flex flex-wrap column-gap-3 mb-3 small d-print-none" aria-label="{% translate "On this page" %}">
-  <span class="vr-muted fw-bold" aria-hidden="true">{% translate "On this page" %}</span>
-  <ul class="list-unstyled vr-link-list d-flex flex-wrap column-gap-3 mb-0">
-    {% for anchor, text in portal_sections %}<li><a href="#{{ anchor }}">{{ text }}</a></li>{% endfor %}
-  </ul>
-</nav>
 {% with waiting=queues.waiting decisions=queues.decisions replies=queues.new_replies open=queues.open resolved=queues.resolved %}
 {% if waiting.failed %}
   {% notice tone="neutral" label=waiting.queue.title id=waiting.queue.anchor %}
@@ -61,6 +55,13 @@ to the account's fixed audience and current access.
   {% endnotice %}
 {% endif %}
 
+<nav class="d-flex flex-wrap column-gap-3 mb-3 small d-print-none" aria-label="{% translate "On this page" %}">
+  <span class="vr-muted fw-bold" aria-hidden="true">{% translate "On this page" %}</span>
+  <ul class="list-unstyled vr-link-list d-flex flex-wrap column-gap-3 mb-0">
+    {% for anchor, text in portal_sections %}<li><a href="#{{ anchor }}">{{ text }}</a></li>{% endfor %}
+  </ul>
+</nav>
+
 {% panel title="Notices" heading_id="portal-notices-heading" table=True class="mb-3" %}
   {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:notices' %}">All notices</a>{% endfill %}
   {% fill count %}{% include "client_notices/portal/_pending_count.html" with count=pending_notice_count only %}{% endfill %}
@@ -80,7 +81,7 @@ to the account's fixed audience and current access.
         <tbody>
           {% for item in replies.rows %}
           <tr>
-            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}#conversation">{{ item.number }}</a></th>
             <td class="vr-wrap">{{ item.subject }}</td>
             <td>{{ item.reply_team }}</td>
             <td class="vr-nowrap"><time datetime="{% reader_time item.new_reply_at "c" %}">{% reader_time item.new_reply_at %}</time></td>
@@ -152,7 +153,7 @@ to the account's fixed audience and current access.
           {% fact label="Organization" value=client.name %}
           {% fact label="Account" value=client.account_number %}
           {% fact label="General email" %}{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% endif %}{% endfact %}
-          {% fact label="Main phone" class="vr-nowrap" %}{% if client.phone %}<a href="tel:{{ client.phone|cut:' ' }}">{{ client.phone }}</a>{% endif %}{% endfact %}
+          {% fact label="Main phone" class="vr-nowrap" %}{% if client.phone %}<a href="tel:{{ client.phone|cut:' ' }}">{{ client.phone|phone_number }}</a>{% endif %}{% endfact %}
           {% fact label="Mailing address" wide=True empty="Not recorded" %}{% for line in client.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
         </dl>
       </div>
@@ -165,7 +166,7 @@ to the account's fixed audience and current access.
         <dl class="vr-facts">
           {% fact label="Laboratory" value=laboratory.name %}
           {% if logo %}{% fact label="Logo scan" wide=True %}{% scan_label logo_scan %}{% endfact %}{% endif %}
-          {% fact label="Phone" class="vr-nowrap" %}{% if laboratory.phone %}<a href="tel:{{ laboratory.phone|cut:' ' }}">{{ laboratory.phone }}</a>{% endif %}{% endfact %}
+          {% fact label="Phone" class="vr-nowrap" %}{% if laboratory.phone %}<a href="tel:{{ laboratory.phone|cut:' ' }}">{{ laboratory.phone|phone_number }}</a>{% endif %}{% endfact %}
           {% fact label="Email" %}{% if laboratory.email %}<a href="mailto:{{ laboratory.email }}">{{ laboratory.email }}</a>{% endif %}{% endfact %}
           {% fact label="Address" wide=True empty="Not recorded" %}{% for line in laboratory.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
         </dl>
@@ -179,7 +180,7 @@ to the account's fixed audience and current access.
         <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Email</th><th scope="col">Phone</th></tr></thead>
         <tbody>
           {% for contact in contacts %}
-          <tr><th scope="row">{{ contact.name }}</th><td>{{ contact.role|default:"—" }}</td><td>{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% else %}—{% endif %}</td><td class="vr-nowrap">{% if contact.phone %}<a href="tel:{{ contact.phone|cut:' ' }}">{{ contact.phone }}</a>{% else %}—{% endif %}</td></tr>
+          <tr><th scope="row">{{ contact.name }}</th><td>{{ contact.role|default:"—" }}</td><td>{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% else %}—{% endif %}</td><td class="vr-nowrap">{% if contact.phone %}<a href="tel:{{ contact.phone|cut:' ' }}">{{ contact.phone|phone_number }}</a>{% else %}—{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table></div>

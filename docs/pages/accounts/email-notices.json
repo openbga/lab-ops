@@ -22,11 +22,11 @@
     }
   ],
   "good_to_know": [
-    "Ticket notices are on until you turn them off. Notices about changes to how your account signs in are always sent.",
+    "Ticket notices are on by default. Turning them off also stops trend alerts for supervisors and possible recurrence alerts for CAPA owners. Sign-in security notices stay on.",
     "A ticket notice names only the ticket number, what happened and the laboratory. Sign in to read the ticket.",
     "To stop updates about one ticket you follow, open it and select [[Unfollow ticket]]. Mentions and your other ticket notices can still arrive.",
     "When outgoing email is off, the page tells you. You can still save your preference for when delivery is enabled.",
-    "This page is for laboratory staff. Client portal accounts always receive their notices and cannot open it."
+    "This page is for laboratory staff. Portal accounts cannot open it or opt out here."
   ],
   "sections": [
     {
@@ -34,7 +34,7 @@
       "items": [
         {
           "label": "Email me ticket notices",
-          "description": "Tick this to get ticket notices about assignments to you, client replies to your assigned tickets, activity on tickets you follow and mentions on staff notes. It also covers service targets you are responsible for, ticket rules that select you, approval requests and reminders. Supervisors receive notices for overdue approvals and trends. CAPA owners receive notices about possible recurrences unless they raised or corrected the matching record themselves. Clear the box to stop these notices."
+          "description": "Delivery requires outgoing email and an active account with an email address. Tick this to get ticket notices about assignments to you, client replies to your assigned tickets, activity on tickets you follow and mentions on staff notes. It also covers service targets you are responsible for, ticket rules that select you, approval requests and reminders. Supervisors receive notices for overdue approvals and trends. CAPA owners receive notices about possible recurrences unless they raised or corrected the matching record themselves. Clear the box to stop these notices. Sign-in security notices are independent."
         },
         {
           "label": "Save",
@@ -82,6 +82,7 @@
     "accounts/mfa_views.py",
     "accounts/tests/test_security_notices.py",
     "nonconformance/recurrence.py",
+    "nonconformance/trends.py",
     "routing/notices.py",
     "tests/test_rule_notifications.py",
     "desk/following.py",

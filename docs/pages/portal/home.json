@@ -18,7 +18,7 @@
     {
       "title": "Read new replies",
       "steps": [
-        "Under New replies from the laboratory, select a ticket number to read the reply.",
+        "Under [[New replies from the laboratory]], select a ticket number to jump to [[Conversation]].",
         "Select [[All new replies]] to see every ticket with a new reply."
       ]
     },
@@ -70,7 +70,7 @@
         },
         {
           "label": "On this page",
-          "description": "Jumps to each part of the home page."
+          "description": "Requests for a reply or decision appear first. Use these links to jump to notices, new replies, services, ticket lists and organization details below."
         },
         {
           "label": "Portal access ends",
@@ -168,7 +168,7 @@
       "items": [
         {
           "label": "Name, Role, Email, Phone",
-          "description": "Each contact’s name, responsibilities, email address and phone number. Select an email address to write or a phone number to call. Blank values show a dash."
+          "description": "Each contact’s name and role appear alongside their contact details. Select an email address to write or a phone number to call. Numbers read left to right in every language. Blank values show a dash."
         }
       ]
     },
@@ -199,6 +199,7 @@
     }
   ],
   "sources": [
+    "core/templatetags/ui.py",
     "attachments/scanning.py",
     "clients/models.py",
     "clients/portal.py",

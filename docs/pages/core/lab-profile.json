@@ -96,11 +96,11 @@
         },
         {
           "label": "Active teams",
-          "description": "Administrators see the active teams at this laboratory, or None when there are none."
+          "description": "Administrators can select an active team to see its members and details. None means the laboratory has no active teams."
         },
         {
           "label": "Phone, Email, Website",
-          "description": "Contact details for the selected laboratory. Each shows Not recorded when blank. Selecting an email address opens your mail program."
+          "description": "Contact details for the selected laboratory. The phone number reads left to right in every language. Each shows Not recorded when blank. Selecting an email address opens your mail program."
         },
         {
           "label": "Edit laboratory",
@@ -146,7 +146,7 @@
         },
         {
           "label": "Title or role, Email, Phone",
-          "description": "As recorded, or a dash when blank. The email address opens your mail program."
+          "description": "As recorded, or a dash when blank. Phone numbers read left to right in every language. The email address opens your mail program."
         }
       ]
     },

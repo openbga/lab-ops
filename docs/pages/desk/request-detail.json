@@ -76,7 +76,7 @@
       "items": [
         {
           "label": "Heading and badges",
-          "description": "The ticket number and full subject appear above the actions. Below the subject, check the status, any overdue service clock, priority, team and assignee. Complaints are marked Complaint."
+          "description": "The ticket number and full subject appear above the actions. Below the subject, check the status, any service clock due soon or overdue, priority, team and assignee. Complaints are marked Complaint."
         },
         {
           "label": "Waiting for a decision, Approved or Declined",
@@ -250,7 +250,7 @@
         },
         {
           "label": "Contact",
-          "description": "The contact's name with their phone and email as tap-to-call and tap-to-email links, or No contact."
+          "description": "The contact's name with links to call or email them, or No contact. The phone number reads left to right in every language."
         },
         {
           "label": "Reported by",
@@ -314,7 +314,7 @@
         },
         {
           "label": "First response / Resolution",
-          "description": "Each service clock with a target shows its status and the target in business hours or minutes. Due gives its deadline, Met gives the time the response or resolution was recorded, and Paused since gives the start of the pause. The ticket heading names any overdue clock. An approval wait pauses the resolution clock only if the service target says so. Each approval has its own deadline when a target is set."
+          "description": "Each service clock with a target shows its status and the target in business hours or minutes. Due gives its deadline, Met gives the time the response or resolution was recorded, and Paused since gives the start of the pause. The heading flags clocks that are due soon or overdue. Check the deadline at the start of Ticket details. Select Conversation there to jump to the newest entries. An approval wait pauses the resolution clock only if the service target says so. Each approval has its own deadline when a target is set."
         }
       ]
     },
@@ -785,6 +785,7 @@
     }
   ],
   "sources": [
+    "core/templatetags/ui.py",
     "desk/supply_stock.py",
     "desk/tests/test_supply_stock.py",
     "teams/access.py",

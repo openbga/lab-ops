@@ -159,7 +159,7 @@ def test_any_authority_beyond_the_announcement_refuses(seeded, drift):
 
 def test_the_clean_seed_announces_exactly_its_accounts(seeded):
     call_command("seed_demo", announce_accounts=True, verbosity=0)
-    body = Announcement.objects.get().body
+    body = Announcement.objects.get(title="Demo accounts").body
     for name, _ in seed_demo.ANNOUNCED_ACCOUNTS:
         assert name in body
         assert User.objects.get(username=name).credentials_locked

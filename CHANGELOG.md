@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-16)
+## December 2026 (2026-12-01 to 2026-12-18)
 
 ### High impact
 
@@ -967,6 +967,47 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Changed:** Find menu pages by what they set up (2026-12-18)
+
+  Search menu also finds the pages in your menu by other names and by what they set up. For
+  example, SLA finds Service targets and conditions finds Ticket rules.
+
+- **Changed:** Check a session before signing out (2026-12-17)
+
+  Switch between open sessions and sign-in history above either list. Check the browser and
+  sign-in time before ending another session. The Email notices page explains that opting out also stops
+  trend alerts for supervisors and possible recurrence alerts for CAPA owners. Sign-in security
+  notices stay on.
+
+- **Changed:** Find assigned work by ticket subject (2026-12-17)
+
+  Search My tasks and To decide by ticket subject as well as number or work description. On Due,
+  choose Overdue only to narrow the current list.
+
+- **Changed:** Find new replies in the portal (2026-12-17)
+
+  The portal puts decisions and replies that need your attention first. Tickets with a new reply
+  are marked in your list. Jump from a ticket to its conversation or straight to the reply box
+  when you can reply.
+
+- **Changed:** Find tickets that need attention (2026-12-17)
+
+  Open a deadline count from My work or jump to a team or measure in Desk oversight. On a phone,
+  select tickets beside their numbers. Ticket details put service deadlines first and link to the
+  conversation. When opening a ticket, choose the organization before its category and form.
+
+- **Changed:** Navigate laboratory settings and ticket groups (2026-12-17)
+
+  Jump to a group in long lists of ticket categories. Administrators can open teams from the
+  laboratory profile. Security settings highlight the values in force, and Team access shows which
+  tickets each rule covers.
+
+- **Added:** Search the menu by task (2026-12-17)
+
+  Type a name or purpose in Search menu to see matching destinations. For example, staff who
+  manage calendars can find Business calendars by typing opening hours. Press Ctrl+K or Command+K
+  to start and Escape to clear the search.
+
 - **Added:** Choose the language of your pages (2026-12-16)
 
   Choose English, Simplified Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese,
@@ -982,6 +1023,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   image includes. No migration or setting is needed.
 
   </details>
+
+- **Fixed:** Phone numbers keep their digit order (2026-12-16)
+
+  On Arabic and Urdu pages, phone numbers now read left to right, with the country code first.
 
 - **Changed:** Read portal ticket queues in your language (2026-12-16)
 
@@ -1210,6 +1255,38 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Changed:** Container image uses Python 3.14.11 (2026-12-17)
+
+  The application image now runs Python 3.14.11 with the same deployment settings.
+
+  <details><summary>Technical notes</summary>
+
+  The Dockerfile uses `python:3.14.11-slim-bookworm` and installs dependencies with `uv` 0.13.17. The image scan no longer excludes CVE-2026-119170 for Python 3.14.10.
+
+  </details>
+
+- **Added:** Open web addresses from an announcement (2026-12-17, Announcements)
+
+  Web and email addresses in an announcement's message are now links that readers can select.
+
+  <details><summary>Technical notes</summary>
+
+  Django's `urlize` escapes the message text as it links email addresses, web addresses starting with `http://`, `https://` or `www.`, and names ending in `.com`, `.org`, `.net`, `.edu`, `.gov`, `.int` or `.mil`. Links open in the same tab. HTML and other formatting still appear as typed, and `**bold**` works as before. Existing announcements display these links without an edit.
+
+  At the next daily reset, the public demo posts a hosting registration link on the sign-in page and staff dashboard. This announcement comes from `seed_demo --announce-accounts`, which `reset_demo` calls. No migration or setting change is required.
+
+  </details>
+
+- **Fixed:** Read team access changes in order (2026-12-17)
+
+  Team access now shows the most recent changes from oldest to newest and counts the changes
+  shown.
+
+- **Changed:** Spot organizations without active contacts (2026-12-17)
+
+  Client organizations flags active organizations that have no active contact. Open the
+  organization to find its email and phone number alongside the other contact details.
 
 - **Fixed:** Keep indicator history exports in English (2026-12-16)
 

@@ -340,7 +340,7 @@ def test_announcement_checks_every_demo_account_at_expiry_and_after_restoration(
     assert not CapabilityEnd.objects.filter(user=holder, permission=permission).exists()
     compare_all(expired=False)
     call_command("seed_demo", announce_accounts=True, stdout=StringIO())
-    published = Announcement.objects.get(show_on_sign_in=True)
+    published = Announcement.objects.get(title="Demo accounts")
     # Adapted (coordinator): the notice now writes each username in bold, as **name**:.
     lines = {
         line.split(":", 1)[0].strip("*"): line

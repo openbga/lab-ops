@@ -156,11 +156,47 @@ def test_a_message_shows_marked_words_in_bold_and_no_other_markup(client, admin)
     assert (
         "<strong>demo_one</strong>: first, <strong>two words</strong><br>"
         "<strong>&lt;b&gt;three&lt;/b&gt;</strong> &amp; "
-        "&lt;a href=&#x27;https://example.invalid&#x27;&gt;four&lt;/a&gt;<br>"
+        # The tag stays text; only the address in it is linked.
+        '&lt;a href=&#x27;<a href="https://example.invalid">https://example.invalid</a>&#x27;&gt;'
+        "four&lt;/a&gt;<br>"
         # Marks with a space inside, across lines or with nothing between stay as typed.
         "** spaced ** **open<br>"
         "close** 2 ** 3 ****"
     ) in text
+
+
+def test_a_message_links_web_addresses_without_letting_markup_through(client, admin):
+    post(
+        admin,
+        "For visitors",
+        "on_sign_in",
+        body="Register:\n"
+        "https://example.com/register/?product=lab-ops&plan=small.\n"
+        "**https://example.com/bold** and **<b>bold</b>** at www.example.org\n"
+        'https://example.com/?q="><script>alert(1)</script> javascript:alert(1)\n'
+        "https://example.com/a**b**c",
+    )
+    text = client.get(reverse("account_login")).content.decode()
+    assert (
+        # Addresses become same-tab links; punctuation after one stays outside it.
+        "Register:<br>"
+        '<a href="https://example.com/register/?product=lab-ops&amp;plan=small">'
+        "https://example.com/register/?product=lab-ops&amp;plan=small</a>.<br>"
+        # Bold around a link keeps the link whole; bold text stays escaped.
+        '<strong><a href="https://example.com/bold">https://example.com/bold</a></strong> and '
+        '<strong>&lt;b&gt;bold&lt;/b&gt;</strong> at <a href="http://www.example.org">'
+        "www.example.org</a><br>"
+        # A quote ends the address; the rest is text, and other schemes are not linked.
+        '<a href="https://example.com/?q=">https://example.com/?q=</a>&quot;&gt;'
+        "&lt;script&gt;alert(1)&lt;/script&gt; javascript:alert(1)<br>"
+        # Marks inside an address never reach its href: the link ends at the first mark.
+        '<a href="https://example.com/a">https://example.com/a</a><strong>b</strong>c'
+    ) in text
+    assert "<script>alert" not in text and 'href="javascript' not in text
+
+    client.force_login(admin)
+    form = client.get(reverse("announcement-create")).context["form"]
+    assert "Web and email addresses become links" in form["body"].help_text
 
 
 def test_only_the_admin_role_manages_announcements(client, staff, admin, portal_user):

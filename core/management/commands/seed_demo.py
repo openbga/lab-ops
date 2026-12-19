@@ -69,6 +69,14 @@ DEMO_LAB_CERTIFICATES = (
     ),
 )
 ACCOUNTS_ANNOUNCEMENT = "Demo accounts"
+# Posted with the accounts by --announce-accounts, on the sign-in page and the staff dashboard
+# (not the client portal), so that only the public demonstration offers its registration.
+HOSTING_ANNOUNCEMENT = "Free hosting for small labs"
+HOSTING_REGISTRATION_URL = "https://bgasoft.com/openbga/register/?product=lab-ops"
+HOSTING_TEXT = (
+    "BGASoft offers free hosting of OpenBGA Lab Ops for small labs. Check availability and "
+    "register:"
+)
 # Listed on the sign-in page by --announce-accounts. demo_admin manages announcements and
 # accounts, so it is never listed and must not share the published password.
 ANNOUNCED_ACCOUNTS = (
@@ -193,7 +201,8 @@ class Command(BaseCommand):
             "the demo accounts and DEMO_PASSWORD, where anyone can read them, and stop those "
             "accounts changing their own credentials. demo_admin is left out and needs its own "
             "password: set DEMO_ADMIN_PASSWORD before the first seed. DEMO_RESET_NOTE, if set, "
-            "ends the announcement (for example when a scheduled reset_demo runs).",
+            "ends the announcement (for example when a scheduled reset_demo runs). Also posts "
+            "BGASoft's free hosting registration on the sign-in page and the staff dashboard.",
         )
 
     def handle(self, *args, **options):
@@ -294,11 +303,16 @@ class Command(BaseCommand):
             )
         )
         if options.get("announce_accounts"):
-            posted = self._announce_accounts(password)
+            posted, hosting = self._announce_accounts(password)
             self.stdout.write(
                 "Demo accounts announced on the sign-in page."
                 if posted
                 else "Demo accounts announcement already present; left as it is."
+            )
+            self.stdout.write(
+                "Free hosting announced on the sign-in page and the staff dashboard."
+                if hosting
+                else "Free hosting announcement already present; left as it is."
             )
         self.stdout.write(
             self.style.SUCCESS("Synthetic demo ready; existing records/passwords retained.")
@@ -356,7 +370,8 @@ class Command(BaseCommand):
             )
 
     def _announce_accounts(self, password):
-        """Lock the accounts DEMO_PASSWORD opens and post them on the sign-in page, once.
+        """Lock the accounts DEMO_PASSWORD opens and post them on the sign-in page, once, with the
+        free hosting announcement (_announce_hosting). Returns whether each was posted now.
 
         Never demo_admin: it manages announcements and accounts. Only on the sealed demonstration
         laboratory, and only for accounts holding exactly the authority the seed gives them
@@ -418,8 +433,11 @@ class Command(BaseCommand):
                 "in the admin console (or reset the demonstration) and run this again. Nothing "
                 "was saved."
             )
-        if Announcement.objects.filter(title=ACCOUNTS_ANNOUNCEMENT).exists():
-            return False  # posted before; an administrator may have changed or withdrawn it
+        accounts = Announcement.objects.filter(title=ACCOUNTS_ANNOUNCEMENT).first()
+        hosting = self._announce_hosting(admin, accounts)
+        if accounts is not None:
+            # Posted before; an administrator may have changed or withdrawn it.
+            return False, hosting
         # Usernames in bold (the announcement_text filter), to tell the accounts apart.
         lines = [f"**{name}**: {work}" for name, work in shared]
         # A deployment with a scheduled reset_demo says when (render.demo.yaml sets this).
@@ -438,22 +456,48 @@ class Command(BaseCommand):
                 "Do not enter real data. Anyone can use these accounts. " + reset_note,
             ]
         )
-        try:
-            save_announcement(
-                actor=admin,
-                instance=Announcement(title=ACCOUNTS_ANNOUNCEMENT, body=body, show_on_sign_in=True),
-            )
-        except PermissionDenied as exc:
-            raise CommandError(
-                "demo_admin no longer holds the admin role, so it cannot post the announcement. "
-                "Nothing was saved."
-            ) from exc
-        except ValidationError as exc:
-            raise CommandError(
-                f"The demo accounts announcement was refused: {' '.join(exc.messages)} "
-                "Nothing was saved."
-            ) from exc
+        _post(admin, Announcement(title=ACCOUNTS_ANNOUNCEMENT, body=body, show_on_sign_in=True))
+        return True, hosting
+
+    def _announce_hosting(self, admin, accounts):
+        """Post BGASoft's free hosting registration on the sign-in page and the staff dashboard,
+        once; False when an announcement with its title exists (posted before, then perhaps
+        changed or withdrawn by an administrator).
+
+        Readers see the latest start first, then the later post (core.announcements), and the
+        accounts announcement, which visitors need to sign in, must stay above this one: it is
+        posted after this one, or, when it was posted before (`accounts`), this one starts a
+        minute before it.
+        """
+        if Announcement.objects.filter(title=HOSTING_ANNOUNCEMENT).exists():
+            return False
+        _post(
+            admin,
+            Announcement(
+                title=HOSTING_ANNOUNCEMENT,
+                body=f"{HOSTING_TEXT}\n{HOSTING_REGISTRATION_URL}",
+                show_on_sign_in=True,
+                show_to_staff=True,
+                starts_at=accounts.starts_at - timedelta(minutes=1) if accounts else None,
+            ),
+        )
         return True
+
+
+def _post(admin, announcement):
+    """Post a demonstration announcement as demo_admin; a refusal stops the seed."""
+    try:
+        save_announcement(actor=admin, instance=announcement)
+    except PermissionDenied as exc:
+        raise CommandError(
+            "demo_admin no longer holds the admin role, so it cannot post the announcement. "
+            "Nothing was saved."
+        ) from exc
+    except ValidationError as exc:
+        raise CommandError(
+            f"The {announcement.title} announcement was refused: {' '.join(exc.messages)} "
+            "Nothing was saved."
+        ) from exc
 
 
 def seeded_authority(username):

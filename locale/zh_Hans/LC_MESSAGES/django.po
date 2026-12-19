@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 02:20-0500\n"
+"POT-Creation-Date: 2026-12-17 08:46-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -57,6 +57,12 @@ msgstr "语言已保存。"
 msgid "Language"
 msgstr "语言"
 
+msgid "Ticket number, subject or step"
+msgstr "工单编号、主题或步骤"
+
+msgid "No active contact"
+msgstr "无有效联系人"
+
 #, python-format
 msgid "%(waiting_count)s waiting for you"
 msgstr "待您回复：%(waiting_count)s"
@@ -72,9 +78,6 @@ msgstr "说明"
 
 msgid "New ticket"
 msgstr "新建工单"
-
-msgid "On this page"
-msgstr "本页内容"
 
 #, python-format
 msgid ""
@@ -103,6 +106,9 @@ msgid_plural ""
 "You can decide %(count)s pending approvals. <a href=\"%(url)s\">Review "
 "approvals</a>."
 msgstr[0] "有 %(count)s 项申请待您审批。<a href=\"%(url)s\">查看申请</a>。"
+
+msgid "On this page"
+msgstr "本页内容"
 
 msgid "All new replies"
 msgstr "所有新回复"
@@ -210,6 +216,13 @@ msgstr "第三方处理中"
 msgid "Closed"
 msgstr "已关闭"
 
+msgid ""
+"Includes ticket updates, approvals, reminders and alerts about trends and "
+"possible recurrences. This setting does not affect sign-in security notices."
+msgstr ""
+"包括工单更新、审批、提醒，以及有关趋势和可能再次发生的问题的警报。此设置不影"
+"响登录安全通知。"
+
 msgid "The laboratory"
 msgstr "实验室"
 
@@ -224,6 +237,33 @@ msgstr "未结工单"
 
 msgid "Resolved tickets"
 msgstr "已解决的工单"
+
+msgid "Conversation"
+msgstr "对话"
+
+msgid "Reply"
+msgstr "回复"
+
+msgid "New reply"
+msgstr "新回复"
+
+msgid "Overdue only"
+msgstr "仅显示逾期项"
+
+msgid "Limit staff access by team"
+msgstr "按团队限制员工访问权限"
+
+msgid "Unrestricted tickets"
+msgstr "无限制工单"
+
+msgid "Restricted tickets"
+msgstr "受限工单"
+
+msgid "Location"
+msgstr "地点"
+
+msgid "Assigned work"
+msgstr "已分配的工作"
 
 msgid "Sign In"
 msgstr "登录"
@@ -302,6 +342,28 @@ msgstr "选择页面的显示语言。日期和数字保持原有格式。"
 msgid "Save"
 msgstr "保存"
 
+msgid "Sign-in history"
+msgstr "登录记录"
+
+#, python-format
+msgid ""
+"%(browser)s signed in at %(started)s. That browser goes to the sign-in page "
+"at its next request. Anything typed there and not saved is lost."
+msgstr ""
+"%(browser)s 于 %(started)s 登录。该浏览器下次发出请求时将转到登录页面。在该浏"
+"览器中输入但未保存的内容将丢失。"
+
+#, python-format
+msgid ""
+"Review up to %(recent_limit)s sign-ins, sign-outs and failed attempts from "
+"the last %(recent_days)s days."
+msgstr ""
+"查看最近 %(recent_days)s 天内最多 %(recent_limit)s 条登录、退出和尝试登录失败"
+"的记录。"
+
+msgid "Where you are signed in"
+msgstr "登录位置"
+
 msgid "Please correct the error below."
 msgid_plural "Please correct the errors below."
 msgstr[0] "请更正下面的错误。"
@@ -372,6 +434,26 @@ msgstr "您填写的内容已保留，但密码除外：请重新输入密码。
 msgid "Your entries were kept."
 msgstr "您填写的内容已保留。"
 
+msgid "Search menu"
+msgstr "搜索菜单"
+
+msgid ""
+"Search by name or purpose. Down arrow moves to the first result. Escape "
+"clears the search."
+msgstr "按名称或用途搜索。按向下键移至第一项结果，按 Esc 清除搜索内容。"
+
+msgid "Expand menu"
+msgstr "展开菜单"
+
+msgid "Collapse menu"
+msgstr "收起菜单"
+
+msgid "Matches"
+msgstr "匹配项"
+
+msgid "No matches. Try a name or task."
+msgstr "无匹配项。请尝试输入名称或任务。"
+
 msgid "Dismiss"
 msgstr "关闭"
 
@@ -428,14 +510,8 @@ msgstr "双重身份验证"
 msgid "Time zone"
 msgstr "时区"
 
-msgid "Where you are signed in"
-msgstr "登录位置"
-
 msgid "Assistant connections"
 msgstr "助手连接"
-
-msgid "Sign-in history"
-msgstr "登录记录"
 
 msgid "Email notices"
 msgstr "电子邮件通知"
@@ -455,12 +531,6 @@ msgstr "主要"
 msgid "Close navigation"
 msgstr "关闭导航"
 
-msgid "Expand menu"
-msgstr "展开菜单"
-
-msgid "Collapse menu"
-msgstr "收起菜单"
-
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."
 msgstr "时间采用 %(reader_zone)s。机构日期采用 %(organization_zone)s。"
@@ -473,3 +543,6 @@ msgstr "查找"
 
 msgid "Portal"
 msgstr "门户"
+
+msgid "Ticket number, subject or task"
+msgstr "工单编号、主题或任务"

@@ -185,9 +185,10 @@ def test_the_access_report_shows_the_last_day_of_a_direct_grant(page: Page, demo
     assert timezone.now() < end_of(last_day)
 
     sign_in(page, "demo_supervisor", demo.password)
-    page.goto(reverse("access_review:accounts"))
+    page.goto(reverse("access_review:accounts", query={"person": person.pk}))
     expect(page.get_by_role("heading", level=1)).to_contain_text("Access review")
-    page.get_by_role("searchbox").first.fill(STAFF)
-    row = page.locator("tr, li, article").filter(has_text=STAFF).last
+    row = page.get_by_role("table", name="Access review").locator("tbody tr")
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text(STAFF)
     expect(row.get_by_text(f"Directly, last day {day_text(last_day)}")).to_be_visible()
     assert page.console_errors == []

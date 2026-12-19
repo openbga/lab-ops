@@ -11,7 +11,7 @@
       "title": "Pick up your own work",
       "steps": [
         "If you see several tabs, select [[My work]].",
-        "Under [[Your work]], select [[To decide]] for approvals you can decide or [[My tasks]] for open tasks assigned to you.",
+        "Under [[My open tickets]], choose the overdue or due soon count to see just those tickets. Choose [[To decide]] for approvals or [[My tasks]] for your tasks.",
         "Under [[Dated work]], select [[Due]] or its overdue count.",
         "Select [[Waiting for our answer]] to find clients who wrote or called last."
       ]
@@ -19,7 +19,7 @@
     {
       "title": "Check a team's workload",
       "steps": [
-        "On [[Desk oversight]], find the team under [[Open tickets by team]].",
+        "On [[Desk oversight]], use [[On this page]] to go to [[Open tickets by team]].",
         "Choose a number to open those tickets, or select the team name to see its members.",
         "Select a member's open or overdue count to see their tickets.",
         "Under [[Overdue approvals and tasks by team]], select a count to see that team's overdue approval steps or tasks."
@@ -69,7 +69,7 @@
         },
         {
           "label": "Announcements",
-          "description": "Current notices the laboratory's administrators posted for staff appear first, newest first, each marked Notice or Important with a title and a plain-text message. They are the same for every staff role, cannot be dismissed, and disappear when they end or are withdrawn. Nothing appears when none is current. Administrators manage them under Setup, Announcements."
+          "description": "Current notices the laboratory's administrators posted for staff appear first, newest first, each marked Notice or Important with a title and a plain-text message, in which web addresses are links. They are the same for every staff role, cannot be dismissed, and disappear when they end or are withdrawn. Nothing appears when none is current. Administrators manage them under Setup, Announcements."
         },
         {
           "label": "Your work",
@@ -110,7 +110,7 @@
         },
         {
           "label": "Overdue / due soon",
-          "description": "Parts of the count, shown on the second line when they count something: tickets whose service clock is past its due time or due within its warning time, or dated work that its source considers overdue."
+          "description": "Smaller counts appear when there is matching work. On My work, select one to see only those records. They cover tickets whose service clock is past its due time or due within its warning time, or dated work that its source considers overdue."
         },
         {
           "label": "Oldest",
@@ -127,7 +127,7 @@
       "items": [
         {
           "label": "My open tickets",
-          "description": "Every staff role. Tickets assigned to you that are Open, Waiting on client or Waiting on third party. Parts: overdue (a service clock is past its due time) and due soon (a service clock is due within its warning time). Oldest is measured from the latest assignment to you, as the ticket's timeline records it. Opens Tickets on My open."
+          "description": "Every staff role. Tickets assigned to you that are Open, Waiting on client or Waiting on third party. Parts: overdue (a service clock is past its due time) and due soon (a service clock is due within its warning time). Oldest is measured from the latest assignment to you, as the ticket's timeline records it. The row opens Tickets on My open. Each smaller count opens My open with the matching service clock filter."
         },
         {
           "label": "To decide",
@@ -180,7 +180,7 @@
         },
         {
           "label": "Open tickets by team",
-          "description": "Supervisors see every team. Team leads see the teams they lead. With several laboratories, teams are grouped by performing laboratory. Open includes waiting tickets. Select a count for all open tickets, unassigned tickets, overdue tickets, tickets due soon or tickets waiting for a laboratory answer. The figures use your ordinary ticket access."
+          "description": "Use On this page to jump to a table or service measure. Bold figures show where there is work. Zero still opens the corresponding list. Supervisors see every team. Team leads see the teams they lead. With several laboratories, teams are grouped by performing laboratory. Open includes waiting tickets. Select a count for all open tickets, unassigned tickets, overdue tickets, tickets due soon or tickets waiting for a laboratory answer. The figures use your ordinary ticket access."
         },
         {
           "label": "Open tickets by age",
@@ -188,7 +188,7 @@
         },
         {
           "label": "Overdue approvals and tasks by team",
-          "description": "Supervisors see every team. Team leads see the teams they lead. Overdue approvals are waiting steps past their decision deadline, grouped by the ticket team and limited to tickets you can normally read. Overdue tasks are open tasks past their due date in the ticket's performing laboratory, grouped by the team responsible for the task and limited to tasks you can read. Each count opens the corresponding team list filtered to overdue work."
+          "description": "Use On this page to jump to a table or service measure. Bold figures show where there is work. Zero still opens the corresponding list. Supervisors see every team. Team leads see the teams they lead. Overdue approvals are waiting steps past their decision deadline, grouped by the ticket team and limited to tickets you can normally read. Overdue tasks are open tasks past their due date in the ticket's performing laboratory, grouped by the team responsible for the task and limited to tasks you can read. Each count opens the corresponding team list filtered to overdue work."
         },
         {
           "label": "Members",

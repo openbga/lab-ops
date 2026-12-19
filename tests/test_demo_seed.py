@@ -1,9 +1,11 @@
 import re
+from datetime import timedelta
 
 import pytest
 from django.contrib.auth.models import AnonymousUser, Group
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
@@ -312,8 +314,7 @@ def test_fresh_seed_announces_the_demo_accounts_without_the_admin(monkeypatch):
     call_command("seed_demo", announce_accounts=True, verbosity=0)
     admin = User.objects.get(username="demo_admin")
     assert admin.check_password(ADMIN_ONLY) and not admin.check_password(SHARED)
-    notice = Announcement.objects.get()
-    assert [a.pk for a in announcements_for(AnonymousUser())] == [notice.pk]
+    notice = Announcement.objects.get(title="Demo accounts")
     assert (notice.show_on_sign_in, notice.show_to_staff, notice.show_to_clients) == (
         True,
         False,
@@ -339,7 +340,9 @@ def test_fresh_seed_announces_the_demo_accounts_without_the_admin(monkeypatch):
             "username", flat=True
         )
     ) and all(User.objects.get(username=name).check_password(SHARED) for name in listed)
-    assert AuditEvent.objects.get(action="announcement.posted").actor == admin
+    assert {event.actor for event in AuditEvent.objects.filter(action="announcement.posted")} == {
+        admin
+    }
     # Published accounts cannot change their own credentials; the administrator's can.
     assert set(User.objects.filter(credentials_locked=True).values_list("username", flat=True)) == (
         listed
@@ -348,7 +351,56 @@ def test_fresh_seed_announces_the_demo_accounts_without_the_admin(monkeypatch):
     # A rerun leaves the administrator's later decision alone.
     withdraw_announcement(actor=admin, pk=notice.pk)
     call_command("seed_demo", announce_accounts=True, verbosity=0)
-    assert Announcement.objects.get().withdrawn_at
+    assert Announcement.objects.get(title="Demo accounts").withdrawn_at
+
+
+@pytest.mark.django_db
+def test_announced_demo_offers_hosting_registration_below_the_accounts(
+    monkeypatch, client, settings
+):
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+    monkeypatch.setenv("DEMO_PASSWORD", SHARED)
+    monkeypatch.setenv("DEMO_ADMIN_PASSWORD", ADMIN_ONLY)
+    call_command("seed_demo", announce_accounts=True, verbosity=0)
+    hosting = Announcement.objects.get(title="Free hosting for small labs")
+    url = "https://bgasoft.com/openbga/register/?product=lab-ops"
+    assert hosting.body == (
+        "BGASoft offers free hosting of OpenBGA Lab Ops for small labs. Check availability and "
+        f"register:\n{url}"
+    )
+    assert (hosting.show_on_sign_in, hosting.show_to_staff, hosting.show_to_clients) == (
+        True,
+        True,
+        False,
+    )
+    # Visitors need the accounts to sign in, so they come first.
+    titles = ["Demo accounts", "Free hosting for small labs"]
+    assert [a.title for a in announcements_for(AnonymousUser())] == titles
+    page = client.get(reverse("account_login")).content.decode()
+    box = page[page.index('aria-label="Announcements"') :]
+    link = f'<a href="{url}">{url}</a>'
+    assert box.index(titles[0]) < box.index(titles[1]) < box.index(f"register:<br>{link}")
+    assert [a.title for a in announcements_for(User.objects.get(username="demo_technical"))] == [
+        titles[1]
+    ]
+    assert not announcements_for(User.objects.get(username="demo_client")).exists()
+
+    # Posted once: a rerun leaves the administrator's decision alone.
+    withdraw_announcement(actor=User.objects.get(username="demo_admin"), pk=hosting.pk)
+    call_command("seed_demo", announce_accounts=True, verbosity=0)
+    assert Announcement.objects.get(title=titles[1]).withdrawn_at
+
+    # A demonstration whose accounts were announced earlier, without the offer, still lists
+    # the accounts first.
+    Announcement.objects.filter(title=titles[1]).delete()
+    Announcement.objects.filter(title=titles[0]).update(
+        starts_at=timezone.now().replace(second=0, microsecond=0) - timedelta(days=1)
+    )
+    call_command("seed_demo", announce_accounts=True, verbosity=0)
+    assert [a.title for a in announcements_for(AnonymousUser())] == titles
 
 
 @pytest.mark.django_db
@@ -369,7 +421,7 @@ def test_seed_never_publishes_a_password_that_opens_the_admin_account(monkeypatc
     technician.set_password("changed-by-someone-else")
     technician.save()
     call_command("seed_demo", announce_accounts=True, verbosity=0)
-    body = Announcement.objects.get().body
+    body = Announcement.objects.get(title="Demo accounts").body
     assert "demo_account_manager" in body and "demo_client" in body and SHARED in body
     assert "demo_admin" not in body and "demo_technical" not in body  # only accounts it opens
     assert body.endswith("The demonstration can be reset at any time.")

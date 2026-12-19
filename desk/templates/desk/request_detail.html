@@ -25,7 +25,7 @@ follows the conversation. In the pane it opens just above the conversation.
 {% block page_meta %}{% page_meta %}
   <li>{% status label=req.get_status_display tone=req.status|status_tone %}</li>
   {% if approval_state %}<li>{% include "approvals/_state.html" with state=approval_state only %}</li>{% endif %}
-  {% for part in clocks %}{% if part.state == "overdue" %}<li>{% status label=part.name|add:" overdue" tone=part.tone %}</li>{% endif %}{% endfor %}
+  {% for part in clocks %}{% if part.state == "overdue" or part.state == "due_soon" %}<li>{% with state=part.label|lower %}{% status label=part.name|add:" "|add:state tone=part.tone %}{% endwith %}</li>{% endif %}{% endfor %}
   <li>{% status label=req.get_priority_display|add:" priority" tone=req.priority|priority_tone plain=True %}</li>
   {% if req.is_complaint %}<li>{% status label="Complaint" tone="warning" plain=True %}</li>{% endif %}
   <li>{{ req.team.name }}{% if req.assignee %} · {{ req.assignee|person }}{% else %} · <span class="vr-muted">nobody assigned</span>{% endif %}</li>
@@ -72,8 +72,9 @@ follows the conversation. In the pane it opens just above the conversation.
   {% panel title="Ticket details" heading_id="request-facts-heading" %}
     {% fill actions %}
       {% if not read_only %}{% include "desk/_following.html" with request_obj=req is_following=is_following follow_version=follow_version %}{% endif %}
-      <a class="btn btn-sm btn-outline-secondary d-xl-none" href="#conversation-heading">Conversation</a>
+      <a class="btn btn-sm btn-outline-secondary" href="#conversation-heading">Conversation</a>
     {% endfill %}
+    {% include "service_levels/_request_clock.html" with parts=clocks only %}
     <div class="vr-ticket-fact-groups">
       <section aria-labelledby="client-contact-heading">
         <h3 id="client-contact-heading">Client and contact</h3>
@@ -84,7 +85,7 @@ follows the conversation. In the pane it opens just above the conversation.
           {% fact label="Country" value=req.get_country_display empty="No country recorded" %}
           {% fact label="Region" value=req.region.name empty="No region" %}
           {% endif %}
-          {% fact label="Contact" empty="No contact" %}{% if req.contact %}{{ req.contact.name }}{% if req.contact.phone %} · <a href="tel:{{ req.contact.phone }}">{{ req.contact.phone }}</a>{% endif %}{% if req.contact.email %} · <a href="mailto:{{ req.contact.email }}">{{ req.contact.email }}</a>{% endif %}{% endif %}{% endfact %}
+          {% fact label="Contact" empty="No contact" %}{% if req.contact %}{{ req.contact.name }}{% if req.contact.phone %} · <a href="tel:{{ req.contact.phone }}">{{ req.contact.phone|phone_number }}</a>{% endif %}{% if req.contact.email %} · <a href="mailto:{{ req.contact.email }}">{{ req.contact.email }}</a>{% endif %}{% endif %}{% endfact %}
           {% if req.reported_by %}{% fact label="Reported by" value=req.reported_by %}{% endif %}
         </dl>
       </section>
@@ -121,7 +122,6 @@ follows the conversation. In the pane it opens just above the conversation.
       </section>
     </div>
     {% if req.resolution_summary %}<dl class="vr-facts">{% fact label="Resolution" wide=True value=req.resolution_summary|linebreaksbr %}</dl>{% endif %}
-    {% include "service_levels/_request_clock.html" with parts=clocks only %}
     {% include "desk/_request_details.html" with service_request=req %}
   {% endpanel %}
 

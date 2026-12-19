@@ -38,9 +38,9 @@
     {
       "title": "Who can use this page",
       "paragraphs": [
-        "Every signed-in account, staff or client portal, opens it from the account menu (Sign-in history) or from the link at the foot of Where you are signed in. It lists only your own account's entries. Staff with a laboratory role who hold the capability Can review access and audit records read every account's entries in Audit review (without the browser and address of a shared demonstration account); no other page shows them, and an administrator or a superuser without that capability cannot read them.",
+        "Every signed-in account, staff or client portal, opens it from the account menu (Sign-in history) or from the link above Open sessions on Where you are signed in. It lists only your own account's entries. Staff with a laboratory role who hold the capability Can review access and audit records read every account's entries in Audit review (without the browser and address of a shared demonstration account); no other page shows them, and an administrator or a superuser without that capability cannot read them.",
         "While your session must first set up a second sign-in factor, or choose a new password because yours was marked as compromised, the menu does not offer this page and opening it sends you back to that step.",
-        "The page is read-only. To end a session, use Where you are signed in."
+        "The page is read-only. To end a session, use Where you are signed in above the activity list."
       ]
     },
     {

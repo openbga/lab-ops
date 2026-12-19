@@ -3,9 +3,11 @@ zero still shows, the page fits a phone and a desktop in both themes, and an adm
 the number of days after which a ticket has waited on the client too long."""
 
 import re
+from datetime import timedelta
 
 import pytest
 from conftest import View
+from django.utils import timezone
 from helpers import field, sign_in, sign_out
 from playwright.sync_api import Page, expect
 
@@ -38,6 +40,14 @@ def listed(page: Page) -> int:
 
 
 def test_my_work_counts_what_its_lists_show(page: Page, demo, view: View):
+    from service_levels.models import RequestClock
+
+    # The seed leaves five business hours on this ticket. Overnight or at weekends
+    # that can put its deadline outside the dashboard's wall-clock warning window.
+    ticket_clock = RequestClock.objects.get(request__client_reference="ORD-TEST-000042")
+    ticket_clock.resolution_due_at = timezone.now() + timedelta(minutes=30)
+    ticket_clock.save(update_fields=["resolution_due_at"])
+
     sign_in(page, "demo_client_services", demo.password)
     expect(page.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
     work = page.get_by_role("region", name="Your work")
@@ -62,9 +72,15 @@ def test_my_work_counts_what_its_lists_show(page: Page, demo, view: View):
     assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]
 
     # A part of a count says what it is in words, and a row at zero keeps the neutral tone.
-    expect(row(page, "My open tickets").locator(".vr-queue-part").first).to_have_text(
-        re.compile(r"^\d+ overdue$")
-    )
+    for label, clock in (("overdue", "overdue"), ("due soon", "due_soon")):
+        link = work.get_by_role("link", name=re.compile(rf"^\d+ {label} · My open tickets$"))
+        expected = int(link.inner_text().split()[0])
+        assert expected > 0
+        link.press("Enter")
+        expect(page).to_have_url(re.compile(rf"/requests/\?view=my-open&clock={clock}$"))
+        assert listed(page) == expected
+        page.goto("/")
+    expect(work.get_by_role("link", name="0 overdue · To decide")).to_have_count(0)
     nothing = row(page, "To decide")
     assert count_of(nothing) == 0
     expect(nothing).to_have_attribute("data-tone", "neutral")

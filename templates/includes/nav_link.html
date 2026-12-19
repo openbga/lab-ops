@@ -8,6 +8,9 @@ Parameters:
   current  truthy when the page belongs to this item: renders aria-current="page"
   portal   truthy for the client-portal top bar (Bootstrap .nav-link) instead of the staff rail
   count    optional number shown at the end (sidebar)
+  description  purposes, tasks and names no other destination uses, from its own guide
+  search_terms  familiar names and what is set up beneath it, for Search menu (staff only)
+  menu_tabs  this destination's section tabs, shown only for matching menu searches
 Usage: {% load navigation %}<ul class="vr-nav-list">{% nav_item "clients" %}</ul>
 {% endcomment %}
 {% if portal %}
@@ -15,9 +18,18 @@ Usage: {% load navigation %}<ul class="vr-nav-list">{% nav_item "clients" %}</ul
 {% else %}
 <li>
   {% if url %}
-  <a class="vr-navlink" href="{{ url }}"{% if current %} aria-current="page"{% endif %}>
+  <a class="vr-navlink" href="{{ url }}"{% if current %} aria-current="page"{% endif %} data-vr-menu-terms="{{ search_terms }}"{% if description %} data-vr-menu-purpose="{{ description }}"{% endif %}>
     {% if icon %}{% icon name=icon %}{% endif %}<span>{{ label }}</span>{% if count %}<span class="vr-navlink-count">{{ count }}</span>{% endif %}
   </a>
+  {% if menu_tabs %}
+  <template data-vr-menu-tabs>
+    {% for tab in menu_tabs %}{% if tab.url %}
+    <a class="vr-navlink vr-menu-tab" href="{{ tab.url }}" data-vr-tab="{{ tab.label }}"{% if tab.current %} aria-current="page"{% endif %}>
+      {% if icon %}{% icon name=icon %}{% endif %}<span>{{ tab.label }}<small>{{ label }}</small></span>
+    </a>
+    {% endif %}{% endfor %}
+  </template>
+  {% endif %}
   {% else %}
   <span class="vr-navlink is-unavailable">{% if icon %}{% icon name=icon %}{% endif %}<span>{{ label }}</span> <span class="vr-navlink-note">Planned</span></span>
   {% endif %}

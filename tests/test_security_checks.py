@@ -1273,7 +1273,12 @@ def test_every_allowlisted_gitleaks_value_still_occurs_in_a_test_or_retry_exampl
 def test_grype_config_holds_only_exact_ignore_entries():
     problems = grype_problems(read(".grype.yaml"))
     assert not problems, ".grype.yaml:\n" + "\n".join(problems)
-    assert parse_yaml(read(".grype.yaml"))["ignore"], "the shipped entry is the positive control"
+    entries = parse_yaml(read(".grype.yaml"))["ignore"]
+    assert not any(
+        entry["vulnerability"] == "CVE-2026-119170"
+        and entry["package"] == {"name": "python", "version": "3.14.10"}
+        for entry in entries
+    ), "The old Python exception expired with the move to 3.14.11"
 
 
 def test_syft_config_only_adds_the_lockfile_cataloger():

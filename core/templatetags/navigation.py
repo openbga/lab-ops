@@ -15,15 +15,21 @@ Templates use:
 Staff menu visibility follows work capabilities below; views still enforce record access.
 """
 
+import re
+import unicodedata
+from collections import defaultdict
 from dataclasses import dataclass
+from functools import cache, lru_cache
 
 from django import template
+from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import pgettext_lazy
 
 from accounts.roles import ROLES, roles_and_capabilities
 from core.modules import enabled_for
+from core.page_docs import documents
 
 register = template.Library()
 
@@ -35,6 +41,7 @@ class NavItem:
     url_name: str  # the list or overview the item opens; it marks the item too
     icon: str = ""
     routes: tuple[str, ...] = ()  # further view names (record, form, action pages) it marks
+    search_terms: str = ""  # familiar names, and what is set up or recorded beneath it
 
 
 @dataclass(frozen=True)
@@ -50,8 +57,22 @@ class TabSet:
 
 
 STAFF_NAV = (
-    NavItem("dashboard", "Dashboard", "dashboard", "house", ("dashboard-settings",)),
-    NavItem("due", "Due", "due:work", "calendar3", ("due:reminders",)),
+    NavItem(
+        "dashboard",
+        "Dashboard",
+        "dashboard",
+        "house",
+        ("dashboard-settings",),
+        search_terms="home overview workload counts settings",
+    ),
+    NavItem(
+        "due",
+        "Due",
+        "due:work",
+        "calendar3",
+        ("due:reminders",),
+        search_terms="reminders deadlines upcoming overdue dates",
+    ),
     # Desk
     NavItem(
         "requests",
@@ -100,6 +121,10 @@ STAFF_NAV = (
             # Files on ticket entries (attachments).
             "attachments:withdraw",
         ),
+        search_terms=(
+            "requests cases queue complaints duplicates bulk saved views split view "
+            "keyboard shortcuts patient key"
+        ),
     ),
     NavItem(
         "desk-reports",
@@ -107,6 +132,7 @@ STAFF_NAV = (
         "desk:reports",
         "layout-three-columns",
         ("desk:approval-reports", "desk:rating-settings"),
+        search_terms="statistics metrics satisfaction csat complaints",
     ),
     NavItem(
         "to-decide",
@@ -114,6 +140,7 @@ STAFF_NAV = (
         "approvals:todo",
         "check2",
         ("approvals:decide", "approvals:withdraw", "approvals:ask-again"),
+        search_terms="approvals decisions approve pending",
     ),
     NavItem(
         "my-tasks",
@@ -121,6 +148,7 @@ STAFF_NAV = (
         "ticket_tasks:mine",
         "list-check",
         ("ticket_tasks:team", "ticket_tasks:add", "ticket_tasks:finish"),
+        search_terms="todo",
     ),
     NavItem(
         "teams",
@@ -134,6 +162,7 @@ STAFF_NAV = (
             "teams:supply-stock",
             "teams:supply-stock-item",
         ),
+        search_terms="departments supply stock supplies inventory team leads",
     ),
     # Clients
     NavItem(
@@ -169,6 +198,10 @@ STAFF_NAV = (
             "checklists:onboarding-finish",
             "checklists:onboarding-cancel",
         ),
+        search_terms=(
+            "contacts sites organisations onboarding customers portal access standing "
+            "pickups agreements contracts timeline account owner code"
+        ),
     ),
     NavItem(
         "client-notices",
@@ -181,6 +214,7 @@ STAFF_NAV = (
             "client_notices:withdraw",
             "client_notices:follow-up",
         ),
+        search_terms="bulletins broadcast notifications",
     ),
     # Import (milestone 2, M2-A): spreadsheet import of organizations, sites and contacts
     NavItem(
@@ -189,6 +223,7 @@ STAFF_NAV = (
         "dataimport:index",
         "file-earmark-arrow-up",
         ("dataimport:upload",),
+        search_terms="upload bulk load migration",
     ),
     # Quality (optional module "nonconformance", core.modules)
     NavItem(
@@ -204,6 +239,7 @@ STAFF_NAV = (
             "nonconformance:indicator-value",
             "nonconformance:indicator-review",
         ),
+        search_terms="kpis metrics measures",
     ),
     NavItem(
         "service-risks",
@@ -215,6 +251,7 @@ STAFF_NAV = (
             "nonconformance:risk-detail",
             "nonconformance:risk-review",
         ),
+        search_terms="register risk assessment mitigation",
     ),
     NavItem(
         "proficiency",
@@ -229,6 +266,7 @@ STAFF_NAV = (
             "nonconformance:proficiency-director",
             "nonconformance:proficiency-evaluate",
         ),
+        search_terms="eqa pt external quality assessment surveys",
     ),
     NavItem(
         "nonconformances",
@@ -308,6 +346,10 @@ STAFF_NAV = (
             "nonconformance:recurrence-list",
             "nonconformance:recurrence-decision",
         ),
+        search_terms=(
+            "ncr nonconformity nonconformities deviations root cause investigation "
+            "effectiveness rules"
+        ),
     ),
     # Quality (optional module "documents", core.modules)
     NavItem(
@@ -334,6 +376,9 @@ STAFF_NAV = (
             "documents:reading-assign",
             "documents:reading-remove",
         ),
+        search_terms=(
+            "sops procedures policies manuals document control versions work instructions"
+        ),
     ),
     NavItem(
         "change-control",
@@ -349,6 +394,7 @@ STAFF_NAV = (
             "documents:changes:close",
             "documents:changes:withdraw",
         ),
+        search_terms="change request moc deviations proposals",
     ),
     NavItem(
         "training",
@@ -379,6 +425,10 @@ STAFF_NAV = (
             "training:personnel:withdraw",
             "training:personnel:detail",
         ),
+        search_terms=(
+            "competency competence assessment task authorizations credentials "
+            "qualifications personnel position job descriptions"
+        ),
     ),
     NavItem(
         "staff-declarations",
@@ -392,6 +442,7 @@ STAFF_NAV = (
             "training:declarations:review",
             "training:declarations:stop",
         ),
+        search_terms="conflicts of interest coi statements",
     ),
     # Quality (optional module "internal_audits", core.modules)
     NavItem(
@@ -440,6 +491,7 @@ STAFF_NAV = (
             "internal_audits:programme-approve",
             "internal_audits:programme-revision",
         ),
+        search_terms="audit programme auditors independence report questions findings",
     ),
     NavItem(
         "external-assessments",
@@ -458,6 +510,7 @@ STAFF_NAV = (
             "internal_audits:external-finding-capa",
             "internal_audits:external-link-remove",
         ),
+        search_terms="inspections accreditation visits regulators inspectors",
     ),
     NavItem(
         "service-disruptions",
@@ -473,6 +526,7 @@ STAFF_NAV = (
             "continuity:exercise-create",
             "continuity:exercise-edit",
         ),
+        search_terms="downtime interruptions bcp business contingency drills",
     ),
     NavItem(
         "suppliers",
@@ -486,6 +540,7 @@ STAFF_NAV = (
             "agreements:retire",
             "agreements:supplier-create",
         ),
+        search_terms=("vendors purchasing procurement agreements contracts"),
     ),
     NavItem(
         "equipment",
@@ -500,6 +555,7 @@ STAFF_NAV = (
             "equipment:record",
             "equipment:correct",
         ),
+        search_terms="instruments analyzers analysers assets repairs servicing",
     ),
     NavItem(
         "checklists",
@@ -518,6 +574,7 @@ STAFF_NAV = (
             "checklists:ticket",
             "checklists:nonconformance",
         ),
+        search_terms="daily checks rounds routines",
     ),
     NavItem(
         "management-reviews",
@@ -535,6 +592,7 @@ STAFF_NAV = (
             "management_reviews:action-complete",
             "management_reviews:action-withdraw",
         ),
+        search_terms="meetings minutes agenda",
     ),
     NavItem(
         "lab-eval",
@@ -582,6 +640,10 @@ STAFF_NAV = (
             "labeval:run-add",
             "labeval:run-correct",
         ),
+        search_terms=(
+            "software systems computerized computerised validation plans requirements "
+            "tests risk scale exceptions release"
+        ),
     ),
     # Oversight: the audit review workspace (audit_review), for holders of its capability
     NavItem(
@@ -602,6 +664,7 @@ STAFF_NAV = (
             "audit_review:review-note",
             "audit_review:review-interval",
         ),
+        search_terms="audit trail log activity logins",
     ),
     # Oversight: the Access review section (audit_review.access_report), for the same holders
     NavItem(
@@ -619,6 +682,7 @@ STAFF_NAV = (
             "access_review:emergency",
             "access_review:emergency-use",
         ),
+        search_terms="permissions recertification entitlements privileges break glass",
     ),
     NavItem(
         "locations",
@@ -640,6 +704,10 @@ STAFF_NAV = (
             "lab-module",
             "lab-contact-edit",
         ),
+        search_terms=(
+            "laboratory locations branches facilities modules features certificates "
+            "licences logo profile address short code director countries"
+        ),
     ),
     NavItem(
         "privacy-requests",
@@ -656,6 +724,10 @@ STAFF_NAV = (
             "privacy:check-record",
             "privacy:check-correct",
         ),
+        search_terms=(
+            "patient rights access amendment restriction confidential communication "
+            "accounting complaint"
+        ),
     ),
     NavItem(
         "disclosures",
@@ -668,6 +740,7 @@ STAFF_NAV = (
             "privacy:disclosure-correct",
             "privacy:disclosure-accounting",
         ),
+        search_terms="accounting release of information patient information",
     ),
     NavItem(
         "incidents",
@@ -675,6 +748,7 @@ STAFF_NAV = (
         "privacy:incident-list",
         "exclamation-triangle",
         ("privacy:incident-create", "privacy:incident-detail", "privacy:incident-update"),
+        search_terms="data breaches breach notification",
     ),
     NavItem(
         "ticket-email",
@@ -682,6 +756,7 @@ STAFF_NAV = (
         "ticket_mail:settings",
         "envelope",
         ("ticket_mail:edit",),
+        search_terms="mailbox email channel pop3 polling mail",
     ),
     NavItem(
         "held-email",
@@ -689,6 +764,7 @@ STAFF_NAV = (
         "ticket_mail:held",
         "inbox",
         ("ticket_mail:review", "ticket_mail:release", "ticket_mail:dismiss"),
+        search_terms="quarantine messages release dismiss sender verification",
     ),
     NavItem(
         "privacy-settings",
@@ -701,6 +777,7 @@ STAFF_NAV = (
             "privacy:method-retire",
             "privacy:method-restore",
         ),
+        search_terms="response periods identity authority check methods verification",
     ),
     NavItem(
         "team-access",
@@ -708,6 +785,7 @@ STAFF_NAV = (
         "teams:access-overview",
         "people",
         ("teams:policy-edit",),
+        search_terms="restrict limit visibility cross team",
     ),
     NavItem(
         "region-access",
@@ -720,6 +798,7 @@ STAFF_NAV = (
             "region_access:grant-edit",
             "region_access:grant-remove",
         ),
+        search_terms="grants restrict limit visibility coverage",
     ),
     # Setup
     NavItem(
@@ -747,6 +826,11 @@ STAFF_NAV = (
             "decision_tables:table-reference",
             "decision_tables:column-reference",
         ),
+        search_terms=(
+            "routing automatic assignment assign tickets placement decision tables lookup "
+            "automation triggers conditions actions events escalation notify "
+            "notifications workflows timed"
+        ),
     ),
     NavItem(
         "request-categories",
@@ -759,6 +843,7 @@ STAFF_NAV = (
             "taxonomy:category-edit",
             "taxonomy:preset-load",
         ),
+        search_terms="category groups taxonomy default priority presets client label",
     ),
     NavItem(
         "problem-reasons",
@@ -771,6 +856,7 @@ STAFF_NAV = (
             "problem_reasons:edit",
             "problem_reasons:retire",
         ),
+        search_terms="rejection specimen sample problems causes",
     ),
     NavItem(
         "ticket-tags",
@@ -778,6 +864,7 @@ STAFF_NAV = (
         "ticket_tags:list",
         "tag",
         ("ticket_tags:create", "ticket_tags:detail", "ticket_tags:edit", "ticket_tags:retire"),
+        search_terms="labels keywords",
     ),
     NavItem(
         "reply-templates",
@@ -790,14 +877,22 @@ STAFF_NAV = (
             "reply_templates:edit",
             "reply_templates:retire",
         ),
+        search_terms="canned responses macros snippets saved replies boilerplate text",
     ),
-    NavItem("work-time", "Time worked settings", "work_time:settings", "clock-history"),
+    NavItem(
+        "work-time",
+        "Time worked settings",
+        "work_time:settings",
+        "clock-history",
+        search_terms="time tracking timesheets effort record time",
+    ),
     NavItem(
         "service-targets",
         "Service targets",
         "service_levels:target-list",
         "clock-history",
         ("service_levels:target-create", "service_levels:target-edit"),
+        search_terms="service clocks slas service levels response times deadlines",
     ),
     NavItem(
         "business-calendars",
@@ -811,6 +906,7 @@ STAFF_NAV = (
             "service_levels:holiday-create",
             "service_levels:holiday-remove",
         ),
+        search_terms="working hours days holidays time zones closures",
     ),
     NavItem(
         "external-systems",
@@ -829,6 +925,10 @@ STAFF_NAV = (
             "webhooks:detail",
             "webhooks:configure",
             "webhooks:stop",
+        ),
+        search_terms=(
+            "integrations interfaces lis lims api inbound tokens keys webhooks outbound "
+            "connected access policy"
         ),
     ),
     # Ticket forms
@@ -858,6 +958,9 @@ STAFF_NAV = (
             "request_forms:item-create",
             "request_forms:item-edit",
         ),
+        search_terms=(
+            "catalogs catalog items form builder custom fields questions approval steps tasks"
+        ),
     ),
     NavItem(
         "assistant-access",
@@ -871,6 +974,7 @@ STAFF_NAV = (
             "assistants:all-connections",
             "assistants:end",
         ),
+        search_terms="ai agents connectors connections mcp oauth look ups",
     ),
     NavItem(
         "security-settings",
@@ -886,6 +990,11 @@ STAFF_NAV = (
             "change-reason-create",
             "change-reason-edit",
         ),
+        search_terms=(
+            "login two factor authentication MFA 2fa passkeys security keys authenticator "
+            "session limits timeout sso single sign on electronic signatures signing "
+            "policy encryption saved reasons attachment scanning"
+        ),
     ),
     NavItem(
         "record-retention",
@@ -893,6 +1002,7 @@ STAFF_NAV = (
         "record-retention",
         "archive",
         ("retention:review", "retention:period", "retention:hold", "retention:release"),
+        search_terms=("holds periods record classes"),
     ),
     NavItem(
         "scheduled-jobs",
@@ -900,6 +1010,7 @@ STAFF_NAV = (
         "jobs:overview",
         "arrow-counterclockwise",
         ("jobs:settings-edit",),
+        search_terms=("background cron workers auto close outbox email queue failed delivery"),
     ),
     NavItem(
         "announcements",
@@ -907,9 +1018,19 @@ STAFF_NAV = (
         "announcement-list",
         "megaphone",
         ("announcement-create", "announcement-edit"),
+        search_terms="banners news messages maintenance alerts",
     ),
     # Django admin renders its own chrome, so no shell page marks this item.
-    NavItem("accounts-roles", "Accounts & roles", "admin:index", "people"),
+    NavItem(
+        "accounts-roles",
+        "Accounts & roles",
+        "admin:index",
+        "people",
+        search_terms=(
+            "users permissions admin console administration passwords reset groups "
+            "authenticators deactivate"
+        ),
+    ),
 )
 
 # The portal's labels follow the account's language (core.languages).
@@ -1349,8 +1470,111 @@ def _url(url_name):
         return ""
 
 
+# These are the same sibling lists offered by the destination's section tabs.
+MENU_TABS = {group.tabs[0].url_name: group for group in SECTION_TABS.values()}
+
+
+def _words(text):
+    """The words Search menu compares (normalize in static/js/sidebar.js)."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return re.findall(r"[^\W_]+", plain.lower())
+
+
+def menu_names():
+    """Each staff destination's name as Search menu builds it (setupMenu in static/js/sidebar.js):
+    its group, its label and its search terms."""
+    names = {}
+    for key, label, keys in STAFF_SECTIONS:
+        group = f"{label or 'My work'}{' configuration configure' if key == 'setup' else ''}"
+        for item in (ITEMS[item_key] for item_key in keys):
+            names[item.key] = " ".join(_words(f"{group} {item.label} {item.search_terms}"))
+    return names
+
+
+def _menu_guides():
+    """Search text for each staff destination, from its own guide before shared Help is appended.
+
+    Exclude route arguments, record pages, authoring metadata and shared workspace controls.
+    A section heading or item label is included when only this destination uses its words:
+    "Custodian" belongs to Equipment, whereas most pages have "Status" and "Cancel",
+    and "Business calendars" on the Service targets page names another destination.
+    """
+    landing = {item.url_name: item.key for item in STAFF_NAV}
+    pages = {}
+    used = defaultdict(set)  # the destinations whose guides have a word in a heading or label
+    for page in documents():
+        names = [
+            name
+            for section in page["sections"]
+            for name in (section["title"], *(item["label"] for item in section["items"]))
+        ]
+        # Shared Help and account pages belong to no destination, so their words tell none apart.
+        owners = {ROUTE_ITEMS[route] for route in page["routes"] if route in ROUTE_ITEMS} or {None}
+        for word in {word for name in names for word in _words(name)}:
+            used[word].update(owners)
+        if not page.get("match"):
+            pages.update(
+                {landing[route]: (page, names) for route in landing.keys() & page["routes"]}
+            )
+    found_by = menu_names()
+    for route, tabs in MENU_TABS.items():
+        if route in landing:
+            labels = " ".join(tab.label for tab in tabs.tabs)
+            found_by[landing[route]] += " " + " ".join(_words(labels))
+
+    @cache
+    def elsewhere(word):
+        """Destinations that typing this word finds by name, or whose name finds this word."""
+        return {
+            key
+            for key, name in found_by.items()
+            if word in name
+            or any(len(other) > 2 and word.startswith(other) for other in name.split())
+        }
+
+    def distinctive(name, key):
+        words = [word for word in _words(name) if len(word) > 2 and word not in {"and", "the"}]
+        return bool(words) and all(
+            used[word] <= {key} and elsewhere(word) <= {key} for word in words
+        )
+
+    result = {}
+    for key, (page, names) in pages.items():
+        # Keep the descriptions separate. Matching words in unrelated fields would
+        # turn a query like "opening hours" into a match for unrelated pages.
+        descriptions = [page["purpose"], page.get("summary", ""), page["title"]]
+        descriptions.extend(task["title"] for task in page.get("tasks", []))
+        descriptions.extend(name for name in names if distinctive(name, key))
+        result[ITEMS[key].url_name] = " | ".join(
+            dict.fromkeys(text for text in descriptions if text)
+        )
+    return result
+
+
+_release_menu_guides = lru_cache(maxsize=1)(_menu_guides)
+
+
+@register.simple_tag
+def menu_descriptions(sections):
+    """Use only the guides for visible menu destinations."""
+    # Like documents(): authors see guide edits on refresh, a release reads its files once.
+    guides = _menu_guides() if settings.DEBUG else _release_menu_guides()
+    routes = {ITEMS[key].url_name for section in sections for key in section["items"]}
+    return {route: guides[route] for route in routes.intersection(guides)}
+
+
+def _tab_links(context, tab_set):
+    match = getattr(context.get("request"), "resolver_match", None)
+    view_name = match.view_name if match else None
+    return [
+        {"label": tab.label, "url": _url(tab.url_name), "current": tab.url_name == view_name}
+        for tab in tab_set.tabs
+    ]
+
+
 def _item_context(context, key, portal):
     item = ITEMS[key]
+    tabs = MENU_TABS.get(item.url_name) if not portal else None
     request = context.get("request")
     return {
         "url": _url(item.url_name),
@@ -1359,6 +1583,9 @@ def _item_context(context, key, portal):
         "current": request is not None
         and current_item_key(request, context.get("nav_item")) == key,
         "portal": portal,
+        "description": context.get("menu_guides", {}).get(item.url_name),
+        "search_terms": item.search_terms,
+        "menu_tabs": _tab_links(context, tabs) if tabs else (),
     }
 
 
@@ -1384,12 +1611,4 @@ def portal_nav_item(context, key):
 def section_tabs(context, name):
     """A declared tab set rendered through includes/section_tabs.html."""
     tab_set = SECTION_TABS[name]
-    match = getattr(context.get("request"), "resolver_match", None)
-    view_name = match.view_name if match else None
-    return {
-        "label": tab_set.label,
-        "tabs": [
-            {"label": tab.label, "url": _url(tab.url_name), "current": tab.url_name == view_name}
-            for tab in tab_set.tabs
-        ],
-    }
+    return {"label": tab_set.label, "tabs": _tab_links(context, tab_set)}

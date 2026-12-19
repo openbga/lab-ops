@@ -151,12 +151,15 @@ def test_queues_and_overdue_follow_assignments_and_team_oversight(
     login(client, admin)
     body = page(client, url, overdue="1", q="Review")
     assert ticket.number in body and "Overdue" in body
+    assert ticket.subject in body
+    assert ticket.number in page(client, url, q=ticket.subject)
     assert ticket.number not in page(client, url, q="No match")
     assert ticket.number not in page(client, url, overdue="invalid")
     assert "Overdue" in page(client, detail(ticket))
     client.logout()
     login(client, agent)
     assert ticket.number not in page(client, url)
+    assert ticket.number not in page(client, url, q=ticket.subject)
     assert client.get(url, {"team": logistics.pk}).status_code == 404
     assert not work.for_team(agent, logistics).exists()
     assert not work.for_team(agent).exists()

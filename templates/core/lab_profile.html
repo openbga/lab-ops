@@ -29,14 +29,20 @@ Every staff role can read the profile. Only administrators see the actions.
         {% fact label="Address" wide=True empty="Not recorded" %}{% for line in laboratory.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
         {% if can_manage %}
         {% fact label="Regions served" %}{% if laboratory.all_regions %}All regions{% else %}{{ regions|join:", " }}{% endif %}{% endfact %}
-        {% fact label="Active teams" empty="None" %}{{ active_teams|join:", " }}{% endfact %}
+        {% fact label="Active teams" wide=True empty="None" %}
+          {% if active_teams %}
+            <ul class="list-unstyled vr-link-list d-flex flex-wrap column-gap-3 mb-0">
+              {% for team in active_teams %}<li><a href="{% url 'teams:team-detail' team.pk %}">{{ team.name }}</a></li>{% endfor %}
+            </ul>
+          {% endif %}
+        {% endfact %}
         {% endif %}
       </dl>
     {% endpanel %}
     {% panel title="Contact details" heading_id="details-heading" %}
       {% fill actions %}{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-profile-edit' laboratory.pk %}">Edit contact details</a>{% endif %}{% endfill %}
       <dl class="vr-facts">
-        {% fact label="Phone" value=laboratory.phone empty="Not recorded" %}
+        {% fact label="Phone" value=laboratory.phone|phone_number empty="Not recorded" %}
         {% fact label="Email" empty="Not recorded" %}{% if laboratory.email %}<a href="mailto:{{ laboratory.email }}">{{ laboratory.email }}</a>{% endif %}{% endfact %}
         {% fact label="Website" value=laboratory.website empty="Not recorded" wide=True %}
       </dl>
@@ -93,7 +99,7 @@ Every staff role can read the profile. Only administrators see the actions.
               <span class="vr-sub"><span class="visually-hidden">Type </span>{{ c.get_kind_display }}</span>
             </div>
           </td>
-          <td class="text-wrap">{% firstof c.owner.get_full_name c.owner.get_username "—" %}</td>
+          <td class="text-wrap vr-break-anywhere">{% firstof c.owner.get_full_name c.owner.get_username "—" %}</td>
           <td class="vr-nowrap">{% if c.valid_from %}<time datetime="{{ c.valid_from|date:'Y-m-d' }}">{{ c.valid_from|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap">{% if c.valid_until %}<time datetime="{{ c.valid_until|date:'Y-m-d' }}">{{ c.valid_until|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% status label=c.state_label tone=c.state_tone plain=True %}</td>

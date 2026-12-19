@@ -79,7 +79,7 @@
         },
         {
           "label": "Title or role, Email, Phone",
-          "description": "As recorded, or a dash when blank. The email address opens your mail program."
+          "description": "As recorded, or a dash when blank. Phone numbers read left to right in every language. The email address opens your mail program."
         }
       ]
     },
@@ -285,7 +285,7 @@
         },
         {
           "label": "In force",
-          "description": "The value the running application uses now, worked out when the page opens. Counts are of active accounts or active fields at that moment."
+          "description": "The bold value is what the running application uses when you open the page. Counts are of active accounts or active fields at that moment."
         },
         {
           "label": "Set by",
@@ -318,6 +318,7 @@
     }
   ],
   "sources": [
+    "core/templatetags/ui.py",
     "audit_review/permissions.py",
     "config/urls.py",
     "core/security_settings_views.py",

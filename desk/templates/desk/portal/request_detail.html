@@ -1,5 +1,5 @@
 {% extends "layouts/portal.html" %}
-{% load request_forms ui l10n %}
+{% load i18n request_forms ui l10n %}
 {% comment %}
 One request in the client portal (requirement P3). Context (desk.portal_views.request_detail):
 service_request (always within desk.portal_scope.portal_requests), status ((label, tone) in the
@@ -23,8 +23,16 @@ when the request was raised with a request form, and "Request again" while the f
   {% if service_request.site %}<li>{{ service_request.site.name }}</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
-{% if client_review %}<a class="btn btn-primary" href="{% url 'client_approvals:decide' client_review.attempt_id %}?revision={{ service_request.revision|unlocalize }}">Review client approval</a>
-{% elif is_closed %}<a class="btn btn-primary" href="{% url 'portal:request-create' %}?follow_up={{ service_request.number|urlencode }}">New follow-up ticket</a>{% endif %}{% endblock %}
+<a class="btn btn-outline-secondary" href="#conversation">{% translate "Conversation" %}</a>
+{% if client_review %}
+  {% if can_reply %}<a class="btn btn-outline-secondary" href="#{{ reply_form.body.id_for_label }}">{% translate "Reply" %}</a>{% endif %}
+  <a class="btn btn-primary" href="{% url 'client_approvals:decide' client_review.attempt_id %}?revision={{ service_request.revision|unlocalize }}">Review client approval</a>
+{% elif is_closed %}
+  <a class="btn btn-primary" href="{% url 'portal:request-create' %}?follow_up={{ service_request.number|urlencode }}">New follow-up ticket</a>
+{% elif can_reply %}
+  <a class="btn btn-primary" href="#{{ reply_form.body.id_for_label }}">{% translate "Reply" %}</a>
+{% endif %}
+{% endblock %}
 {% block content %}
 {% if service_request.status == "waiting_client" %}
 {% notice tone="warning" label="Waiting for you" %}The laboratory is waiting for information from you. Reply below to send it back to the laboratory.{% endnotice %}
@@ -80,7 +88,7 @@ when the request was raised with a request form, and "Request again" while the f
   </table></div>
 {% endpanel %}
 {% endif %}
-{% history_panel events=conversation title="Conversation" heading_id="conversation" class="mb-3" empty_title="No messages yet" empty_body="Messages between you and the laboratory appear here." %}
+{% history_panel events=conversation title=_("Conversation") heading_id="conversation" class="mb-3" empty_title="No messages yet" empty_body="Messages between you and the laboratory appear here." %}
   {% for item in conversation %}
     {% if item.kind == "status" %}
       {% history_item title="Status: "|add:item.status.0 at=item.at actor=None reason=None changes=None detail=None by=None extra=None %}
@@ -92,7 +100,7 @@ when the request was raised with a request form, and "Request again" while the f
   {% endfor %}
 {% endhistory_panel %}
 {% if can_reply %}
-{% panel title="Reply" heading_id="reply-heading" class="mb-3" %}
+{% panel title=_("Reply") heading_id="reply-heading" class="mb-3" %}
   {% form_page form=reply_form action=reply_url submit_label="Send reply" no_required_note=True multipart=True keep="portal-reply" keep_id=service_request.pk %}
     <fieldset class="vr-form-section">
       {{ reply_form.body.as_field_group }}
