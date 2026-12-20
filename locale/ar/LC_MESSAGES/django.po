@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 04:04-0500\n"
+"POT-Creation-Date: 2026-12-20 07:29-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -289,6 +289,93 @@ msgstr "رد جديد"
 
 msgid "Overdue only"
 msgstr "المتأخر فقط"
+
+msgid "All must match"
+msgstr "يجب تحقق جميع الشروط"
+
+msgid "Any can match"
+msgstr "يكفي تحقق شرط واحد"
+
+msgid "Approval decision"
+msgstr "قرار الموافقة"
+
+msgid "Organization and site"
+msgstr "المؤسسة والموقع"
+
+msgid "Form answers"
+msgstr "إجابات النموذج"
+
+msgid "Changed from"
+msgstr "القيمة السابقة"
+
+msgid "Changed to"
+msgstr "القيمة الجديدة"
+
+msgid "Set team"
+msgstr "تحديد الفريق"
+
+msgid "Choose…"
+msgstr "اختر…"
+
+msgid "Set priority"
+msgstr "تحديد الأولوية"
+
+msgid "Look up in decision table"
+msgstr "البحث في جدول القرارات"
+
+msgid ""
+"The latest version supplies the team or priority. If no row matches, this "
+"rule does nothing."
+msgstr ""
+"يحدد أحدث إصدار الفريق أو الأولوية. إذا لم يتطابق أي صف، فلن تنفّذ القاعدة أي "
+"إجراء."
+
+msgid "Internal note"
+msgstr "ملاحظة داخلية"
+
+msgid "Notify by role"
+msgstr "إشعار حسب الدور"
+
+msgid "Notify named staff"
+msgstr "إشعار موظفين محددين"
+
+msgid "Choose an active team or remove this action."
+msgstr "اختر فريقًا نشطًا أو أزِل هذا الإجراء."
+
+msgid "Add a condition to the group."
+msgstr "أضف شرطًا إلى المجموعة."
+
+msgid "Remove notes and notifications or choose a later event."
+msgstr "أزِل الملاحظات والإشعارات أو اختر حدثًا لاحقًا."
+
+msgid "With no conditions, All must match covers every ticket for this event."
+msgstr ""
+"في غياب الشروط، يشمل خيار «يجب تحقق جميع الشروط» كل تذكرة يقع فيها هذا الحدث."
+
+msgid "Changing the team clears the assignee."
+msgstr "عند تغيير الفريق، يُلغى إسناد التذكرة إلى الموظف الحالي."
+
+msgid "Add action"
+msgstr "إضافة إجراء"
+
+msgid ""
+"To use a decision table, remove the direct team and priority actions first."
+msgstr "لاستخدام جدول قرارات، أزِل أولًا إجراءات تحديد الفريق والأولوية مباشرةً."
+
+msgid "To set the team or priority directly, remove the lookup first."
+msgstr "لتحديد الفريق أو الأولوية مباشرةً، أزِل إجراء البحث أولًا."
+
+msgid "No ticket routing tables have been published."
+msgstr "لم يُنشر أي جدول لتوجيه التذاكر."
+
+msgid "You can preview the rule before entering a reason."
+msgstr "يمكنك معاينة القاعدة قبل إدخال السبب."
+
+msgid "AND"
+msgstr "و"
+
+msgid "OR"
+msgstr "أو"
 
 msgid "Another group already has this name."
 msgstr "هناك مجموعة أخرى تحمل هذا الاسم بالفعل."

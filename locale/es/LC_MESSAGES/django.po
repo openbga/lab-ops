@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 04:04-0500\n"
+"POT-Creation-Date: 2026-12-20 07:29-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -276,6 +276,98 @@ msgstr "Nueva respuesta"
 
 msgid "Overdue only"
 msgstr "Solo vencidos"
+
+msgid "All must match"
+msgstr "Deben cumplirse todas"
+
+msgid "Any can match"
+msgstr "Basta con que se cumpla una"
+
+msgid "Approval decision"
+msgstr "Decisión de aprobación"
+
+msgid "Organization and site"
+msgstr "Organización y sede"
+
+msgid "Form answers"
+msgstr "Respuestas del formulario"
+
+msgid "Changed from"
+msgstr "Valor anterior"
+
+msgid "Changed to"
+msgstr "Valor nuevo"
+
+msgid "Set team"
+msgstr "Asignar equipo"
+
+msgid "Choose…"
+msgstr "Elegir…"
+
+msgid "Set priority"
+msgstr "Establecer prioridad"
+
+msgid "Look up in decision table"
+msgstr "Consultar tabla de decisión"
+
+msgid ""
+"The latest version supplies the team or priority. If no row matches, this "
+"rule does nothing."
+msgstr ""
+"La última versión determina el equipo o la prioridad. Si ninguna fila "
+"coincide, la regla no realiza ninguna acción."
+
+msgid "Internal note"
+msgstr "Nota interna"
+
+msgid "Notify by role"
+msgstr "Notificar por rol"
+
+msgid "Notify named staff"
+msgstr "Notificar al personal seleccionado"
+
+msgid "Choose an active team or remove this action."
+msgstr "Elija un equipo activo o quite esta acción."
+
+msgid "Add a condition to the group."
+msgstr "Añada una condición al grupo."
+
+msgid "Remove notes and notifications or choose a later event."
+msgstr "Quite las notas y las notificaciones o elija un evento posterior."
+
+msgid "With no conditions, All must match covers every ticket for this event."
+msgstr ""
+"Sin condiciones, «Deben cumplirse todas» incluye todos los tickets en los "
+"que se produce este evento."
+
+msgid "Changing the team clears the assignee."
+msgstr "Al cambiar de equipo, el ticket deja de estar asignado a una persona."
+
+msgid "Add action"
+msgstr "Añadir acción"
+
+msgid ""
+"To use a decision table, remove the direct team and priority actions first."
+msgstr ""
+"Para usar una tabla de decisión, quite primero las acciones que asignan "
+"directamente el equipo y la prioridad."
+
+msgid "To set the team or priority directly, remove the lookup first."
+msgstr ""
+"Para asignar el equipo o la prioridad directamente, quite primero la "
+"consulta."
+
+msgid "No ticket routing tables have been published."
+msgstr "No se ha publicado ninguna tabla de enrutamiento de tickets."
+
+msgid "You can preview the rule before entering a reason."
+msgstr "Puede obtener una vista previa de la regla antes de indicar el motivo."
+
+msgid "AND"
+msgstr "Y"
+
+msgid "OR"
+msgstr "O"
 
 msgid "Another group already has this name."
 msgstr "Ya hay otro grupo con este nombre."

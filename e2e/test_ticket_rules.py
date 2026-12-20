@@ -1,8 +1,10 @@
 """Write a ticket rule using the real condition controls, then try it without a ticket."""
 
+import secrets
+
 import pytest
 from conftest import View
-from helpers import field, pick
+from helpers import field, make_user, pick, sign_in
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -36,6 +38,30 @@ def test_ticket_rule_editor_and_trial(page: Page, view: View, sign_in_as):
     pick(field(dialog, "Comparison"), value="in")
     expect(dialog.locator("select[name=t1_0_value][multiple]")).to_have_count(1)
     pick(field(dialog, "Value"), value=["phone", "fax"])
+    dialog.get_by_role("button", name="Add condition to group 1").click()
+    join = dialog.locator("[data-rule-join=group1]")
+    expect(join.get_by_text("OR", exact=True)).to_be_visible()
+    pick(field(dialog, "Match within group"), value="all")
+    expect(join.get_by_text("AND", exact=True)).to_be_visible()
+    expect(join.get_by_text("OR", exact=True)).to_be_hidden()
+    dialog.get_by_role("button", name="Add condition", exact=True).click()
+    expect(dialog.locator("[data-rule-join=group0] span:visible")).to_have_text("AND")
+    pick(field(dialog, "Match conditions and groups"), value="any")
+    expect(dialog.locator("[data-rule-join=group0] span:visible")).to_have_text("OR")
+    expect(join.get_by_text("AND", exact=True)).to_be_visible()
+    dialog.get_by_role("button", name="Remove condition 1", exact=True).click()
+    expect(dialog.locator("[data-rule-join=group0]")).to_have_count(0)
+    dialog.get_by_role("button", name="Remove condition 2 in group 1").click()
+    pick(field(dialog, "Match conditions and groups"), value="all")
+    dialog.get_by_role("button", name="Set priority", exact=True).press("Enter")
+    expect(field(dialog, "Set priority")).to_be_focused()
+    pick(field(dialog, "Set priority"), value="high")
+    expect(dialog.get_by_role("button", name="Look up in decision table")).to_have_count(0)
+    dialog.get_by_role("button", name="Preview rule").click()
+    expect(dialog.locator("#rule-preview")).to_be_focused()
+    expect(dialog.locator("#rule-preview")).to_contain_text("High")
+    pick(field(dialog, "Set priority"), value="urgent")
+    expect(dialog.locator("#rule-preview")).to_be_hidden()
     pick(field(dialog, "Set priority"), value="high")
     fit(page)
     dialog.get_by_role("button", name="Create ticket rule").click()
@@ -60,17 +86,33 @@ def test_ticket_rule_editor_and_trial(page: Page, view: View, sign_in_as):
     assert not RuleRun.objects.filter(rule__current__name="Review incoming calls").exists()
     page.get_by_role("link", name="Review incoming calls").click()
     page.get_by_role("link", name="Edit ticket rule").click()
+    dialog.get_by_role("button", name="Remove Set priority").press("Enter")
+    expect(dialog.locator("#rule-actions")).to_be_focused()
+    page.keyboard.press("Escape")
+    keep = page.get_by_role("button", name="Keep editing", exact=True)
+    expect(keep).to_be_focused()
+    keep.click()
+    expect(dialog.get_by_role("button", name="Set priority", exact=True)).to_be_visible()
     pick(field(dialog, "Event"), value="elapsed")
     expect(field(dialog, "Time in state")).to_be_visible()
-    expect(dialog.get_by_role("checkbox", name="Team leads")).to_be_visible()
     field(dialog, "Time in state").fill("90")
+    dialog.get_by_role("button", name="Notify by role").press("Enter")
+    expect(dialog.get_by_role("checkbox", name="Assignee")).to_be_focused()
+    dialog.get_by_role("checkbox", name="Team leads").check()
+    dialog.get_by_role("button", name="Internal note").click()
+    expect(field(dialog, "Internal note")).to_be_focused()
     field(dialog, "Internal note").fill("Review the queue.")
+    dialog.get_by_role("button", name="Remove Notify by role").click()
+    expect(dialog.locator("#rule-actions")).to_be_focused()
+    expect(dialog.get_by_role("checkbox", name="Team leads")).to_have_count(0)
     dialog.get_by_role("button", name="Remove group 1").click()
     expect(field(dialog, "Match conditions and groups")).to_be_focused()
     expect(field(dialog, "Internal note")).to_have_value("Review the queue.")
     field(dialog, "Reason").fill("Apply to every unassigned ticket.")
     dialog.get_by_role("button", name="Save changes").click()
     expect(page.get_by_text("Unassigned for 90 minutes", exact=True).first).to_be_visible()
+    revision = Rule.objects.get(current__name="Review incoming calls").current
+    assert not revision.priority and not revision.notify and revision.note == "Review the queue."
     assert page.console_errors == []
 
 
@@ -101,8 +143,12 @@ def test_approval_rule_preview_and_trial(page: Page, view: View, sign_in_as):
     expect(page.locator("#vr-documentation")).to_contain_text("Route a ticket after a decision")
     page.get_by_role("button", name="Close documentation").click()
     dialog.get_by_role("button", name="Add condition", exact=True).click()
+    expect(dialog.locator("select[name=t0_0_field] optgroup").first).to_have_attribute(
+        "label", "Approval decision"
+    )
     pick(field(dialog, "Field"), value="approval_outcome")
     pick(field(dialog, "Value"), value="changes")
+    dialog.get_by_role("button", name="Set priority", exact=True).click()
     pick(field(dialog, "Set priority"), value="urgent")
     field(dialog, "Reason").fill("Send agreed changes for review.")
     dialog.get_by_role("button", name="Preview rule").press("Enter")
@@ -122,3 +168,30 @@ def test_approval_rule_preview_and_trial(page: Page, view: View, sign_in_as):
     assert not RuleRun.objects.filter(event="approval").exists()
     fit(page)
     assert page.console_errors == []
+
+
+def test_condition_rows_fit_a_right_to_left_dialog(page: Page):
+    from core import preferences
+    from core.models import UserPreference
+    from routing.services import create_rule
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("rule-author", password, "admin")
+    UserPreference.objects.create(user=admin, key=preferences.LANGUAGE_KEY, value="ar")
+    rule = create_rule(
+        actor=admin,
+        name="Review calls",
+        conditions={"all": [{"field": "channel", "op": "eq", "value": "phone"}]},
+        priority="high",
+        reason="Route incoming calls.",
+    )
+    sign_in(page, admin.username, password)
+    page.goto(f"/setup/rules/{rule.pk}/edit/")
+    expect(page.locator("html")).to_have_attribute("dir", "rtl")
+    dialog = page.get_by_role("dialog")
+    expect(dialog.locator("input[name=name]")).to_be_focused()
+    for width in (1280, 360, 430):
+        page.set_viewport_size({"width": width, "height": 840})
+        expect(dialog.locator("button[value=remove-0-0]")).to_be_in_viewport()
+        assert dialog.locator("#vr-form-content").evaluate("el => el.scrollWidth <= el.clientWidth")
+    assert not page.console_errors

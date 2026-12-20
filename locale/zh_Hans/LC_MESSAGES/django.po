@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 04:04-0500\n"
+"POT-Creation-Date: 2026-12-20 07:29-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -249,6 +249,92 @@ msgstr "新回复"
 
 msgid "Overdue only"
 msgstr "仅显示逾期项"
+
+msgid "All must match"
+msgstr "全部匹配"
+
+msgid "Any can match"
+msgstr "任一匹配"
+
+msgid "Approval decision"
+msgstr "审批决定"
+
+msgid "Organization and site"
+msgstr "机构和站点"
+
+msgid "Form answers"
+msgstr "表单答案"
+
+msgid "Changed from"
+msgstr "变更前"
+
+msgid "Changed to"
+msgstr "变更后"
+
+msgid "Set team"
+msgstr "设置团队"
+
+msgid "Choose…"
+msgstr "请选择…"
+
+msgid "Set priority"
+msgstr "设置优先级"
+
+msgid "Look up in decision table"
+msgstr "查询决策表"
+
+msgid ""
+"The latest version supplies the team or priority. If no row matches, this "
+"rule does nothing."
+msgstr ""
+"系统使用最新版本的决策表确定团队或优先级。如果没有匹配的行，此规则不执行任何"
+"操作。"
+
+msgid "Internal note"
+msgstr "内部备注"
+
+msgid "Notify by role"
+msgstr "按角色通知"
+
+msgid "Notify named staff"
+msgstr "通知指定员工"
+
+msgid "Choose an active team or remove this action."
+msgstr "请选择一个启用的团队或移除此操作。"
+
+msgid "Add a condition to the group."
+msgstr "请在组中添加一个条件。"
+
+msgid "Remove notes and notifications or choose a later event."
+msgstr "请移除备注和通知，或选择工单创建后的事件。"
+
+msgid "With no conditions, All must match covers every ticket for this event."
+msgstr "未设置条件时，选择“全部匹配”会匹配触发此事件的所有工单。"
+
+msgid "Changing the team clears the assignee."
+msgstr "更换团队会清空当前负责人。"
+
+msgid "Add action"
+msgstr "添加操作"
+
+msgid ""
+"To use a decision table, remove the direct team and priority actions first."
+msgstr "要使用决策表，请先移除直接设置团队和优先级的操作。"
+
+msgid "To set the team or priority directly, remove the lookup first."
+msgstr "要直接设置团队或优先级，请先移除查询操作。"
+
+msgid "No ticket routing tables have been published."
+msgstr "尚未发布工单分派表。"
+
+msgid "You can preview the rule before entering a reason."
+msgstr "您可以先预览规则，再填写原因。"
+
+msgid "AND"
+msgstr "且"
+
+msgid "OR"
+msgstr "或"
 
 msgid "Another group already has this name."
 msgstr "已有其他组使用此名称。"

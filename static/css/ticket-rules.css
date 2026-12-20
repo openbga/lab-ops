@@ -14,3 +14,87 @@
   float: none;
   font-weight: var(--vr-font-weight-semibold);
 }
+
+.vr-ticket-editor .vr-form-section > legend {
+  display: flex;
+  align-items: center;
+  gap: var(--vr-space-2);
+  margin-block-end: var(--vr-space-3);
+}
+
+.vr-ticket-editor .vr-form-section > legend .vr-icon,
+.vr-rule-join {
+  color: var(--vr-pen);
+}
+
+.vr-ticket-editor .row .vr-field,
+.vr-ticket-editor .vr-rule-action .vr-field {
+  margin-block-end: 0;
+  min-inline-size: 0;
+}
+
+.vr-ticket-editor .vr-rule-condition {
+  padding-block: 0;
+  border: 0;
+}
+
+.vr-ticket-editor .vr-rule-subgroup {
+  margin-block-start: var(--vr-stack);
+  border: 0;
+  border-radius: var(--vr-radius-lg);
+}
+
+.vr-ticket-editor .vr-rule-subgroup > legend {
+  float: inline-start;
+  margin-block-end: var(--vr-space-2);
+}
+
+.vr-ticket-editor .vr-rule-group > .vr-field {
+  max-inline-size: var(--vr-reading-grid-width);
+}
+
+.vr-rule-join {
+  margin-block: var(--vr-space-2);
+  font-size: var(--vr-font-size-2);
+  font-weight: var(--vr-font-weight-bold);
+}
+
+.vr-rule-options,
+.vr-ticket-editor .vr-rule-subgroup > .d-flex {
+  margin-block-start: var(--vr-stack);
+}
+
+.vr-rule-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--vr-space-2);
+  font-size: var(--vr-font-size-3);
+}
+
+.vr-rule-options + p,
+.vr-rule-options + .vr-field,
+.vr-rule-action + p {
+  margin-block-start: var(--vr-stack);
+}
+
+.vr-rule-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--vr-space-2);
+  margin-block-end: var(--vr-stack);
+  padding: var(--vr-stack);
+  background: var(--vr-surface-2);
+  border-radius: var(--vr-radius-lg);
+}
+
+.vr-rule-action > button {
+  grid-column: 2;
+}
+
+/* Hidden revision and row counts can follow a floated legend. Start the
+   next fieldset below it in either reading direction. */
+.vr-ticket-editor .vr-form-section > legend ~ * {
+  clear: both;
+}

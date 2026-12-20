@@ -168,9 +168,14 @@ def _edit(request, rule=None):
         "Save changes" if rule else "Create ticket rule",
         rule,
     )
-    if form.is_valid():
+    preview = "preview" in request.POST
+    # A reason belongs to publication. Keep its required marker on the next render.
+    form.fields["reason"].required = not preview
+    valid = form.is_valid()
+    form.fields["reason"].required = True
+    if valid:
         arguments = form.arguments()
-        if "preview" in request.POST:
+        if preview:
             arguments.pop("expected_revision", None)
             draft = RuleRevision(**arguments)
             describe([draft], form.catalog, actor=request.user)
