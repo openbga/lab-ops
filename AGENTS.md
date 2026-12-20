@@ -2,7 +2,8 @@
 
 Start with [Contributing](CONTRIBUTING.md), the [product scope](docs/product.md),
 the [architecture](docs/architecture.md) and the source and tests for the change.
-One deployment serves one laboratory and its client organizations.
+When documentation and code disagree, the code is right. Follow the code and
+correct or delete the documentation.
 
 Branch from `develop` and target it for changes. Only promote reviewed `develop` to `main` for a release.
 
