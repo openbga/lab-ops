@@ -2577,40 +2577,47 @@ above). Each change event recorded
 from this release on also keeps the ID of the request that made it, which the server's access log
 line and the X-Request-ID response header carry; events of scheduled jobs and commands have none.
 
-The Audit review workspace brings the three histories together for review across records. Staff
+The Audit review workspace brings together activity from across the laboratory. Staff
 with a laboratory role who hold the capability "Can review access and audit records", which a
 superuser grants to a person or to a role group and no role has otherwise, open it from the
-sidebar's Oversight section. It has four lists, each newest first, 50 rows a page. Changes and
-Access records follow the reviewer's current ticket and client scope when either team or region
-access is on. Sign-ins covers every account. Workspace use shows activity in the review workspace
-and applies scope to the records named in each use. Each list can be filtered by person, action and
-days in the deployment time zone, all but Workspace use also by client
-organization, and Changes and Access records also by ticket number; on Changes a ticket takes its
-parts (entries, files, links, the complaint record, the ticket's form, its service clock and its
-uses of emergency access) and an
-organization its own record, contacts, sites, portal access and portal accounts and its tickets.
+sidebar's Oversight section. The activity lists show the newest records first, 50 rows a page.
+Changes and Access records follow the reviewer's current ticket and client scope when either team
+or region access is on. Sign-ins covers every account. [Assistants](#assistant-access) shows
+assistant activity. [Inbound API](#inbound-api) shows calls from connected systems. A call with
+targets appears only while the reviewer can read every target. Workspace use shows review
+activity and applies scope to the records named in each use.
+
+Filter by date in the deployment time zone and by the kind of activity. Inbound API filters by
+system and scope where the other lists use a person and an action or event. All except Workspace
+use support a client organization and an outside-hours filter. Changes, Access records,
+Assistants and Inbound API also accept a ticket number. On Changes, a ticket filter includes
+related records such as entries, files, service clocks and approval reminders. An organization
+filter includes its own record, related records such as contacts and sites, and its tickets.
+
 Every page, and the export, is drawn as the list stood when its first page opened, except that a
 row still being saved at that moment (or a change saved by a server whose clock runs behind) can
 appear on a later page, and that which accounts and tickets belong to a filtered organization is
-read again for each page and the export. Changes, Access records and Sign-ins can also be limited
-to what happened outside the opening hours of an active business calendar (its weekly hours with
-its holidays closed, as the ticket clocks count them, read as the calendar stands now), over a
-period of at most 366 days with both dates set. Sign-ins' Event filter can take every failed or
+read again for each page and the export. The outside-hours filter uses an active
+business calendar's current weekly hours and holidays in the calendar's time zone. Set both
+dates and choose a period of at most 366 days. Sign-ins' Event filter can take every failed or
 refused attempt at once, and Access records' What filter every patient-marked answer and
 person-level key shown. Export CSV gives every matching row, at most 10,000, as a
 spreadsheet file in which a cell that would run as a formula is written as text. Rows say who did
 what to which record and when, never a change's values or reason or what was shown; a ticket is
-named by its number and organization. With both team and region access off, this includes every category.
-Opening the ticket requires ticket access. The browser and address of a shared demonstration account's sign-ins are left out. The
-lists change nothing. Each page of it shown and each export is recorded, with the account, the
+named by its number and organization. When team and region limits are both off,
+reviewers can see activity for restricted categories beyond their ordinary ticket access.
+Privacy tickets and Inbound API calls still require ordinary access to the tickets involved.
+Opening a ticket always requires ticket access. Sign-ins omits the browser and address of a
+shared demonstration account. Viewing or exporting a list leaves the underlying records
+unchanged. Each page shown and each export is recorded with the account, the
 time, the list, the accepted filters (ids, codes and dates, never text as typed), the rows matched
 and the request ID, before the page or file is sent; these records are append-only too.
 
-The workspace's People tab counts the same records by account over a period of at most 366 days
-(the last 30 days unless other dates are set): sign-ins, failed or refused sign-ins, tickets
-opened, files downloaded, patient-marked answers and person-level keys shown, and changes made,
-and how many of them fell outside the opening hours of a business calendar (the first active one
-by name unless another is chosen, or none). It can be limited to one person, to a client
+The workspace's People tab counts changes, access records and sign-in events by account
+over a period of at most 366 days (the last 30 days by default). It counts sign-ins, failed or
+refused sign-ins, tickets opened, files downloaded, patient-marked answers and person-level keys
+shown, and changes made. It also counts how many fell outside the opening hours of a business
+calendar (the first active one by name unless another is chosen, or none). It can be limited to one person, to a client
 organization's portal accounts as they stand now, or to activity outside business hours, sorted by
 person or by any count, and exported as a spreadsheet file. Each count opens the list holding the
 records it counted, filtered to exactly those rows; counts, links and the export are drawn as of
@@ -2621,7 +2628,7 @@ The workspace's Reviews tab keeps the laboratory's record that its activity reco
 ([45 CFR §164.308(a)(1)(ii)(D)](https://www.ecfr.gov/current/title-45/section-164.308), information
 system activity review, and §164.316(b), a written record of it, both read 2026-11-25). A holder of
 the capability records a review for a period of at most 366 days that ends today or earlier: the
-lists examined (Changes, Access records, Sign-ins, People, Workspace use) or other records examined,
+workspace lists examined (including People) or other records examined,
 the outcome (nothing that needs follow-up, or findings that need follow-up, which must then be
 described), the findings and the follow-up. They sign it in the same step using the laboratory's
 signing policy. A refusal keeps the review entries for another attempt and clears the signing

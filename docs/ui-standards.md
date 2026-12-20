@@ -63,10 +63,10 @@ Every page is one of these. The type fixes its header, layout and navigation beh
 1. The sidebar owns work destinations. Show destinations for the account’s effective roles and
    explicit capabilities, combine them across roles, and omit empty sections. Existing record
    links and direct pages retain their authorization even when their destination is absent from
-   the sidebar. A destination appears in exactly one navigation component: never in the sidebar
-   and again as tabs, pills or header buttons.
-2. Section tabs exist for one case only: one sidebar item whose content is two to six sibling
-   lists that are not themselves sidebar items, or sibling sub-views of one action. Declare tab sets in
+   the sidebar. Give each destination one permanent place in navigation. Search menu can show
+   direct links to matching tabs of destinations available in the menu.
+2. Use section tabs for sibling lists under one sidebar item or sibling views of one action.
+   Aim for two to six lists. Audit review and Quality have larger sets. Declare tab sets in
    `core/templatetags/navigation.py`.
    They are links with their own URLs, rendered by `includes/section_tabs.html` directly under
    the page header, with `aria-current="page"` and no tab roles. One visual style. Tabs stay
@@ -89,8 +89,9 @@ Every page is one of these. The type fixes its header, layout and navigation beh
 6. Cross-links to another section belong in the content where they are relevant (an organization
    name in a table cell), not in the page header as a button.
 7. Signed-in users keep the application shell on error pages (400, 403, 404).
-8. The client portal has a top navigation bar and no sidebar. The same rules apply: one current
-   item, including Home on the landing page.
+8. The client portal uses a navigation bar without a sidebar (see section 13 for phones).
+   Mark Home on the landing page and the corresponding item on other portal destinations.
+   Account pages and error pages keep the portal shell with no current item.
 
 ### Context column
 
@@ -108,12 +109,13 @@ filters and access rules as the list it opens.
 
 ## 4. Page header
 
-Top to bottom, all through the blocks of `templates/base.html`:
+The full page header uses the blocks in `templates/layouts/document.html` in this order.
 
 | Part | Block | Rule |
 | --- | --- | --- |
 | Breadcrumbs | `breadcrumbs` | Section 3, rule 5 |
 | Title | `page_heading` | List and overview: the sidebar label. Record: the record's identifier. Form: `New <thing>` or `Edit <identifier>`. Action: the same words as the button that opened it |
+| Dateline | `page_dateline` | When present, place it directly under the title |
 | Key facts | `page_meta` | Record pages: status first (section 8), then at most four facts that identify the record. Not used for prose |
 | Description | `page_intro` | At most one sentence, under the title. Explanatory text never floats between the header and the first panel |
 | Actions | `page_actions` | Right of the title on one row at every width from 992px. Order left to right: destructive (outline danger), secondary actions, primary last. At most one primary and three secondary; anything further goes in a `More` dropdown |
@@ -436,9 +438,9 @@ fields, panels, menus and dialogs.
   lighter area colours on the dark rail. The current item uses bold text on a pale orchid fill
   on the rail and the theme's current-item fill in the context column. Both use `aria-current`
   as described in section 3.
-- Page header: breadcrumbs on records only; the title; key facts as a row of muted text with the
-  status pill first; actions right, aligned to the foot of the title block (secondary buttons,
-  then the one primary). An overview's dateline sits under the title, never above it.
+- Follow [the page header rules](#4-page-header) for breadcrumbs and block order. Show key facts
+  as a row of muted text with the status pill first. Align actions to the right at the foot of
+  the title block, with secondary buttons before the primary action.
 - Panels: the surface fill, 16px radius, the panel shadow; the head carries the title, its count
   as a pill and tools on the right, with no rule under it. Spacing is defined once in the panel
   component: every panel body (`.vr-panel-body`, also each `{% panel_section %}`) insets its

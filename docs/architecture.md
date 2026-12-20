@@ -420,14 +420,14 @@ to detect a change at or before that checkpoint. Pending records have no seal ye
 
 ## Audit review workspace
 
-`audit_review` reads `AuditEvent`, `AccessRecord` and `SignInEvent`. Its lists write only its own
-`WorkspaceUse`; its review records (below) write `Review`, `ReviewNote` and `ReviewSchedule`, each
-with an `AuditEvent`. Its views (`audit_review.views`) decide access, the filters' choices and the
+The [source registry](../audit_review/sources.py) maps each activity list to its model and
+filters. Viewing or exporting a list records a `WorkspaceUse`. Reviewers can sign a review,
+add a note or set the schedule. Each write to `Review`, `ReviewNote` or `ReviewSchedule` includes
+an `AuditEvent`. The views (`audit_review.views`) decide access, the filters' choices and the
 rows in one reading (`one_reading`, `reading_account`): an active staff account with a laboratory
 role and the `review_audit_records` capability (`audit_review.permissions`; `has_capability` reads
-the grant on the account or a group). Each list (`audit_review.sources`) orders by
-`(-occurred_at, -pk)` over a new `-occurred_at` index per table (core 0010, accounts 0010) and is
-read as of `upto` (`sources.newest`), which the pager's and the export's links carry and the view
+the grant on the account or a group). Each activity list orders by `(-occurred_at, -pk)`
+and is read as of `upto` (`sources.newest`), which the pager's and the export's links carry and the view
 clamps to what is newest now: the newest id for the tables whose ids follow the order rows are
 written (a sign-out by a session limit is written with the earlier moment the limit passed, so a
 time would let it into an earlier reading), and for `AuditEvent`, whose ids are random, the moment
