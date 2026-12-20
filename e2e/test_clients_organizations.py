@@ -119,8 +119,20 @@ def test_client_pages_fit_a_phone(page: Page, demo, phone, scheme):
     page.emulate_media(color_scheme=scheme)
     problems = []
     sign_in(page, "demo_account_manager", demo.password)
+    page.goto(f"/clients/{clinic.pk}/")
+    check(page, page.url, problems)
+
+    # A single-line value lets us detect a split word in the label beside it.
+    billing = page.locator('td[data-vr-label="Responsibilities"]').filter(has_text="Billing")
+    expect(billing).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    assert billing.evaluate("""cell => {
+        const label = getComputedStyle(cell, '::before');
+        return label.content === '"Responsibilities"'
+            && parseFloat(label.height) < 2 * parseFloat(label.lineHeight);
+    }""")
+
     for url in (
-        f"/clients/{clinic.pk}/",
         f"/clients/{clinic.pk}/timeline/",
         f"/clients/{clinic.pk}/sites/new/",
         f"/clients/{clinic.pk}/sites/{site.pk}/",

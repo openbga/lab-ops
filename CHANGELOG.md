@@ -1260,6 +1260,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When you create or rename a group, the Group name field now tells you if another group already has that name.
 
+- **Fixed:** Keep contact labels together on phones (2026-12-20, Client organizations)
+
+  The Responsibilities label now fits on one line in each contact card on a phone.
+
 - **Fixed:** One reminder for missing opening hours (2026-12-19, Business calendars)
 
   When you leave all seven days empty on a new business calendar, the form asks for opening hours only once.
