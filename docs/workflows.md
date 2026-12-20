@@ -666,8 +666,9 @@ answers to check the order and conditions.
 For other events and for intake that matches no placement rule, open **Ticket rules** and
 choose **New ticket rule**. Choose the event, then select which conditions
 must hold. For example, choose **Ticket raised**, the client portal channel and a pickup
-category. Select a team or priority, give a reason and choose **Preview rule**. Check who
-would see a restricted ticket after a team change before saving. Use **Try rules** with
+category. Under **Add action**, select **Set team** or **Set priority** and choose a value.
+Select **Preview rule** and check who would see a restricted ticket after a team change.
+Enter a reason and save. Use **Try rules** with
 sample values to see how the active rules work together.
 
 For a longer list of combinations, open **Decision tables** and use **CSV column reference**

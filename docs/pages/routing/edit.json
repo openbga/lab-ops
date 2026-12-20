@@ -10,8 +10,8 @@
       "steps": [
         "Enter a [[Name]] and choose [[Ticket raised]] as the event.",
         "Select [[Add condition]], choose a field and comparison, then choose or enter the value.",
-        "Choose [[Set team]], [[Set priority]] or both. To use a table instead, select it in [[Look up in decision table]].",
-        "Give a [[Reason]], select [[Preview rule]] and check the effect. Select [[Create ticket rule]] or [[Save changes]]."
+        "Under [[Add action]], select [[Set team]], [[Set priority]] or both and choose the values. For a table, start with [[Look up in decision table]].",
+        "Check [[Preview rule]], then enter a [[Reason]] and select [[Create ticket rule]] or [[Save changes]]."
       ]
     },
     {
@@ -36,7 +36,7 @@
       "steps": [
         "Choose [[Time in state passed]] and [[Unassigned]].",
         "Enter the number of minutes. Check [[Count business hours only]] if the wait should follow the service calendar.",
-        "Choose [[Team leads]] under [[Notify by role]].",
+        "Under [[Add action]], select [[Notify by role]] and check [[Team leads]].",
         "Give a [[Reason]], check the preview and save."
       ]
     }
@@ -68,13 +68,14 @@
     {
       "title": "Conditions",
       "paragraphs": [
-        "Use up to 50 tests across all groups. When scripts are unavailable, select Refresh choices after changing an event, field or comparison. Adding, removing and refreshing do not save the rule."
+        "Use up to 50 tests across all groups. AND joins tests that must all pass. OR joins alternatives. Each group counts as one result in the main conditions. For example, a phone call AND a group matching either high OR urgent priority excludes other calls.",
+        "If scripts are unavailable, use the match settings to read the logic and select Refresh choices after changing an event, field or comparison. Adding, removing and refreshing do not save the rule."
       ],
       "items": [
         {"label": "Match conditions and groups", "description": "All must match requires each direct condition and each group to pass. Any can match needs at least one condition or group to pass. With no conditions, only All must match is allowed."},
         {"label": "Add condition", "description": "Add one test to the main conditions or inside the chosen group. Remove takes out just that test."},
         {"label": "Add group", "description": "Add a group one level inside the main conditions. Match within group starts at Any can match. You can change it to All must match. Remove group takes out the group and all its tests."},
-        {"label": "Field", "description": "Choose a category or group, channel, priority, organization, its type, parent or state, site, its kind or state, ticket form or supported answer. Only available choices, multiple choices, numbers, yes or no answers, confirmations and catalog items are offered. Free text and patient-marked answers are excluded."},
+        {"label": "Field", "description": "Search the grouped choices for a category or group, channel, priority, organization, its type, parent or state, site, its kind or state, ticket form or supported answer. Only available choices, multiple choices, numbers, yes or no answers, confirmations and catalog items are offered. Free text and patient-marked answers are excluded."},
         {"label": "Country and Region", "description": "Available when you have regions or multiple laboratories. These conditions test the values recorded on the ticket. Reassigning a country to another region leaves earlier tickets in their recorded region."},
         {"label": "Performing laboratory", "description": "With regions or multiple laboratories, choose an active laboratory. At intake the rule checks the starting team’s laboratory. Later events use the laboratory recorded on the ticket, even if the team has since moved."},
         {"label": "Approval outcome", "description": "For Approval decision recorded, choose Approved, Approved with changes or Declined. The rule checks the decision on this step, even if the ticket still needs another approval."},
@@ -91,10 +92,12 @@
         "Choose at least one action. At intake, rules can set a team or priority directly or by lookup. For later events, notes and notices are also available. A rule whose destination team is inactive or whose table finds no row takes no action."
       ],
       "items": [
-        {"label": "Set team", "description": "Choose an active team or leave the team unchanged. Where staff can choose a team at intake, that choice takes precedence. With regions or multiple laboratories, a placement rule that assigns a team stops the list before these rules run. After intake, a move to another laboratory needs review. If the saved team is inactive, replace it or explicitly leave the team unchanged before saving."},
-        {"label": "Set priority", "description": "Choose Low, Normal, High or Urgent, or leave priority unchanged. A rule can replace the requested priority."},
-        {"label": "Look up in decision table", "description": "Leave both direct actions unchanged and choose a published ticket routing table. Its current version supplies the matching row’s team, priority or both. Tables that choose approvers are unavailable. Use Decision tables from Ticket rules to manage the versions."},
-        {"label": "Internal note", "description": "Optional after intake. Enter up to 4000 characters of fixed text to record for staff on each match."},
+        {"label": "Add action", "description": "Choose a button to add an action, then fill in its row. You can use each action once. Only compatible actions are offered. If you switch to Ticket raised, remove any notes and notifications or switch back to a later event."},
+        {"label": "Remove", "description": "Remove the selected action and its values from the draft. Save to apply the change to future events."},
+        {"label": "Set team", "description": "Choose an active team. Moving a ticket to a different team clears its assignee. Where staff can choose a team at intake, that choice takes precedence. With regions or multiple laboratories, a placement rule that assigns a team stops the list before these rules run. After intake, a move to another laboratory needs review. If the saved team is inactive, replace it or remove this action before saving."},
+        {"label": "Set priority", "description": "Choose Low, Normal, High or Urgent. A rule can replace the requested priority."},
+        {"label": "Look up in decision table", "description": "Remove any direct team and priority actions to see this option when a ticket routing table is published. Choose a table. Remove the lookup to set a team or priority directly. Its current version supplies the matching row’s team, priority or both. Tables that choose approvers are unavailable. Use Decision tables from Ticket rules to manage the versions."},
+        {"label": "Internal note", "description": "Available after intake. Enter up to 4000 characters of fixed text to record for staff on each match."},
         {"label": "Notify by role", "description": "For a later event, select any combination of the assignee, team members, team leads or the organization’s account owner. The team and assignee are taken after routing."},
         {"label": "Notify named staff", "description": "For a later event, search for up to 100 active staff. Each person receives at most one notice per rule even if selected in several ways. The notice carries the ticket number without its content. Access, recipient selection and notice settings are checked again at delivery."},
         {"label": "Stop after this rule applies", "description": "Off by default. When selected, a successful action ends this pass. A skipped rule allows later rules to run. Stopping alone does not count as an action."}
@@ -104,7 +107,7 @@
       "title": "Record the change",
       "items": [
         {"label": "Reason", "description": "Required for a save, up to 1000 characters. Kept with the author, time and revision."},
-        {"label": "Preview rule", "description": "Complete the form, including the reason, to check the proposed event, conditions, actions and warnings without saving. To try the saved list on a sample, use Try rules from Ticket rules."},
+        {"label": "Preview rule", "description": "Check the proposed event, conditions, actions and warnings without saving. You can leave Reason blank for the preview. Preview again after editing. To try the saved list on a sample, use Try rules from Ticket rules."},
         {"label": "Create ticket rule", "description": "Save and activate a new rule at the end of the list."},
         {"label": "Save changes", "description": "Publish a changed rule in its existing position. If someone has changed the rule, keep a copy of your entries and reopen the rule to review the latest revision before trying again."},
         {"label": "Cancel", "description": "Leave without saving. The list or the rule you were editing is shown again."}
@@ -114,7 +117,7 @@
   "sources": [
     "routing/urls.py", "routing/views.py", "routing/forms.py", "routing/editor.py",
     "routing/pickers.py", "routing/templates/routing/edit.html", "routing/templates/routing/event.html",
-    "routing/templates/routing/conditions.html", "approvals/workflow.py",
+    "routing/templates/routing/conditions.html", "routing/templates/routing/join.html", "approvals/workflow.py",
     "routing/facts.py", "routing/fields.py", "routing/conditions.py", "routing/services.py", "routing/notices.py",
     "routing/engine.py", "routing/timers.py", "static/js/ticket-rules.js",
     "routing/actions.py", "routing/models.py", "approvals/models.py", "approvals/runtime_models.py",

@@ -6,11 +6,12 @@ from dataclasses import dataclass
 
 from django import forms
 from django.core.exceptions import BadRequest, ValidationError
+from django.utils.translation import gettext_lazy as _
 
 from .conditions import MAX_TESTS, OPERATOR_LABELS, validate_conditions
 from .pickers import value_codes, value_field
 
-MODES = [("all", "All must match"), ("any", "Any can match")]
+MODES = [("all", _("All must match")), ("any", _("Any can match"))]
 
 
 @dataclass
@@ -81,7 +82,35 @@ def _update(groups, action):
     return "event"
 
 
-def attach_conditions(form, request, catalog, conditions, action):
+def ticket_field_choices(catalog):
+    """Group only fields offered for this event and reader."""
+    ticket, directory, answers, approval, before, after = [], [], [], [], [], []
+    for key, field in catalog.items():
+        if key.startswith("from."):
+            group = before
+        elif key.startswith("to."):
+            group = after
+        elif key.startswith("answer."):
+            group = answers
+        elif key.startswith("approval_"):
+            group = approval
+        elif key.startswith(("client", "site")):
+            group = directory
+        else:
+            group = ticket
+        group.append((key, field.label))
+    groups = [
+        (_("Approval decision"), approval),
+        (_("Ticket"), ticket),
+        (_("Organization and site"), directory),
+        (_("Form answers"), answers),
+        (_("Changed from"), before),
+        (_("Changed to"), after),
+    ]
+    return [(label, options) for label, options in groups if options]
+
+
+def attach_conditions(form, request, catalog, conditions, action, *, choices=None):
     """Add fields to the parent form, grouped for its template and validation."""
     groups = (
         _posted_groups(request.POST) if request.method == "POST" else Group.from_rule(conditions)
@@ -90,7 +119,9 @@ def attach_conditions(form, request, catalog, conditions, action):
     form.can_add = sum(len(g.tests) for g in groups) < MAX_TESTS
     form.can_group = form.can_add and len(groups) <= MAX_TESTS
     form.initial["counts"] = ",".join(str(len(g.tests)) for g in groups)
-    choices = [("", "Choose a field…"), *((key, item.label) for key, item in catalog.items())]
+    if choices is None:
+        choices = [(key, item.label) for key, item in catalog.items()]
+    choices = [("", "Choose a field…"), *choices]
     form.groups = []
     for g, group in enumerate(groups):
         name = f"group{g}"
