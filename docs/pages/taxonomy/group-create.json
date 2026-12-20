@@ -37,7 +37,7 @@
         },
         {
           "label": "Key",
-          "description": "Optional, letters, numbers, hyphens and underscores, up to 60 characters. Empty means one is made from the name. It must be unused by any other group or category and never changes after creation."
+          "description": "Optional. Use up to 60 characters (A–Z, a–z, 0–9, hyphens and underscores) or leave this blank to make a key from the name. It must be unused by any other group or category and never changes after creation."
         },
         {
           "label": "Client label",

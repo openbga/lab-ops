@@ -1268,6 +1268,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When you create or rename a group, the Group name field now tells you if another group already has that name.
 
+- **Fixed:** Clearer key errors in Ticket categories (2026-12-20, Ticket categories)
+
+  When you create a group or category, the Key error now lists the characters you can use.
+
 - **Fixed:** Keep contact labels together on phones (2026-12-20, Client organizations)
 
   The Responsibilities label now fits on one line in each contact card on a phone.

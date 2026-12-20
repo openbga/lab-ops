@@ -2,6 +2,7 @@
 
 from django import forms
 from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
 
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
 from teams.models import Team
@@ -15,7 +16,16 @@ KEY_HELP = (
 )
 
 
-class _KeyMixin:
+class _KeyMixin(forms.Form):
+    key = forms.SlugField(
+        max_length=60,
+        required=False,
+        help_text=KEY_HELP,
+        error_messages={
+            "invalid": _("Use only letters (A–Z, a–z), digits (0–9), hyphens and underscores.")
+        },
+    )
+
     def clean_key(self):
         key = (self.cleaned_data.get("key") or "").strip()
         if not key:
@@ -26,7 +36,6 @@ class _KeyMixin:
 
 
 class GroupForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
-    key = forms.SlugField(max_length=60, required=False, help_text=KEY_HELP)
     groups = (
         ("Group", (("name", "col-md-8"), ("key", "col-md-4"), ("client_label", "col-12"))),
         ("Status", (("is_active", "col-12"),)),
@@ -40,7 +49,6 @@ class GroupForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
 
 
 class CategoryForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
-    key = forms.SlugField(max_length=60, required=False, help_text=KEY_HELP)
     groups = (
         (
             "Category",
