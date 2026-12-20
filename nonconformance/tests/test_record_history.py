@@ -6,9 +6,11 @@ from django.http import Http404
 from django.urls import reverse
 from django.utils import timezone
 
+from core import preferences
 from core.audit import record_event
 from core.history import read_history
-from core.models import AuditEvent, LabModule, RecordRevision
+from core.models import AuditEvent, LabModule, RecordRevision, UserPreference
+from locations.timezones import display_time
 from nonconformance import capa_services, recurrence, services
 from nonconformance.models import CapaSettings, CorrectiveAction, PossibleRecurrence
 from nonconformance.tests import test_capa_evidence as evidence
@@ -111,6 +113,8 @@ def test_stale_history_refuses_an_otherwise_current_signature(client, ctx):
     url = reverse("nonconformance:capa-approve", args=[ctx.capa.pk])
     shown = client.get(url)
     assert "Changes since the last signature" in shown.text
+    assert f"tech (#{ctx.tech.pk})" in shown.text
+    assert f"Action {ctx.action.pk} · Owner ID" not in shown.text
     data = {
         **hidden_fields(shown),
         "confirm_username": ctx.lead.username,
@@ -176,3 +180,40 @@ def test_older_settings_require_a_reason_and_keep_only_known_fields(client, ctx)
     assert old.reason == "Add high risk." and "Private draft" not in str(report)
     assert old.changes[0].before == "Low" and old.changes[0].after == "Low\nHigh"
     assert current.number == 1 and current.changes[0].before == old.changes[0].after
+
+
+def test_history_shows_action_people_and_times_without_changing_the_record(
+    client, ctx, regional_network
+):
+    nc = work.make_nc(ctx)
+    note = "2026-12-18T08:14:50.449861+00:00"
+    action = services.add_action(
+        actor=ctx.agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        description=note,
+        assignee=ctx.tech,
+        due_on=timezone.localdate(),
+        reason="Check the shipping log.",
+    )
+    original = read_history(ctx.lead, "nc", nc.pk)
+    ctx.tech.first_name = "Pat <Bench>"
+    ctx.tech.save(update_fields=["first_name"])
+    zone = "Asia/Tokyo"
+    UserPreference.objects.create(user=ctx.lead, key=preferences.TIME_ZONE_KEY, value=zone)
+    client.force_login(ctx.lead)
+    url = reverse("record_history:detail", args=["nc", nc.pk])
+    page = client.get(url, {"earlier": 1, "later": 2})
+    # The same values appear in the comparison, current fields and timeline.
+    assert page.text.count(f"Pat &lt;Bench&gt; (#{ctx.tech.pk})") == 3
+    assert f"Action {action.pk} · Assignee ID" not in page.text
+    assert page.text.count(display_time(action.created_at, zone, "Y-m-d H:i:s T")) >= 3
+    assert page.text.count(note) == 3
+    assert "Not recorded" in page.text and "–" in page.text and ">Blank<" not in page.text
+    assert page.context["history"] == original
+    for route in ("csv", "print"):
+        response = client.post(reverse(f"record_history:{route}", args=["nc", nc.pk]))
+        copy = b"".join(response.streaming_content).decode()
+        assert f"Action {action.pk} · Assignee ID" in copy
+        assert action.created_at.isoformat() in copy
+        assert "Pat &lt;Bench&gt;" not in copy and "Pat <Bench>" not in copy

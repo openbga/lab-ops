@@ -313,3 +313,35 @@ def test_spreadsheet_guard_prefixes_formula_markers_even_after_spaces(marker):
     unsafe = "\u2002 " + marker + "placeholder"
     assert record_history_views._csv_cell(unsafe) == "'" + unsafe
     assert record_history_views._csv_cell("Rinse -16") == "Rinse -16"
+
+
+def test_display_resolves_only_staff_references_in_one_query(
+    staff, client_org, portal_user, django_assert_num_queries
+):
+    from core.templatetags.history_display import history_display
+
+    first = staff("reviewer1", "technical")
+    second = staff("reviewer2", "technical")
+    portal = portal_user(client_org)
+    first_id, second_id = str(first.pk), str(second.pk)
+    changes = (
+        history.Change("Manager ID", first_id, second_id),
+        history.Change("Team responsible ID", first_id, second_id),
+        history.Change("Staff ID", str(portal.pk), "99999999999999999999"),
+        history.Change("Auditor IDs", None, f"{first_id}, {second_id}"),
+        history.Change("Started", "unavailable", "2026-12-20T14:00:00"),
+    )
+    with django_assert_num_queries(1):
+        shown = history_display("audit", (), changes)["current"]
+    assert shown[0] == {
+        "field": "Manager",
+        "before": f"reviewer1 (#{first_id})",
+        "after": f"reviewer2 (#{second_id})",
+    }
+    assert shown[1]["field"] == "Team responsible ID" and shown[1]["after"] == second_id
+    assert shown[2]["before"] == str(portal.pk) and shown[2]["after"] == changes[2].after
+    assert shown[3]["after"] == f"reviewer1 (#{first_id}), reviewer2 (#{second_id})"
+    assert shown[4]["before"] == "unavailable" and shown[4]["after"] == changes[4].after
+    with django_assert_num_queries(0):
+        answers = history_display("ticket-form", (), changes)["current"]
+    assert answers[0] == {"field": "Manager ID", "before": first_id, "after": second_id}

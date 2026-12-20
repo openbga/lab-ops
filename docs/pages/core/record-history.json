@@ -114,8 +114,12 @@
           "description": "Some earlier events have only the values or reason available in the original audit entry. Some details may also be unavailable within a numbered revision. Comparisons use available numbered revisions and cannot fill in older gaps."
         },
         {
-          "label": "Blank and Not recorded",
-          "description": "Blank is a saved empty value. Not recorded means a field has no value in that entry or revision. A new field may have no earlier value."
+          "label": "People and times",
+          "description": "In current values, comparisons and changes, a staff account number appears beside the current name or username when available. The number identifies the account even if the name changes. Signatures keep the name recorded at signing. Times follow the same time zone as the revision heading."
+        },
+        {
+          "label": "– and Not recorded",
+          "description": "A dash (–) means the field was saved empty. Not recorded means the revision has no value for that field, for example before an action was added."
         }
       ]
     },
@@ -141,7 +145,7 @@
         },
         {
           "label": "Printable history",
-          "description": "Opens a self-contained reading of the current fields, available history and signatures for the browser's print command. The print view includes the time of export and the account that produced it."
+          "description": "Opens a self-contained reading of the current fields, available history and signatures for the browser's print command. The print view keeps stored field values, including account numbers and original timestamps, and shows saved empty fields as Blank. It includes the time of export and the account that produced it."
         },
         {
           "label": "Download CSV",
@@ -159,6 +163,8 @@
     "core/record_history_views.py",
     "core/record_history_urls.py",
     "core/history.py",
+    "core/templatetags/history_display.py",
+    "locations/timezones.py",
     "templates/core/record_history.html",
     "templates/core/record_history_print.html",
     "templates/core/record_history_entry_details.html",

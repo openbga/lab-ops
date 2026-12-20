@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui history_display %}
 {% block breadcrumbs %}
   {% if nav_section %}{% url nav_section.url_name as section_url %}{% endif %}
   {% breadcrumbs section=nav_section.label section_url=section_url record=history.title record_url=history.url current=page_title %}
@@ -17,6 +17,7 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+  {% history_display history.family history.entries history.current comparison as display %}
   {% if scope_note %}<p>{{ scope_note }}</p>{% endif %}
   {% if export_blocked %}
     {% notice tone="danger" label="Export unavailable" %}<span id="export-unavailable">A signature could not be verified.</span>{% endnotice %}
@@ -52,7 +53,7 @@
               <table class="table vr-table mb-0">
                 <thead><tr><th scope="col">Field</th><th scope="col">Revision {{ earlier }}</th><th scope="col">Revision {{ later }}</th></tr></thead>
                 <tbody>
-                {% for change in comparison %}
+                {% for change in display.comparison %}
                   <tr>
                     <th scope="row" class="vr-wrap vr-break-anywhere">{{ change.field }}</th>
                     <td class="vr-wrap" data-vr-label="Revision {{ earlier }}">{% include "core/record_history_value.html" with value=change.before only %}</td>
@@ -71,7 +72,7 @@
     {% panel title="Current values" class="mb-3" collapsible=True %}
       {% if history.current %}
         <dl class="vr-facts">
-          {% for change in history.current %}
+          {% for change in display.current %}
             {% fact label=change.field wide=True %}{% include "core/record_history_value.html" with value=change.after only %}{% endfact %}
           {% endfor %}
         </dl>
@@ -96,7 +97,7 @@
       {% endif %}
     {% endpanel %}
     {% history_panel events=history.entries %}
-      {% for entry in history.entries %}
+      {% for entry in display.entries %}
         {% include "core/record_history_timeline_entry.html" with entry=entry show_entry_ids=True only %}
       {% endfor %}
     {% endhistory_panel %}

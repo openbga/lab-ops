@@ -975,6 +975,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Administrators can switch between a logic tree and grouped rows while editing a ticket rule. Test conditions shows which checks a sample passes before anyone saves the rule.
 
+- **Fixed:** Read changes before signing (2026-12-20)
+
+  Record history and signing forms show staff names, times in your time zone and a dash for empty fields.
+
 - **Changed:** Find menu pages by what they set up (2026-12-18)
 
   Search menu also finds the pages in your menu by other names and by what they set up. For
