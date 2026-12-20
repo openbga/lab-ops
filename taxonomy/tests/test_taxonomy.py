@@ -360,6 +360,23 @@ def test_preset_page_loads_and_list_shows_groups(client, admin):
     assert not RequestCategory.objects.filter(key="privacy-request").exists()
 
 
+@pytest.mark.parametrize("kind", ["group", "category"])
+def test_invalid_key_on_create(client, admin, group, kind):
+    client.force_login(admin)
+    data = {"name": "Courier question", "key": "bad key!"}
+    if kind == "category":
+        data.update(parent=group.pk, default_priority="normal")
+    response = client.post(reverse(f"taxonomy:{kind}-create"), data)
+    form = response.context["form"]
+    assert form.errors == {
+        "key": ["Use only letters (A–Z, a–z), digits (0–9), hyphens and underscores."]
+    }
+    assert form["key"].value() == data["key"]
+    assert form["name"].value() == data["name"]
+    assert RequestCategory.objects.count() == 1
+    assert AuditEvent.objects.filter(action="category.created").count() == 1
+
+
 def test_duplicate_group_name_on_create(client, admin, group):
     client.force_login(admin)
     response = client.post(
