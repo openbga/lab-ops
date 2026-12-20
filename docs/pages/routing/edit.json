@@ -26,9 +26,10 @@
     {
       "title": "Allow more than one alternative",
       "steps": [
-        "Set [[Match conditions and groups]] to [[All must match]]. Add the conditions every ticket must meet.",
-        "Select [[Add group]]. Within the group choose [[Any can match]].",
-        "Complete the first condition, then use [[Add condition]] inside that group to add an alternative."
+        "Add the conditions every ticket must meet. Keep the first connector in [[Logic tree]] set to [[AND]].",
+        "Select [[Add group]]. The new group starts with [[OR]].",
+        "Complete the first condition, then use [[Add]] in the group to add an alternative.",
+        "Open [[Test conditions]] and enter a sample that should match. Change one value and check the result again."
       ]
     },
     {
@@ -42,7 +43,7 @@
     }
   ],
   "good_to_know": [
-    "With no conditions, [[All must match]] covers every ticket for this event. A group inside it must have a condition.",
+    "Switch to [[Grouped rows]] to see every field at once. You can switch back to [[Logic tree]] without losing edits.",
     "Changing the team of a restricted ticket changes which staff can read it. Check the destination before saving.",
     "Rules test the same starting values. A later rule can replace a team or priority unless an earlier rule stops the list.",
     "Business time requires a service target. A target without a calendar counts all hours.",
@@ -69,9 +70,14 @@
       "title": "Conditions",
       "paragraphs": [
         "Use up to 50 tests across all groups. AND joins tests that must all pass. OR joins alternatives. Each group counts as one result in the main conditions. For example, a phone call AND a group matching either high OR urgent priority excludes other calls.",
-        "If scripts are unavailable, use the match settings to read the logic and select Refresh choices after changing an event, field or comparison. Adding, removing and refreshing do not save the rule."
+        "With no conditions, All must match covers every ticket for this event. A subgroup must have at least one condition.",
+        "If a condition needs correction, the editor shows the grouped rows. Without scripts, use these rows and select Refresh choices after changing an event, field or comparison. The logic tree and sample check need scripts."
       ],
       "items": [
+        {"label": "Logic tree", "description": "The editor opens in this view. Select a condition to edit it below the tree. Done closes the row and keeps your edits in the draft. Select AND or OR to switch the connector for all branches that start there."},
+        {"label": "Grouped rows", "description": "Show all fields and comparisons together. Switch between views at any time. Both use the same draft and neither saves the rule."},
+        {"label": "Test conditions", "description": "Open after choosing a field. Enter sample values for this draft. A check mark means the condition matches and a cross means it does not. The result below the sample shows whether the conditions together match. Changing a value or connector updates the result."},
+        {"label": "Sample values", "description": "Leave unknown values blank. For a change, enter the old and new values. A blank side counts as empty only if the other side has a value. If you also enter the current value, it must match the new value. Samples check only conditions. They do not run actions, test timing, create tickets or save a rule. Use Try rules to test published rules together."},
         {"label": "Match conditions and groups", "description": "All must match requires each direct condition and each group to pass. Any can match needs at least one condition or group to pass. With no conditions, only All must match is allowed."},
         {"label": "Add condition", "description": "Add one test to the main conditions or inside the chosen group. Remove takes out just that test."},
         {"label": "Add group", "description": "Add a group one level inside the main conditions. Match within group starts at Any can match. You can change it to All must match. Remove group takes out the group and all its tests."},
@@ -118,6 +124,8 @@
     "routing/urls.py", "routing/views.py", "routing/forms.py", "routing/editor.py",
     "routing/pickers.py", "routing/templates/routing/edit.html", "routing/templates/routing/event.html",
     "routing/templates/routing/conditions.html", "routing/templates/routing/join.html", "approvals/workflow.py",
+    "routing/templates/routing/tree.html", "routing/templates/routing/branches.html", "routing/templates/routing/check_mark.html",
+    "routing/templates/routing/sample.html", "routing/condition_sample.py",
     "routing/facts.py", "routing/fields.py", "routing/conditions.py", "routing/services.py", "routing/notices.py",
     "routing/engine.py", "routing/timers.py", "static/js/ticket-rules.js",
     "routing/actions.py", "routing/models.py", "approvals/models.py", "approvals/runtime_models.py",

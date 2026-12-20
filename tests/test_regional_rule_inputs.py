@@ -212,6 +212,12 @@ def test_directory_changes_block_samples_edits_and_current_or_past_exports(
     invalid = client.post(reverse("routing:rule-create"), draft)
     assert invalid.context["form"].errors.keys() == {"t0_0_value"}
     assert hidden.encode() not in invalid.content
+    check = reverse("routing:rule-check")
+    assert "error" in client.post(check, draft).json()
+    sample = {**draft, "t0_0_value": [shown], f"sample-{key}": hidden}
+    assert "error" in client.post(check, sample).json()
+    sample[f"sample-{key}"] = shown
+    assert client.post(check, sample).json()["matched"]
     with pytest.raises(PermissionDenied):
         tables.import_table(**replacement)
     with pytest.raises(PermissionDenied):

@@ -971,6 +971,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Administrators can see how conditions combine, add compatible actions and preview a ticket rule before entering a reason.
 
+- **Changed:** Edit ticket conditions in a logic tree (2026-12-20, Ticket rules)
+
+  Administrators can switch between a logic tree and grouped rows while editing a ticket rule. Test conditions shows which checks a sample passes before anyone saves the rule.
+
 - **Changed:** Find menu pages by what they set up (2026-12-18)
 
   Search menu also finds the pages in your menu by other names and by what they set up. For

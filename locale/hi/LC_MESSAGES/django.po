@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:29-0500\n"
+"POT-Creation-Date: 2026-12-20 08:13-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -264,6 +264,12 @@ msgstr "नया जवाब"
 msgid "Overdue only"
 msgstr "केवल समय सीमा पार कर चुके"
 
+msgid "Complete the conditions to test them."
+msgstr "जाँचने से पहले शर्तों का विवरण पूरा करें।"
+
+msgid "Check the sample values."
+msgstr "उदाहरण के लिए दर्ज किए गए मान जाँचें।"
+
 msgid "All must match"
 msgstr "सभी शर्तें पूरी हों"
 
@@ -322,16 +328,45 @@ msgstr "समूह में एक शर्त जोड़ें।"
 msgid "Remove notes and notifications or choose a later event."
 msgstr "नोट और सूचनाएँ हटाएँ या बाद की कोई घटना चुनें।"
 
+msgid "AND"
+msgstr "और"
+
+msgid "OR"
+msgstr "या"
+
+#, python-format
+msgid "Add condition to group %(number)s"
+msgstr "समूह %(number)s में शर्त जोड़ें"
+
+msgid "Add"
+msgstr "जोड़ें"
+
+#, python-format
+msgid "Remove group %(number)s"
+msgstr "समूह %(number)s हटाएँ"
+
+msgid "Condition matches"
+msgstr "शर्त पूरी हुई"
+
+msgid "Does not match"
+msgstr "शर्त पूरी नहीं हुई"
+
 msgid "With no conditions, All must match covers every ticket for this event."
 msgstr ""
 "कोई शर्त न होने पर “सभी शर्तें पूरी हों” उन सभी टिकटों पर लागू होता है जिनमें यह घटना "
 "होती है।"
+
+msgid "Done"
+msgstr "हो गया"
 
 msgid "Changing the team clears the assignee."
 msgstr "टीम बदलने पर टिकट की ज़िम्मेदारी मौजूदा व्यक्ति से हटा दी जाती है।"
 
 msgid "Add action"
 msgstr "कार्रवाई जोड़ें"
+
+msgid "No ticket routing tables have been published."
+msgstr "टिकटों को टीमों तक पहुँचाने के लिए अभी कोई तालिका प्रकाशित नहीं हुई है।"
 
 msgid ""
 "To use a decision table, remove the direct team and priority actions first."
@@ -342,17 +377,45 @@ msgstr ""
 msgid "To set the team or priority directly, remove the lookup first."
 msgstr "टीम या प्राथमिकता सीधे तय करने के लिए पहले तालिका में खोजने की कार्रवाई हटाएँ।"
 
-msgid "No ticket routing tables have been published."
-msgstr "टिकटों को टीमों तक पहुँचाने के लिए अभी कोई तालिका प्रकाशित नहीं हुई है।"
-
 msgid "You can preview the rule before entering a reason."
 msgstr "कारण दर्ज करने से पहले आप नियम का पूर्वावलोकन कर सकते हैं।"
 
-msgid "AND"
-msgstr "और"
+msgid "Test conditions"
+msgstr "शर्तें जाँचें"
 
-msgid "OR"
-msgstr "या"
+msgid ""
+"Enter sample values to see which conditions match. Nothing is saved and no "
+"actions run."
+msgstr ""
+"यह देखने के लिए कि कौन सी शर्तें पूरी होती हैं, उदाहरण के तौर पर कुछ मान दर्ज करें। कुछ भी "
+"सेव नहीं होगा और कोई कार्रवाई नहीं की जाएगी।"
+
+msgid "Checking…"
+msgstr "जाँच जारी है…"
+
+msgid "Could not test the conditions. Try again."
+msgstr "शर्तों की जाँच नहीं हो सकी। फिर कोशिश करें।"
+
+msgid "This sample matches."
+msgstr "यह उदाहरण शर्तें पूरी करता है।"
+
+msgid "This sample does not match."
+msgstr "यह उदाहरण शर्तें पूरी नहीं करता।"
+
+msgid "Condition view"
+msgstr "शर्तें दिखाने का तरीका"
+
+msgid "Logic tree"
+msgstr "तर्क वृक्ष"
+
+msgid "Grouped rows"
+msgstr "समूहों में पंक्तियाँ"
+
+msgid ""
+"Select a condition to edit it. Select AND or OR to switch how a group "
+"matches."
+msgstr ""
+"किसी शर्त को बदलने के लिए उसे चुनें। समूह की जाँच का तरीका बदलने के लिए “और” या “या” चुनें।"
 
 msgid "Another group already has this name."
 msgstr "इस नाम का एक और समूह पहले से मौजूद है।"

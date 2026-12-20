@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:29-0500\n"
+"POT-Creation-Date: 2026-12-20 08:13-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -263,6 +263,12 @@ msgstr "নতুন উত্তর"
 msgid "Overdue only"
 msgstr "শুধু সময়সীমা পেরিয়ে যাওয়া কাজ"
 
+msgid "Complete the conditions to test them."
+msgstr "পরীক্ষা করার আগে শর্তগুলো সম্পূর্ণ করুন।"
+
+msgid "Check the sample values."
+msgstr "উদাহরণ হিসেবে দেওয়া মানগুলো যাচাই করুন।"
+
 msgid "All must match"
 msgstr "সব শর্ত পূরণ হতে হবে"
 
@@ -321,16 +327,45 @@ msgstr "গ্রুপে একটি শর্ত যোগ করুন।"
 msgid "Remove notes and notifications or choose a later event."
 msgstr "নোট ও বিজ্ঞপ্তি সরিয়ে দিন অথবা পরের কোনো ঘটনা বেছে নিন।"
 
+msgid "AND"
+msgstr "এবং"
+
+msgid "OR"
+msgstr "অথবা"
+
+#, python-format
+msgid "Add condition to group %(number)s"
+msgstr "গ্রুপ %(number)s-এ শর্ত যোগ করুন"
+
+msgid "Add"
+msgstr "যোগ করুন"
+
+#, python-format
+msgid "Remove group %(number)s"
+msgstr "গ্রুপ %(number)s সরিয়ে দিন"
+
+msgid "Condition matches"
+msgstr "শর্ত পূরণ হয়েছে"
+
+msgid "Does not match"
+msgstr "শর্ত পূরণ হয়নি"
+
 msgid "With no conditions, All must match covers every ticket for this event."
 msgstr ""
 "কোনো শর্ত না থাকলে যে সব টিকিটে এই ঘটনা ঘটে, তার সবকটিতে “সব শর্ত পূরণ হতে হবে” "
 "প্রযোজ্য হয়।"
+
+msgid "Done"
+msgstr "সম্পন্ন"
 
 msgid "Changing the team clears the assignee."
 msgstr "দল বদলালে যাঁকে টিকিটের দায়িত্ব দেওয়া হয়েছিল, তাঁর নাম সরিয়ে দেওয়া হয়।"
 
 msgid "Add action"
 msgstr "পদক্ষেপ যোগ করুন"
+
+msgid "No ticket routing tables have been published."
+msgstr "টিকিট বণ্টনের কোনো সারণি এখনও প্রকাশিত হয়নি।"
 
 msgid ""
 "To use a decision table, remove the direct team and priority actions first."
@@ -342,17 +377,46 @@ msgid "To set the team or priority directly, remove the lookup first."
 msgstr ""
 "সরাসরি দল বা অগ্রাধিকার নির্ধারণ করতে প্রথমে সারণিতে খোঁজার পদক্ষেপটি সরিয়ে দিন।"
 
-msgid "No ticket routing tables have been published."
-msgstr "টিকিট বণ্টনের কোনো সারণি এখনও প্রকাশিত হয়নি।"
-
 msgid "You can preview the rule before entering a reason."
 msgstr "কারণ লেখার আগে আপনি নিয়মটির পূর্বরূপ দেখতে পারেন।"
 
-msgid "AND"
-msgstr "এবং"
+msgid "Test conditions"
+msgstr "শর্ত পরীক্ষা করুন"
 
-msgid "OR"
-msgstr "অথবা"
+msgid ""
+"Enter sample values to see which conditions match. Nothing is saved and no "
+"actions run."
+msgstr ""
+"কোন কোন শর্ত পূরণ হয় তা দেখতে উদাহরণ হিসেবে কিছু মান লিখুন। কিছুই সংরক্ষণ করা হবে "
+"না এবং কোনো পদক্ষেপ নেওয়া হবে না।"
+
+msgid "Checking…"
+msgstr "যাচাই করা হচ্ছে…"
+
+msgid "Could not test the conditions. Try again."
+msgstr "শর্তগুলো পরীক্ষা করা যায়নি। আবার চেষ্টা করুন।"
+
+msgid "This sample matches."
+msgstr "এই উদাহরণটি শর্ত পূরণ করে।"
+
+msgid "This sample does not match."
+msgstr "এই উদাহরণটি শর্ত পূরণ করে না।"
+
+msgid "Condition view"
+msgstr "শর্ত দেখানোর ধরন"
+
+msgid "Logic tree"
+msgstr "যুক্তিবৃক্ষ"
+
+msgid "Grouped rows"
+msgstr "গ্রুপভিত্তিক সারি"
+
+msgid ""
+"Select a condition to edit it. Select AND or OR to switch how a group "
+"matches."
+msgstr ""
+"কোনো শর্ত সম্পাদনা করতে সেটি বেছে নিন। গ্রুপের শর্ত যাচাইয়ের ধরন বদলাতে “এবং” বা "
+"“অথবা” বেছে নিন।"
 
 msgid "Another group already has this name."
 msgstr "এই নামে আরেকটি গ্রুপ আছে।"

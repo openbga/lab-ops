@@ -1,0 +1,12 @@
+{% load i18n ui %}
+<div class="vr-rule-switch" role="group" aria-label="{% translate 'Condition view' %}" hidden>
+  <button type="button" class="btn btn-outline-secondary" data-rule-view="tree">{% translate "Logic tree" %}</button>
+  <button type="button" class="btn btn-outline-secondary" data-rule-view="rows">{% icon name="list" %} {% translate "Grouped rows" %}</button>
+</div>
+{{ form.condition_view }}
+<div class="vr-rule-tree" hidden>
+  {% if form.counts.value != "0" or form.groups.0.0.value == "any" %}
+    <p class="vr-form-note">{% translate "Select a condition to edit it. Select AND or OR to switch how a group matches." %}</p>
+    {% include "routing/branches.html" with mode=form.groups.0.0 rows=form.groups.0.1 groups=form.groups|slice:"1:" can_add=form.can_add only %}
+  {% endif %}
+</div>

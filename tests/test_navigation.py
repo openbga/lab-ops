@@ -69,6 +69,7 @@ NON_PAGE_ROUTES = {
     "lab-certificate-file",
     "health",
     "lookup",
+    "routing:rule-check",
     "preference",
     "account-session",
     "account-session-continue",

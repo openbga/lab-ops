@@ -13,6 +13,7 @@ urlpatterns = [
     path("placement/import/", placement_views.placement_import, name="placement-import"),
     path("", views.rule_list, name="rule-list"),
     path("new/", views.rule_create, name="rule-create"),
+    path("check/", views.rule_check, name="rule-check"),
     path("try/", views.rule_try, name="rule-try"),
     path("<int:pk>/", views.rule_detail, name="rule-detail"),
     path("<int:pk>/edit/", views.rule_change, name="rule-change"),

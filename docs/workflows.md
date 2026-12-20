@@ -664,9 +664,11 @@ answers to check the order and conditions.
 #### Set up and check a ticket rule
 
 For other events and for intake that matches no placement rule, open **Ticket rules** and
-choose **New ticket rule**. Choose the event, then select which conditions
-must hold. For example, choose **Ticket raised**, the client portal channel and a pickup
-category. Under **Add action**, select **Set team** or **Set priority** and choose a value.
+choose **New ticket rule**. Choose the event, then build the conditions in **Logic tree**
+or **Grouped rows**. For example, choose **Ticket raised** and require the client portal
+channel **AND** a pickup category. Open **Test conditions** and check a portal request.
+Change the sample channel to phone and check that the same category no longer matches.
+Under **Add action**, select **Set team** or **Set priority** and choose a value.
 Select **Preview rule** and check who would see a restricted ticket after a team change.
 Enter a reason and save. Use **Try rules** with
 sample values to see how the active rules work together.

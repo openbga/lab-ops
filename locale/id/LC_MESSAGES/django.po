@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:29-0500\n"
+"POT-Creation-Date: 2026-12-20 08:13-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -261,6 +261,12 @@ msgstr "Balasan baru"
 msgid "Overdue only"
 msgstr "Hanya yang terlambat"
 
+msgid "Complete the conditions to test them."
+msgstr "Lengkapi syarat untuk mengujinya."
+
+msgid "Check the sample values."
+msgstr "Periksa nilai contoh."
+
 msgid "All must match"
 msgstr "Semua harus cocok"
 
@@ -321,16 +327,45 @@ msgstr ""
 "Hapus catatan dan notifikasi atau pilih peristiwa yang terjadi setelah tiket "
 "dibuat."
 
+msgid "AND"
+msgstr "DAN"
+
+msgid "OR"
+msgstr "ATAU"
+
+#, python-format
+msgid "Add condition to group %(number)s"
+msgstr "Tambahkan syarat ke grup %(number)s"
+
+msgid "Add"
+msgstr "Tambahkan"
+
+#, python-format
+msgid "Remove group %(number)s"
+msgstr "Hapus grup %(number)s"
+
+msgid "Condition matches"
+msgstr "Syarat terpenuhi"
+
+msgid "Does not match"
+msgstr "Tidak terpenuhi"
+
 msgid "With no conditions, All must match covers every ticket for this event."
 msgstr ""
 "Tanpa syarat, “Semua harus cocok” mencakup semua tiket yang mengalami "
 "peristiwa ini."
+
+msgid "Done"
+msgstr "Selesai"
 
 msgid "Changing the team clears the assignee."
 msgstr "Jika tim berubah, tiket tidak lagi ditugaskan kepada siapa pun."
 
 msgid "Add action"
 msgstr "Tambahkan tindakan"
+
+msgid "No ticket routing tables have been published."
+msgstr "Belum ada tabel perutean tiket yang diterbitkan."
 
 msgid ""
 "To use a decision table, remove the direct team and priority actions first."
@@ -343,17 +378,46 @@ msgstr ""
 "Untuk menetapkan tim atau prioritas secara langsung, hapus dulu pencarian di "
 "tabel."
 
-msgid "No ticket routing tables have been published."
-msgstr "Belum ada tabel perutean tiket yang diterbitkan."
-
 msgid "You can preview the rule before entering a reason."
 msgstr "Anda dapat meninjau pratinjau aturan sebelum memasukkan alasan."
 
-msgid "AND"
-msgstr "DAN"
+msgid "Test conditions"
+msgstr "Uji syarat"
 
-msgid "OR"
-msgstr "ATAU"
+msgid ""
+"Enter sample values to see which conditions match. Nothing is saved and no "
+"actions run."
+msgstr ""
+"Masukkan nilai contoh untuk melihat syarat yang terpenuhi. Tidak ada yang "
+"disimpan dan tidak ada tindakan yang dijalankan."
+
+msgid "Checking…"
+msgstr "Memeriksa…"
+
+msgid "Could not test the conditions. Try again."
+msgstr "Syarat tidak dapat diuji. Coba lagi."
+
+msgid "This sample matches."
+msgstr "Contoh ini memenuhi syarat."
+
+msgid "This sample does not match."
+msgstr "Contoh ini tidak memenuhi syarat."
+
+msgid "Condition view"
+msgstr "Tampilan syarat"
+
+msgid "Logic tree"
+msgstr "Pohon logika"
+
+msgid "Grouped rows"
+msgstr "Baris berkelompok"
+
+msgid ""
+"Select a condition to edit it. Select AND or OR to switch how a group "
+"matches."
+msgstr ""
+"Pilih syarat untuk mengeditnya. Pilih “DAN” atau “ATAU” untuk mengubah cara "
+"mengevaluasi grup."
 
 msgid "Another group already has this name."
 msgstr "Grup lain sudah menggunakan nama ini."
