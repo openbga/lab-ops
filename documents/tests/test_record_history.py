@@ -8,6 +8,7 @@ from core.audit import record_event
 from core.models import AuditEvent, RecordRevision, SignOff
 from documents import reading, services
 from documents.models import Document, ReadingRequest
+from locations.timezones import display_time
 
 from .conftest import signed_submission
 from .test_flow import approved, fresh, new_document, upload
@@ -187,6 +188,10 @@ def test_signer_reads_history_again_when_reading_changed_after_preview(
     url = reverse("documents:version-approve", args=[document.pk, proposed.pk])
     preview = client.get(url)
     assert preview.status_code == 200
+    submitted = fresh(proposed).submitted_at
+    local = display_time(submitted, "", "Y-m-d H:i:s T")
+    assert f'<time datetime="{display_time(submitted, "", "c")}">{local}</time>' in preview.text
+    assert f">{submitted.isoformat()}<" not in preview.text
     data = signed_submission(preview, reason="Checked the proposed revision.")
     old_revision = fresh(document).revision
     reading.acknowledge(

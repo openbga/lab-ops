@@ -1,9 +1,10 @@
-{% load ui %}
+{% load ui history_display %}
 {% comment %}
 Inside a signing form, pass signing_history=form.signing_history explicitly. The form owns the
 hidden boundary field and the signing service rechecks it under the record lock.
 {% endcomment %}
 {% if signing_history %}
+{% history_display signing_history.family signing_history.since as display %}
 <fieldset class="vr-form-section">
   <legend>Changes since the last signature</legend>
   {% if signing_history.signed_boundary %}
@@ -15,7 +16,7 @@ hidden boundary field and the signing service rechecks it under the record lock.
   {% endif %}
   {% if signing_history.incomplete %}{% notice tone="warning" label="History is incomplete" %}Some changes or earlier values may be unavailable.{% endnotice %}{% endif %}
   {% history_panel events=signing_history.since embedded=True empty_title="No recorded changes to review" %}
-    {% for entry in signing_history.since %}
+    {% for entry in display.entries %}
       {% include "core/record_history_timeline_entry.html" with entry=entry only %}
     {% endfor %}
   {% endhistory_panel %}
