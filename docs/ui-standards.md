@@ -91,7 +91,7 @@ Every page is one of these. The type fixes its header, layout and navigation beh
 7. Signed-in users keep the application shell on error pages (400, 403, 404).
 8. The client portal uses a navigation bar without a sidebar (see section 13 for phones).
    Mark Home on the landing page and the corresponding item on other portal destinations.
-   Account pages and error pages keep the portal shell with no current item.
+   Account pages keep the portal shell with no current item.
 
 ### Context column
 
