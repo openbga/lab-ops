@@ -11,6 +11,7 @@ from service_levels.models import ServiceTarget
 from taxonomy import presets as catalogue
 from taxonomy.models import RequestCategory
 from taxonomy.services import (
+    _save,
     create_category,
     load_presets,
     move_category,
@@ -98,6 +99,13 @@ def test_key_never_changes_and_is_unique(admin, group, category):
         name="Result not received",
     )
     assert renamed.key == "missing-result" and renamed.revision == 2
+
+
+def test_key_taken_at_save_is_reported_on_key(group):
+    # A concurrent creation can take the key after the initial availability check.
+    with pytest.raises(ValidationError) as error:
+        _save(RequestCategory(key=group.key, name="Another group"))
+    assert error.value.message_dict == {"key": ["Another category or group already uses this key."]}
 
 
 def test_names_unique_within_a_group_case_insensitively(admin, group, category):
@@ -350,6 +358,33 @@ def test_preset_page_loads_and_list_shows_groups(client, admin):
     shown = {row.key for group in listing.context["groups"] for row in group.shown_children}
     assert "privacy-request" not in shown
     assert not RequestCategory.objects.filter(key="privacy-request").exists()
+
+
+def test_duplicate_group_name_on_create(client, admin, group):
+    client.force_login(admin)
+    response = client.post(
+        reverse("taxonomy:group-create"), {"name": group.name.upper(), "client_label": "Reports"}
+    )
+    form = response.context["form"]
+    assert form.errors == {"name": ["Another group already has this name."]}
+    assert form["client_label"].value() == "Reports"
+    assert RequestCategory.objects.count() == 1
+    assert AuditEvent.objects.filter(action="category.created").count() == 1
+
+
+def test_duplicate_group_name_on_edit(client, admin, group):
+    other = create_category(actor=admin, key="billing", name="Billing")
+    client.force_login(admin)
+    response = client.post(
+        reverse("taxonomy:category-edit", args=[other.pk]),
+        {"name": group.name, "reason": "Rename group", "expected_revision": other.revision},
+    )
+    form = response.context["form"]
+    assert form.errors == {"name": ["Another group already has this name."]}
+    assert form["reason"].value() == "Rename group"
+    other.refresh_from_db()
+    assert other.name == "Billing" and other.revision == 1
+    assert not AuditEvent.objects.filter(action="category.updated").exists()
 
 
 def test_category_form_round_trip_and_move(client, admin, group, category):

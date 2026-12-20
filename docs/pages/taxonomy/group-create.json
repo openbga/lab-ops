@@ -58,7 +58,7 @@
         },
         {
           "label": "Refusals",
-          "description": "A key already in use, or a name another group already has (ignoring capital letters), is refused with a message on the form. What you typed stays."
+          "description": "If another group has the same name, choose a different Group name. Changing only capital letters won’t work. If Key is already in use, enter an unused key. The form keeps your entries."
         }
       ]
     }
@@ -69,6 +69,7 @@
     "taxonomy/forms.py",
     "taxonomy/services.py",
     "taxonomy/models.py",
-    "templates/core/record_form.html"
+    "templates/core/record_form.html",
+    "taxonomy/tests/test_taxonomy.py"
   ]
 }

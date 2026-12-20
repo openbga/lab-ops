@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:46-0500\n"
+"POT-Creation-Date: 2026-12-20 04:04-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -262,6 +262,9 @@ msgstr "নতুন উত্তর"
 
 msgid "Overdue only"
 msgstr "শুধু সময়সীমা পেরিয়ে যাওয়া কাজ"
+
+msgid "Another group already has this name."
+msgstr "এই নামে আরেকটি গ্রুপ আছে।"
 
 msgid "Limit staff access by team"
 msgstr "দল অনুযায়ী কর্মীদের প্রবেশাধিকার সীমিত করুন"
