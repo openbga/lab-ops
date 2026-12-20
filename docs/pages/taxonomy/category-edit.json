@@ -52,7 +52,7 @@
       "items": [
         {
           "label": "Group name / Category name",
-          "description": "Required, up to 120 characters. A category name must be unique within its group, ignoring case. Surrounding spaces are removed."
+          "description": "Required, up to 120 characters. Group names must be unique across all groups. Category names must be unique within their group. Capitalization and surrounding spaces do not distinguish names."
         },
         {
           "label": "Client label",

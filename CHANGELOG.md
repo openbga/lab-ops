@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-19)
+## December 2026 (2026-12-01 to 2026-12-20)
 
 ### High impact
 
@@ -1255,6 +1255,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Clearer error for duplicate group names (2026-12-20, Ticket categories)
+
+  When you create or rename a group, the Group name field now tells you if another group already has that name.
 
 - **Fixed:** One reminder for missing opening hours (2026-12-19, Business calendars)
 

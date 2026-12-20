@@ -12,6 +12,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Max
 from django.db.models.functions import Upper
+from django.utils.translation import gettext_lazy as _
 
 from accounts.acting import hold_actor
 from accounts.roles import require_role
@@ -38,6 +39,7 @@ FIELDS = (
 )
 FLAGS = ("is_complaint", "is_restricted")
 STALE = "This category changed after you opened it. Reload and review the current record."
+DUPLICATE_KEY = "Another category or group already uses this key."
 # Serializes preset loading: two admins loading at once must not race on the same keys.
 _PRESET_LOCK = 0x4C43_5450  # "LCTP"
 
@@ -100,9 +102,17 @@ def _save(obj):
         with transaction.atomic():
             obj.save()
     except IntegrityError as error:
-        raise ValidationError(
-            {"name": "This group already has a category with this name."}
-        ) from error
+        constraint = error.__cause__.diag.constraint_name
+        if constraint == "taxonomy_requestcategory_key_key":
+            raise ValidationError({"key": DUPLICATE_KEY}) from error
+        if constraint != "request_category_name_unique":
+            raise
+        message = (
+            _("Another group already has this name.")
+            if obj.is_group
+            else "This group already has a category with this name."
+        )
+        raise ValidationError({"name": message}) from error
 
 
 def _next_position(parent_id):
@@ -122,7 +132,7 @@ def create_category(*, actor, key, reason="", **data):
     if not obj.position:
         obj.position = _next_position(obj.parent_id)
     if RequestCategory.objects.filter(key=obj.key).exists():
-        raise ValidationError({"key": "Another category or group already uses this key."})
+        raise ValidationError({"key": DUPLICATE_KEY})
     obj.full_clean(validate_constraints=False)
     _save(obj)
     record_event(
