@@ -18,6 +18,7 @@ from core.page_docs import (
 # Each exclusion is deliberately named: a newly mounted page must acquire help.
 # Actions/downloads are explained on their invoking page, not a second endpoint.
 NON_PAGE_ROUTES = {
+    "routing:rule-check": "Read-only check of draft conditions against sample values (JSON)",
     "assistants:mcp": "Assistant protocol endpoint",
     "assistants:token": "OAuth token exchange",
     "assistants:protected": "Protected resource metadata",

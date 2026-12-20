@@ -13,6 +13,7 @@ from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
+from .condition_sample import ConditionSample
 from .conditions import test_fields
 from .editor import attach_conditions, read_conditions, ticket_field_choices
 from .facts import sample_facts
@@ -123,6 +124,8 @@ ACTIONS = (*DIRECT_ACTIONS, "table", *LATER_ACTIONS)
 
 
 class RuleForm(ReasonForm, EventForm):
+    condition_view = forms.CharField(required=False, widget=forms.HiddenInput)
+    sample_open = forms.CharField(required=False, widget=forms.HiddenInput)
     # Keep newly added, still empty rows across adjustments, including checkbox lists.
     action_rows = forms.MultipleChoiceField(
         required=False, choices=[(key, key) for key in ACTIONS], widget=forms.MultipleHiddenInput
@@ -202,6 +205,7 @@ class RuleForm(ReasonForm, EventForm):
             action,
             choices=ticket_field_choices(self.catalog),
         )
+        self.sample = ConditionSample(request, self.groups, self.catalog)
         self._actions(action, request.POST.getlist("action_rows"))
 
     def _actions(self, action, rows):

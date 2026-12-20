@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:29-0500\n"
+"POT-Creation-Date: 2026-12-20 08:13-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -290,6 +290,12 @@ msgstr "رد جديد"
 msgid "Overdue only"
 msgstr "المتأخر فقط"
 
+msgid "Complete the conditions to test them."
+msgstr "أكمل الشروط لاختبارها."
+
+msgid "Check the sample values."
+msgstr "راجع القيم التجريبية."
+
 msgid "All must match"
 msgstr "يجب تحقق جميع الشروط"
 
@@ -348,15 +354,44 @@ msgstr "أضف شرطًا إلى المجموعة."
 msgid "Remove notes and notifications or choose a later event."
 msgstr "أزِل الملاحظات والإشعارات أو اختر حدثًا لاحقًا."
 
+msgid "AND"
+msgstr "و"
+
+msgid "OR"
+msgstr "أو"
+
+#, python-format
+msgid "Add condition to group %(number)s"
+msgstr "إضافة شرط إلى المجموعة %(number)s"
+
+msgid "Add"
+msgstr "إضافة"
+
+#, python-format
+msgid "Remove group %(number)s"
+msgstr "إزالة المجموعة %(number)s"
+
+msgid "Condition matches"
+msgstr "الشرط متحقق"
+
+msgid "Does not match"
+msgstr "الشرط غير متحقق"
+
 msgid "With no conditions, All must match covers every ticket for this event."
 msgstr ""
 "في غياب الشروط، يشمل خيار «يجب تحقق جميع الشروط» كل تذكرة يقع فيها هذا الحدث."
+
+msgid "Done"
+msgstr "تم"
 
 msgid "Changing the team clears the assignee."
 msgstr "عند تغيير الفريق، يُلغى إسناد التذكرة إلى الموظف الحالي."
 
 msgid "Add action"
 msgstr "إضافة إجراء"
+
+msgid "No ticket routing tables have been published."
+msgstr "لم يُنشر أي جدول لتوجيه التذاكر."
 
 msgid ""
 "To use a decision table, remove the direct team and priority actions first."
@@ -365,17 +400,44 @@ msgstr "لاستخدام جدول قرارات، أزِل أولًا إجراء�
 msgid "To set the team or priority directly, remove the lookup first."
 msgstr "لتحديد الفريق أو الأولوية مباشرةً، أزِل إجراء البحث أولًا."
 
-msgid "No ticket routing tables have been published."
-msgstr "لم يُنشر أي جدول لتوجيه التذاكر."
-
 msgid "You can preview the rule before entering a reason."
 msgstr "يمكنك معاينة القاعدة قبل إدخال السبب."
 
-msgid "AND"
-msgstr "و"
+msgid "Test conditions"
+msgstr "اختبار الشروط"
 
-msgid "OR"
-msgstr "أو"
+msgid ""
+"Enter sample values to see which conditions match. Nothing is saved and no "
+"actions run."
+msgstr ""
+"أدخل قيمًا تجريبية لمعرفة الشروط التي تتحقق. لن تُحفظ أي بيانات ولن يُنفّذ أي "
+"إجراء."
+
+msgid "Checking…"
+msgstr "جارٍ التحقق…"
+
+msgid "Could not test the conditions. Try again."
+msgstr "تعذّر اختبار الشروط. حاول مرة أخرى."
+
+msgid "This sample matches."
+msgstr "هذا المثال يستوفي الشروط."
+
+msgid "This sample does not match."
+msgstr "هذا المثال لا يستوفي الشروط."
+
+msgid "Condition view"
+msgstr "طريقة عرض الشروط"
+
+msgid "Logic tree"
+msgstr "شجرة المنطق"
+
+msgid "Grouped rows"
+msgstr "صفوف مجمّعة"
+
+msgid ""
+"Select a condition to edit it. Select AND or OR to switch how a group "
+"matches."
+msgstr "اختر شرطًا لتعديله. اختر «و» أو «أو» لتغيير طريقة تقييم شروط المجموعة."
 
 msgid "Another group already has this name."
 msgstr "هناك مجموعة أخرى تحمل هذا الاسم بالفعل."

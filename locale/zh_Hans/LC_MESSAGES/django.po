@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:29-0500\n"
+"POT-Creation-Date: 2026-12-20 08:13-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -250,6 +250,12 @@ msgstr "新回复"
 msgid "Overdue only"
 msgstr "仅显示逾期项"
 
+msgid "Complete the conditions to test them."
+msgstr "请先填写完整的条件，再进行测试。"
+
+msgid "Check the sample values."
+msgstr "请检查示例值。"
+
 msgid "All must match"
 msgstr "全部匹配"
 
@@ -308,14 +314,43 @@ msgstr "请在组中添加一个条件。"
 msgid "Remove notes and notifications or choose a later event."
 msgstr "请移除备注和通知，或选择工单创建后的事件。"
 
+msgid "AND"
+msgstr "且"
+
+msgid "OR"
+msgstr "或"
+
+#, python-format
+msgid "Add condition to group %(number)s"
+msgstr "向第 %(number)s 组添加条件"
+
+msgid "Add"
+msgstr "添加"
+
+#, python-format
+msgid "Remove group %(number)s"
+msgstr "移除第 %(number)s 组"
+
+msgid "Condition matches"
+msgstr "条件匹配"
+
+msgid "Does not match"
+msgstr "不匹配"
+
 msgid "With no conditions, All must match covers every ticket for this event."
 msgstr "未设置条件时，选择“全部匹配”会匹配触发此事件的所有工单。"
+
+msgid "Done"
+msgstr "完成"
 
 msgid "Changing the team clears the assignee."
 msgstr "更换团队会清空当前负责人。"
 
 msgid "Add action"
 msgstr "添加操作"
+
+msgid "No ticket routing tables have been published."
+msgstr "尚未发布工单分派表。"
 
 msgid ""
 "To use a decision table, remove the direct team and priority actions first."
@@ -324,17 +359,43 @@ msgstr "要使用决策表，请先移除直接设置团队和优先级的操作
 msgid "To set the team or priority directly, remove the lookup first."
 msgstr "要直接设置团队或优先级，请先移除查询操作。"
 
-msgid "No ticket routing tables have been published."
-msgstr "尚未发布工单分派表。"
-
 msgid "You can preview the rule before entering a reason."
 msgstr "您可以先预览规则，再填写原因。"
 
-msgid "AND"
-msgstr "且"
+msgid "Test conditions"
+msgstr "测试条件"
 
-msgid "OR"
-msgstr "或"
+msgid ""
+"Enter sample values to see which conditions match. Nothing is saved and no "
+"actions run."
+msgstr ""
+"输入示例值，查看哪些条件匹配。系统不会保存任何内容，也不会执行任何操作。"
+
+msgid "Checking…"
+msgstr "正在检查…"
+
+msgid "Could not test the conditions. Try again."
+msgstr "无法测试条件。请重试。"
+
+msgid "This sample matches."
+msgstr "此示例匹配。"
+
+msgid "This sample does not match."
+msgstr "此示例不匹配。"
+
+msgid "Condition view"
+msgstr "条件视图"
+
+msgid "Logic tree"
+msgstr "逻辑树"
+
+msgid "Grouped rows"
+msgstr "分组行"
+
+msgid ""
+"Select a condition to edit it. Select AND or OR to switch how a group "
+"matches."
+msgstr "选择一个条件进行编辑。选择“且”或“或”可切换组内条件的匹配方式。"
 
 msgid "Another group already has this name."
 msgstr "已有其他组使用此名称。"

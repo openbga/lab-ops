@@ -1,0 +1,5 @@
+{% load i18n ui %}
+<span class="vr-rule-mark" data-rule-mark="{{ name }}" hidden>
+  <span data-match="true">{% icon name="check-circle-fill" %}<span class="visually-hidden">{% translate "Condition matches" %}</span></span>
+  <span data-match="false">{% icon name="x-circle-fill" %}<span class="visually-hidden">{% translate "Does not match" %}</span></span>
+</span>

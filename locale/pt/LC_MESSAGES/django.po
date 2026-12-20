@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 07:29-0500\n"
+"POT-Creation-Date: 2026-12-20 08:13-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -269,6 +269,12 @@ msgstr "Nova resposta"
 msgid "Overdue only"
 msgstr "Apenas em atraso"
 
+msgid "Complete the conditions to test them."
+msgstr "Complete as condições para as testar."
+
+msgid "Check the sample values."
+msgstr "Verifique os valores de exemplo."
+
 msgid "All must match"
 msgstr "Todas têm de ser cumpridas"
 
@@ -327,16 +333,45 @@ msgstr "Adicione uma condição ao grupo."
 msgid "Remove notes and notifications or choose a later event."
 msgstr "Remova as notas e as notificações ou escolha um evento posterior."
 
+msgid "AND"
+msgstr "E"
+
+msgid "OR"
+msgstr "OU"
+
+#, python-format
+msgid "Add condition to group %(number)s"
+msgstr "Adicionar condição ao grupo %(number)s"
+
+msgid "Add"
+msgstr "Adicionar"
+
+#, python-format
+msgid "Remove group %(number)s"
+msgstr "Remover grupo %(number)s"
+
+msgid "Condition matches"
+msgstr "A condição verifica-se"
+
+msgid "Does not match"
+msgstr "Não se verifica"
+
 msgid "With no conditions, All must match covers every ticket for this event."
 msgstr ""
 "Sem condições, «Todas têm de ser cumpridas» abrange todos os tickets em que "
 "ocorre este evento."
+
+msgid "Done"
+msgstr "Concluir"
 
 msgid "Changing the team clears the assignee."
 msgstr "Ao mudar de equipa, o ticket deixa de estar atribuído a uma pessoa."
 
 msgid "Add action"
 msgstr "Adicionar ação"
+
+msgid "No ticket routing tables have been published."
+msgstr "Não foi publicada nenhuma tabela de encaminhamento de tickets."
 
 msgid ""
 "To use a decision table, remove the direct team and priority actions first."
@@ -349,17 +384,46 @@ msgstr ""
 "Para definir diretamente a equipa ou a prioridade, remova primeiro a "
 "consulta."
 
-msgid "No ticket routing tables have been published."
-msgstr "Não foi publicada nenhuma tabela de encaminhamento de tickets."
-
 msgid "You can preview the rule before entering a reason."
 msgstr "Pode pré-visualizar a regra antes de indicar o motivo."
 
-msgid "AND"
-msgstr "E"
+msgid "Test conditions"
+msgstr "Testar condições"
 
-msgid "OR"
-msgstr "OU"
+msgid ""
+"Enter sample values to see which conditions match. Nothing is saved and no "
+"actions run."
+msgstr ""
+"Introduza valores de exemplo para ver quais as condições que se verificam. "
+"Não será guardado nada nem será executada nenhuma ação."
+
+msgid "Checking…"
+msgstr "A verificar…"
+
+msgid "Could not test the conditions. Try again."
+msgstr "Não foi possível testar as condições. Tente novamente."
+
+msgid "This sample matches."
+msgstr "Este exemplo cumpre as condições."
+
+msgid "This sample does not match."
+msgstr "Este exemplo não cumpre as condições."
+
+msgid "Condition view"
+msgstr "Vista das condições"
+
+msgid "Logic tree"
+msgstr "Árvore lógica"
+
+msgid "Grouped rows"
+msgstr "Linhas agrupadas"
+
+msgid ""
+"Select a condition to edit it. Select AND or OR to switch how a group "
+"matches."
+msgstr ""
+"Selecione uma condição para a editar. Selecione «E» ou «OU» para alterar a "
+"forma de avaliar o grupo."
 
 msgid "Another group already has this name."
 msgstr "Já existe outro grupo com este nome."

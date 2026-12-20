@@ -98,3 +98,255 @@
 .vr-ticket-editor .vr-form-section > legend ~ * {
   clear: both;
 }
+
+/* The tree opens one of the ordinary rows below the diagram. */
+.vr-rule-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vr-space-1);
+  margin-block-end: var(--vr-stack);
+}
+
+.vr-rule-switch [aria-pressed="true"] {
+  background: var(--vr-ink);
+  color: var(--vr-on-ink);
+}
+
+.vr-show-tree .vr-rule-group {
+  padding: var(--vr-space-3);
+  margin-block-start: var(--vr-stack);
+  background: var(--vr-surface-2);
+  border-radius: var(--vr-radius-lg);
+}
+
+.vr-show-tree .vr-rule-group > :not(.vr-rule-condition),
+.vr-show-tree .vr-rule-join {
+  display: none !important;
+}
+
+.vr-rule-tree > .vr-rule-fork {
+  padding: var(--vr-space-4);
+  background: var(--vr-surface-2);
+  border-radius: var(--vr-radius-lg);
+}
+
+.vr-rule-fork {
+  --vr-branch-line: var(--vr-border-width-lg) solid var(--vr-border-strong);
+  --vr-branch-length: var(--vr-space-6);
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.vr-rule-node {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: var(--vr-space-1);
+  padding: var(--vr-space-1);
+  background: var(--vr-surface);
+  border-radius: var(--vr-radius-lg);
+  box-shadow: var(--vr-shadow-panel);
+}
+
+.vr-rule-node > small,
+.vr-rule-node > .vr-rule-gate {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+.vr-rule-node .btn {
+  padding-inline: var(--vr-space-2);
+}
+
+.vr-rule-gate {
+  font-weight: var(--vr-font-weight-bold);
+  background: var(--vr-count);
+  color: var(--vr-on-count);
+}
+
+.vr-rule-gate[data-logic="any"] {
+  background: var(--vr-info-bg);
+  color: var(--vr-info-text);
+}
+
+.vr-rule-branches {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  margin-inline-start: var(--vr-branch-length);
+}
+
+.vr-rule-branches::before {
+  content: "";
+  position: absolute;
+  inset-inline-end: 100%;
+  inset-block-start: 50%;
+  inline-size: var(--vr-branch-length);
+  border-block-start: var(--vr-branch-line);
+}
+
+.vr-rule-branch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-block: var(--vr-space-2);
+  padding-inline-start: var(--vr-branch-length);
+}
+
+.vr-rule-branch::before,
+.vr-rule-branch::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  block-size: 50%;
+  border-inline-start: var(--vr-branch-line);
+}
+
+.vr-rule-branch::before {
+  inset-block-start: 0;
+  inline-size: var(--vr-branch-length);
+  border-block-end: var(--vr-branch-line);
+}
+
+.vr-rule-branch::after {
+  inset-block-end: 0;
+}
+
+.vr-rule-branch:first-child::before {
+  border-inline-start: 0;
+}
+
+.vr-rule-branch:last-child::after {
+  display: none;
+}
+
+.vr-rule-leaf {
+  flex: 1;
+  min-inline-size: 0;
+  max-inline-size: var(--vr-reading-grid-width);
+  padding: var(--vr-space-3) var(--vr-space-4);
+  gap: var(--vr-space-3);
+  text-align: start;
+  white-space: normal;
+  background: var(--vr-surface);
+  box-shadow: var(--vr-shadow-panel);
+}
+
+.vr-rule-leaf[aria-expanded="true"] {
+  border-color: var(--vr-focus);
+  background: var(--vr-row-hover);
+}
+
+.vr-rule-label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--vr-font-size-5);
+  line-height: var(--vr-line-height-base);
+}
+
+.vr-rule-label small {
+  display: block;
+  color: var(--vr-text-muted);
+  font-size: var(--vr-font-size-3);
+  font-weight: var(--vr-font-weight-medium);
+}
+
+.vr-rule-sample {
+  margin-block-start: var(--vr-stack);
+  padding: var(--vr-space-3);
+  border: var(--vr-border-width) solid var(--vr-border);
+  border-radius: var(--vr-radius-lg);
+}
+
+.vr-rule-sample summary {
+  color: var(--vr-pen);
+  font-weight: var(--vr-font-weight-semibold);
+}
+
+.vr-rule-sample p,
+.vr-rule-sample [role="status"] {
+  margin-block-start: var(--vr-space-2);
+}
+
+.vr-rule-sample [role="status"] {
+  font-weight: var(--vr-font-weight-bold);
+}
+
+.vr-ticket-editor [data-match="true"] {
+  color: var(--vr-success-text);
+}
+
+.vr-ticket-editor [data-match="false"] {
+  color: var(--vr-danger-text);
+}
+
+.vr-rule-condition > .vr-rule-mark {
+  float: inline-start;
+  margin-inline-end: var(--vr-space-2);
+}
+
+@media (max-width: 767.98px) {
+  .vr-rule-tree > .vr-rule-fork {
+    padding: var(--vr-space-2);
+  }
+
+  .vr-rule-fork {
+    --vr-branch-length: var(--vr-space-4);
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .vr-rule-branches {
+    margin-inline-start: var(--vr-space-2);
+  }
+
+  .vr-rule-branches::before {
+    display: none;
+  }
+
+  .vr-rule-branch:first-child::before {
+    border-inline-start: var(--vr-branch-line);
+  }
+
+  /* A stacked subgroup starts at its gate, above the midpoint of its children. */
+  .vr-rule-branch:has(> .vr-rule-fork) {
+    --vr-gate-offset: calc(var(--vr-space-2) + var(--vr-space-1) + var(--vr-touch-target) / 2);
+  }
+
+  .vr-rule-branch:has(> .vr-rule-fork)::before {
+    block-size: var(--vr-gate-offset);
+  }
+
+  .vr-rule-branch:has(> .vr-rule-fork)::after {
+    block-size: calc(100% - var(--vr-gate-offset));
+  }
+
+  .vr-rule-node {
+    display: flex;
+    flex-wrap: wrap;
+    inline-size: fit-content;
+  }
+
+  .vr-rule-node > small {
+    display: none;
+  }
+
+  .vr-rule-node .btn {
+    min-inline-size: var(--vr-touch-target);
+    min-block-size: var(--vr-touch-target);
+  }
+
+  .vr-rule-leaf {
+    max-inline-size: none;
+    padding: var(--vr-space-2);
+    gap: var(--vr-space-2);
+  }
+
+  .vr-rule-sample summary {
+    min-block-size: var(--vr-touch-target);
+    padding-block: var(--vr-space-2);
+  }
+}

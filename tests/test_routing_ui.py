@@ -106,7 +106,9 @@ def test_actor_boundaries_no_configuration_or_ticket_text(
         assert b"Private ticket text" not in page.content
     assert b"Retain the office copy" in page.content
     assert b"Monthly review" in page.content
+    assert client.get(url("check")).status_code == 405
     client.force_login(staff("reviewer", "supervisor"))
+    assert client.post(url("check"), draft()).status_code == 403
     assert b"Call team" in client.get(url("list")).content
     page = client.get(url("detail", rule))
     for phrase in (ticket.number, "Matched", "Priority set to High", "Internal note added"):
@@ -416,6 +418,10 @@ def test_answer_input_precision_type_change_and_hidden_values(client, editor, ca
     )
     invalid = client.post(url("create"), {**post, "t0_0_value": "1e2"})
     assert "t0_0_value" in invalid.context["form"].errors
+    sample = {**post, f"sample-{key}": "1.2344"}
+    assert not client.post(url("check"), sample).json()["matched"]
+    sample[f"sample-{key}"] = "1.2345"
+    assert client.post(url("check"), sample).json()["matched"]
     assert client.post(url("create"), post).status_code == 302
     rule = Rule.objects.get()
     page = client.post(url("try"), {"event": "created", key: "1.2344"})
@@ -424,6 +430,8 @@ def test_answer_input_precision_type_change_and_hidden_values(client, editor, ca
     assert page.context["decision"].steps[0].matched
     field.holds_patient_information = True
     field.save(update_fields=["holds_patient_information"])
+    rejected = client.post(url("check"), sample)
+    assert "error" in rejected.json() and b"1.2345" not in rejected.content
     for path in (url("list"), url("detail", rule), url("change", rule), url("try")):
         page = client.get(path)
         assert b"Estimated cost" not in page.content
@@ -528,3 +536,66 @@ def test_empty_groups_have_local_errors_and_stop_alone_is_not_an_action(client, 
     form = client.post(path, draft(priority="", stop="on")).context["form"]
     assert "Choose at least one action" in str(form.non_field_errors())
     assert not Rule.objects.exists()
+
+
+def test_check_is_read_only_and_uses_the_same_group_and_change_logic(client, editor):
+    post = {
+        "event": "priority",
+        "counts": "1,2",
+        "group0": "all",
+        "group1": "any",
+        "t0_0_field": "channel",
+        "t0_0_previous": "channel",
+        "t0_0_op": "in",
+        "t0_0_value": ["phone", "fax"],
+        "t1_0_field": "from.priority",
+        "t1_0_previous": "from.priority",
+        "t1_0_op": "empty",
+        "t1_1_field": "to.priority",
+        "t1_1_previous": "to.priority",
+        "t1_1_op": "eq",
+        "t1_1_value": "urgent",
+        "sample-channel": "phone",
+        "sample-to.priority": "high",
+    }
+    path = url("check")
+    response = client.post(path, post)
+    assert "no-store" in response["Cache-Control"]
+    assert response.json() == {"matched": True, "tests": [True, True, False]}
+    # An unchanged value does not supply either side of a change.
+    post["sample-from.priority"] = "high"
+    assert client.post(path, post).json() == {"matched": False, "tests": [True, False, False]}
+    post["group0"] = "any"
+    assert client.post(path, post).json()["matched"]
+    assert "error" in client.post(path, {**post, "counts": "1,0"}).json()
+    assert "error" in client.post(path, {**post, "sample-channel": "unknown"}).json()
+    assert "error" in client.post(path, {**post, "t0_0_previous": "priority"}).json()
+    assert client.post(path, {**post, "counts": "51"}).status_code == 400
+    assert client.post(path, draft()).json() == {"matched": True, "tests": []}
+    assert not Rule.objects.exists()
+    assert not RuleRun.objects.exists()
+    assert not ServiceRequest.objects.exists()
+
+
+def test_sample_and_view_survive_adjustment_but_are_never_published(client, editor):
+    post = draft(
+        counts="1",
+        t0_0_field="channel",
+        t0_0_previous="channel",
+        t0_0_op="eq",
+        t0_0_value="phone",
+        condition_view="rows",
+        sample_open="1",
+        **{"sample-channel": "fax"},
+    )
+    page = client.post(url("create"), {**post, "adjust": "add-group"})
+    form = page.context["form"]
+    assert form["condition_view"].value() == "rows"
+    assert form["sample_open"].value() == "1"
+    assert form.sample["channel"].value() == "fax"
+    assert client.post(url("create"), post).status_code == 302
+    rule = Rule.objects.get()
+    assert rule.current.conditions == {"all": [{"field": "channel", "op": "eq", "value": "phone"}]}
+    reopened = client.get(url("change", rule)).context["form"]
+    assert not reopened["condition_view"].value()
+    assert not reopened.sample["channel"].value()

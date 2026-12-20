@@ -31,6 +31,7 @@ def test_ticket_rule_editor_and_trial(page: Page, view: View, sign_in_as):
     expect(page.locator("#vr-documentation")).to_contain_text("Route new tickets")
     page.get_by_role("button", name="Close documentation").click()
     name.fill("Review incoming calls")
+    dialog.get_by_role("button", name="Grouped rows").press("Enter")
     dialog.get_by_role("button", name="Add group").press("Enter")
     expect(field(dialog, "Match within group")).to_be_focused()
     pick(field(dialog, "Field"), value="channel")
@@ -86,6 +87,7 @@ def test_ticket_rule_editor_and_trial(page: Page, view: View, sign_in_as):
     assert not RuleRun.objects.filter(rule__current__name="Review incoming calls").exists()
     page.get_by_role("link", name="Review incoming calls").click()
     page.get_by_role("link", name="Edit ticket rule").click()
+    dialog.get_by_role("button", name="Grouped rows").click()
     dialog.get_by_role("button", name="Remove Set priority").press("Enter")
     expect(dialog.locator("#rule-actions")).to_be_focused()
     page.keyboard.press("Escape")
@@ -192,6 +194,120 @@ def test_condition_rows_fit_a_right_to_left_dialog(page: Page):
     expect(dialog.locator("input[name=name]")).to_be_focused()
     for width in (1280, 360, 430):
         page.set_viewport_size({"width": width, "height": 840})
+        dialog.locator("[data-rule-view=tree]").click()
+        expect(dialog.locator("[data-rule-leaf]")).to_be_visible()
+        assert dialog.locator("#vr-form-content").evaluate("el => el.scrollWidth <= el.clientWidth")
+        dialog.locator("[data-rule-view=rows]").click()
         expect(dialog.locator("button[value=remove-0-0]")).to_be_in_viewport()
         assert dialog.locator("#vr-form-content").evaluate("el => el.scrollWidth <= el.clientWidth")
+    assert not page.console_errors
+
+
+def test_logic_tree_and_sample_share_the_draft(page: Page, view: View):
+    from routing.models import RuleRun
+    from routing.services import create_rule
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("visual-editor", password, "admin")
+    rule = create_rule(
+        actor=admin,
+        name="Review calls and faxes",
+        event="client_reply",
+        conditions={
+            "all": [
+                {"field": "channel", "op": "in", "value": ["phone", "fax"]},
+                {
+                    "any": [
+                        {"field": "priority", "op": "eq", "value": "high"},
+                        {"field": "priority", "op": "eq", "value": "urgent"},
+                    ]
+                },
+            ]
+        },
+        priority="urgent",
+        notify=["leads"],
+        reason="Review incoming calls.",
+    )
+    sign_in(page, admin.username, password)
+    page.goto(f"/setup/rules/{rule.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    tree = dialog.get_by_role("button", name="Logic tree")
+    rows = dialog.get_by_role("button", name="Grouped rows")
+    expect(tree).to_have_attribute("aria-pressed", "true")
+    leaf = dialog.locator("[data-rule-leaf=t0_0_field]")
+    expect(leaf).to_contain_text("Phone, Fax")
+    leaf.press("Enter")
+    expect(field(dialog, "Field")).to_be_focused()
+    pick(field(dialog, "Comparison"), value="eq")
+    expect(field(dialog, "Value")).to_be_focused()
+    pick(field(dialog, "Value"), value="phone")
+    dialog.get_by_role("button", name="Done").press("Enter")
+    expect(leaf).to_be_focused()
+    expect(leaf).to_contain_text("Phone")
+    expect(leaf).not_to_contain_text("Fax")
+    sample = dialog.locator("[data-rule-check]")
+    sample.get_by_text("Test conditions").press("Enter")
+    status = sample.get_by_role("status")
+    pick(field(sample, "Channel"), value="fax")
+    pick(field(sample, "Priority"), value="urgent")
+    expect(status).to_have_text("This sample does not match.")
+    expect(leaf.locator("[data-match=false]")).to_be_visible()
+    outer = dialog.locator("[data-rule-gate=group0]")
+    outer.press("Enter")
+    expect(status).to_have_text("This sample matches.")
+    rows.press("Enter")
+    expect(dialog.locator("select[name=group0]")).to_have_value("any")
+    expect(dialog.locator("select[name=t0_0_value]")).to_have_value("phone")
+    expect(dialog.locator(".vr-rule-condition [data-match=true]:visible")).to_have_count(1)
+    pick(field(dialog, "Match within group"), value="all")
+    expect(status).to_have_text("This sample does not match.")
+    tree.press("Enter")
+    expect(outer).to_have_attribute("data-logic", "any")
+    expect(dialog.locator("[data-rule-gate=group1]")).to_have_attribute("data-logic", "all")
+    dialog.get_by_role("button", name="Add condition to group 1").press("Enter")
+    expect(dialog.locator("select[name=t1_2_field] + .ts-wrapper [role=combobox]")).to_be_focused()
+    expect(status).to_have_text("Complete the conditions to test them.")
+    expect(sample.locator("select[name=sample-channel]")).to_have_value("fax")
+    dialog.get_by_role("button", name="Remove condition 3 in group 1").click()
+    expect(status).to_have_text("This sample does not match.")
+    dialog.get_by_role("button", name="Preview rule").press("Enter")
+    expect(dialog.locator("#rule-preview")).to_be_focused()
+    expect(dialog.locator("#rule-preview")).to_contain_text(" or ")
+    expect(status).to_have_text("This sample does not match.")
+    fit(page)
+    assert not RuleRun.objects.exists()
+    assert rule.revisions.count() == 1
+    assert not page.console_errors
+
+
+def test_new_tree_reveals_incomplete_conditions_and_recovers(page: Page):
+    from routing.models import Rule
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("condition-author", password, "admin")
+    sign_in(page, admin.username, password)
+    page.goto("/setup/rules/new/")
+    dialog = page.get_by_role("dialog")
+    field(dialog, "Name").fill("Review phone calls")
+    dialog.get_by_role("button", name="Add group").press("Enter")
+    expect(field(dialog, "Field")).to_be_focused()
+    pick(field(dialog, "Field"), value="channel")
+    expect(field(dialog, "Comparison")).to_be_focused()
+    dialog.get_by_role("button", name="Done").click()
+    dialog.get_by_role("button", name="Set priority", exact=True).click()
+    pick(field(dialog, "Set priority"), value="high")
+    dialog.get_by_role("button", name="Preview rule").click()
+    expect(field(dialog, "Value")).to_be_focused()
+    expect(dialog.get_by_role("button", name="Grouped rows")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    pick(field(dialog, "Value"), value="phone")
+    dialog.get_by_role("button", name="Logic tree").click()
+    expect(dialog.locator("[data-rule-leaf]")).to_contain_text("Phone")
+    field(dialog, "Reason").fill("Route calls to the priority queue.")
+    dialog.get_by_role("button", name="Create ticket rule").click()
+    expect(page.get_by_role("heading", name="Review phone calls")).to_be_visible()
+    assert Rule.objects.get().current.conditions == {
+        "all": [{"any": [{"field": "channel", "op": "eq", "value": "phone"}]}]
+    }
     assert not page.console_errors

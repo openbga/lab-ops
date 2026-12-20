@@ -1,0 +1,35 @@
+{% load i18n ui %}
+<div class="vr-rule-fork" role="group" aria-labelledby="gate-{{ mode.name }}">
+  <div class="vr-rule-node">
+    {% if group %}<small>Group {{ group }}</small>{% endif %}
+    <button type="button" class="btn btn-outline-secondary vr-rule-gate" id="gate-{{ mode.name }}" data-rule-gate="{{ mode.name }}">
+      <span data-mode="all">{% translate "AND" %}<span class="visually-hidden"> · {% translate "All must match" %}</span></span>
+      <span data-mode="any">{% translate "OR" %}<span class="visually-hidden"> · {% translate "Any can match" %}</span></span>
+      <span class="visually-hidden">{% if group %}Group {{ group }}{% else %}Main conditions{% endif %}</span>
+      {% icon name="arrow-down-up" %}
+    </button>
+    {% if group %}
+      <button class="btn btn-link" aria-label="{% blocktranslate with number=group %}Add condition to group {{ number }}{% endblocktranslate %}" type="submit" name="adjust" value="add-{{ group }}"{% if not can_add %} disabled{% endif %}>{% icon name="plus-lg" %} {% translate "Add" %}</button>
+      {% blocktranslate with number=group asvar remove_group %}Remove group {{ number }}{% endblocktranslate %}
+      <button class="btn btn-outline-danger" type="submit" name="adjust" value="remove-group-{{ group }}" title="{{ remove_group }}">{% icon name="x-lg" %}<span class="visually-hidden">{{ remove_group }}</span></button>
+    {% endif %}
+  </div>
+  <div class="vr-rule-branches">
+    {% for row in rows %}
+      <div class="vr-rule-branch">
+        <button type="button" class="btn btn-outline-secondary vr-rule-leaf" aria-controls="condition-{{ row.field.name }}" aria-expanded="false" data-rule-leaf="{{ row.field.name }}" data-placeholder="{% translate 'Choose…' %}">
+          {% include "routing/check_mark.html" with name=row.field.name only %}
+          <span class="vr-rule-label"><small></small> <strong></strong></span>
+          {% icon name="pencil-square" %}
+        </button>
+      </div>
+    {% empty %}
+      {% if not groups %}<div class="vr-rule-branch"><span class="vr-form-note">{% translate "Add a condition to the group." %}</span></div>{% endif %}
+    {% endfor %}
+    {% for child, items in groups %}
+      <div class="vr-rule-branch">
+        {% include "routing/branches.html" with mode=child rows=items group=forloop.counter can_add=can_add only %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
