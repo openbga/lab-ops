@@ -1260,6 +1260,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When you leave all seven days empty on a new business calendar, the form asks for opening hours only once.
 
+- **Fixed:** Show Add Email errors once (2026-12-19, Email addresses)
+
+  If you submit a missing or invalid address, the error summary appears only in Add Email Address.
+
 - **Changed:** Container image uses Python 3.14.11 (2026-12-17)
 
   The application image now runs Python 3.14.11 with the same deployment settings.

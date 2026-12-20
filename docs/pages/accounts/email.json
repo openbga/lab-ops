@@ -58,7 +58,7 @@
         },
         {
           "label": "Email",
-          "description": "Required valid new address in Add Email Address; stored lowercase. Duplicate addresses already on this account are refused."
+          "description": "Enter a new address under Add Email Address. If the address is missing, invalid or already on this account, correct it in the highlighted Email field and select Add Email again. Addresses are stored in lowercase."
         },
         {
           "label": "Add Email",
@@ -77,6 +77,9 @@
     "config/settings.py",
     "templates/allauth/layouts/base.html",
     "templates/allauth/layouts/manage.html",
+    "templates/allauth/elements/form__manage.html",
+    "templates/includes/form_page.html",
+    "accounts/tests/test_email.py",
     "uv.lock",
     "accounts/models.py"
   ]
