@@ -5750,6 +5750,11 @@ details.card:not([open]) > summary.card-header {
     text-transform: uppercase;
   }
 
+  /* Keep long labels such as Responsibilities whole and the values aligned. */
+  .vr-table-wide-labels > tbody > tr > [data-vr-label]::before {
+    min-inline-size: min(10em, 50%);
+  }
+
   table.vr-table:not(.vr-table-scroll) > :is(tbody, tfoot) > tr > th[scope="row"] {
     flex-wrap: wrap;
     padding-bottom: var(--vr-space-2);

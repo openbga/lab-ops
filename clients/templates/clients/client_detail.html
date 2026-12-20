@@ -125,7 +125,7 @@ Contacts have no page of their own: the name links to the edit form for those wh
 {% panel title="Contacts" heading_id="contacts-heading" count=contacts|length table=True class="mb-3" %}
   {% fill actions %}{% if can_manage_clients %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clients:contact-create' client.pk %}">Add contact</a>{% endif %}{% endfill %}
   {% list_results items=contacts empty_title="No contacts yet" empty_body="Add the people at this organization the laboratory deals with." %}
-    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+    <div class="vr-table-wrap"><table class="table table-hover vr-table vr-table-wide-labels">
       <thead><tr><th scope="col">Name</th><th scope="col">Responsibilities</th><th scope="col">Sites served</th><th scope="col">Email</th><th scope="col">Phone</th></tr></thead>
       <tbody>
         {% for contact in contacts %}

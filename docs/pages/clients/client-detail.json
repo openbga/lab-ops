@@ -304,7 +304,8 @@
     {
       "title": "Contacts",
       "paragraphs": [
-        "The people the laboratory deals with at this organization, active contacts first, then by name. A contact has no page of its own: for those who may change contacts the name opens the contact form."
+        "Active contacts appear first, then inactive contacts. Each group is in name order. If you can edit contacts, select a name to open the contact form.",
+        "On a phone, check Responsibilities and Sites served on each contact’s card to find the right person to call or email."
       ],
       "items": [
         {
@@ -389,6 +390,8 @@
     "clients/timeline.py",
     "accounts/admin.py",
     "clients/templates/clients/client_detail.html",
+    "static/css/app.css",
+    "static/js/app.js",
     "desk/report_forms.py",
     "desk/report_views.py",
     "desk/reporting.py",
