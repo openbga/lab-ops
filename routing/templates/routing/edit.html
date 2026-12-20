@@ -1,45 +1,65 @@
 {% extends "base.html" %}
-{% load static ui %}
+{% load i18n static ui %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/ticket-rules.css' %}">{% endblock %}
 {% block extra_js %}<script src="{% static 'js/ticket-rules.js' %}" defer></script>{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
-{% form_page form=form id="rule-editor" class="vr-form-wide" cancel_url=cancel_url submit_label=submit_label %}
+{% form_page form=form id="rule-editor" class="vr-form-wide vr-ticket-editor" cancel_url=cancel_url submit_label=submit_label %}
   {% if preview %}
     {% notice tone="info" label="Preview" focus=True id="rule-preview" %}
-      <strong>{{ preview.name }}</strong> · {{ preview.when }}
-      <div>{{ preview.criteria }}</div><div>{{ preview.actions }}</div>
+      <strong>{{ preview.name }}</strong>
+      <dl class="vr-facts">
+        {% fact label="Event" value=preview.when %}
+        {% fact label="Conditions" value=preview.criteria wide=True %}
+        {% fact label="Actions" value=preview.actions wide=True %}
+      </dl>
       <div>No changes saved.</div>
     {% endnotice %}
-    {% for warning in preview.warnings %}{% notice tone="warning" %}{{ warning }}{% endnotice %}{% endfor %}
+    {% for warning in preview.warnings %}{% notice tone="warning" class="vr-rule-warning" %}{{ warning }}{% endnotice %}{% endfor %}
   {% endif %}
   <fieldset class="vr-form-section" data-rule-focus="{{ form.focus }}">
-    <legend>When to run</legend>
+    <legend>{% icon name="clock-history" %} When to run</legend>
     {{ form.expected_revision }}
-    {{ form.name.as_field_group }}
     {% include "routing/event.html" with form=form only %}
   </fieldset>
   {% include "routing/conditions.html" with form=form only %}
   <fieldset class="vr-form-section">
-    <legend>Actions</legend>
-    <p class="vr-form-note">Moving a restricted ticket changes who can open it.{% if not form.changes %}{% if form.locations %} A placement rule that assigns a team runs first and stops the list.{% else %} A team chosen by staff when raising the ticket is kept.{% endif %}{% endif %}</p>
-    <div class="row g-3">
-      <div class="col-12 col-md-6">{{ form.team.as_field_group }}</div>
-      <div class="col-12 col-md-6">{{ form.priority.as_field_group }}</div>
-      <div class="col-12">{{ form.table.as_field_group }}</div>
-      {% if form.changes %}
-        <div class="col-12">{{ form.note.as_field_group }}</div>
-        <div class="col-12 col-md-6">{{ form.notify.as_field_group }}</div>
-        <div class="col-12 col-md-6">{{ form.staff.as_field_group }}</div>
-      {% endif %}
-      <div class="col-12">{{ form.stop.as_field_group }}</div>
-    </div>
+    <legend id="rule-actions" tabindex="-1">{% icon name="list-check" %} Actions</legend>
+    {{ form.action_rows }}
+    {% if form.intake_conflict %}
+      {% notice tone="warning" %}{% translate "Remove notes and notifications or choose a later event." %}{% endnotice %}
+    {% endif %}
+    {% if form.show_team_warning %}
+      <p class="vr-form-note">Moving a restricted ticket changes who can open it.{% if not form.changes %}{% if form.locations %} A placement rule that assigns a team runs first and stops the list.{% else %} A team chosen by staff when raising the ticket is kept.{% endif %}{% else %} {% translate "Changing the team clears the assignee." %}{% endif %}</p>
+    {% endif %}
+    {% for field in form.action_fields %}
+      <div class="vr-rule-action">
+        {{ field.as_field_group }}
+        <button type="submit" class="btn btn-outline-danger" name="adjust" value="remove-action-{{ field.name }}">Remove<span class="visually-hidden"> {{ field.label }}</span></button>
+      </div>
+    {% endfor %}
+    {% if form.action_options %}
+      <div class="vr-rule-options" role="group" aria-labelledby="rule-add">
+        <strong id="rule-add">{% translate "Add action" %}</strong>
+        {% for field in form.action_options %}
+          <button class="btn btn-outline-secondary" type="submit" name="adjust" value="add-action-{{ field.name }}">{% icon name="plus-lg" %} {{ field.label }}</button>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if form.no_tables %}
+      <p class="vr-form-note">{% translate "No ticket routing tables have been published." %}</p>
+    {% elif form.has_direct %}
+      <p class="vr-form-note">{% translate "To use a decision table, remove the direct team and priority actions first." %}</p>
+    {% elif form.has_table %}
+      <p class="vr-form-note">{% translate "To set the team or priority directly, remove the lookup first." %}</p>
+    {% endif %}
+    {{ form.stop.as_field_group }}
   </fieldset>
   <fieldset class="vr-form-section">
-    <legend>Record the change</legend>
-    <p class="vr-form-note">{% if rule %}Saving adds a revision for future events. Earlier runs keep their original revision.{% else %}Saving adds this rule to the end of the list for future events.{% endif %}</p>
+    <legend>{% icon name="pencil-square" %} Record the change</legend>
+    <p class="vr-form-note">{% translate "You can preview the rule before entering a reason." %} {% if rule %}Saving adds a revision for future events. Earlier runs keep their original revision.{% else %}Saving adds this rule to the end of the list for future events.{% endif %}</p>
     {{ form.reason.as_field_group }}
   </fieldset>
-  {% fill actions %}<button type="submit" name="preview" value="1" class="btn btn-outline-secondary">Preview rule</button>{% endfill %}
+  {% fill actions %}<button type="submit" name="preview" value="1" class="btn btn-outline-secondary">{% icon name="eye" %} Preview rule</button>{% endfill %}
 {% endform_page %}
 {% endblock %}

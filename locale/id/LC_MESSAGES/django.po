@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 04:04-0500\n"
+"POT-Creation-Date: 2026-12-20 07:29-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -260,6 +260,100 @@ msgstr "Balasan baru"
 
 msgid "Overdue only"
 msgstr "Hanya yang terlambat"
+
+msgid "All must match"
+msgstr "Semua harus cocok"
+
+msgid "Any can match"
+msgstr "Cukup satu yang cocok"
+
+msgid "Approval decision"
+msgstr "Keputusan persetujuan"
+
+msgid "Organization and site"
+msgstr "Organisasi dan lokasi"
+
+msgid "Form answers"
+msgstr "Jawaban formulir"
+
+msgid "Changed from"
+msgstr "Nilai sebelumnya"
+
+msgid "Changed to"
+msgstr "Nilai baru"
+
+msgid "Set team"
+msgstr "Tetapkan tim"
+
+msgid "Choose…"
+msgstr "Pilih…"
+
+msgid "Set priority"
+msgstr "Tetapkan prioritas"
+
+msgid "Look up in decision table"
+msgstr "Cari di tabel keputusan"
+
+msgid ""
+"The latest version supplies the team or priority. If no row matches, this "
+"rule does nothing."
+msgstr ""
+"Versi terbaru menentukan tim atau prioritas. Jika tidak ada baris yang "
+"cocok, aturan ini tidak melakukan tindakan apa pun."
+
+msgid "Internal note"
+msgstr "Catatan internal"
+
+msgid "Notify by role"
+msgstr "Beri tahu berdasarkan peran"
+
+msgid "Notify named staff"
+msgstr "Beri tahu staf yang dipilih"
+
+msgid "Choose an active team or remove this action."
+msgstr "Pilih tim yang aktif atau hapus tindakan ini."
+
+msgid "Add a condition to the group."
+msgstr "Tambahkan syarat ke grup."
+
+msgid "Remove notes and notifications or choose a later event."
+msgstr ""
+"Hapus catatan dan notifikasi atau pilih peristiwa yang terjadi setelah tiket "
+"dibuat."
+
+msgid "With no conditions, All must match covers every ticket for this event."
+msgstr ""
+"Tanpa syarat, “Semua harus cocok” mencakup semua tiket yang mengalami "
+"peristiwa ini."
+
+msgid "Changing the team clears the assignee."
+msgstr "Jika tim berubah, tiket tidak lagi ditugaskan kepada siapa pun."
+
+msgid "Add action"
+msgstr "Tambahkan tindakan"
+
+msgid ""
+"To use a decision table, remove the direct team and priority actions first."
+msgstr ""
+"Untuk menggunakan tabel keputusan, hapus dulu tindakan yang menetapkan tim "
+"dan prioritas secara langsung."
+
+msgid "To set the team or priority directly, remove the lookup first."
+msgstr ""
+"Untuk menetapkan tim atau prioritas secara langsung, hapus dulu pencarian di "
+"tabel."
+
+msgid "No ticket routing tables have been published."
+msgstr "Belum ada tabel perutean tiket yang diterbitkan."
+
+msgid "You can preview the rule before entering a reason."
+msgstr "Anda dapat meninjau pratinjau aturan sebelum memasukkan alasan."
+
+msgid "AND"
+msgstr "DAN"
+
+msgid "OR"
+msgstr "ATAU"
 
 msgid "Another group already has this name."
 msgstr "Grup lain sudah menggunakan nama ini."

@@ -23,8 +23,8 @@
       "title": "Add a rule",
       "steps": [
         "As an administrator, select [[New ticket rule]].",
-        "Choose an event, set the conditions and actions, and give a reason.",
-        "Select [[Preview rule]] to check your choices, then [[Create ticket rule]]."
+        "Choose an event, set the conditions and use [[Add action]] to choose what happens.",
+        "Check [[Preview rule]], enter a [[Reason]] and select [[Create ticket rule]]."
       ]
     }
   ],

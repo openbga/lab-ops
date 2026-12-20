@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 04:04-0500\n"
+"POT-Creation-Date: 2026-12-20 07:29-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -263,6 +263,96 @@ msgstr "नया जवाब"
 
 msgid "Overdue only"
 msgstr "केवल समय सीमा पार कर चुके"
+
+msgid "All must match"
+msgstr "सभी शर्तें पूरी हों"
+
+msgid "Any can match"
+msgstr "कोई एक शर्त पूरी हो"
+
+msgid "Approval decision"
+msgstr "अनुमोदन का निर्णय"
+
+msgid "Organization and site"
+msgstr "संगठन और स्थान"
+
+msgid "Form answers"
+msgstr "फ़ॉर्म के जवाब"
+
+msgid "Changed from"
+msgstr "पिछला मान"
+
+msgid "Changed to"
+msgstr "नया मान"
+
+msgid "Set team"
+msgstr "टीम तय करें"
+
+msgid "Choose…"
+msgstr "चुनें…"
+
+msgid "Set priority"
+msgstr "प्राथमिकता तय करें"
+
+msgid "Look up in decision table"
+msgstr "निर्णय तालिका में खोजें"
+
+msgid ""
+"The latest version supplies the team or priority. If no row matches, this "
+"rule does nothing."
+msgstr ""
+"नवीनतम संस्करण से टीम या प्राथमिकता तय होती है। कोई भी पंक्ति मेल न खाने पर यह नियम "
+"कोई कार्रवाई नहीं करता।"
+
+msgid "Internal note"
+msgstr "आंतरिक नोट"
+
+msgid "Notify by role"
+msgstr "भूमिका के अनुसार सूचना दें"
+
+msgid "Notify named staff"
+msgstr "चुने गए कर्मचारियों को सूचना दें"
+
+msgid "Choose an active team or remove this action."
+msgstr "सक्रिय टीम चुनें या यह कार्रवाई हटाएँ।"
+
+msgid "Add a condition to the group."
+msgstr "समूह में एक शर्त जोड़ें।"
+
+msgid "Remove notes and notifications or choose a later event."
+msgstr "नोट और सूचनाएँ हटाएँ या बाद की कोई घटना चुनें।"
+
+msgid "With no conditions, All must match covers every ticket for this event."
+msgstr ""
+"कोई शर्त न होने पर “सभी शर्तें पूरी हों” उन सभी टिकटों पर लागू होता है जिनमें यह घटना "
+"होती है।"
+
+msgid "Changing the team clears the assignee."
+msgstr "टीम बदलने पर टिकट की ज़िम्मेदारी मौजूदा व्यक्ति से हटा दी जाती है।"
+
+msgid "Add action"
+msgstr "कार्रवाई जोड़ें"
+
+msgid ""
+"To use a decision table, remove the direct team and priority actions first."
+msgstr ""
+"निर्णय तालिका का उपयोग करने के लिए पहले टीम और प्राथमिकता सीधे तय करने वाली "
+"कार्रवाइयाँ हटाएँ।"
+
+msgid "To set the team or priority directly, remove the lookup first."
+msgstr "टीम या प्राथमिकता सीधे तय करने के लिए पहले तालिका में खोजने की कार्रवाई हटाएँ।"
+
+msgid "No ticket routing tables have been published."
+msgstr "टिकटों को टीमों तक पहुँचाने के लिए अभी कोई तालिका प्रकाशित नहीं हुई है।"
+
+msgid "You can preview the rule before entering a reason."
+msgstr "कारण दर्ज करने से पहले आप नियम का पूर्वावलोकन कर सकते हैं।"
+
+msgid "AND"
+msgstr "और"
+
+msgid "OR"
+msgstr "या"
 
 msgid "Another group already has this name."
 msgstr "इस नाम का एक और समूह पहले से मौजूद है।"

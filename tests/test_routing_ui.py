@@ -347,6 +347,9 @@ def test_approver_tables_are_unavailable_for_routing(client, editor, category):
         expected_version=preview.expected_version,
     )
     assert b"Dispatch reviewers" not in client.get(url("create")).content
+    direct = client.post(url("create"), draft(adjust="add-action-team"))
+    assert b"No ticket routing tables have been published." in direct.content
+    assert b"remove the direct team" not in direct.content
     post = draft(table=version.table_id, priority="", event="approval", preview="1")
     assert client.post(url("create"), post).context["form"].errors.keys() == {"table"}
     # Do not trust even a previously hydrated object, including its table purpose.
@@ -372,8 +375,20 @@ def test_try_table_reports_version_row_and_skip(client, editor, category, team):
         digest=preview.digest,
         expected_version=preview.expected_version,
     )
+    path = url("create")
+    assert b"add-action-table" in client.get(path).content
+    direct = client.post(path, draft(adjust="add-action-team"))
+    assert b"add-action-table" not in direct.content
+    assert b"remove the direct team" in direct.content
+    lookup = client.post(path, draft(priority="", adjust="add-action-table"))
+    assert b"add-action-team" not in lookup.content
+    assert b"add-action-priority" not in lookup.content
+    assert b"Desk routing" in lookup.content
+    conflict = client.post(path, draft(action_rows=["table"], table=version.table_id))
+    assert conflict.context["form"].errors.keys() == {"table"}
+    assert not Rule.objects.exists()
     post = draft(table=version.table_id, priority="")
-    assert client.post(url("create"), post).status_code == 302
+    assert client.post(path, post).status_code == 302
     assert b"May move restricted tickets" in client.get(url("list")).content
     page = client.post(url("try"), {"event": "created", "channel": "fax"})
     assert "Version 1 · Row 2" in page.content.decode()
@@ -460,3 +475,56 @@ def test_edit_requires_explicit_removal_of_inactive_destination(client, editor, 
     page = client.post(path, draft(expected_revision=1))
     assert services.STALE.encode() in page.content
     assert page.context["form"]["name"].value() == "Customer questions"
+
+
+def test_preview_without_reason_does_not_publish_or_weaken_saves(client, editor):
+    rule = add(editor)
+    for path, extra in [(url("create"), {}), (url("change", rule), {"expected_revision": 1})]:
+        post = draft(reason="", **extra)
+        page = client.post(path, {**post, "preview": "1"})
+        assert b"No changes saved." in page.content
+        assert page.context["form"].fields["reason"].required
+        assert client.post(path, post).context["form"].errors.keys() == {"reason"}
+    assert Rule.objects.count() == rule.revisions.count() == 1
+    assert not RuleRun.objects.exists()
+
+
+def test_action_rows_survive_refresh_and_require_explicit_removal(client, editor):
+    path = url("create")
+    post = draft(event="client_reply", action_rows=["priority"], note="Review the request.")
+    page = client.post(path, {**post, "adjust": "add-action-notify"})
+    form = page.context["form"]
+    assert form.focus == "notify"
+    assert form["action_rows"].value() == ["priority", "note", "notify"]
+    post["action_rows"] = form["action_rows"].value()
+    refresh = client.post(path, {**post, "adjust": "add-0"}).context["form"]
+    assert refresh["action_rows"].value() == post["action_rows"]
+    assert refresh["note"].value() == post["note"]
+    assert client.post(path, post).context["form"].errors.keys() == {"notify"}
+    post.update(notify=["leads"], event="created")
+    invalid = client.post(path, {**post, "preview": "1"})
+    assert invalid.context["form"].errors.keys() == {"event"}
+    assert b"Review the request." in invalid.content
+    assert not Rule.objects.exists()
+    for key in ("notify", "note"):
+        page = client.post(path, {**post, "adjust": f"remove-action-{key}"})
+        form = page.context["form"]
+        post["action_rows"] = form["action_rows"].value()
+        assert key not in post["action_rows"]
+        post.pop(key)
+    assert client.post(path, post).status_code == 302
+    revision = Rule.objects.get().current
+    assert revision.priority == "urgent" and not revision.note and not revision.notify
+
+
+def test_empty_groups_have_local_errors_and_stop_alone_is_not_an_action(client, editor):
+    path = url("create")
+    for values, field in [
+        ({"group0": "any"}, "group0"),
+        ({"counts": "0,0", "group1": "any"}, "group1"),
+    ]:
+        form = client.post(path, draft(**values)).context["form"]
+        assert form.errors.keys() == {field}
+    form = client.post(path, draft(priority="", stop="on")).context["form"]
+    assert "Choose at least one action" in str(form.non_field_errors())
+    assert not Rule.objects.exists()

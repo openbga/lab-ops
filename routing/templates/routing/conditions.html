@@ -1,16 +1,24 @@
-{% load ui %}
+{% load i18n ui %}
   <fieldset class="vr-form-section">
-    <legend>Conditions</legend>
+    <legend>{% if form.event %}{% icon name="funnel" %} {% endif %}Conditions</legend>
     {{ form.counts }}
     {% if form.counts.value == "0" %}
-      {% notice tone="info" label="Every ticket" %}With no conditions every ticket matches.{% endnotice %}
+      {% if form.event %}
+        {% notice tone="info" %}{% translate "With no conditions, All must match covers every ticket for this event." %}{% endnotice %}
+      {% else %}
+        {% notice tone="info" label="Every ticket" %}With no conditions every ticket matches.{% endnotice %}
+      {% endif %}
     {% endif %}
     {% for mode, rows in form.groups %}
       {% with group=forloop.counter0 %}
+        {% if form.event and group %}
+          {% if group > 1 or form.groups.0.1 %}{% include "routing/join.html" with mode=form.groups.0.0 only %}{% endif %}
+        {% endif %}
         <fieldset class="vr-rule-group{% if group %} vr-rule-subgroup{% endif %}">
           <legend class="{% if group %}form-label{% else %}visually-hidden{% endif %}">{% if group %}Group {{ group }}{% else %}Main conditions{% endif %}</legend>
           {% if mode.is_hidden %}{{ mode }}{% else %}{{ mode.as_field_group }}{% endif %}
           {% for row in rows %}
+            {% if form.event and not forloop.first %}{% include "routing/join.html" with mode=mode only %}{% endif %}
             <div class="vr-rule-condition" role="group" aria-label="Condition {{ forloop.counter }}">
               {% if row.unavailable %}
                 {% notice tone="warning" %}This field is unavailable or has changed type. Choose a field again or remove the condition.{% endnotice %}
@@ -25,14 +33,22 @@
               </div>
             </div>
           {% endfor %}
+          {% if group or not form.event %}
           <div class="d-flex flex-wrap gap-2">
             {% if group %}<button class="btn btn-outline-danger" type="submit" name="adjust" value="remove-group-{{ group }}">Remove group<span class="visually-hidden"> {{ group }}</span></button>{% endif %}
             <button class="btn btn-outline-secondary" type="submit" name="adjust" value="add-{{ group }}"{% if not form.can_add %} disabled{% endif %}>Add condition{% if group %}<span class="visually-hidden"> to group {{ group }}</span>{% endif %}</button>
             {% if not group and not form.basic %}<button class="btn btn-outline-secondary" type="submit" name="adjust" value="add-group"{% if not form.can_group %} disabled{% endif %}>Add group</button>{% endif %}
           </div>
+          {% endif %}
         </fieldset>
       {% endwith %}
     {% endfor %}
+    {% if form.event %}
+      <div class="vr-rule-options">
+        <button class="btn btn-outline-secondary" type="submit" name="adjust" value="add-0"{% if not form.can_add %} disabled{% endif %}>{% icon name="plus-lg" %} Add condition</button>
+        <button class="btn btn-outline-secondary" type="submit" name="adjust" value="add-group"{% if not form.can_group %} disabled{% endif %}>{% icon name="plus-lg" %} Add group</button>
+      </div>
+    {% endif %}
     {% if form.basic %}
       <p class="vr-form-note">Up to three tests must all match. Use rule conditions for groups or organization, site and other ticket details.</p>
       <button class="btn btn-outline-secondary" type="submit" name="adjust" value="advanced">Use rule conditions</button>

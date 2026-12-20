@@ -3,6 +3,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from core.forms import REASON_HELP
 from core.lookups import RemoteSelectMultiple, role_holders, staff_label
@@ -13,7 +14,7 @@ from taxonomy.models import RequestCategory
 from teams.models import Team
 
 from .conditions import test_fields
-from .editor import attach_conditions, read_conditions
+from .editor import attach_conditions, read_conditions, ticket_field_choices
 from .facts import sample_facts
 from .fields import event_catalog
 from .models import Event, Rule
@@ -116,43 +117,54 @@ class EventForm(forms.Form):
         }
 
 
+DIRECT_ACTIONS = ("team", "priority")
+LATER_ACTIONS = ("note", "notify", "staff")
+ACTIONS = (*DIRECT_ACTIONS, "table", *LATER_ACTIONS)
+
+
 class RuleForm(ReasonForm, EventForm):
+    # Keep newly added, still empty rows across adjustments, including checkbox lists.
+    action_rows = forms.MultipleChoiceField(
+        required=False, choices=[(key, key) for key in ACTIONS], widget=forms.MultipleHiddenInput
+    )
     name = forms.CharField(max_length=120)
     counts = forms.CharField(widget=forms.HiddenInput)
     team = forms.ModelChoiceField(
-        label="Set team",
+        label=_("Set team"),
         required=False,
         queryset=Team.objects.filter(is_active=True),
-        empty_label="Leave team unchanged",
+        empty_label=_("Choose…"),
     )
     priority = forms.ChoiceField(
-        label="Set priority",
+        label=_("Set priority"),
         required=False,
-        choices=[("", "Leave priority unchanged"), *Priority.choices],
+        choices=[("", _("Choose…")), *Priority.choices],
     )
     table = forms.ModelChoiceField(
-        label="Look up in decision table",
+        label=_("Look up in decision table"),
         required=False,
         queryset=routing_tables(),
-        empty_label="No lookup",
-        help_text="Only ticket routing tables are available. Leave team and priority unchanged. "
-        "The latest version applies.",
+        empty_label=_("Choose…"),
+        help_text=_(
+            "The latest version supplies the team or priority. "
+            "If no row matches, this rule does nothing."
+        ),
     )
     note = forms.CharField(
-        label="Internal note",
+        label=_("Internal note"),
         required=False,
         widget=forms.Textarea,
         max_length=4000,
         help_text="Staff will see this same text on each matching ticket.",
     )
     notify = forms.MultipleChoiceField(
-        label="Notify by role",
+        label=_("Notify by role"),
         choices=RECIPIENTS,
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
     staff = forms.ModelMultipleChoiceField(
-        label="Notify named staff",
+        label=_("Notify named staff"),
         required=False,
         queryset=role_holders(),
         widget=RemoteSelectMultiple("role-holders"),
@@ -181,28 +193,74 @@ class RuleForm(ReasonForm, EventForm):
         if action:
             _redisplay(self, post)
         self.configure_event(request.user)
-        if not self.changes:
-            for name in ("note", "notify", "staff"):
-                self.fields.pop(name)
         conditions = revision.conditions if revision else {"all": []}
-        attach_conditions(self, request, self.catalog, conditions, action)
+        attach_conditions(
+            self,
+            request,
+            self.catalog,
+            conditions,
+            action,
+            choices=ticket_field_choices(self.catalog),
+        )
+        self._actions(action, request.POST.getlist("action_rows"))
+
+    def _actions(self, action, rows):
+        # The row list controls presentation only. Always show and validate posted
+        # values, including conflicting actions and choices from an earlier event.
+        selected = set(rows).intersection(ACTIONS)
+        selected.update(key for key in ACTIONS if self[key].value())
+        if action:
+            for key in ACTIONS:
+                if action == f"remove-action-{key}":
+                    selected.discard(key)
+                    self.focus = "actions"
+                elif action == f"add-action-{key}":
+                    selected.add(key)
+                    self.focus = key
+
+        self.action_fields = []
+        self.action_options = []
+        self.intake_conflict = not self.changes and bool(selected.intersection(LATER_ACTIONS))
+        self.has_direct = bool(selected.intersection(DIRECT_ACTIONS))
+        self.has_table = "table" in selected
+        self.show_team_warning = "team" in selected or self.has_table
+        self.no_tables = not self.has_table and not self.fields["table"].queryset.exists()
+        for key in ACTIONS:
+            if key in selected:
+                self.fields[key].required = True
+                self.action_fields.append(self[key])
+            elif key in LATER_ACTIONS and not self.changes:
+                continue
+            elif key in DIRECT_ACTIONS and self.has_table:
+                continue
+            elif key == "table" and (self.has_direct or self.no_tables):
+                continue
+            else:
+                self.action_options.append(self[key])
+        self.initial["action_rows"] = [field.name for field in self.action_fields]
 
     def clean_team(self):
         team = self.cleaned_data["team"]
         if team and not team.is_active:
-            raise ValidationError("Choose an active team or leave the team unchanged.")
+            raise ValidationError(_("Choose an active team or remove this action."))
         return team
 
     def clean(self):
         data = super().clean()
+        for mode, rows in self.groups:
+            if not rows and (
+                mode.name != "group0" or (len(self.groups) == 1 and mode.value() == "any")
+            ):
+                self.add_error(mode.name, _("Add a condition to the group."))
         if self.errors:
             return data
         self.conditions = read_conditions(self, self.catalog)
+        if self.intake_conflict:
+            self.add_error("event", _("Remove notes and notifications or choose a later event."))
         if data["table"] and (data["team"] or data["priority"]):
             self.add_error("table", "Choose a table or set the team and priority directly.")
-        if not any(
-            data.get(key) for key in ("team", "priority", "table", "note", "notify", "staff")
-        ):
+        if not self.action_fields:
+            self.focus = "actions"
             self.add_error(None, "Choose at least one action for this rule.")
         return data
 

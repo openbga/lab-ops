@@ -967,6 +967,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Changed:** Build and preview ticket rules (2026-12-20, Ticket rules)
+
+  Administrators can see how conditions combine, add compatible actions and preview a ticket rule before entering a reason.
+
 - **Changed:** Find menu pages by what they set up (2026-12-18)
 
   Search menu also finds the pages in your menu by other names and by what they set up. For
