@@ -168,6 +168,16 @@ def test_signing_preview_starts_after_revision_and_appears_in_the_dialog(revisio
     assert REASON in html
 
 
+def test_signing_preview_distinguishes_a_saved_dash_from_an_empty_field(revisions):
+    actor, record, _ = revisions
+    record = _rename(actor=actor, record=record, name="–", reason="Enter a dash.")
+    record = _rename(actor=actor, record=record, name="", reason="Clear the field.")
+    saved = history.read_history(actor, FAMILY, record.pk)
+    html = render_to_string("includes/signing_history.html", {"signing_history": saved})
+    assert "Entered dash" in html and "Empty field" in html
+    assert saved.since[-1].changes == (history.Change("Name", "–", ""),)
+
+
 def test_exports_read_current_and_prior_values_and_audit_bytes_before_download(
     client, staff, revisions
 ):

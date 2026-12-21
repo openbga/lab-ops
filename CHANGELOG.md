@@ -1268,6 +1268,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Distinguish entered dashes from empty fields (2026-12-21, Record history)
+
+  Record history and signing previews label a dash saved as text so you can tell when someone cleared the field.
+
 - **Fixed:** Keep multiple actions on large ticket rules (2026-12-21, Ticket rules)
 
   With scripts off, administrators can again preview and save large ticket rules that set both team and priority.

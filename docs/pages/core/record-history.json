@@ -119,7 +119,7 @@
         },
         {
           "label": "– and Not recorded",
-          "description": "A dash (–) means the field was saved empty. Not recorded means the revision has no value for that field, for example before an action was added."
+          "description": "A dash (–) alone means the field was saved empty. A dash saved as text appears as – (Entered dash). Not recorded means the revision has no value for that field, for example before an action was added."
         }
       ]
     },

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 13:04-0500\n"
+"POT-Creation-Date: 2026-12-21 07:07-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -181,6 +181,12 @@ msgstr "जवाब देने से हल किया गया टिक
 
 msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr "दोनों तारीखें टिकट पर काम करने वाली प्रयोगशाला के समय क्षेत्र के अनुसार हैं।"
+
+msgid "Empty field"
+msgstr "खाली फ़ील्ड"
+
+msgid "Entered dash"
+msgstr "दर्ज किया गया डैश"
 
 msgctxt "portal menu"
 msgid "Home"

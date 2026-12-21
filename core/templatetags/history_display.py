@@ -5,7 +5,9 @@ from datetime import datetime
 from itertools import chain
 
 from django import template
+from django.utils.html import format_html
 from django.utils.timezone import is_aware
+from django.utils.translation import gettext as _
 
 from accounts.models import User
 from core.signoffs import name_of
@@ -69,8 +71,15 @@ def _display(change, names):
     person = _person_label(change.field) if names is not None else None
 
     def value(text):
+        # A correction can clear a literal dash. Keep the two readings distinct
+        # even when a screen reader skips punctuation.
         if text == "":
-            return "–"
+            return format_html(
+                '<span aria-hidden="true">–</span><span class="visually-hidden">{}</span>',
+                _("Empty field"),
+            )
+        if text and text.strip() == "–":
+            return format_html('<span aria-hidden="true">{}</span> ({})', text, _("Entered dash"))
         if text is None or names is None:
             return text
         if person:
