@@ -1,5 +1,7 @@
 """A directory grant limits configuration and samples, never a published rule's execution."""
 
+import json
+
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -214,6 +216,12 @@ def test_directory_changes_block_samples_edits_and_current_or_past_exports(
     assert hidden.encode() not in invalid.content
     check = reverse("routing:rule-check")
     assert "error" in client.post(check, draft).json()
+    compact = draft.copy()
+    compact["t0_0_values"] = json.dumps(compact.pop("t0_0_value"))
+    invalid = client.post(reverse("routing:rule-create"), compact)
+    assert invalid.context["form"].errors.keys() == {"t0_0_value"}
+    assert hidden.encode() not in invalid.content
+    assert "error" in client.post(check, compact).json()
     sample = {**draft, "t0_0_value": [shown], f"sample-{key}": hidden}
     assert "error" in client.post(check, sample).json()
     sample[f"sample-{key}"] = shown

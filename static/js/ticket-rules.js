@@ -33,6 +33,18 @@
     var views = form.querySelector(".vr-rule-switch");
     var leaves = tree.querySelectorAll("[data-rule-leaf]");
     var view = form.elements.condition_view;
+    view.disabled = false;
+    // A single list can have 100 selections. Keep long rules within Django's form
+    // field limit on refresh, sample checks, preview and save.
+    form.addEventListener("formdata", function (event) {
+      var data = event.formData;
+      form.querySelectorAll(".vr-rule-condition select[multiple]").forEach(function (field) {
+        var values = data.getAll(field.name);
+        if (values.length < 2 || values.length > 100) return;
+        data.delete(field.name);
+        data.set(field.name + "s", JSON.stringify(values));
+      });
+    });
     var invalid = form.querySelector(".vr-rule-group [aria-invalid=true], .vr-rule-condition .alert");
     if (invalid) view.value = "rows";
     var active = focus && focus.closest(".vr-rule-condition");
@@ -163,6 +175,7 @@
       if (panel.open) timer = setTimeout(check, 250);
     }
 
+    panel.querySelector("fieldset").disabled = false;
     panel.hidden = false;
     panel.open = form.elements.sample_open.value === "1";
     panel.addEventListener("toggle", function () {

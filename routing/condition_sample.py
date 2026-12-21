@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
 from .conditions import matches
-from .editor import Group, attach_conditions, read_conditions
+from .editor import Group, attach_conditions, condition_post, read_conditions
 from .facts import sample_facts
 from .fields import event_catalog
 from .models import Event
@@ -47,9 +47,9 @@ class ConditionCheckForm(forms.Form):
     event = forms.ChoiceField(choices=Event.choices)
 
     def __init__(self, request):
-        super().__init__(request.POST)
+        super().__init__(condition_post(request.POST))
         self.catalog = event_catalog(request.user, {self["event"].value()})
-        attach_conditions(self, request, self.catalog, None, None)
+        attach_conditions(self, request, self.catalog, None, None, post=self.data)
         self.sample = ConditionSample(request, self.groups, self.catalog, check=True)
 
     def result(self):
