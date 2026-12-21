@@ -193,7 +193,9 @@
   var initialized = new WeakMap();
   function ready() {
     var form = document.querySelector("#rule-editor, #rule-trial");
-    if (!form) return;
+    // A newly loaded dialog restores each control's disabled state before
+    // vr:form-ready. Wait for that event before enabling the view and sample.
+    if (!form || form.closest("[inert]")) return;
     if (initialized.has(form)) {
       var retry = initialized.get(form);
       if (retry) retry();
