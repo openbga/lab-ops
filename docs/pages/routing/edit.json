@@ -98,7 +98,7 @@
         "Choose at least one action. At intake, rules can set a team or priority directly or by lookup. For later events, notes and notices are also available. A rule whose destination team is inactive or whose table finds no row takes no action."
       ],
       "items": [
-        {"label": "Add action", "description": "Choose a button to add an action, then fill in its row. You can use each action once. Only compatible actions are offered. If you switch to Ticket raised, remove any notes and notifications or switch back to a later event."},
+        {"label": "Add action", "description": "You can add each action once. Only compatible actions are offered. Preview keeps all the actions you added. Complete each row or remove it before you preview or save. If you switch to Ticket raised, remove any notes and notifications or switch back to a later event."},
         {"label": "Remove", "description": "Remove the selected action and its values from the draft. Save to apply the change to future events."},
         {"label": "Set team", "description": "Choose an active team. Moving a ticket to a different team clears its assignee. Where staff can choose a team at intake, that choice takes precedence. With regions or multiple laboratories, a placement rule that assigns a team stops the list before these rules run. After intake, a move to another laboratory needs review. If the saved team is inactive, replace it or remove this action before saving."},
         {"label": "Set priority", "description": "Choose Low, Normal, High or Urgent. A rule can replace the requested priority."},

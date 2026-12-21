@@ -123,6 +123,18 @@ LATER_ACTIONS = ("note", "notify", "staff")
 ACTIONS = (*DIRECT_ACTIONS, "table", *LATER_ACTIONS)
 
 
+class ActionRowsInput(forms.HiddenInput):
+    """Keep the action names in one field so large rules still fit without scripts."""
+
+    def format_value(self, value):
+        return " ".join(value or ())
+
+    def value_from_datadict(self, data, files, name):
+        rows = data.getlist(name)
+        # Older open forms send one field per action.
+        return rows[0].split(maxsplit=len(ACTIONS)) if len(rows) == 1 else rows
+
+
 class RuleForm(ReasonForm, EventForm):
     condition_view = forms.CharField(
         required=False, widget=forms.HiddenInput(attrs={"disabled": True})
@@ -130,7 +142,7 @@ class RuleForm(ReasonForm, EventForm):
     sample_open = forms.CharField(required=False, widget=forms.HiddenInput)
     # Keep newly added, still empty rows across adjustments, including checkbox lists.
     action_rows = forms.MultipleChoiceField(
-        required=False, choices=[(key, key) for key in ACTIONS], widget=forms.MultipleHiddenInput
+        required=False, choices=[(key, key) for key in ACTIONS], widget=ActionRowsInput
     )
     name = forms.CharField(max_length=120)
     counts = forms.CharField(widget=forms.HiddenInput)
@@ -209,11 +221,12 @@ class RuleForm(ReasonForm, EventForm):
             post=post,
         )
         self.sample = ConditionSample(request, self.groups, self.catalog)
-        self._actions(action, request.POST.getlist("action_rows"))
+        self._actions(action)
 
-    def _actions(self, action, rows):
+    def _actions(self, action):
         # The row list controls presentation only. Always show and validate posted
         # values, including conflicting actions and choices from an earlier event.
+        rows = self.initial["action_rows"] if action else self["action_rows"].data
         selected = set(rows).intersection(ACTIONS)
         selected.update(key for key in ACTIONS if self[key].value())
         if action:

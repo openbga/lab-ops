@@ -321,17 +321,29 @@ def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts):
     from core.countries import COUNTRIES
     from locations.models import PerformingLaboratory
     from routing.services import create_rule
+    from teams.models import Team
 
     password = secrets.token_urlsafe(18)
     admin = make_user("regional-editor", password, "admin")
     PerformingLaboratory.objects.create(code="SAT", name="Satellite office")
-    # This rule fit in the editor before the sample fields were added.
+    team = Team.objects.create(name="Regional desk", slug="regional-desk")
+    # Before the action picker, previewing this rule without scripts submitted
+    # exactly 1,000 fields. One hidden input per action broke both preview and save.
     codes = [code for code, _ in COUNTRIES]
     conditions = {
-        "any": [{"field": "country", "op": "in", "value": codes[i : i + 96]} for i in range(10)]
+        "any": [{"field": "country", "op": "in", "value": codes[i : i + 55]} for i in range(17)]
     }
+    notify = ["leads", f"staff:{admin.pk}"]
     rule = create_rule(
-        actor=admin, name="Regional calls", conditions=conditions, priority="high", reason="Triage."
+        actor=admin,
+        name="Regional calls",
+        event="client_reply",
+        conditions=conditions,
+        team=team,
+        priority="high",
+        note="Check the team.",
+        notify=notify,
+        reason="Triage.",
     )
     sign_in(page, admin.username, password)
     page.goto(f"/setup/rules/{rule.pk}/edit/")
@@ -351,4 +363,6 @@ def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts):
     expect(page.get_by_role("heading", name="Regional requests")).to_be_visible()
     rule.refresh_from_db()
     assert rule.current.conditions == conditions
+    assert rule.current.team == team and rule.current.priority == "high"
+    assert rule.current.note == "Check the team." and rule.current.notify == notify
     assert not page.console_errors
