@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-20)
+## December 2026 (2026-12-01 to 2026-12-21)
 
 ### High impact
 
@@ -1267,6 +1267,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Keep multiple actions on large ticket rules (2026-12-21, Ticket rules)
+
+  With scripts off, administrators can again preview and save large ticket rules that set both team and priority.
 
 - **Fixed:** Clearer error for duplicate group names (2026-12-20, Ticket categories)
 

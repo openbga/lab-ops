@@ -506,9 +506,11 @@ def test_action_rows_survive_refresh_and_require_explicit_removal(client, editor
     form = page.context["form"]
     assert form.focus == "notify"
     assert form["action_rows"].value() == ["priority", "note", "notify"]
-    post["action_rows"] = form["action_rows"].value()
+    assert page.text.count('name="action_rows"') == 1
+    post["action_rows"] = "priority note notify"
+    assert 'value="priority note notify"' in page.text
     refresh = client.post(path, {**post, "adjust": "add-0"}).context["form"]
-    assert refresh["action_rows"].value() == post["action_rows"]
+    assert refresh["action_rows"].value() == form["action_rows"].value()
     assert refresh["note"].value() == post["note"]
     assert client.post(path, post).context["form"].errors.keys() == {"notify"}
     post.update(notify=["leads"], event="created")
