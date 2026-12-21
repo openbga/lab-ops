@@ -2,13 +2,15 @@
 without a save, with the same behavior in the shared dialog and on a plain HTML page.
 """
 
+import json
+import re
 from dataclasses import dataclass
 
 from django import forms
 from django.core.exceptions import BadRequest, ValidationError
 from django.utils.translation import gettext_lazy as _
 
-from .conditions import MAX_TESTS, OPERATOR_LABELS, validate_conditions
+from .conditions import MAX_TESTS, MAX_VALUES, OPERATOR_LABELS, validate_conditions
 from .pickers import value_codes, value_field
 
 MODES = [("all", _("All must match")), ("any", _("Any can match"))]
@@ -25,6 +27,32 @@ class Group:
         root = cls(mode, [item for item in items if "field" in item])
         nested = [cls(*next(iter(item.items()))) for item in items if "field" not in item]
         return [root, *nested]
+
+
+def condition_post(post):
+    """Restore the editor's compact lists before binding the ordinary choice fields."""
+    lists = [key for key in post if re.fullmatch(r"t[0-9]{1,2}_[0-9]{1,2}_values", key)]
+    if not lists:
+        return post
+    if len(lists) > MAX_TESTS:
+        raise BadRequest("Invalid number of conditions.")
+    data = post.copy()
+    for key in lists:
+        name = key.removesuffix("s")
+        if name in post or len(post.getlist(key)) != 1:
+            raise BadRequest("Ambiguous condition values.")
+        try:
+            values = json.loads(post[key])
+        except (ValueError, RecursionError) as exc:
+            raise BadRequest("Invalid condition values.") from exc
+        if not (
+            isinstance(values, list)
+            and 1 <= len(values) <= MAX_VALUES
+            and all(isinstance(v, str) for v in values)
+        ):
+            raise BadRequest("Invalid condition values.")
+        data.setlist(name, values)
+    return data
 
 
 def _posted_groups(data):
@@ -110,10 +138,12 @@ def ticket_field_choices(catalog):
     return [(label, options) for label, options in groups if options]
 
 
-def attach_conditions(form, request, catalog, conditions, action, *, choices=None):
+def attach_conditions(form, request, catalog, conditions, action, *, choices=None, post=None):
     """Add fields to the parent form, grouped for its template and validation."""
     groups = (
-        _posted_groups(request.POST) if request.method == "POST" else Group.from_rule(conditions)
+        _posted_groups(request.POST if post is None else post)
+        if request.method == "POST"
+        else Group.from_rule(conditions)
     )
     form.focus = _update(groups, action) if action else ""
     form.can_add = sum(len(g.tests) for g in groups) < MAX_TESTS

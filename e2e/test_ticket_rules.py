@@ -311,3 +311,44 @@ def test_new_tree_reveals_incomplete_conditions_and_recovers(page: Page):
         "all": [{"any": [{"field": "channel", "op": "eq", "value": "phone"}]}]
     }
     assert not page.console_errors
+
+
+@pytest.mark.parametrize(
+    "scripts",
+    [True, pytest.param(False, marks=pytest.mark.browser_context_args(java_script_enabled=False))],
+)
+def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts):
+    from core.countries import COUNTRIES
+    from locations.models import PerformingLaboratory
+    from routing.services import create_rule
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("regional-editor", password, "admin")
+    PerformingLaboratory.objects.create(code="SAT", name="Satellite office")
+    # This rule fit in the editor before the sample fields were added.
+    codes = [code for code, _ in COUNTRIES]
+    conditions = {
+        "any": [{"field": "country", "op": "in", "value": codes[i : i + 96]} for i in range(10)]
+    }
+    rule = create_rule(
+        actor=admin, name="Regional calls", conditions=conditions, priority="high", reason="Triage."
+    )
+    sign_in(page, admin.username, password)
+    page.goto(f"/setup/rules/{rule.pk}/edit/")
+    form = page.locator("#rule-editor")
+    if scripts:
+        expect(field(form, "Name")).to_be_focused()
+    field(form, "Name").fill("Regional requests")
+    field(form, "Reason").fill("Clarify the name.")
+    if scripts:
+        sample = form.locator("[data-rule-check]")
+        sample.get_by_text("Test conditions").click()
+        pick(field(sample, "Country"), value=codes[0])
+        expect(sample.get_by_role("status")).to_have_text("This sample matches.")
+    form.get_by_role("button", name="Preview rule").click()
+    expect(form.locator("#rule-preview")).to_contain_text("Regional requests")
+    form.get_by_role("button", name="Save changes").click()
+    expect(page.get_by_role("heading", name="Regional requests")).to_be_visible()
+    rule.refresh_from_db()
+    assert rule.current.conditions == conditions
+    assert not page.console_errors

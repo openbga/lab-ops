@@ -1280,6 +1280,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   The Responsibilities label now fits on one line in each contact card on a phone.
 
+- **Fixed:** Save ticket rules with long lists (2026-12-20, Ticket rules)
+
+  Administrators can again preview and save ticket rules with many selected values across several conditions.
+
 - **Fixed:** One reminder for missing opening hours (2026-12-19, Business calendars)
 
   When you leave all seven days empty on a new business calendar, the form asks for opening hours only once.

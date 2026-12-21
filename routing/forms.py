@@ -15,7 +15,7 @@ from teams.models import Team
 
 from .condition_sample import ConditionSample
 from .conditions import test_fields
-from .editor import attach_conditions, read_conditions, ticket_field_choices
+from .editor import attach_conditions, condition_post, read_conditions, ticket_field_choices
 from .facts import sample_facts
 from .fields import event_catalog
 from .models import Event, Rule
@@ -124,7 +124,9 @@ ACTIONS = (*DIRECT_ACTIONS, "table", *LATER_ACTIONS)
 
 
 class RuleForm(ReasonForm, EventForm):
-    condition_view = forms.CharField(required=False, widget=forms.HiddenInput)
+    condition_view = forms.CharField(
+        required=False, widget=forms.HiddenInput(attrs={"disabled": True})
+    )
     sample_open = forms.CharField(required=False, widget=forms.HiddenInput)
     # Keep newly added, still empty rows across adjustments, including checkbox lists.
     action_rows = forms.MultipleChoiceField(
@@ -180,7 +182,7 @@ class RuleForm(ReasonForm, EventForm):
     )
 
     def __init__(self, request, *, revision=None):
-        post = request.POST if request.method == "POST" else None
+        post = condition_post(request.POST) if request.method == "POST" else None
         action = request.POST.get("adjust")
         super().__init__(None if action else post, initial=_initial(revision))
         if not revision:
@@ -204,6 +206,7 @@ class RuleForm(ReasonForm, EventForm):
             conditions,
             action,
             choices=ticket_field_choices(self.catalog),
+            post=post,
         )
         self.sample = ConditionSample(request, self.groups, self.catalog)
         self._actions(action, request.POST.getlist("action_rows"))

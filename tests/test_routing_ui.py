@@ -1,5 +1,7 @@
 """Ticket rule editor, read-only trials, revision checks and ticket-scoped runs."""
 
+import json
+
 import pytest
 from django.core.exceptions import ValidationError
 from django.urls import reverse
@@ -599,3 +601,29 @@ def test_sample_and_view_survive_adjustment_but_are_never_published(client, edit
     reopened = client.get(url("change", rule)).context["form"]
     assert not reopened["condition_view"].value()
     assert not reopened.sample["channel"].value()
+
+
+def test_compact_condition_lists_still_validate_each_choice(client, editor):
+    path = url("create")
+    post = draft(
+        counts="1",
+        t0_0_field="channel",
+        t0_0_previous="channel",
+        t0_0_op="in",
+        t0_0_values=json.dumps(["phone", "fax"]),
+    )
+    adjusted = client.post(path, {**post, "adjust": "add-group"})
+    assert adjusted.context["form"]["t0_0_value"].value() == ["phone", "fax"]
+    unavailable = {**post, "t0_0_values": json.dumps(["phone", "unavailable"])}
+    assert "t0_0_value" in client.post(path, unavailable).context["form"].errors
+    assert "error" in client.post(url("check"), unavailable).json()
+    for invalid in (
+        {"t0_0_values": "["},
+        {"t0_0_values": json.dumps(["phone", 1])},
+        {"t0_0_values": json.dumps(["phone"] * 101)},
+        {"t0_0_values": [post["t0_0_values"]] * 2},
+        {"t0_0_value": ["phone"]},
+        {f"t0_{i}_values": post["t0_0_values"] for i in range(51)},
+    ):
+        assert client.post(path, {**post, **invalid}).status_code == 400
+    assert not Rule.objects.exists()

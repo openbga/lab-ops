@@ -1,14 +1,14 @@
 {% load i18n ui %}
 {% if form.sample.fields %}
-  {{ form.sample_open }}
   <details class="vr-rule-sample" data-rule-check="{% url 'routing:rule-check' %}" hidden>
     <summary>{% translate "Test conditions" %}</summary>
     <p class="vr-form-note">{% translate "Enter sample values to see which conditions match. Nothing is saved and no actions run." %}</p>
-    <div class="row g-2">
+    <fieldset class="row g-2" disabled>
+      {{ form.sample_open }}
       {% for field in form.sample %}
         <div class="col-12 col-md-6">{{ field.as_field_group }}</div>
       {% endfor %}
-    </div>
+    </fieldset>
     <div role="status" data-checking="{% translate 'Checking…' %}" data-failed="{% translate 'Could not test the conditions. Try again.' %}" data-yes="{% translate 'This sample matches.' %}" data-no="{% translate 'This sample does not match.' %}"></div>
   </details>
 {% endif %}
