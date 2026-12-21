@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 13:04-0500\n"
+"POT-Creation-Date: 2026-12-21 07:07-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -167,6 +167,12 @@ msgstr "回复后，已解决的工单将重新打开。"
 
 msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr "两个日期均采用处理该工单的实验室所在的时区。"
+
+msgid "Empty field"
+msgstr "空字段"
+
+msgid "Entered dash"
+msgstr "输入的短横线"
 
 msgctxt "portal menu"
 msgid "Home"

@@ -1,6 +1,7 @@
 """Staff can compare a nonconformance's revisions and make both copies."""
 
 import csv
+import re
 import secrets
 
 import pytest
@@ -27,6 +28,7 @@ def test_history_comparison_and_exports(page: Page, view: View):
         description=f"Receiving label {long_code}",
         source=Source.INTERNAL,
         severity=Severity.MINOR,
+        area="–",
         owner=actor,
     )
     record = services.update_details(
@@ -50,6 +52,9 @@ def test_history_comparison_and_exports(page: Page, view: View):
     expect(title).to_contain_text("Rinse unit label")
     expect(title).to_contain_text("Rinse bench label")
     expect(comparison.get_by_text(long_code, exact=False)).to_have_count(2)
+    area = comparison.get_by_role("row").filter(has_text="Area or section")
+    expect(area.get_by_role("cell").nth(0)).to_contain_text("Entered dash")
+    expect(area.get_by_role("cell").nth(1)).to_have_accessible_name(re.compile("Empty field$"))
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     page.get_by_role("button", name="Help", exact=True).first.click()
@@ -63,6 +68,12 @@ def test_history_comparison_and_exports(page: Page, view: View):
         rows = list(csv.DictReader(file))
     assert any(
         row["Row type"] == "Field change" and row["New value"] == "Rinse bench label"
+        for row in rows
+    )
+    assert any(
+        row["Field"] == "Area or section"
+        and row["Previous value"] == "–"
+        and row["New value"] == ""
         for row in rows
     )
 
