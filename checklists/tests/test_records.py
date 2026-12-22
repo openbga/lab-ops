@@ -2,6 +2,7 @@
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 
 import pytest
 from allauth.core.context import request_context
@@ -100,6 +101,24 @@ def test_correction_preserves_both_answers_and_attribution_in_scoped_history(run
         assert all(
             value not in str([event.before, event.after]) for value in (COMMENT, REASON, FIRST)
         )
+
+
+def test_history_and_signing_distinguish_a_correction_in_the_same_second(client, run, tech):
+    instant = timezone.now().replace(microsecond=123456)
+    with patch.object(timezone, "now", return_value=instant):
+        _record(run, tech, outcome=Outcome.FAILED, comment=COMMENT)
+    with patch.object(timezone, "now", return_value=instant.replace(microsecond=123457)):
+        _record(run, tech, reason=REASON)
+    _record(run, tech, position=2)
+    client.force_login(tech)
+    detail = reverse("record_history:detail", args=[RUN_FAMILY, run.pk])
+    comparison = client.get(detail, {"earlier": 2, "later": 3})
+    preview = client.get(reverse("checklists:sign", args=[run.pk]))
+    second = timezone.localtime(instant).strftime("%Y-%m-%d %H:%M:%S")
+    for response in (comparison, preview):
+        # Check the visible values, since datetime attributes already kept both instants.
+        assert f">{second}.123456 " in response.text
+        assert f">{second}.123457 " in response.text
 
 
 @pytest.mark.parametrize(

@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-21)
+## December 2026 (2026-12-01 to 2026-12-22)
 
 ### High impact
 
@@ -1267,6 +1267,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Distinguish changes within the same second (2026-12-22, Record history)
+
+  Record history and signing previews show fractional seconds so you can tell when a correction followed the original entry.
 
 - **Fixed:** Distinguish entered dashes from empty fields (2026-12-21, Record history)
 

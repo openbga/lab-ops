@@ -189,7 +189,7 @@ def test_signer_reads_history_again_when_reading_changed_after_preview(
     preview = client.get(url)
     assert preview.status_code == 200
     submitted = fresh(proposed).submitted_at
-    local = display_time(submitted, "", "Y-m-d H:i:s T")
+    local = display_time(submitted, "", "Y-m-d H:i:s.u T")
     assert f'<time datetime="{display_time(submitted, "", "c")}">{local}</time>' in preview.text
     assert f">{submitted.isoformat()}<" not in preview.text
     data = signed_submission(preview, reason="Checked the proposed revision.")
