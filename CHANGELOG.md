@@ -967,6 +967,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Fixed:** Save approval conditions with several values (2026-12-22, Ticket forms)
+
+  Approval steps now keep all selected values when you switch to rule conditions or save the step.
+
 - **Changed:** Build and preview ticket rules (2026-12-20, Ticket rules)
 
   Administrators can see how conditions combine, add compatible actions and preview a ticket rule before entering a reason.

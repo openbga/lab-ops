@@ -76,13 +76,18 @@ def test_setup_and_try_approvals(page: Page, view: View, sign_in_as):
     fit(page)
     results.get_by_role("link", name="Office review").click()
     expect(field(dialog, "Name")).to_be_focused()
+    pick(field(dialog, "Comparison"), value="in")
+    expect(field(dialog, "Value")).to_be_focused()
+    pick(field(dialog, "Value"), value="urgent")
     dialog.get_by_role("button", name="Use rule conditions").press("Enter")
     expect(field(dialog, "Match conditions and groups")).to_be_focused()
+    expect(dialog.locator('select[name="t0_0_value"]')).to_have_values(["high", "urgent"])
     expect(signature).to_be_checked()
     field(dialog, "Name").fill("Shipping review")
     field(dialog, "Reason for change").fill("Clarify the purpose.")
     dialog.get_by_role("button", name="Save changes").press("Enter")
     expect(panel.get_by_role("link", name="Shipping review")).to_be_visible()
+    expect(panel).to_contain_text("Priority is one of High, Urgent")
     assert page.console_errors == []
 
 
