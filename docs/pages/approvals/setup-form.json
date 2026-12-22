@@ -18,8 +18,8 @@
       "Save, then select [[Try approvals]] on the ticket form."
     ]},
     {"title": "Ask only on certain tickets", "steps": [
-      "Select [[Add condition]] and choose a [[Field]].",
-      "Choose a [[Comparison]] and a [[Value]]. Repeat for up to three tests that must all match.",
+      "Select [[Add condition]] and choose a [[Field]]. You can add up to three tests here. All must match.",
+      "For [[Priority]], choose [[is one of]] under [[Comparison]] and select High and Urgent under [[Value]]. Either priority matches.",
       "For groups or location and organization details, select [[Use rule conditions]].",
       "Save, then select [[Try approvals]] on the ticket form."
     ]},
@@ -64,7 +64,7 @@
     {"title": "Conditions", "items": [
       {"label": "Add condition", "description": "Start a test. The basic editor accepts up to three tests. All must match. With none, every ticket passes the conditions. A table still needs a matching row, and a client step needs a client organization."},
       {"label": "Field", "description": "Test priority or a structured answer on this form. Text, dates, inactive fields and patient information are excluded. An unavailable or retyped field must be chosen again or removed."},
-      {"label": "Comparison and Value", "description": "Use equality, one of a list, or numeric comparisons including at least and at most. Multiple choices and catalog items test whether the answer contains a selected value. Enter numbers with up to 14 whole and 4 decimal digits. A confirmation matches when checked. A missing value fails its test."},
+      {"label": "Comparison and Value", "description": "Choose “is” for one value or “is one of” for a list of alternatives. Switching to rule conditions keeps your selections. Multiple choices and catalog items match if the answer contains any selected value. Numeric comparisons include “is at least” and “is at most”. Enter numbers with up to 14 whole and 4 decimal digits. A confirmation matches when checked. A missing value fails its test."},
       {"label": "Use rule conditions", "description": "Keep the tests and add rule options, including channel, category and group, form, organization, its type, parent and state, site, its kind and state, and, where configured, country, region and performing laboratory. Organization and site choices follow your access."},
       {"label": "Match conditions and groups", "description": "Choose All must match or Any can match. All with no tests matches every ticket. Any requires a test or group."},
       {"label": "Add group and Match within group", "description": "Add one level of groups. Choose whether all or any tests must match within each group. Each group needs a condition. The limit across the whole rule is 50 tests, with up to 100 values in a list."},
@@ -86,6 +86,7 @@
     "approvals/setup.py", "approvals/models.py", "approvals/eligibility.py", "approvals/workflow.py", "approvals/deadlines.py",
     "approvals/templates/approvals/setup_form.html", "approvals/tests/test_setup.py",
     "routing/templates/routing/conditions.html", "routing/editor.py", "routing/conditions.py",
-    "routing/fields.py", "decision_tables/approvers.py", "core/lookups.py", "core/signing_policy.py"
+    "routing/fields.py", "decision_tables/approvers.py", "core/lookups.py", "core/signing_policy.py",
+    "static/js/ticket-rules.js", "e2e/test_approval_setup.py"
   ]
 }

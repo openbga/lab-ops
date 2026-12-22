@@ -14,7 +14,7 @@ from locations.models import region_for_country
 from request_forms.models import RequestTemplate
 from request_forms.services import STALE, require_setup
 from routing.conditions import test_fields
-from routing.editor import attach_conditions, read_conditions
+from routing.editor import attach_conditions, condition_post, read_conditions
 from routing.facts import sample_facts
 from routing.forms import _redisplay
 from routing.pickers import value_codes, value_field
@@ -153,7 +153,7 @@ class StepForm(forms.Form):
     )
 
     def __init__(self, request, template, step):
-        post = request.POST if request.method == "POST" else None
+        post = condition_post(request.POST) if request.method == "POST" else None
         action = request.POST.get("adjust")
         count = template.approval_steps.filter(active=True).exclude(pk=step and step.pk).count()
         last = min(count + 1, MAX_STEPS)
@@ -201,7 +201,7 @@ class StepForm(forms.Form):
         self.basic = not self.fields["advanced"].to_python(self["advanced"].value())
         if self.basic:
             self.catalog = {key: field for key, field in self.catalog.items() if _basic(key)}
-        attach_conditions(self, request, self.catalog, conditions, action)
+        attach_conditions(self, request, self.catalog, conditions, action, post=post)
         if self.basic:
             self.can_add = len(self.groups[0][1]) < BASIC_LIMIT
             self.can_group = False

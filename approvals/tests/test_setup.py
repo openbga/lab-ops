@@ -422,6 +422,53 @@ def test_client_approval_amount_field_cannot_change_while_publishing(admin, pick
     assert amount.holds_patient_information == changed
 
 
+@pytest.mark.parametrize(
+    "values",
+    [{"t0_0_values": '["high","urgent"]'}, {"t0_0_value": ["high", "urgent"]}],
+    ids=["compact", "repeated"],
+)
+def test_approval_condition_keeps_values_on_refresh_and_save(client, admin, pickup, values):
+    client.force_login(admin)
+    endpoint = url("add", pickup)
+    data = draft(
+        pickup,
+        admin,
+        counts="1",
+        t0_0_field="priority",
+        t0_0_previous="priority",
+        t0_0_op="in",
+        **values,
+    )
+    refreshed = client.post(endpoint, {**data, "adjust": "advanced"})
+    assert refreshed.context["form"]["t0_0_value"].value() == ["high", "urgent"]
+    invalid = client.post(endpoint, {**data, "position": 0})
+    assert invalid.context["form"].errors.keys() == {"position"}
+    assert invalid.context["form"]["t0_0_value"].value() == ["high", "urgent"]
+    assert not pickup.approval_steps.exists()
+    assert client.post(endpoint, data).status_code == 302
+    assert pickup.approval_steps.get().conditions == {
+        "all": [{"field": "priority", "op": "in", "value": ["high", "urgent"]}]
+    }
+
+
+def test_approval_condition_rejects_unavailable_or_conflicting_values(client, admin, pickup):
+    client.force_login(admin)
+    endpoint = url("add", pickup)
+    data = draft(
+        pickup,
+        admin,
+        counts="1",
+        t0_0_field="priority",
+        t0_0_previous="priority",
+        t0_0_op="in",
+        t0_0_values='["high","unavailable"]',
+    )
+    response = client.post(endpoint, data)
+    assert response.context["form"].has_error("t0_0_value", "invalid_choice")
+    assert client.post(endpoint, {**data, "t0_0_value": "normal"}).status_code == 400
+    assert not pickup.approval_steps.exists()
+
+
 def test_basic_editor_limit_and_group_switch(client, admin, pickup):
     client.force_login(admin)
     endpoint = url("add", pickup)
