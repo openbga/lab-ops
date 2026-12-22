@@ -68,11 +68,11 @@
         },
         {
           "label": "Time zone",
-          "description": "With several performing laboratories, staff can choose Time zone in the account menu. Times follow your choice or the shared time zone of your teams. If your teams use different zones or you have no team, times use the organization's zone. A grant's last day, document dates and reporting periods always use organization dates. The bottom of the page names the zones. When clocks go back, times shown with a zone include the UTC offset during the repeated hour."
+          "description": "With several performing laboratories, staff can choose Time zone in the account menu. Times follow your choice or the shared time zone of your teams. If the local date would fall before year 1 or after year 9999, the time keeps its original offset. If your teams use different zones or you have no team, times use the organization's zone. A grant's last day, document dates and reporting periods always use organization dates. The bottom of the page names the zones. When clocks go back, times shown with a zone include the UTC offset during the repeated hour."
         },
         {
           "label": "Changes since the last signature",
-          "description": "When a signing form shows changes, review the before and after values. Time fields use the same zone as the revision heading and show fractions of a second. Staff account numbers appear beside current names or usernames when available. A dash (–) alone means the field was saved empty. A dash saved as text appears as – (Entered dash). Not recorded means no value was recorded for that revision."
+          "description": "When a signing form shows changes, review the before and after values. Time fields normally use the same zone as the revision heading and show fractions of a second. Staff account numbers appear beside current names or usernames when available. A dash (–) alone means the field was saved empty. A dash saved as text appears as – (Entered dash). Not recorded means no value was recorded for that revision."
         },
         {
           "label": "Automatic sign-out",

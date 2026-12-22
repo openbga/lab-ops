@@ -13,7 +13,7 @@ from client_notices.tests.factories import post_notice
 from clients.models import Client
 from continuity import services
 from continuity.models import Disruption, Exercise, Kind
-from locations.models import Region
+from locations.models import PerformingLaboratory, Region
 from region_access.models import RegionGrant, RegionPolicy
 
 pytestmark = pytest.mark.django_db
@@ -132,6 +132,28 @@ def test_disruption_full_page_form_and_stale_edit(client, continuity_enabled, ma
     page = client.get(history)
     assert page.status_code == 200
     assert restored_change["reason"] in page.text
+
+
+def test_history_survives_a_start_time_outside_the_reader_zone_range(
+    client, continuity_enabled, manager, settings
+):
+    settings.TIME_ZONE = "UTC"
+    PerformingLaboratory.objects.create(code="WEST", name="West office")
+    client.force_login(manager)
+    client.post(reverse("account-time-zone"), {"timezone": "America/New_York"})
+    # A mistyped year can be corrected, but the first revision still has to render.
+    initial = {**DISRUPTION_ENTRY, "started_at": "0001-01-01T00:00"}
+    assert client.post(url("create"), initial).status_code == 302
+    record = Disruption.objects.get()
+    correction = {**DISRUPTION_ENTRY, "expected_revision": 1, "reason": "Correct the start."}
+    assert client.post(url("edit", record.pk), correction).status_code == 302
+
+    history = reverse("record_history:detail", args=["disruption", record.pk])
+    page = client.get(history, {"earlier": 1, "later": 2})
+    assert page.status_code == 200
+    original = "0001-01-01T00:00:00+00:00"
+    assert page.text.count(f'<time datetime="{original}">{original}</time>') == 3
+    assert "2025-02-01 04:15:00.000000 EST" in page.text
 
 
 def test_notice_lookup_and_form_accept_historical_postings(
