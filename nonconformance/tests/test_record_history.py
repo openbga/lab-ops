@@ -207,7 +207,7 @@ def test_history_shows_action_people_and_times_without_changing_the_record(
     # The same values appear in the comparison, current fields and timeline.
     assert page.text.count(f"Pat &lt;Bench&gt; (#{ctx.tech.pk})") == 3
     assert f"Action {action.pk} · Assignee ID" not in page.text
-    assert page.text.count(display_time(action.created_at, zone, "Y-m-d H:i:s T")) >= 3
+    assert page.text.count(display_time(action.created_at, zone, "Y-m-d H:i:s.u T")) >= 3
     assert page.text.count(note) == 3
     assert "Not recorded" in page.text and "–" in page.text and ">Blank<" not in page.text
     assert page.context["history"] == original
