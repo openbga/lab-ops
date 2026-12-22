@@ -68,7 +68,7 @@
         },
         {
           "label": "Time zone",
-          "description": "With several performing laboratories, staff can choose Time zone in the account menu. Times follow your choice or the shared time zone of your teams. If your teams use different zones or you have no team, times use the organization's zone. A grant's last day, document dates and reporting periods always use organization dates. The bottom of the page names the zones."
+          "description": "With several performing laboratories, staff can choose Time zone in the account menu. Times follow your choice or the shared time zone of your teams. If your teams use different zones or you have no team, times use the organization's zone. A grant's last day, document dates and reporting periods always use organization dates. The bottom of the page names the zones. When clocks go back, times shown with a zone include the UTC offset during the repeated hour."
         },
         {
           "label": "Changes since the last signature",

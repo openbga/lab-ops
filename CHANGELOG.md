@@ -1272,6 +1272,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Record history and signing previews show fractional seconds so you can tell when a correction followed the original entry.
 
+- **Fixed:** Distinguish times when clocks go back (2026-12-22, Record history)
+
+  Record history and signing previews show the UTC offset so you can tell which occurrence of a repeated time came first.
+
 - **Fixed:** Distinguish entered dashes from empty fields (2026-12-21, Record history)
 
   Record history and signing previews label a dash saved as text so you can tell when someone cleared the field.

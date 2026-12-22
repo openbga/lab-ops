@@ -113,6 +113,22 @@ def test_bad_saved_value_and_failed_audit_leave_the_default(regional_network, cl
     assert row.value == "Unknown"
 
 
+def test_single_lab_history_distinguishes_both_passes_of_a_repeated_hour():
+    template = Template(
+        "{% load ui %}{% for instant in instants %}"
+        "{% history_item title='Saved' at=instant %}"
+        '{% include "core/record_history_value.html" with value=instant only %}'
+        "{% endfor %}"
+    )
+    instants = [datetime(2026, 11, 1, h, 30, tzinfo=UTC) for h in (5, 6)]
+    with timezone.override("America/New_York"):
+        text = template.render(Context({"instants": instants}))
+    for zone, offset in (("EDT", "-04:00"), ("EST", "-05:00")):
+        assert f">2026-11-01 01:30 {zone} (UTC{offset})</time>" in text
+        assert f">2026-11-01 01:30:00.000000 {zone} (UTC{offset})</time>" in text
+        assert f'datetime="2026-11-01T01:30:00{offset}"' in text
+
+
 def test_dst_and_request_isolation_in_components(
     regional_network, staff, settings, rf, django_assert_num_queries
 ):
