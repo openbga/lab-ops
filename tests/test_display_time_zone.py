@@ -13,7 +13,7 @@ from core import preferences
 from core.models import Announcement, AuditEvent, UserPreference
 from desk.story import happened_at
 from locations.models import Region
-from locations.timezones import automatic_zone, reader_zone
+from locations.timezones import automatic_zone, display_time, reader_zone
 from teams.models import TeamMembership
 from tests.test_announcements import form_data
 from tests.test_dashboard_rows import make_tickets
@@ -182,6 +182,16 @@ def test_announcements_use_organization_input_and_display_zone_only_for_output(
     page = client.get(reverse("announcement-list"))
     assert "2026-03-07 21:30 EST" in page.text
     assert timezone.get_current_timezone_name() == "UTC"
+
+
+def test_time_beyond_the_local_calendar_keeps_its_offset_and_precision():
+    moment = datetime.max.replace(tzinfo=UTC)
+    original = moment.isoformat()
+    with timezone.override("Asia/Tokyo"):
+        assert display_time(moment, "", "c") == original
+        assert display_time(moment, "", "Y-m-d H:i:s.u T") == original
+    signed = original.replace("+00:00", "Z")
+    assert display_time(signed, "Asia/Tokyo", "signed") == signed
 
 
 def test_signed_audit_time_is_displayed_without_changing_the_facts():

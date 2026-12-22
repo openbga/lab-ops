@@ -115,7 +115,7 @@
         },
         {
           "label": "People and times",
-          "description": "In current values, comparisons and changes, a staff account number appears beside the current name or username when available. The number identifies the account even if the name changes. Signatures keep the name recorded at signing. Time fields use the same zone as the revision heading. The digits after the decimal point show fractions of a second. When clocks go back, the UTC offset distinguishes the two occurrences of the same local time."
+          "description": "In current values, comparisons and changes, a staff account number appears beside the current name or username when available. The number identifies the account even if the name changes. Signatures keep the name recorded at signing. Time fields use the same zone as the revision heading. If the local date would fall before year 1 or after year 9999, the time keeps its original offset. The digits after the decimal point show fractions of a second. When clocks go back, the UTC offset distinguishes the two occurrences of the same local time."
         },
         {
           "label": "– and Not recorded",

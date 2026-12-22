@@ -64,21 +64,27 @@ def display_time(moment, zone, fmt="Y-m-d H:i"):
     where the abbreviation stays the same. Keep the ISO offset for machine-readable times."""
     if not moment:
         return ""
+    instant = moment
     if fmt == "signed":
         # Audit facts are immutable ISO timestamps. Preserve their full precision.
         if not zone:
             return moment
         try:
-            parsed = datetime.fromisoformat(moment)
+            instant = datetime.fromisoformat(moment)
         except ValueError:
             return moment
-        if timezone.is_naive(parsed):
+        if timezone.is_naive(instant):
             return moment
-        local = timezone.localtime(parsed, ZoneInfo(zone))
-        return f"{local.isoformat(sep=' ')} {local.tzname()}"
     # Without a reader preference, use the active zone for both the text and ISO
     # offset. The dashboard activates the deployment zone and a watch its closing zone.
-    local = timezone.localtime(moment, ZoneInfo(zone) if zone else None)
+    try:
+        local = timezone.localtime(instant, ZoneInfo(zone) if zone else None)
+    except OverflowError:
+        # A correction leaves the original instant in history. Converting it
+        # can cross the year 1 or 9999 boundary in another reader's zone.
+        return moment if fmt == "signed" else moment.isoformat()
+    if fmt == "signed":
+        return f"{local.isoformat(sep=' ')} {local.tzname()}"
     if fmt == "c":
         return local.isoformat()
     if fmt == "exact":

@@ -1276,6 +1276,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Record history and signing previews show the UTC offset so you can tell which occurrence of a repeated time came first.
 
+- **Fixed:** Open history after correcting a mistyped year (2026-12-22, Record history)
+
+  Record history shows the saved time and offset when converting it to your time zone would fall outside years 1 to 9999.
+
 - **Fixed:** Distinguish entered dashes from empty fields (2026-12-21, Record history)
 
   Record history and signing previews label a dash saved as text so you can tell when someone cleared the field.
