@@ -29,6 +29,19 @@ class Group:
         return [root, *nested]
 
 
+def compact_values(post, name, key):
+    """Decode one list without accepting a second source for the same choices."""
+    if name in post or len(post.getlist(key)) != 1:
+        raise BadRequest("Ambiguous condition values.")
+    try:
+        values = json.loads(post[key])
+    except (ValueError, RecursionError) as exc:
+        raise BadRequest("Invalid condition values.") from exc
+    if not isinstance(values, list) or not values or not all(isinstance(v, str) for v in values):
+        raise BadRequest("Invalid condition values.")
+    return values
+
+
 def condition_post(post):
     """Restore the editor's compact lists before binding the ordinary choice fields."""
     lists = [key for key in post if re.fullmatch(r"t[0-9]{1,2}_[0-9]{1,2}_values", key)]
@@ -39,17 +52,8 @@ def condition_post(post):
     data = post.copy()
     for key in lists:
         name = key.removesuffix("s")
-        if name in post or len(post.getlist(key)) != 1:
-            raise BadRequest("Ambiguous condition values.")
-        try:
-            values = json.loads(post[key])
-        except (ValueError, RecursionError) as exc:
-            raise BadRequest("Invalid condition values.") from exc
-        if not (
-            isinstance(values, list)
-            and 1 <= len(values) <= MAX_VALUES
-            and all(isinstance(v, str) for v in values)
-        ):
+        values = compact_values(post, name, key)
+        if len(values) > MAX_VALUES:
             raise BadRequest("Invalid condition values.")
         data.setlist(name, values)
     return data

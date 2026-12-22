@@ -629,3 +629,41 @@ def test_compact_condition_lists_still_validate_each_choice(client, editor):
     ):
         assert client.post(path, {**post, **invalid}).status_code == 400
     assert not Rule.objects.exists()
+
+
+def test_compact_sample_answers_are_checked_but_never_published(client, editor, category):
+    from request_forms.models import FieldKind, RequestTemplate, TemplateField
+
+    template = RequestTemplate.objects.create(name="Orders", key="order", category=category)
+    answer = TemplateField.objects.create(
+        template=template,
+        label="Supplies",
+        key="supplies",
+        kind=FieldKind.MULTIPLE_CHOICE,
+        choices=["Box, small", "Tape"],
+    )
+    key = f"answer.{answer.pk}"
+    post = draft(
+        counts="1",
+        t0_0_field=key,
+        t0_0_previous=key,
+        t0_0_kind=answer.kind,
+        t0_0_op="eq",
+        t0_0_value="Tape",
+    )
+    name = f"sample-{key}"
+    packed = f"{name}-values"
+    sample = {**post, packed: json.dumps(answer.choices)}
+    check = url("check")
+    assert client.post(check, sample).json()["matched"]
+    assert client.post(check, {**post, name: answer.choices}).json()["matched"]
+    assert "error" in client.post(check, {**post, packed: '["Tape", "Missing"]'}).json()
+    for invalid in ({name: "Tape"}, {packed: "["}, {packed: '["Tape", 1]'}, {packed: ["[]", "[]"]}):
+        assert client.post(check, {**sample, **invalid}).status_code == 400
+    page = client.post(url("create"), {**sample, "adjust": "add-group"})
+    assert page.context["form"].sample[key].value() == answer.choices
+    assert not Rule.objects.exists()
+    assert client.post(url("create"), sample).status_code == 302
+    rule = Rule.objects.get()
+    assert rule.current.conditions["all"][0]["value"] == "Tape"
+    assert not client.get(url("change", rule)).context["form"].sample[key].value()

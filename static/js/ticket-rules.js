@@ -34,15 +34,17 @@
     var leaves = tree.querySelectorAll("[data-rule-leaf]");
     var view = form.elements.condition_view;
     view.disabled = false;
-    // A single list can have 100 selections. Keep long rules within Django's form
-    // field limit on refresh, sample checks, preview and save.
+    // A condition can have 100 choices, and a sample can include a whole catalog.
+    // Send each list as one field on refresh, sample checks, preview and save.
     form.addEventListener("formdata", function (event) {
       var data = event.formData;
-      form.querySelectorAll(".vr-rule-condition select[multiple]").forEach(function (field) {
+      var lists = ".vr-rule-condition select[multiple], [data-rule-check] select[multiple]";
+      form.querySelectorAll(lists).forEach(function (field) {
+        var sample = field.name.startsWith("sample-");
         var values = data.getAll(field.name);
-        if (values.length < 2 || values.length > 100) return;
+        if (values.length < 2 || (!sample && values.length > 100)) return;
         data.delete(field.name);
-        data.set(field.name + "s", JSON.stringify(values));
+        data.set(field.name + (sample ? "-values" : "s"), JSON.stringify(values));
       });
     });
     var invalid = form.querySelector(".vr-rule-group [aria-invalid=true], .vr-rule-condition .alert");

@@ -5,11 +5,27 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
 from .conditions import matches
-from .editor import Group, attach_conditions, condition_post, read_conditions
+from .editor import Group, attach_conditions, compact_values, condition_post, read_conditions
 from .facts import sample_facts
 from .fields import event_catalog
 from .models import Event
 from .pickers import value_codes, value_field
+
+
+class SampleSelectMultiple(forms.SelectMultiple):
+    def value_from_datadict(self, data, files, name):
+        key = f"{name}-values"
+        if key not in data:
+            return super().value_from_datadict(data, files, name)
+        values = compact_values(data, name, key)
+        # Samples may include the whole catalog. Keep one unavailable choice so
+        # validation still rejects a stale sample, even if the catalog shrank.
+        selected = set(values)
+        choices = [value for value, _ in self.choices if value in selected]
+        unavailable = selected.difference(choices)
+        if unavailable:
+            choices.append(unavailable.pop())
+        return choices
 
 
 class ConditionSample(forms.Form):
@@ -34,6 +50,8 @@ class ConditionSample(forms.Form):
                 self.fields[key] = value_field(
                     request, key, field, label=field.label, multiple=field.multiple, required=False
                 )
+                if field.multiple:
+                    self.fields[key].widget = SampleSelectMultiple(choices=field.choices)
         if not check and request.method == "POST":
             for name, field in self.fields.items():
                 self.initial[name] = field.widget.value_from_datadict(
