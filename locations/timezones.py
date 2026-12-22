@@ -83,8 +83,10 @@ def display_time(moment, zone, fmt="Y-m-d H:i"):
         return local.isoformat()
     if fmt == "exact":
         fmt = "Y-m-d H:i"
-    elif not zone:
+    elif not zone and not fmt.endswith(" T"):
         return date(local, fmt)
+    # Django leaves T blank during a repeated hour. Use the known instant's
+    # zone and offset even when the deployment has only one laboratory.
     text = f"{date(local, fmt.removesuffix(' T'))} {local.tzname()}"
     if local.replace(fold=0).utcoffset() != local.replace(fold=1).utcoffset():
         text += f" (UTC{local:%:z})"
