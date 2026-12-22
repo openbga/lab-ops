@@ -366,3 +366,57 @@ def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts):
     assert rule.current.team == team and rule.current.priority == "high"
     assert rule.current.note == "Check the team." and rule.current.notify == notify
     assert not page.console_errors
+
+
+def test_large_sample_does_not_block_rule_preview_or_save(page: Page):
+    from request_forms.models import Catalog, CatalogItem, FieldKind, RequestTemplate, TemplateField
+    from routing.services import create_rule
+    from taxonomy.models import RequestCategory
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("sample-editor", password, "admin")
+    catalog = Catalog.objects.create(name="Kits", key="kits")
+    items = CatalogItem.objects.bulk_create(
+        [CatalogItem(catalog=catalog, name=f"Kit {i:03}") for i in range(501)]
+    )
+    group = RequestCategory.objects.create(key="service", name="Service")
+    category = RequestCategory.objects.create(parent=group, key="supply", name="Supply")
+    template = RequestTemplate.objects.create(key="orders", name="Orders", category=category)
+    answer = TemplateField.objects.create(
+        template=template, key="kits", label="Kits", kind=FieldKind.ITEMS, catalog=catalog
+    )
+    ids = [str(item.pk) for item in items]
+    key = f"to.answer.{answer.pk}"
+    rule = create_rule(
+        actor=admin,
+        name="Check kit orders",
+        event="answer",
+        conditions={"all": [{"field": key, "op": "eq", "value": ids[-1]}]},
+        priority="high",
+        reason="Review kit changes.",
+    )
+    sign_in(page, admin.username, password)
+    page.goto(f"/setup/rules/{rule.pk}/edit/")
+    form = page.locator("#rule-editor")
+    expect(field(form, "Name")).to_be_focused()
+    field(form, "Name").fill("Check changed orders")
+    field(form, "Reason").fill("Clarify the name.")
+    sample = form.locator("[data-rule-check]")
+    sample.get_by_text("Test conditions").press("Enter")
+    # The two sides of an answer change together exceed Django's 1,000-field limit.
+    before = sample.locator(f'select[name="sample-from.answer.{answer.pk}"]')
+    after = sample.locator(f'select[name="sample-{key}"]')
+    before.evaluate("(el, ids) => el.tomselect.setValue(ids)", ids[:-1])
+    after.evaluate("(el, ids) => el.tomselect.setValue(ids)", ids)
+    expect(sample.get_by_role("status")).to_have_text("This sample matches.")
+    form.get_by_role("button", name="Preview rule").click()
+    expect(form.locator("#rule-preview")).to_contain_text("Check changed orders")
+    expect(before).to_have_values(ids[:-1])
+    expect(after).to_have_values(ids)
+    form.get_by_role("button", name="Save changes").click()
+    expect(page.get_by_role("heading", name="Check changed orders")).to_be_visible()
+    rule.refresh_from_db()
+    assert rule.current.conditions == {
+        "all": [{"field": key, "kind": "items", "op": "eq", "value": ids[-1]}]
+    }
+    assert not page.console_errors

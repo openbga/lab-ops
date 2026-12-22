@@ -1276,6 +1276,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   With scripts off, administrators can again preview and save large ticket rules that set both team and priority.
 
+- **Fixed:** Test ticket rules with large samples (2026-12-21, Ticket rules)
+
+  Administrators can test, preview and save a ticket rule even when a sample includes hundreds of catalog items.
+
 - **Fixed:** Clearer error for duplicate group names (2026-12-20, Ticket categories)
 
   When you create or rename a group, the Group name field now tells you if another group already has that name.
