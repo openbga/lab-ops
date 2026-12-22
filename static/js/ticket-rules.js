@@ -26,6 +26,20 @@
     return Array.from(field.selectedOptions, function (option) { return option.text; }).join(", ");
   }
 
+  // A comparison can have 100 choices. A draft or trial sample can include
+  // a whole catalog. Submit each list as one field to stay within the form limit.
+  function compactLists(event) {
+    var data = event.formData;
+    var lists = ".vr-rule-condition select[multiple], select[data-rule-sample]";
+    event.currentTarget.querySelectorAll(lists).forEach(function (field) {
+      var sample = field.hasAttribute("data-rule-sample");
+      var values = data.getAll(field.name);
+      if (values.length < 2 || (!sample && values.length > 100)) return;
+      data.delete(field.name);
+      data.set(field.name + (sample ? "-values" : "s"), JSON.stringify(values));
+    });
+  }
+
   // Only the labels and connectors are new. Both views edit the same server-rendered
   // controls, including remote choices, exact decimals and partially completed rows.
   function initTree(form, focus) {
@@ -34,19 +48,6 @@
     var leaves = tree.querySelectorAll("[data-rule-leaf]");
     var view = form.elements.condition_view;
     view.disabled = false;
-    // A condition can have 100 choices, and a sample can include a whole catalog.
-    // Send each list as one field on refresh, sample checks, preview and save.
-    form.addEventListener("formdata", function (event) {
-      var data = event.formData;
-      var lists = ".vr-rule-condition select[multiple], [data-rule-check] select[multiple]";
-      form.querySelectorAll(lists).forEach(function (field) {
-        var sample = field.name.startsWith("sample-");
-        var values = data.getAll(field.name);
-        if (values.length < 2 || (!sample && values.length > 100)) return;
-        data.delete(field.name);
-        data.set(field.name + (sample ? "-values" : "s"), JSON.stringify(values));
-      });
-    });
     var invalid = form.querySelector(".vr-rule-group [aria-invalid=true], .vr-rule-condition .alert");
     if (invalid) view.value = "rows";
     var active = focus && focus.closest(".vr-rule-condition");
@@ -204,6 +205,7 @@
       return;
     }
     initialized.set(form, null);
+    form.addEventListener("formdata", compactLists);
     form.querySelector("[data-rule-manual]").hidden = true;
     showJoins(form);
     var section = form.querySelector("[data-rule-focus]");

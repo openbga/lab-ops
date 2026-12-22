@@ -1,4 +1,4 @@
-"""Try the editor's draft against invented facts without executing any actions."""
+"""Sample inputs for rule trials and read-only checks of the editor's draft."""
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -28,6 +28,16 @@ class SampleSelectMultiple(forms.SelectMultiple):
         return choices
 
 
+def sample_field(request, key, field):
+    """Use the same sample controls for a draft and the published list."""
+    picker = value_field(
+        request, key, field, label=field.label, multiple=field.multiple, required=False
+    )
+    if field.multiple:
+        picker.widget = SampleSelectMultiple(attrs={"data-rule-sample": ""}, choices=field.choices)
+    return picker
+
+
 class ConditionSample(forms.Form):
     """A separate, optional sample. Its values never participate in publication."""
 
@@ -47,11 +57,7 @@ class ConditionSample(forms.Form):
                     keys.add(key)
         for key, field in catalog.items():
             if key in keys:
-                self.fields[key] = value_field(
-                    request, key, field, label=field.label, multiple=field.multiple, required=False
-                )
-                if field.multiple:
-                    self.fields[key].widget = SampleSelectMultiple(choices=field.choices)
+                self.fields[key] = sample_field(request, key, field)
         if not check and request.method == "POST":
             for name, field in self.fields.items():
                 self.initial[name] = field.widget.value_from_datadict(
