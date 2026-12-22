@@ -631,17 +631,22 @@ def test_compact_condition_lists_still_validate_each_choice(client, editor):
     assert not Rule.objects.exists()
 
 
-def test_compact_sample_answers_are_checked_but_never_published(client, editor, category):
+@pytest.fixture
+def multiple_answer(category):
     from request_forms.models import FieldKind, RequestTemplate, TemplateField
 
     template = RequestTemplate.objects.create(name="Orders", key="order", category=category)
-    answer = TemplateField.objects.create(
+    return TemplateField.objects.create(
         template=template,
         label="Supplies",
         key="supplies",
         kind=FieldKind.MULTIPLE_CHOICE,
-        choices=["Box, small", "Tape"],
+        choices=["Box, small", "Tape", "12"],
     )
+
+
+def test_compact_sample_answers_are_checked_but_never_published(client, editor, multiple_answer):
+    answer = multiple_answer
     key = f"answer.{answer.pk}"
     post = draft(
         counts="1",
@@ -667,3 +672,44 @@ def test_compact_sample_answers_are_checked_but_never_published(client, editor, 
     rule = Rule.objects.get()
     assert rule.current.conditions["all"][0]["value"] == "Tape"
     assert not client.get(url("change", rule)).context["form"].sample[key].value()
+
+
+def test_trial_checks_compact_answers_against_the_published_rules(client, editor, multiple_answer):
+    answer = multiple_answer
+    key = f"answer.{answer.pk}"
+    add(editor, conditions={"all": [{"field": key, "op": "eq", "value": "Box, small"}]})
+    path = url("try")
+    packed = f"{key}-values"
+    sample = {"event": "created", packed: json.dumps(answer.choices)}
+    for post in (sample, {"event": "created", key: answer.choices}):
+        page = client.post(path, post)
+        assert page.context["decision"].steps[0].matched
+        assert page.context["form"][key].value() == answer.choices
+    refresh = client.post(path, {**sample, "adjust": "event"})
+    assert refresh.context["form"][key].value() == answer.choices
+    stale = client.post(path, {**sample, packed: '["Box, small", "Missing"]'})
+    assert key in stale.context["form"].errors and "decision" not in stale.context
+    for invalid in ({key: "Tape"}, {packed: "["}, {packed: ["[]", "[]"]}):
+        assert client.post(path, {**sample, **invalid}).status_code == 400
+    assert not RuleRun.objects.exists()
+
+
+def test_trial_rejects_lists_after_an_answer_becomes_a_number(client, editor, multiple_answer):
+    from request_forms.models import FieldKind
+    from request_forms.services import update_field
+
+    key = f"answer.{multiple_answer.pk}"
+    add(editor, conditions={"all": [{"field": key, "op": "eq", "value": "Tape"}]})
+    choices = multiple_answer.choices
+    update_field(
+        actor=editor,
+        field_id=multiple_answer.pk,
+        expected_revision=multiple_answer.revision,
+        kind=FieldKind.NUMBER,
+        reason="Count supplies instead.",
+    )
+    for values in ({f"{key}-values": json.dumps(choices)}, {key: choices}):
+        page = client.post(url("try"), {"event": "created", **values})
+        assert key in page.context["form"].errors and "decision" not in page.context
+    corrected = client.post(url("try"), {"event": "created", key: "12"})
+    assert "decision" in corrected.context

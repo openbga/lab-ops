@@ -368,7 +368,7 @@ def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts):
     assert not page.console_errors
 
 
-def test_large_sample_does_not_block_rule_preview_or_save(page: Page):
+def test_large_sample_works_for_draft_and_published_rules(page: Page):
     from request_forms.models import Catalog, CatalogItem, FieldKind, RequestTemplate, TemplateField
     from routing.services import create_rule
     from taxonomy.models import RequestCategory
@@ -419,4 +419,18 @@ def test_large_sample_does_not_block_rule_preview_or_save(page: Page):
     assert rule.current.conditions == {
         "all": [{"field": key, "kind": "items", "op": "eq", "value": ids[-1]}]
     }
+
+    # The same change must also work against the published list.
+    page.get_by_role("link", name="Try rules").first.click()
+    pick(field(page, "Event"), value="answer")
+    old = page.locator(f'select.tomselected[name="from.answer.{answer.pk}"]')
+    new = page.locator(f'select.tomselected[name="{key}"]')
+    old.evaluate("(el, ids) => el.tomselect.setValue(ids)", ids[:-1])
+    new.evaluate("(el, ids) => el.tomselect.setValue(ids)", ids)
+    page.get_by_role("button", name="Try rules").press("Enter")
+    expect(page.get_by_role("region", name="Result", exact=True)).to_contain_text("High")
+    expect(page.get_by_role("region", name="Rules checked")).to_contain_text("Matched")
+    expect(old).to_have_values(ids[:-1])
+    expect(new).to_have_values(ids)
+    assert not rule.runs.exists()
     assert not page.console_errors

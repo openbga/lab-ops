@@ -1280,6 +1280,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Record history shows the saved time and offset when converting it to your time zone would fall outside years 1 to 9999.
 
+- **Fixed:** Try rules with large sample answers (2026-12-22, Ticket rules)
+
+  Administrators can check published rules when a sample answer changes from one long list of catalog items to another.
+
 - **Fixed:** Distinguish entered dashes from empty fields (2026-12-21, Record history)
 
   Record history and signing previews label a dash saved as text so you can tell when someone cleared the field.

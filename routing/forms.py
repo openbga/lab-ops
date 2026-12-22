@@ -13,13 +13,13 @@ from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
-from .condition_sample import ConditionSample
+from .condition_sample import ConditionSample, sample_field
 from .conditions import test_fields
 from .editor import attach_conditions, condition_post, read_conditions, ticket_field_choices
 from .facts import sample_facts
 from .fields import event_catalog
 from .models import Event, Rule
-from .pickers import value_codes, value_field
+from .pickers import value_codes
 from .services import routing_tables
 
 RECIPIENTS = {
@@ -351,10 +351,7 @@ class TrialForm(EventForm):
         self.samples = _sample_keys(event, self.catalog)
         self.ticket_samples = set(self.samples) - {"approval_outcome", "approval_step"}
         for key in self.samples:
-            field = self.catalog[key]
-            self.fields[key] = value_field(
-                request, key, field, label=field.label, multiple=field.multiple, required=False
-            )
+            self.fields[key] = sample_field(request, key, self.catalog[key])
         if self.locations and self.changes:
             self.fields["team"].help_text = (
                 "If both team and performing laboratory are blank, the trial skips the check "
@@ -370,6 +367,17 @@ class TrialForm(EventForm):
             ].help_text = "Leave blank to use the selected country’s current region."
         if refresh:
             _redisplay(self, post)
+
+    def clean(self):
+        data = super().clean()
+        for key in self.samples:
+            # A field can change type before its first use on a ticket. A scalar
+            # widget would read a compact list as blank or keep only the last choice.
+            if key not in data or self.catalog[key].multiple:
+                continue
+            if f"{key}-values" in self.data or len(self.data.getlist(key)) > 1:
+                self.add_error(key, _("Check the sample values."))
+        return data
 
     def arguments(self):
         data = {key: value_codes(self.cleaned_data[key]) for key in self.samples}
