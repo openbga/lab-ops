@@ -1276,6 +1276,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Record history and signing previews show fractional seconds so you can tell when a correction followed the original entry.
 
+- **Fixed:** Distinguish choices that contain commas (2026-12-22, Ticket rules)
+
+  Ticket rules and approval steps now quote choices such as "Box, small" so you can tell where each alternative ends.
+
 - **Fixed:** Distinguish times when clocks go back (2026-12-22, Record history)
 
   Record history and signing previews show the UTC offset so you can tell which occurrence of a repeated time came first.

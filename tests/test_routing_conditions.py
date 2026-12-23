@@ -452,3 +452,29 @@ def test_no_form_or_client_and_assignment_appears_then_disappears(
 def test_evaluator_does_not_read_raw_dictionaries():
     with pytest.raises(TypeError):
         matches({"all": [check("subject", "Example")]}, {"subject": "Example"})
+
+
+def test_condition_lists_distinguish_punctuation_in_choice_labels():
+    catalog = {
+        "client": Field(
+            "Organization",
+            (
+                ("1", "North, South"),
+                ("2", "North"),
+                ("3", "South"),
+                ("4", 'Lab "A"'),
+            ),
+        )
+    }
+
+    def describe(*codes):
+        return describe_conditions({"all": [check("client", list(codes), "in")]}, catalog)
+
+    assert describe("1") == 'Organization is one of "North, South"'
+    assert describe("2", "3") == "Organization is one of North, South"
+    assert describe("1", "4") == 'Organization is one of "North, South", "Lab ""A"""'
+    assert describe("1", "5") == "Unavailable condition"
+    assert (
+        describe_conditions({"all": [check("client", "1")]}, catalog)
+        == "Organization is North, South"
+    )

@@ -23,7 +23,12 @@
   function display(field) {
     if (!field) return "";
     if (!field.selectedOptions) return field.value;
-    return Array.from(field.selectedOptions, function (option) { return option.text; }).join(", ");
+    return Array.from(field.selectedOptions, function (option) {
+      // Match the list labels in routing.conditions.describe_conditions.
+      var label = option.text;
+      if (field.multiple && /[",]/.test(label)) return '"' + label.replace(/"/g, '""') + '"';
+      return label;
+    }).join(", ");
   }
 
   // A comparison can have 100 choices. A draft or trial sample can include

@@ -434,3 +434,50 @@ def test_large_sample_works_for_draft_and_published_rules(page: Page):
     expect(new).to_have_values(ids)
     assert not rule.runs.exists()
     assert not page.console_errors
+
+
+def test_choice_boundaries_in_tree_and_preview(page: Page):
+    from request_forms.models import FieldKind, RequestTemplate, TemplateField
+    from routing.services import create_rule
+    from taxonomy.models import RequestCategory
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("supply-editor", password, "admin")
+    group = RequestCategory.objects.create(key="service", name="Service")
+    category = RequestCategory.objects.create(parent=group, key="supply", name="Supply")
+    template = RequestTemplate.objects.create(key="orders", name="Orders", category=category)
+    answer = TemplateField.objects.create(
+        template=template,
+        key="supplies",
+        label="Supplies",
+        kind=FieldKind.MULTIPLE_CHOICE,
+        choices=["Box, small", "Box", "small", 'Pack "A"'],
+    )
+    key = f"answer.{answer.pk}"
+    rule = create_rule(
+        actor=admin,
+        name="Route supply orders",
+        event="created",
+        conditions={
+            "any": [
+                {"field": key, "op": "in", "value": ["Box, small"]},
+                {"field": key, "op": "in", "value": ["Box", "small"]},
+            ]
+        },
+        priority="high",
+        reason="Review supplies.",
+    )
+    sign_in(page, admin.username, password)
+    page.goto(f"/setup/rules/{rule.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    labels = dialog.locator("[data-rule-leaf] strong")
+    expect(labels).to_have_text(['"Box, small"', "Box, small"])
+    dialog.locator("[data-rule-leaf]").first.press("Enter")
+    pick(field(dialog, "Value"), label='Pack "A"')
+    dialog.get_by_role("button", name="Done").press("Enter")
+    selected = '"Box, small", "Pack ""A"""'
+    expect(labels.first).to_have_text(selected)
+    dialog.get_by_role("button", name="Preview rule").press("Enter")
+    expect(dialog.locator("#rule-preview")).to_contain_text(selected)
+    expect(dialog.locator("select[name=t0_0_value]")).to_have_values(["Box, small", 'Pack "A"'])
+    assert not page.console_errors
