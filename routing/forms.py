@@ -13,7 +13,7 @@ from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
-from .condition_sample import ConditionSample, sample_field
+from .condition_sample import ConditionSample, check_sample_lists, sample_field
 from .conditions import test_fields
 from .editor import attach_conditions, condition_post, read_conditions, ticket_field_choices
 from .facts import sample_facts
@@ -370,13 +370,7 @@ class TrialForm(EventForm):
 
     def clean(self):
         data = super().clean()
-        for key in self.samples:
-            # A field can change type before its first use on a ticket. A scalar
-            # widget would read a compact list as blank or keep only the last choice.
-            if key not in data or self.catalog[key].multiple:
-                continue
-            if f"{key}-values" in self.data or len(self.data.getlist(key)) > 1:
-                self.add_error(key, _("Check the sample values."))
+        check_sample_lists(self, self.samples)
         return data
 
     def arguments(self):

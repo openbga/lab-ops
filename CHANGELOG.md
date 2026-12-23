@@ -1276,6 +1276,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   In Arabic and Urdu, history and signing previews keep the date, time and zone in order, including the offset sign.
 
+- **Fixed:** Try approvals with large sample answers (2026-12-23, Ticket forms)
+
+  Administrators can check the approval order for a sample ticket with a long list of catalog items.
+
 - **Fixed:** Distinguish changes within the same second (2026-12-22, Record history)
 
   Record history and signing previews show fractional seconds so you can tell when a correction followed the original entry.

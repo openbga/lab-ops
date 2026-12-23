@@ -1,6 +1,7 @@
 """Administrators configure future decisions. Trials never raise real tickets."""
 
 # ruff: noqa: F811 - shared ticket form fixtures
+import json
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from threading import Barrier
@@ -540,6 +541,42 @@ def test_trial_matches_exact_decimals_catalog_and_confirmation(client, admin, pi
     assert b"Number of coolers is at least 4.0001" in page.content
     assert not ServiceRequest.objects.exists()
     assert before == AuditEvent.objects.count()
+
+
+def test_trial_checks_all_selected_items_and_rejects_stale_lists(client, admin, pickup, catalog):
+    client.force_login(admin)
+    key = f"answer.{pickup.fields.get(key='items').pk}"
+    ids = [str(item.pk) for item in catalog.items.filter(is_active=True)]
+    retired = str(catalog.items.get(is_active=False).pk)
+    save(admin, pickup, conditions={"all": [{"field": key, "op": "eq", "value": ids[0]}]})
+    endpoint = url("trial", pickup)
+    data = {"expected_revision": revision_of(pickup)}
+    packed = f"{key}-values"
+    before = AuditEvent.objects.count()
+    for values in ({key: ids}, {packed: json.dumps(ids)}):
+        page = client.post(endpoint, {**data, **values})
+        assert page.context["results"][0]["result"] == "Ask first"
+        assert page.context["form"][key].value() == ids
+
+    stale = client.post(endpoint, {**data, packed: json.dumps([*ids, retired])})
+    assert key in stale.context["form"].errors and "results" not in stale.context
+    assert stale.context["form"][key].value() == [*ids, retired]
+    for invalid in ({packed: "["}, {packed: json.dumps(ids), key: ids[0]}):
+        assert client.post(endpoint, {**data, **invalid}).status_code == 400
+    assert not ServiceRequest.objects.exists()
+    assert AuditEvent.objects.count() == before
+
+
+def test_trial_does_not_treat_a_list_as_a_single_answer(client, admin, pickup):
+    client.force_login(admin)
+    key = f"answer.{pickup.fields.get(key='handling').pk}"
+    save(admin, pickup, conditions={"all": [{"field": key, "op": "eq", "value": "Frozen"}]})
+    choices = ["Room temperature", "Frozen"]
+    for values in ({key: choices}, {f"{key}-values": json.dumps(choices)}):
+        page = client.post(
+            url("trial", pickup), {"expected_revision": revision_of(pickup), **values}
+        )
+        assert key in page.context["form"].errors and "results" not in page.context
 
 
 def test_trial_uses_published_version_and_reports_unstaffed_row(client, admin, agent, pickup):

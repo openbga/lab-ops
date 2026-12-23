@@ -200,6 +200,9 @@
 
   var initialized = new WeakMap();
   function ready() {
+    // The approval trial stays on the page when a step opens in the editor.
+    var trial = document.getElementById("approval-trial");
+    if (trial) trial.addEventListener("formdata", compactLists);
     var form = document.querySelector("#rule-editor, #rule-trial");
     // A newly loaded dialog restores each control's disabled state before
     // vr:form-ready. Wait for that event before enabling the view and sample.

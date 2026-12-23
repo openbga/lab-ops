@@ -29,13 +29,23 @@ class SampleSelectMultiple(forms.SelectMultiple):
 
 
 def sample_field(request, key, field):
-    """Use the same sample controls for a draft and the published list."""
+    """Use the same sample controls for draft rules, published rules and approvals."""
     picker = value_field(
         request, key, field, label=field.label, multiple=field.multiple, required=False
     )
     if field.multiple:
         picker.widget = SampleSelectMultiple(attrs={"data-rule-sample": ""}, choices=field.choices)
     return picker
+
+
+def check_sample_lists(form, keys):
+    for key in keys:
+        # A field can change type before its first use on a ticket. A scalar
+        # widget would read a compact list as blank or keep only the last choice.
+        if key not in form.cleaned_data or form.catalog[key].multiple:
+            continue
+        if f"{key}-values" in form.data or len(form.data.getlist(key)) > 1:
+            form.add_error(key, _("Check the sample values."))
 
 
 class ConditionSample(forms.Form):
