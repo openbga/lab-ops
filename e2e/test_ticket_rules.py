@@ -317,7 +317,7 @@ def test_new_tree_reveals_incomplete_conditions_and_recovers(page: Page):
     "scripts",
     [True, pytest.param(False, marks=pytest.mark.browser_context_args(java_script_enabled=False))],
 )
-def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts):
+def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts, monkeypatch):
     from core.countries import COUNTRIES
     from locations.models import PerformingLaboratory
     from routing.services import create_rule
@@ -365,6 +365,21 @@ def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts):
     assert rule.current.conditions == conditions
     assert rule.current.team == team and rule.current.priority == "high"
     assert rule.current.note == "Check the team." and rule.current.notify == notify
+    if not scripts:
+        # Losing one choice per list must leave room for the confirmation
+        # even when the original form used every one of Django's 1,000 fields.
+        retired = codes[16]
+        monkeypatch.setattr("routing.fields.COUNTRIES", [c for c in COUNTRIES if c[0] != retired])
+        page.goto(f"/setup/rules/{rule.pk}/edit/")
+        reviews = form.get_by_role("checkbox", name="Remove unavailable choices")
+        expect(reviews).to_have_count(17)
+        for review in reviews.all():
+            review.check()
+        field(form, "Reason").fill("Retire one destination.")
+        form.get_by_role("button", name="Save changes").click()
+        expect(page.get_by_role("heading", name="Regional requests")).to_be_visible()
+        rule.refresh_from_db()
+        assert all(retired not in test["value"] for test in rule.current.conditions["any"])
     assert not page.console_errors
 
 
@@ -436,7 +451,8 @@ def test_large_sample_works_for_draft_and_published_rules(page: Page):
     assert not page.console_errors
 
 
-def test_choice_boundaries_in_tree_and_preview(page: Page):
+@pytest.fixture
+def supply_rule(page: Page):
     from request_forms.models import FieldKind, RequestTemplate, TemplateField
     from routing.services import create_rule
     from taxonomy.models import RequestCategory
@@ -468,6 +484,11 @@ def test_choice_boundaries_in_tree_and_preview(page: Page):
         reason="Review supplies.",
     )
     sign_in(page, admin.username, password)
+    return admin, answer, rule
+
+
+def test_choice_boundaries_in_tree_and_preview(page: Page, supply_rule):
+    _, _, rule = supply_rule
     page.goto(f"/setup/rules/{rule.pk}/edit/")
     dialog = page.get_by_role("dialog")
     labels = dialog.locator("[data-rule-leaf] strong")
@@ -480,4 +501,35 @@ def test_choice_boundaries_in_tree_and_preview(page: Page):
     dialog.get_by_role("button", name="Preview rule").press("Enter")
     expect(dialog.locator("#rule-preview")).to_contain_text(selected)
     expect(dialog.locator("select[name=t0_0_value]")).to_have_values(["Box, small", 'Pack "A"'])
+    assert not page.console_errors
+
+
+def test_rule_editor_requires_review_before_dropping_a_choice(page: Page, supply_rule):
+    from request_forms.services import update_field
+
+    admin, answer, rule = supply_rule
+    update_field(
+        actor=admin,
+        field_id=answer.pk,
+        expected_revision=answer.revision,
+        choices=["Box, small", "Box"],
+        reason="Retire the separate size option.",
+    )
+    page.goto(f"/setup/rules/{rule.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    confirm = field(dialog, "Remove unavailable choices")
+    expect(confirm).to_be_visible()
+    expect(confirm).not_to_be_checked()
+    expect(dialog.locator("select[name=t0_1_value]")).to_have_values(["Box"])
+    field(dialog, "Name").fill("Check supply orders")
+    field(dialog, "Reason").fill("Update the name.")
+    save = dialog.get_by_role("button", name="Save changes")
+    save.press("Enter")
+    expect(confirm).to_be_focused()
+    assert rule.revisions.count() == 1
+    confirm.press("Space")
+    save.press("Enter")
+    expect(page.get_by_role("heading", name="Check supply orders")).to_be_visible()
+    rule.refresh_from_db()
+    assert [test["value"] for test in rule.current.conditions["any"]] == [["Box, small"], ["Box"]]
     assert not page.console_errors

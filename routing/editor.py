@@ -14,6 +14,7 @@ from .conditions import MAX_TESTS, MAX_VALUES, OPERATOR_LABELS, validate_conditi
 from .pickers import value_codes, value_field
 
 MODES = [("all", _("All must match")), ("any", _("Any can match"))]
+REVIEW_PREFIX = "review:"
 
 
 @dataclass
@@ -82,12 +83,16 @@ def _posted_groups(data):
             op = data.get(prefix + "op", "eq")
             value = (data.getlist if op == "in" else data.get)(prefix + "value")
             test = {"field": key, "op": op, "value": value}
-            if data.get(prefix + "previous") != key:
+            previous = data.get(prefix + "previous", "")
+            if previous.removeprefix(REVIEW_PREFIX) != key:
                 # A previous answer or organization ID must never become the comparison
                 # value of the new field, even if it too has an option with this ID.
                 test.update(op="eq", value="")
-            elif kind := data.get(prefix + "kind"):
-                test["kind"] = kind
+            else:
+                if kind := data.get(prefix + "kind"):
+                    test["kind"] = kind
+                if previous.startswith(REVIEW_PREFIX):
+                    test["review"] = data.get(prefix + "confirm")
             tests.append(test)
         groups.append(Group(data.get(f"group{group}", "all"), tests))
     return groups
@@ -145,6 +150,27 @@ def ticket_field_choices(catalog):
         (_("Changed to"), after),
     ]
     return [(label, options) for label, options in groups if options]
+
+
+def _review_choices(form, row, prefix, test, field):
+    # A multi-select only posts the options it can still show. Carry the need
+    # for confirmation with the row, even when a refresh renumbers it.
+    missing = any(value and not field.has_choice(value) for value in test["value"])
+    if not missing and "review" not in test:
+        return
+    if missing and form.is_bound:
+        # The value field rejects a newly stale submission. Draw the next
+        # confirmation unchecked, even if an earlier loss was accepted.
+        form = forms.Form()
+        form.fields[prefix + "previous"] = forms.CharField(widget=forms.HiddenInput)
+        row["previous"] = form[prefix + "previous"]
+    # Reuse the previous field so each checkbox replaces a missing choice
+    # without adding to the original POST length on a page without scripts.
+    row["previous"].field.initial = REVIEW_PREFIX + test["field"]
+    form.fields[prefix + "confirm"] = forms.BooleanField(
+        label=_("Remove unavailable choices"), initial=False if missing else test["review"]
+    )
+    row["confirm"] = form[prefix + "confirm"]
 
 
 def attach_conditions(form, request, catalog, conditions, action, *, choices=None, post=None):
@@ -211,6 +237,8 @@ def attach_conditions(form, request, catalog, conditions, action, *, choices=Non
                     picker.initial = test.get("value")
                     form.fields[prefix + "value"] = picker
                     row["value"] = form[prefix + "value"]
+                    if op == "in":
+                        _review_choices(form, row, prefix, test, field)
             rows.append(row)
         form.groups.append((form[name], rows))
 
@@ -222,7 +250,7 @@ def read_conditions(form, catalog):
         items = []
         for row in rows:
             key = data[row["field"].name]
-            if not row.get("op") or key != data[row["previous"].name]:
+            if not row.get("op") or key != data[row["previous"].name].removeprefix(REVIEW_PREFIX):
                 raise ValidationError("Refresh choices and check the condition again.")
             test = {
                 "field": key,

@@ -682,3 +682,28 @@ def test_remote_choices_search_and_paging(client, admin, agent, pickup, monkeypa
         str(agent.pk),
     ]
     assert client.get(picker).status_code == 404
+
+
+def test_approval_refresh_flags_a_choice_lost_from_the_list(client, admin, pickup):
+    client.force_login(admin)
+    endpoint = url("add", pickup)
+    data = draft(
+        pickup,
+        admin,
+        counts="1",
+        t0_0_field="priority",
+        t0_0_previous="priority",
+        t0_0_op="in",
+        t0_0_values='["high","unavailable"]',
+        adjust="advanced",
+    )
+    page = client.post(endpoint, data)
+    assert "Remove unavailable choices" in page.text
+    assert page.context["form"]["t0_0_previous"].value() == "review:priority"
+    data.pop("adjust")
+    data.pop("t0_0_values")
+    data.update(advanced="on", t0_0_value="high", t0_0_previous="review:priority")
+    assert "t0_0_confirm" in client.post(endpoint, data).context["form"].errors
+    assert not pickup.approval_steps.exists()
+    assert client.post(endpoint, {**data, "t0_0_confirm": "on"}).status_code == 302
+    assert pickup.approval_steps.get().conditions["all"][0]["value"] == ["high"]

@@ -194,3 +194,55 @@ def test_try_approvals_with_a_large_catalog_answer(page: Page):
     expect(page.get_by_role("region", name="Approval order")).to_contain_text("Ask first")
     expect(kits).to_have_values(ids)
     assert not page.console_errors
+
+
+def test_unavailable_approval_choices_fit_a_right_to_left_dialog(page: Page):
+    from approvals.setup import save_step
+    from core import preferences
+    from core.models import UserPreference
+    from request_forms.models import FieldKind, RequestTemplate
+    from request_forms.services import update_field
+    from taxonomy.models import RequestCategory
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("supply-reviewer", password, "admin")
+    UserPreference.objects.create(user=admin, key=preferences.LANGUAGE_KEY, value="ar")
+    group = RequestCategory.objects.create(key="service", name="Service")
+    category = RequestCategory.objects.create(parent=group, key="supply", name="Supply")
+    template = RequestTemplate.objects.create(key="orders", name="Orders", category=category)
+    answer = template.fields.create(
+        key="size", label="Size", kind=FieldKind.CHOICE, choices=["Small", "Medium", "Large"]
+    )
+    step = save_step(
+        actor=admin,
+        template_id=template.pk,
+        expected_revision=template.revision,
+        key="review",
+        name="Review orders",
+        instructions="Check the order.",
+        position=1,
+        people=[admin],
+        conditions={
+            "all": [{"field": f"answer.{answer.pk}", "op": "in", "value": ["Medium", "Large"]}]
+        },
+    )
+    update_field(
+        actor=admin,
+        field_id=answer.pk,
+        expected_revision=answer.revision,
+        choices=["Small", "Medium"],
+        reason="Retire the largest size.",
+    )
+    sign_in(page, admin.username, password)
+    page.goto(f"/approvals/steps/{step.pk}/edit/")
+    expect(page.locator("html")).to_have_attribute("dir", "rtl")
+    dialog = page.get_by_role("dialog")
+    expect(dialog.locator("input[name=name]")).to_be_focused()
+    expect(dialog.locator("select[name=t0_0_value]")).to_have_values(["Medium"])
+    for width in (1280, 360, 430):
+        page.set_viewport_size({"width": width, "height": 840})
+        assert dialog.locator("#vr-form-content").evaluate("el => el.scrollWidth <= el.clientWidth")
+    confirm = dialog.locator("input[name=t0_0_confirm]")
+    confirm.focus()
+    expect(confirm).to_be_in_viewport()
+    assert not page.console_errors

@@ -53,7 +53,9 @@
     var leaves = tree.querySelectorAll("[data-rule-leaf]");
     var view = form.elements.condition_view;
     view.disabled = false;
-    var invalid = form.querySelector(".vr-rule-group [aria-invalid=true], .vr-rule-condition .alert");
+    var invalid = form.querySelector(
+      ".vr-rule-group [aria-invalid=true], .vr-rule-condition .alert, .vr-rule-condition [name$=_confirm]:not(:checked)"
+    );
     if (invalid) view.value = "rows";
     var active = focus && focus.closest(".vr-rule-condition");
     if (focus && focus.matches("select[name^=group]") && view.value !== "rows") {

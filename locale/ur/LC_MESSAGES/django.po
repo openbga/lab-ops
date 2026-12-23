@@ -299,6 +299,9 @@ msgstr "سابقہ قدر"
 msgid "Changed to"
 msgstr "نئی قدر"
 
+msgid "Remove unavailable choices"
+msgstr "غیر دستیاب اختیارات ہٹائیں"
+
 msgid "Set team"
 msgstr "ٹیم مقرر کریں"
 

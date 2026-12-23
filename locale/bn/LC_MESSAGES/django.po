@@ -296,6 +296,9 @@ msgstr "আগের মান"
 msgid "Changed to"
 msgstr "নতুন মান"
 
+msgid "Remove unavailable choices"
+msgstr "অনুপলব্ধ বিকল্পগুলি সরান"
+
 msgid "Set team"
 msgstr "দল নির্ধারণ করুন"
 
