@@ -436,7 +436,8 @@ def test_large_sample_works_for_draft_and_published_rules(page: Page):
     assert not page.console_errors
 
 
-def test_choice_boundaries_in_tree_and_preview(page: Page):
+@pytest.fixture
+def supply_rule(page: Page):
     from request_forms.models import FieldKind, RequestTemplate, TemplateField
     from routing.services import create_rule
     from taxonomy.models import RequestCategory
@@ -468,6 +469,11 @@ def test_choice_boundaries_in_tree_and_preview(page: Page):
         reason="Review supplies.",
     )
     sign_in(page, admin.username, password)
+    return admin, answer, rule
+
+
+def test_choice_boundaries_in_tree_and_preview(page: Page, supply_rule):
+    _, _, rule = supply_rule
     page.goto(f"/setup/rules/{rule.pk}/edit/")
     dialog = page.get_by_role("dialog")
     labels = dialog.locator("[data-rule-leaf] strong")
@@ -480,4 +486,35 @@ def test_choice_boundaries_in_tree_and_preview(page: Page):
     dialog.get_by_role("button", name="Preview rule").press("Enter")
     expect(dialog.locator("#rule-preview")).to_contain_text(selected)
     expect(dialog.locator("select[name=t0_0_value]")).to_have_values(["Box, small", 'Pack "A"'])
+    assert not page.console_errors
+
+
+def test_rule_editor_requires_review_before_dropping_a_choice(page: Page, supply_rule):
+    from request_forms.services import update_field
+
+    admin, answer, rule = supply_rule
+    update_field(
+        actor=admin,
+        field_id=answer.pk,
+        expected_revision=answer.revision,
+        choices=["Box, small", "Box"],
+        reason="Retire the separate size option.",
+    )
+    page.goto(f"/setup/rules/{rule.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    confirm = field(dialog, "Remove unavailable choices")
+    expect(confirm).to_be_visible()
+    expect(confirm).not_to_be_checked()
+    expect(dialog.locator("select[name=t0_1_value]")).to_have_values(["Box"])
+    field(dialog, "Name").fill("Check supply orders")
+    field(dialog, "Reason").fill("Update the name.")
+    save = dialog.get_by_role("button", name="Save changes")
+    save.press("Enter")
+    expect(confirm).to_be_focused()
+    assert rule.revisions.count() == 1
+    confirm.press("Space")
+    save.press("Enter")
+    expect(page.get_by_role("heading", name="Check supply orders")).to_be_visible()
+    rule.refresh_from_db()
+    assert [test["value"] for test in rule.current.conditions["any"]] == [["Box, small"], ["Box"]]
     assert not page.console_errors

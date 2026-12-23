@@ -34,6 +34,7 @@
                   {% if form.event %}<button type="button" class="btn btn-outline-secondary" data-rule-done hidden>{% translate "Done" %}</button>{% endif %}
                 </div>
               </div>
+              {% if row.confirm %}{{ row.review }}{{ row.confirm.as_field_group }}{% endif %}
             </div>
           {% endfor %}
           {% if group or not form.event %}

@@ -715,3 +715,47 @@ def test_trial_rejects_lists_after_an_answer_becomes_a_number(client, editor, mu
         assert key in page.context["form"].errors and "decision" not in page.context
     corrected = client.post(url("try"), {"event": "created", key: "12"})
     assert "decision" in corrected.context
+
+
+def test_unavailable_list_choice_needs_review_after_row_changes(client, editor, multiple_answer):
+    from request_forms.services import update_field
+
+    key = f"answer.{multiple_answer.pk}"
+    rule = add(editor, conditions={"all": [{"field": key, "op": "in", "value": ["Tape", "12"]}]})
+    update_field(
+        actor=editor,
+        field_id=multiple_answer.pk,
+        expected_revision=multiple_answer.revision,
+        choices=["Box, small", "Tape"],
+        reason="Retire the numbered option.",
+    )
+    path = url("change", rule)
+    page = client.get(path)
+    assert 'name="t0_0_confirm"' in page.text and "Remove unavailable choices" in page.text
+    assert ">12</option>" not in str(page.context["form"]["t0_0_value"])
+    post = draft(
+        expected_revision=1,
+        counts="1",
+        t0_0_field=key,
+        t0_0_previous=key,
+        t0_0_kind=multiple_answer.kind,
+        t0_0_op="in",
+        t0_0_value=["Tape"],
+        t0_0_review="1",
+    )
+    assert "error" in client.post(url("check"), post).json()
+    for submit in ({"preview": "1"}, {}):
+        response = client.post(path, {**post, **submit})
+        assert "t0_0_confirm" in response.context["form"].errors
+        assert "preview" not in response.context
+    assert rule.revisions.count() == 1
+    second = {name.replace("t0_0_", "t0_1_"): value for name, value in post.items()}
+    moved = client.post(path, {**second, "counts": "2", "adjust": "remove-0-0"})
+    assert 'name="t0_0_confirm"' in moved.text
+    assert moved.context["form"]["t0_0_value"].value() == ["Tape"]
+    confirmed = {**post, "t0_0_confirm": "on", f"sample-{key}": "Tape"}
+    assert client.post(url("check"), confirmed).json()["matched"]
+    assert client.post(path, confirmed).status_code == 302
+    rule.refresh_from_db()
+    assert rule.current.conditions["all"][0]["value"] == ["Tape"]
+    assert 'name="t0_0_confirm"' not in client.get(path).text

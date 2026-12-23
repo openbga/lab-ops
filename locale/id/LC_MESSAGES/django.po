@@ -294,6 +294,9 @@ msgstr "Nilai sebelumnya"
 msgid "Changed to"
 msgstr "Nilai baru"
 
+msgid "Remove unavailable choices"
+msgstr "Hapus pilihan yang tidak tersedia"
+
 msgid "Set team"
 msgstr "Tetapkan tim"
 

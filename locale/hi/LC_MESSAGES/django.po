@@ -297,6 +297,9 @@ msgstr "पिछला मान"
 msgid "Changed to"
 msgstr "नया मान"
 
+msgid "Remove unavailable choices"
+msgstr "अनुपलब्ध विकल्प हटाएँ"
+
 msgid "Set team"
 msgstr "टीम तय करें"
 

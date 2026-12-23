@@ -81,11 +81,14 @@ class Field:
             ops = ("eq",)
         return (*ops, "empty") if self.change else ops
 
+    def has_choice(self, raw):
+        return isinstance(raw, str) and raw in self._labels
+
     def parse(self, raw):
         """Check one condition operand, table cell or sample value. Never echo bad input."""
         if self.kind == FieldKind.NUMBER:
             return number(raw)
-        if not isinstance(raw, str) or raw not in self._labels:
+        if not self.has_choice(raw):
             raise ValidationError(f"Choose an available value for {self.label}.")
         if self.kind in (FieldKind.YES_NO, FieldKind.CONFIRMATION):
             return raw == "yes"

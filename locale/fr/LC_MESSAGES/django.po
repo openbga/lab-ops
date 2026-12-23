@@ -302,6 +302,9 @@ msgstr "Ancienne valeur"
 msgid "Changed to"
 msgstr "Nouvelle valeur"
 
+msgid "Remove unavailable choices"
+msgstr "Retirer les options indisponibles"
+
 msgid "Set team"
 msgstr "Affecter une équipe"
 

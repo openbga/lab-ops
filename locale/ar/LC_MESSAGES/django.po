@@ -323,6 +323,9 @@ msgstr "القيمة السابقة"
 msgid "Changed to"
 msgstr "القيمة الجديدة"
 
+msgid "Remove unavailable choices"
+msgstr "إزالة الخيارات غير المتاحة"
+
 msgid "Set team"
 msgstr "تحديد الفريق"
 

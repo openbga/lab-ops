@@ -283,6 +283,9 @@ msgstr "变更前"
 msgid "Changed to"
 msgstr "变更后"
 
+msgid "Remove unavailable choices"
+msgstr "移除不可用的选项"
+
 msgid "Set team"
 msgstr "设置团队"
 
