@@ -300,6 +300,9 @@ msgstr "नया मान"
 msgid "Remove unavailable choices"
 msgstr "अनुपलब्ध विकल्प हटाएँ"
 
+msgid "Unavailable recipients"
+msgstr "अनुपलब्ध प्राप्तकर्ता"
+
 msgid "Set team"
 msgstr "टीम तय करें"
 
@@ -327,6 +330,9 @@ msgstr "भूमिका के अनुसार सूचना दें"
 
 msgid "Notify named staff"
 msgstr "चुने गए कर्मचारियों को सूचना दें"
+
+msgid "Remove unavailable recipients or remove this action."
+msgstr "अनुपलब्ध प्राप्तकर्ताओं को हटाएँ या यह कार्रवाई हटाएँ।"
 
 msgid "Choose an active team or remove this action."
 msgstr "सक्रिय टीम चुनें या यह कार्रवाई हटाएँ।"

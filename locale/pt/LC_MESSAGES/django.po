@@ -305,6 +305,9 @@ msgstr "Novo valor"
 msgid "Remove unavailable choices"
 msgstr "Remover as opções indisponíveis"
 
+msgid "Unavailable recipients"
+msgstr "Destinatários indisponíveis"
+
 msgid "Set team"
 msgstr "Definir equipa"
 
@@ -332,6 +335,9 @@ msgstr "Notificar por função"
 
 msgid "Notify named staff"
 msgstr "Notificar os funcionários selecionados"
+
+msgid "Remove unavailable recipients or remove this action."
+msgstr "Remova os destinatários indisponíveis ou remova esta ação."
 
 msgid "Choose an active team or remove this action."
 msgstr "Escolha uma equipa ativa ou remova esta ação."

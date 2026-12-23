@@ -533,3 +533,39 @@ def test_rule_editor_requires_review_before_dropping_a_choice(page: Page, supply
     rule.refresh_from_db()
     assert [test["value"] for test in rule.current.conditions["any"]] == [["Box, small"], ["Box"]]
     assert not page.console_errors
+
+
+def test_rule_rename_keeps_unavailable_recipients_until_removed(page: Page):
+    from routing.services import create_rule
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("desk-lead", password, "admin")
+    recipient = make_user("former-recipient", password, "technical")
+    rule = create_rule(
+        actor=admin,
+        name="Notify the desk",
+        event="client_reply",
+        conditions={"all": []},
+        notify=[f"staff:{admin.pk}", f"staff:{recipient.pk}"],
+        reason="Follow up on replies.",
+    )
+    recipient.is_active = False
+    recipient.save(update_fields=["is_active"])
+    sign_in(page, admin.username, password)
+    page.goto(f"/setup/rules/{rule.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    field(dialog, "Name").fill("Notify the front desk")
+    field(dialog, "Reason").fill("Clarify the name.")
+    save = dialog.get_by_role("button", name="Save changes")
+    save.press("Enter")
+    picker = field(dialog, "Notify named staff")
+    expect(picker).to_be_focused()
+    expect(dialog.locator(".vr-rule-action")).to_contain_text("Unavailable recipients")
+    assert rule.revisions.count() == 1
+    picker.press("Backspace")
+    expect(dialog.locator("select[name=staff]")).to_have_values([str(admin.pk)])
+    save.press("Enter")
+    expect(page.get_by_role("heading", name="Notify the front desk")).to_be_visible()
+    rule.refresh_from_db()
+    assert rule.current.notify == [f"staff:{admin.pk}"]
+    assert not page.console_errors

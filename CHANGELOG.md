@@ -971,6 +971,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When editing a ticket rule or approval step, you now confirm before dropping unavailable choices from a condition.
 
+- **Fixed:** Review unavailable notification recipients (2026-12-23, Ticket rules)
+
+  Editing a ticket rule now requires you to remove unavailable recipients explicitly before you can save.
+
 - **Fixed:** Save approval conditions with several values (2026-12-22, Ticket forms)
 
   Approval steps now keep all selected values when you switch to rule conditions or save the step.

@@ -286,6 +286,9 @@ msgstr "变更后"
 msgid "Remove unavailable choices"
 msgstr "移除不可用的选项"
 
+msgid "Unavailable recipients"
+msgstr "不可用的收件人"
+
 msgid "Set team"
 msgstr "设置团队"
 
@@ -313,6 +316,9 @@ msgstr "按角色通知"
 
 msgid "Notify named staff"
 msgstr "通知指定员工"
+
+msgid "Remove unavailable recipients or remove this action."
+msgstr "请移除不可用的收件人或移除此操作。"
 
 msgid "Choose an active team or remove this action."
 msgstr "请选择一个启用的团队或移除此操作。"

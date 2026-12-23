@@ -299,6 +299,9 @@ msgstr "নতুন মান"
 msgid "Remove unavailable choices"
 msgstr "অনুপলব্ধ বিকল্পগুলি সরান"
 
+msgid "Unavailable recipients"
+msgstr "অনুপলব্ধ প্রাপক"
+
 msgid "Set team"
 msgstr "দল নির্ধারণ করুন"
 
@@ -326,6 +329,9 @@ msgstr "ভূমিকা অনুযায়ী জানান"
 
 msgid "Notify named staff"
 msgstr "নির্বাচিত কর্মীদের জানান"
+
+msgid "Remove unavailable recipients or remove this action."
+msgstr "অনুপলব্ধ প্রাপকদের সরিয়ে দিন অথবা এই পদক্ষেপ সরিয়ে দিন।"
 
 msgid "Choose an active team or remove this action."
 msgstr "একটি সক্রিয় দল বেছে নিন অথবা এই পদক্ষেপ সরিয়ে দিন।"

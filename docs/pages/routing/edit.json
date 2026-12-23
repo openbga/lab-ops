@@ -107,6 +107,7 @@
         {"label": "Internal note", "description": "Available after intake. Enter up to 4000 characters of fixed text to record for staff on each match."},
         {"label": "Notify by role", "description": "For a later event, select any combination of the assignee, team members, team leads or the organization’s account owner. The team and assignee are taken after routing."},
         {"label": "Notify named staff", "description": "For a later event, search for up to 100 active staff. Each person receives at most one notice per rule even if selected in several ways. The notice carries the ticket number without its content. Access, recipient selection and notice settings are checked again at delivery."},
+        {"label": "Unavailable recipients", "description": "This entry represents everyone on the list who can no longer be selected. Check the remaining names and remove this entry before previewing or saving. Keep at least one active staff member or remove the Notify named staff action."},
         {"label": "Stop after this rule applies", "description": "Off by default. When selected, a successful action ends this pass. A skipped rule allows later rules to run. Stopping alone does not count as an action."}
       ]
     },
@@ -129,7 +130,7 @@
     "routing/templates/routing/sample.html", "routing/condition_sample.py",
     "routing/facts.py", "routing/fields.py", "routing/conditions.py", "routing/services.py", "routing/notices.py",
     "routing/engine.py", "routing/timers.py", "static/js/ticket-rules.js",
-    "routing/actions.py", "routing/models.py", "approvals/models.py", "approvals/runtime_models.py",
+    "routing/actions.py", "routing/models.py", "core/lookups.py", "approvals/models.py", "approvals/runtime_models.py",
     "tests/test_routing_ui.py", "tests/test_ticket_rule_changes.py", "e2e/test_ticket_rules.py"
   ]
 }

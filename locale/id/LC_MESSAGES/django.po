@@ -297,6 +297,9 @@ msgstr "Nilai baru"
 msgid "Remove unavailable choices"
 msgstr "Hapus pilihan yang tidak tersedia"
 
+msgid "Unavailable recipients"
+msgstr "Penerima tidak tersedia"
+
 msgid "Set team"
 msgstr "Tetapkan tim"
 
@@ -324,6 +327,9 @@ msgstr "Beri tahu berdasarkan peran"
 
 msgid "Notify named staff"
 msgstr "Beri tahu staf yang dipilih"
+
+msgid "Remove unavailable recipients or remove this action."
+msgstr "Hapus penerima yang tidak tersedia atau hapus tindakan ini."
 
 msgid "Choose an active team or remove this action."
 msgstr "Pilih tim yang aktif atau hapus tindakan ini."
