@@ -42,7 +42,7 @@
         "Administrators and supervisors see the name and whether the rule is active or retired. Position is the current order among active rules. Retired rules keep their runs and revisions and can no longer be edited, moved or tried. Ticket rules returns to the list.",
         "For a placement rule, this page is read-only. Administrators can return to Placement rules to manage it.",
         "A condition that names an organization or site outside your directory is unavailable here and in earlier revisions. The rule still runs. Editing the current rule requires access to every organization and site its conditions name.",
-        "Administrators also see the current revision number, event and timing, conditions, actions and any internal note. The Decision table link opens its versions. An unavailable condition or inactive team needs review. Moving a restricted ticket can change which team may read it."
+        "Administrators also see the current revision number, event and timing, conditions, actions and any internal note. In a list of alternatives, a comma inside quotes belongs to one choice. The Decision table link opens its versions. An unavailable condition or inactive team needs review. Moving a restricted ticket can change which team may read it."
       ],
       "items": [
         {"label": "Edit ticket rule", "description": "Administrators can save revised conditions, actions or timing with a reason. Earlier runs keep their revision."},

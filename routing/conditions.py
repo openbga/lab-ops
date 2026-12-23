@@ -193,6 +193,13 @@ def matches(data, facts: Facts) -> bool:
         return False
 
 
+def _list_label(label):
+    # Keep a comma inside one choice distinct from a separator, as in the logic tree.
+    if "," in label or '"' in label:
+        return '"' + label.replace('"', '""') + '"'
+    return label
+
+
 def describe_conditions(data, catalog):
     """Use available labels only, even for a revision referring to a now protected field."""
 
@@ -208,7 +215,10 @@ def describe_conditions(data, catalog):
             comparison = {"eq": "", "in": "one of"}.get(test.op, comparison.removeprefix("is "))
         elif field.multiple:
             comparison = "includes" if test.op == "eq" else "includes any of"
-        labels = ", ".join(field.display(value) for value in test.values)
+        if test.op == "in":
+            labels = ", ".join(_list_label(field.display(value)) for value in test.values)
+        else:
+            labels = field.display(test.values[0])
         return " ".join(part for part in (field.label, comparison, labels) if part)
 
     def describe_group(mode, parts):
