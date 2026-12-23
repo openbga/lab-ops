@@ -13,11 +13,12 @@ from decision_tables.approvers import available_tables, eligible_teams, eligible
 from locations.models import region_for_country
 from request_forms.models import RequestTemplate
 from request_forms.services import STALE, require_setup
+from routing.condition_sample import check_sample_lists, sample_field
 from routing.conditions import test_fields
 from routing.editor import attach_conditions, condition_post, read_conditions
 from routing.facts import sample_facts
 from routing.forms import _redisplay
-from routing.pickers import value_codes, value_field
+from routing.pickers import value_codes
 from service_levels.models import BusinessCalendar
 
 from .eligibility import amount_fields
@@ -268,9 +269,7 @@ class TrialForm(forms.Form):
         }
         for key, field in self.catalog.items():
             if key not in self.constants:
-                self.fields[key] = value_field(
-                    request, key, field, label=field.label, multiple=field.multiple, required=False
-                )
+                self.fields[key] = sample_field(request, key, field)
         if "priority" in self.fields:
             self.fields["priority"].initial = template.category.default_priority
         if "region" in self.fields:
@@ -278,6 +277,7 @@ class TrialForm(forms.Form):
 
     def clean(self):
         data = super().clean()
+        check_sample_lists(self, self.catalog)
         if self.errors:
             return data
         if data["expected_revision"] != self.template.revision:

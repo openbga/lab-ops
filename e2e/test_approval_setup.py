@@ -1,8 +1,10 @@
 """Configure and try an approval in a shared dialog and full-page trial."""
 
+import secrets
+
 import pytest
 from conftest import View
-from helpers import field, pick
+from helpers import field, make_user, pick, sign_in
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -153,3 +155,42 @@ def test_set_up_client_approval_with_margin(page: Page, view: View, sign_in_as):
     expect(results).to_contain_text("Client organization")
     fit(page)
     assert page.console_errors == []
+
+
+def test_try_approvals_with_a_large_catalog_answer(page: Page):
+    from approvals.setup import save_step
+    from request_forms.models import Catalog, CatalogItem, FieldKind, RequestTemplate
+    from taxonomy.models import RequestCategory
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("kit-reviewer", password, "admin")
+    group = RequestCategory.objects.create(key="service", name="Service")
+    category = RequestCategory.objects.create(parent=group, key="supply", name="Supply")
+    template = RequestTemplate.objects.create(key="orders", name="Orders", category=category)
+    catalog = Catalog.objects.create(key="trial-kits", name="Trial kits")
+    items = CatalogItem.objects.bulk_create(
+        [CatalogItem(catalog=catalog, name=f"Kit {i:04}") for i in range(1000)]
+    )
+    answer = template.fields.create(key="kits", label="Kits", kind=FieldKind.ITEMS, catalog=catalog)
+    key = f"answer.{answer.pk}"
+    ids = [str(item.pk) for item in items]
+    save_step(
+        actor=admin,
+        template_id=template.pk,
+        expected_revision=template.revision,
+        key="kit-review",
+        name="Kit review",
+        instructions="Check kit orders.",
+        position=1,
+        people=[admin],
+        conditions={"all": [{"field": key, "op": "eq", "value": ids[0]}]},
+    )
+    sign_in(page, admin.username, password)
+    page.goto(f"/approvals/forms/{template.pk}/try/")
+    kits = page.locator(f'select.tomselected[name="{key}"]')
+    # One field per item plus the form controls would exceed Django's 1,000-field limit.
+    kits.evaluate("(el, ids) => el.tomselect.setValue(ids)", ids)
+    page.get_by_role("button", name="Try approvals").press("Enter")
+    expect(page.get_by_role("region", name="Approval order")).to_contain_text("Ask first")
+    expect(kits).to_have_values(ids)
+    assert not page.console_errors
