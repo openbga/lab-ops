@@ -11,7 +11,7 @@
 </ul>
 {% endif %}
 {% for signature in entry.signatures %}
-  <div class="vr-break-anywhere">Signature {{ signature.id }} · {{ signature.meaning }} · {{ signature.name }} · <time datetime="{% reader_time signature.at "c" %}">{% reader_time signature.at "Y-m-d H:i:s T" %}</time>{% if not signature.intact %} · Verification failed{% endif %}</div>
+  <div class="vr-break-anywhere">Signature {{ signature.id }} · {{ signature.meaning }} · {{ signature.name }} · <time dir="ltr" datetime="{% reader_time signature.at "c" %}">{% reader_time signature.at "Y-m-d H:i:s T" %}</time>{% if not signature.intact %} · Verification failed{% endif %}</div>
 {% endfor %}
 {% if show_entry_ids and entry.event_ids %}
   <div class="vr-break-anywhere">Audit events · {{ entry.event_ids|join:", " }}</div>

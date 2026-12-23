@@ -152,7 +152,7 @@ def test_history_survives_a_start_time_outside_the_reader_zone_range(
     page = client.get(history, {"earlier": 1, "later": 2})
     assert page.status_code == 200
     original = "0001-01-01T00:00:00+00:00"
-    assert page.text.count(f'<time datetime="{original}">{original}</time>') == 3
+    assert page.text.count(f'<time dir="ltr" datetime="{original}">{original}</time>') == 3
     assert "2025-02-01 04:15:00.000000 EST" in page.text
 
 

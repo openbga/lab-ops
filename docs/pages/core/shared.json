@@ -72,7 +72,7 @@
         },
         {
           "label": "Changes since the last signature",
-          "description": "When a signing form shows changes, review the before and after values. Time fields normally use the same zone as the revision heading and show fractions of a second. Staff account numbers appear beside current names or usernames when available. A dash (–) alone means the field was saved empty. A dash saved as text appears as – (Entered dash). Not recorded means no value was recorded for that revision."
+          "description": "When a signing form shows changes, review the before and after values. Time fields normally use the same zone as the revision heading and show fractions of a second. In Arabic and Urdu, read the date, time and zone from left to right. Staff account numbers appear beside current names or usernames when available. A dash (–) alone means the field was saved empty. A dash saved as text appears as – (Entered dash). Not recorded means no value was recorded for that revision."
         },
         {
           "label": "Automatic sign-out",
@@ -168,6 +168,7 @@
     "locations/timezones.py",
     "core/templatetags/history_display.py",
     "templates/includes/signing_history.html",
+    "templates/includes/history_item.html",
     "templates/core/record_history_entry_details.html",
     "templates/core/record_history_value.html",
     "accounts/time_zone.py",
