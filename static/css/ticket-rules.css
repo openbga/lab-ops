@@ -95,7 +95,8 @@
 
 /* Hidden revision and row counts can follow a floated legend. Start the
    next fieldset below it in either reading direction. */
-.vr-ticket-editor .vr-form-section > legend ~ * {
+.vr-ticket-editor .vr-form-section > legend ~ *,
+.vr-form-section > legend ~ .vr-rule-group {
   clear: both;
 }
 
