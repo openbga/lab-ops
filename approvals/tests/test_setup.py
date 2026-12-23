@@ -699,10 +699,10 @@ def test_approval_refresh_flags_a_choice_lost_from_the_list(client, admin, picku
     )
     page = client.post(endpoint, data)
     assert "Remove unavailable choices" in page.text
-    assert 'name="t0_0_review"' in page.text
+    assert page.context["form"]["t0_0_previous"].value() == "review:priority"
     data.pop("adjust")
     data.pop("t0_0_values")
-    data.update(advanced="on", t0_0_value="high", t0_0_review="1")
+    data.update(advanced="on", t0_0_value="high", t0_0_previous="review:priority")
     assert "t0_0_confirm" in client.post(endpoint, data).context["form"].errors
     assert not pickup.approval_steps.exists()
     assert client.post(endpoint, {**data, "t0_0_confirm": "on"}).status_code == 302

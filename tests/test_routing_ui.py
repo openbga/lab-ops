@@ -733,15 +733,16 @@ def test_unavailable_list_choice_needs_review_after_row_changes(client, editor, 
     page = client.get(path)
     assert 'name="t0_0_confirm"' in page.text and "Remove unavailable choices" in page.text
     assert ">12</option>" not in str(page.context["form"]["t0_0_value"])
+    previous = page.context["form"]["t0_0_previous"].value()
+    assert previous == f"review:{key}"
     post = draft(
         expected_revision=1,
         counts="1",
         t0_0_field=key,
-        t0_0_previous=key,
+        t0_0_previous=previous,
         t0_0_kind=multiple_answer.kind,
         t0_0_op="in",
         t0_0_value=["Tape"],
-        t0_0_review="1",
     )
     assert "error" in client.post(url("check"), post).json()
     for submit in ({"preview": "1"}, {}):
@@ -753,8 +754,16 @@ def test_unavailable_list_choice_needs_review_after_row_changes(client, editor, 
     moved = client.post(path, {**second, "counts": "2", "adjust": "remove-0-0"})
     assert 'name="t0_0_confirm"' in moved.text
     assert moved.context["form"]["t0_0_value"].value() == ["Tape"]
+    assert moved.context["form"]["t0_0_previous"].value() == previous
     confirmed = {**post, "t0_0_confirm": "on", f"sample-{key}": "Tape"}
     assert client.post(url("check"), confirmed).json()["matched"]
+    # Another choice disappearing during the edit needs its own confirmation.
+    stale = client.post(path, {**confirmed, "t0_0_value": ["Tape", "Another"]})
+    form = stale.context["form"]
+    assert form.has_error("t0_0_value", "invalid_choice")
+    row = form.groups[0][1][0]
+    assert row["previous"].value() == previous and not row["confirm"].value()
+    assert rule.revisions.count() == 1
     assert client.post(path, confirmed).status_code == 302
     rule.refresh_from_db()
     assert rule.current.conditions["all"][0]["value"] == ["Tape"]

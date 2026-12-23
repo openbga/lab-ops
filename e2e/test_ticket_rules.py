@@ -317,7 +317,7 @@ def test_new_tree_reveals_incomplete_conditions_and_recovers(page: Page):
     "scripts",
     [True, pytest.param(False, marks=pytest.mark.browser_context_args(java_script_enabled=False))],
 )
-def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts):
+def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts, monkeypatch):
     from core.countries import COUNTRIES
     from locations.models import PerformingLaboratory
     from routing.services import create_rule
@@ -365,6 +365,21 @@ def test_large_rule_can_still_be_previewed_and_saved(page: Page, scripts):
     assert rule.current.conditions == conditions
     assert rule.current.team == team and rule.current.priority == "high"
     assert rule.current.note == "Check the team." and rule.current.notify == notify
+    if not scripts:
+        # Losing one choice per list must leave room for the confirmation
+        # even when the original form used every one of Django's 1,000 fields.
+        retired = codes[16]
+        monkeypatch.setattr("routing.fields.COUNTRIES", [c for c in COUNTRIES if c[0] != retired])
+        page.goto(f"/setup/rules/{rule.pk}/edit/")
+        reviews = form.get_by_role("checkbox", name="Remove unavailable choices")
+        expect(reviews).to_have_count(17)
+        for review in reviews.all():
+            review.check()
+        field(form, "Reason").fill("Retire one destination.")
+        form.get_by_role("button", name="Save changes").click()
+        expect(page.get_by_role("heading", name="Regional requests")).to_be_visible()
+        rule.refresh_from_db()
+        assert all(retired not in test["value"] for test in rule.current.conditions["any"])
     assert not page.console_errors
 
 
