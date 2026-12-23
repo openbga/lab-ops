@@ -302,6 +302,9 @@ msgstr "نئی قدر"
 msgid "Remove unavailable choices"
 msgstr "غیر دستیاب اختیارات ہٹائیں"
 
+msgid "Unavailable recipients"
+msgstr "غیر دستیاب وصول کنندگان"
+
 msgid "Set team"
 msgstr "ٹیم مقرر کریں"
 
@@ -329,6 +332,9 @@ msgstr "کردار کے مطابق اطلاع دیں"
 
 msgid "Notify named staff"
 msgstr "منتخب عملے کو اطلاع دیں"
+
+msgid "Remove unavailable recipients or remove this action."
+msgstr "غیر دستیاب وصول کنندگان کو ہٹا دیں یا یہ اقدام ہٹا دیں۔"
 
 msgid "Choose an active team or remove this action."
 msgstr "ایک فعال ٹیم منتخب کریں یا یہ اقدام ہٹا دیں۔"

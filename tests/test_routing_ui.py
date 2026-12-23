@@ -768,3 +768,49 @@ def test_unavailable_list_choice_needs_review_after_row_changes(client, editor, 
     rule.refresh_from_db()
     assert rule.current.conditions["all"][0]["value"] == ["Tape"]
     assert 'name="t0_0_confirm"' not in client.get(path).text
+
+
+def test_unavailable_notification_recipients_survive_draft_changes(client, editor, staff):
+    inactive = staff("former-recipient", "technical")
+    other = staff("former-supervisor", "supervisor")
+    notify = ["leads", f"staff:{editor.pk}", f"staff:{inactive.pk}", f"staff:{other.pk}"]
+    rule = add(editor, event="client_reply", notify=notify)
+    path = url("change", rule)
+    inactive.is_active = False
+    inactive.save(update_fields=["is_active"])
+    other.groups.clear()
+    post = draft(
+        expected_revision=1,
+        event="client_reply",
+        action_rows="priority notify staff",
+        notify=["leads"],
+        staff=[editor.pk, inactive.pk, other.pk],
+    )
+
+    # An account can become unavailable before opening the rule or while editing it.
+    for page in (
+        client.get(path),
+        client.post(path, {**post, "adjust": "add-0"}),
+        client.post(path, post),
+    ):
+        picker = str(page.context["form"]["staff"])
+        assert picker.count("Unavailable recipients") == 1
+        assert editor.username in picker
+        assert inactive.username not in picker and other.username not in picker
+        assert f'value="{inactive.pk}"' not in picker and f'value="{other.pk}"' not in picker
+
+    post["staff"] = [editor.pk, "unavailable"]
+    adjusted = client.post(path, {**post, "adjust": "add-action-note"})
+    assert "Unavailable recipients" in str(adjusted.context["form"]["staff"])
+    removed = client.post(path, {**post, "adjust": "remove-action-staff"})
+    assert removed.context["form"]["action_rows"].value() == ["priority", "notify"]
+    for submit in ({"preview": "1"}, {}):
+        page = client.post(path, {**post, **submit})
+        assert "Remove unavailable recipients" in page.context["form"].errors["staff"][0]
+        assert "Unavailable recipients" in str(page.context["form"]["staff"])
+        assert "preview" not in page.context
+    assert rule.revisions.count() == 1
+    assert client.post(path, {**post, "staff": [editor.pk]}).status_code == 302
+    rule.refresh_from_db()
+    assert rule.current.notify == notify[:2]
+    assert rule.revisions.get(number=1).notify == notify

@@ -326,6 +326,9 @@ msgstr "القيمة الجديدة"
 msgid "Remove unavailable choices"
 msgstr "إزالة الخيارات غير المتاحة"
 
+msgid "Unavailable recipients"
+msgstr "مستلمون غير متاحين"
+
 msgid "Set team"
 msgstr "تحديد الفريق"
 
@@ -353,6 +356,9 @@ msgstr "إشعار حسب الدور"
 
 msgid "Notify named staff"
 msgstr "إشعار موظفين محددين"
+
+msgid "Remove unavailable recipients or remove this action."
+msgstr "أزِل المستلمين غير المتاحين أو أزِل هذا الإجراء."
 
 msgid "Choose an active team or remove this action."
 msgstr "اختر فريقًا نشطًا أو أزِل هذا الإجراء."

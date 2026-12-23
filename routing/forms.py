@@ -135,6 +135,23 @@ class ActionRowsInput(forms.HiddenInput):
         return rows[0].split(maxsplit=len(ACTIONS)) if len(rows) == 1 else rows
 
 
+class RecipientSelect(RemoteSelectMultiple):
+    """Keep a shortened recipient list from being saved without review."""
+
+    def optgroups(self, name, value, attrs=None):
+        groups = super().optgroups(name, value, attrs)
+        options = groups[0][1]
+        if len(options) < len(set(value)):
+            # Never echo missing account IDs. The field rejects this nonnumeric
+            # selection until the editor removes it or the entire action.
+            options.append(
+                self.create_option(
+                    name, "unavailable", _("Unavailable recipients"), True, len(options)
+                )
+            )
+        return groups
+
+
 class RuleForm(ReasonForm, EventForm):
     condition_view = forms.CharField(
         required=False, widget=forms.HiddenInput(attrs={"disabled": True})
@@ -184,7 +201,11 @@ class RuleForm(ReasonForm, EventForm):
         label=_("Notify named staff"),
         required=False,
         queryset=role_holders(),
-        widget=RemoteSelectMultiple("role-holders"),
+        widget=RecipientSelect("role-holders"),
+        error_messages={
+            "invalid_choice": _("Remove unavailable recipients or remove this action."),
+            "invalid_pk_value": _("Remove unavailable recipients or remove this action."),
+        },
         help_text="Only people who can open the ticket receive its number. No ticket text is sent.",
     )
     stop = forms.BooleanField(
