@@ -622,6 +622,8 @@ def test_compact_condition_lists_still_validate_each_choice(client, editor):
     for invalid in (
         {"t0_0_values": "["},
         {"t0_0_values": json.dumps(["phone", 1])},
+        {"t0_0_values": r'["phone", "\ud800"]'},
+        {"t0_0_values": r'["phone", "\u0000"]'},
         {"t0_0_values": json.dumps(["phone"] * 101)},
         {"t0_0_values": [post["t0_0_values"]] * 2},
         {"t0_0_value": ["phone"]},

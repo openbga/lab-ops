@@ -35,10 +35,15 @@ def compact_values(post, name, key):
         raise BadRequest("Ambiguous condition values.")
     try:
         values = json.loads(post[key])
+        if not isinstance(values, list) or not values:
+            raise ValueError
+        for value in values:
+            if not isinstance(value, str) or "\x00" in value:
+                raise ValueError
+            # JSON can escape a lone surrogate that a form error cannot display.
+            value.encode("utf-8")
     except (ValueError, RecursionError) as exc:
         raise BadRequest("Invalid condition values.") from exc
-    if not isinstance(values, list) or not values or not all(isinstance(v, str) for v in values):
-        raise BadRequest("Invalid condition values.")
     return values
 
 
