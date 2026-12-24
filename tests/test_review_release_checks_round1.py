@@ -333,6 +333,28 @@ def test_a_grype_config_the_repository_accepts_cannot_hide_an_unfixed_advisory(
     )
 
 
+@pytest.mark.parametrize("version", ["13.0.0", "12.2.0"])
+def test_pillow_imagemath_exception_only_covers_the_reviewed_version(tmp_path, version):
+    """Both versions have the same advisory. Only the reviewed lock may suppress it."""
+    advisory = "GHSA-rr9w-vmjp-9cg9"
+    sbom = tmp_path / "pillow.cdx.json"
+    package = component(f"pkg:pypi/pillow@{version}", "pillow", version)
+    sbom.write_text(json.dumps(cyclonedx(package)))
+    code, report = run_grype(
+        sbom, "--fail-on", "low", "-c", str(ROOT / ".grype.yaml"), cwd=tmp_path
+    )
+
+    locked = tomllib.loads(read("uv.lock"))["package"]
+    if version == "13.0.0" and any(
+        p["name"] == "pillow" and p["version"] == version for p in locked
+    ):
+        assert advisory in ignored_ids(report)
+        assert advisory not in matched_ids(report)
+    else:
+        assert code == 2 and advisory in matched_ids(report)
+        assert advisory not in ignored_ids(report)
+
+
 # ========================================================= RC-03 gitleaks allowlist check
 
 

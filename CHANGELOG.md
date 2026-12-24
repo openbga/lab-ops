@@ -1296,6 +1296,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   After you add or remove a condition or group, the approval step dialog asks before discarding your changes.
 
+- **Fixed:** Pillow exception in dependency scans (2026-12-24)
+
+  The dependency audit no longer blocks updates over an ImageMath operation that Lab Ops never calls.
+
+  <details><summary>Technical notes</summary>
+
+  The exception covers GHSA-rr9w-vmjp-9cg9 only for Pillow 13.0.0. Add --show-suppressed to the Grype command to see it in the scan table.
+
+  </details>
+
 - **Fixed:** Read history timestamps from left to right (2026-12-23, Record history)
 
   In Arabic and Urdu, history and signing previews keep the date, time and zone in order, including the offset sign.
