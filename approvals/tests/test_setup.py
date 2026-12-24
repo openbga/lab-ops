@@ -476,16 +476,48 @@ def test_client_approval_amount_field_definition_stays_valid(admin, pickup):
         save(admin, pickup, **config, step_id=step.pk, reason="Restore the step.")
 
 
-def test_omitted_amount_keeps_the_saved_field(client, admin, pickup):
+@pytest.mark.parametrize("margin", [None, Decimal("0.0000"), Decimal("0.1250")])
+def test_omitted_amount_keeps_the_saved_field_and_margin(client, admin, pickup, margin):
     amount = pickup.fields.get(key="count")
-    step = save(admin, pickup, people=[], client_approval=True, amount_field=amount)
+    step = save(admin, pickup, people=[], client_approval=True, amount_field=amount, margin=margin)
     client.force_login(admin)
+    path = url("edit", step)
     data = draft(
         pickup, admin, people=[], client_approval="on", active="on", reason="Rename review."
     )
-    assert client.post(url("edit", step), data).status_code == 302
+    assert client.post(path, data).status_code == 302
     step.refresh_from_db()
     assert step.name == data["name"] and step.amount_field == amount
+    assert step.margin == margin
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.after["step"]["margin"] == event.before["step"]["margin"]
+
+
+def test_omitted_margin_survives_refresh_until_explicitly_cleared(client, admin, pickup):
+    amount = pickup.fields.get(key="count")
+    step = save(
+        admin, pickup, people=[], client_approval=True, amount_field=amount, margin=Decimal("0")
+    )
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(
+        pickup, admin, people=[], client_approval="on", active="on", amount_field=amount.pk
+    )
+    for page in (client.post(path, {**data, "adjust": "advanced"}), client.post(path, data)):
+        assert page.context["form"]["margin"].value() == "0.0000"
+    assert revision_of(pickup) == data["expected_revision"]
+
+    data["reason"] = "Stop asking again on increases."
+    refused = client.post(path, {**data, "amount_field": ""})
+    assert "margin" in refused.context["form"].errors
+    data["margin"] = ""
+    assert client.post(path, data).status_code == 302
+    step.refresh_from_db()
+    assert step.amount_field == amount and step.margin is None
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"]["margin"] == "0.0000"
+    assert event.after["step"]["margin"] is None
+    assert event.reason == data["reason"]
 
 
 @pytest.mark.parametrize("replace", [True, False])

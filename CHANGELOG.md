@@ -967,6 +967,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Fixed:** Keep the saved client approval margin (2026-12-24, Ticket forms)
+
+  Editing a client approval step keeps its margin, including zero, unless you change or clear it.
+
 - **Fixed:** Review inactive calendars on approval steps (2026-12-24, Ticket forms)
 
   When a calendar becomes inactive, the approval step editor asks you to choose a replacement or count all hours.

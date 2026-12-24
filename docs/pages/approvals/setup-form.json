@@ -60,7 +60,7 @@
     ]},
     {"title": "Client approval amount", "items": [
       {"label": "Amount field", "description": "Optional for client steps. Choose an active number field on this form that clients can see and that holds no patient information. If you see Unavailable amount field, choose another field or select No amount and clear the margin. Cancel to keep the saved field. The approver sees the latest eligible answer. If the amount is missing or withheld, the step waits for a visible amount."},
-      {"label": "Margin", "description": "Optional with an Amount field. Enter a nonnegative number with up to 10 digits before the decimal point and 4 after it, in the amount's own units. If the conditions still apply, a correction asks again when the current amount is greater than the last approved amount plus the margin. Zero asks again on any increase. Leave blank to show the amount with no repeat triggered solely by an increase."}
+      {"label": "Margin", "description": "Optional with an Amount field. Enter a nonnegative number with up to 10 digits before the decimal point and 4 after it, in the amount's own units. If the conditions still apply, a correction asks again when the current amount is greater than the last approved amount plus the margin. Zero asks again on any increase. Editing the step keeps the saved margin, including zero. Clear Margin to show the amount without asking again solely because it increased."}
     ]},
     {"title": "Conditions", "items": [
       {"label": "Add condition", "description": "Start a test. The basic editor accepts up to three tests. All must match. With none, every ticket passes the conditions. A table still needs a matching row, and a client step needs a client organization."},
