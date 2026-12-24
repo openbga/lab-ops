@@ -193,6 +193,10 @@ class StepForm(forms.Form):
 
     def __init__(self, request, template, step):
         post = condition_post(request.POST) if request.method == "POST" else None
+        # Only an explicit empty value ("No amount") clears the saved field.
+        if post is not None and step and step.amount_field_id and "amount_field" not in post:
+            post = post.copy()
+            post["amount_field"] = str(step.amount_field_id)
         action = request.POST.get("adjust")
         count = template.approval_steps.filter(active=True).exclude(pk=step and step.pk).count()
         last = min(count + 1, MAX_STEPS)

@@ -476,6 +476,18 @@ def test_client_approval_amount_field_definition_stays_valid(admin, pickup):
         save(admin, pickup, **config, step_id=step.pk, reason="Restore the step.")
 
 
+def test_omitted_amount_keeps_the_saved_field(client, admin, pickup):
+    amount = pickup.fields.get(key="count")
+    step = save(admin, pickup, people=[], client_approval=True, amount_field=amount)
+    client.force_login(admin)
+    data = draft(
+        pickup, admin, people=[], client_approval="on", active="on", reason="Rename review."
+    )
+    assert client.post(url("edit", step), data).status_code == 302
+    step.refresh_from_db()
+    assert step.name == data["name"] and step.amount_field == amount
+
+
 @pytest.mark.parametrize("replace", [True, False])
 def test_restoring_client_step_requires_amount_review(client, admin, pickup, replace):
     amount = pickup.fields.get(key="count")
@@ -506,6 +518,8 @@ def test_restoring_client_step_requires_amount_review(client, admin, pickup, rep
     )
     for page in (
         client.get(path),
+        client.post(path, {**data, "adjust": "advanced"}),
+        client.post(path, data),
         client.post(path, {**data, "amount_field": amount.pk, "adjust": "advanced"}),
         client.post(path, {**data, "amount_field": amount.pk}),
     ):
