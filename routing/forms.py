@@ -138,6 +138,8 @@ class ActionRowsInput(forms.HiddenInput):
 class RecipientSelect(RemoteSelectMultiple):
     """Keep a shortened recipient list from being saved without review."""
 
+    unavailable_label = _("Unavailable recipients")
+
     def optgroups(self, name, value, attrs=None):
         groups = super().optgroups(name, value, attrs)
         options = groups[0][1]
@@ -145,9 +147,7 @@ class RecipientSelect(RemoteSelectMultiple):
             # Never echo missing account IDs. The field rejects this nonnumeric
             # selection until the editor removes it or the entire action.
             options.append(
-                self.create_option(
-                    name, "unavailable", _("Unavailable recipients"), True, len(options)
-                )
+                self.create_option(name, "unavailable", self.unavailable_label, True, len(options))
             )
         return groups
 

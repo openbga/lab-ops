@@ -37,6 +37,7 @@
   "good_to_know": [
     "Existing tickets keep the steps and table versions they started with. Changes apply to future tickets.",
     "On restricted tickets, only staff who can open the ticket can decide. On an internal ticket, the person who raised it cannot decide.",
+    "If you see Unavailable approvers or Unavailable team, review who will decide before you save. Cancel to keep the current list.",
     "A preset without approvers stays dormant. A configured step that loses all eligible approvers still waits.",
     "The target can use business hours. Reminders always count elapsed hours. Passing the target never decides the ticket."
   ],
@@ -49,8 +50,8 @@
     ]},
     {"title": "Approvers", "items": [
       {"label": "Client organization", "description": "Ask one eligible portal approver for the ticket's organization or site. Leave Named staff, Team and Approval table empty. Available on forms outside privacy categories, including staff-only forms. Tickets without an organization skip this step."},
-      {"label": "Named staff", "description": "Search active staff by name, username or email. Each search word must match. More choices load as you scroll. Select any number of staff."},
-      {"label": "Team", "description": "Choose a staffed, active team alone or with named staff. Membership is checked again on the ticket. Any single eligible person may decide."},
+      {"label": "Named staff", "description": "Search active staff by name, username or email. Each search word must match. More choices load as you scroll. Select any number of staff. The Unavailable approvers selection represents everyone on the list who is no longer eligible. Remove it to drop all of them. Add replacements as needed."},
+      {"label": "Team", "description": "Choose a staffed, active team alone or with named staff. If you see Unavailable team, choose another team or select No team to remove it. Membership is checked again on the ticket. Any single eligible person may decide."},
       {"label": "Approval table", "description": "Choose a published table for this form instead of naming staff or a team. You need access to its organizations and sites. The matching row supplies the approvers. No match means the step is not needed."},
       {"label": "Require signature", "description": "Optional for a staff step, initially clear. Tick to require a signature for Approved, Approved with changes or Declined on future tickets. To save a client step, clear this choice. A preset without approvers stays dormant even if this is ticked. Set signing factors and independence under Electronic signatures in Security settings."}
     ], "paragraphs": [
@@ -87,7 +88,7 @@
     "approvals/setup.py", "approvals/models.py", "approvals/eligibility.py", "approvals/workflow.py", "approvals/deadlines.py",
     "approvals/templates/approvals/setup_form.html", "approvals/tests/test_setup.py",
     "routing/templates/routing/conditions.html", "routing/editor.py", "routing/conditions.py",
-    "routing/fields.py", "decision_tables/approvers.py", "core/lookups.py", "core/signing_policy.py",
+    "routing/fields.py", "routing/forms.py", "decision_tables/approvers.py", "core/lookups.py", "core/signing_policy.py",
     "static/js/ticket-rules.js", "e2e/test_approval_setup.py"
   ]
 }

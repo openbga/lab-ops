@@ -59,6 +59,18 @@ msgstr "ভাষা সংরক্ষিত হয়েছে।"
 msgid "Language"
 msgstr "ভাষা"
 
+msgid "Unavailable approvers"
+msgstr "অনুপলব্ধ অনুমোদনকারী"
+
+msgid "Unavailable team"
+msgstr "অনুপলব্ধ দল"
+
+msgid "Remove unavailable approvers before saving."
+msgstr "সংরক্ষণ করার আগে অনুপলব্ধ অনুমোদনকারীদের সরান।"
+
+msgid "Choose another team or clear this selection."
+msgstr "অন্য দল বেছে নিন বা এই নির্বাচন মুছে ফেলুন।"
+
 msgid "Ticket number, subject or step"
 msgstr "টিকিট নম্বর, বিষয় বা ধাপ"
 
