@@ -193,10 +193,13 @@ class StepForm(forms.Form):
 
     def __init__(self, request, template, step):
         post = condition_post(request.POST) if request.method == "POST" else None
-        # Only an explicit empty value ("No amount") clears the saved field.
-        if post is not None and step and step.amount_field_id and "amount_field" not in post:
+        # Only explicit empty values clear the amount or its margin. Zero asks again
+        # on any increase, so losing it would disable repeat approval.
+        if post is not None and step and step.amount_field_id:
             post = post.copy()
-            post["amount_field"] = str(step.amount_field_id)
+            post.setdefault("amount_field", str(step.amount_field_id))
+            if step.margin is not None:
+                post.setdefault("margin", str(step.margin))
         action = request.POST.get("adjust")
         count = template.approval_steps.filter(active=True).exclude(pk=step and step.pk).count()
         last = min(count + 1, MAX_STEPS)
