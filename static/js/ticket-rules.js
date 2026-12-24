@@ -249,7 +249,7 @@
   // shared dialog so closing it offers to keep these edits too.
   document.addEventListener("submit", function (event) {
     var button = event.submitter;
-    if (event.target.matches(".vr-ticket-editor") && button && button.name === "adjust" &&
+    if (event.target.id === "rule-editor" && button && button.name === "adjust" &&
         /^(add|remove)-/.test(button.value)) {
       event.target.dispatchEvent(new Event("change", { bubbles: true }));
     }

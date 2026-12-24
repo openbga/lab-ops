@@ -1292,6 +1292,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Confirm before discarding approval conditions (2026-12-24, Ticket forms)
+
+  After you add or remove a condition or group, the approval step dialog asks before discarding your changes.
+
 - **Fixed:** Read history timestamps from left to right (2026-12-23, Record history)
 
   In Arabic and Urdu, history and signing previews keep the date, time and zone in order, including the offset sign.
