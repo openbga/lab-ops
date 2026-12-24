@@ -5,10 +5,11 @@ from django.core.exceptions import ValidationError
 from django.forms.models import model_to_dict
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
 
 from core.forms import REASON_HELP
 from core.ids import whole_number
-from core.lookups import Lookup, RemoteSelectMultiple, register, staff_label
+from core.lookups import Lookup, register, staff_label
 from decision_tables.approvers import available_tables, eligible_teams, eligible_users
 from locations.models import region_for_country
 from request_forms.models import RequestTemplate
@@ -17,7 +18,7 @@ from routing.condition_sample import check_sample_lists, sample_field
 from routing.conditions import test_fields
 from routing.editor import attach_conditions, condition_post, read_conditions
 from routing.facts import sample_facts
-from routing.forms import _redisplay
+from routing.forms import RecipientSelect, _redisplay
 from routing.pickers import value_codes
 from service_levels.models import BusinessCalendar
 
@@ -47,11 +48,26 @@ register(
 )
 
 
-class StaffPicker(RemoteSelectMultiple):
+class StaffPicker(RecipientSelect):
+    unavailable_label = _("Unavailable approvers")
+
     def build_attrs(self, base_attrs, extra_attrs=None):
         attrs = super().build_attrs(base_attrs, extra_attrs)
         attrs["data-vr-lookup"] += f"?template={self.template_id}"
         return attrs
+
+
+class TeamPicker(forms.Select):
+    """Keep a missing team selected until the editor explicitly replaces or clears it."""
+
+    def optgroups(self, name, value, attrs=None):
+        groups = super().optgroups(name, value, attrs)
+        if any(value) and not any(opt["selected"] for _, opts, _ in groups for opt in opts):
+            option = self.create_option(
+                name, "unavailable", _("Unavailable team"), True, len(groups)
+            )
+            groups.append((None, [option], len(groups)))
+        return groups
 
 
 def _hours(label, help_text):
@@ -110,8 +126,18 @@ class StepForm(forms.Form):
         queryset=None,
         widget=StaffPicker("approval-staff"),
         required=False,
+        error_messages={
+            "invalid_choice": _("Remove unavailable approvers before saving."),
+            "invalid_pk_value": _("Remove unavailable approvers before saving."),
+        },
     )
-    team = forms.ModelChoiceField(queryset=None, empty_label="No team", required=False)
+    team = forms.ModelChoiceField(
+        queryset=None,
+        empty_label="No team",
+        widget=TeamPicker,
+        required=False,
+        error_messages={"invalid_choice": _("Choose another team or clear this selection.")},
+    )
     table = forms.ModelChoiceField(
         label="Approval table",
         queryset=None,

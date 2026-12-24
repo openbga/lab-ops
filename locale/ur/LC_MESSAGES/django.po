@@ -60,6 +60,18 @@ msgstr "زبان محفوظ ہو گئی۔"
 msgid "Language"
 msgstr "زبان"
 
+msgid "Unavailable approvers"
+msgstr "غیر دستیاب منظوری دہندگان"
+
+msgid "Unavailable team"
+msgstr "غیر دستیاب ٹیم"
+
+msgid "Remove unavailable approvers before saving."
+msgstr "محفوظ کرنے سے پہلے غیر دستیاب منظوری دہندگان کو ہٹائیں۔"
+
+msgid "Choose another team or clear this selection."
+msgstr "کوئی دوسری ٹیم منتخب کریں یا یہ انتخاب ہٹا دیں۔"
+
 msgid "Ticket number, subject or step"
 msgstr "ٹکٹ نمبر، موضوع یا مرحلہ"
 

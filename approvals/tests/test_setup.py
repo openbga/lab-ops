@@ -193,6 +193,48 @@ def test_setup_rejects_invalid_or_unreadable_approvers(
         assert client.post(url("add", pickup), draft(pickup, actor)).status_code == 403
 
 
+def test_unavailable_approvers_need_review_before_saving(client, admin, pickup, agent, logistics):
+    TeamMembership.objects.create(user=agent, team=logistics)
+    step = save(admin, pickup, people=[admin, agent], team=logistics)
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(
+        pickup, admin, people=[admin.pk, agent.pk], team=logistics.pk, active="on", reason="Rename."
+    )
+    agent.is_active = False
+    agent.save(update_fields=["is_active"])
+
+    # The only team member became unavailable before opening the step or mid-edit.
+    for page in (
+        client.get(path),
+        client.post(path, {**data, "adjust": "advanced"}),
+        client.post(path, data),
+    ):
+        form = page.context["form"]
+        people, team = str(form["people"]), str(form["team"])
+        assert "Unavailable approvers" in people and admin.username in people
+        assert agent.username not in people and f'value="{agent.pk}"' not in people
+        assert "Unavailable team" in team and logistics.name not in team
+
+    data.update(people=[admin.pk, "unavailable"], team="unavailable")
+    refused = client.post(path, data).context["form"]
+    assert "Remove unavailable approvers" in refused.errors["people"][0]
+    assert "Choose another team" in refused.errors["team"][0]
+    assert not AuditEvent.objects.filter(action="approval_step.updated").exists()
+    assert revision_of(pickup) == data["expected_revision"]
+    step.refresh_from_db()
+    assert step.team == logistics and set(step.people.all()) == {admin, agent}
+
+    data.update(people=[admin.pk], team="", reason="Remove the former approvers.")
+    assert client.post(path, data).status_code == 302
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"]["team"] == logistics.pk
+    assert event.before["step"]["people"] == sorted([admin.pk, agent.pk])
+    assert event.after["step"]["team"] is None
+    assert event.after["step"]["people"] == [admin.pk]
+    assert event.reason == data["reason"]
+
+
 def test_directory_scope_rechecked_for_edit_trial_and_summary(client, admin, pickup, clinic):
     test = {"field": "client", "op": "eq", "value": str(clinic.pk)}
     step = save(admin, pickup, conditions={"all": [test]})

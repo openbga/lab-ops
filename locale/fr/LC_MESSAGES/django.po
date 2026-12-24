@@ -60,6 +60,18 @@ msgstr "Langue enregistrée."
 msgid "Language"
 msgstr "Langue"
 
+msgid "Unavailable approvers"
+msgstr "Approbateurs indisponibles"
+
+msgid "Unavailable team"
+msgstr "Équipe indisponible"
+
+msgid "Remove unavailable approvers before saving."
+msgstr "Retirez les approbateurs indisponibles avant d’enregistrer."
+
+msgid "Choose another team or clear this selection."
+msgstr "Choisissez une autre équipe ou effacez cette sélection."
+
 msgid "Ticket number, subject or step"
 msgstr "Numéro de ticket, objet ou étape"
 

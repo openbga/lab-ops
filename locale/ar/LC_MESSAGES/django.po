@@ -59,6 +59,18 @@ msgstr "تم حفظ اللغة."
 msgid "Language"
 msgstr "اللغة"
 
+msgid "Unavailable approvers"
+msgstr "المعتمدون غير المتاحين"
+
+msgid "Unavailable team"
+msgstr "فريق غير متاح"
+
+msgid "Remove unavailable approvers before saving."
+msgstr "أزل المعتمدين غير المتاحين قبل الحفظ."
+
+msgid "Choose another team or clear this selection."
+msgstr "اختر فريقًا آخر أو ألغِ هذا الاختيار."
+
 msgid "Ticket number, subject or step"
 msgstr "رقم التذكرة أو الموضوع أو الخطوة"
 

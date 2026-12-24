@@ -60,6 +60,18 @@ msgstr "भाषा सहेजी गई।"
 msgid "Language"
 msgstr "भाषा"
 
+msgid "Unavailable approvers"
+msgstr "अनुपलब्ध अनुमोदक"
+
+msgid "Unavailable team"
+msgstr "अनुपलब्ध टीम"
+
+msgid "Remove unavailable approvers before saving."
+msgstr "सहेजने से पहले अनुपलब्ध अनुमोदकों को हटाएँ।"
+
+msgid "Choose another team or clear this selection."
+msgstr "दूसरी टीम चुनें या यह चयन हटाएँ।"
+
 msgid "Ticket number, subject or step"
 msgstr "टिकट नंबर, विषय या चरण"
 

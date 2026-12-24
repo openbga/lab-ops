@@ -57,6 +57,18 @@ msgstr "语言已保存。"
 msgid "Language"
 msgstr "语言"
 
+msgid "Unavailable approvers"
+msgstr "不可用的审批人"
+
+msgid "Unavailable team"
+msgstr "不可用的团队"
+
+msgid "Remove unavailable approvers before saving."
+msgstr "请先移除不可用的审批人，再保存。"
+
+msgid "Choose another team or clear this selection."
+msgstr "请选择其他团队或清除此选项。"
+
 msgid "Ticket number, subject or step"
 msgstr "工单编号、主题或步骤"
 

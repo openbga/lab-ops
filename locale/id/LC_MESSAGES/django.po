@@ -60,6 +60,18 @@ msgstr "Bahasa disimpan."
 msgid "Language"
 msgstr "Bahasa"
 
+msgid "Unavailable approvers"
+msgstr "Pemberi persetujuan tidak tersedia"
+
+msgid "Unavailable team"
+msgstr "Tim tidak tersedia"
+
+msgid "Remove unavailable approvers before saving."
+msgstr "Hapus pemberi persetujuan yang tidak tersedia sebelum menyimpan."
+
+msgid "Choose another team or clear this selection."
+msgstr "Pilih tim lain atau hapus pilihan ini."
+
 msgid "Ticket number, subject or step"
 msgstr "Nomor tiket, subjek, atau langkah"
 

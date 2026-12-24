@@ -967,6 +967,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Fixed:** Review unavailable approvers before saving (2026-12-23, Ticket forms)
+
+  Editing an approval step now flags unavailable staff and teams so a simple rename cannot silently remove them.
+
 - **Fixed:** Review unavailable choices before saving (2026-12-23, Ticket rules)
 
   When editing a ticket rule or approval step, you now confirm before dropping unavailable choices from a condition.

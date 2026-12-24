@@ -246,3 +246,56 @@ def test_unavailable_approval_choices_fit_a_right_to_left_dialog(page: Page):
     confirm.focus()
     expect(confirm).to_be_in_viewport()
     assert not page.console_errors
+
+
+def test_rename_cannot_silently_drop_approvers(page: Page):
+    from approvals.setup import save_step
+    from request_forms.models import RequestTemplate
+    from taxonomy.models import RequestCategory
+    from teams.models import Team, TeamMembership
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("desk", password, "admin")
+    agent = make_user("reviewer", password, "technical")
+    team = Team.objects.create(slug="dispatch", name="Dispatch")
+    TeamMembership.objects.create(user=agent, team=team)
+    group = RequestCategory.objects.create(key="service", name="Service")
+    category = RequestCategory.objects.create(parent=group, key="supply", name="Supply")
+    template = RequestTemplate.objects.create(key="orders", name="Orders", category=category)
+    step = save_step(
+        actor=admin,
+        template_id=template.pk,
+        expected_revision=template.revision,
+        key="review",
+        name="Office review",
+        instructions="Check the shipping address.",
+        position=1,
+        people=[admin, agent],
+        team=team,
+    )
+    agent.is_active = False
+    agent.save(update_fields=["is_active"])
+    sign_in(page, admin.username, password)
+    page.goto(f"/approvals/steps/{step.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    field(dialog, "Name").fill("Order review")
+    field(dialog, "Reason for change").fill("Clarify the name.")
+    dialog.get_by_role("button", name="Use rule conditions").press("Enter")
+    expect(field(dialog, "Match conditions and groups")).to_be_focused()
+    save = dialog.get_by_role("button", name="Save changes")
+    save.press("Enter")
+    staff = field(dialog, "Named staff")
+    expect(staff).to_be_focused()
+    expect(dialog.locator("select[name=people]")).to_have_values([str(admin.pk), "unavailable"])
+    staff.press("Backspace")
+    save.press("Enter")
+    expect(field(dialog, "Team")).to_be_focused()
+    expect(field(dialog, "Name")).to_have_value("Order review")
+    expect(dialog.locator("select[name=team]")).to_have_value("unavailable")
+    pick(field(dialog, "Team"), label="No team")
+    field(dialog, "Reason for change").fill("Rename and remove former approvers.")
+    save.press("Enter")
+    expect(page.get_by_role("link", name="Order review")).to_be_visible()
+    step.refresh_from_db()
+    assert step.people.get() == admin and step.team is None
+    assert not page.console_errors
