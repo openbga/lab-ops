@@ -70,7 +70,8 @@ version and its checksum.
   is not found, and a match does not prove the vulnerable code is reachable. The vendored
   third-party files are matched this way only; static analysis does not read them.
 - In the container image, a vulnerability rated below High, or with no published fix, does not
-  fail the check. To list every finding, run Grype on the SBOM.
+  fail the check. To include exceptions in the results, [scan the SBOM](docs/operations.md#software-bill-of-materials)
+  with Grype's `--show-suppressed` option.
 - Native libraries bundled inside Python wheels (for example in Pillow or psycopg) are not listed
   on their own. They are covered only through the advisories published for the wheel's package.
 - gitleaks' default rules pass over a value that begins with "true", contains "false" or ends in

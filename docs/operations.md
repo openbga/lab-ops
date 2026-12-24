@@ -1205,6 +1205,10 @@ syft scan docker:lab-ops:local --config .syft.yaml --output cyclonedx-json@1.6=b
 grype sbom:build/lab-ops.cdx.json --config .grype.yaml
 ```
 
+Add `--show-suppressed` to the Grype command to include findings covered by the
+[project's exceptions](../.grype.yaml) in the table. Check each reason against any changes
+you made to the application.
+
 The project's checks cover its source and image, not your host, configuration or network.
 
 ## Public demonstration
