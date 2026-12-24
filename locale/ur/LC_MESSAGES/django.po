@@ -72,6 +72,15 @@ msgstr "محفوظ کرنے سے پہلے غیر دستیاب منظوری دہ�
 msgid "Choose another team or clear this selection."
 msgstr "کوئی دوسری ٹیم منتخب کریں یا یہ انتخاب ہٹا دیں۔"
 
+msgid "No amount"
+msgstr "مقدار کے بغیر"
+
+msgid "Unavailable amount field"
+msgstr "مقدار کا خانہ دستیاب نہیں ہے"
+
+msgid "Choose another field or select No amount and clear the margin."
+msgstr "کوئی دوسرا خانہ منتخب کریں یا «مقدار کے بغیر» منتخب کرکے مارجن صاف کریں۔"
+
 msgid "Around the clock"
 msgstr "چوبیس گھنٹے"
 

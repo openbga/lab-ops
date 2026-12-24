@@ -72,6 +72,15 @@ msgstr "Hapus pemberi persetujuan yang tidak tersedia sebelum menyimpan."
 msgid "Choose another team or clear this selection."
 msgstr "Pilih tim lain atau hapus pilihan ini."
 
+msgid "No amount"
+msgstr "Tanpa jumlah"
+
+msgid "Unavailable amount field"
+msgstr "Kolom jumlah tidak tersedia"
+
+msgid "Choose another field or select No amount and clear the margin."
+msgstr "Pilih kolom lain atau pilih “Tanpa jumlah” dan kosongkan margin."
+
 msgid "Around the clock"
 msgstr "Sepanjang waktu"
 

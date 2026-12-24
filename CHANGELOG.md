@@ -971,6 +971,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When a calendar becomes inactive, the approval step editor asks you to choose a replacement or count all hours.
 
+- **Fixed:** Review unavailable amounts on client approvals (2026-12-24, Ticket forms)
+
+  When an amount field becomes unavailable, the approval step editor asks you to choose another field or select No amount.
+
 - **Fixed:** Review unavailable approvers before saving (2026-12-23, Ticket forms)
 
   Editing an approval step now flags unavailable staff and teams so a simple rename cannot silently remove them.

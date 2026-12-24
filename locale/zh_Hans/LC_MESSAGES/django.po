@@ -69,6 +69,15 @@ msgstr "请先移除不可用的审批人，再保存。"
 msgid "Choose another team or clear this selection."
 msgstr "请选择其他团队或清除此选项。"
 
+msgid "No amount"
+msgstr "无数值"
+
+msgid "Unavailable amount field"
+msgstr "数值字段不可用"
+
+msgid "Choose another field or select No amount and clear the margin."
+msgstr "请选择其他字段，或选择“无数值”并清空允许的增量。"
+
 msgid "Around the clock"
 msgstr "全天候"
 

@@ -72,6 +72,15 @@ msgstr "सहेजने से पहले अनुपलब्ध अन�
 msgid "Choose another team or clear this selection."
 msgstr "दूसरी टीम चुनें या यह चयन हटाएँ।"
 
+msgid "No amount"
+msgstr "कोई मात्रा नहीं"
+
+msgid "Unavailable amount field"
+msgstr "मात्रा का फ़ील्ड उपलब्ध नहीं है"
+
+msgid "Choose another field or select No amount and clear the margin."
+msgstr "दूसरा फ़ील्ड चुनें या “कोई मात्रा नहीं” चुनकर मार्जिन हटा दें।"
+
 msgid "Around the clock"
 msgstr "चौबीसों घंटे"
 

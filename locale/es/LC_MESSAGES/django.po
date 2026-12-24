@@ -73,6 +73,15 @@ msgstr "Quite a los aprobadores no disponibles antes de guardar."
 msgid "Choose another team or clear this selection."
 msgstr "Elija otro equipo o borre esta selección."
 
+msgid "No amount"
+msgstr "Sin cantidad"
+
+msgid "Unavailable amount field"
+msgstr "Campo de cantidad no disponible"
+
+msgid "Choose another field or select No amount and clear the margin."
+msgstr "Elija otro campo o seleccione «Sin cantidad» y borre el margen."
+
 msgid "Around the clock"
 msgstr "Las 24 horas"
 

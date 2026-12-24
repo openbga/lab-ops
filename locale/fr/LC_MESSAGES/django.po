@@ -72,6 +72,15 @@ msgstr "Retirez les approbateurs indisponibles avant d’enregistrer."
 msgid "Choose another team or clear this selection."
 msgstr "Choisissez une autre équipe ou effacez cette sélection."
 
+msgid "No amount"
+msgstr "Aucune quantité"
+
+msgid "Unavailable amount field"
+msgstr "Champ de quantité indisponible"
+
+msgid "Choose another field or select No amount and clear the margin."
+msgstr "Choisissez un autre champ ou sélectionnez « Aucune quantité » et effacez la marge."
+
 msgid "Around the clock"
 msgstr "24 h sur 24"
 

@@ -71,6 +71,15 @@ msgstr "أزل المعتمدين غير المتاحين قبل الحفظ."
 msgid "Choose another team or clear this selection."
 msgstr "اختر فريقًا آخر أو ألغِ هذا الاختيار."
 
+msgid "No amount"
+msgstr "بدون كمية"
+
+msgid "Unavailable amount field"
+msgstr "حقل الكمية غير متاح"
+
+msgid "Choose another field or select No amount and clear the margin."
+msgstr "اختر حقلًا آخر أو اختر «بدون كمية» وامسح الهامش."
+
 msgid "Around the clock"
 msgstr "على مدار الساعة"
 
