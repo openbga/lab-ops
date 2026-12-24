@@ -72,6 +72,15 @@ msgstr "محفوظ کرنے سے پہلے غیر دستیاب منظوری دہ�
 msgid "Choose another team or clear this selection."
 msgstr "کوئی دوسری ٹیم منتخب کریں یا یہ انتخاب ہٹا دیں۔"
 
+msgid "Around the clock"
+msgstr "چوبیس گھنٹے"
+
+msgid "Unavailable calendar"
+msgstr "کیلنڈر دستیاب نہیں ہے"
+
+msgid "Choose an active calendar or select Around the clock."
+msgstr "کوئی فعال کیلنڈر منتخب کریں یا «چوبیس گھنٹے» کا انتخاب کریں۔"
+
 msgid "Ticket number, subject or step"
 msgstr "ٹکٹ نمبر، موضوع یا مرحلہ"
 

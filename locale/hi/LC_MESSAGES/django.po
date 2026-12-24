@@ -72,6 +72,15 @@ msgstr "सहेजने से पहले अनुपलब्ध अन�
 msgid "Choose another team or clear this selection."
 msgstr "दूसरी टीम चुनें या यह चयन हटाएँ।"
 
+msgid "Around the clock"
+msgstr "चौबीसों घंटे"
+
+msgid "Unavailable calendar"
+msgstr "कैलेंडर उपलब्ध नहीं है"
+
+msgid "Choose an active calendar or select Around the clock."
+msgstr "कोई सक्रिय कैलेंडर चुनें या “चौबीसों घंटे” चुनें।"
+
 msgid "Ticket number, subject or step"
 msgstr "टिकट नंबर, विषय या चरण"
 

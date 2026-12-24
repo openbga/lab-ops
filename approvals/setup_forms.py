@@ -57,14 +57,18 @@ class StaffPicker(RecipientSelect):
         return attrs
 
 
-class TeamPicker(forms.Select):
-    """Keep a missing team selected until the editor explicitly replaces or clears it."""
+class StepSelect(forms.Select):
+    """Keep an unavailable choice selected until the editor replaces or clears it."""
+
+    def __init__(self, unavailable_label):
+        super().__init__()
+        self.unavailable_label = unavailable_label
 
     def optgroups(self, name, value, attrs=None):
         groups = super().optgroups(name, value, attrs)
         if any(value) and not any(opt["selected"] for _, opts, _ in groups for opt in opts):
             option = self.create_option(
-                name, "unavailable", _("Unavailable team"), True, len(groups)
+                name, "unavailable", self.unavailable_label, True, len(groups)
             )
             groups.append((None, [option], len(groups)))
         return groups
@@ -134,7 +138,7 @@ class StepForm(forms.Form):
     team = forms.ModelChoiceField(
         queryset=None,
         empty_label="No team",
-        widget=TeamPicker,
+        widget=StepSelect(_("Unavailable team")),
         required=False,
         error_messages={"invalid_choice": _("Choose another team or clear this selection.")},
     )
@@ -166,8 +170,12 @@ class StepForm(forms.Form):
     calendar = forms.ModelChoiceField(
         label="Business calendar",
         queryset=BusinessCalendar.objects.filter(is_active=True),
-        empty_label="Around the clock",
+        empty_label=_("Around the clock"),
+        widget=StepSelect(_("Unavailable calendar")),
         required=False,
+        error_messages={
+            "invalid_choice": _("Choose an active calendar or select Around the clock.")
+        },
     )
     reminder_hours = _hours("Remind every", "Count elapsed hours, including closed hours.")
     active = forms.BooleanField(

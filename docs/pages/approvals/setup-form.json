@@ -39,7 +39,7 @@
     "On restricted tickets, only staff who can open the ticket can decide. On an internal ticket, the person who raised it cannot decide.",
     "If you see Unavailable approvers or Unavailable team, review who will decide before you save. Cancel to keep the current list.",
     "A preset without approvers stays dormant. A configured step that loses all eligible approvers still waits.",
-    "The target can use business hours. Reminders always count elapsed hours. Passing the target never decides the ticket."
+    "When restoring a step, check its [[Business calendar]]. Reminders always count elapsed hours. Passing the target never decides the ticket."
   ],
   "sections": [
     {"title": "Step and order", "items": [
@@ -75,7 +75,7 @@
     ]},
     {"title": "Timing and changes", "items": [
       {"label": "Decision target", "description": "Optional, 1 to 8,760 whole hours from the request for this decision. A new request starts a fresh target. An overdue step stays waiting."},
-      {"label": "Business calendar", "description": "Requires a target. Around the clock counts all hours. An active calendar counts its opening hours in its time zone, excluding holidays. Choose a target that fits the next three years."},
+      {"label": "Business calendar", "description": "Requires a target. An active calendar counts only opening hours in its time zone, excluding holidays. If you see Unavailable calendar, choose an active calendar or select Around the clock to count all hours. Cancel to keep the saved calendar. Choose a target that fits the next three years."},
       {"label": "Remind every", "description": "Optional, 1 to 8,760 elapsed hours between reminders from the time of the request. Missed intervals produce one reminder. Supervisors get one escalation when a waiting step is overdue."},
       {"label": "Active", "description": "On edit, clear to remove a step from future tickets. Select again to restore it if there is room. Inactive steps keep their key and history."},
       {"label": "Reason for change", "description": "Required on edit, up to 1,000 characters. Kept with the change in the form history."},
@@ -89,6 +89,6 @@
     "approvals/templates/approvals/setup_form.html", "approvals/tests/test_setup.py",
     "routing/templates/routing/conditions.html", "routing/editor.py", "routing/conditions.py",
     "routing/fields.py", "routing/forms.py", "decision_tables/approvers.py", "core/lookups.py", "core/signing_policy.py",
-    "static/js/ticket-rules.js", "e2e/test_approval_setup.py"
+    "static/js/ticket-rules.js", "e2e/test_approval_setup.py", "service_levels/services.py"
   ]
 }

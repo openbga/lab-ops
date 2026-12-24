@@ -69,6 +69,15 @@ msgstr "请先移除不可用的审批人，再保存。"
 msgid "Choose another team or clear this selection."
 msgstr "请选择其他团队或清除此选项。"
 
+msgid "Around the clock"
+msgstr "全天候"
+
+msgid "Unavailable calendar"
+msgstr "日历不可用"
+
+msgid "Choose an active calendar or select Around the clock."
+msgstr "请选择有效的日历或选择“全天候”。"
+
 msgid "Ticket number, subject or step"
 msgstr "工单编号、主题或步骤"
 

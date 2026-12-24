@@ -37,6 +37,7 @@ from request_forms.tests.conftest import (  # noqa: F401
     staff_template,
 )
 from service_levels.models import BusinessCalendar
+from service_levels.services import update_calendar
 from teams.models import TeamMembership
 
 pytestmark = pytest.mark.django_db
@@ -272,6 +273,62 @@ def test_time_and_cross_form_checks(admin, pickup, staff_template):
             )
     step = save(admin, pickup, calendar=calendar, target_hours=8, reminder_hours=4)
     assert step.calendar == calendar
+
+
+@pytest.mark.parametrize("replace", [True, False])
+def test_restoring_step_requires_review_of_inactive_calendar(client, admin, pickup, replace):
+    hours = {"mon": [["09:00", "17:00"]]}
+    calendar = BusinessCalendar.objects.create(name="Office", hours=hours)
+    step = save(admin, pickup, calendar=calendar, target_hours=8)
+    save(
+        admin,
+        pickup,
+        step_id=step.pk,
+        calendar=calendar,
+        target_hours=8,
+        active=False,
+        reason="Pause reviews.",
+    )
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(
+        pickup, admin, active="on", reason="Resume reviews.", calendar=calendar.pk, target_hours=8
+    )
+    update_calendar(
+        actor=admin,
+        calendar_id=calendar.pk,
+        expected_revision=calendar.revision,
+        is_active=False,
+        reason="Office closed.",
+    )
+
+    # A calendar can be retired before opening the form or while editing it.
+    for page in (
+        client.get(path),
+        client.post(path, {**data, "adjust": "advanced"}),
+        client.post(path, data),
+    ):
+        field = str(page.context["form"]["calendar"])
+        assert 'value="unavailable" selected' in field and "Unavailable calendar" in field
+
+    data["calendar"] = "unavailable"
+    refused = client.post(path, data).context["form"]
+    assert "Choose an active calendar" in refused.errors["calendar"][0]
+    assert revision_of(pickup) == data["expected_revision"]
+    step.refresh_from_db()
+    assert not step.active and step.calendar == calendar
+    assert AuditEvent.objects.filter(action="approval_step.updated").count() == 1
+
+    replacement = BusinessCalendar.objects.create(name="Dispatch", hours=hours) if replace else None
+    data["calendar"] = replacement.pk if replacement else ""
+    assert client.post(path, data).status_code == 302
+    step.refresh_from_db()
+    assert step.active and step.calendar == replacement and step.target_hours == 8
+    event = AuditEvent.objects.get(
+        action="approval_step.updated", actor=admin, reason=data["reason"]
+    )
+    assert event.before["step"]["calendar"] == calendar.pk
+    assert event.after["step"]["calendar"] == step.calendar_id
 
 
 def test_client_approval_setup_and_trial(client, admin, pickup):

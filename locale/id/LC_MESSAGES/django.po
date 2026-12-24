@@ -72,6 +72,15 @@ msgstr "Hapus pemberi persetujuan yang tidak tersedia sebelum menyimpan."
 msgid "Choose another team or clear this selection."
 msgstr "Pilih tim lain atau hapus pilihan ini."
 
+msgid "Around the clock"
+msgstr "Sepanjang waktu"
+
+msgid "Unavailable calendar"
+msgstr "Kalender tidak tersedia"
+
+msgid "Choose an active calendar or select Around the clock."
+msgstr "Pilih kalender aktif atau pilih “Sepanjang waktu”."
+
 msgid "Ticket number, subject or step"
 msgstr "Nomor tiket, subjek, atau langkah"
 

@@ -71,6 +71,15 @@ msgstr "সংরক্ষণ করার আগে অনুপলব্ধ �
 msgid "Choose another team or clear this selection."
 msgstr "অন্য দল বেছে নিন বা এই নির্বাচন মুছে ফেলুন।"
 
+msgid "Around the clock"
+msgstr "দিনরাত ২৪ ঘণ্টা"
+
+msgid "Unavailable calendar"
+msgstr "ক্যালেন্ডার পাওয়া যাচ্ছে না"
+
+msgid "Choose an active calendar or select Around the clock."
+msgstr "একটি সক্রিয় ক্যালেন্ডার বেছে নিন অথবা “দিনরাত ২৪ ঘণ্টা” নির্বাচন করুন।"
+
 msgid "Ticket number, subject or step"
 msgstr "টিকিট নম্বর, বিষয় বা ধাপ"
 
