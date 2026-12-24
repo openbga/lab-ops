@@ -80,7 +80,7 @@
       {"label": "Active", "description": "On edit, clear to remove a step from future tickets. Select again to restore it if there is room. Inactive steps keep their key and history."},
       {"label": "Reason for change", "description": "Required on edit, up to 1,000 characters. Kept with the change in the form history."},
       {"label": "Add approval step and Save changes", "description": "Only an admin can save. A form has at most three active steps. If the form changed, reload and review the latest order and choices. A step referring to an organization or site outside your access cannot be edited or displaced."},
-      {"label": "Cancel", "description": "Return to the ticket form without saving."}
+      {"label": "Cancel", "description": "Leave without saving. If you add or remove a condition or group, the dialog asks before closing, even if you only used the buttons. Choose Keep editing to return to your draft or Discard changes to leave the saved step as it was."}
     ]}
   ],
   "sources": [
@@ -89,6 +89,7 @@
     "approvals/templates/approvals/setup_form.html", "approvals/tests/test_setup.py",
     "routing/templates/routing/conditions.html", "routing/editor.py", "routing/conditions.py",
     "routing/fields.py", "routing/forms.py", "decision_tables/approvers.py", "core/lookups.py", "core/signing_policy.py",
-    "static/js/ticket-rules.js", "e2e/test_approval_setup.py", "service_levels/services.py"
+    "static/js/ticket-rules.js", "static/js/form-dialog.js", "templates/includes/form_dialog.html",
+    "e2e/test_approval_setup.py", "service_levels/services.py"
   ]
 }
