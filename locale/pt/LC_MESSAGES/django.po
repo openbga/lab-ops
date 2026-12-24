@@ -72,6 +72,15 @@ msgstr "Remova os aprovadores indisponíveis antes de guardar."
 msgid "Choose another team or clear this selection."
 msgstr "Escolha outra equipa ou limpe esta seleção."
 
+msgid "Around the clock"
+msgstr "24 horas por dia"
+
+msgid "Unavailable calendar"
+msgstr "Calendário indisponível"
+
+msgid "Choose an active calendar or select Around the clock."
+msgstr "Escolha um calendário ativo ou selecione «24 horas por dia»."
+
 msgid "Ticket number, subject or step"
 msgstr "Número do ticket, assunto ou etapa"
 

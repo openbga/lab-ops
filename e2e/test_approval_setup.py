@@ -299,3 +299,50 @@ def test_rename_cannot_silently_drop_approvers(page: Page):
     step.refresh_from_db()
     assert step.people.get() == admin and step.team is None
     assert not page.console_errors
+
+
+def test_restore_approval_step_with_inactive_calendar(page: Page):
+    from approvals.models import Step
+    from request_forms.models import RequestTemplate
+    from service_levels.models import BusinessCalendar
+    from taxonomy.models import RequestCategory
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("reviewer", password, "admin")
+    group = RequestCategory.objects.create(key="service", name="Service")
+    category = RequestCategory.objects.create(parent=group, key="supply", name="Supply")
+    template = RequestTemplate.objects.create(key="orders", name="Orders", category=category)
+    calendar = BusinessCalendar.objects.create(
+        name="Office", hours={"mon": [["09:00", "17:00"]]}, is_active=False
+    )
+    step = Step.objects.create(
+        template=template,
+        key="review",
+        name="Order review",
+        instructions="Confirm the shipping address.",
+        position=1,
+        active=False,
+        target_hours=8,
+        calendar=calendar,
+    )
+    step.people.add(admin)
+    sign_in(page, admin.username, password)
+    page.goto(f"/approvals/steps/{step.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    field(dialog, "Active").press("Space")
+    field(dialog, "Reason for change").fill("Resume reviews.")
+    dialog.get_by_role("button", name="Use rule conditions").press("Enter")
+    expect(field(dialog, "Match conditions and groups")).to_be_focused()
+    save = dialog.get_by_role("button", name="Save changes")
+    save.press("Enter")
+    calendar_field = field(dialog, "Business calendar")
+    expect(calendar_field).to_be_focused()
+    expect(dialog.locator("select[name=calendar]")).to_have_value("unavailable")
+    expect(field(dialog, "Active")).to_be_checked()
+    expect(field(dialog, "Reason for change")).to_have_value("Resume reviews.")
+    pick(calendar_field, label="Around the clock")
+    save.press("Enter")
+    expect(page.get_by_role("link", name="Order review")).to_be_visible()
+    step.refresh_from_db()
+    assert step.active and step.target_hours == 8 and step.calendar is None
+    assert not page.console_errors

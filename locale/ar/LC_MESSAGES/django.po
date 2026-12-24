@@ -71,6 +71,15 @@ msgstr "أزل المعتمدين غير المتاحين قبل الحفظ."
 msgid "Choose another team or clear this selection."
 msgstr "اختر فريقًا آخر أو ألغِ هذا الاختيار."
 
+msgid "Around the clock"
+msgstr "على مدار الساعة"
+
+msgid "Unavailable calendar"
+msgstr "تقويم غير متاح"
+
+msgid "Choose an active calendar or select Around the clock."
+msgstr "اختر تقويمًا نشطًا أو اختر «على مدار الساعة»."
+
 msgid "Ticket number, subject or step"
 msgstr "رقم التذكرة أو الموضوع أو الخطوة"
 

@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-23)
+## December 2026 (2026-12-01 to 2026-12-24)
 
 ### High impact
 
@@ -966,6 +966,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Fixed:** Review inactive calendars on approval steps (2026-12-24, Ticket forms)
+
+  When a calendar becomes inactive, the approval step editor asks you to choose a replacement or count all hours.
 
 - **Fixed:** Review unavailable approvers before saving (2026-12-23, Ticket forms)
 
