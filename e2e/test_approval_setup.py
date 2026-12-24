@@ -157,6 +157,51 @@ def test_set_up_client_approval_with_margin(page: Page, view: View, sign_in_as):
     assert page.console_errors == []
 
 
+def test_restore_client_approval_with_inactive_amount(page: Page):
+    from approvals.models import Step
+    from request_forms.models import FieldKind, RequestTemplate
+    from taxonomy.models import RequestCategory
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("reviewer", password, "admin")
+    group = RequestCategory.objects.create(key="service", name="Service")
+    category = RequestCategory.objects.create(parent=group, key="supply", name="Supply")
+    template = RequestTemplate.objects.create(key="orders", name="Orders", category=category)
+    amount = template.fields.create(
+        key="count", label="Box count", kind=FieldKind.NUMBER, is_active=False
+    )
+    step = Step.objects.create(
+        template=template,
+        key="review",
+        name="Order review",
+        instructions="Check the order.",
+        position=1,
+        active=False,
+        client_approval=True,
+        amount_field=amount,
+    )
+    sign_in(page, admin.username, password)
+    page.goto(f"/approvals/steps/{step.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    field(dialog, "Active").press("Space")
+    field(dialog, "Reason for change").fill("Resume reviews.")
+    dialog.get_by_role("button", name="Use rule conditions").press("Enter")
+    expect(field(dialog, "Match conditions and groups")).to_be_focused()
+    save = dialog.get_by_role("button", name="Save changes")
+    save.press("Enter")
+    amount_field = field(dialog, "Amount field")
+    expect(amount_field).to_be_focused()
+    expect(dialog.locator("select[name=amount_field]")).to_have_value("unavailable")
+    expect(field(dialog, "Active")).to_be_checked()
+    expect(field(dialog, "Reason for change")).to_have_value("Resume reviews.")
+    pick(amount_field, label="No amount")
+    save.press("Enter")
+    expect(page.get_by_role("link", name="Order review")).to_be_visible()
+    step.refresh_from_db()
+    assert step.active and step.client_approval and step.amount_field is None
+    assert not page.console_errors
+
+
 def test_try_approvals_with_a_large_catalog_answer(page: Page):
     from approvals.setup import save_step
     from request_forms.models import Catalog, CatalogItem, FieldKind, RequestTemplate

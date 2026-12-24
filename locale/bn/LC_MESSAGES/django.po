@@ -71,6 +71,15 @@ msgstr "সংরক্ষণ করার আগে অনুপলব্ধ �
 msgid "Choose another team or clear this selection."
 msgstr "অন্য দল বেছে নিন বা এই নির্বাচন মুছে ফেলুন।"
 
+msgid "No amount"
+msgstr "পরিমাণ নেই"
+
+msgid "Unavailable amount field"
+msgstr "পরিমাণের ঘরটি পাওয়া যাচ্ছে না"
+
+msgid "Choose another field or select No amount and clear the margin."
+msgstr "অন্য একটি ঘর বেছে নিন অথবা “পরিমাণ নেই” নির্বাচন করে মার্জিন মুছে ফেলুন।"
+
 msgid "Around the clock"
 msgstr "দিনরাত ২৪ ঘণ্টা"
 

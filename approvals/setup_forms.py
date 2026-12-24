@@ -152,8 +152,12 @@ class StepForm(forms.Form):
     )
     amount_field = forms.ModelChoiceField(
         queryset=None,
-        empty_label="No amount",
+        empty_label=_("No amount"),
+        widget=StepSelect(_("Unavailable amount field")),
         required=False,
+        error_messages={
+            "invalid_choice": _("Choose another field or select No amount and clear the margin.")
+        },
         help_text="For client approval, choose a visible number field that holds the amount.",
     )
     margin = forms.DecimalField(
@@ -210,17 +214,7 @@ class StepForm(forms.Form):
             self.fields["name"].help_text = ""
             self.fields["instructions"].help_text = ""
         else:
-            choices = amount_fields(template.pk)
-            self.fields["amount_field"].queryset = choices
-            if (
-                step
-                and step.amount_field_id
-                and not choices.filter(pk=step.amount_field_id).exists()
-            ):
-                self.fields["amount_field"].help_text = (
-                    "The previous amount field is unavailable. Choose another field or clear "
-                    "the margin to save without an amount."
-                )
+            self.fields["amount_field"].queryset = amount_fields(template.pk)
         if step:
             self.fields.pop("key")
             if not step.active:
