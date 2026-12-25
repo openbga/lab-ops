@@ -226,7 +226,16 @@ def test_unavailable_approvers_need_review_before_saving(client, admin, pickup, 
     step.refresh_from_db()
     assert step.team == logistics and set(step.people.all()) == {admin, agent}
 
-    data.update(people=[admin.pk], team="", reason="Remove the former approvers.")
+    data = draft(pickup, admin, active="on", reason="Remove the former approvers.")
+    response = client.post(path, data)
+    assert response.status_code == 200
+    refused = response.context["form"]
+    assert "Choose another team" in refused.errors["team"][0]
+    assert "Unavailable team" in str(refused["team"])
+    assert revision_of(pickup) == data["expected_revision"]
+    assert not AuditEvent.objects.filter(action="approval_step.updated").exists()
+
+    data["team"] = ""
     assert client.post(path, data).status_code == 302
     event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
     assert event.before["step"]["team"] == logistics.pk
@@ -815,7 +824,7 @@ def test_trial_does_not_treat_a_list_as_a_single_answer(client, admin, pickup):
         assert key in page.context["form"].errors and "results" not in page.context
 
 
-def test_trial_uses_published_version_and_reports_unstaffed_row(client, admin, agent, pickup):
+def approval_table(admin, agent, pickup):
     config = {
         "actor": admin,
         "template": pickup,
@@ -824,9 +833,55 @@ def test_trial_uses_published_version_and_reports_unstaffed_row(client, admin, a
         "content": f"priority,approvers\nhigh,{agent.pk}\n".encode(),
     }
     preview = services.preview_import(**config)
-    table = services.import_table(
+    return services.import_table(
         **config, expected_version=0, digest=preview.digest, reason="Select the supervisor."
     ).table
+
+
+@pytest.mark.parametrize("source", ["team", "table"])
+def test_omitted_approver_source_keeps_preset_in_use(
+    client, admin, agent, pickup, logistics, source
+):
+    if source == "team":
+        TeamMembership.objects.create(user=agent, team=logistics)
+        choice = logistics
+    else:
+        choice = approval_table(admin, agent, pickup)
+    step = Step.objects.create(
+        template=pickup,
+        preset=True,
+        name="Order review",
+        key="review",
+        position=1,
+        instructions="Confirm the address.",
+        **{source: choice},
+    )
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(pickup, admin, people=[], active="on")
+    for page in (client.post(path, {**data, "adjust": "advanced"}), client.post(path, data)):
+        assert page.context["form"][source].value() == str(choice.pk)
+    assert revision_of(pickup) == data["expected_revision"]
+
+    data["reason"] = "Rename the review."
+    assert client.post(path, data).status_code == 302
+    assert not plan(admin, pickup)["rows"][0]["dormant"]
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"][source] == event.after["step"][source] == choice.pk
+
+    data.update(expected_revision=revision_of(pickup), reason="Pause reviews.")
+    data[source] = ""
+    assert client.post(path, data).status_code == 302
+    assert plan(admin, pickup)["rows"][0]["dormant"]
+    event = AuditEvent.objects.get(
+        action="approval_step.updated", actor=admin, reason=data["reason"]
+    )
+    assert event.before["step"][source] == choice.pk
+    assert event.after["step"][source] is None
+
+
+def test_trial_uses_published_version_and_reports_unstaffed_row(client, admin, agent, pickup):
+    table = approval_table(admin, agent, pickup)
     with pytest.raises(ValidationError):
         save(admin, pickup, table=table)
     with pytest.raises(ValidationError, match="Clear the named staff"):

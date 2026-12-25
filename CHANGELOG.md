@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-24)
+## December 2026 (2026-12-01 to 2026-12-25)
 
 ### High impact
 
@@ -966,6 +966,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Fixed:** Keep approval teams and tables (2026-12-25, Ticket forms)
+
+  Editing an approval step keeps its team or approval table unless you change or clear the selection.
 
 - **Fixed:** Keep approval deadlines and reminders (2026-12-24, Ticket forms)
 
