@@ -967,6 +967,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Fixed:** Keep approval deadlines and reminders (2026-12-24, Ticket forms)
+
+  Editing an approval step keeps its decision target, business calendar and reminder interval unless you change or clear them.
+
 - **Fixed:** Keep the saved client approval margin (2026-12-24, Ticket forms)
 
   Editing a client approval step keeps its margin, including zero, unless you change or clear it.

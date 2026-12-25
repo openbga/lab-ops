@@ -193,18 +193,18 @@ class StepForm(forms.Form):
 
     def __init__(self, request, template, step):
         post = condition_post(request.POST) if request.method == "POST" else None
-        # Only explicit empty values clear the amount or its margin. Zero asks again
-        # on any increase, so losing it would disable repeat approval.
-        if post is not None and step and step.amount_field_id:
-            post = post.copy()
-            post.setdefault("amount_field", str(step.amount_field_id))
-            if step.margin is not None:
-                post.setdefault("margin", str(step.margin))
         action = request.POST.get("adjust")
         count = template.approval_steps.filter(active=True).exclude(pk=step and step.pk).count()
         last = min(count + 1, MAX_STEPS)
         conditions = (step and step.conditions) or EVERY_TICKET
         initial = model_to_dict(step) if step else {"position": last}
+        # Only explicit blanks clear saved amounts or timing. Bind omitted values
+        # normally so an unavailable field or calendar still needs review.
+        if post is not None and step:
+            post = post.copy()
+            for name in ("amount_field", "margin", "target_hours", "calendar", "reminder_hours"):
+                if initial[name] is not None:
+                    post.setdefault(name, str(initial[name]))
         initial.update(expected_revision=template.revision, advanced=not _is_basic(conditions))
         super().__init__(None if action else post, initial=initial)
         self.step = step
