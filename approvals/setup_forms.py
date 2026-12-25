@@ -1,6 +1,7 @@
 """Form-local controls for the shared ticket condition editor and trial."""
 
 from django import forms
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.forms.models import model_to_dict
 from django.shortcuts import get_object_or_404
@@ -16,7 +17,7 @@ from request_forms.models import RequestTemplate
 from request_forms.services import STALE, require_setup
 from routing.condition_sample import check_sample_lists, sample_field
 from routing.conditions import test_fields
-from routing.editor import attach_conditions, condition_post, read_conditions
+from routing.editor import attach_conditions, compact_values, condition_post, read_conditions
 from routing.facts import sample_facts
 from routing.forms import RecipientSelect, _redisplay
 from routing.pickers import value_codes
@@ -50,6 +51,24 @@ register(
 
 class StaffPicker(RecipientSelect):
     unavailable_label = _("Unavailable approvers")
+
+    def value_from_datadict(self, data, files, name):
+        values = super().value_from_datadict(data, files, name)
+        if not any(value.startswith("[") for value in values):
+            return values
+        values = compact_values(data, name=None, key=name)
+        limit = settings.DATA_UPLOAD_MAX_NUMBER_FIELDS
+        if limit is None or len(values) <= limit:
+            return values
+
+        # Bound the database lookup by the eligible directory for lists too large
+        # for an ordinary POST. Keep a missing selection visible and invalid.
+        selected = set(values)
+        eligible = self.choices.queryset.values_list("pk", flat=True)
+        choices = [str(pk) for pk in eligible if str(pk) in selected]
+        if len(choices) < len(selected):
+            choices.append("unavailable")
+        return choices
 
     def build_attrs(self, base_attrs, extra_attrs=None):
         attrs = super().build_attrs(base_attrs, extra_attrs)
