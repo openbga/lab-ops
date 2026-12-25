@@ -198,11 +198,19 @@ class StepForm(forms.Form):
         last = min(count + 1, MAX_STEPS)
         conditions = (step and step.conditions) or EVERY_TICKET
         initial = model_to_dict(step) if step else {"position": last}
-        # Only explicit blanks clear saved amounts or timing. Bind omitted values
-        # normally so an unavailable field or calendar still needs review.
+        # These controls submit a blank when cleared. Bind omitted values normally
+        # so saved choices still go through the current eligibility checks.
         if post is not None and step:
             post = post.copy()
-            for name in ("amount_field", "margin", "target_hours", "calendar", "reminder_hours"):
+            for name in (
+                "team",
+                "table",
+                "amount_field",
+                "margin",
+                "target_hours",
+                "calendar",
+                "reminder_hours",
+            ):
                 if initial[name] is not None:
                     post.setdefault(name, str(initial[name]))
         initial.update(expected_revision=template.revision, advanced=not _is_basic(conditions))
