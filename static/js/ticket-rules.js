@@ -35,6 +35,11 @@
   // a whole catalog. Submit each list as one field to stay within the form limit.
   function compactLists(event) {
     var data = event.formData;
+    // Keep the original field name. Older servers reject the list as an invalid
+    // staff ID instead of treating a missing field as a request to clear it.
+    var approvers = data.getAll("people");
+    if (approvers.length > 1) data.set("people", JSON.stringify(approvers));
+
     var lists = ".vr-rule-condition select[multiple], select[data-rule-sample]";
     event.currentTarget.querySelectorAll(lists).forEach(function (field) {
       var sample = field.hasAttribute("data-rule-sample");

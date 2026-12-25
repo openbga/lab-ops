@@ -1304,6 +1304,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Edit approval steps with many named staff (2026-12-25, Ticket forms)
+
+  Administrators can refresh conditions and save an approval step with a long list of named approvers.
+
 - **Fixed:** Confirm before discarding approval conditions (2026-12-24, Ticket forms)
 
   After you add or remove a condition or group, the approval step dialog asks before discarding your changes.

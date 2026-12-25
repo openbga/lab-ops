@@ -194,6 +194,45 @@ def test_setup_rejects_invalid_or_unreadable_approvers(
         assert client.post(url("add", pickup), draft(pickup, actor)).status_code == 403
 
 
+def test_compact_approvers_survive_refresh_and_save(client, admin, pickup, agent):
+    step = save(admin, pickup)
+    client.force_login(admin)
+    path = url("edit", step)
+    ids = [str(admin.pk), str(agent.pk)]
+    data = draft(pickup, admin, people=json.dumps(ids), active="on", reason="Add another reviewer.")
+
+    refreshed = client.post(path, {**data, "adjust": "advanced"})
+    assert refreshed.context["form"]["people"].value() == ids
+    invalid = client.post(path, {**data, "reason": ""})
+    assert invalid.context["form"].errors.keys() == {"reason"}
+    assert invalid.context["form"]["people"].value() == ids
+    assert client.post(path, data).status_code == 302
+    assert set(step.people.all()) == {admin, agent}
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"]["people"] == [admin.pk]
+    assert event.after["step"]["people"] == sorted([admin.pk, agent.pk])
+    assert event.reason == data["reason"]
+    assert b"Reload and review" in client.post(path, data).content
+
+
+def test_compact_approvers_reject_ambiguous_or_ineligible_lists(client, admin, pickup, portal_user):
+    client.force_login(admin)
+    endpoint = url("add", pickup)
+    data = draft(pickup, admin, people=[])
+    packed = json.dumps([str(admin.pk)])
+    for invalid in ("[", "[]", [packed, packed], [packed, admin.pk], [admin.pk, packed]):
+        assert client.post(endpoint, {**data, "people": invalid}).status_code == 400
+
+    for unavailable in ([str(portal_user.pk)], ["unavailable"], [str(i) for i in range(1, 1002)]):
+        values = json.dumps([str(admin.pk), *unavailable])
+        form = client.post(endpoint, {**data, "people": values}).context["form"]
+        assert "Remove unavailable approvers" in form.errors["people"][0]
+        assert "Unavailable approvers" in str(form["people"])
+        assert portal_user.username not in str(form["people"])
+    assert not pickup.approval_steps.exists()
+    assert not AuditEvent.objects.filter(action="approval_step.created").exists()
+
+
 def test_unavailable_approvers_need_review_before_saving(client, admin, pickup, agent, logistics):
     TeamMembership.objects.create(user=agent, team=logistics)
     step = save(admin, pickup, people=[admin, agent], team=logistics)

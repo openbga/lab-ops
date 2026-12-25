@@ -312,6 +312,51 @@ def test_unavailable_approval_choices_fit_a_right_to_left_dialog(page: Page):
     assert not page.console_errors
 
 
+def test_edit_step_with_large_staff_list(page: Page):
+    from django.contrib.auth.models import Group
+
+    from accounts.models import User
+    from approvals.setup import save_step
+    from request_forms.models import RequestTemplate
+    from taxonomy.models import RequestCategory
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("editor", password, "admin")
+    group = RequestCategory.objects.create(key="service", name="Service")
+    category = RequestCategory.objects.create(parent=group, key="supply", name="Supply")
+    template = RequestTemplate.objects.create(key="orders", name="Orders", category=category)
+    # One field per named approver would exhaust the 1,000-field request limit.
+    people = User.objects.bulk_create(
+        [User(username=f"staff{i:04}", email=f"staff{i}@example.invalid") for i in range(1001)]
+    )
+    Group.objects.get_or_create(name="technical")[0].user_set.add(*people)
+    step = save_step(
+        actor=admin,
+        template_id=template.pk,
+        expected_revision=template.revision,
+        key="review",
+        name="Office review",
+        instructions="Check the shipping address.",
+        position=1,
+        people=people,
+    )
+    sign_in(page, admin.username, password)
+    page.goto(f"/approvals/steps/{step.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    field(dialog, "Name").fill("Order review")
+    field(dialog, "Reason for change").fill("Clarify the name.")
+    dialog.get_by_role("button", name="Use rule conditions").press("Enter")
+    expect(field(dialog, "Match conditions and groups")).to_be_focused()
+    expect(dialog.locator("select[name=people] option:checked")).to_have_count(len(people))
+    # A server from before the upgrade must see an invalid ID, not an empty list.
+    values = dialog.locator("form").evaluate("form => new FormData(form).getAll('people')")
+    assert len(values) == 1 and values[0].startswith("[")
+    dialog.get_by_role("button", name="Save changes").press("Enter")
+    expect(page.get_by_role("link", name="Order review")).to_be_visible()
+    assert set(step.people.values_list("pk", flat=True)) == {person.pk for person in people}
+    assert not page.console_errors
+
+
 def test_rename_cannot_silently_drop_approvers(page: Page):
     from approvals.setup import save_step
     from request_forms.models import RequestTemplate
