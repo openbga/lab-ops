@@ -275,6 +275,38 @@ def test_time_and_cross_form_checks(admin, pickup, staff_template):
     assert step.calendar == calendar
 
 
+def test_omitted_timing_survives_refresh_and_save_until_cleared(client, admin, pickup):
+    calendar = BusinessCalendar.objects.create(name="Office", hours={"mon": [["09:00", "17:00"]]})
+    step = save(admin, pickup, calendar=calendar, target_hours=8, reminder_hours=4)
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(pickup, admin, active="on")
+    timing = {"target_hours": 8, "calendar": calendar.pk, "reminder_hours": 4}
+    for page in (client.post(path, {**data, "adjust": "advanced"}), client.post(path, data)):
+        form = page.context["form"]
+        for name, value in timing.items():
+            assert form[name].value() == str(value)
+    assert revision_of(pickup) == data["expected_revision"]
+
+    data["reason"] = "Rename review."
+    assert client.post(path, data).status_code == 302
+    step.refresh_from_db()
+    assert step.name == data["name"] and step.calendar == calendar
+    assert step.target_hours == 8 and step.reminder_hours == 4
+
+    data.update(expected_revision=revision_of(pickup), reason="Remove timing.", target_hours="")
+    assert "target_hours" in client.post(path, data).context["form"].errors
+    assert client.post(path, {**data, "calendar": "", "reminder_hours": ""}).status_code == 302
+    step.refresh_from_db()
+    assert step.target_hours is None and step.calendar is None and step.reminder_hours is None
+    event = AuditEvent.objects.get(
+        action="approval_step.updated", actor=admin, reason=data["reason"]
+    )
+    for name, value in timing.items():
+        assert event.before["step"][name] == value
+        assert event.after["step"][name] is None
+
+
 @pytest.mark.parametrize("replace", [True, False])
 def test_restoring_step_requires_review_of_inactive_calendar(client, admin, pickup, replace):
     hours = {"mon": [["09:00", "17:00"]]}
@@ -291,9 +323,7 @@ def test_restoring_step_requires_review_of_inactive_calendar(client, admin, pick
     )
     client.force_login(admin)
     path = url("edit", step)
-    data = draft(
-        pickup, admin, active="on", reason="Resume reviews.", calendar=calendar.pk, target_hours=8
-    )
+    data = draft(pickup, admin, active="on", reason="Resume reviews.", target_hours=8)
     update_calendar(
         actor=admin,
         calendar_id=calendar.pk,
@@ -305,9 +335,11 @@ def test_restoring_step_requires_review_of_inactive_calendar(client, admin, pick
     # A calendar can be retired before opening the form or while editing it.
     for page in (
         client.get(path),
-        client.post(path, {**data, "adjust": "advanced"}),
+        client.post(path, {**data, "calendar": calendar.pk, "adjust": "advanced"}),
+        client.post(path, {**data, "calendar": calendar.pk}),
         client.post(path, data),
     ):
+        assert page.status_code == 200
         field = str(page.context["form"]["calendar"])
         assert 'value="unavailable" selected' in field and "Unavailable calendar" in field
 
