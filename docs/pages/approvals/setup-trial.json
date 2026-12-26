@@ -26,7 +26,7 @@
     {"title": "Sample ticket", "items": [
       {"label": "Priority", "description": "Starts at the category default. Supply the final priority after routing. The form, category and group are fixed."},
       {"label": "Ticket and organization details", "description": "Where used, choose channel, organization, its type, parent and state, site, its kind and state, country, region or performing laboratory. Organization and site searches use your current directory. A blank region uses the selected country’s current region when available."},
-      {"label": "Form answers", "description": "Supply the structured answers used by conditions or table columns. You can select several choices or catalog items for one answer. Enable scripts for long lists. If a choice is no longer available, check your selections and try again. Other fields accept yes or no, a confirmation or an exact number with up to 14 whole and 4 decimal digits. Patient information and free text are excluded."},
+      {"label": "Form answers", "description": "Supply the structured answers used by conditions or table columns. You can select several choices or catalog items for one answer. Enable scripts for long lists. If you see Remove unavailable choices, review the remaining selections and remove that entry before trying again. Other fields accept yes or no, a confirmation or an exact number with up to 14 whole and 4 decimal digits. Patient information and free text are excluded."},
       {"label": "Try approvals", "description": "Check the active steps and current table versions against these independent, optional sample values. The trial does not run ticket routing. It evaluates client steps on the assumption that the live ticket has a client organization. If the form changed, reload before trying again. All active steps’ organizations and sites must be in your access."},
       {"label": "Cancel", "description": "Return to the ticket form."}
     ]},
@@ -42,6 +42,6 @@
     "approvals/setup_summary.py", "approvals/templates/approvals/setup_trial.html",
     "approvals/tests/test_setup.py", "routing/facts.py", "routing/fields.py",
     "routing/pickers.py", "routing/condition_sample.py", "static/js/ticket-rules.js",
-    "routing/conditions.py", "decision_tables/approvers.py"
+    "routing/conditions.py", "request_forms/services.py", "decision_tables/approvers.py"
   ]
 }

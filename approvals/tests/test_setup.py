@@ -874,6 +874,8 @@ def test_trial_checks_all_selected_items_and_rejects_stale_lists(client, admin, 
     stale = client.post(endpoint, {**data, packed: json.dumps([*ids, retired])})
     assert key in stale.context["form"].errors and "results" not in stale.context
     assert stale.context["form"][key].value() == [*ids, retired]
+    assert "Remove unavailable choices" in str(stale.context["form"][key])
+    assert f'value="{retired}"' not in str(stale.context["form"][key])
     for invalid in ({packed: "["}, {packed: r'["\ud800"]'}, {packed: json.dumps(ids), key: ids[0]}):
         assert client.post(endpoint, {**data, **invalid}).status_code == 400
     assert not ServiceRequest.objects.exists()
