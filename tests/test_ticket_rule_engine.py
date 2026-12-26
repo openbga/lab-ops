@@ -284,7 +284,7 @@ def test_revision_order_and_retirement_are_recorded(case):
         {"priority": "severe"},
         {"reason": " "},
         {"event": "created", "note": "Private note"},
-        {"notify": ["members"]},
+        {"notify": ["unknown"]},
         {"event": "assigned", "notify": ["person:2"]},
         {"priority": ""},
         {"conditions": {"all": [eq("subject", "example")]}},
@@ -426,3 +426,240 @@ def test_competing_editors_cannot_publish_two_replacements(case):
     rule.refresh_from_db()
     assert rule.current.number == 2
     assert rule.revisions.count() == 2
+
+
+def test_created_or_changed_to_value_routes_then_notifies_once(
+    case, staff, settings, django_capture_on_commit_callbacks
+):
+    from django.core import mail
+
+    from desk.services import update_properties
+    from jobs.models import Notice
+    from routing import notices
+    from teams.models import TeamMembership
+
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    settings.PUBLIC_URL = "https://example.invalid"
+    lead = staff("lead", "technical")
+    TeamMembership.objects.create(team=case.team, user=lead, is_lead=True)
+    rule = publish(
+        case,
+        triggers=[
+            {"event": "priority", "condition": eq("to.priority", "urgent")},
+            {"event": "created"},
+        ],
+        conditions={"all": [eq("channel", "phone")]},
+        priority="",
+        team=case.team,
+        notify=["leads", f"staff:{lead.pk}"],
+    )
+    assert rule.current.event == Event.PRIORITY
+    # The created event is the secondary trigger. The creation author is retained.
+    with django_capture_on_commit_callbacks(execute=True):
+        ticket = intake(case)
+        assert ticket.team == case.team
+        run = ticket.rule_runs.get()
+        assert (run.event, run.actor, run.notified) == (Event.CREATED, case.operator, 1)
+        assert not mail.outbox
+    notices_sent = Notice.objects.filter(topic=notices.TOPIC, object_id=ticket.pk)
+    assert notices_sent.get().recipient == lead
+    emails = [m for m in mail.outbox if lead.email in m.to and ticket.number in m.body]
+    assert len(emails) == 1 and "private message" not in emails[0].body
+
+    def change(priority):
+        return update_properties(
+            actor=case.operator,
+            request=ticket,
+            expected_revision=ticket.revision,
+            category=case.category,
+            priority=priority,
+        )
+
+    ticket = change("high")
+    assert ticket.rule_runs.latest("pk").outcome == Outcome.UNMATCHED
+    assert notices_sent.count() == 1
+    ticket = change("urgent")
+    run = ticket.rule_runs.latest("pk")
+    assert (run.event, run.outcome, run.notified) == (Event.PRIORITY, Outcome.APPLIED, 1)
+    assert notices_sent.count() == 2
+    # A changed-to value is on just one branch. The shared conditions apply to both.
+    excluded = intake(case, channel="email")
+    assert excluded.rule_runs.get().outcome == Outcome.UNMATCHED
+    assert excluded.team == case.fallback
+    assert not Notice.objects.filter(topic=notices.TOPIC, object_id=excluded.pk).exists()
+
+
+def test_alternative_triggers_keep_one_revision_and_sample_only_real_changes(case):
+    from routing.triggers import trigger_rows
+
+    triggers = [
+        {"event": "created"},
+        {"event": "priority", "condition": eq("to.priority", "urgent")},
+    ]
+    rule = publish(case, triggers=triggers)
+    publish(case, name="Other", priority="low")
+    assert trigger_rows(rule.current) == triggers
+    with pytest.raises(ValidationError, match="Change at least one"):
+        services.change_rule(
+            actor=case.admin,
+            rule=rule,
+            expected_revision=1,
+            name=rule.current.name,
+            triggers=triggers,
+            conditions=EVERY,
+            priority=Priority.HIGH,
+            reason=JUSTIFICATION,
+        )
+    moved = services.move_rule(
+        actor=case.admin,
+        rule=rule,
+        expected_revision=1,
+        position=2,
+        expected_order=services.ordering_key(Rule.objects.all()),
+        reason=JUSTIFICATION,
+    )
+    assert moved.current.triggers == triggers
+    for previous, matched in (("normal", True), ("urgent", False)):
+        decision = engine.try_rules(
+            actor=case.admin,
+            event=Event.PRIORITY,
+            facts=sample_facts(
+                {"from.priority": previous, "to.priority": "urgent"},
+                load_catalog(changes=True),
+            ),
+        )
+        (step,) = decision.steps
+        assert (step.event, step.matched) == (Event.PRIORITY, matched)
+    assert not RuleRun.objects.exists()
+    retired = services.retire_rule(
+        actor=case.admin, rule=moved, expected_revision=2, reason=JUSTIFICATION
+    )
+    assert retired.current.triggers == triggers
+    assert set(retired.revisions.values_list("event", flat=True)) == {Event.CREATED}
+    assert not intake(case).rule_runs.filter(rule=retired).exists()
+
+
+def test_run_can_only_name_a_subscribed_event(case):
+    rule = publish(case, triggers=[{"event": "created"}, {"event": "client_reply"}])
+    ticket = intake(case)
+    with pytest.raises(DatabaseError, match="must name the revision"), transaction.atomic():
+        RuleRun.objects.create(
+            rule=rule,
+            revision=rule.current,
+            request=ticket,
+            actor=case.admin,
+            event=Event.STATUS,
+            outcome=Outcome.UNMATCHED,
+            matched=False,
+        )
+
+
+@pytest.mark.parametrize(
+    "triggers",
+    [
+        [],
+        "created",
+        [{"event": "created"}] * 21,
+        [{"event": "created"}, {"event": "created", "timer": {}}],
+        [{"event": "priority", "condition": eq("to.priority", "unknown")}],
+        [{"event": "priority", "condition": eq("to.status", "open")}],
+        [{"event": "created", "condition": eq("to.priority", "high")}],
+        [{"event": "priority", "condition": eq("priority", "urgent")}],
+        [{"event": "priority", "condition": {"all": []}}],
+        [{"event": "created"}, {"event": "target"}],
+        [{"event": "created"}, {"event": "unknown"}],
+        [{"event": "created"}, {"event": "client_reply", "extra": "ignored"}],
+    ],
+)
+def test_invalid_triggers_cannot_publish_partial_rules(case, triggers):
+    with pytest.raises(ValidationError):
+        publish(case, triggers=triggers)
+    assert not Rule.objects.exists()
+
+
+def test_secondary_creation_trigger_cannot_bypass_intake_note_guard(case):
+    with pytest.raises(ValidationError):
+        publish(
+            case,
+            triggers=[{"event": "client_reply"}, {"event": "created"}],
+            note="Do not include at intake.",
+        )
+
+
+@pytest.mark.parametrize(
+    ("placement", "attributes", "error"),
+    [
+        (False, {"triggers": [{"event": "status"}]}, "Invalid ticket rule triggers"),
+        (
+            False,
+            {
+                "event": "status",
+                "triggers": [{"event": "status"}, {"event": "created"}],
+                "note": "Intake note",
+            },
+            "routing_intake_actions",
+        ),
+        (
+            True,
+            {"triggers": [{"event": "created"}, {"event": "status"}]},
+            "A placement only assigns a team",
+        ),
+        (True, {"notify": ["leads"]}, "A placement only assigns a team"),
+    ],
+)
+def test_database_rejects_inconsistent_or_unsafe_trigger_history(
+    case, placement, attributes, error
+):
+    with pytest.raises(DatabaseError, match=error), transaction.atomic():
+        RuleRevision.objects.create(
+            rule=Rule.objects.create(position=1, placement=placement),
+            actor=case.admin,
+            name="Inconsistent revision",
+            reason=JUSTIFICATION,
+            number=1,
+            position=1,
+            operation="created",
+            team=case.team,
+            conditions=EVERY,
+            stop=True,
+            **{"event": "created", **attributes},
+        )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_trigger_migration_preserves_prior_runs_and_protects_new_history(case):
+    from django.db import connection
+    from django.db.migrations.executor import MigrationExecutor
+
+    rule = publish(case)
+    ticket = intake(case)
+    run = ticket.rule_runs.get()
+    previous = [("routing", "0004_approval_event")]
+    latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    try:
+        MigrationExecutor(connection).migrate(previous)
+        MigrationExecutor(connection).migrate(latest)
+        rule.refresh_from_db()
+        assert rule.current.triggers == []
+        assert ticket.rule_runs.get() == run
+        assert intake(case).rule_runs.get().revision == run.revision
+
+        alternative = publish(case, triggers=[{"event": "status"}, {"event": "created"}])
+        with pytest.raises(DatabaseError, match="Keep ticket rule triggers"):
+            MigrationExecutor(connection).migrate(previous)
+        assert intake(case).rule_runs.get(rule=alternative).event == Event.CREATED
+    finally:
+        MigrationExecutor(connection).migrate(latest)
+
+
+def test_mixed_rule_intake_trial_uses_the_same_starting_team_and_status_as_live(case):
+    publish(
+        case,
+        triggers=[{"event": "status"}, {"event": "created"}],
+        conditions={"all": [eq("status", "open"), eq("team", str(case.fallback.pk))]},
+        team=case.team,
+    )
+    preview = trial(case)
+    assert preview.steps[0].matched and preview.team == case.team
+    assert not RuleRun.objects.exists()
+    assert intake(case).team == preview.team

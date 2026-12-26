@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 07:07-0500\n"
+"POT-Creation-Date: 2026-12-26 09:11-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -63,11 +63,11 @@ msgstr "Idioma"
 msgid "Unavailable approvers"
 msgstr "Aprovadores indisponíveis"
 
-msgid "Unavailable team"
-msgstr "Equipa indisponível"
-
 msgid "Remove unavailable approvers before saving."
 msgstr "Remova os aprovadores indisponíveis antes de guardar."
+
+msgid "Unavailable team"
+msgstr "Equipa indisponível"
 
 msgid "Choose another team or clear this selection."
 msgstr "Escolha outra equipa ou limpe esta seleção."
@@ -305,11 +305,11 @@ msgstr "Nova resposta"
 msgid "Overdue only"
 msgstr "Apenas em atraso"
 
-msgid "Complete the conditions to test them."
-msgstr "Complete as condições para as testar."
-
 msgid "Check the sample values."
 msgstr "Verifique os valores de exemplo."
+
+msgid "Complete the conditions to test them."
+msgstr "Complete as condições para as testar."
 
 msgid "All must match"
 msgstr "Todas têm de ser cumpridas"
@@ -334,6 +334,16 @@ msgstr "Novo valor"
 
 msgid "Remove unavailable choices"
 msgstr "Remover as opções indisponíveis"
+
+msgid "minutes"
+msgstr "minutos"
+
+msgid ""
+"Only people who can open the ticket receive its number by email. No ticket "
+"text is sent."
+msgstr ""
+"Só quem pode abrir o ticket recebe o respetivo número por e-mail. O texto do "
+"ticket não é enviado."
 
 msgid "Unavailable recipients"
 msgstr "Destinatários indisponíveis"
@@ -375,45 +385,21 @@ msgstr "Escolha uma equipa ativa ou remova esta ação."
 msgid "Add a condition to the group."
 msgstr "Adicione uma condição ao grupo."
 
-msgid "Remove notes and notifications or choose a later event."
-msgstr "Remova as notas e as notificações ou escolha um evento posterior."
-
-msgid "AND"
-msgstr "E"
-
-msgid "OR"
-msgstr "OU"
+msgid "Remove internal notes or remove the Ticket raised trigger."
+msgstr "Remova as notas internas ou o acionador de criação do ticket."
 
 #, python-format
-msgid "Add condition to group %(number)s"
-msgstr "Adicionar condição ao grupo %(number)s"
-
-msgid "Add"
-msgstr "Adicionar"
-
-#, python-format
-msgid "Remove group %(number)s"
-msgstr "Remover grupo %(number)s"
-
-msgid "Condition matches"
-msgstr "A condição verifica-se"
-
-msgid "Does not match"
-msgstr "Não se verifica"
-
-msgid "With no conditions, All must match covers every ticket for this event."
-msgstr ""
-"Sem condições, «Todas têm de ser cumpridas» abrange todos os tickets em que "
-"ocorre este evento."
-
-msgid "Done"
-msgstr "Concluir"
+msgid "Send email to %(people)s"
+msgstr "Enviar e-mail a %(people)s"
 
 msgid "Changing the team clears the assignee."
 msgstr "Ao mudar de equipa, o ticket deixa de estar atribuído a uma pessoa."
 
 msgid "Add action"
 msgstr "Adicionar ação"
+
+msgid "Send email"
+msgstr "Enviar e-mail"
 
 msgid "No ticket routing tables have been published."
 msgstr "Não foi publicada nenhuma tabela de encaminhamento de tickets."
@@ -429,8 +415,62 @@ msgstr ""
 "Para definir diretamente a equipa ou a prioridade, remova primeiro a "
 "consulta."
 
+#, python-format
+msgid "Add condition to group %(number)s"
+msgstr "Adicionar condição ao grupo %(number)s"
+
+msgid "Add"
+msgstr "Adicionar"
+
+#, python-format
+msgid "Remove group %(number)s"
+msgstr "Remover grupo %(number)s"
+
+#, python-format
+msgid "Remove condition %(number)s in group %(group)s"
+msgstr "Remover a condição %(number)s do grupo %(group)s"
+
+#, python-format
+msgid "Remove condition %(number)s"
+msgstr "Remover a condição %(number)s"
+
+msgid "Condition matches"
+msgstr "A condição verifica-se"
+
+msgid "Does not match"
+msgstr "Não se verifica"
+
+msgid "With no conditions, All must match covers every ticket for this event."
+msgstr ""
+"Sem condições, «Todas têm de ser cumpridas» abrange todos os tickets em que "
+"ocorre este evento."
+
+msgid "Rule view"
+msgstr "Vista da regra"
+
+msgid "Inspector"
+msgstr "Inspetor"
+
+msgid "Grouped rows"
+msgstr "Linhas agrupadas"
+
+msgid "Select a trigger, condition or action to edit it."
+msgstr "Selecione o acionador, a condição ou a ação que deseja editar."
+
+msgid "Triggers"
+msgstr "Acionadores"
+
+msgid "Done"
+msgstr "Concluir"
+
 msgid "You can preview the rule before entering a reason."
 msgstr "Pode pré-visualizar a regra antes de indicar o motivo."
+
+msgid "AND"
+msgstr "E"
+
+msgid "OR"
+msgstr "OU"
 
 msgid "Test conditions"
 msgstr "Testar condições"
@@ -454,24 +494,76 @@ msgstr "Este exemplo cumpre as condições."
 msgid "This sample does not match."
 msgstr "Este exemplo não cumpre as condições."
 
-msgid "Condition view"
-msgstr "Vista das condições"
+msgid "Match any"
+msgstr "Basta um"
 
-msgid "Logic tree"
-msgstr "Árvore lógica"
+msgid "Add trigger"
+msgstr "Adicionar acionador"
 
-msgid "Grouped rows"
-msgstr "Linhas agrupadas"
+#, python-format
+msgid "Remove trigger %(number)s"
+msgstr "Remover o acionador %(number)s"
 
-msgid ""
-"Select a condition to edit it. Select AND or OR to switch how a group "
-"matches."
-msgstr ""
-"Selecione uma condição para a editar. Selecione «E» ou «OU» para alterar a "
-"forma de avaliar o grupo."
+msgid "Conditions"
+msgstr "Condições"
+
+msgid "Add condition"
+msgstr "Adicionar condição"
+
+msgid "Add group"
+msgstr "Adicionar grupo"
+
+msgid "All tickets that meet a trigger match."
+msgstr "Todos os tickets que ativem um dos acionadores correspondem à regra."
+
+msgid "Actions"
+msgstr "Ações"
+
+msgid "Run all"
+msgstr "Executar todas"
+
+#, python-format
+msgid "Remove %(action)s"
+msgstr "Remover «%(action)s»"
+
+msgid "Choose at least one action for this rule."
+msgstr "Escolha pelo menos uma ação para esta regra."
+
+#, python-format
+msgid "Trigger %(number)s"
+msgstr "Acionador %(number)s"
+
+msgid "Choose an available field or remove this trigger."
+msgstr "Escolha um campo disponível ou remova este acionador."
+
+msgid "Remove trigger"
+msgstr "Remover acionador"
+
+msgid "Changed field"
+msgstr "Campo alterado"
+
+msgid "Any change"
+msgstr "Qualquer alteração"
+
+msgid "Changes to"
+msgstr "Muda para"
+
+msgid "Refresh choices and check the trigger again."
+msgstr "Atualize as opções e verifique novamente o acionador."
+
+#, python-format
+msgid "Choose between 1 and %(limit)s triggers."
+msgstr "Escolha entre 1 e %(limit)s acionadores."
+
+msgid "Choose the new value for this trigger."
+msgstr "Escolha o novo valor para este acionador."
+
+msgid "Remove the duplicate trigger or change its settings."
+msgstr "Remova o acionador duplicado ou altere as respetivas definições."
 
 msgid "Use only letters (A–Z, a–z), digits (0–9), hyphens and underscores."
-msgstr "Utilize apenas letras (A–Z, a–z), algarismos (0–9), hífenes e sublinhados."
+msgstr ""
+"Utilize apenas letras (A–Z, a–z), algarismos (0–9), hífenes e sublinhados."
 
 msgid "Another group already has this name."
 msgstr "Já existe outro grupo com este nome."

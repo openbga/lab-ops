@@ -325,3 +325,16 @@ def test_duplicate_placement_race_is_decided_once(regional_network):
     with ThreadPoolExecutor(max_workers=2) as executor:
         assert sorted(executor.map(attempt, ["NORTH", "SOUTH"])) == [False, True]
     assert Rule.objects.count() == 1
+
+
+def test_secondary_trigger_cannot_reuse_intake_transfer_permission(regional_network, category):
+    n = regional_network
+    ticket = new_request(n.admin, category, country="CA")
+    general(n, "SOUTH", triggers=[{"event": "created"}, {"event": "status"}])
+    change_status(
+        actor=n.admin, request=ticket, expected_revision=1, status=Status.WAITING_THIRD_PARTY
+    )
+    ticket.refresh_from_db()
+    run = ticket.rule_runs.get()
+    assert (run.event, run.outcome) == (Event.STATUS, Outcome.REVIEW)
+    assert ticket.team == n.teams["MAIN"]

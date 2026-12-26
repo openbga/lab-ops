@@ -1,12 +1,69 @@
 {% load i18n ui %}
-<div class="vr-rule-switch" role="group" aria-label="{% translate 'Condition view' %}" hidden>
-  <button type="button" class="btn btn-outline-secondary" data-rule-view="tree">{% translate "Logic tree" %}</button>
-  <button type="button" class="btn btn-outline-secondary" data-rule-view="rows">{% icon name="list" %} {% translate "Grouped rows" %}</button>
-</div>
-{{ form.condition_view }}
-<div class="vr-rule-tree" hidden>
-  {% if form.counts.value != "0" or form.groups.0.0.value == "any" %}
-    <p class="vr-form-note">{% translate "Select a condition to edit it. Select AND or OR to switch how a group matches." %}</p>
-    {% include "routing/branches.html" with mode=form.groups.0.0 rows=form.groups.0.1 groups=form.groups|slice:"1:" can_add=form.can_add only %}
-  {% endif %}
+<div class="vr-rule-tree" hidden data-placeholder="{% translate 'Choose…' %}">
+  <section class="vr-rule-stage vr-rule-events" aria-labelledby="rule-events">
+    <div class="vr-rule-heading">
+      <span class="vr-rule-station">{% icon name="clock-history" %}</span>
+      <h2 id="rule-events">{% translate "Triggers" %}</h2>
+      <span class="vr-muted">{% translate "Match any" %}</span>
+      <button type="submit" class="btn btn-link" name="adjust" value="add-trigger"{% if not form.can_add_trigger %} disabled{% endif %}>{% icon name="plus-lg" %} {% translate "Add trigger" %}</button>
+    </div>
+    <div class="vr-rule-branches">
+      {% for row in form.trigger_rows %}
+        <div class="vr-rule-branch">
+          <div class="vr-rule-item">
+            <button type="button" class="btn btn-link vr-rule-leaf" data-rule-event="{{ row.event.name }}" data-label="{{ row.event.label }}"{% if row.minutes %} data-minutes="{{ row.minutes.field.widget.attrs.unit }}"{% endif %}{% if row.change_label %} data-change-label="{{ row.change_label }}"{% endif %} aria-controls="trigger-{{ row.event.name }}" aria-expanded="false">
+              <span class="vr-rule-label"><small>{{ row.event.label }}</small> <strong></strong></span>
+              {% icon name="pencil-square" %}
+            </button>
+            {% if form.trigger_rows|length > 1 %}
+              <button type="submit" class="btn btn-outline-danger vr-btn-icon" name="adjust" value="remove-trigger-{{ forloop.counter0 }}">{% icon name="x-lg" %}<span class="visually-hidden">{% blocktranslate with number=forloop.counter %}Remove trigger {{ number }}{% endblocktranslate %}</span></button>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="vr-rule-stage vr-rule-filters" aria-labelledby="rule-filters">
+    <div class="vr-rule-heading">
+      <span class="vr-rule-station">{% icon name="funnel" %}</span>
+      <h2 id="rule-filters">{% translate "Conditions" %}</h2>
+      {% if form.counts.value != "0" or form.groups.0.0.value == "any" %}
+        {% include "routing/gate.html" with mode=form.groups.0.0 only %}
+      {% endif %}
+      <button type="submit" class="btn btn-link" name="adjust" value="add-0"{% if not form.can_add %} disabled{% endif %}>{% icon name="plus-lg" %} {% translate "Add condition" %}</button>
+      <button type="submit" class="btn btn-link" name="adjust" value="add-group"{% if not form.can_group %} disabled{% endif %}>{% icon name="plus-lg" %} {% translate "Add group" %}</button>
+    </div>
+    {% if form.counts.value != "0" or form.groups.0.0.value == "any" %}
+      {% include "routing/branches.html" with mode=form.groups.0.0 rows=form.groups.0.1 groups=form.groups|slice:"1:" can_add=form.can_add only %}
+    {% else %}
+      <p class="vr-form-note">{% translate "All tickets that meet a trigger match." %}</p>
+    {% endif %}
+    {% if not form.can_add %}<p class="vr-form-note">Use up to 50 conditions across all groups.</p>{% endif %}
+  </section>
+  <section class="vr-rule-stage vr-rule-effects" aria-labelledby="rule-effects">
+    <div class="vr-rule-heading">
+      <span class="vr-rule-station">{% icon name="list-check" %}</span>
+      <h2 id="rule-effects">{% translate "Actions" %}</h2>
+      <span class="vr-muted">{% translate "Run all" %}</span>
+      {% if form.action_options %}
+        <button type="button" class="btn btn-link" aria-controls="action-options" aria-expanded="false" data-rule-add-action>{% icon name="plus-lg" %} {% translate "Add action" %}</button>
+      {% endif %}
+    </div>
+    <div class="vr-rule-branches">
+      {% for field in form.action_fields %}
+        <div class="vr-rule-branch">
+          <div class="vr-rule-item">
+            <button type="button" class="btn btn-link vr-rule-leaf" data-rule-action="{{ field.name }}" aria-controls="action-{{ field.name }}" aria-expanded="false">
+              {% if field.name == "notify" or field.name == "staff" %}{% icon name="envelope" %}{% endif %}
+              <span class="vr-rule-label"><small>{% if field.name == "notify" or field.name == "staff" %}{% translate "Send email" %}{% else %}{{ field.label }}{% endif %}</small> <strong></strong></span>
+              {% icon name="pencil-square" %}
+            </button>
+            <button type="submit" class="btn btn-outline-danger vr-btn-icon" name="adjust" value="remove-action-{{ field.name }}">{% icon name="x-lg" %}<span class="visually-hidden">{% blocktranslate with action=field.label %}Remove {{ action }}{% endblocktranslate %}</span></button>
+          </div>
+        </div>
+      {% empty %}
+        <p class="vr-form-note">{% translate "Choose at least one action for this rule." %}</p>
+      {% endfor %}
+    </div>
+  </section>
 </div>

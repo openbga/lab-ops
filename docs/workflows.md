@@ -663,15 +663,26 @@ answers to check the order and conditions.
 
 #### Set up and check a ticket rule
 
-For other events and for intake that matches no placement rule, open **Ticket rules** and
-choose **New ticket rule**. Choose the event, then build the conditions in **Logic tree**
-or **Grouped rows**. For example, choose **Ticket raised** and require the client portal
-channel **AND** a pickup category. Open **Test conditions** and check a portal request.
-Change the sample channel to phone and check that the same category no longer matches.
-Under **Add action**, select **Set team** or **Set priority** and choose a value.
-Select **Preview rule** and check who would see a restricted ticket after a team change.
-Enter a reason and save. Use **Try rules** with
-sample values to see how the active rules work together.
+Open **Ticket rules** and choose **New ticket rule**. In **Inspector**, select each
+trigger, condition or action to edit it. Use **Grouped rows** to see all the fields.
+For example, to route portal pickup requests and email team leads when a request arrives
+or becomes urgent, give the rule a name and follow these steps.
+
+1. Keep **Ticket raised**. Select **Add trigger** and choose **Priority changed**.
+   Choose **Priority** under **Changed field** and **Urgent** under **Changes to**.
+2. Under **Conditions**, require the client portal channel **AND** a pickup category.
+   Both triggers use these conditions. Open **Test conditions** and check a portal request.
+   Change the sample channel to phone and check that the same category no longer matches.
+3. Select **Add action**, then **Set team** and choose the pickup team. Select
+   **Add action** again, choose **Notify by role** and check **Team leads**. The rule
+   emails eligible leads of the team that has the ticket after routing.
+4. Select **Preview rule** and check who could open a restricted ticket after the move.
+   Enter a reason and save.
+
+Use **Try rules** with invented values to check the saved rules together. Try each trigger
+separately. For the priority change, enter Normal as the previous value and Urgent as the
+new one. Neither trial sends email. At intake, a placement rule that assigns a team
+ends the pass before ordinary ticket rules can run.
 
 For a longer list of combinations, open **Decision tables** and use **CSV column reference**
 for the column names and allowed values. Choose **New decision table**, upload the file and
