@@ -8,7 +8,7 @@ and see when the laboratory has filled part of the order. Staff can check
 Browse the [current features](#built), check the [Next](#next) and [Later](#later)
 lists, or see [what stays in other systems](#not-planned). Laboratory feedback helps
 prioritize [ideas under consideration](#exploring).
-Reviewed 2026-12-17.
+Reviewed 2026-12-26.
 
 The [stable releases](https://github.com/openbga/lab-ops/releases) come from `main`.
 After version 1.0.0, maintenance prioritizes regressions and fixes to builds and deployments.
@@ -411,8 +411,8 @@ accept and whether software is fit for its intended use.
 - The findings most often concerned a supplier change whose effects went unrecorded or a system
   that was never reviewed again. Keep every approved version and start the next change from it.
 
-Four later items extend Lab eVal after a 2026-12-18 review of validation projects for
-laboratory systems ([Sources](#sources)). The projects kept requirements, matrices and lists of
+Four items in [Next](#next) extend Lab eVal after a 2026-12-18 review of validation
+projects for laboratory systems ([sources](#sources)). The projects kept requirements, matrices and lists of
 deliverables in documents and spreadsheets that repeated each other. Few stated which
 deliverables a minor release or an urgent fix needs. The first three can be built in any order and the
 fourth needs the first. Each describes an outcome. The build researches the details and the laboratory supplies its own
@@ -434,8 +434,8 @@ Ticket actions require separate approval for each change the assistant may make.
 - Counts and indicators stay on the pages that define them.
 
 A 2026-12-17 comparison with service desk, laboratory client service and laboratory quality
-products found the quality side nearly complete and the desk side behind. The maintainers
-placed help articles and set-up reports in Next, ahead of multiple languages.
+products led the maintainers to put help articles and reports first in [Next](#next),
+ahead of multiple languages.
 Multiple languages is a large item that ships over many runs, and an evaluating laboratory meets
 help and reports first:
 
@@ -446,17 +446,26 @@ help and reports first:
   cannot, such as weekly pickup requests by site, and reuses the fixed reports' scope, so
   restricted tickets stay out.
 
-The other new items follow multiple languages in Later:
+The 2026-12-26 review moved seven quality management system (QMS) items into Next
+after [saved reports](#saved-reports). Each builds on an existing Lab Ops module.
 
-- Provisioning from the identity provider starts with deactivation, because an account left
-  active after someone leaves is the larger risk. Creating accounts follows and never grants a role.
-- Competency for testing personnel extends the built competency records, which name
-  administrative work as their example, to testing work: evidence for each element, first-year
-  timing and written delegation of assessors, as the CMS brochure describes. The laboratory still
-  enters its elements and periods (decision 4).
-- Courier routes turn the pickup requests and standing windows already recorded into a daily list,
-  then record collection and receipt so the laboratory can review transport times.
-- Checklist templates come last. Audits already work, and templates save retyping.
+- [Competency of testing personnel](#competency-of-testing-personnel) comes first. In 2024,
+  the US Centers for Medicare & Medicaid Services ([CMS](#sources)) reported deficiencies in
+  competency assessment at 778 laboratories.
+  Supervisors need the evidence for each test and the dates of first-year and repeat assessments.
+  [Assessor designations and follow-up](#competency-assessors-and-follow-up) depend on those records.
+- [Audit checklist templates](#checklist-templates-for-internal-audits) let auditors reuse
+  questions for the next audit while preserving the questions used in the last one.
+- [Lab eVal](#requirement-sets-and-a-traceability-matrix-in-lab-eval) starts with tracing
+  requirements to tests. Teams can then see which requirements need new evidence after a
+  change. The laboratory defines which deliverables each change needs and records its risk
+  assessment. Reusable requirement libraries depend on the matrix.
+
+[Later](#later) still starts with multiple languages. Staff account provisioning follows.
+Deactivation comes first because an account left active after someone leaves is the larger
+risk. Creating accounts follows and never grants a role. Courier routes then turn pickup
+requests and standing windows into a daily list. Recording collection and receipt lets the
+laboratory review transport times.
 
 Merging ticket conversations, live chat, a mobile application and shipment tracking were
 considered and left out: duplicate tickets already close with reciprocal links, chat and texts
@@ -583,72 +592,6 @@ order form already has a tracking number shown to the client.
 - **Leaves out:** Scheduled email of results and dashboards built from saved reports.
 - **Size:** One run, small.
 
-## Later
-
-### Multiple languages
-
-- **Delivers:** The application is in English today. The staff interface, the client portal,
-  emails and notifications become available in the ten most widely spoken languages by total
-  speakers: English, Mandarin Chinese, Hindi, Spanish, Standard Arabic, French, Bengali,
-  Portuguese, Indonesian and Urdu. Arabic and Urdu use a right-to-left layout.
-- **Check:** A page, an email and a notification read in each of the ten languages. Arabic and
-  Urdu pages read right to left at phone and desktop widths.
-- **Basis:** Ethnologue 200, 2026 edition, ranks languages by total speakers. The maintainers
-  chose the first ten on 2026-12-13.
-- **Depends on:** nothing unbuilt.
-- **Built so far:** each signed-in account chooses its language on a Language page in the
-  account menu, kept with its other display settings. A shared demonstration account keeps it for
-  the sign-in. Arabic and Urdu pages read right to left at phone and desktop widths. The client
-  portal menu and the ticket queues on the portal home page read in all ten languages, including
-  prompts to reply or review an approval. So do the account and theme menus, help and footer links,
-  shared form and notice text and the Language page itself.
-- **Remaining:** the rest of the portal home page, other client portal pages, sign-in pages, the
-  staff interface, emails and notifications, and page help.
-- **Leaves out:** Translating what people enter, such as ticket text, reply templates and form
-  names, and locale-specific date, number and currency formats, which stay in Exploring.
-
-### Staff account provisioning from the identity provider
-
-- **Delivers:** An administrator with access to every region connects the laboratory's identity
-  provider for provisioning and issues one expiring bearer token for it. The provider can list
-  staff accounts linked to its sign-on issuer, find one by user name or external identifier, and
-  deactivate one by setting it inactive. Deactivation follows the existing **Deactivate** path: it
-  ends sessions, returns held tickets and keeps the deactivation record, with the connection named
-  as the reason. Security settings show the connection, the token's expiry and the last call.
-- **Rules:** Only staff accounts linked to the connection's issuer are visible. Portal accounts
-  never are. Setting an account active again is refused with a message to ask an administrator.
-  The token is shown once, can be rotated and is revoked with a reason. Each call is recorded in
-  audit review like inbound API calls. The responses use the SCIM core schema and error format.
-- **Check:** With synthetic requests, a provider token lists the two demo staff accounts linked to
-  the demo issuer and not an unlinked one. Deactivating one ends its session and records the
-  deactivation. A request to reactivate it, a request with a revoked token and a request for a
-  portal account are refused and recorded.
-- **Basis:** 45 CFR §164.308(a)(3)(ii)(C), procedures for ending access when employment ends
-  (addressable). RFC 7643 and RFC 7644 define the provisioning schema and protocol.
-- **Depends on:** [Staff single sign-on](operations.md#staff-single-sign-on) and the
-  [inbound API](inbound-api.md) token handling.
-- **Leaves out:** Creating accounts (the next item), groups, roles and capabilities
-  ([open decision](#open-decisions) 38).
-- **Size:** One run.
-
-### Creating staff accounts from the identity provider
-
-- **Delivers:** The provisioning connection can create a staff account and update its name and
-  email. A new account is linked to the connection's issuer by the subject the provider sends. It
-  holds no role, so it can sign in only after an administrator grants one. The staff account list
-  shows **Provisioned, no role yet**.
-- **Rules:** Creation never grants a role, a capability, a team or a region. A user name or
-  subject already in use is refused with the SCIM conflict error. Changes are attributed to the
-  connection in record history.
-- **Check:** A synthetic request creates an account. It appears with no role and cannot open the
-  desk. An administrator grants Client services and the account signs in through the demo
-  provider. A second request with the same subject is refused.
-- **Basis:** RFC 7644 §3.3 and §3.5.2 on creating and modifying resources.
-- **Depends on:** [Staff account provisioning from the identity provider](#staff-account-provisioning-from-the-identity-provider).
-- **Leaves out:** Roles and teams from provider groups, portal accounts and SAML or LDAP, which
-  stay in Exploring.
-- **Size:** One run.
-
 ### Competency of testing personnel
 
 - **Delivers:** Supervisors mark a competency area as testing work and list the tests or test
@@ -699,57 +642,6 @@ order form already has a tracking number shown to the client.
   [electronic signatures](#signatures-and-document-control) and
   [training records](product.md#training-records).
 - **Leaves out:** Checking an assessor's qualifications, which the laboratory does.
-- **Size:** One run.
-
-### Courier routes and the day's run list
-
-- **Delivers:** Supervisors and team leads set up courier routes for their team: a name, the
-  performing laboratory, weekdays, a planned start time, the client sites in stop order and the
-  courier, either a staff account on the team or a named outside courier. Changes take a reason.
-  **Run list** shows a route's stops for a date. A stop includes the site's standing pickups for
-  that day and open pickup requests at that site with a ready time on that date. Each stop shows
-  the address, access notes, site contact, number of containers and handling requested. Pickups
-  on no route are listed separately. Client services can move one pickup to another route for
-  that day with a reason. The list prints on one page per route and fits a phone.
-- **Rules:** The run list shows only tickets the reader can open. Printing is recorded like other
-  exports. A route records no patient or specimen details ([open decision](#open-decisions) 39).
-  Retired routes keep their history.
-- **Check:** The demo route "North clinics" runs on Tuesdays with three sites. Tuesday's list
-  shows one standing pickup and one one-off request in stop order. Moving the request to another
-  route records the reason and changes both lists. A pickup at a site on no route appears under
-  **Not on a route**.
-- **Basis:** ISO 15189:2022 §7.2.5 asks the laboratory to keep the time from collection to
-  receipt suitable and to evaluate its transport arrangements. 42 CFR §493.1242(a) on written
-  procedures for specimen transport.
-- **Depends on:** [Standing pickups](product.md#standing-pickups) and pickup
-  [ticket forms](product.md#ticket-forms).
-- **Leaves out:** Route optimization, maps and live location, which stay in Exploring, and a
-  route shown in the portal.
-- **Size:** One run.
-
-### Collection and receipt on the run list
-
-- **Delivers:** From the run list, the courier or Client services records each stop: the time of
-  arrival, containers collected, nothing ready or site closed, and the transport condition
-  observed, chosen from the laboratory's own list (such as refrigerated in range or out of range).
-  At the laboratory they record the receipt time and the receiver. Saving records the standing
-  pickup's outcome or fills the request's **Picked up at**, through the existing checks. A count
-  that differs from the request, or a condition the laboratory marks as a problem, asks for a note
-  and offers a nonconformance when that module is on. **Desk reports** gain a monthly table by
-  route: stops, collections, missed stops, median time from collection to receipt and problem
-  conditions.
-- **Rules:** Corrections take a reason and keep the earlier entry. The client portal shows the
-  collection time as it does today. Nothing is recorded about individual specimens or patients.
-- **Check:** On the demo route, two of three stops are collected and one records site closed. One
-  collection records an out-of-range condition and leads to a nonconformance with the route and
-  date. The month's table shows three stops, two collections and the median collection-to-receipt
-  time.
-- **Basis:** ISO 15189:2022 §7.2.5 a), b) and c) on time and temperature in transport,
-  notification when integrity is compromised and evaluation of transport arrangements.
-- **Depends on:** [Courier routes and the day's run list](#courier-routes-and-the-days-run-list)
-  and [nonconformances](product.md#nonconformance-and-corrective-action).
-- **Leaves out:** Specimen-level chain of custody, which stays in the laboratory information
-  system, temperature logger downloads and signatures captured on a device.
 - **Size:** One run.
 
 ### Checklist templates for internal audits
@@ -874,6 +766,123 @@ order form already has a tracking number shown to the client.
 - **Leaves out:** A shipped control library and the text of any standard.
 - **Size:** One run.
 
+## Later
+
+### Multiple languages
+
+- **Delivers:** The application is in English today. The staff interface, the client portal,
+  emails and notifications become available in the ten most widely spoken languages by total
+  speakers: English, Mandarin Chinese, Hindi, Spanish, Standard Arabic, French, Bengali,
+  Portuguese, Indonesian and Urdu. Arabic and Urdu use a right-to-left layout.
+- **Check:** A page, an email and a notification read in each of the ten languages. Arabic and
+  Urdu pages read right to left at phone and desktop widths.
+- **Basis:** Ethnologue 200, 2026 edition, ranks languages by total speakers. The maintainers
+  chose the first ten on 2026-12-13.
+- **Depends on:** nothing unbuilt.
+- **Built so far:** each signed-in account chooses its language on a Language page in the
+  account menu, kept with its other display settings. A shared demonstration account keeps it for
+  the sign-in. Arabic and Urdu pages read right to left at phone and desktop widths. The client
+  portal menu and the ticket queues on the portal home page read in all ten languages, including
+  prompts to reply or review an approval. So do the account and theme menus, help and footer links,
+  shared form and notice text and the Language page itself.
+- **Remaining:** the rest of the portal home page, other client portal pages, sign-in pages, the
+  staff interface, emails and notifications, and page help.
+- **Leaves out:** Translating what people enter, such as ticket text, reply templates and form
+  names, and locale-specific date, number and currency formats, which stay in Exploring.
+
+### Staff account provisioning from the identity provider
+
+- **Delivers:** An administrator with access to every region connects the laboratory's identity
+  provider for provisioning and issues one expiring bearer token for it. The provider can list
+  staff accounts linked to its sign-on issuer, find one by user name or external identifier, and
+  deactivate one by setting it inactive. Deactivation follows the existing **Deactivate** path: it
+  ends sessions, returns held tickets and keeps the deactivation record, with the connection named
+  as the reason. Security settings show the connection, the token's expiry and the last call.
+- **Rules:** Only staff accounts linked to the connection's issuer are visible. Portal accounts
+  never are. Setting an account active again is refused with a message to ask an administrator.
+  The token is shown once, can be rotated and is revoked with a reason. Each call is recorded in
+  audit review like inbound API calls. The responses use the SCIM core schema and error format.
+- **Check:** With synthetic requests, a provider token lists the two demo staff accounts linked to
+  the demo issuer and not an unlinked one. Deactivating one ends its session and records the
+  deactivation. A request to reactivate it, a request with a revoked token and a request for a
+  portal account are refused and recorded.
+- **Basis:** 45 CFR §164.308(a)(3)(ii)(C), procedures for ending access when employment ends
+  (addressable). RFC 7643 and RFC 7644 define the provisioning schema and protocol.
+- **Depends on:** [Staff single sign-on](operations.md#staff-single-sign-on) and the
+  [inbound API](inbound-api.md) token handling.
+- **Leaves out:** Creating accounts (the next item), groups, roles and capabilities
+  ([open decision](#open-decisions) 38).
+- **Size:** One run.
+
+### Creating staff accounts from the identity provider
+
+- **Delivers:** The provisioning connection can create a staff account and update its name and
+  email. A new account is linked to the connection's issuer by the subject the provider sends. It
+  holds no role, so it can sign in only after an administrator grants one. The staff account list
+  shows **Provisioned, no role yet**.
+- **Rules:** Creation never grants a role, a capability, a team or a region. A user name or
+  subject already in use is refused with the SCIM conflict error. Changes are attributed to the
+  connection in record history.
+- **Check:** A synthetic request creates an account. It appears with no role and cannot open the
+  desk. An administrator grants Client services and the account signs in through the demo
+  provider. A second request with the same subject is refused.
+- **Basis:** RFC 7644 §3.3 and §3.5.2 on creating and modifying resources.
+- **Depends on:** [Staff account provisioning from the identity provider](#staff-account-provisioning-from-the-identity-provider).
+- **Leaves out:** Roles and teams from provider groups, portal accounts and SAML or LDAP, which
+  stay in Exploring.
+- **Size:** One run.
+
+### Courier routes and the day's run list
+
+- **Delivers:** Supervisors and team leads set up courier routes for their team: a name, the
+  performing laboratory, weekdays, a planned start time, the client sites in stop order and the
+  courier, either a staff account on the team or a named outside courier. Changes take a reason.
+  **Run list** shows a route's stops for a date. A stop includes the site's standing pickups for
+  that day and open pickup requests at that site with a ready time on that date. Each stop shows
+  the address, access notes, site contact, number of containers and handling requested. Pickups
+  on no route are listed separately. Client services can move one pickup to another route for
+  that day with a reason. The list prints on one page per route and fits a phone.
+- **Rules:** The run list shows only tickets the reader can open. Printing is recorded like other
+  exports. A route records no patient or specimen details ([open decision](#open-decisions) 39).
+  Retired routes keep their history.
+- **Check:** The demo route "North clinics" runs on Tuesdays with three sites. Tuesday's list
+  shows one standing pickup and one one-off request in stop order. Moving the request to another
+  route records the reason and changes both lists. A pickup at a site on no route appears under
+  **Not on a route**.
+- **Basis:** ISO 15189:2022 §7.2.5 asks the laboratory to keep the time from collection to
+  receipt suitable and to evaluate its transport arrangements. 42 CFR §493.1242(a) on written
+  procedures for specimen transport.
+- **Depends on:** [Standing pickups](product.md#standing-pickups) and pickup
+  [ticket forms](product.md#ticket-forms).
+- **Leaves out:** Route optimization, maps and live location, which stay in Exploring, and a
+  route shown in the portal.
+- **Size:** One run.
+
+### Collection and receipt on the run list
+
+- **Delivers:** From the run list, the courier or Client services records each stop: the time of
+  arrival, containers collected, nothing ready or site closed, and the transport condition
+  observed, chosen from the laboratory's own list (such as refrigerated in range or out of range).
+  At the laboratory they record the receipt time and the receiver. Saving records the standing
+  pickup's outcome or fills the request's **Picked up at**, through the existing checks. A count
+  that differs from the request, or a condition the laboratory marks as a problem, asks for a note
+  and offers a nonconformance when that module is on. **Desk reports** gain a monthly table by
+  route: stops, collections, missed stops, median time from collection to receipt and problem
+  conditions.
+- **Rules:** Corrections take a reason and keep the earlier entry. The client portal shows the
+  collection time as it does today. Nothing is recorded about individual specimens or patients.
+- **Check:** On the demo route, two of three stops are collected and one records site closed. One
+  collection records an out-of-range condition and leads to a nonconformance with the route and
+  date. The month's table shows three stops, two collections and the median collection-to-receipt
+  time.
+- **Basis:** ISO 15189:2022 §7.2.5 a), b) and c) on time and temperature in transport,
+  notification when integrity is compromised and evaluation of transport arrangements.
+- **Depends on:** [Courier routes and the day's run list](#courier-routes-and-the-days-run-list)
+  and [nonconformances](product.md#nonconformance-and-corrective-action).
+- **Leaves out:** Specimen-level chain of custody, which stays in the laboratory information
+  system, temperature logger downloads and signatures captured on a device.
+- **Size:** One run.
+
 ## Exploring
 
 Periodic client surveys and calendar subscriptions are still under consideration.
@@ -991,6 +1000,9 @@ rules, accreditation and contracts that apply to it.
 | Source | Read | Note |
 | --- | --- | --- |
 | Consortium for Service Innovation, [KCS v6 Practices Guide](https://library.serviceinnovation.org/KCS/KCS_v6/KCS_v6_Practices_Guide), techniques 3.1, 3.3, 5.11 and 5.12 | 2026-12-17 | Practitioners' method for searching and linking articles while handling requests and for self-service. Read in the guide's section overview. The article states it describes are not copied; Lab Ops keeps Draft, Published and Retired |
+| US CMS, [2024 laboratory deficiencies](https://www.cms.gov/regulations-and-guidance/legislation/clia/downloads/cliatopten.pdf), D5209 | 2026-12-26 | CMS reported 778 laboratories with this finding. It covers written competency policies and whether laboratories follow them. The count does not identify the cause. |
+| WHO, [Internal audit programme](https://extranet.who.int/lqsi/sites/default/files/attachedfiles/LQMS%209-1%209-3%20to%209-6%20Internal%20Audit.pdf#page=6), §9-4 | 2026-12-26 | International guidance on preparing a checklist from applicable standards and recording findings. Reusing a version is a product choice. |
+| [EU GMP Annex 11](https://health.ec.europa.eu/document/download/8d305550-dd22-4dad-8463-2ddb4a1345f1_en#page=3), 2011, §§4.1–4.4 and [US FDA software assurance guidance](https://www.fda.gov/media/188844/download), February 2026 | 2026-12-26 | Annex 11 links user requirements to risk and calls for traceability over the life of a system. FDA discusses assurance based on risk for medical device manufacturers. Lab eVal leaves the choice of deliverables and evidence to the laboratory. |
 | CMS, [What do I need to do to assess personnel competency?](https://www.cms.gov/Regulations-and-Guidance/Legislation/CLIA/Downloads/CLIA_CompBrochure_508.pdf), CLIA brochure, revised May 2025, with 42 CFR [§493.1413](https://www.law.cornell.edu/cfr/text/42/493.1413) and [§493.1451](https://www.law.cornell.edu/cfr/text/42/493.1451) | 2026-12-17 | Six procedures for each test, assessment twice in the first year of testing and yearly after, assessors who meet the technical consultant, technical supervisor or general supervisor qualifications, and written delegation. Training and personnel evaluations are not competency assessments. Guidance, not a rule; accreditation bodies can ask for more |
 | ISO 15189:2022 §§6.2.2, 6.2.3, 7.2.2, 7.2.5, 8.8.2 and 8.8.3, in the [PJLA working document](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) (revised October 2025) | 2026-12-17 | Competence and authorization, information for users, sample transportation, quality indicators and internal audits. The licensed text was not read, so clause numbers can differ |
 | ISO 19011:2018, Guidelines for auditing management systems, §6.3.4 | 2026-12-17 | Checklists among the documents an audit team prepares. Read in secondary copies of the clause; a newer edition may number it differently |
