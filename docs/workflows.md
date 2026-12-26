@@ -669,7 +669,7 @@ For example, to route portal pickup requests and email team leads when a request
 or becomes urgent, give the rule a name and follow these steps.
 
 1. Keep **Ticket raised**. Select **Add trigger** and choose **Priority changed**.
-   Choose **Priority** under **Changed field** and **Urgent** under **Changes to**.
+   Choose **Urgent** under **Changes to**.
 2. Under **Conditions**, require the client portal channel **AND** a pickup category.
    Both triggers use these conditions. Open **Test conditions** and check a portal request.
    Change the sample channel to phone and check that the same category no longer matches.
