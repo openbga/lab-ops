@@ -736,6 +736,35 @@ def test_approval_condition_keeps_values_on_refresh_and_save(client, admin, pick
     }
 
 
+def test_narrowing_an_approval_condition_requires_one_priority(client, admin, pickup):
+    conditions = {"all": [{"field": "priority", "op": "in", "value": ["high", "urgent"]}]}
+    step = save(admin, pickup, conditions=conditions)
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(
+        pickup,
+        admin,
+        active="on",
+        reason="Ask only on high priority tickets.",
+        counts="1",
+        t0_0_field="priority",
+        t0_0_previous="priority",
+        t0_0_op="eq",
+    )
+    ambiguous = {**data, "t0_0_values": '["high","urgent"]'}
+    refreshed = client.post(path, {**ambiguous, "adjust": "t0_0_op"}).context["form"]
+    assert not refreshed["t0_0_value"].value()
+    assert client.post(path, ambiguous).context["form"].has_error("t0_0_value", "required")
+    assert revision_of(pickup) == data["expected_revision"]
+    assert not AuditEvent.objects.filter(action="approval_step.updated").exists()
+    assert client.post(path, {**data, "t0_0_value": "high"}).status_code == 302
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"]["conditions"] == conditions
+    assert event.after["step"]["conditions"]["all"] == [
+        {"field": "priority", "op": "eq", "value": "high"}
+    ]
+
+
 def test_approval_condition_rejects_unavailable_or_conflicting_values(client, admin, pickup):
     client.force_login(admin)
     endpoint = url("add", pickup)

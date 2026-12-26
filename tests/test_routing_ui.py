@@ -605,6 +605,27 @@ def test_sample_and_view_survive_adjustment_but_are_never_published(client, edit
     assert not reopened.sample["channel"].value()
 
 
+@pytest.mark.parametrize(
+    "values",
+    [{"t0_0_values": '["phone","fax"]'}, {"t0_0_value": ["phone", "fax"]}],
+    ids=["compact", "repeated"],
+)
+def test_single_comparison_needs_a_choice_when_narrowing_a_list(client, editor, values):
+    path = url("create")
+    post = draft(counts="1", t0_0_field="channel", t0_0_previous="channel", t0_0_op="eq")
+    ambiguous = {**post, **values}
+    refreshed = client.post(path, {**ambiguous, "adjust": "t0_0_op"}).context["form"]
+    assert refreshed.focus == "t0_0_value"
+    assert not refreshed["t0_0_value"].value()
+    assert "error" in client.post(url("check"), ambiguous).json()
+    for extra in ({"preview": "1"}, {}):
+        form = client.post(path, {**ambiguous, **extra}).context["form"]
+        assert form.has_error("t0_0_value", "required")
+    assert not Rule.objects.exists()
+    assert client.post(path, {**post, "t0_0_value": "phone"}).status_code == 302
+    assert Rule.objects.get().current.conditions["all"][0]["value"] == "phone"
+
+
 def test_compact_condition_lists_still_validate_each_choice(client, editor):
     path = url("create")
     post = draft(

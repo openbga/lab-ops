@@ -240,6 +240,7 @@ def test_logic_tree_and_sample_share_the_draft(page: Page, view: View):
     expect(field(dialog, "Field")).to_be_focused()
     pick(field(dialog, "Comparison"), value="eq")
     expect(field(dialog, "Value")).to_be_focused()
+    expect(dialog.locator("select[name=t0_0_value]")).to_have_value("")
     pick(field(dialog, "Value"), value="phone")
     dialog.get_by_role("button", name="Done").press("Enter")
     expect(leaf).to_be_focused()
