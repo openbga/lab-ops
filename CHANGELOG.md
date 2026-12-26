@@ -1304,6 +1304,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Choose which condition value to keep (2026-12-25, Ticket rules)
+
+  When you narrow a list to one value in a ticket rule or approval step, the editor asks you to choose it.
+
 - **Fixed:** Edit approval steps with many named staff (2026-12-25, Ticket forms)
 
   Administrators can refresh conditions and save an approval step with a long list of named approvers.

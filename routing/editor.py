@@ -49,19 +49,30 @@ def compact_values(post, name, key):
 
 
 def condition_post(post):
-    """Restore the editor's compact lists before binding the ordinary choice fields."""
-    lists = [key for key in post if re.fullmatch(r"t[0-9]{1,2}_[0-9]{1,2}_values", key)]
+    """Normalize compact and repeated choices before refreshing or binding a condition."""
+    lists = [
+        key
+        for key, values in post.lists()
+        if (key.endswith("_values") or len(values) > 1)
+        and re.fullmatch(r"t[0-9]{1,2}_[0-9]{1,2}_values?", key)
+    ]
     if not lists:
         return post
     if len(lists) > MAX_TESTS:
         raise BadRequest("Invalid number of conditions.")
     data = post.copy()
     for key in lists:
-        name = key.removesuffix("s")
-        values = compact_values(post, name, key)
-        if len(values) > MAX_VALUES:
-            raise BadRequest("Invalid condition values.")
-        data.setlist(name, values)
+        prefix, _, suffix = key.rpartition("_")
+        name = f"{prefix}_value"
+        if suffix == "values":
+            values = compact_values(post, name, key)
+            if len(values) > MAX_VALUES:
+                raise BadRequest("Invalid condition values.")
+            data.setlist(name, values)
+        # A comparison change submits the old multi-select. A single-value
+        # widget would silently choose its last item, even on a direct save.
+        if post.get(f"{prefix}_op") != "in" and len(data.getlist(name)) > 1:
+            data.pop(name)
     return data
 
 
