@@ -791,6 +791,29 @@ def test_unavailable_list_choice_needs_review_after_row_changes(client, editor, 
     assert 'name="t0_0_confirm"' not in client.get(path).text
 
 
+@pytest.mark.parametrize("op", ["eq", "empty"])
+def test_changing_comparison_keeps_pending_choice_review(client, editor, op):
+    path = url("create")
+    post = draft(
+        event="client_reply",
+        counts="1",
+        t0_0_field="from.priority",
+        t0_0_previous="review:from.priority",
+        t0_0_op=op,
+        t0_0_value="high",
+    )
+    form = client.post(path, {**post, "adjust": "t0_0_op"}).context["form"]
+    assert form["t0_0_previous"].value() == "review:from.priority"
+    assert not form["t0_0_confirm"].value()
+    assert "error" in client.post(url("check"), post).json()
+    for extra in ({"preview": "1"}, {}):
+        form = client.post(path, {**post, **extra}).context["form"]
+        assert form.has_error("t0_0_confirm", "required")
+    assert not Rule.objects.exists()
+    assert client.post(path, {**post, "t0_0_confirm": "on"}).status_code == 302
+    assert Rule.objects.get().current.conditions["all"][0]["op"] == op
+
+
 def test_unavailable_notification_recipients_survive_draft_changes(client, editor, staff):
     inactive = staff("former-recipient", "technical")
     other = staff("former-supervisor", "supervisor")

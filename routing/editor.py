@@ -165,8 +165,10 @@ def ticket_field_choices(catalog):
 
 def _review_choices(form, row, prefix, test, field):
     # A multi-select only posts the options it can still show. Carry the need
-    # for confirmation with the row, even when a refresh renumbers it.
-    missing = any(value and not field.has_choice(value) for value in test["value"])
+    # for confirmation with the row across comparison changes and renumbering.
+    missing = test["op"] == "in" and any(
+        value and not field.has_choice(value) for value in test["value"]
+    )
     if not missing and "review" not in test:
         return
     if missing and form.is_bound:
@@ -248,8 +250,7 @@ def attach_conditions(form, request, catalog, conditions, action, *, choices=Non
                     picker.initial = test.get("value")
                     form.fields[prefix + "value"] = picker
                     row["value"] = form[prefix + "value"]
-                    if op == "in":
-                        _review_choices(form, row, prefix, test, field)
+                _review_choices(form, row, prefix, test, field)
             rows.append(row)
         form.groups.append((form[name], rows))
 
