@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-25)
+## December 2026 (2026-12-01 to 2026-12-26)
 
 ### High impact
 
@@ -1303,6 +1303,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Confirm removal of unavailable choices (2026-12-26, Ticket rules)
+
+  When you change a comparison in a ticket rule or approval step, you still need to confirm removing unavailable choices.
 
 - **Fixed:** Choose which condition value to keep (2026-12-25, Ticket rules)
 
