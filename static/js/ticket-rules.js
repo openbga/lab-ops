@@ -50,85 +50,131 @@
     });
   }
 
-  // Only the labels and connectors are new. Both views edit the same server-rendered
-  // controls, including remote choices, exact decimals and partially completed rows.
+  // The diagram points at the same Django controls as grouped rows. Hiding a row
+  // must never disable its inputs or drop their values from a draft adjustment.
   function initTree(form, focus) {
     var tree = form.querySelector(".vr-rule-tree");
     var views = form.querySelector(".vr-rule-switch");
-    var leaves = tree.querySelectorAll("[data-rule-leaf]");
+    var settings = form.querySelector(".vr-rule-settings");
+    var done = settings.querySelector("[data-rule-done]");
+    var cards = tree.querySelectorAll("[aria-controls]");
     var view = form.elements.condition_view;
     view.disabled = false;
-    var invalid = form.querySelector(
-      ".vr-rule-group [aria-invalid=true], .vr-rule-condition .alert, .vr-rule-condition [name$=_confirm]:not(:checked)"
-    );
-    if (invalid) view.value = "rows";
-    var active = focus && focus.closest(".vr-rule-condition");
-    if (focus && focus.matches("select[name^=group]") && view.value !== "rows") {
-      var group = focus.closest(".vr-rule-group");
-      var first = group.querySelector("select[name$=_field]");
-      if (first && !first.value) {
-        active = first.closest(".vr-rule-condition");
-        focus = first;
-      } else {
-        focus = tree.querySelector('[data-rule-gate="' + focus.name + '"]') || form.querySelector("[value=add-0]");
-      }
+
+    function rowFor(card) {
+      return form.querySelector("#" + card.getAttribute("aria-controls"));
     }
 
-    function label(leaf) {
-      var field = form.elements.namedItem(leaf.dataset.ruleLeaf);
-      var row = field.closest(".vr-rule-condition");
-      var op = row.querySelector("select[name$=_op]");
-      var value = row.querySelector("[name$=_value]");
+    function fieldFor(card) {
+      var name = card.dataset.ruleLeaf || card.dataset.ruleEvent || card.dataset.ruleAction;
+      if (!name) return rowFor(card).querySelector("button");
+      var field = form.elements.namedItem(name);
+      return field instanceof RadioNodeList ? field[0] : field;
+    }
+
+    function label(card) {
+      if (!card.classList.contains("vr-rule-leaf")) return;
+      var field = fieldFor(card);
+      var row = rowFor(card);
+      var caption = card.querySelector("small");
       var text = display(field);
-      leaf.querySelector("small").textContent = value ? text + " " + display(op) : "";
-      leaf.querySelector("strong").textContent = value ?
-        (display(value) || leaf.dataset.placeholder) : (text + " " + display(op)).trim();
+      if (card.dataset.ruleLeaf) {
+        var op = row.querySelector("select[name$=_op]");
+        var value = row.querySelector("[name$=_value]");
+        caption.textContent = value ? text + " " + display(op) : "";
+        text = value ? display(value) : (text + " " + display(op)).trim();
+      } else if (card.dataset.ruleEvent) {
+        var details = [];
+        row.querySelectorAll("select, input:not([type=hidden])").forEach(function (part) {
+          if (part === field || !part.name || !part.value || part.name.endsWith("_field")) return;
+          if (part.type === "checkbox") {
+            if (part.checked) details.push(part.labels[0].textContent.trim());
+          } else {
+            var minutes = part.name.endsWith("minutes");
+            details.push(display(part) + (minutes ? " " + card.dataset.minutes : ""));
+          }
+        });
+        var picker = row.querySelector("[data-rule-any]");
+        if (picker && picker.value === picker.dataset.ruleAny) {
+          caption.textContent = card.dataset.label;
+        } else {
+          caption.textContent = card.dataset.changeLabel || (details.length ? text : card.dataset.label);
+          if (details.length || card.dataset.changeLabel) text = details.join(" · ");
+        }
+      } else if (field.type === "checkbox") {
+        text = Array.from(row.querySelectorAll("input:checked"), function (box) {
+          return box.labels[0].textContent.trim();
+        }).join(", ");
+      }
+      card.querySelector("strong").textContent = text || tree.dataset.placeholder;
     }
 
-    function show(mode, current) {
+    function show(mode, card) {
       var diagram = mode !== "rows";
+      var current = diagram && card ? rowFor(card) : null;
       view.value = diagram ? "tree" : "rows";
       tree.hidden = !diagram;
       views.querySelectorAll("button").forEach(function (button) {
         button.setAttribute("aria-pressed", button.dataset.ruleView === view.value);
       });
       form.classList.toggle("vr-show-tree", diagram);
-      leaves.forEach(function (leaf) {
-        var row = form.elements.namedItem(leaf.dataset.ruleLeaf).closest(".vr-rule-condition");
-        row.hidden = diagram && row !== current;
-        row.querySelector("[data-rule-done]").hidden = !diagram;
-        leaf.setAttribute("aria-expanded", diagram && row === current);
-        label(leaf);
+      cards.forEach(function (item) {
+        item.setAttribute("aria-expanded", diagram && item === card);
+        rowFor(item).hidden = diagram && item !== card;
+        label(item);
       });
-      form.querySelectorAll(".vr-rule-group").forEach(function (group) {
-        group.hidden = diagram && !group.contains(current);
+      settings.querySelectorAll("[data-rule-section], .vr-rule-group").forEach(function (section) {
+        section.hidden = diagram && !section.contains(current);
       });
+      var warning = settings.querySelector("[data-rule-destination]");
+      if (warning) warning.hidden = diagram && !(card && ["team", "table"].includes(card.dataset.ruleAction));
+      settings.querySelector(".vr-rule-action-help").hidden = diagram && !(current && current.id === "action-options");
+      settings.querySelector("[data-rule-empty]").hidden = !diagram || !!current;
+      done.hidden = !current;
     }
 
+    if (settings.querySelector("[aria-invalid=true], .vr-rule-condition .alert, .vr-rule-trigger .alert, [name$=_confirm]:not(:checked)")) {
+      view.value = "rows";
+    }
+    if (focus && focus.matches("select[name^=group]") && view.value !== "rows") {
+      var first = focus.closest(".vr-rule-group").querySelector("select[name$=_field]");
+      if (first && !first.value) {
+        focus = first;
+      } else {
+        focus = tree.querySelector('[data-rule-gate="' + focus.name + '"]') || tree.querySelector("[value=add-0]");
+      }
+    }
+    if (view.value !== "rows" && focus && focus.id === "rule-actions") {
+      focus = tree.querySelector("[data-rule-add-action]");
+    }
+    var active = Array.from(cards).find(function (card) {
+      return focus && (card === focus || rowFor(card).contains(focus));
+    });
     views.hidden = false;
-    show(view.value, active);
+    show(view.value, active || tree.querySelector("[data-rule-event]"));
     form.addEventListener("click", function (event) {
       var button = event.target.closest("button");
       if (!button) return;
       if (button.dataset.ruleView) {
-        show(button.dataset.ruleView, null);
+        show(button.dataset.ruleView, tree.querySelector("[data-rule-event]"));
       } else if (button.dataset.ruleGate) {
         var mode = form.elements.namedItem(button.dataset.ruleGate);
         mode.value = mode.value === "all" ? "any" : "all";
         mode.dispatchEvent(new Event("change", { bubbles: true }));
-      } else if (button.dataset.ruleLeaf) {
-        var field = form.elements.namedItem(button.dataset.ruleLeaf);
-        var expand = button.getAttribute("aria-expanded") !== "true";
-        show("tree", expand ? field.closest(".vr-rule-condition") : null);
-        if (expand) control(field).focus();
-      } else if (button.hasAttribute("data-rule-done")) {
-        var id = button.closest(".vr-rule-condition").id;
+      } else if (button.hasAttribute("data-rule-remove")) {
+        var leaf = button.closest(".vr-rule-item").querySelector("[data-rule-leaf]");
+        rowFor(leaf).querySelector("button[name=adjust]").click();
+      } else if (tree.contains(button) && button.hasAttribute("aria-controls")) {
+        show("tree", button);
+        control(fieldFor(button)).focus();
+      } else if (button === done) {
+        var previous = tree.querySelector("[aria-expanded=true]");
         show("tree", null);
-        tree.querySelector('[aria-controls="' + id + '"]').focus();
+        previous.focus();
       }
     });
     function update(event) {
-      var row = event.target.closest(".vr-rule-condition");
+      var row = event.target.closest("[data-rule-row]");
       if (row) label(tree.querySelector('[aria-controls="' + row.id + '"]'));
     }
     form.addEventListener("input", update);
@@ -152,7 +198,7 @@
       pending = controller;
       var body = new FormData();
       new FormData(form).forEach(function (value, name) {
-        if (/^(csrfmiddlewaretoken$|event$|counts$|group\d+$|t\d+_\d+_|sample-)/.test(name)) body.append(name, value);
+        if (/^(csrfmiddlewaretoken$|event$|trigger\d+_event$|counts$|group\d+$|t\d+_\d+_|sample-)/.test(name)) body.append(name, value);
       });
       try {
         var response = await fetch(panel.dataset.ruleCheck, {

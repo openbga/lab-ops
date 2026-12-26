@@ -10,6 +10,7 @@ from .facts import sample_facts
 from .fields import event_catalog
 from .models import Event
 from .pickers import value_codes, value_field
+from .trigger_forms import posted_events
 
 
 class SampleSelectMultiple(forms.SelectMultiple):
@@ -82,7 +83,9 @@ class ConditionCheckForm(forms.Form):
 
     def __init__(self, request):
         super().__init__(condition_post(request.POST))
-        self.catalog = event_catalog(request.user, {self["event"].value()})
+        self.catalog = event_catalog(
+            request.user, set(posted_events(request.POST)) & set(Event.values)
+        )
         attach_conditions(self, request, self.catalog, None, None, post=self.data)
         self.sample = ConditionSample(request, self.groups, self.catalog, check=True)
 

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 07:07-0500\n"
+"POT-Creation-Date: 2026-12-26 09:11-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -63,11 +63,11 @@ msgstr "भाषा"
 msgid "Unavailable approvers"
 msgstr "अनुपलब्ध अनुमोदक"
 
-msgid "Unavailable team"
-msgstr "अनुपलब्ध टीम"
-
 msgid "Remove unavailable approvers before saving."
 msgstr "सहेजने से पहले अनुपलब्ध अनुमोदकों को हटाएँ।"
+
+msgid "Unavailable team"
+msgstr "अनुपलब्ध टीम"
 
 msgid "Choose another team or clear this selection."
 msgstr "दूसरी टीम चुनें या यह चयन हटाएँ।"
@@ -300,11 +300,11 @@ msgstr "नया जवाब"
 msgid "Overdue only"
 msgstr "केवल समय सीमा पार कर चुके"
 
-msgid "Complete the conditions to test them."
-msgstr "जाँचने से पहले शर्तों का विवरण पूरा करें।"
-
 msgid "Check the sample values."
 msgstr "उदाहरण के लिए दर्ज किए गए मान जाँचें।"
+
+msgid "Complete the conditions to test them."
+msgstr "जाँचने से पहले शर्तों का विवरण पूरा करें।"
 
 msgid "All must match"
 msgstr "सभी शर्तें पूरी हों"
@@ -329,6 +329,16 @@ msgstr "नया मान"
 
 msgid "Remove unavailable choices"
 msgstr "अनुपलब्ध विकल्प हटाएँ"
+
+msgid "minutes"
+msgstr "मिनट"
+
+msgid ""
+"Only people who can open the ticket receive its number by email. No ticket "
+"text is sent."
+msgstr ""
+"केवल वे लोग जो टिकट खोल सकते हैं, ईमेल से उसका नंबर पाते हैं। टिकट का पाठ नहीं भेजा जाता "
+"है।"
 
 msgid "Unavailable recipients"
 msgstr "अनुपलब्ध प्राप्तकर्ता"
@@ -370,45 +380,21 @@ msgstr "सक्रिय टीम चुनें या यह कार्�
 msgid "Add a condition to the group."
 msgstr "समूह में एक शर्त जोड़ें।"
 
-msgid "Remove notes and notifications or choose a later event."
-msgstr "नोट और सूचनाएँ हटाएँ या बाद की कोई घटना चुनें।"
-
-msgid "AND"
-msgstr "और"
-
-msgid "OR"
-msgstr "या"
+msgid "Remove internal notes or remove the Ticket raised trigger."
+msgstr "आंतरिक नोट हटाएँ या टिकट बनाने का ट्रिगर हटाएँ।"
 
 #, python-format
-msgid "Add condition to group %(number)s"
-msgstr "समूह %(number)s में शर्त जोड़ें"
-
-msgid "Add"
-msgstr "जोड़ें"
-
-#, python-format
-msgid "Remove group %(number)s"
-msgstr "समूह %(number)s हटाएँ"
-
-msgid "Condition matches"
-msgstr "शर्त पूरी हुई"
-
-msgid "Does not match"
-msgstr "शर्त पूरी नहीं हुई"
-
-msgid "With no conditions, All must match covers every ticket for this event."
-msgstr ""
-"कोई शर्त न होने पर “सभी शर्तें पूरी हों” उन सभी टिकटों पर लागू होता है जिनमें यह घटना "
-"होती है।"
-
-msgid "Done"
-msgstr "हो गया"
+msgid "Send email to %(people)s"
+msgstr "%(people)s को ईमेल भेजें"
 
 msgid "Changing the team clears the assignee."
 msgstr "टीम बदलने पर टिकट की ज़िम्मेदारी मौजूदा व्यक्ति से हटा दी जाती है।"
 
 msgid "Add action"
 msgstr "कार्रवाई जोड़ें"
+
+msgid "Send email"
+msgstr "ईमेल भेजें"
 
 msgid "No ticket routing tables have been published."
 msgstr "टिकटों को टीमों तक पहुँचाने के लिए अभी कोई तालिका प्रकाशित नहीं हुई है।"
@@ -422,8 +408,62 @@ msgstr ""
 msgid "To set the team or priority directly, remove the lookup first."
 msgstr "टीम या प्राथमिकता सीधे तय करने के लिए पहले तालिका में खोजने की कार्रवाई हटाएँ।"
 
+#, python-format
+msgid "Add condition to group %(number)s"
+msgstr "समूह %(number)s में शर्त जोड़ें"
+
+msgid "Add"
+msgstr "जोड़ें"
+
+#, python-format
+msgid "Remove group %(number)s"
+msgstr "समूह %(number)s हटाएँ"
+
+#, python-format
+msgid "Remove condition %(number)s in group %(group)s"
+msgstr "समूह %(group)s से शर्त %(number)s हटाएँ"
+
+#, python-format
+msgid "Remove condition %(number)s"
+msgstr "शर्त %(number)s हटाएँ"
+
+msgid "Condition matches"
+msgstr "शर्त पूरी हुई"
+
+msgid "Does not match"
+msgstr "शर्त पूरी नहीं हुई"
+
+msgid "With no conditions, All must match covers every ticket for this event."
+msgstr ""
+"कोई शर्त न होने पर “सभी शर्तें पूरी हों” उन सभी टिकटों पर लागू होता है जिनमें यह घटना "
+"होती है।"
+
+msgid "Rule view"
+msgstr "नियम दिखाने का तरीका"
+
+msgid "Inspector"
+msgstr "निरीक्षक"
+
+msgid "Grouped rows"
+msgstr "समूहों में पंक्तियाँ"
+
+msgid "Select a trigger, condition or action to edit it."
+msgstr "किसी ट्रिगर, शर्त या कार्रवाई में बदलाव के लिए उसे चुनें।"
+
+msgid "Triggers"
+msgstr "ट्रिगर"
+
+msgid "Done"
+msgstr "हो गया"
+
 msgid "You can preview the rule before entering a reason."
 msgstr "कारण दर्ज करने से पहले आप नियम का पूर्वावलोकन कर सकते हैं।"
+
+msgid "AND"
+msgstr "और"
+
+msgid "OR"
+msgstr "या"
 
 msgid "Test conditions"
 msgstr "शर्तें जाँचें"
@@ -447,20 +487,72 @@ msgstr "यह उदाहरण शर्तें पूरी करता �
 msgid "This sample does not match."
 msgstr "यह उदाहरण शर्तें पूरी नहीं करता।"
 
-msgid "Condition view"
-msgstr "शर्तें दिखाने का तरीका"
+msgid "Match any"
+msgstr "कोई भी एक"
 
-msgid "Logic tree"
-msgstr "तर्क वृक्ष"
+msgid "Add trigger"
+msgstr "ट्रिगर जोड़ें"
 
-msgid "Grouped rows"
-msgstr "समूहों में पंक्तियाँ"
+#, python-format
+msgid "Remove trigger %(number)s"
+msgstr "ट्रिगर %(number)s हटाएँ"
 
-msgid ""
-"Select a condition to edit it. Select AND or OR to switch how a group "
-"matches."
-msgstr ""
-"किसी शर्त को बदलने के लिए उसे चुनें। समूह की जाँच का तरीका बदलने के लिए “और” या “या” चुनें।"
+msgid "Conditions"
+msgstr "शर्तें"
+
+msgid "Add condition"
+msgstr "शर्त जोड़ें"
+
+msgid "Add group"
+msgstr "समूह जोड़ें"
+
+msgid "All tickets that meet a trigger match."
+msgstr "कोई भी ट्रिगर पूरा करने वाले सभी टिकट मेल खाते हैं।"
+
+msgid "Actions"
+msgstr "कार्रवाइयाँ"
+
+msgid "Run all"
+msgstr "सभी चलाएँ"
+
+#, python-format
+msgid "Remove %(action)s"
+msgstr "“%(action)s” हटाएँ"
+
+msgid "Choose at least one action for this rule."
+msgstr "इस नियम के लिए कम से कम एक कार्रवाई चुनें।"
+
+#, python-format
+msgid "Trigger %(number)s"
+msgstr "ट्रिगर %(number)s"
+
+msgid "Choose an available field or remove this trigger."
+msgstr "उपलब्ध फ़ील्ड चुनें या यह ट्रिगर हटाएँ।"
+
+msgid "Remove trigger"
+msgstr "ट्रिगर हटाएँ"
+
+msgid "Changed field"
+msgstr "बदला हुआ फ़ील्ड"
+
+msgid "Any change"
+msgstr "कोई भी बदलाव"
+
+msgid "Changes to"
+msgstr "नया मान"
+
+msgid "Refresh choices and check the trigger again."
+msgstr "विकल्प रीफ़्रेश करें और ट्रिगर फिर से जाँचें।"
+
+#, python-format
+msgid "Choose between 1 and %(limit)s triggers."
+msgstr "1 से %(limit)s तक ट्रिगर चुनें।"
+
+msgid "Choose the new value for this trigger."
+msgstr "इस ट्रिगर के लिए नया मान चुनें।"
+
+msgid "Remove the duplicate trigger or change its settings."
+msgstr "दोहराया गया ट्रिगर हटाएँ या उसकी सेटिंग बदलें।"
 
 msgid "Use only letters (A–Z, a–z), digits (0–9), hyphens and underscores."
 msgstr "केवल अक्षर (A–Z, a–z), अंक (0–9), हाइफ़न और अंडरस्कोर का उपयोग करें।"

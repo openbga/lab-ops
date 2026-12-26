@@ -1,5 +1,7 @@
 """Administrator summaries and warnings. Resolve the names once per page."""
 
+from django.utils.translation import gettext as _
+
 from core.lookups import role_holders, staff_label
 from decision_tables.models import DecisionTableRow
 from taxonomy.choices import Priority
@@ -9,17 +11,20 @@ from .conditions import describe_conditions, may_match_restricted
 from .fields import event_catalog
 from .forms import RECIPIENTS, STATES, TARGETS
 from .models import Event, Outcome
+from .triggers import trigger_rows
 
 
-def when(revision):
-    label = revision.get_event_display()
-    timer = revision.timer
-    if revision.event == Event.TARGET:
+def _trigger(row, catalog):
+    event = row["event"]
+    if "condition" in row:
+        return describe_conditions({"all": [row["condition"]]}, catalog or {})
+    timer = row.get("timer")
+    if event == Event.TARGET:
         return f"{TARGETS[timer['target']]} target passed"
-    if revision.event == Event.ELAPSED:
+    if event == Event.ELAPSED:
         unit = "business minutes" if timer["business"] else "minutes"
         return f"{STATES[timer['state']]} for {timer['minutes']} {unit}"
-    return label
+    return Event(event).label
 
 
 def actions(revision, names):
@@ -34,7 +39,7 @@ def actions(revision, names):
         parts.append("Add an internal note")
     if revision.notify:
         people = [names.get(key, "Unavailable account") for key in revision.notify]
-        parts.append("Notify " + ", ".join(people))
+        parts.append(_("Send email to %(people)s") % {"people": ", ".join(people)})
     if revision.stop:
         parts.append("Stop after applying")
     return ". ".join(parts) + "."
@@ -44,7 +49,7 @@ def describe(revisions, catalog=None, *, actor):
     if not revisions:
         return
     if catalog is None:
-        catalog = event_catalog(actor, {r.event for r in revisions})
+        catalog = event_catalog(actor, {row["event"] for r in revisions for row in trigger_rows(r)})
     restricted = list(
         RequestCategory.objects.filter(is_restricted=True, parent__isnull=False).values_list(
             "pk", "parent_id"
@@ -65,7 +70,7 @@ def describe(revisions, catalog=None, *, actor):
         },
     }
     for r in revisions:
-        r.when = when(r)
+        r.when = " or ".join(_trigger(row, catalog) for row in trigger_rows(r))
         r.criteria = describe_conditions(r.conditions, catalog)
         r.actions = actions(r, names)
         r.warnings = []
@@ -74,7 +79,7 @@ def describe(revisions, catalog=None, *, actor):
             r.warnings.append("Inactive team. This rule will be skipped.")
         if version and version.pk in inactive:
             r.warnings.append("A table row names an inactive team. That match will be skipped.")
-        if "Unavailable condition" in r.criteria:
+        if "Unavailable condition" in r.criteria or "Unavailable condition" in r.when:
             r.warnings.append("Review the unavailable condition.")
         if (r.team_id or (version and "team" in version.outputs)) and may_match_restricted(
             r.conditions, restricted
@@ -84,10 +89,12 @@ def describe(revisions, catalog=None, *, actor):
             )
 
 
-def step_summary(step):
+def step_summary(step, *, catalog=None):
+    # A trial runs one event. Keep just that event's filters and timer labels.
+    rows = [row for row in trigger_rows(step.revision) if row["event"] == step.event]
     return {
         "step": step,
         "outcome": Outcome(step.outcome).label,
         "priority": Priority(step.priority).label if step.priority else "",
-        "event": when(step.revision),
+        "event": " or ".join(_trigger(row, catalog) for row in rows),
     }

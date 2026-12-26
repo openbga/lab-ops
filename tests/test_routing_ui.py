@@ -858,3 +858,217 @@ def test_unavailable_notification_recipients_survive_draft_changes(client, edito
     rule.refresh_from_db()
     assert rule.current.notify == notify[:2]
     assert rule.revisions.get(number=1).notify == notify
+
+
+def test_multiple_triggers_share_actions_and_try_rules_uses_the_selected_event(
+    client, editor, team
+):
+    path = url("create")
+    post = draft(team=team.pk, notify=["leads"], staff=[editor.pk])
+    form = client.post(path, {**post, "adjust": "add-trigger"}).context["form"]
+    assert form.focus == "trigger1_event"
+    assert [row["event"].value() for row in form.trigger_rows] == ["created", ""]
+    assert not form.has_later_event
+    assert form["notify"].value() == ["leads"]
+    assert {field.name for field in form.action_fields} == {"team", "priority", "notify", "staff"}
+    assert "note" not in {field.name for field in form.action_options}
+    post.update(trigger1_event="priority")
+    form = client.post(path, {**post, "adjust": "trigger1_event"}).context["form"]
+    assert form.focus == "trigger1_event"
+    assert form.has_later_event and not form.changes
+    assert form["trigger1_field"].is_hidden
+    assert form["trigger1_value"].value() == "any"
+    post.update(trigger1_field="to.priority")
+    assert form.trigger_rows[1]["change_label"] == "Priority changed to"
+    assert form["trigger1_previous"].value() == "to.priority"
+    post.update(trigger1_previous="to.priority", trigger1_value="any")
+    assert client.post(path, {**post, "preview": "1"}).context["preview"].when == (
+        "Ticket raised or Priority changed"
+    )
+    post["trigger1_value"] = "high"
+    preview = client.post(path, {**post, "preview": "1"}).context["preview"]
+    assert preview.when == "Ticket raised or Priority changed to High"
+    assert "Send email to Team leads" in preview.actions
+    assert not Rule.objects.exists()
+    assert client.post(path, post).status_code == 302
+    rule = Rule.objects.get()
+    assert rule.current.triggers == [
+        {"event": "created"},
+        {"event": "priority", "condition": {"field": "to.priority", "op": "eq", "value": "high"}},
+    ]
+    assert rule.current.notify == ["leads", f"staff:{editor.pk}"]
+    assert "Ticket raised or Priority changed to High" in client.get(url("list")).text
+    edit = url("change", rule)
+    reopened = client.get(edit).context["form"]
+    assert reopened["trigger1_value"].value() == "high"
+    assert reopened["trigger1_field"].value() == "to.priority"
+    sample = {"event": "priority", "from.priority": "low", "to.priority": "high"}
+    page = client.post(url("try"), sample)
+    assert {"from.priority", "to.priority"}.issubset(page.context["form"].samples)
+    assert page.context["decision"].steps[0].matched
+    assert "Priority changed" in page.context["steps"][0]["event"]
+    page = client.post(url("try"), {**sample, "from.priority": "high"})
+    assert not page.context["decision"].steps[0].matched
+    assert client.post(url("try"), {"event": "created"}).context["decision"].steps[0].matched
+    assert not RuleRun.objects.exists()
+    post.update(expected_revision=1)
+    reduced = client.post(edit, {**post, "adjust": "remove-trigger-0"}).context["form"]
+    assert reduced.focus == "event"
+    assert reduced["event"].value() == "priority"
+    assert reduced["trigger0_value"].value() == "high"
+    assert "trigger1_event" not in reduced.fields
+    assert reduced["staff"].value() == [str(editor.pk)]
+    assert rule.revisions.count() == 1
+
+
+def test_trigger_timers_keep_their_own_inputs_across_draft_adjustments(client, editor):
+    post = draft(
+        event="client_reply",
+        trigger1_event="elapsed",
+        trigger1_state="unassigned",
+        trigger1_minutes="105",
+        trigger1_business="on",
+        trigger2_event="target",
+        trigger2_target="response",
+    )
+    path = url("create")
+    row = client.post(path, {**post, "adjust": "remove-trigger-0"}).context["form"]
+    assert row["event"].value() == "elapsed" and row["minutes"].value() == "105"
+    assert row["trigger1_target"].value() == "response"
+    page = client.post(path, {**post, "preview": "1"})
+    assert "Unassigned for 105 business minutes or First response target passed" in page.text
+    assert client.post(path, post).status_code == 302
+    rule = Rule.objects.get()
+    assert rule.current.triggers[1] == {
+        "event": "elapsed",
+        "timer": {"state": "unassigned", "minutes": 105, "business": True},
+    }
+    reopened = client.get(url("change", rule)).context["form"]
+    assert reopened["trigger1_minutes"].value() == 105
+    assert reopened["trigger1_business"].value()
+    assert reopened["trigger2_target"].value() == "response"
+
+
+def test_intake_trial_uses_current_facts_for_rules_shared_with_later_events(
+    client, editor, category, team
+):
+    from locations.models import PerformingLaboratory
+    from teams.models import TeamMembership
+
+    other = Team.objects.create(slug="west", name="Routing west")
+    TeamMembership.objects.create(team=team, user=editor)
+    path = url("try")
+    sample = {"event": "created", "category": category.pk}
+    assert "assignee" not in client.get(path).context["form"].fields
+    add(
+        editor,
+        triggers=[{"event": "status"}, {"event": "created"}],
+        team=other,
+        priority="urgent",
+        conditions={
+            "all": [
+                {"field": "status", "op": "eq", "value": "open"},
+                {"field": "team", "op": "eq", "value": str(team.pk)},
+                {"field": "assignee", "op": "eq", "value": str(editor.pk)},
+            ]
+        },
+    )
+    page = client.post(path, sample)
+    assert "assignee" in page.context["form"].samples
+    assert not page.context["decision"].steps[0].matched
+    sample["assignee"] = editor.pk
+    page = client.post(path, sample)
+    decision = page.context["decision"]
+    assert decision.steps[0].matched and decision.priority == "urgent"
+    assert decision.team == team  # Choosing a person protects the starting team.
+    page = client.post(path, {**sample, "chosen_team": other.pk})
+    assert "assignee" in page.context["form"].errors
+    PerformingLaboratory.objects.create(code="WEST", name="Routing lab")
+    page = client.post(path, sample)
+    assert "assignee" not in page.context["form"].fields
+    assert not page.context["decision"].steps[0].matched
+    assert not ServiceRequest.objects.exists() and not RuleRun.objects.exists()
+
+
+def test_trigger_filter_cannot_disclose_or_reuse_an_unavailable_answer(client, editor, category):
+    from request_forms.models import FieldKind, RequestTemplate, TemplateField
+
+    template = RequestTemplate.objects.create(name="Orders", key="order", category=category)
+    field = TemplateField.objects.create(
+        template=template, label="Estimated cost", key="cost", kind=FieldKind.NUMBER
+    )
+    key = f"to.answer.{field.pk}"
+    post = draft(
+        trigger1_event="answer",
+        trigger1_field=key,
+        trigger1_previous=key,
+        trigger1_kind="number",
+        trigger1_value="42.005",
+    )
+    path = url("create")
+    assert (
+        "trigger1_value"
+        in client.post(path, {**post, "trigger1_value": "3e7"}).context["form"].errors
+    )
+    assert client.post(path, post).status_code == 302
+    rule = Rule.objects.get()
+    assert rule.current.triggers[1]["condition"]["value"] == "42.005"
+    field.holds_patient_information = True
+    field.save(update_fields=["holds_patient_information"])
+    for path in (url("list"), url("detail", rule), url("change", rule)):
+        content = client.get(path).text
+        assert "Estimated cost" not in content and "42.005" not in content
+    post.update(expected_revision=1)
+    path = url("change", rule)
+    for extra in ({"adjust": "trigger1_event"}, {"preview": "1"}, {}):
+        page = client.post(path, {**post, **extra})
+        assert "Estimated cost" not in page.text and "42.005" not in page.text
+        assert "Choose an available field or remove this trigger." in page.text
+    first = draft(event="answer", trigger0_field="", adjust="event", expected_revision=1)
+    page = client.post(path, first)
+    assert page.context["form"]["trigger0_field"].value() == ""
+    assert "Choose an available field or remove this trigger." in page.text
+    assert rule.revisions.count() == 1
+
+
+def test_trigger_validation_and_shared_condition_sample(client, editor):
+    path = url("create")
+    for values in (
+        {"trigger2_event": "priority"},
+        {"event": ["created", "status"]},
+        {"trigger0_field": ["to.priority", "any"]},
+        {"trigger1_previous": "to.priority"},
+    ):
+        assert client.post(path, draft(**values)).status_code == 400
+    for post in (
+        draft(trigger1_event="created"),
+        draft(trigger1_event=""),
+        draft(trigger1_event="priority", trigger1_field="to.status"),
+        draft(trigger1_event="priority", trigger1_field="to.priority"),
+        draft(event="client_reply", note="Call dispatch", trigger1_event="created"),
+    ):
+        page = client.post(path, {**post, "preview": "1"})
+        assert page.context["form"].errors and "preview" not in page.context
+    assert not Rule.objects.exists()
+    post = draft(
+        trigger1_event="assigned",
+        trigger1_field="to.assignee",
+        trigger1_previous="to.team",
+        trigger1_value=editor.pk,
+    )
+    adjusted = client.post(path, {**post, "adjust": "trigger1_field"}).context["form"]
+    assert not adjusted["trigger1_value"].value()
+    invalid = client.post(path, post).context["form"]
+    assert "Refresh choices and check the trigger again." in invalid.non_field_errors()
+    assert "trigger1_value" not in invalid.fields
+    post = draft(
+        trigger1_event="status",
+        counts="1",
+        t0_0_field="to.status",
+        t0_0_previous="to.status",
+        t0_0_op="eq",
+        t0_0_value="resolved",
+    )
+    sample = {**post, "sample-from.status": "open", "sample-to.status": "resolved"}
+    assert client.post(url("check"), sample).json()["matched"]
+    assert client.post(path, post).status_code == 302

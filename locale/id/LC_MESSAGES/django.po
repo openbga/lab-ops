@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 07:07-0500\n"
+"POT-Creation-Date: 2026-12-26 09:11-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -63,11 +63,11 @@ msgstr "Bahasa"
 msgid "Unavailable approvers"
 msgstr "Pemberi persetujuan tidak tersedia"
 
-msgid "Unavailable team"
-msgstr "Tim tidak tersedia"
-
 msgid "Remove unavailable approvers before saving."
 msgstr "Hapus pemberi persetujuan yang tidak tersedia sebelum menyimpan."
+
+msgid "Unavailable team"
+msgstr "Tim tidak tersedia"
 
 msgid "Choose another team or clear this selection."
 msgstr "Pilih tim lain atau hapus pilihan ini."
@@ -297,11 +297,11 @@ msgstr "Balasan baru"
 msgid "Overdue only"
 msgstr "Hanya yang terlambat"
 
-msgid "Complete the conditions to test them."
-msgstr "Lengkapi syarat untuk mengujinya."
-
 msgid "Check the sample values."
 msgstr "Periksa nilai contoh."
+
+msgid "Complete the conditions to test them."
+msgstr "Lengkapi syarat untuk mengujinya."
 
 msgid "All must match"
 msgstr "Semua harus cocok"
@@ -326,6 +326,16 @@ msgstr "Nilai baru"
 
 msgid "Remove unavailable choices"
 msgstr "Hapus pilihan yang tidak tersedia"
+
+msgid "minutes"
+msgstr "menit"
+
+msgid ""
+"Only people who can open the ticket receive its number by email. No ticket "
+"text is sent."
+msgstr ""
+"Hanya orang yang dapat membuka tiket yang menerima nomornya melalui email. "
+"Isi tiket tidak dikirim."
 
 msgid "Unavailable recipients"
 msgstr "Penerima tidak tersedia"
@@ -367,47 +377,21 @@ msgstr "Pilih tim yang aktif atau hapus tindakan ini."
 msgid "Add a condition to the group."
 msgstr "Tambahkan syarat ke grup."
 
-msgid "Remove notes and notifications or choose a later event."
-msgstr ""
-"Hapus catatan dan notifikasi atau pilih peristiwa yang terjadi setelah tiket "
-"dibuat."
-
-msgid "AND"
-msgstr "DAN"
-
-msgid "OR"
-msgstr "ATAU"
+msgid "Remove internal notes or remove the Ticket raised trigger."
+msgstr "Hapus catatan internal atau pemicu pembuatan tiket."
 
 #, python-format
-msgid "Add condition to group %(number)s"
-msgstr "Tambahkan syarat ke grup %(number)s"
-
-msgid "Add"
-msgstr "Tambahkan"
-
-#, python-format
-msgid "Remove group %(number)s"
-msgstr "Hapus grup %(number)s"
-
-msgid "Condition matches"
-msgstr "Syarat terpenuhi"
-
-msgid "Does not match"
-msgstr "Tidak terpenuhi"
-
-msgid "With no conditions, All must match covers every ticket for this event."
-msgstr ""
-"Tanpa syarat, “Semua harus cocok” mencakup semua tiket yang mengalami "
-"peristiwa ini."
-
-msgid "Done"
-msgstr "Selesai"
+msgid "Send email to %(people)s"
+msgstr "Kirim email ke %(people)s"
 
 msgid "Changing the team clears the assignee."
 msgstr "Jika tim berubah, tiket tidak lagi ditugaskan kepada siapa pun."
 
 msgid "Add action"
 msgstr "Tambahkan tindakan"
+
+msgid "Send email"
+msgstr "Kirim email"
 
 msgid "No ticket routing tables have been published."
 msgstr "Belum ada tabel perutean tiket yang diterbitkan."
@@ -423,8 +407,62 @@ msgstr ""
 "Untuk menetapkan tim atau prioritas secara langsung, hapus dulu pencarian di "
 "tabel."
 
+#, python-format
+msgid "Add condition to group %(number)s"
+msgstr "Tambahkan syarat ke grup %(number)s"
+
+msgid "Add"
+msgstr "Tambahkan"
+
+#, python-format
+msgid "Remove group %(number)s"
+msgstr "Hapus grup %(number)s"
+
+#, python-format
+msgid "Remove condition %(number)s in group %(group)s"
+msgstr "Hapus syarat %(number)s di grup %(group)s"
+
+#, python-format
+msgid "Remove condition %(number)s"
+msgstr "Hapus syarat %(number)s"
+
+msgid "Condition matches"
+msgstr "Syarat terpenuhi"
+
+msgid "Does not match"
+msgstr "Tidak terpenuhi"
+
+msgid "With no conditions, All must match covers every ticket for this event."
+msgstr ""
+"Tanpa syarat, “Semua harus cocok” mencakup semua tiket yang mengalami "
+"peristiwa ini."
+
+msgid "Rule view"
+msgstr "Tampilan aturan"
+
+msgid "Inspector"
+msgstr "Pemeriksa"
+
+msgid "Grouped rows"
+msgstr "Baris berkelompok"
+
+msgid "Select a trigger, condition or action to edit it."
+msgstr "Pilih pemicu, kondisi, atau tindakan yang ingin Anda edit."
+
+msgid "Triggers"
+msgstr "Pemicu"
+
+msgid "Done"
+msgstr "Selesai"
+
 msgid "You can preview the rule before entering a reason."
 msgstr "Anda dapat meninjau pratinjau aturan sebelum memasukkan alasan."
+
+msgid "AND"
+msgstr "DAN"
+
+msgid "OR"
+msgstr "ATAU"
 
 msgid "Test conditions"
 msgstr "Uji syarat"
@@ -448,24 +486,76 @@ msgstr "Contoh ini memenuhi syarat."
 msgid "This sample does not match."
 msgstr "Contoh ini tidak memenuhi syarat."
 
-msgid "Condition view"
-msgstr "Tampilan syarat"
+msgid "Match any"
+msgstr "Cukup satu"
 
-msgid "Logic tree"
-msgstr "Pohon logika"
+msgid "Add trigger"
+msgstr "Tambahkan pemicu"
 
-msgid "Grouped rows"
-msgstr "Baris berkelompok"
+#, python-format
+msgid "Remove trigger %(number)s"
+msgstr "Hapus pemicu %(number)s"
 
-msgid ""
-"Select a condition to edit it. Select AND or OR to switch how a group "
-"matches."
-msgstr ""
-"Pilih syarat untuk mengeditnya. Pilih “DAN” atau “ATAU” untuk mengubah cara "
-"mengevaluasi grup."
+msgid "Conditions"
+msgstr "Syarat"
+
+msgid "Add condition"
+msgstr "Tambahkan syarat"
+
+msgid "Add group"
+msgstr "Tambahkan grup"
+
+msgid "All tickets that meet a trigger match."
+msgstr "Semua tiket yang memenuhi salah satu pemicu cocok."
+
+msgid "Actions"
+msgstr "Tindakan"
+
+msgid "Run all"
+msgstr "Jalankan semua"
+
+#, python-format
+msgid "Remove %(action)s"
+msgstr "Hapus “%(action)s”"
+
+msgid "Choose at least one action for this rule."
+msgstr "Pilih setidaknya satu tindakan untuk aturan ini."
+
+#, python-format
+msgid "Trigger %(number)s"
+msgstr "Pemicu %(number)s"
+
+msgid "Choose an available field or remove this trigger."
+msgstr "Pilih kolom yang tersedia atau hapus pemicu ini."
+
+msgid "Remove trigger"
+msgstr "Hapus pemicu"
+
+msgid "Changed field"
+msgstr "Kolom yang berubah"
+
+msgid "Any change"
+msgstr "Perubahan apa pun"
+
+msgid "Changes to"
+msgstr "Berubah menjadi"
+
+msgid "Refresh choices and check the trigger again."
+msgstr "Muat ulang pilihan dan periksa kembali pemicu."
+
+#, python-format
+msgid "Choose between 1 and %(limit)s triggers."
+msgstr "Pilih antara 1 dan %(limit)s pemicu."
+
+msgid "Choose the new value for this trigger."
+msgstr "Pilih nilai baru untuk pemicu ini."
+
+msgid "Remove the duplicate trigger or change its settings."
+msgstr "Hapus pemicu duplikat atau ubah pengaturannya."
 
 msgid "Use only letters (A–Z, a–z), digits (0–9), hyphens and underscores."
-msgstr "Gunakan hanya huruf (A–Z, a–z), angka (0–9), tanda hubung, dan garis bawah."
+msgstr ""
+"Gunakan hanya huruf (A–Z, a–z), angka (0–9), tanda hubung, dan garis bawah."
 
 msgid "Another group already has this name."
 msgstr "Grup lain sudah menggunakan nama ini."

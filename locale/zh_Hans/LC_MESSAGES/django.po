@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 07:07-0500\n"
+"POT-Creation-Date: 2026-12-26 09:11-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -60,11 +60,11 @@ msgstr "语言"
 msgid "Unavailable approvers"
 msgstr "不可用的审批人"
 
-msgid "Unavailable team"
-msgstr "不可用的团队"
-
 msgid "Remove unavailable approvers before saving."
 msgstr "请先移除不可用的审批人，再保存。"
+
+msgid "Unavailable team"
+msgstr "不可用的团队"
 
 msgid "Choose another team or clear this selection."
 msgstr "请选择其他团队或清除此选项。"
@@ -286,11 +286,11 @@ msgstr "新回复"
 msgid "Overdue only"
 msgstr "仅显示逾期项"
 
-msgid "Complete the conditions to test them."
-msgstr "请先填写完整的条件，再进行测试。"
-
 msgid "Check the sample values."
 msgstr "请检查示例值。"
+
+msgid "Complete the conditions to test them."
+msgstr "请先填写完整的条件，再进行测试。"
 
 msgid "All must match"
 msgstr "全部匹配"
@@ -315,6 +315,14 @@ msgstr "变更后"
 
 msgid "Remove unavailable choices"
 msgstr "移除不可用的选项"
+
+msgid "minutes"
+msgstr "分钟"
+
+msgid ""
+"Only people who can open the ticket receive its number by email. No ticket "
+"text is sent."
+msgstr "只有能够打开工单的人员才会通过电子邮件收到工单编号。邮件不含工单正文。"
 
 msgid "Unavailable recipients"
 msgstr "不可用的收件人"
@@ -356,14 +364,31 @@ msgstr "请选择一个启用的团队或移除此操作。"
 msgid "Add a condition to the group."
 msgstr "请在组中添加一个条件。"
 
-msgid "Remove notes and notifications or choose a later event."
-msgstr "请移除备注和通知，或选择工单创建后的事件。"
+msgid "Remove internal notes or remove the Ticket raised trigger."
+msgstr "请移除内部备注或“创建工单”触发器。"
 
-msgid "AND"
-msgstr "且"
+#, python-format
+msgid "Send email to %(people)s"
+msgstr "向%(people)s发送电子邮件"
 
-msgid "OR"
-msgstr "或"
+msgid "Changing the team clears the assignee."
+msgstr "更换团队会清空当前负责人。"
+
+msgid "Add action"
+msgstr "添加操作"
+
+msgid "Send email"
+msgstr "发送电子邮件"
+
+msgid "No ticket routing tables have been published."
+msgstr "尚未发布工单分派表。"
+
+msgid ""
+"To use a decision table, remove the direct team and priority actions first."
+msgstr "要使用决策表，请先移除直接设置团队和优先级的操作。"
+
+msgid "To set the team or priority directly, remove the lookup first."
+msgstr "要直接设置团队或优先级，请先移除查询操作。"
 
 #, python-format
 msgid "Add condition to group %(number)s"
@@ -376,6 +401,14 @@ msgstr "添加"
 msgid "Remove group %(number)s"
 msgstr "移除第 %(number)s 组"
 
+#, python-format
+msgid "Remove condition %(number)s in group %(group)s"
+msgstr "移除组 %(group)s 中的条件 %(number)s"
+
+#, python-format
+msgid "Remove condition %(number)s"
+msgstr "移除条件 %(number)s"
+
 msgid "Condition matches"
 msgstr "条件匹配"
 
@@ -385,27 +418,32 @@ msgstr "不匹配"
 msgid "With no conditions, All must match covers every ticket for this event."
 msgstr "未设置条件时，选择“全部匹配”会匹配触发此事件的所有工单。"
 
+msgid "Rule view"
+msgstr "规则视图"
+
+msgid "Inspector"
+msgstr "检查器"
+
+msgid "Grouped rows"
+msgstr "分组行"
+
+msgid "Select a trigger, condition or action to edit it."
+msgstr "选择要编辑的触发器、条件或操作。"
+
+msgid "Triggers"
+msgstr "触发器"
+
 msgid "Done"
 msgstr "完成"
 
-msgid "Changing the team clears the assignee."
-msgstr "更换团队会清空当前负责人。"
-
-msgid "Add action"
-msgstr "添加操作"
-
-msgid "No ticket routing tables have been published."
-msgstr "尚未发布工单分派表。"
-
-msgid ""
-"To use a decision table, remove the direct team and priority actions first."
-msgstr "要使用决策表，请先移除直接设置团队和优先级的操作。"
-
-msgid "To set the team or priority directly, remove the lookup first."
-msgstr "要直接设置团队或优先级，请先移除查询操作。"
-
 msgid "You can preview the rule before entering a reason."
 msgstr "您可以先预览规则，再填写原因。"
+
+msgid "AND"
+msgstr "且"
+
+msgid "OR"
+msgstr "或"
 
 msgid "Test conditions"
 msgstr "测试条件"
@@ -428,19 +466,72 @@ msgstr "此示例匹配。"
 msgid "This sample does not match."
 msgstr "此示例不匹配。"
 
-msgid "Condition view"
-msgstr "条件视图"
+msgid "Match any"
+msgstr "任一触发"
 
-msgid "Logic tree"
-msgstr "逻辑树"
+msgid "Add trigger"
+msgstr "添加触发器"
 
-msgid "Grouped rows"
-msgstr "分组行"
+#, python-format
+msgid "Remove trigger %(number)s"
+msgstr "移除触发器 %(number)s"
 
-msgid ""
-"Select a condition to edit it. Select AND or OR to switch how a group "
-"matches."
-msgstr "选择一个条件进行编辑。选择“且”或“或”可切换组内条件的匹配方式。"
+msgid "Conditions"
+msgstr "条件"
+
+msgid "Add condition"
+msgstr "添加条件"
+
+msgid "Add group"
+msgstr "添加组"
+
+msgid "All tickets that meet a trigger match."
+msgstr "满足任一触发器的所有工单均匹配。"
+
+msgid "Actions"
+msgstr "操作"
+
+msgid "Run all"
+msgstr "全部执行"
+
+#, python-format
+msgid "Remove %(action)s"
+msgstr "移除“%(action)s”"
+
+msgid "Choose at least one action for this rule."
+msgstr "请为此规则选择至少一项操作。"
+
+#, python-format
+msgid "Trigger %(number)s"
+msgstr "触发器 %(number)s"
+
+msgid "Choose an available field or remove this trigger."
+msgstr "请选择可用字段或移除此触发器。"
+
+msgid "Remove trigger"
+msgstr "移除触发器"
+
+msgid "Changed field"
+msgstr "变更的字段"
+
+msgid "Any change"
+msgstr "任何变更"
+
+msgid "Changes to"
+msgstr "变更为"
+
+msgid "Refresh choices and check the trigger again."
+msgstr "请刷新选项并重新检查触发器。"
+
+#, python-format
+msgid "Choose between 1 and %(limit)s triggers."
+msgstr "请选择 1 到 %(limit)s 个触发器。"
+
+msgid "Choose the new value for this trigger."
+msgstr "请选择此触发器的新值。"
+
+msgid "Remove the duplicate trigger or change its settings."
+msgstr "请移除重复的触发器或更改其设置。"
 
 msgid "Use only letters (A–Z, a–z), digits (0–9), hyphens and underscores."
 msgstr "请仅使用字母（A–Z、a–z）、数字（0–9）、连字符和下划线。"

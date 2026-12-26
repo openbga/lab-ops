@@ -23,7 +23,7 @@
       "title": "Add a rule",
       "steps": [
         "As an administrator, select [[New ticket rule]].",
-        "Choose an event, set the conditions and use [[Add action]] to choose what happens.",
+        "Choose one or more triggers. Set the conditions they share and use [[Add action]] for each action you want.",
         "Check [[Preview rule]], enter a [[Reason]] and select [[Create ticket rule]]."
       ]
     }
@@ -39,14 +39,14 @@
       "title": "Rules in order",
       "paragraphs": [
         "Active rules are listed by position. Retired rules follow. There is no search or alternate sort. Use Rows per page and Show to see 25, 50 or 100 rules, and use the page links to move through them.",
-        "For an event, the laboratory checks the active rules for that event once in order. All conditions and lookups see the same starting values. A rule’s actions do not start another rule. If no action applies when a ticket is raised, its usual team and priority choices remain."
+        "A rule runs if any trigger matches and its conditions pass. If one edit matches several triggers, the rule runs once at its usual position. All conditions and lookups see the same starting values. A rule’s actions do not start another rule. If no action applies when a ticket is raised, its usual team and priority choices remain."
       ],
       "items": [
         {"label": "Rule", "description": "Select the name for the results recorded against this rule. Supervisors see only the list of names, positions and retired states, and the runs for tickets they can open."},
         {"label": "Position", "description": "The rule’s current place in the list, starting at 1. Retired rules have no position."},
-        {"label": "Event", "description": "Administrators see when this rule is checked, including the target or the time and state for a timed rule. Approval decision recorded runs once for each staff decision on a step."},
-        {"label": "Conditions", "description": "Administrators see what needs to match. In a list of alternatives, a comma inside quotes belongs to one choice. Every ticket means there is no further test for this event. An unavailable condition can mean a field or option has changed or an organization is outside your directory. Your access does not change how the rule runs."},
-        {"label": "Actions", "description": "Administrators see which values to set, which table to consult, whether to add a note or tell people and whether a successful action ends this pass. A missing table row or inactive destination team skips the rule and allows later rules to run."},
+        {"label": "Event", "description": "Administrators see the alternative triggers, including any required new value, service target or time in a state. Approval decision recorded runs once for each staff decision on a step."},
+        {"label": "Conditions", "description": "Administrators see what needs to match. In a list of alternatives, a comma inside quotes belongs to one choice. Every ticket means there is no further test after a trigger matches. An unavailable condition can mean a field or option has changed or an organization is outside your directory. Your access does not change how the rule runs."},
+        {"label": "Actions", "description": "Administrators see which values to set, which table to consult, whether to add a note or email staff and whether a successful action ends this pass. A missing table row or inactive destination team skips the rule and allows later rules to run."},
         {"label": "Review", "description": "Check rules that name inactive teams or unavailable conditions. A warning about restricted tickets appears when the rule can set a team and its category and group tests could allow a restricted category. Other conditions or table inputs may narrow the real matches."}
       ]
     },
@@ -63,6 +63,6 @@
   "sources": [
     "routing/urls.py", "routing/views.py", "routing/templates/routing/list.html",
     "routing/models.py", "routing/presentation.py", "routing/conditions.py", "approvals/workflow.py",
-    "routing/engine.py", "routing/services.py", "locations/models.py", "routing/fields.py", "tests/test_routing_ui.py"
+    "routing/engine.py", "routing/triggers.py", "routing/services.py", "locations/models.py", "routing/fields.py", "tests/test_routing_ui.py"
   ]
 }

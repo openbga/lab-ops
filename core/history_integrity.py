@@ -256,6 +256,7 @@ TRIGGERS = {
     ("routing_rule", "routing_placement_kind"): BEFORE | UPDATE,
     ("routing_rule", "routing_rule_no_delete"): BEFORE | DELETE,
     ("routing_rule", "routing_rule_published"): AFTER | INSERT | UPDATE,
+    ("routing_rulerevision", "routing_check_triggers"): BEFORE | INSERT,
     ("routing_rulerevision", "routing_placement_destination"): BEFORE | INSERT,
     ("routing_rulerevision", "routing_revision_immutable"): BEFORE_CHANGE,
     ("routing_rulerevision", "routing_revision_published"): AFTER | INSERT,

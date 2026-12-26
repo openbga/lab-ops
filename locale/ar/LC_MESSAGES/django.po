@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 07:07-0500\n"
+"POT-Creation-Date: 2026-12-26 09:11-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -62,11 +62,11 @@ msgstr "اللغة"
 msgid "Unavailable approvers"
 msgstr "المعتمدون غير المتاحين"
 
-msgid "Unavailable team"
-msgstr "فريق غير متاح"
-
 msgid "Remove unavailable approvers before saving."
 msgstr "أزل المعتمدين غير المتاحين قبل الحفظ."
+
+msgid "Unavailable team"
+msgstr "فريق غير متاح"
 
 msgid "Choose another team or clear this selection."
 msgstr "اختر فريقًا آخر أو ألغِ هذا الاختيار."
@@ -326,11 +326,11 @@ msgstr "رد جديد"
 msgid "Overdue only"
 msgstr "المتأخر فقط"
 
-msgid "Complete the conditions to test them."
-msgstr "أكمل الشروط لاختبارها."
-
 msgid "Check the sample values."
 msgstr "راجع القيم التجريبية."
+
+msgid "Complete the conditions to test them."
+msgstr "أكمل الشروط لاختبارها."
 
 msgid "All must match"
 msgstr "يجب تحقق جميع الشروط"
@@ -355,6 +355,16 @@ msgstr "القيمة الجديدة"
 
 msgid "Remove unavailable choices"
 msgstr "إزالة الخيارات غير المتاحة"
+
+msgid "minutes"
+msgstr "دقائق"
+
+msgid ""
+"Only people who can open the ticket receive its number by email. No ticket "
+"text is sent."
+msgstr ""
+"لا يتلقى رقم التذكرة بالبريد الإلكتروني إلا من يمكنهم فتحها. ولا يُرسَل نص "
+"التذكرة."
 
 msgid "Unavailable recipients"
 msgstr "مستلمون غير متاحين"
@@ -396,14 +406,31 @@ msgstr "اختر فريقًا نشطًا أو أزِل هذا الإجراء."
 msgid "Add a condition to the group."
 msgstr "أضف شرطًا إلى المجموعة."
 
-msgid "Remove notes and notifications or choose a later event."
-msgstr "أزِل الملاحظات والإشعارات أو اختر حدثًا لاحقًا."
+msgid "Remove internal notes or remove the Ticket raised trigger."
+msgstr "أزِل الملاحظات الداخلية أو مشغّل إنشاء التذكرة."
 
-msgid "AND"
-msgstr "و"
+#, python-format
+msgid "Send email to %(people)s"
+msgstr "إرسال بريد إلكتروني إلى %(people)s"
 
-msgid "OR"
-msgstr "أو"
+msgid "Changing the team clears the assignee."
+msgstr "عند تغيير الفريق، يُلغى إسناد التذكرة إلى الموظف الحالي."
+
+msgid "Add action"
+msgstr "إضافة إجراء"
+
+msgid "Send email"
+msgstr "إرسال بريد إلكتروني"
+
+msgid "No ticket routing tables have been published."
+msgstr "لم يُنشر أي جدول لتوجيه التذاكر."
+
+msgid ""
+"To use a decision table, remove the direct team and priority actions first."
+msgstr "لاستخدام جدول قرارات، أزِل أولًا إجراءات تحديد الفريق والأولوية مباشرةً."
+
+msgid "To set the team or priority directly, remove the lookup first."
+msgstr "لتحديد الفريق أو الأولوية مباشرةً، أزِل إجراء البحث أولًا."
 
 #, python-format
 msgid "Add condition to group %(number)s"
@@ -416,6 +443,14 @@ msgstr "إضافة"
 msgid "Remove group %(number)s"
 msgstr "إزالة المجموعة %(number)s"
 
+#, python-format
+msgid "Remove condition %(number)s in group %(group)s"
+msgstr "إزالة الشرط %(number)s من المجموعة %(group)s"
+
+#, python-format
+msgid "Remove condition %(number)s"
+msgstr "إزالة الشرط %(number)s"
+
 msgid "Condition matches"
 msgstr "الشرط متحقق"
 
@@ -426,27 +461,32 @@ msgid "With no conditions, All must match covers every ticket for this event."
 msgstr ""
 "في غياب الشروط، يشمل خيار «يجب تحقق جميع الشروط» كل تذكرة يقع فيها هذا الحدث."
 
+msgid "Rule view"
+msgstr "طريقة عرض القاعدة"
+
+msgid "Inspector"
+msgstr "لوحة الفحص"
+
+msgid "Grouped rows"
+msgstr "صفوف مجمّعة"
+
+msgid "Select a trigger, condition or action to edit it."
+msgstr "اختر المشغّل أو الشرط أو الإجراء الذي تريد تعديله."
+
+msgid "Triggers"
+msgstr "المشغّلات"
+
 msgid "Done"
 msgstr "تم"
 
-msgid "Changing the team clears the assignee."
-msgstr "عند تغيير الفريق، يُلغى إسناد التذكرة إلى الموظف الحالي."
-
-msgid "Add action"
-msgstr "إضافة إجراء"
-
-msgid "No ticket routing tables have been published."
-msgstr "لم يُنشر أي جدول لتوجيه التذاكر."
-
-msgid ""
-"To use a decision table, remove the direct team and priority actions first."
-msgstr "لاستخدام جدول قرارات، أزِل أولًا إجراءات تحديد الفريق والأولوية مباشرةً."
-
-msgid "To set the team or priority directly, remove the lookup first."
-msgstr "لتحديد الفريق أو الأولوية مباشرةً، أزِل إجراء البحث أولًا."
-
 msgid "You can preview the rule before entering a reason."
 msgstr "يمكنك معاينة القاعدة قبل إدخال السبب."
+
+msgid "AND"
+msgstr "و"
+
+msgid "OR"
+msgstr "أو"
 
 msgid "Test conditions"
 msgstr "اختبار الشروط"
@@ -470,22 +510,76 @@ msgstr "هذا المثال يستوفي الشروط."
 msgid "This sample does not match."
 msgstr "هذا المثال لا يستوفي الشروط."
 
-msgid "Condition view"
-msgstr "طريقة عرض الشروط"
+msgid "Match any"
+msgstr "يكفي واحد"
 
-msgid "Logic tree"
-msgstr "شجرة المنطق"
+msgid "Add trigger"
+msgstr "إضافة مشغّل"
 
-msgid "Grouped rows"
-msgstr "صفوف مجمّعة"
+#, python-format
+msgid "Remove trigger %(number)s"
+msgstr "إزالة المشغّل %(number)s"
 
-msgid ""
-"Select a condition to edit it. Select AND or OR to switch how a group "
-"matches."
-msgstr "اختر شرطًا لتعديله. اختر «و» أو «أو» لتغيير طريقة تقييم شروط المجموعة."
+msgid "Conditions"
+msgstr "الشروط"
+
+msgid "Add condition"
+msgstr "إضافة شرط"
+
+msgid "Add group"
+msgstr "إضافة مجموعة"
+
+msgid "All tickets that meet a trigger match."
+msgstr "تطابق القاعدة كل تذكرة تستوفي أيًّا من المشغّلات."
+
+msgid "Actions"
+msgstr "الإجراءات"
+
+msgid "Run all"
+msgstr "تنفيذ الكل"
+
+#, python-format
+msgid "Remove %(action)s"
+msgstr "إزالة «%(action)s»"
+
+msgid "Choose at least one action for this rule."
+msgstr "اختر إجراءً واحدًا على الأقل لهذه القاعدة."
+
+#, python-format
+msgid "Trigger %(number)s"
+msgstr "المشغّل %(number)s"
+
+msgid "Choose an available field or remove this trigger."
+msgstr "اختر حقلاً متاحًا أو أزِل هذا المشغّل."
+
+msgid "Remove trigger"
+msgstr "إزالة المشغّل"
+
+msgid "Changed field"
+msgstr "الحقل الذي تغيّر"
+
+msgid "Any change"
+msgstr "أي تغيير"
+
+msgid "Changes to"
+msgstr "يتغيّر إلى"
+
+msgid "Refresh choices and check the trigger again."
+msgstr "حدّث الخيارات وتحقق من المشغّل مجددًا."
+
+#, python-format
+msgid "Choose between 1 and %(limit)s triggers."
+msgstr "اختر من 1 إلى %(limit)s من المشغّلات."
+
+msgid "Choose the new value for this trigger."
+msgstr "اختر القيمة الجديدة لهذا المشغّل."
+
+msgid "Remove the duplicate trigger or change its settings."
+msgstr "أزِل المشغّل المكرر أو غيّر إعداداته."
 
 msgid "Use only letters (A–Z, a–z), digits (0–9), hyphens and underscores."
-msgstr "استخدم فقط الحروف (A–Z، a–z) والأرقام من 0 إلى 9 والشرطات والشرطات السفلية."
+msgstr ""
+"استخدم فقط الحروف (A–Z، a–z) والأرقام من 0 إلى 9 والشرطات والشرطات السفلية."
 
 msgid "Another group already has this name."
 msgstr "هناك مجموعة أخرى تحمل هذا الاسم بالفعل."
