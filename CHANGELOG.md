@@ -8,6 +8,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Give a ticket rule several triggers (2026-12-26, Ticket rules)
+
+  One rule can route a ticket and email staff when the ticket arrives or its priority changes to Urgent.
+
+  <details><summary>Technical notes</summary>
+
+  Stop older web and job processes, apply routing.0005_rule_triggers, then start all processes with the new code. Existing rules keep their event and history. Reversal is blocked once a revision uses multiple triggers, a trigger with a specific new value or an intake email action.
+
+  </details>
+
 - **Added:** Allow individual assistant actions on tickets (2026-12-12, Assistant access)
 
   Staff can let an assistant add an internal note or take a ticket for them. Portal accounts can allow replies on tickets they raised. If a reply would reopen a ticket, send it in the portal.

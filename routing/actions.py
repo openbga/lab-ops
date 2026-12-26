@@ -34,14 +34,13 @@ def after_change(*, request, actor, pending, events, clock_pending=False, keep_t
     service clock once, from the final category and priority, after this pass."""
     if pending is None:
         return 0
-    revisions = [r for r in pending.revisions if r.event in events]
-    if not revisions:
-        return 0
+    facts = ticket_facts(request, previous=pending.previous)
     return _execute(
         request,
-        revisions,
+        engine.triggered(pending.revisions, events, facts),
         actor=actor,
-        facts=ticket_facts(request, previous=pending.previous),
+        facts=facts,
+        assigned=Event.ASSIGNED in events,
         clock_pending=clock_pending,
         explicit_team=keep_team,
     )
@@ -52,11 +51,12 @@ def route_new(request, *, actor, explicit_team):
     revisions = engine.published([Event.CREATED])
     if not revisions:
         return 0
+    facts = ticket_facts(request)
     return _execute(
         request,
-        revisions,
+        engine.triggered(revisions, [Event.CREATED], facts),
         actor=actor,
-        facts=ticket_facts(request),
+        facts=facts,
         explicit_team=explicit_team,
         intake=True,
     )
@@ -67,24 +67,23 @@ def approval_decided(ticket, *, actor, outcome, step_key):
     revisions = engine.published([Event.APPROVAL])
     if not revisions:
         return 0
+    facts = approval_facts(ticket, outcome=outcome, step_key=step_key)
     return _execute(
         ticket,
-        revisions,
+        engine.triggered(revisions, [Event.APPROVAL], facts),
         actor=actor,
-        facts=approval_facts(ticket, outcome=outcome, step_key=step_key),
+        facts=facts,
         clock_pending=True,
     )
 
 
-def fire_timed(*, request, revisions, occurrence, now):
+def fire_timed(*, request, triggers):
     """The timer job holds the ticket and supplies the due, previously unprocessed rules."""
-    if not occurrence or not now:
-        raise ValueError("A scheduled pass needs an occurrence and a count time.")
-    if request.status == Status.CLOSED or not revisions:
+    if not triggers or not all(item.occurrence for item in triggers):
+        raise ValueError("A scheduled pass needs an occurrence.")
+    if request.status == Status.CLOSED:
         return 0
-    return _execute(
-        request, revisions, actor=None, facts=ticket_facts(request), occurrence=occurrence
-    )
+    return _execute(request, triggers, actor=None, facts=ticket_facts(request), scheduled=True)
 
 
 def _assignment(request, actor, team, *, intake):
@@ -141,7 +140,7 @@ def _write_destination(request, actor, decision, *, clock_pending, scheduled, in
         clock_hooks.request_changed(request, previous={"priority": old_priority})
 
 
-def _applied(request, actor, step):
+def _applied(request, actor, step, *, notification_actor):
     from desk.services import _event
 
     revision = step.revision
@@ -149,7 +148,7 @@ def _applied(request, actor, step):
         "rule_id": revision.rule_id,
         "rule_revision_id": revision.pk,
         "revision": revision.number,
-        "trigger": revision.event,
+        "trigger": step.event,
     }
     if step.team:
         data["team_id"] = step.team.pk
@@ -175,7 +174,7 @@ def _applied(request, actor, step):
     if revision.notify:
         from .notices import tell
 
-        data["notified"] = tell(request=request, revision=revision, actor=actor)
+        data["notified"] = tell(request=request, revision=revision, actor=notification_actor)
     _event(request, actor, "rule_applied", **data)
     record_event(actor=actor, action="request.rule_applied", obj=request, after=data)
     return data.get("notified", 0)
@@ -183,50 +182,50 @@ def _applied(request, actor, step):
 
 def _execute(
     request,
-    revisions,
+    triggers,
     *,
     actor,
     facts,
     intake=False,
     explicit_team=False,
-    occurrence="",
+    scheduled=False,
+    assigned=False,
     clock_pending=False,
 ):
     if not connection.in_atomic_block:
         raise RuntimeError("Ticket rules must share the originating transaction.")
     decision = engine.decide(
-        revisions,
+        triggers,
         facts,
         team=request.team,
         priority=request.priority,
         laboratory_id=request.laboratory_id,
         explicit_team=explicit_team,
-        occurrences=occurrence if isinstance(occurrence, dict) else None,
     )
     applies = any(step.outcome == Outcome.APPLIED for step in decision.steps)
-    # Creation is attributed to its author. Further automatic changes have their own
-    # non-interactive identity. A nonmatch keeps the event initiator in its run list.
+    # Creation retains its author. Later actions and all rule notifications use
+    # the automation identity, including staff notices on portal intake.
     initiator = actor
     old_team_id = request.team_id
-    if not actor or (applies and not intake):
-        actor = system_account(nowait=True)
-        if actor is None:
+    notify = any(s.revision.notify and s.outcome == Outcome.APPLIED for s in decision.steps)
+    automation = None
+    if not actor or (applies and not intake) or notify:
+        automation = system_account(nowait=True)
+        if automation is None:
             raise engine.Busy("Ticket automation is busy. Please try again.")
+        if not intake:
+            actor = automation
     if applies:
         _write_destination(
             request,
             actor,
             decision,
             clock_pending=intake or clock_pending,
-            scheduled=bool(occurrence),
+            scheduled=scheduled,
             intake=intake,
         )
         # A direct assignment already notifies followers from the final, routed state.
-        if (
-            not intake
-            and old_team_id != request.team_id
-            and not any(revision.event == Event.ASSIGNED for revision in revisions)
-        ):
+        if not intake and old_team_id != request.team_id and not assigned:
             from desk.notifications import followers_changed
 
             followers_changed(request, (initiator or actor).pk, "follow_assignment")
@@ -234,23 +233,21 @@ def _execute(
     for step in decision.steps:
         revision = step.revision
         applied = step.outcome == Outcome.APPLIED
-        notified = _applied(request, actor, step) if applied else 0
+        notified = _applied(request, actor, step, notification_actor=automation) if applied else 0
         runs.append(
             RuleRun(
                 request=request,
                 actor=actor,
                 rule_id=revision.rule_id,
                 revision=revision,
-                event=revision.event,
+                event=step.event,
                 outcome=step.outcome,
                 matched=step.matched,
                 team=step.team,
                 priority=step.priority,
                 table_version=step.table_version,
                 table_row=step.table_row,
-                occurrence=(
-                    occurrence[revision.rule_id] if isinstance(occurrence, dict) else occurrence
-                ),
+                occurrence=step.trigger.occurrence,
                 noted=applied and bool(revision.note),
                 notified=notified,
             )

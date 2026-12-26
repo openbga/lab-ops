@@ -287,6 +287,6 @@ def rule_try(request):
             context.update(
                 decision=result,
                 priority=Priority(result.priority).label if result.priority else "",
-                steps=[step_summary(step) for step in result.steps],
+                steps=[step_summary(step, catalog=form.catalog) for step in result.steps],
             )
     return render(request, "routing/try.html", context)

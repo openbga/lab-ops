@@ -150,6 +150,7 @@ def test_approval_rule_preview_and_trial(page: Page, view: View, sign_in_as):
     )
     pick(field(dialog, "Field"), value="approval_outcome")
     pick(field(dialog, "Value"), value="changes")
+    dialog.get_by_role("button", name="Add action", exact=True).click()
     dialog.get_by_role("button", name="Set priority", exact=True).click()
     pick(field(dialog, "Set priority"), value="urgent")
     field(dialog, "Reason").fill("Send agreed changes for review.")
@@ -231,7 +232,7 @@ def test_logic_tree_and_sample_share_the_draft(page: Page, view: View):
     sign_in(page, admin.username, password)
     page.goto(f"/setup/rules/{rule.pk}/edit/")
     dialog = page.get_by_role("dialog")
-    tree = dialog.get_by_role("button", name="Logic tree")
+    tree = dialog.get_by_role("button", name="Inspector")
     rows = dialog.get_by_role("button", name="Grouped rows")
     expect(tree).to_have_attribute("aria-pressed", "true")
     leaf = dialog.locator("[data-rule-leaf=t0_0_field]")
@@ -295,6 +296,7 @@ def test_new_tree_reveals_incomplete_conditions_and_recovers(page: Page):
     pick(field(dialog, "Field"), value="channel")
     expect(field(dialog, "Comparison")).to_be_focused()
     dialog.get_by_role("button", name="Done").click()
+    dialog.get_by_role("button", name="Add action", exact=True).click()
     dialog.get_by_role("button", name="Set priority", exact=True).click()
     pick(field(dialog, "Set priority"), value="high")
     dialog.get_by_role("button", name="Preview rule").click()
@@ -303,7 +305,7 @@ def test_new_tree_reveals_incomplete_conditions_and_recovers(page: Page):
         "aria-pressed", "true"
     )
     pick(field(dialog, "Value"), value="phone")
-    dialog.get_by_role("button", name="Logic tree").click()
+    dialog.get_by_role("button", name="Inspector").click()
     expect(dialog.locator("[data-rule-leaf]")).to_contain_text("Phone")
     field(dialog, "Reason").fill("Route calls to the priority queue.")
     dialog.get_by_role("button", name="Create ticket rule").click()
@@ -607,4 +609,86 @@ def test_rule_rename_keeps_unavailable_recipients_until_removed(page: Page):
     expect(page.get_by_role("heading", name="Notify the front desk")).to_be_visible()
     rule.refresh_from_db()
     assert rule.current.notify == [f"staff:{admin.pk}"]
+    assert not page.console_errors
+
+
+def test_inspector_joins_triggers_and_emails_after_routing(page: Page, view: View):
+    from routing.models import RuleRun
+    from routing.services import create_rule
+    from taxonomy.models import RequestCategory
+    from teams.models import Team
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("pickup-editor", password, "admin")
+    team = Team.objects.create(name="Courier services", slug="couriers")
+    group = RequestCategory.objects.create(key="supplies", name="Supplies and logistics")
+    category = RequestCategory.objects.create(
+        key="pickup", name="Pickup or missed pickup", parent=group
+    )
+    rule = create_rule(
+        actor=admin,
+        name="Route portal pickups",
+        conditions={
+            "all": [
+                {"field": "channel", "op": "eq", "value": "portal"},
+                {"field": "category", "op": "eq", "value": str(category.pk)},
+            ]
+        },
+        team=team,
+        reason="Route pickup requests to the couriers.",
+    )
+    sign_in(page, admin.username, password)
+    before = rule.current
+    page.goto(f"/setup/rules/{rule.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    tree = dialog.locator(".vr-rule-tree")
+    expect(tree.locator("[data-rule-event]")).to_contain_text("Ticket raised")
+    tree.get_by_role("button", name="Add trigger").press("Enter")
+    event = dialog.locator("#trigger-trigger1_event")
+    expect(field(event, "Event")).to_be_focused()
+    pick(field(event, "Event"), value="priority")
+    expect(event.locator("select[name=trigger1_value]")).to_have_value("any")
+    expect(event.locator("select[name=trigger1_field]")).to_have_count(0)
+    pick(field(event, "Changes to"), value="urgent")
+    second = tree.locator("[data-rule-event=trigger1_event]")
+    expect(second).to_contain_text("Priority changed to")
+    expect(second).to_contain_text("Urgent")
+    tree.get_by_role("button", name="Add action", exact=True).click()
+    dialog.get_by_role("button", name="Notify by role").press("Enter")
+    dialog.get_by_role("checkbox", name="Team leads").check()
+    notice = tree.locator("[data-rule-action=notify]")
+    expect(notice).to_contain_text("Team leads")
+    expect(tree.locator("[data-rule-action]")).to_have_count(2)
+    tree.locator("[data-rule-action=team]").click()
+    expect(field(dialog, "Set team")).to_be_focused()
+    second.press("Enter")
+    expect(field(event, "Event")).to_be_focused()
+    fit(page)
+    expect(tree.locator("[data-rule-leaf]")).to_have_count(2)
+    tree.get_by_role("button", name="Remove condition 1", exact=True).click()
+    expect(tree.locator("[data-rule-leaf]")).to_have_count(1)
+    field(dialog, "Reason").fill("Notify leads about pickup routing and escalations.")
+    dialog.get_by_role("button", name="Preview rule").click()
+    preview = dialog.locator("#rule-preview")
+    expect(preview).to_contain_text("Ticket raised or")
+    expect(preview).to_contain_text("Urgent")
+    expect(preview).to_contain_text("Team leads")
+    assert not RuleRun.objects.filter(rule=rule).exists()
+    dialog.get_by_role("button", name="Save changes").click()
+    expect(page.get_by_role("heading", name=before.name)).to_be_visible()
+    rule.refresh_from_db()
+    assert rule.current.team_id == team.pk
+    assert rule.current.notify == ["leads"]
+    assert rule.current.triggers == [
+        {"event": "created"},
+        {"event": "priority", "condition": {"field": "to.priority", "op": "eq", "value": "urgent"}},
+    ]
+    page.get_by_role("link", name="Edit ticket rule").click()
+    expect(second).to_contain_text("Urgent")
+    expect(notice).to_contain_text("Team leads")
+    tree.get_by_role("button", name="Remove trigger 2").click()
+    expect(second).to_have_count(0)
+    tree.get_by_role("button", name="Remove Notify by role").click()
+    expect(notice).to_have_count(0)
+    expect(tree.locator("[data-rule-action=team]")).to_be_visible()
     assert not page.console_errors

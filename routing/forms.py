@@ -17,10 +17,12 @@ from .condition_sample import ConditionSample, check_sample_lists, sample_field
 from .conditions import test_fields
 from .editor import attach_conditions, condition_post, read_conditions, ticket_field_choices
 from .facts import sample_facts
-from .fields import event_catalog
+from .fields import assignee_field, event_catalog
 from .models import Event, Rule
 from .pickers import value_codes
 from .services import routing_tables
+from .trigger_forms import attach_triggers, read_triggers
+from .triggers import subscribed
 
 RECIPIENTS = {
     "assignee": "Assignee",
@@ -63,8 +65,6 @@ def _initial(revision):
     staff = [entry.split(":")[1] for entry in revision.notify if entry.startswith("staff:")]
     return {
         "name": revision.name,
-        "event": revision.event,
-        **revision.timer,
         "team": revision.team_id,
         "priority": revision.priority,
         "table": revision.table_id,
@@ -90,7 +90,7 @@ class EventForm(forms.Form):
         label="Time in state",
         min_value=1,
         max_value=525600,
-        widget=forms.NumberInput(attrs={"unit": "minutes"}),
+        widget=forms.NumberInput(attrs={"unit": _("minutes")}),
     )
     business = forms.BooleanField(
         label="Count business hours only",
@@ -119,8 +119,10 @@ class EventForm(forms.Form):
 
 
 DIRECT_ACTIONS = ("team", "priority")
-LATER_ACTIONS = ("note", "notify", "staff")
-ACTIONS = (*DIRECT_ACTIONS, "table", *LATER_ACTIONS)
+ACTIONS = (*DIRECT_ACTIONS, "table", "note", "notify", "staff")
+EMAIL_HELP = _(
+    "Only people who can open the ticket receive its number by email. No ticket text is sent."
+)
 
 
 class ActionRowsInput(forms.HiddenInput):
@@ -152,7 +154,7 @@ class RecipientSelect(RemoteSelectMultiple):
         return groups
 
 
-class RuleForm(ReasonForm, EventForm):
+class RuleForm(ReasonForm):
     condition_view = forms.CharField(
         required=False, widget=forms.HiddenInput(attrs={"disabled": True})
     )
@@ -196,6 +198,7 @@ class RuleForm(ReasonForm, EventForm):
         choices=RECIPIENTS,
         required=False,
         widget=forms.CheckboxSelectMultiple,
+        help_text=EMAIL_HELP,
     )
     staff = forms.ModelMultipleChoiceField(
         label=_("Notify named staff"),
@@ -206,7 +209,7 @@ class RuleForm(ReasonForm, EventForm):
             "invalid_choice": _("Remove unavailable recipients or remove this action."),
             "invalid_pk_value": _("Remove unavailable recipients or remove this action."),
         },
-        help_text="Only people who can open the ticket receive its number. No ticket text is sent.",
+        help_text=EMAIL_HELP,
     )
     stop = forms.BooleanField(
         label="Stop after this rule applies",
@@ -230,7 +233,9 @@ class RuleForm(ReasonForm, EventForm):
         self.fields["staff"].label_from_instance = staff_label
         if action:
             _redisplay(self, post)
-        self.configure_event(request.user)
+        trigger_focus = attach_triggers(
+            self, request, post, revision, action, EventForm.base_fields
+        )
         conditions = revision.conditions if revision else {"all": []}
         attach_conditions(
             self,
@@ -241,6 +246,7 @@ class RuleForm(ReasonForm, EventForm):
             choices=ticket_field_choices(self.catalog),
             post=post,
         )
+        self.focus = trigger_focus or self.focus
         self.sample = ConditionSample(request, self.groups, self.catalog)
         self._actions(action)
 
@@ -261,7 +267,7 @@ class RuleForm(ReasonForm, EventForm):
 
         self.action_fields = []
         self.action_options = []
-        self.intake_conflict = not self.changes and bool(selected.intersection(LATER_ACTIONS))
+        self.intake_conflict = not self.changes and "note" in selected
         self.has_direct = bool(selected.intersection(DIRECT_ACTIONS))
         self.has_table = "table" in selected
         self.show_team_warning = "team" in selected or self.has_table
@@ -270,7 +276,7 @@ class RuleForm(ReasonForm, EventForm):
             if key in selected:
                 self.fields[key].required = True
                 self.action_fields.append(self[key])
-            elif key in LATER_ACTIONS and not self.changes:
+            elif key == "note" and not self.changes:
                 continue
             elif key in DIRECT_ACTIONS and self.has_table:
                 continue
@@ -295,9 +301,15 @@ class RuleForm(ReasonForm, EventForm):
                 self.add_error(mode.name, _("Add a condition to the group."))
         if self.errors:
             return data
+        self.triggers = read_triggers(self)
         self.conditions = read_conditions(self, self.catalog)
         if self.intake_conflict:
-            self.add_error("event", _("Remove notes and notifications or choose a later event."))
+            intake = next(
+                row["event"] for row in self.trigger_rows if row["event"].value() == Event.CREATED
+            )
+            self.add_error(
+                intake.name, _("Remove internal notes or remove the Ticket raised trigger.")
+            )
         if data["table"] and (data["team"] or data["priority"]):
             self.add_error("table", "Choose a table or set the team and priority directly.")
         if not self.action_fields:
@@ -322,7 +334,8 @@ class RuleForm(ReasonForm, EventForm):
                 )
                 if key in data
             },
-            "timer": self.timer(),
+            "timer": self.triggers[0].get("timer", {}),
+            "triggers": self.triggers,
             "note": data.get("note", ""),
             "notify": [
                 *data.get("notify", []),
@@ -335,18 +348,23 @@ class RuleForm(ReasonForm, EventForm):
 def _sample_keys(event, catalog):
     """Offer the ticket facts and only those extra answers and changes the list can read."""
     keys = {key for key in catalog if "." not in key}
-    rules = Rule.objects.filter(retired=False, current__event=event)
+    rules = Rule.objects.filter(subscribed({event}), retired=False)
     if event != Event.CREATED:
         rules = rules.filter(placement=False)
-    for conditions, columns in rules.values_list(
-        "current__conditions", "current__table__current_version__columns"
+    for conditions, columns, triggers in rules.values_list(
+        "current__conditions", "current__table__current_version__columns", "current__triggers"
     ):
-        for key in test_fields(conditions).union(columns or []):
+        changes = {
+            row["condition"]["field"]
+            for row in triggers
+            if row["event"] == event and "condition" in row
+        }
+        for key in test_fields(conditions).union(columns or [], changes):
             if key.startswith(("from.", "to.")):
                 name = key.split(".", 1)[1]
                 keys.update((f"from.{name}", f"to.{name}"))
             keys.add(key)
-    return [key for key in catalog if key in keys]
+    return keys
 
 
 class TrialForm(EventForm):
@@ -369,7 +387,12 @@ class TrialForm(EventForm):
         if "business" in self.fields:
             self.fields["business"].help_text = "Enter the minutes already counted on this basis."
         self.focus = "event" if refresh else ""
-        self.samples = _sample_keys(event, self.catalog)
+        keys = _sample_keys(event, self.catalog)
+        # A rule shared with a later event can also check the person assigned
+        # at intake. A desk using automatic placement cannot assign one then.
+        if event == Event.CREATED and not self.locations and "assignee" in keys:
+            self.catalog["assignee"] = assignee_field()
+        self.samples = [key for key in self.catalog if key in keys]
         self.ticket_samples = set(self.samples) - {"approval_outcome", "approval_step"}
         for key in self.samples:
             self.fields[key] = sample_field(request, key, self.catalog[key])
@@ -398,6 +421,7 @@ class TrialForm(EventForm):
         data = {key: value_codes(self.cleaned_data[key]) for key in self.samples}
         event = self.cleaned_data["event"]
         team = None
+        explicit_team = False
         if event == Event.CREATED:
             category = None
             if data.get("category"):
@@ -415,6 +439,10 @@ class TrialForm(EventForm):
                 or (category and category.default_team)
                 or Team.objects.filter(is_default=True).first()
             )
+            assignee = self.cleaned_data.get("assignee")
+            if assignee and not (team and team.memberships.filter(user=assignee).exists()):
+                raise ValidationError({"assignee": "Choose an active member of the ticket's team."})
+            explicit_team = bool(self.cleaned_data.get("chosen_team") or assignee)
         elif team_id := data.get("team") or data.get("to.team"):
             team = Team.objects.filter(pk=team_id, is_active=True).first()
         if self.locations and team and not data.get("laboratory"):
@@ -428,6 +456,6 @@ class TrialForm(EventForm):
             "facts": facts,
             "priority": facts.get("priority", ""),
             "team": team,
-            "explicit_team": bool(self.cleaned_data.get("chosen_team")),
+            "explicit_team": explicit_team,
             "timer": self.timer(),
         }
