@@ -507,6 +507,37 @@ def test_choice_boundaries_in_tree_and_preview(page: Page, supply_rule):
     assert not page.console_errors
 
 
+def test_preview_does_not_turn_an_invalid_sample_into_a_match(page: Page, supply_rule):
+    from request_forms.services import update_field
+
+    admin, answer, rule = supply_rule
+    page.goto(f"/setup/rules/{rule.pk}/edit/")
+    dialog = page.get_by_role("dialog")
+    sample = dialog.locator("[data-rule-check]")
+    sample.get_by_text("Test conditions").press("Enter")
+    status = sample.get_by_role("status")
+    expect(status).to_have_text("This sample does not match.")
+    update_field(
+        actor=admin,
+        field_id=answer.pk,
+        expected_revision=answer.revision,
+        choices=["Box, small", "Box", "small"],
+        reason="Retire a pack while the editor is open.",
+    )
+    choice = sample.locator("select[data-rule-sample]")
+    pick(choice, value=["Box", 'Pack "A"'])
+    expect(status).to_have_text("Check the sample values.")
+    dialog.get_by_role("button", name="Preview rule").press("Enter")
+    expect(dialog.locator("#rule-preview")).to_be_visible()
+    expect(status).to_have_text("Check the sample values.")
+    expect(sample.locator(".ts-control")).to_contain_text("Remove unavailable choices")
+    sample.get_by_role("combobox").press("Backspace")
+    expect(choice).to_have_values(["Box"])
+    expect(status).to_have_text("This sample matches.")
+    assert rule.revisions.count() == 1
+    assert not page.console_errors
+
+
 def test_rule_editor_requires_review_before_dropping_a_choice(page: Page, supply_rule):
     from request_forms.services import update_field
 

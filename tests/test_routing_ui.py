@@ -697,6 +697,34 @@ def test_compact_sample_answers_are_checked_but_never_published(client, editor, 
     assert not client.get(url("change", rule)).context["form"].sample[key].value()
 
 
+@pytest.mark.parametrize("compact", [True, False])
+def test_preview_keeps_a_stale_sample_invalid(client, editor, multiple_answer, compact):
+    key = f"answer.{multiple_answer.pk}"
+    post = draft(
+        counts="1",
+        t0_0_field=key,
+        t0_0_previous=key,
+        t0_0_kind=multiple_answer.kind,
+        t0_0_op="eq",
+        t0_0_value="Tape",
+    )
+    name = f"sample-{key}"
+    values = ["Tape", "Retired", "Another retired choice"]
+    sample = {f"{name}-values": json.dumps(values)} if compact else {name: values}
+    page = client.post(url("create"), {**post, **sample, "preview": "1"})
+    assert "preview" in page.context
+    field = page.context["form"].sample[key]
+    html = str(field)
+    assert html.count("Remove unavailable choices") == 1
+    assert "Retired" not in html and "Another retired choice" not in html
+    selected = [option.data["value"] for option in field if option.data["selected"]]
+    assert "error" in client.post(url("check"), {**post, name: selected}).json()
+    assert client.post(url("check"), {**post, name: "Tape"}).json()["matched"]
+    # A stale sample blocks the check only. It is never part of the saved rule.
+    assert client.post(url("create"), {**post, name: selected}).status_code == 302
+    assert Rule.objects.get().current.conditions["all"][0]["value"] == "Tape"
+
+
 def test_trial_checks_compact_answers_against_the_published_rules(client, editor, multiple_answer):
     answer = multiple_answer
     key = f"answer.{answer.pk}"
@@ -712,6 +740,8 @@ def test_trial_checks_compact_answers_against_the_published_rules(client, editor
     assert refresh.context["form"][key].value() == answer.choices
     stale = client.post(path, {**sample, packed: '["Box, small", "Missing"]'})
     assert key in stale.context["form"].errors and "decision" not in stale.context
+    assert "Remove unavailable choices" in str(stale.context["form"][key])
+    assert "Missing" not in stale.text
     for invalid in ({key: "Tape"}, {packed: "["}, {packed: ["[]", "[]"]}):
         assert client.post(path, {**sample, **invalid}).status_code == 400
     assert not RuleRun.objects.exists()

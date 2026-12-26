@@ -14,6 +14,18 @@ from .trigger_forms import posted_events
 
 
 class SampleSelectMultiple(forms.SelectMultiple):
+    def optgroups(self, name, value, attrs=None):
+        groups = super().optgroups(name, value, attrs)
+        if value and set(value).difference(code for code, _ in self.choices):
+            # A preview rechecks the rendered sample automatically. Keep it
+            # invalid without disclosing old labels or IDs. Saved options are
+            # trimmed and catalog IDs are numeric, so neither can use this code.
+            option = self.create_option(
+                name, " unavailable ", _("Remove unavailable choices"), True, len(groups)
+            )
+            groups.append((None, [option], len(groups)))
+        return groups
+
     def value_from_datadict(self, data, files, name):
         key = f"{name}-values"
         if key not in data:
@@ -35,6 +47,7 @@ def sample_field(request, key, field):
         request, key, field, label=field.label, multiple=field.multiple, required=False
     )
     if field.multiple:
+        picker.error_messages["invalid_choice"] = _("Check the sample values.")
         picker.widget = SampleSelectMultiple(attrs={"data-rule-sample": ""}, choices=field.choices)
     return picker
 

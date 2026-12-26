@@ -1318,6 +1318,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When you change a comparison in a ticket rule or approval step, you still need to confirm removing unavailable choices.
 
+- **Fixed:** Review unavailable choices in sample answers (2026-12-26, Ticket rules)
+
+  When testing ticket rules or approvals, you can review retired sample choices before a shorter list changes the result.
+
 - **Fixed:** Choose which condition value to keep (2026-12-25, Ticket rules)
 
   When you narrow a list to one value in a ticket rule or approval step, the editor asks you to choose it.
