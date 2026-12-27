@@ -158,6 +158,9 @@ def test_a_form_open_before_a_change_is_refused_as_stale(page: Page, demo):
     from documents.models import Document
 
     document = Document.objects.get(number="EXT-ANA-002")
+    # The dialog shell appears while the form is still loading. Change the record only
+    # after the browser has received the earlier revision that this test will submit.
+    expect(dialog.locator('[name="expected_revision"]')).to_have_value(str(document.revision))
     Document.objects.filter(pk=document.pk).update(revision=document.revision + 1)
     field(dialog, "Reason").fill("The draft is ready for review.")
     dialog.get_by_role("button", name="Send for approval", exact=True).click()
