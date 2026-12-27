@@ -412,9 +412,10 @@ client's point of view needs another ("Your account code").
 The template tests check the component rules, navigation, icon use, form structure, and
 isolation of tag arguments. The CSS checks cover token definitions and theme use. The browser
 journeys exercise dialogs, keyboard focus, hover states, table controls, panel spacing and
-readability at desktop and phone widths. `e2e/test_context_navigation.py` checks sticky section
-links, keyboard focus and the switch between column and sheet. `e2e/test_phone_layout.py` checks
-the open sheet at both phone widths. The ticket workspace, queue and shortcut tests cover
+readability at desktop and phone widths. `e2e/test_context_navigation.py` checks that staff
+pages use the available width, section links move focus to the chosen heading and navigation
+works without JavaScript. `e2e/test_phone_layout.py` checks the open sheet at both phone widths.
+The ticket workspace, queue and shortcut tests cover
 history, access records, keyboard focus, stale changes, recovery of drafts and narrow screens.
 [Test commands](../CONTRIBUTING.md)
 

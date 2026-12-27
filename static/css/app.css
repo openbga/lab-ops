@@ -7,7 +7,7 @@
  * maps them onto Bootstrap's variables, and styles the few pieces Bootstrap has no equivalent for.
  * docs/ui-standards.md section 12 states the design system; this file is the implementation.
  *
- * Separation by surface colour, never by lines: the sidebar, the top bar,
+ * Separation by surface colour, never by lines: the staff menu, the top bar,
  * the content ground, panels, raised layers and hover each have their own tint. Panels,
  * table rows, the shell and dialogs have no outlines. The only lines are field outlines, checkbox
  * and radio edges, focus rings, the invalid outline and the coloured lines of the line diagram.
@@ -356,7 +356,7 @@
   --vr-line-height-label: 1rem;
   --vr-line-height-label-sm: 0.875rem;
   --vr-tracking-title: -0.015em;
-  --vr-tracking-label: 0.06em; /* uppercase labels: sidebar groups, table heads */
+  --vr-tracking-label: 0.06em; /* uppercase labels: menu groups, table heads */
 
   /* Shape: rounded everywhere; lines only on fields, checks, focus and the line diagram. */
   --vr-radius-xs: 1px;
@@ -798,7 +798,7 @@ s,
   }
 }
 
-/* A registered colour, so the sidebar can fade its scrollbar in: scrollbar colours do not
+/* A registered colour, so the menu can fade its scrollbar in: scrollbar colours do not
    transition themselves, but an animatable custom property they read does. */
 @property --vr-thumb {
   syntax: "<color>";
@@ -1726,7 +1726,7 @@ html:hover::-webkit-scrollbar-thumb,
 
 /* ================================================================ Application shell */
 
-/* The top bar and the optional context column share one tint. */
+/* Keep the background behind the shell the same colour as the top bar. */
 .vr-app:not(.vr-entrance-page) {
   background-color: var(--vr-topbar-bg);
 }
@@ -2749,7 +2749,7 @@ a.vr-navlink[aria-current]:hover {
 }
 
 /* Section tabs (includes/section_tabs.html): rounded quiet links; the current tab takes the plum
-   fill, like the current sidebar item. */
+   fill, like the current menu item. */
 .vr-section-tabs {
   margin-bottom: var(--vr-space-5);
 }
@@ -5736,7 +5736,7 @@ details.card:not([open]) > summary.card-header {
   }
 
   /* Every control sized from these tokens grows with them: fields, selects, small buttons,
-     pager numbers, menu items, sidebar links. */
+     pager numbers, menu items, navigation links. */
   :root {
     --vr-control-height: var(--vr-touch-target);
     --vr-control-height-sm: var(--vr-touch-target);
@@ -6496,7 +6496,7 @@ p.vr-entry-contact {
   padding-inline-start: var(--vr-space-4);
 }
 
-/* Leave the tickets' names the room beside the queue column. Phone rows
+/* Reserve a quarter of the ticket table for the subject. Phone rows
    show each value and its second line together and in full. */
 @media (min-width: 576px) {
   #ticket-workspace:not(.is-split) #ticket-list .vr-table {

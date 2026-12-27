@@ -1,4 +1,4 @@
-// Staff menu and the page's separate On this page column.
+// Staff menu and the On this page sheet.
 (function () {
   "use strict";
 
