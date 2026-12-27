@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from conftest import View
 from django.urls import reverse
-from helpers import field, pick, sign_out
+from helpers import field, pick, sign_out, staff_menu_link
 from playwright.sync_api import Page, expect
 from signing_helpers import fill_signature
 
@@ -28,14 +28,8 @@ def _route(name, *args):
     return reverse(f"training:declarations:{name}", args=args)
 
 
-def _register(page, *, phone):
-    nav = page.locator("#vr-nav")
-    if phone:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu", exact=True
-        ).press("Enter")
-        expect(nav).to_be_focused()
-    nav.get_by_role("link", name="Staff declarations", exact=True).press("Enter")
+def _register(page):
+    staff_menu_link(page, "Staff declarations").press("Enter")
     expect(page.get_by_role("heading", level=1)).to_have_text("Staff declarations")
 
 
@@ -106,7 +100,7 @@ def test_assign_sign_update_stop_and_review(page: Page, sign_in_as, demo, view: 
     heading = main.get_by_role("heading", level=1)
 
     sign_in_as("admin")
-    _register(page, phone=view.phone)
+    _register(page)
     _evidence(page, view, pytestconfig, "manager-register")
     _, assign = _open_dialog(page, "Assign declaration")
     pick(field(assign, "Staff members"), label=[staff_label(staff), staff_label(colleague)])
@@ -132,7 +126,7 @@ def test_assign_sign_update_stop_and_review(page: Page, sign_in_as, demo, view: 
     sign_out(page, who=account_menu)
 
     sign_in_as("technical")
-    _register(page, phone=view.phone)
+    _register(page)
     expect(main.get_by_role("row").filter(has_text=TITLE)).to_have_count(1)
     expect(main.get_by_role("link", name="Assign declaration", exact=True)).to_have_count(0)
     assert page.request.get(_route("detail", other_assignment.pk)).status in (403, 404)
@@ -199,7 +193,7 @@ def test_assign_sign_update_stop_and_review(page: Page, sign_in_as, demo, view: 
     sign_out(page, who=account_menu)
 
     sign_in_as("supervisor")
-    _register(page, phone=view.phone)
+    _register(page)
     row = main.get_by_role("row").filter(has_text=TITLE)
     expect(row).to_have_count(1)
     expect(row).to_contain_text("Awaiting review")

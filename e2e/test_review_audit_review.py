@@ -4,7 +4,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from helpers import contrast_failures, field, pick, sign_in, theme_samples
+from helpers import contrast_failures, field, pick, sign_in, staff_menu_link, theme_samples
 from playwright.sync_api import expect
 from test_phone_layout import check as check_phone_targets
 
@@ -25,11 +25,7 @@ def test_open_tabs_apply_ticket_filter_and_read_help(page, demo, view):
     ticket = portal_requests(User.objects.get(username="demo_client")).order_by("pk").first()
     sign_in(page, "demo_supervisor", demo.password)
     page.goto(f"/requests/{ticket.pk}/")
-    if view.phone:
-        quick_actions = page.get_by_role("navigation", name="Quick actions")
-        quick_actions.get_by_role("button", name="Menu").click()
-    primary = page.locator("nav.vr-sidenav")
-    primary.get_by_role("link", name="Audit review").click()
+    staff_menu_link(page, "Audit review").click()
 
     tabs = page.get_by_role("navigation", name="Audit review lists")
     phone_problems = []

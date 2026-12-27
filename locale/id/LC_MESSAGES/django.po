@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 08:30-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -226,6 +226,27 @@ msgctxt "portal menu"
 msgid "Notices"
 msgstr "Pemberitahuan"
 
+msgid "Improvement"
+msgstr "Perbaikan"
+
+msgid "Documents and staff"
+msgstr "Dokumen dan staf"
+
+msgid "Reviews and resources"
+msgstr "Tinjauan dan sumber daya"
+
+msgid "Ticket configuration"
+msgstr "Pengaturan tiket"
+
+msgid "Laboratory operations"
+msgstr "Operasional laboratorium"
+
+msgid "Access and data"
+msgstr "Akses dan data"
+
+msgid "Workspace"
+msgstr "Ruang kerja"
+
 msgctxt "notice"
 msgid "Note"
 msgstr "Catatan"
@@ -285,6 +306,15 @@ msgstr "Tiket terbuka"
 msgid "Resolved tickets"
 msgstr "Tiket yang terselesaikan"
 
+msgid "Queues"
+msgstr "Antrean"
+
+msgid "Saved views"
+msgstr "Tampilan tersimpan"
+
+msgid "Recently opened tickets"
+msgstr "Tiket yang terakhir dilihat"
+
 msgid "Conversation"
 msgstr "Percakapan"
 
@@ -296,6 +326,9 @@ msgstr "Balasan baru"
 
 msgid "Overdue only"
 msgstr "Hanya yang terlambat"
+
+msgid "Remove unavailable choices"
+msgstr "Hapus pilihan yang tidak tersedia"
 
 msgid "Check the sample values."
 msgstr "Periksa nilai contoh."
@@ -323,9 +356,6 @@ msgstr "Nilai sebelumnya"
 
 msgid "Changed to"
 msgstr "Nilai baru"
-
-msgid "Remove unavailable choices"
-msgstr "Hapus pilihan yang tidak tersedia"
 
 msgid "minutes"
 msgstr "menit"
@@ -452,6 +482,9 @@ msgstr "Pilih pemicu, kondisi, atau tindakan yang ingin Anda edit."
 msgid "Triggers"
 msgstr "Pemicu"
 
+msgid "Add trigger"
+msgstr "Tambahkan pemicu"
+
 msgid "Done"
 msgstr "Selesai"
 
@@ -488,9 +521,6 @@ msgstr "Contoh ini tidak memenuhi syarat."
 
 msgid "Match any"
 msgstr "Cukup satu"
-
-msgid "Add trigger"
-msgstr "Tambahkan pemicu"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -751,8 +781,24 @@ msgstr ""
 msgid "Your entries were kept."
 msgstr "Isian Anda tetap disimpan."
 
+msgid "Clients"
+msgstr "Klien"
+
+msgid "Pin to Quick access"
+msgstr "Sematkan ke akses cepat"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Administrator"
+msgstr "Administrator"
+
 msgid "Search menu"
 msgstr "Cari di menu"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "Cari di semua %(total)s halaman"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
@@ -761,17 +807,56 @@ msgstr ""
 "Cari berdasarkan nama atau fungsi. Panah bawah menuju hasil pertama. Escape "
 "menghapus pencarian."
 
-msgid "Expand menu"
-msgstr "Bentangkan menu"
-
-msgid "Collapse menu"
-msgstr "Ciutkan menu"
+msgid "Close navigation"
+msgstr "Tutup navigasi"
 
 msgid "Matches"
 msgstr "Hasil"
 
 msgid "No matches. Try a name or task."
 msgstr "Tidak ada hasil. Coba nama atau tugas."
+
+msgid "Sections"
+msgstr "Bagian"
+
+msgid "Quick access"
+msgstr "Akses cepat"
+
+msgid "All sections"
+msgstr "Semua bagian"
+
+msgid "Expand menu"
+msgstr "Bentangkan menu"
+
+msgid "Collapse menu"
+msgstr "Ciutkan menu"
+
+msgid "Pinned"
+msgstr "Disematkan"
+
+msgid "No pinned pages yet."
+msgstr "Belum ada halaman yang disematkan."
+
+msgid "Recently viewed"
+msgstr "Terakhir dilihat"
+
+msgid "No recent pages yet."
+msgstr "Belum ada halaman yang dilihat."
+
+msgid "Ticket actions"
+msgstr "Tindakan tiket"
+
+msgid "Advanced search"
+msgstr "Pencarian lanjutan"
+
+msgid "Loading ticket shortcuts…"
+msgstr "Memuat pintasan tiket…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr "Pintasan tiket gagal dimuat. Buka kembali menu untuk mencoba lagi."
+
+msgid "Use + to pin a destination to Quick access."
+msgstr "Gunakan + untuk menyematkan halaman ke akses cepat."
 
 msgid "Dismiss"
 msgstr "Tutup"
@@ -843,14 +928,8 @@ msgstr "Keluar"
 msgid "Skip to main content"
 msgstr "Langsung ke konten utama"
 
-msgid "Menu"
-msgstr "Menu"
-
 msgid "Primary"
 msgstr "Utama"
-
-msgid "Close navigation"
-msgstr "Tutup navigasi"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

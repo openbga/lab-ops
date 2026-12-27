@@ -3,7 +3,7 @@
 import re
 
 import pytest
-from helpers import field, sign_in
+from helpers import expect_no_staff_link, field, sign_in, staff_menu_link
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
@@ -23,8 +23,8 @@ def test_admin_can_create_client_organization_from_workspace(page: Page, demo):
     page.get_by_role("link", name="My work", exact=True).click()
     expect(page.get_by_role("link", name="New organization")).to_be_visible()
     # The admin role is not a deployment owner: no link into the account console.
-    expect(page.get_by_role("link", name="Accounts & roles")).to_have_count(0)
-    page.get_by_role("link", name="Client organizations", exact=True).click()
+    expect_no_staff_link(page, "Accounts & roles")
+    staff_menu_link(page, "Client organizations").click()
     page.get_by_role("link", name="New organization", exact=True).click()
     field(page, "Organization name").fill("Synthetic Admin Browser Client")
     field(page, "General email").fill("admin-browser@example.invalid")

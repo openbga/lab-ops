@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 08:30-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -229,6 +229,27 @@ msgctxt "portal menu"
 msgid "Notices"
 msgstr "বিজ্ঞপ্তি"
 
+msgid "Improvement"
+msgstr "উন্নয়ন"
+
+msgid "Documents and staff"
+msgstr "নথি ও কর্মী"
+
+msgid "Reviews and resources"
+msgstr "পর্যালোচনা ও সংস্থান"
+
+msgid "Ticket configuration"
+msgstr "টিকিটের সেটিংস"
+
+msgid "Laboratory operations"
+msgstr "পরীক্ষাগারের কার্যক্রম"
+
+msgid "Access and data"
+msgstr "অ্যাক্সেস ও ডেটা"
+
+msgid "Workspace"
+msgstr "কর্মক্ষেত্র"
+
 msgctxt "notice"
 msgid "Note"
 msgstr "নোট"
@@ -287,6 +308,15 @@ msgstr "খোলা টিকিট"
 msgid "Resolved tickets"
 msgstr "সমাধান হওয়া টিকিট"
 
+msgid "Queues"
+msgstr "টিকিটের সারি"
+
+msgid "Saved views"
+msgstr "সংরক্ষিত ভিউ"
+
+msgid "Recently opened tickets"
+msgstr "সম্প্রতি দেখা টিকিট"
+
 msgid "Conversation"
 msgstr "কথোপকথন"
 
@@ -298,6 +328,9 @@ msgstr "নতুন উত্তর"
 
 msgid "Overdue only"
 msgstr "শুধু সময়সীমা পেরিয়ে যাওয়া কাজ"
+
+msgid "Remove unavailable choices"
+msgstr "অনুপলব্ধ বিকল্পগুলি সরান"
 
 msgid "Check the sample values."
 msgstr "উদাহরণ হিসেবে দেওয়া মানগুলো যাচাই করুন।"
@@ -325,9 +358,6 @@ msgstr "আগের মান"
 
 msgid "Changed to"
 msgstr "নতুন মান"
-
-msgid "Remove unavailable choices"
-msgstr "অনুপলব্ধ বিকল্পগুলি সরান"
 
 msgid "minutes"
 msgstr "মিনিট"
@@ -453,6 +483,9 @@ msgstr "কোনো ট্রিগার, শর্ত বা পদক্ষ�
 msgid "Triggers"
 msgstr "ট্রিগার"
 
+msgid "Add trigger"
+msgstr "ট্রিগার যোগ করুন"
+
 msgid "Done"
 msgstr "সম্পন্ন"
 
@@ -489,9 +522,6 @@ msgstr "এই উদাহরণটি শর্ত পূরণ করে ন�
 
 msgid "Match any"
 msgstr "যেকোনো একটি"
-
-msgid "Add trigger"
-msgstr "ট্রিগার যোগ করুন"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -750,8 +780,24 @@ msgstr "পাসওয়ার্ড ছাড়া আপনার লেখ
 msgid "Your entries were kept."
 msgstr "আপনার লেখা সব রাখা হয়েছে।"
 
+msgid "Clients"
+msgstr "ক্লায়েন্ট"
+
+msgid "Pin to Quick access"
+msgstr "দ্রুত অ্যাক্সেসে পিন করুন"
+
+msgid "Menu"
+msgstr "মেনু"
+
+msgid "Administrator"
+msgstr "প্রশাসক"
+
 msgid "Search menu"
 msgstr "মেনুতে খুঁজুন"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "সব %(total)sটি পৃষ্ঠায় খুঁজুন"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
@@ -760,17 +806,56 @@ msgstr ""
 "নাম বা উদ্দেশ্য দিয়ে খুঁজুন। নিচের তীর চেপে প্রথম ফলাফলে যান। অনুসন্ধান মুছতে Escape "
 "চাপুন।"
 
-msgid "Expand menu"
-msgstr "মেনু প্রসারিত করুন"
-
-msgid "Collapse menu"
-msgstr "মেনু সংকুচিত করুন"
+msgid "Close navigation"
+msgstr "নেভিগেশন বন্ধ করুন"
 
 msgid "Matches"
 msgstr "ফলাফল"
 
 msgid "No matches. Try a name or task."
 msgstr "কোনো ফলাফল নেই। নাম বা কাজ দিয়ে চেষ্টা করুন।"
+
+msgid "Sections"
+msgstr "বিভাগ"
+
+msgid "Quick access"
+msgstr "দ্রুত অ্যাক্সেস"
+
+msgid "All sections"
+msgstr "সব বিভাগ"
+
+msgid "Expand menu"
+msgstr "মেনু প্রসারিত করুন"
+
+msgid "Collapse menu"
+msgstr "মেনু সংকুচিত করুন"
+
+msgid "Pinned"
+msgstr "পিন করা পৃষ্ঠা"
+
+msgid "No pinned pages yet."
+msgstr "এখনও কোনো পৃষ্ঠা পিন করা হয়নি।"
+
+msgid "Recently viewed"
+msgstr "সম্প্রতি দেখা পৃষ্ঠা"
+
+msgid "No recent pages yet."
+msgstr "সম্প্রতি কোনো পৃষ্ঠা দেখা হয়নি।"
+
+msgid "Ticket actions"
+msgstr "টিকিটের কাজ"
+
+msgid "Advanced search"
+msgstr "উন্নত অনুসন্ধান"
+
+msgid "Loading ticket shortcuts…"
+msgstr "টিকিটের শর্টকাট লোড হচ্ছে…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr "টিকিটের শর্টকাট লোড করা যায়নি। আবার চেষ্টা করতে মেনুটি আবার খুলুন।"
+
+msgid "Use + to pin a destination to Quick access."
+msgstr "দ্রুত অ্যাক্সেসে কোনো পৃষ্ঠা পিন করতে + চাপুন।"
 
 msgid "Dismiss"
 msgstr "বন্ধ করুন"
@@ -841,14 +926,8 @@ msgstr "সাইন আউট করুন"
 msgid "Skip to main content"
 msgstr "মূল বিষয়বস্তুতে যান"
 
-msgid "Menu"
-msgstr "মেনু"
-
 msgid "Primary"
 msgstr "প্রধান"
-
-msgid "Close navigation"
-msgstr "নেভিগেশন বন্ধ করুন"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

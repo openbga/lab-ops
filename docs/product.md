@@ -2587,7 +2587,7 @@ line and the X-Request-ID response header carry; events of scheduled jobs and co
 The Audit review workspace brings together activity from across the laboratory. Staff
 with a laboratory role who hold the capability "Can review access and audit records", which a
 superuser grants to a person or to a role group and no role has otherwise, open it from the
-sidebar's Oversight section. The activity lists show the newest records first, 50 rows a page.
+staff menu's Oversight section. The activity lists show the newest records first, 50 rows a page.
 Changes and Access records follow the reviewer's current ticket and client scope when either team
 or region access is on. Sign-ins covers every account. [Assistants](#assistant-access) shows
 assistant activity. [Inbound API](#inbound-api) shows calls from connected systems. A call with

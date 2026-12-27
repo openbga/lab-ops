@@ -4,9 +4,13 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-26)
+## December 2026 (2026-12-01 to 2026-12-27)
 
 ### High impact
+
+- **Changed:** Pin pages in the staff menu (2026-12-27, Navigation)
+
+  Open Menu to browse sections, search by task or pin frequently used pages to Quick access on any workstation.
 
 - **Added:** Give a ticket rule several triggers (2026-12-26, Ticket rules)
 

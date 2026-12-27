@@ -13,7 +13,14 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from django.urls import reverse
 from django.utils import timezone
-from helpers import contrast_failures, field, make_user, native_select, theme_samples
+from helpers import (
+    contrast_failures,
+    field,
+    make_user,
+    native_select,
+    staff_menu_link,
+    theme_samples,
+)
 from playwright.sync_api import expect
 from test_checklists import open_dialog, submit, switch_account
 from test_documentation import help_article
@@ -134,14 +141,8 @@ def check_help(page, scope, article_id, *, screenshot=None):
     expect(trigger).to_be_focused()
 
 
-def open_register(page, width):
-    if width < 576:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu", exact=True
-        ).press("Enter")
-        drawer = page.get_by_role("dialog", name="Primary")
-        expect(drawer).to_be_focused()
-    link(page.locator("#vr-nav"), "Service disruptions").press("Enter")
+def open_register(page):
+    staff_menu_link(page, "Service disruptions").press("Enter")
     expect(heading(page, "Service disruptions")).to_be_visible()
 
 
@@ -361,7 +362,7 @@ def test_log_restore_and_link_a_disruption_and_correct_an_exercise(
     day = timezone.localdate() - timedelta(days=2)
     start = datetime.combine(day, time(hour=9))
     switch_account(page, supervisor.username, password)
-    open_register(page, width)
+    open_register(page)
     capture("disruptions-empty")
     check_help(page, page.locator(".vr-topbar"), "continuity-list")
 

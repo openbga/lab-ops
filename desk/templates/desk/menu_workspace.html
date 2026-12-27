@@ -1,0 +1,34 @@
+{% load i18n %}{% comment %}
+Workspace menu fragment. Queues and saved views use the ticket list's counted links.
+Recent tickets include only their identifiers for the current staff reader.
+{% endcomment %}
+<div class="vr-menu-groups" data-vr-workspace>
+  <div>
+    <p class="vr-menu-group-title" id="vr-workspace-queues">{% translate "Queues" %}</p>
+    <ul class="vr-nav-list" aria-labelledby="vr-workspace-queues">
+      {% for item in queues %}
+      <li><a class="vr-navlink" href="{{ item.url }}"><span>{{ item.label }}</span> <span class="vr-navlink-count">{{ item.count }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% if saved_views or recent %}
+  <div>
+    {% if saved_views %}
+    <p class="vr-menu-group-title" id="vr-workspace-saved">{% translate "Saved views" %}</p>
+    <ul class="vr-nav-list" aria-labelledby="vr-workspace-saved">
+      {% for item in saved_views %}
+      <li><a class="vr-navlink" href="{{ item.url }}"><span>{{ item.label }}{% if item.note %} <small>{{ item.note }}</small>{% endif %}</span> <span class="vr-navlink-count">{{ item.count }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if recent %}
+    <p class="vr-menu-group-title" id="vr-workspace-recent">{% translate "Recently opened tickets" %}</p>
+    <ul class="vr-nav-list" aria-labelledby="vr-workspace-recent">
+      {% for ticket in recent %}
+      <li><a class="vr-navlink" href="{% url 'desk:request-detail' ticket.ticket_id %}"><span>{{ ticket.number }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>

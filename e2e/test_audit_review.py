@@ -1,5 +1,5 @@
 """Audit review (/audit-review/): the demonstration supervisor, who holds the review capability,
-opens the workspace from the sidebar, filters the access records, exports them and finds both uses
+opens the workspace from the menu, filters the access records, exports them and finds both uses
 listed under Workspace use; on the People tab finds their own count of tickets opened, opens the
 list it counted and exports the summary; at both widths and in both themes. Staff without the
 capability are offered nothing and refused. Synthetic demonstration data only."""
@@ -9,7 +9,7 @@ import io
 import re
 
 import pytest
-from helpers import contrast_failures, sign_in, theme_samples
+from helpers import contrast_failures, expect_no_staff_link, sign_in, staff_menu_link, theme_samples
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
@@ -38,10 +38,7 @@ def test_a_reviewer_filters_exports_and_sees_the_use_recorded(page: Page, demo, 
     page.goto(f"/requests/{ticket.pk}/")  # an access record to review
     expect(page.get_by_role("heading", level=1)).to_contain_text(ticket.number)
 
-    if view.phone:
-        page.goto("/audit-review/changes/")
-    else:
-        page.locator("nav.vr-sidenav").get_by_role("link", name="Audit review").click()
+    staff_menu_link(page, "Audit review").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Audit review")
     expect(rows(page, "Audit review").first).to_be_visible()
     no_sideways_scroll(page)
@@ -148,7 +145,7 @@ def test_a_phone_shows_the_rows_first_and_the_filters_behind_one_button(page: Pa
 def test_staff_without_the_capability_are_offered_nothing_and_refused(page: Page, demo):
     sign_in(page, "demo_client_services", demo.password)
     page.goto("/")
-    expect(page.locator("nav.vr-sidenav").get_by_role("link", name="Audit review")).to_have_count(0)
+    expect_no_staff_link(page, "Audit review")
     for address in ("/audit-review/changes/", "/audit-review/access/export/"):
         response = page.goto(address)
         assert response is not None and response.status == 403, address

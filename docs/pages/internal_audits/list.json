@@ -53,7 +53,7 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Every staff role can open it; the sidebar lists it as Internal audits under Quality. Audit staff are supervisors (the admin role included) and holders of Can conduct internal audits, an explicit grant given in the admin console to a person or a role group; it counts only for an account with a laboratory role, and nobody holds it until it is given."
+        "Every staff role can open it; the staff menu lists it as Internal audits under Quality. Audit staff are supervisors (the admin role included) and holders of Can conduct internal audits, an explicit grant given in the admin console to a person or a role group; it counts only for an account with a laboratory role, and nobody holds it until it is given."
       ]
     },
     {

@@ -8,6 +8,7 @@ from helpers import (
     column_headers,
     make_clients,
     make_user,
+    open_staff_menu,
     pick,
     sign_in,
     sign_out,
@@ -79,10 +80,10 @@ def test_sidebar_collapses_to_an_icon_rail_and_remembers_it(page: Page, demo):
     page.set_viewport_size({"width": 1280, "height": DESKTOP["height"]})
     sign_in(page, "rail_first", PASSWORD)
     page.goto("/clients/")
-    nav = page.get_by_role("navigation", name="Primary")
+    nav = open_staff_menu(page)
     toggle = nav.get_by_role("button", name="Collapse menu")
     expect(toggle).to_have_attribute("aria-expanded", "true")
-    expect(toggle).to_have_attribute("aria-controls", "vr-nav")
+    expect(toggle).to_have_attribute("aria-controls", "vr-menu-sections")
     toggle.focus()
     page.keyboard.press("Enter")
     expand = nav.get_by_role("button", name="Expand menu")
@@ -92,19 +93,25 @@ def test_sidebar_collapses_to_an_icon_rail_and_remembers_it(page: Page, demo):
     # Icons only; the label is still the link's name and shows as a tooltip on keyboard focus.
     clients = nav.get_by_role("link", name="Client organizations", exact=True)
     expect(clients).to_have_attribute("aria-current", "page")
-    assert clients.bounding_box()["width"] < 64
-    clients.focus()
+    section = nav.locator('[data-vr-section="clients"]')
+    expect(section).to_have_attribute("aria-pressed", "true")
+    assert section.bounding_box()["width"] < 64
+    section.focus()
     tooltip = page.locator(".tooltip.vr-nav-tooltip")
-    expect(tooltip).to_have_text("Client organizations")
+    expect(tooltip).to_have_text("Clients")
     box = tooltip.bounding_box()
-    assert box["x"] > clients.bounding_box()["x"] + clients.bounding_box()["width"]
+    assert box["x"] > section.bounding_box()["x"] + section.bounding_box()["width"]
     assert box["x"] + box["width"] <= 1280  # inside the window, not clipped by the rail
 
     page.reload()
+    open_staff_menu(page)
     expect(nav.get_by_role("button", name="Expand menu")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(nav).to_be_hidden()
     sign_out(page)
     sign_in(page, "rail_second", PASSWORD)
     page.goto("/clients/")
+    open_staff_menu(page)
     expect(nav.get_by_role("button", name="Collapse menu")).to_have_attribute(
         "aria-expanded", "true"
     )

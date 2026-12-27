@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 08:30-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -256,6 +256,27 @@ msgctxt "portal menu"
 msgid "Notices"
 msgstr "الإشعارات"
 
+msgid "Improvement"
+msgstr "التحسين"
+
+msgid "Documents and staff"
+msgstr "الوثائق والموظفون"
+
+msgid "Reviews and resources"
+msgstr "المراجعات والموارد"
+
+msgid "Ticket configuration"
+msgstr "إعدادات التذاكر"
+
+msgid "Laboratory operations"
+msgstr "عمليات المختبر"
+
+msgid "Access and data"
+msgstr "الوصول والبيانات"
+
+msgid "Workspace"
+msgstr "مساحة العمل"
+
 msgctxt "notice"
 msgid "Note"
 msgstr "ملاحظة"
@@ -314,6 +335,15 @@ msgstr "التذاكر المفتوحة"
 msgid "Resolved tickets"
 msgstr "التذاكر التي تم حلها"
 
+msgid "Queues"
+msgstr "قوائم الانتظار"
+
+msgid "Saved views"
+msgstr "طرق العرض المحفوظة"
+
+msgid "Recently opened tickets"
+msgstr "التذاكر التي عرضتها مؤخرًا"
+
 msgid "Conversation"
 msgstr "المحادثة"
 
@@ -325,6 +355,9 @@ msgstr "رد جديد"
 
 msgid "Overdue only"
 msgstr "المتأخر فقط"
+
+msgid "Remove unavailable choices"
+msgstr "إزالة الخيارات غير المتاحة"
 
 msgid "Check the sample values."
 msgstr "راجع القيم التجريبية."
@@ -352,9 +385,6 @@ msgstr "القيمة السابقة"
 
 msgid "Changed to"
 msgstr "القيمة الجديدة"
-
-msgid "Remove unavailable choices"
-msgstr "إزالة الخيارات غير المتاحة"
 
 msgid "minutes"
 msgstr "دقائق"
@@ -476,6 +506,9 @@ msgstr "اختر المشغّل أو الشرط أو الإجراء الذي ت�
 msgid "Triggers"
 msgstr "المشغّلات"
 
+msgid "Add trigger"
+msgstr "إضافة مشغّل"
+
 msgid "Done"
 msgstr "تم"
 
@@ -512,9 +545,6 @@ msgstr "هذا المثال لا يستوفي الشروط."
 
 msgid "Match any"
 msgstr "يكفي واحد"
-
-msgid "Add trigger"
-msgstr "إضافة مشغّل"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -780,8 +810,24 @@ msgstr "تم الاحتفاظ بما أدخلته باستثناء كلمات ا
 msgid "Your entries were kept."
 msgstr "تم الاحتفاظ بما أدخلته."
 
+msgid "Clients"
+msgstr "العملاء"
+
+msgid "Pin to Quick access"
+msgstr "تثبيت في الوصول السريع"
+
+msgid "Menu"
+msgstr "القائمة"
+
+msgid "Administrator"
+msgstr "مسؤول النظام"
+
 msgid "Search menu"
 msgstr "البحث في القائمة"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "البحث في كل الصفحات (%(total)s)"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
@@ -790,17 +836,56 @@ msgstr ""
 "ابحث بالاسم أو الغرض. ينقلك السهم لأسفل إلى النتيجة الأولى. يمسح مفتاح "
 "الهروب البحث."
 
-msgid "Expand menu"
-msgstr "توسيع القائمة"
-
-msgid "Collapse menu"
-msgstr "طي القائمة"
+msgid "Close navigation"
+msgstr "إغلاق التنقل"
 
 msgid "Matches"
 msgstr "النتائج"
 
 msgid "No matches. Try a name or task."
 msgstr "لا توجد نتائج. جرّب اسمًا أو مهمة."
+
+msgid "Sections"
+msgstr "الأقسام"
+
+msgid "Quick access"
+msgstr "الوصول السريع"
+
+msgid "All sections"
+msgstr "كل الأقسام"
+
+msgid "Expand menu"
+msgstr "توسيع القائمة"
+
+msgid "Collapse menu"
+msgstr "طي القائمة"
+
+msgid "Pinned"
+msgstr "الصفحات المثبتة"
+
+msgid "No pinned pages yet."
+msgstr "لم تُثبَّت أي صفحات بعد."
+
+msgid "Recently viewed"
+msgstr "الصفحات الأخيرة"
+
+msgid "No recent pages yet."
+msgstr "لا توجد صفحات حديثة بعد."
+
+msgid "Ticket actions"
+msgstr "إجراءات التذاكر"
+
+msgid "Advanced search"
+msgstr "بحث متقدم"
+
+msgid "Loading ticket shortcuts…"
+msgstr "جارٍ تحميل اختصارات التذاكر…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr "تعذّر تحميل اختصارات التذاكر. أعد فتح القائمة للمحاولة مرة أخرى."
+
+msgid "Use + to pin a destination to Quick access."
+msgstr "اضغط على + لتثبيت صفحة في الوصول السريع."
 
 msgid "Dismiss"
 msgstr "إغلاق"
@@ -872,14 +957,8 @@ msgstr "تسجيل الخروج"
 msgid "Skip to main content"
 msgstr "الانتقال إلى المحتوى الرئيسي"
 
-msgid "Menu"
-msgstr "القائمة"
-
 msgid "Primary"
 msgstr "الرئيسي"
-
-msgid "Close navigation"
-msgstr "إغلاق التنقل"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

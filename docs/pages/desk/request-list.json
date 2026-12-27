@@ -25,7 +25,7 @@
     {
       "title": "Find a ticket",
       "steps": [
-        "To search across your queues, choose [[All tickets]] first.",
+        "To search across your queues, choose [[All tickets]] first. You can also open Menu and choose Advanced search under Quick access or Service desk to open All tickets with More filters expanded.",
         "Type a number, subject, organization, contact, caller or reference in [[Search]] and select [[Apply]].",
         "To find tagged tickets, open [[More filters]], choose a [[Tag]] and select [[Apply]].",
         "To narrow by location, open [[More filters]]. Where available, [[Region]], [[Performing laboratory]] and [[Group by]] appear first. Choose either location filter or both, then select [[Apply]]."
@@ -163,7 +163,7 @@
       "items": [
         {
           "label": "Keyboard shortcuts",
-          "description": "Enable this choice in Display. Use unmodified letters. They pause in fields, menus and dialogs. All actions are also available through the ordinary controls."
+          "description": "When the top bar shows Find, press / outside a text field to focus it. Enable this choice in Display. Use unmodified letters. They pause in fields, menus and dialogs. All actions are also available through the ordinary controls."
         },
         {
           "label": "J and K",

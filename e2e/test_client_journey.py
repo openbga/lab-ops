@@ -6,7 +6,7 @@ import re
 
 import pytest
 from conftest import DESKTOP, NARROW
-from helpers import field, make_user, sign_in
+from helpers import field, make_user, sign_in, staff_menu_link
 from playwright.sync_api import Page, expect
 
 ORGANIZATION = "E2E Synthetic Diagnostics Group"
@@ -28,17 +28,16 @@ def test_new_client_organization_and_its_portal_user(page: Page, demo, viewport)
     sign_in(page, "e2e_owner", demo.password)
     expect(page.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
     page.get_by_role("link", name="My work", exact=True).click()
-    # The primary navigation; on a phone it is a drawer, which Bootstrap gives the dialog role.
-    nav = page.locator("#vr-nav")
     if phone:
         thumbbar = page.get_by_role("navigation", name="Quick actions")
         expect(thumbbar.get_by_role("link", name="Find", exact=True)).to_be_visible()
         thumbbar.get_by_role("button", name="Menu").click()
-    expect(nav.get_by_role("link", name="Client organizations")).to_be_visible()
-    expect(nav.get_by_role("link", name="Accounts & roles")).to_be_visible()
+    expect(staff_menu_link(page, "Client organizations")).to_be_visible()
+    expect(staff_menu_link(page, "Accounts & roles")).to_be_visible()
+    nav = page.locator("#vr-nav")
+    nav.get_by_role("button", name="Close navigation").click()
+    expect(nav).to_be_hidden()
     if phone:
-        nav.get_by_role("button", name="Close navigation").click()
-        expect(nav.get_by_role("link", name="Client organizations")).to_be_hidden()
         # The primary action is within thumb reach: in the bottom quarter of the screen.
         box = page.get_by_role("link", name="New organization").first.bounding_box()
         assert box["y"] > viewport["height"] * 0.75 and box["height"] >= 44
@@ -103,7 +102,7 @@ def test_new_client_organization_and_its_portal_user(page: Page, demo, viewport)
     expect(page.get_by_text("E2E Synthetic Practice Lead")).to_be_visible()
     expect(page.get_by_text("Example Family Clinic")).to_have_count(0)
     expect(page.get_by_text("Synthetic Office Manager")).to_have_count(0)
-    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+    expect(page.locator("#vr-nav")).to_have_count(0)
     expect(page.get_by_role("navigation", name="Quick actions")).to_have_count(0)
     if phone:
         home = page.get_by_role("navigation", name="Portal").get_by_role("link", name="Home")

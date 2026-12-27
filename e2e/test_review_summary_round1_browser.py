@@ -163,7 +163,7 @@ def test_list_actions_help_sidebar_and_overdue_destination(page, demo, account, 
     panel.get_by_role("button", name="Close documentation").click()
     actions.get_by_role("link", name="Audit summary").click()
     expect(page).to_have_url(re.compile(r"/audits/summary/$"))
-    current = page.get_by_role("navigation", name="Primary").locator('[aria-current="page"]')
+    current = page.locator('#vr-nav .vr-nav-section [aria-current="page"]')
     expect(current).to_have_text("Internal audits")
     expect(current).to_have_attribute("href", url("list"))
     expect(

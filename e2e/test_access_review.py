@@ -10,7 +10,7 @@ import re
 import pytest
 from conftest import NARROW
 from django.contrib.auth import get_user_model
-from helpers import field, native_select, sign_in
+from helpers import expect_no_staff_link, field, native_select, sign_in, staff_menu_link
 from playwright.sync_api import Page, expect
 
 from audit_review import access_report
@@ -36,7 +36,7 @@ def rows(page: Page, name: str):
 
 def test_a_reviewer_reads_filters_sorts_and_exports_the_accounts(page: Page, demo):
     sign_in(page, REVIEWER, demo.password)
-    page.locator("nav.vr-sidenav").get_by_role("link", name="Access review").click()
+    staff_menu_link(page, "Access review").click()
     expect(page).to_have_url(re.compile(r"/access-review/accounts/$"))
     expect(page.get_by_role("heading", level=1)).to_have_text("Access review")
     table = rows(page, "Access review")
@@ -167,9 +167,7 @@ def test_a_phone_fits_both_tabs_as_cards_with_the_filters_in_a_sheet(page: Page,
 def test_staff_without_the_capability_are_offered_nothing_and_refused(page: Page, demo):
     sign_in(page, "demo_client_services", demo.password)
     page.goto("/")
-    expect(page.locator("nav.vr-sidenav").get_by_role("link", name="Access review")).to_have_count(
-        0
-    )
+    expect_no_staff_link(page, "Access review")
     for address in (ACCOUNTS, UNUSED, f"{UNUSED}period/"):
         response = page.goto(address)
         assert response is not None and response.status == 403, address

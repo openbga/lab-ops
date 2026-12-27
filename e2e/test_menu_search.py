@@ -2,6 +2,7 @@
 
 import pytest
 from conftest import DESKTOP, NARROW
+from helpers import open_staff_menu, staff_menu_link
 from playwright.sync_api import expect
 
 from core.models import UserPreference
@@ -18,11 +19,19 @@ def test_menu_search_by_purpose(page, sign_in_as, viewport):
     page.keyboard.press("Control+k")
     search = nav.get_by_role("searchbox", name="Search menu")
     expect(search).to_be_focused()
-    results = nav.get_by_role("link")
-    status = nav.get_by_role("status")
+    trigger = page.locator('button[aria-controls="vr-nav"]:visible')
+    expect(trigger).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("Escape")
+    expect(trigger).to_be_focused()
+    expect(trigger).to_have_attribute("aria-expanded", "false")
+    page.keyboard.press("Control+k")
+    expect(search).to_be_focused()
+    results = nav.locator("[data-vr-destination]").get_by_role("link")
+    status = nav.locator(".vr-menu-result")
     expect(status).to_be_empty()
     original = results.count()
-    assert original > 10
+    assert original > 0
+    assert nav.locator(".vr-nav-section a.vr-navlink").count() > 10
 
     # The purpose, summary, common tasks and names no other page uses come from its own guide.
     for query, name in [
@@ -51,11 +60,25 @@ def test_menu_search_by_purpose(page, sign_in_as, viewport):
         expect(results).to_have_accessible_name(name)
         expect(nav.locator(".vr-menu-reason")).to_have_count(0)
     search.fill("metadata hosts")
+    pin = nav.get_by_role("button", name="Pin to Quick access · Assistant access")
+    with page.expect_response("**/preferences/"):
+        pin.click()
+    expect(pin).to_have_attribute("aria-pressed", "true")
+    expect(search).to_have_value("metadata hosts")
     search.press("ArrowDown")
     expect(results).to_be_focused()
     results.press("ArrowUp")
     expect(search).to_be_focused()
 
+    search.fill("ticket")
+    search.press("ArrowDown")
+    first = nav.get_by_role("link").first
+    expect(first).to_be_focused()
+    first.press("Escape")
+    search.fill("waiting on client")
+    expect(nav.get_by_role("link", name="Waiting on client Tickets")).to_have_attribute(
+        "href", "/requests/?view=waiting-client"
+    )
     search.fill("quality capa")
     expect(results).to_have_count(2)
     expect(results.first).to_have_attribute("href", "/quality/capas/")
@@ -86,11 +109,12 @@ def test_menu_search_by_purpose(page, sign_in_as, viewport):
 def test_menu_search_respects_access_and_keeps_the_rail_preference(page, sign_in_as):
     page.set_viewport_size(DESKTOP)
     sign_in_as("technical")
-    nav = page.locator("#vr-nav")
+    nav = open_staff_menu(page)
     search = nav.get_by_role("searchbox", name="Search menu")
     with page.expect_response("**/preferences/"):
         nav.get_by_role("button", name="Collapse menu").click()
-    expect(search).to_be_hidden()
+    page.keyboard.press("Escape")
+    expect(nav).to_be_hidden()
     page.keyboard.press("Meta+k")
     expect(search).to_be_focused()
     for query in ("opening hours", "security settings", "audit seals", "setup ticket"):
@@ -100,7 +124,10 @@ def test_menu_search_respects_access_and_keeps_the_rail_preference(page, sign_in
     expect(search).to_have_value("")
     search.press("Escape")
     expect(search).to_be_hidden()
+    open_staff_menu(page)
     expect(nav.get_by_role("button", name="Expand menu")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(nav).to_be_hidden()
     assert (
         UserPreference.objects.get(user__username="demo_technical", key="nav.collapsed").value
         is True
@@ -111,3 +138,177 @@ def test_menu_search_respects_access_and_keeps_the_rail_preference(page, sign_in
     expect(lookup).to_be_focused()
     expect(lookup).to_have_value("keep typing")
     assert not page.console_errors
+
+
+@pytest.mark.parametrize("viewport", [DESKTOP, NARROW], ids=["desktop", "phone"])
+def test_quick_access_uses_authorized_destinations(page, sign_in_as, viewport):
+    page.set_viewport_size(viewport)
+    sign_in_as("admin")
+    link = staff_menu_link(page, "Security settings")
+    menu = page.locator("#vr-nav")
+    expect(menu.get_by_text("Access and data", exact=True)).to_be_visible()
+    pin = menu.get_by_role("button", name="Pin to Quick access · Security settings", exact=True)
+    with page.expect_response("**/preferences/") as saved:
+        pin.click()
+    assert saved.value.ok
+    expect(pin).to_have_attribute("aria-pressed", "true")
+    with page.expect_response("**/preferences/") as saved:
+        link.click()
+    assert saved.value.ok
+    expect(page.get_by_role("heading", level=1)).to_have_text("Security settings")
+
+    open_staff_menu(page)
+    if viewport == NARROW:
+        menu.locator("[data-vr-choose-section]").click()
+    menu.locator('[data-vr-section="quick"]').click()
+    pinned = menu.locator('[data-vr-menu-shortcuts="nav.pins"]')
+    recent = menu.locator('[data-vr-menu-shortcuts="nav.recent"]')
+    expect(pinned.get_by_role("link")).to_have_text("Security settings")
+    expect(recent.get_by_role("link")).to_have_count(0)
+    with page.expect_response("**/preferences/"):
+        pinned.get_by_role("button").click()
+    expect(pinned.get_by_role("link")).to_have_count(0)
+    expect(recent.get_by_role("link")).to_have_text("Security settings")
+    expect(recent.get_by_role("button")).to_be_focused()
+    search = menu.get_by_role("searchbox")
+    search.fill("audit seals")
+    expect(menu.get_by_role("link")).to_have_count(1)
+    expect(menu.get_by_role("link")).to_have_text("Security settings")
+    assert not page.console_errors
+
+
+def test_stale_preferences_cannot_restore_restricted_pages(page, sign_in_as):
+    from accounts.models import User
+
+    sign_in_as("technical")
+    user = User.objects.get(username="demo_technical")
+    for key in ("nav.pins", "nav.recent"):
+        UserPreference.objects.update_or_create(
+            user=user, key=key, defaults={"value": ["security-settings", "accounts-roles"]}
+        )
+    page.reload()
+    menu = open_staff_menu(page)
+    menu.locator('[data-vr-section="quick"]').click()
+    expect(menu.locator("[data-vr-menu-shortcuts] a")).to_have_count(0)
+    expect(menu.get_by_role("link", name="Security settings", include_hidden=True)).to_have_count(0)
+    expect(menu.get_by_role("link", name="Accounts & roles", include_hidden=True)).to_have_count(0)
+    expect(menu.get_by_text("No pinned pages yet.")).to_be_visible()
+    expect(menu.get_by_text("No recent pages yet.")).to_be_visible()
+    assert not page.console_errors
+
+
+def test_refused_pin_is_reported_inside_the_menu(page, sign_in_as):
+    sign_in_as("technical")
+    page.route("**/preferences/", lambda route: route.fulfill(status=400))
+    menu = open_staff_menu(page)
+    pin = menu.get_by_role("button", name="Pin to Quick access · Dashboard")
+    pin.press("Space")
+    expect(menu.get_by_role("alert")).to_contain_text("applies to this page only")
+    expect(pin).to_be_focused()
+    expect(page.locator("main [data-vr-request-error]")).to_have_count(0)
+
+
+@pytest.mark.parametrize("viewport", [DESKTOP, NARROW], ids=["desktop", "phone"])
+def test_workspace_shortcuts_only_load_in_the_open_menu(page, sign_in_as, viewport):
+    page.set_viewport_size(viewport)
+    visits = []
+    page.on(
+        "request",
+        lambda request: (
+            visits.append(request) if request.url.endswith("/requests/menu-workspace/") else None
+        ),
+    )
+    sign_in_as("admin")
+    assert visits == []
+    menu = open_staff_menu(page)
+    queues = menu.get_by_role("list", name="Queues")
+    expect(queues.get_by_role("link")).to_have_count(5)
+    assert len(visits) == 1
+    expect(queues.get_by_role("link").last).to_have_attribute("href", "/requests/?view=all")
+    search = menu.get_by_role("searchbox")
+    search.fill("no-such-destination")
+    expect(menu.get_by_role("link")).to_have_count(0)
+    search.press("Escape")
+    expect(queues).to_be_visible()
+    assert len(visits) == 1
+    search.press("Escape")
+    expect(menu).to_be_hidden()
+    expect(menu.locator("[data-vr-workspace]")).to_have_count(0)
+    page.route("**/requests/menu-workspace/", lambda route: route.fulfill(status=403))
+    open_staff_menu(page)
+    expect(menu.get_by_role("alert")).to_contain_text("Ticket shortcuts could not load")
+    expect(queues).to_have_count(0)
+    expect(menu.get_by_role("link", name="Dashboard")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    page.unroute("**/requests/menu-workspace/")
+    open_staff_menu(page)
+    queues.get_by_role("link").last.click()
+    page.wait_for_url("**/requests/?view=all")
+    expect(page.get_by_role("heading", level=1)).to_have_text("All tickets")
+
+
+@pytest.mark.parametrize("viewport", [DESKTOP, NARROW], ids=["desktop", "phone"])
+def test_ticket_actions_leave_only_one_dialog_and_focus_the_right_control(
+    page, sign_in_as, viewport
+):
+    page.set_viewport_size(viewport)
+    sign_in_as("admin")
+    menu = open_staff_menu(page)
+    if viewport == NARROW:
+        menu.locator("[data-vr-choose-section]").click()
+    menu.locator('[data-vr-section="quick"]').click()
+    menu.get_by_role("link", name="New ticket").click()
+    expect(page.locator("#vr-form-title")).to_have_text("New ticket")
+    expect(menu).to_be_hidden()
+    expect(page.locator('[aria-modal="true"]')).to_have_count(1)
+    page.keyboard.press("Escape")
+    expect(page.locator('button[aria-controls="vr-nav"]:visible')).to_be_focused()
+
+    # Both the link from another page and the fragment on the current All tickets list.
+    for section in ("desk", "quick"):
+        menu = open_staff_menu(page)
+        if viewport == NARROW:
+            menu.locator("[data-vr-choose-section]").click()
+        menu.locator(f'[data-vr-section="{section}"]').click()
+        menu.get_by_role("link", name="Advanced search").click()
+        expect(menu).to_be_hidden()
+        more = page.locator("#ticket-list .vr-grid-more")
+        expect(more).to_be_visible()
+        expect(page.locator("#ticket-list .vr-grid-search input")).to_be_focused()
+        assert page.url.endswith("/requests/?view=all")
+        if viewport == NARROW:
+            page.keyboard.press("Escape")
+            expect(page.locator("#ticket-list .vr-grid-sheet")).to_be_hidden()
+        else:
+            page.get_by_role("button", name="More filters").click()
+            expect(more).to_be_hidden()
+    assert not page.console_errors
+
+
+def test_menu_returns_focus_to_the_visible_trigger_after_rotation(page, sign_in_as):
+    page.set_viewport_size(NARROW)
+    sign_in_as("technical")
+    for width in (844, 390):
+        menu = open_staff_menu(page)
+        page.set_viewport_size({"width": width, "height": 700})
+        page.keyboard.press("Escape")
+        expect(menu).to_be_hidden()
+        expect(page.locator('button[aria-controls="vr-nav"]:visible')).to_be_focused()
+
+
+def test_unsaved_recent_visit_leaves_focus_in_find(page, sign_in_as):
+    sign_in_as("technical")
+    held = []
+    page.route("**/preferences/", lambda route: held.append(route))
+    with page.expect_request("**/preferences/") as saving:
+        page.locator(".vr-topbar").get_by_role("link", name="Clients", exact=True).click()
+    lookup = page.locator("#vr-lookup-q")
+    lookup.fill("unfinished")
+    assert saving.value.post_data_json["key"] == "nav.recent"
+    with page.expect_response("**/preferences/"):
+        held[0].fulfill(status=400, body="Too many saved preferences.")
+    page.wait_for_load_state("networkidle")
+    expect(lookup).to_be_focused()
+    expect(lookup).to_have_value("unfinished")
+    expect(page.locator("[data-vr-request-error]")).to_have_count(0)

@@ -42,7 +42,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Every staff role can open it; client portal accounts and accounts without a staff role are refused. It is reached from Audit summary on the Internal audits list, and the sidebar marks it under Internal audits.",
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Every staff role can open it; client portal accounts and accounts without a staff role are refused. It is reached from Audit summary on the Internal audits list, and the staff menu marks it under Internal audits.",
         "The page only reads: opening it changes no audit, finding or programme and records no history event. The laboratory's date is read when the page starts to be drawn, and every table is then counted from one reading of the records. The twelve months are the current calendar month and the eleven before it, in the laboratory's time zone. Reload the page to count again.",
         "The page shows counts, finding classes, item areas and each programme's number, title, period and status. It never shows what was found, the evidence, the requirement or the text of an audit."
       ]

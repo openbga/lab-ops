@@ -487,7 +487,16 @@
           }
           close();
         } else if (route) {
-          load(url.href, link);
+          var menu = link.closest("#vr-nav.show");
+          if (menu) {
+            // Finish dismissing the menu before starting the form's focus trap.
+            menu.addEventListener("hidden.bs.offcanvas", function () {
+              load(url.href, document.activeElement);
+            }, { once: true });
+            window.bootstrap.Offcanvas.getInstance(menu).hide();
+          } else {
+            load(url.href, link);
+          }
         } else {
           window.location.assign(url.href);
         }

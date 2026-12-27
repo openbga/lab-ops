@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 08:30-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -242,6 +242,27 @@ msgctxt "portal menu"
 msgid "Notices"
 msgstr "Avisos"
 
+msgid "Improvement"
+msgstr "Mejora"
+
+msgid "Documents and staff"
+msgstr "Documentos y personal"
+
+msgid "Reviews and resources"
+msgstr "Revisiones y recursos"
+
+msgid "Ticket configuration"
+msgstr "Configuración de tickets"
+
+msgid "Laboratory operations"
+msgstr "Operaciones del laboratorio"
+
+msgid "Access and data"
+msgstr "Acceso y datos"
+
+msgid "Workspace"
+msgstr "Espacio de trabajo"
+
 msgctxt "notice"
 msgid "Note"
 msgstr "Nota"
@@ -301,6 +322,15 @@ msgstr "Tickets abiertos"
 msgid "Resolved tickets"
 msgstr "Tickets resueltos"
 
+msgid "Queues"
+msgstr "Colas"
+
+msgid "Saved views"
+msgstr "Vistas guardadas"
+
+msgid "Recently opened tickets"
+msgstr "Tickets consultados recientemente"
+
 msgid "Conversation"
 msgstr "Conversación"
 
@@ -312,6 +342,9 @@ msgstr "Nueva respuesta"
 
 msgid "Overdue only"
 msgstr "Solo vencidos"
+
+msgid "Remove unavailable choices"
+msgstr "Quitar las opciones no disponibles"
 
 msgid "Check the sample values."
 msgstr "Revise los valores de ejemplo."
@@ -339,9 +372,6 @@ msgstr "Valor anterior"
 
 msgid "Changed to"
 msgstr "Valor nuevo"
-
-msgid "Remove unavailable choices"
-msgstr "Quitar las opciones no disponibles"
 
 msgid "minutes"
 msgstr "minutos"
@@ -469,6 +499,9 @@ msgstr ""
 msgid "Triggers"
 msgstr "Desencadenantes"
 
+msgid "Add trigger"
+msgstr "Añadir desencadenante"
+
 msgid "Done"
 msgstr "Listo"
 
@@ -505,9 +538,6 @@ msgstr "Este ejemplo no cumple las condiciones."
 
 msgid "Match any"
 msgstr "Basta uno"
-
-msgid "Add trigger"
-msgstr "Añadir desencadenante"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -776,8 +806,24 @@ msgstr ""
 msgid "Your entries were kept."
 msgstr "Se han conservado sus datos."
 
+msgid "Clients"
+msgstr "Clientes"
+
+msgid "Pin to Quick access"
+msgstr "Anclar al acceso rápido"
+
+msgid "Menu"
+msgstr "Menú"
+
+msgid "Administrator"
+msgstr "Administrador"
+
 msgid "Search menu"
 msgstr "Buscar en el menú"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "Buscar en las %(total)s páginas"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
@@ -786,17 +832,58 @@ msgstr ""
 "Busque por nombre o finalidad. La flecha abajo lleva al primer resultado. "
 "Escape borra la búsqueda."
 
-msgid "Expand menu"
-msgstr "Expandir el menú"
-
-msgid "Collapse menu"
-msgstr "Contraer el menú"
+msgid "Close navigation"
+msgstr "Cerrar la navegación"
 
 msgid "Matches"
 msgstr "Coincidencias"
 
 msgid "No matches. Try a name or task."
 msgstr "Sin coincidencias. Pruebe con un nombre o una tarea."
+
+msgid "Sections"
+msgstr "Secciones"
+
+msgid "Quick access"
+msgstr "Acceso rápido"
+
+msgid "All sections"
+msgstr "Todas las secciones"
+
+msgid "Expand menu"
+msgstr "Expandir el menú"
+
+msgid "Collapse menu"
+msgstr "Contraer el menú"
+
+msgid "Pinned"
+msgstr "Páginas ancladas"
+
+msgid "No pinned pages yet."
+msgstr "Aún no hay páginas ancladas."
+
+msgid "Recently viewed"
+msgstr "Páginas recientes"
+
+msgid "No recent pages yet."
+msgstr "Aún no hay páginas recientes."
+
+msgid "Ticket actions"
+msgstr "Acciones de tickets"
+
+msgid "Advanced search"
+msgstr "Búsqueda avanzada"
+
+msgid "Loading ticket shortcuts…"
+msgstr "Cargando accesos directos a tickets…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr ""
+"No se pudieron cargar los accesos directos a los tickets. Vuelva a abrir el "
+"menú para intentarlo de nuevo."
+
+msgid "Use + to pin a destination to Quick access."
+msgstr "Use + para anclar una página al acceso rápido."
 
 msgid "Dismiss"
 msgstr "Cerrar"
@@ -868,14 +955,8 @@ msgstr "Cerrar sesión"
 msgid "Skip to main content"
 msgstr "Ir al contenido principal"
 
-msgid "Menu"
-msgstr "Menú"
-
 msgid "Primary"
 msgstr "Principal"
-
-msgid "Close navigation"
-msgstr "Cerrar la navegación"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

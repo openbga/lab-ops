@@ -14,7 +14,7 @@ import pytest
 from conftest import NARROW
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from helpers import field, native_select, sign_in
+from helpers import expect_no_staff_link, field, native_select, sign_in
 from playwright.sync_api import Page, expect
 from signing_helpers import fill_signature
 
@@ -346,9 +346,7 @@ def test_staff_without_the_capability_are_refused_the_reviews(page: Page, demo):
     seeded = AccessReview.objects.get()
     sign_in(page, "demo_technical", demo.password)
     page.goto("/")
-    expect(page.locator("nav.vr-sidenav").get_by_role("link", name="Access review")).to_have_count(
-        0
-    )
+    expect_no_staff_link(page, "Access review")
     for address in (REVIEWS, NEW, f"{REVIEWS}{seeded.pk}/"):
         response = page.goto(address)
         assert response is not None and response.status == 403, address

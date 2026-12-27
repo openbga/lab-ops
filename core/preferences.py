@@ -4,6 +4,7 @@ Keys and the values they accept:
   grid:<grid>:v<version>  {"order": [column id, …], "hidden": [column id, …]}, static/js/grid.js
   page:<view name>        {"per_page": 25 | 50 | 100, "sort": "<-column>"}, the middleware below
   nav.collapsed           true | false, static/js/sidebar.js
+  nav.pins, nav.recent    ordered lists of staff destination keys, static/js/sidebar.js
   desk.split              true | false, static/js/ticket-workspace.js
   desk.shortcuts          true | false, static/js/ticket-shortcuts.js
   whats_new.seen          {"date": "YYYY-MM-DD", "ids": [entry id, …]}, set by the What's new
@@ -54,6 +55,7 @@ TIME_ZONE_KEY = "display.timezone"
 LANGUAGE_KEY = "display.language"
 WHATS_NEW_KEY = "whats_new.seen"  # written only by the What's new page, never by /preferences/
 DISPLAY_FLAGS = ("nav.collapsed", "desk.split", "desk.shortcuts")
+NAV_LISTS = ("nav.pins", "nav.recent")
 CLIENT_KEYS = re.compile(r"^(grid:|nav\.|desk\.(split|shortcuts)$)")
 
 
@@ -63,6 +65,19 @@ def _columns(value):
         and len(value) <= 60
         and all(isinstance(item, str) and COLUMN_ID.match(item) for item in value)
     )
+
+
+def _destinations(key, value):
+    """Only distinct staff destination keys. The menu still decides which items are visible."""
+    from core.templatetags.navigation import STAFF_NAV
+
+    limit = 5 if key == "nav.recent" else len(STAFF_NAV)
+    if not isinstance(value, list) or len(value) > limit:
+        return False
+    keys = {item.key for item in STAFF_NAV}
+    if not all(isinstance(item, str) and item in keys for item in value):
+        return False
+    return len(value) == len(set(value))
 
 
 def clean(key, value):
@@ -84,6 +99,8 @@ def clean(key, value):
         return cleaned or None
     if key in DISPLAY_FLAGS or key == "notifications.email":
         return value if isinstance(value, bool) else None
+    if key in NAV_LISTS:
+        return value if _destinations(key, value) else None
     if key == TIME_ZONE_KEY:
         return value if isinstance(value, str) and (value, value) in zone_choices() else None
     if key == LANGUAGE_KEY:
@@ -334,7 +351,9 @@ def preference(request):
     try:
         data = json.loads(request.body)
         key, value = data["key"], data["value"]
-        if not isinstance(key, str) or not (GRID_KEY.match(key) or key in DISPLAY_FLAGS):
+        if not isinstance(key, str) or not (
+            GRID_KEY.match(key) or key in DISPLAY_FLAGS or key in NAV_LISTS
+        ):
             raise ValueError("Unknown preference.")
         save(request, key, value)
     except (ValueError, KeyError, TypeError) as error:

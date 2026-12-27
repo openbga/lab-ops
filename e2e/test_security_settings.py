@@ -7,7 +7,7 @@ import re
 import pytest
 from conftest import DESKTOP, NARROW
 from django.urls import reverse
-from helpers import field, sign_in, sign_out
+from helpers import expect_no_staff_link, field, sign_in, sign_out, staff_menu_link
 from playwright.sync_api import Page, expect
 
 from core.models import AuditEvent, LabContact
@@ -21,7 +21,7 @@ OVERFLOW = "() => document.documentElement.scrollWidth - window.innerWidth"
 def test_admin_edits_a_contact_and_staff_read_it_on_the_profile(page: Page, demo):
     page.set_viewport_size({"width": 1280, "height": 900})
     sign_in(page, "demo_admin", demo.password)
-    page.get_by_role("link", name="Security settings", exact=True).click()
+    staff_menu_link(page, "Security settings").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Security settings")
     main = page.get_by_role("main")
     for title in ("Sign-in", "Sessions", "Patient information", "Connection"):
@@ -87,5 +87,5 @@ def test_admin_edits_a_contact_and_staff_read_it_on_the_profile(page: Page, demo
     expect(contacts).to_contain_text("Example Privacy Desk")
     expect(contacts.get_by_role("link", name="Privacy contact", exact=True)).to_have_count(0)
     expect(contacts.get_by_role("link", name="Security contact", exact=True)).to_have_count(0)
-    expect(page.get_by_role("link", name="Security settings", exact=True)).to_have_count(0)
+    expect_no_staff_link(page, "Security settings")
     assert page.goto("/lab/security/").status == 403

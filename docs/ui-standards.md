@@ -38,7 +38,7 @@ and widgets so navigation, forms and tables behave consistently across the appli
   the line diagram's CSS dots, rings, ticks and stubs (section 12). To add an icon, copy its `<symbol>` from the pinned
   `bootstrap-icons` package (`icons/<name>.svg`: its `viewBox` and inner markup, unchanged) into
   `icons.svg`, then run `tests/test_icons.py`.
-- One term per thing. The sidebar label, the page title, the breadcrumb and the button that
+- One term per thing. The menu label, the page title, the breadcrumb and the button that
   leads to a page use the same words (section 9).
 - The server decides. Hidden controls are a courtesy; every rule here sits on top of server-side
   authorization and validation, never in place of them.
@@ -60,12 +60,16 @@ Every page is one of these. The type fixes its header, layout and navigation beh
 
 ## 3. Navigation
 
-1. The sidebar owns work destinations. Show destinations for the account’s effective roles and
+1. The staff menu owns work destinations. Show destinations for the account’s effective roles and
    explicit capabilities, combine them across roles, and omit empty sections. Existing record
    links and direct pages retain their authorization even when their destination is absent from
-   the sidebar. Give each destination one permanent place in navigation. Search menu can show
-   direct links to matching tabs of destinations available in the menu.
-2. Use section tabs for sibling lists under one sidebar item or sibling views of one action.
+   the menu. Give each destination one permanent place in navigation. Search menu can show
+   direct links to matching tabs of destinations available in the menu. Menu opens over the
+   page. Keep the section list visible from 992px and use a section picker below that width.
+   Quick access uses the same authorized destinations. Give Dashboard, Tickets and Clients
+   direct links in the top bar when they fit. Ctrl+K or Command+K opens Search menu outside
+   text fields and dialogs. Escape clears the search before closing the menu.
+2. Use section tabs for sibling lists under one menu item or sibling views of one action.
    Aim for two to six lists. Audit review and Quality have larger sets. Declare tab sets in
    `core/templatetags/navigation.py`.
    They are links with their own URLs, rendered by `includes/section_tabs.html` directly under
@@ -75,14 +79,14 @@ Every page is one of these. The type fixes its header, layout and navigation beh
    The view supplies `toc` as pairs of heading id and label in reading order. All the sections
    remain on the page. Following a link takes focus to the heading. As the page scrolls, the
    link for the section being read has `aria-current="location"`.
-4. Each list, overview, record, form and action page maps to one sidebar item. Mark that item
+4. Each list, overview, record, form and action page maps to one menu item. Mark that item
    current only when it is visible for the account; a permitted page whose destination is absent
    marks none. Pages reached from the user menu (password, two-factor) also mark none. The
-   mapping from route to sidebar item is declared in one place and checked by a test (section
+   mapping from route to menu item is declared in one place and checked by a test (section
    11). A route shared by two kinds of record is declared as shared (`SHARED_ROUTES`), and the
    view names the item for the record at hand.
 5. Breadcrumbs appear on every record, form, action, entry and document page, and never on lists
-   or overviews. The trail is `Sidebar item › Record identifier › Action`; the last crumb is the
+   or overviews. The trail is `Menu item › Record identifier › Action`; the last crumb is the
    current page and is not a link. Under a tabbed section the trail is `Section › Tab › …`, where
    the section is text and the tab links to its list. Rendered by `includes/breadcrumbs.html`.
    There is no separate Back link.
@@ -95,7 +99,7 @@ Every page is one of these. The type fixes its header, layout and navigation beh
 
 ### Context column
 
-From 1200px a staff page can have one column between the sidebar and the content for navigation
+From 1200px a staff page can have one column beside the content for navigation
 within the current destination. It stays in view when the page scrolls. It contains either
 "On this page" links or the queues of a workspace. Keep actions, filters, facts and help out of
 the column. Keep section tabs under the page header. Pages without this navigation keep the
@@ -114,7 +118,7 @@ The full page header uses the blocks in `templates/layouts/document.html` in thi
 | Part | Block | Rule |
 | --- | --- | --- |
 | Breadcrumbs | `breadcrumbs` | Section 3, rule 5 |
-| Title | `page_heading` | List and overview: the sidebar label. Record: the record's identifier. Form: `New <thing>` or `Edit <identifier>`. Action: the same words as the button that opened it |
+| Title | `page_heading` | List and overview: the menu label. Record: the record's identifier. Form: `New <thing>` or `Edit <identifier>`. Action: the same words as the button that opened it |
 | Dateline | `page_dateline` | When present, place it directly under the title |
 | Key facts | `page_meta` | Record pages: status first (section 8), then at most four facts that identify the record. Not used for prose |
 | Description | `page_intro` | At most one sentence, under the title. Explanatory text never floats between the header and the first panel |
@@ -281,7 +285,7 @@ Read-only records, search, filter controls and sign-in use their own pages.
 | Panel or table card | `{% panel %}` (`includes/panel.html`): `h2`, count, header actions, body, footer; `table=True` for a table card |
 | List rows or their state | `{% list_results %}` (`includes/list_results.html`): the table and pagination, or the empty, no-results or filter-error state |
 | Notice inside a page | `{% notice %}` (`includes/notice.html`): the tone's alert variant opening with `includes/status.html` in its `plain` form; `role="alert"` when it blocks the task, otherwise `role="status"` |
-| Result of the last action | Django message at the top of the next page (`includes/messages.html`, rendered as a notice); it stays until dismissed or the next navigation. No toasts: a failed background request shows a dismissible danger notice in the same place (`<template id="vr-request-error">`) |
+| Result of the last action | Django message at the top of the next page (`includes/messages.html`, rendered as a notice); it stays until dismissed or the next navigation. No toasts: a failed background request shows a dismissible danger notice in the same place or inside the open staff menu for menu settings (`<template id="vr-request-error">`) |
 | Breadcrumbs | `{% breadcrumbs %}` (`includes/breadcrumbs.html`) |
 | Section tabs | `includes/section_tabs.html` |
 | Context column | `{% context_nav %}` in `layouts/document.html`, given `toc` or `context_items` by the view (section 3) |
@@ -391,7 +395,7 @@ respond with a change to their own surface or outline.
 | Detach a child | `Remove` | |
 | Apply filters / reset them | `Apply` / `Clear all` | |
 
-Sentence case everywhere. A title, its breadcrumb, its sidebar item and the button that opens
+Sentence case everywhere. A title, its breadcrumb, its menu item and the button that opens
 it use the same words. Staff and portal pages use the same term for the same thing unless the
 client's point of view needs another ("Your account code").
 
@@ -417,9 +421,9 @@ history, access records, keyboard focus, stale changes, recovery of drafts and n
 
 ## 12. Visual language
 
-The staff sidebar is deep plum in light mode and the darkest surface in both themes, including
-when folded or open as a drawer. The top bar, context column and ground behind panels are
-neutral tints. The client portal keeps its mauve shell. Actions use damson.
+The staff menu uses a raised surface with a tinted section list. Highlight the selected
+section and current destination in the theme’s current-item colours. The top bar, context
+column and ground behind panels are neutral tints. The client portal keeps its mauve shell. Actions use damson.
 
 **Separation by surface, never by lines.** The shell, the content ground, panels, raised layers
 and hover each have their own tint. Panels, table rows, the shell and dialogs have no outlines.
@@ -432,12 +436,10 @@ fields, panels, menus and dialogs.
 
 **Components.**
 
-- Shell: the brand lock-up (the mark with "OpenBGA" over "Lab Ops"), the laboratory name as a
-  tonal pill, the client lookup as a field on the shell, quiet Help, Theme and Account buttons. The sidebar keeps a gutter so its scrollbar
-  stays inside the rail. Group labels open with a short stub in the area's colour. Use the
-  lighter area colours on the dark rail. The current item uses bold text on a pale orchid fill
-  on the rail and the theme's current-item fill in the context column. Both use `aria-current`
-  as described in section 3.
+- The shell keeps the brand, Menu, the ticket and client lookup and the Help, Theme and Account
+  controls together. Show the laboratory name when space permits. Keep the section picker
+  and search field in view while the destination list scrolls. Use aria-pressed for the selected
+  section and aria-current for links to the current page.
 - Follow [the page header rules](#4-page-header) for breadcrumbs and block order. Show key facts
   as a row of muted text with the status pill first. Align actions to the right at the foot of
   the title block, with secondary buttons before the primary action.
@@ -477,10 +479,8 @@ fields, panels, menus and dialogs.
   Bootstrap's own, with a 1.5px edge and damson when checked.
 - Dialogs: the raised surface, 18px radius, the dialog shadow and scrim, no rules; the header
   takes a soft shadow while the body is scrolled, and the sticky action row always carries one.
-- Scrollbars: thin, rounded and inset on a transparent track; stronger when the container is
-  hovered, strongest on the thumb. Never hidden, with one exception: the sidebar's scrollbar is
-  quiet at rest and fades in on hover or focus (no fade under reduced motion). Tables and panels
-  keep a visible scrollbar, so overflow is never silent.
+- Keep scrollbars visible, rounded and inset on a transparent track. Increase the contrast on
+  hover and use the strongest contrast on the thumb.
 
 **Dashboard and area colours.** A dashboard's sections are panels, work first and then what is
 at risk, side by side when the content width permits and stacked otherwise. Rows are grouped by
@@ -493,7 +493,7 @@ date or time with the zone's abbreviation, and with its offset from UTC during a
 clock change repeats. The dateline
 under the title gives the time of the count. Tabs appear only for a person with more than one
 dashboard.
-The dashboard and sidebar use the same area hues, adjusted for contrast on each surface. A record that moves
+A record that moves
 through stages can show a route with filled completed stops, a ringed current stop and muted
 pending stops. These stubs and stops are the diagram shapes permitted by section 1.
 
@@ -547,19 +547,19 @@ components provide the following behaviors.
   pattern for dense data on a phone.
 - Choices that need a few controls and an action (assign, change a status, filter) open in a
   bottom sheet, `{% sheet %}` (section 8): Bootstrap's offcanvas, the same component as the
-  navigation drawer. The scrim and the focus trap keep the page behind it inert; Escape or Close
+  staff menu. The scrim and the focus trap keep the page behind it inert; Escape or Close
   dismisses it and returns focus to the button that opened it, whose `aria-expanded` follows the
   sheet; the title is its accessible name. The sheet is at most 85% of the screen high, scrolls
   its body, sits above the thumb bar and keeps its action row (`{% fill footer %}`) in view.
   Use the sheet for a phone choice, and the shared form dialog (section 7) for editing a record.
 - Navigation and the primary action are within thumb reach. Staff pages have a bottom thumb bar
-  with Menu (the navigation drawer) and Find (tickets and client organizations); the page's one `.btn-primary` in
+  with Menu (the staff menu) and Find (tickets and client organizations); the page's one `.btn-primary` in
   `page_actions` sits at its right end. Keep exactly one primary action per page. The client
   portal's navigation moves to the bottom edge. Form dialogs fill the screen with their action
   row fixed at the bottom.
 - Touch targets measure at least 44 px (`--vr-touch-target`). On phones and touch screens the
   control-size tokens (`--vr-control-height`, `--vr-control-height-sm`, `--vr-nav-item-height`)
-  take that value, so fields, selects, buttons, pager numbers, menu items and sidebar links grow
+  take that value, so fields, selects, buttons, pager numbers, menu buttons and links grow
   together; standalone links, chips, checkbox and radio labels, the help panel's links and
   toggles and small icon buttons are sized in the same section. Links inside running text keep
   their line height (WCAG 2.5.8 exempts them).

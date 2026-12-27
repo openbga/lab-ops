@@ -1,15 +1,9 @@
-// Collapsible staff sidebar (from 992px): the menu folds into an icon rail. Each item's label then
-// shows as a Bootstrap tooltip on hover and keyboard focus. The state is the user's preference
-// "nav.collapsed" (static/js/preferences.js), so it follows the user, not the workstation.
+// Staff menu and the page's separate On this page column.
 (function () {
   "use strict";
 
   function shell() {
     return document.querySelector(".vr-shell");
-  }
-
-  function links() {
-    return document.querySelectorAll("#vr-nav .vr-navlink");
   }
 
   function label(link) {
@@ -22,13 +16,13 @@
     if (!window.bootstrap) {
       return;
     }
-    links().forEach(function (link) {
+    document.querySelectorAll("#vr-nav [data-vr-section]").forEach(function (link) {
       var tip = window.bootstrap.Tooltip.getInstance(link);
       if (collapsed && !tip) {
         window.bootstrap.Tooltip.getOrCreateInstance(link, {
           title: label(link),
           placement: "right",
-          container: "body", // the rail scrolls; a tooltip inside it would be clipped
+          container: "#vr-nav",
           customClass: "vr-nav-tooltip",
         });
       } else if (!collapsed && tip) {
@@ -52,7 +46,7 @@
         ? toggle.getAttribute("data-vr-label-expand") || "Expand menu"
         : toggle.getAttribute("data-vr-label-collapse") || "Collapse menu"
     );
-    syncTooltips(collapsed);
+    syncTooltips(collapsed && window.matchMedia("(min-width: 992px)").matches);
     if (save && window.vrPreferences) {
       window.vrPreferences.set("nav.collapsed", collapsed);
     }
@@ -64,17 +58,20 @@
       .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   }
 
-  // Filter the links already offered to this account. No record searches or preference writes.
+  // Search and shortcuts share the same server-authorized destinations.
   function setupMenu(nav) {
     var input = nav.querySelector("#vr-menu-search");
     if (!input) return;
     var desktop = window.matchMedia("(min-width: 992px)");
     var status = nav.querySelector(".vr-menu-result");
-    var groups = Array.from(nav.querySelectorAll(".vr-nav-section, :scope > .offcanvas-body > ul"));
-    var items = Array.from(nav.querySelectorAll(".vr-navlink")).map(function (link) {
+    var groups = Array.from(nav.querySelectorAll(".vr-nav-section"));
+    var items = Array.from(nav.querySelectorAll("[data-vr-destination] > a.vr-navlink[href]")).map(function (link) {
       var section = link.closest(".vr-nav-section");
-      var group = section ? section.querySelector(".vr-nav-heading").textContent : "My work";
-      var setup = section && section.querySelector("#vr-nav-setup");
+      var group = section.querySelector(".vr-nav-heading").textContent;
+      var subgroup = link.closest("ul").previousElementSibling;
+      if (subgroup) group += " " + subgroup.textContent;
+      if (section.dataset.section === "home") group += " My work";
+      var setup = section.dataset.section === "setup";
       if (setup) group += " configuration configure";
       var tabs = link.parentElement.querySelector("[data-vr-menu-tabs]");
       return {
@@ -88,29 +85,184 @@
         tabs: tabs ? Array.from(tabs.content.children) : []
       };
     });
+    var planned = nav.querySelectorAll(".vr-navlink.is-unavailable");
     var searching = false;
     var returnTo = null;
-    var restoreRail = false;
     var results = [];
     var toggle = nav.querySelector("[data-vr-nav-toggle]");
     var box = input.closest(".vr-menu-search");
     box.hidden = false;
     box.querySelector("kbd").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
 
-    function rail() {
-      return desktop.matches && shell().classList.contains("vr-nav-collapsed");
+    var pages = nav.querySelector(".vr-menu-pages");
+    var hint = nav.querySelector(".vr-menu-hint");
+    var picker = nav.querySelector("[data-vr-choose-section]");
+    var sections = nav.querySelector(".vr-menu-sections");
+    var quick = nav.querySelector(".vr-menu-quick");
+    var actions = nav.querySelector("[data-vr-ticket-actions]");
+    var desk = actions && actions.parentElement;
+    var buttons = Array.from(sections.querySelectorAll("[data-vr-section]"));
+    var current = nav.querySelector("a[aria-current]");
+    var selected = current ? current.closest(".vr-nav-section").dataset.section
+      : groups.length ? groups[0].dataset.section : "quick";
+    var destinations = new Map(items.map(function (item) {
+      return [item.row.dataset.vrDestination, item];
+    }));
+    var pins = window.vrPreferences.get("nav.pins") || [];
+    var recent = window.vrPreferences.get("nav.recent") || [];
+
+    // Keys are preferences, never authority. Rebuild only from this response's links.
+    function shortcuts() {
+      items.forEach(function (item) {
+        var pin = item.row.querySelector(".vr-menu-pin");
+        pin.hidden = false;
+        pin.setAttribute("aria-pressed", String(pins.includes(item.row.dataset.vrDestination)));
+      });
+      quick.querySelectorAll("[data-vr-menu-shortcuts]").forEach(function (list) {
+        var pinned = list.dataset.vrMenuShortcuts === "nav.pins";
+        list.replaceChildren();
+        (pinned ? pins : recent).forEach(function (key) {
+          var item = destinations.get(key);
+          if (!item || (!pinned && pins.includes(key))) return;
+          var row = document.createElement("li");
+          row.dataset.vrDestination = key;
+          var link = item.link.cloneNode(true);
+          link.hidden = false;
+          link.removeAttribute("aria-describedby");
+          row.append(link, item.row.querySelector(".vr-menu-pin").cloneNode(true));
+          list.append(row);
+        });
+        list.nextElementSibling.hidden = Boolean(list.childElementCount);
+      });
+      buttons[0].querySelector("small").textContent = quick.querySelectorAll("[data-vr-destination]").length;
     }
 
-    function scroller() {
-      return desktop.matches ? nav : nav.querySelector(".offcanvas-body");
+    // Only record an in-app visit after its landing page loads. A sign-in redirect, a reload,
+    // a record under the same destination or a cancelled click must not displace a recent page.
+    var visit = performance.getEntriesByType("navigation")[0];
+    if (current && current.pathname === location.pathname && document.referrer &&
+        new URL(document.referrer).origin === location.origin &&
+        visit && visit.type === "navigate" && !visit.redirectCount) {
+      var visited = current.parentElement.dataset.vrDestination;
+      if (recent[0] !== visited) {
+        recent = [visited].concat(recent.filter(function (key) { return key !== visited; })).slice(0, 5);
+        window.vrPreferences.set("nav.recent", recent);
+      }
     }
+
+    var opener = document.querySelector(".vr-menu-opener");
+    ["dashboard", "requests", "clients"].forEach(function (key) {
+      var item = destinations.get(key);
+      if (!opener || !item) return;
+      var link = document.createElement("a");
+      link.href = item.link.href;
+      link.className = "btn btn-sm vr-topbar-btn vr-menu-direct";
+      link.textContent = item.row.dataset.vrShortLabel || label(item.link);
+      if (item.link.hasAttribute("aria-current")) link.setAttribute("aria-current", "page");
+      opener.before(link);
+    });
+
+    function choose(open) {
+      picker.setAttribute("aria-expanded", String(open));
+      sections.classList.toggle("is-choosing", open);
+    }
+
+    // Fetch ticket counts only for the open Workspace. Never retain a previous opening's
+    // records, or accept a different account's response from a shared workstation.
+    var workspace = nav.querySelector("[data-vr-workspace-url]");
+    var ticketRequest;
+
+    async function showWorkspace() {
+      if (!workspace || !destinations.has("requests") || selected !== "home" || searching ||
+          ticketRequest || !nav.classList.contains("show")) return;
+      var request = ticketRequest = new AbortController();
+      var loading = workspace.querySelector('[role="status"]');
+      var error = workspace.querySelector('[role="alert"]');
+      workspace.hidden = loading.hidden = false;
+      error.hidden = true;
+      try {
+        var response = await fetch(workspace.dataset.vrWorkspaceUrl, {
+          headers: { "X-VR-User": document.body.dataset.vrUser },
+          redirect: "error",
+          signal: request.signal
+        });
+        if (!response.ok) throw new Error();
+        var page = new DOMParser().parseFromString(await response.text(), "text/html");
+        var links = page.querySelector("[data-vr-workspace]");
+        if (!links) throw new Error();
+        if (request.signal.aborted) return;
+        loading.hidden = true;
+        workspace.append(links);
+      } catch (_) {
+        if (request.signal.aborted) return;
+        loading.hidden = true;
+        error.hidden = false;
+      }
+    }
+
+    function displaySection() {
+      buttons.forEach(function (button) {
+        var active = button.dataset.vrSection === selected;
+        button.setAttribute("aria-pressed", String(active && !searching));
+        if (active) picker.querySelector("span").textContent = label(button);
+      });
+      quick.hidden = searching || selected !== "quick";
+      groups.forEach(function (group) {
+        group.hidden = searching
+          ? !group.querySelector("[data-vr-destination]:not([hidden]), [data-vr-ticket-actions]:not([hidden])")
+          : group.dataset.section !== selected;
+      });
+      nav.classList.toggle("is-searching", searching);
+      pages.scrollTop = 0;
+      showWorkspace();
+    }
+
+    picker.hidden = sections.hidden = false;
+    picker.addEventListener("click", function () {
+      choose(picker.getAttribute("aria-expanded") !== "true");
+    });
+    nav.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-vr-section]");
+      if (button) {
+        selected = button.dataset.vrSection;
+        choose(false);
+        reset();
+        if (!desktop.matches) picker.focus();
+        return;
+      }
+      var row = event.target.closest("[data-vr-destination]");
+      if (!row) return;
+      var key = row.dataset.vrDestination;
+      if (!event.target.closest(".vr-menu-pin")) return;
+      var inQuick = quick.contains(row);
+      var next = row.nextElementSibling || row.previousElementSibling;
+      pins = pins.includes(key) ? pins.filter(function (value) { return value !== key; }) : pins.concat(key);
+      window.vrPreferences.set("nav.pins", pins);
+      var neighbor = next && next.dataset.vrDestination;
+      shortcuts();
+      if (inQuick) {
+        var target = quick.querySelector('[data-vr-destination="' + key + '"] .vr-menu-pin') ||
+          quick.querySelector('[data-vr-destination="' + neighbor + '"] .vr-menu-pin');
+        (target || (desktop.matches ? buttons[0] : picker)).focus();
+      }
+    });
 
     function filter() {
       var query = normalize(input.value);
       var words = query ? query.split(" ") : [];
       var setupOnly = words.includes("setup");
       searching = Boolean(input.value.trim());
-      results = [];
+      if (actions) {
+        var target = !searching && selected === "quick" ? quick.querySelector(".vr-menu-groups") : desk;
+        if (actions.parentElement !== target) target.append(actions);
+        actions.querySelectorAll("a").forEach(function (link) {
+          var name = normalize(label(link));
+          var match = words.length && words.every(function (word) { return name.includes(word); });
+          link.parentElement.hidden = searching && !match;
+        });
+        actions.hidden = searching && !actions.querySelector("li:not([hidden])");
+      }
+      planned.forEach(function (link) { link.parentElement.hidden = searching; });
       items.forEach(function (item, index) {
         var eligible = !searching || (words.length > 0 && (!setupOnly || item.setup));
         var remaining = words.filter(function (word) { return !item.name.includes(word); });
@@ -139,24 +291,28 @@
           item.link.removeAttribute("aria-describedby");
           note.remove();
         }
-        if (!item.link.hidden && item.link.href) results.push(item.link);
         item.tabs.forEach(function (tab) {
           if (tabs.includes(tab)) {
             item.row.append(tab);
-            results.push(tab);
           } else {
             tab.remove();
           }
         });
         item.row.hidden = item.link.hidden && !tabs.length;
       });
-      groups.forEach(function (group) {
-        group.hidden = searching && !group.querySelector("li:not([hidden])");
+      nav.querySelectorAll(".vr-nav-section > .vr-menu-groups > div:not([data-vr-workspace-url], [data-vr-ticket-actions])").forEach(function (column) {
+        column.hidden = searching && !column.querySelector("li:not([hidden])");
       });
+      choose(false);
+      displaySection();
+      // Follow the visual order across destinations, tabs and ticket actions.
+      results = searching ? Array.from(nav.querySelectorAll(
+        ".vr-nav-section [data-vr-destination] > a, .vr-nav-section .vr-menu-action"
+      )).filter(function (link) { return !link.closest("[hidden]"); }) : [];
+      hint.hidden = !destinations.size || (searching && !results.length);
       var message = !searching ? "" : results.length
         ? status.dataset.results + " · " + results.length : status.dataset.empty;
       if (status.textContent !== message) status.textContent = message;
-      if (searching) scroller().scrollTop = 0;
     }
 
     function reset() {
@@ -164,84 +320,59 @@
       input.dispatchEvent(new Event("input", { bubbles: true }));
     }
 
-    function finishShortcut(focusOrigin) {
-      var origin = returnTo;
-      returnTo = null;
-      if (restoreRail) {
-        restoreRail = false;
-        apply(true, false);
-        filter();
-      }
-      if (!focusOrigin || !origin) return;
-      // Some browsers focus the navigation container after a pointer click on
-      // its toggle. Return to the button that can expand the menu.
-      if (origin === nav && desktop.matches) origin = toggle;
-      origin.focus();
-      if (document.activeElement !== origin || origin === document.body) {
-        // The previous result may have disappeared or the layout may have changed.
-        if (desktop.matches) toggle.focus();
-        else {
-          var opener = Array.from(document.querySelectorAll('[data-bs-toggle][aria-controls="vr-nav"]'))
-            .find(function (button) { return button.getClientRects().length; });
-          if (opener) opener.focus();
-        }
-      }
-    }
-
-    function showCurrent() {
-      var link = nav.querySelector('a[aria-current="page"]');
-      if (!link || searching) return;
-      var scroll = scroller();
-      var top = link.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
-      if (top < box.parentElement.offsetHeight || top + link.offsetHeight > scroll.clientHeight) {
-        scroll.scrollTop += top - scroll.clientHeight / 2;
-      }
-    }
-
     toggle.addEventListener("click", function () {
-      restoreRail = false;
-      returnTo = null;
-      apply(!rail(), true);
-      reset();
+      apply(!shell().classList.contains("vr-nav-collapsed"), true);
     });
     desktop.addEventListener("change", function () {
-      if (!desktop.matches) {
-        reset();
-        finishShortcut(nav.contains(document.activeElement));
+      var focus = document.activeElement;
+      choose(false);
+      if (nav.classList.contains("show") && (focus === picker || sections.contains(focus))) {
+        (desktop.matches || searching ? input : picker).focus();
       }
-      syncTooltips(rail());
-      filter();
+      syncTooltips(desktop.matches && shell().classList.contains("vr-nav-collapsed"));
     });
     input.addEventListener("input", filter);
-    nav.addEventListener("shown.bs.offcanvas", showCurrent);
-    nav.addEventListener("hidden.bs.offcanvas", function () {
-      reset();
-      finishShortcut(true);
+    nav.addEventListener("show.bs.offcanvas", function (event) {
+      returnTo = event.relatedTarget || document.activeElement;
     });
-    function leaveMenu(target) {
-      if (desktop.matches && returnTo && !nav.contains(target)) {
-        reset();
-        finishShortcut(false);
+    nav.addEventListener("shown.bs.offcanvas", function (event) {
+      showWorkspace();
+      if (!event.relatedTarget || desktop.matches) input.focus();
+      if (current && !current.closest("[hidden]")) current.scrollIntoView({ block: "nearest" });
+    });
+    nav.addEventListener("hidden.bs.offcanvas", function () {
+      if (ticketRequest) {
+        ticketRequest.abort();
+        ticketRequest = null;
+        workspace.hidden = true;
+        var links = workspace.querySelector("[data-vr-workspace]");
+        if (links) links.remove();
       }
-    }
-    // A pointer focus happens before mouseup. Wait for click so restoring the
-    // narrow rail cannot move the target out from under the pointer.
-    document.addEventListener("click", function (event) { leaveMenu(event.target); }, true);
+      reset();
+      if (returnTo) {
+        returnTo.focus();
+        if (returnTo === document.body || document.activeElement !== returnTo) {
+          var trigger = Array.from(document.querySelectorAll('[aria-controls="vr-nav"]')).find(
+            function (element) { return element.getClientRects().length; }
+          );
+          if (trigger) trigger.focus();
+        }
+        returnTo = null;
+      }
+    });
 
-    // Escape first clears the filter, then returns from a shortcut. Leave Tab native.
+    // Escape clears a query or closes the section chooser before dismissing the dialog.
     nav.addEventListener("keydown", function (event) {
       if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
-      if (event.key === "Tab" && returnTo) {
-        requestAnimationFrame(function () { leaveMenu(document.activeElement); });
-      }
-      if (event.key === "Escape" && (input.value || (desktop.matches && returnTo))) {
+      if (event.key === "Escape" && (input.value || sections.classList.contains("is-choosing"))) {
         event.preventDefault();
         event.stopPropagation();
         if (input.value) {
           reset();
           input.focus();
         } else {
-          finishShortcut(true);
+          choose(false);
+          picker.focus();
         }
       } else if (searching && results.length) {
         var index = results.indexOf(event.target);
@@ -258,25 +389,28 @@
     }, true);
 
     document.addEventListener("keydown", function (event) {
-      if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey) ||
-          event.defaultPrevented || event.shiftKey || event.altKey || event.repeat || event.isComposing ||
-          event.target.isContentEditable || event.target.closest("input, textarea, select, [role=textbox], [role=combobox]") ||
+      var findTicket = event.key === "/" && !event.ctrlKey && !event.metaKey &&
+        window.vrPreferences.get("desk.shortcuts") === true;
+      var findPage = event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey);
+      if ((!findPage && !findTicket) || event.defaultPrevented || event.shiftKey || event.altKey || event.repeat || event.isComposing ||
+          event.target.isContentEditable || event.target.closest("input, textarea, select, [role=textbox], [role=combobox], #vr-documentation") ||
           document.querySelector('dialog[open], [aria-modal="true"]:not(#vr-nav), .dropdown-menu.show')) return;
-      event.preventDefault();
-      if (!returnTo) returnTo = document.activeElement;
-      if (rail()) {
-        restoreRail = true;
-        apply(false, false);
-        filter();
+      if (findTicket) {
+        var lookup = document.getElementById("vr-lookup-q");
+        if (!nav.classList.contains("show") && lookup && lookup.getClientRects().length) {
+          event.preventDefault();
+          lookup.focus();
+        }
+        return;
       }
-      if (desktop.matches || nav.classList.contains("show")) input.focus();
+      event.preventDefault();
+      if (nav.classList.contains("show")) input.focus();
       else {
-        nav.addEventListener("shown.bs.offcanvas", function () { input.focus(); }, { once: true });
         window.bootstrap.Offcanvas.getOrCreateInstance(nav).show();
       }
     });
+    shortcuts();
     filter();
-    if (desktop.matches) showCurrent();
   }
 
   // Track the section at the reading edge, just below the sticky header. Near the end

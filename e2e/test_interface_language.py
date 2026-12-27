@@ -3,7 +3,7 @@
 import secrets
 
 import pytest
-from helpers import make_user, sign_in
+from helpers import make_user, open_staff_menu, sign_in
 from playwright.sync_api import Locator, Page, expect
 
 from clients.models import Client, ClientContact
@@ -133,14 +133,20 @@ def test_staff_shell_right_to_left(page: Page):
     expect(page.get_by_text("زبان محفوظ ہو گئی۔", exact=True)).to_be_visible()
 
     # The menu sits at the right, the page's start, and its toggle keeps the language.
-    nav = page.locator("#vr-nav").bounding_box()
-    assert nav["x"] + nav["width"] > 1366 - 4
+    nav = open_staff_menu(page)
+    assert (
+        nav.locator("#vr-menu-sections").bounding_box()["x"]
+        > nav.locator(".vr-menu-pages").bounding_box()["x"]
+    )
     toggle = page.locator("[data-vr-nav-toggle]")
     expect(toggle).to_have_attribute("aria-label", "مینو سمیٹیں")
     toggle.press("Enter")
     expect(toggle).to_have_attribute("aria-label", "مینو کھولیں")
     toggle.press("Enter")
     expect(toggle).to_have_attribute("aria-label", "مینو سمیٹیں")
+
+    page.keyboard.press("Escape")
+    expect(nav).to_be_hidden()
 
     # Help opens at the left, the page's end, and the page makes room for it there.
     page.locator("[data-vr-documentation-toggle]").first.press("Enter")

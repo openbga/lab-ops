@@ -3,7 +3,14 @@
 import re
 
 import pytest
-from helpers import contrast_failures, contrast_ratio, sign_in, sign_out, theme_samples
+from helpers import (
+    contrast_failures,
+    contrast_ratio,
+    sign_in,
+    sign_out,
+    staff_menu_link,
+    theme_samples,
+)
 from playwright.sync_api import Page, expect
 
 from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
@@ -60,10 +67,10 @@ def test_theme_choice_persists_follows_system_and_stays_legible(page: Page, demo
     page.emulate_media(color_scheme="light")
     choose_theme(page, "Dark")
     assert root_theme(page) == "dark"
-    page.get_by_role("link", name="Client organizations", exact=True).first.click()
+    staff_menu_link(page, "Client organizations").click()
     expect(page.get_by_role("heading", level=1, name="Client organizations")).to_be_visible()
     assert page.evaluate("window.__themeAtBody") == "dark"
-    page.get_by_role("link", name="Dashboard", exact=True).click()
+    staff_menu_link(page, "Dashboard").click()
     dark = theme_samples(page)
 
     # Printing from dark mode uses the light print palette, without a background image.
@@ -96,15 +103,15 @@ def test_theme_choice_persists_follows_system_and_stays_legible(page: Page, demo
 
     # List controls (filters) in both themes, and the other kinds of page: a record, the
     # laboratory profile and the client portal.
-    page.get_by_role("link", name="Client organizations", exact=True).first.click()
+    staff_menu_link(page, "Client organizations").click()
     failures += contrast_failures(theme_samples(page))
     page.get_by_role("link", name="Example County Water Authority").click()
     failures += contrast_failures(theme_samples(page))
-    page.get_by_role("link", name="Regions and laboratories", exact=True).click()
+    staff_menu_link(page, "Regions and laboratories").click()
     laboratory = PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID)
     page.get_by_role("link", name=laboratory.name, exact=True).click()
     failures += contrast_failures(theme_samples(page))
-    page.get_by_role("link", name="Client organizations", exact=True).first.click()
+    staff_menu_link(page, "Client organizations").click()
     choose_theme(page, "Light")
     failures += contrast_failures(theme_samples(page))
 

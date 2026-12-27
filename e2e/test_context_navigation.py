@@ -1,9 +1,9 @@
-"""The staff rail and navigation inside one destination (UI standards section 3)."""
+"""The staff menu and navigation inside one destination (UI standards section 3)."""
 
 import re
 
 import pytest
-from helpers import contrast_failures, contrast_ratio, theme_samples
+from helpers import contrast_failures, contrast_ratio, open_staff_menu, theme_samples
 from playwright.sync_api import expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -30,7 +30,7 @@ def test_section_column_and_sheet_follow_the_record(page, sign_in_as, scheme):
     page.set_viewport_size({"width": 1200, "height": 720})
     clinic = Client.objects.get(account_number="EXCLIN")
     page.goto(f"/clients/{clinic.pk}/")
-    primary = page.get_by_role("navigation", name="Primary")
+    primary = page.locator("#vr-nav")
     column = page.get_by_role("navigation", name="On this page")
     opener = page.get_by_role("button", name="On this page", exact=True)
     main = page.get_by_role("main")
@@ -38,15 +38,22 @@ def test_section_column_and_sheet_follow_the_record(page, sign_in_as, scheme):
     expect(opener).to_be_hidden()
     expect(current).to_have_text("Organization")
     assert not contrast_failures(theme_samples(page))
+    open_staff_menu(page)
+    primary.locator('[data-vr-section="clients"]').hover()
+    samples = theme_samples(page)
+    assert "selected section text" in samples["pairs"]
+    assert not contrast_failures(samples)
     assert_ring(primary.get_by_role("link", name="Client organizations"), primary)
-    assert_ring(column.get_by_role("link", name="Organization"), page.locator(".vr-shell"))
 
     for toggle in ("Collapse menu", "Expand menu"):
-        assert primary.bounding_box()["x"] < column.bounding_box()["x"] < main.bounding_box()["x"]
+        assert column.bounding_box()["x"] < main.bounding_box()["x"]
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         expect(column.get_by_role("link", name="Organization")).to_be_visible()
         primary.get_by_role("button", name=toggle).press("Enter")
 
+    page.keyboard.press("Escape")
+    expect(primary).to_be_hidden()
+    assert_ring(column.get_by_role("link", name="Organization"), page.locator(".vr-shell"))
     top = column.bounding_box()["y"]
     column.get_by_role("link", name=re.compile("^Contacts")).press("Enter")
     expect(page.locator("#contacts-heading")).to_be_focused()

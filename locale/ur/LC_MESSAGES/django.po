@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 08:30-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -232,6 +232,27 @@ msgctxt "portal menu"
 msgid "Notices"
 msgstr "نوٹس"
 
+msgid "Improvement"
+msgstr "بہتری"
+
+msgid "Documents and staff"
+msgstr "دستاویزات اور عملہ"
+
+msgid "Reviews and resources"
+msgstr "جائزے اور وسائل"
+
+msgid "Ticket configuration"
+msgstr "ٹکٹ کی ترتیبات"
+
+msgid "Laboratory operations"
+msgstr "لیبارٹری کے امور"
+
+msgid "Access and data"
+msgstr "رسائی اور ڈیٹا"
+
+msgid "Workspace"
+msgstr "کام کی جگہ"
+
 msgctxt "notice"
 msgid "Note"
 msgstr "نوٹ"
@@ -291,6 +312,15 @@ msgstr "کھلے ٹکٹ"
 msgid "Resolved tickets"
 msgstr "حل شدہ ٹکٹ"
 
+msgid "Queues"
+msgstr "ٹکٹ کی قطاریں"
+
+msgid "Saved views"
+msgstr "محفوظ کردہ ویوز"
+
+msgid "Recently opened tickets"
+msgstr "حال ہی میں دیکھے گئے ٹکٹ"
+
 msgid "Conversation"
 msgstr "گفتگو"
 
@@ -302,6 +332,9 @@ msgstr "نیا جواب"
 
 msgid "Overdue only"
 msgstr "صرف تاخیر والا کام"
+
+msgid "Remove unavailable choices"
+msgstr "غیر دستیاب اختیارات ہٹائیں"
 
 msgid "Check the sample values."
 msgstr "مثال میں درج قدریں چیک کریں۔"
@@ -329,9 +362,6 @@ msgstr "سابقہ قدر"
 
 msgid "Changed to"
 msgstr "نئی قدر"
-
-msgid "Remove unavailable choices"
-msgstr "غیر دستیاب اختیارات ہٹائیں"
 
 msgid "minutes"
 msgstr "منٹ"
@@ -457,6 +487,9 @@ msgstr "جس محرک، شرط یا اقدام میں تبدیلی کرنی ہے
 msgid "Triggers"
 msgstr "محرکات"
 
+msgid "Add trigger"
+msgstr "محرک شامل کریں"
+
 msgid "Done"
 msgstr "مکمل"
 
@@ -493,9 +526,6 @@ msgstr "یہ مثال شرائط پر پوری نہیں اترتی۔"
 
 msgid "Match any"
 msgstr "کوئی ایک"
-
-msgid "Add trigger"
-msgstr "محرک شامل کریں"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -758,8 +788,24 @@ msgstr ""
 msgid "Your entries were kept."
 msgstr "آپ کے اندراجات محفوظ رکھے گئے ہیں۔"
 
+msgid "Clients"
+msgstr "کلائنٹس"
+
+msgid "Pin to Quick access"
+msgstr "فوری رسائی میں پن کریں"
+
+msgid "Menu"
+msgstr "مینو"
+
+msgid "Administrator"
+msgstr "منتظم"
+
 msgid "Search menu"
 msgstr "مینو میں تلاش کریں"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "تمام %(total)s صفحات میں تلاش کریں"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
@@ -768,17 +814,57 @@ msgstr ""
 "نام یا مقصد سے تلاش کریں۔ نیچے والا تیر پہلے نتیجے پر لے جاتا ہے۔ تلاش صاف "
 "کرنے کے لیے Escape دبائیں۔"
 
-msgid "Expand menu"
-msgstr "مینو کھولیں"
-
-msgid "Collapse menu"
-msgstr "مینو سمیٹیں"
+msgid "Close navigation"
+msgstr "نیویگیشن بند کریں"
 
 msgid "Matches"
 msgstr "نتائج"
 
 msgid "No matches. Try a name or task."
 msgstr "کوئی نتیجہ نہیں۔ نام یا کام سے کوشش کریں۔"
+
+msgid "Sections"
+msgstr "حصے"
+
+msgid "Quick access"
+msgstr "فوری رسائی"
+
+msgid "All sections"
+msgstr "تمام حصے"
+
+msgid "Expand menu"
+msgstr "مینو کھولیں"
+
+msgid "Collapse menu"
+msgstr "مینو سمیٹیں"
+
+msgid "Pinned"
+msgstr "پن کیے گئے صفحات"
+
+msgid "No pinned pages yet."
+msgstr "ابھی تک کوئی صفحہ پن نہیں کیا گیا۔"
+
+msgid "Recently viewed"
+msgstr "حال ہی میں دیکھے گئے صفحات"
+
+msgid "No recent pages yet."
+msgstr "حال ہی میں کوئی صفحہ نہیں دیکھا گیا۔"
+
+msgid "Ticket actions"
+msgstr "ٹکٹ سے متعلق اقدامات"
+
+msgid "Advanced search"
+msgstr "اعلیٰ درجے کی تلاش"
+
+msgid "Loading ticket shortcuts…"
+msgstr "ٹکٹ کے شارٹ کٹ لوڈ ہو رہے ہیں…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr ""
+"ٹکٹ کے شارٹ کٹ لوڈ نہیں ہو سکے۔ دوبارہ کوشش کرنے کے لیے مینو پھر سے کھولیں۔"
+
+msgid "Use + to pin a destination to Quick access."
+msgstr "فوری رسائی میں کوئی صفحہ پن کرنے کے لیے + دبائیں۔"
 
 msgid "Dismiss"
 msgstr "بند کریں"
@@ -850,14 +936,8 @@ msgstr "سائن آؤٹ کریں"
 msgid "Skip to main content"
 msgstr "مرکزی مواد پر جائیں"
 
-msgid "Menu"
-msgstr "مینو"
-
 msgid "Primary"
 msgstr "مرکزی"
-
-msgid "Close navigation"
-msgstr "نیویگیشن بند کریں"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

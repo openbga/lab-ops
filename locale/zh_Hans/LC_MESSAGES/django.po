@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 08:30-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -216,6 +216,27 @@ msgctxt "portal menu"
 msgid "Notices"
 msgstr "通知"
 
+msgid "Improvement"
+msgstr "改进"
+
+msgid "Documents and staff"
+msgstr "文件与员工"
+
+msgid "Reviews and resources"
+msgstr "评审与资源"
+
+msgid "Ticket configuration"
+msgstr "工单配置"
+
+msgid "Laboratory operations"
+msgstr "实验室运营"
+
+msgid "Access and data"
+msgstr "访问与数据"
+
+msgid "Workspace"
+msgstr "工作区"
+
 msgctxt "notice"
 msgid "Note"
 msgstr "注意"
@@ -274,6 +295,15 @@ msgstr "未结工单"
 msgid "Resolved tickets"
 msgstr "已解决的工单"
 
+msgid "Queues"
+msgstr "队列"
+
+msgid "Saved views"
+msgstr "已保存的视图"
+
+msgid "Recently opened tickets"
+msgstr "最近查看的工单"
+
 msgid "Conversation"
 msgstr "对话"
 
@@ -285,6 +315,9 @@ msgstr "新回复"
 
 msgid "Overdue only"
 msgstr "仅显示逾期项"
+
+msgid "Remove unavailable choices"
+msgstr "移除不可用的选项"
 
 msgid "Check the sample values."
 msgstr "请检查示例值。"
@@ -312,9 +345,6 @@ msgstr "变更前"
 
 msgid "Changed to"
 msgstr "变更后"
-
-msgid "Remove unavailable choices"
-msgstr "移除不可用的选项"
 
 msgid "minutes"
 msgstr "分钟"
@@ -433,6 +463,9 @@ msgstr "选择要编辑的触发器、条件或操作。"
 msgid "Triggers"
 msgstr "触发器"
 
+msgid "Add trigger"
+msgstr "添加触发器"
+
 msgid "Done"
 msgstr "完成"
 
@@ -468,9 +501,6 @@ msgstr "此示例不匹配。"
 
 msgid "Match any"
 msgstr "任一触发"
-
-msgid "Add trigger"
-msgstr "添加触发器"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -723,13 +753,47 @@ msgstr "您填写的内容已保留，但密码除外：请重新输入密码。
 msgid "Your entries were kept."
 msgstr "您填写的内容已保留。"
 
+msgid "Clients"
+msgstr "客户"
+
+msgid "Pin to Quick access"
+msgstr "固定到快速访问"
+
+msgid "Menu"
+msgstr "菜单"
+
+msgid "Administrator"
+msgstr "管理员"
+
 msgid "Search menu"
 msgstr "搜索菜单"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "搜索全部 %(total)s 个页面"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
 "clears the search."
 msgstr "按名称或用途搜索。按向下键移至第一项结果，按 Esc 清除搜索内容。"
+
+msgid "Close navigation"
+msgstr "关闭导航"
+
+msgid "Matches"
+msgstr "匹配项"
+
+msgid "No matches. Try a name or task."
+msgstr "无匹配项。请尝试输入名称或任务。"
+
+msgid "Sections"
+msgstr "分区"
+
+msgid "Quick access"
+msgstr "快速访问"
+
+msgid "All sections"
+msgstr "所有分区"
 
 msgid "Expand menu"
 msgstr "展开菜单"
@@ -737,11 +801,32 @@ msgstr "展开菜单"
 msgid "Collapse menu"
 msgstr "收起菜单"
 
-msgid "Matches"
-msgstr "匹配项"
+msgid "Pinned"
+msgstr "已固定"
 
-msgid "No matches. Try a name or task."
-msgstr "无匹配项。请尝试输入名称或任务。"
+msgid "No pinned pages yet."
+msgstr "尚未固定任何页面。"
+
+msgid "Recently viewed"
+msgstr "最近查看"
+
+msgid "No recent pages yet."
+msgstr "暂无最近查看的页面。"
+
+msgid "Ticket actions"
+msgstr "工单操作"
+
+msgid "Advanced search"
+msgstr "高级搜索"
+
+msgid "Loading ticket shortcuts…"
+msgstr "正在加载工单快捷方式…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr "无法加载工单快捷方式。请重新打开菜单以重试。"
+
+msgid "Use + to pin a destination to Quick access."
+msgstr "使用 + 将页面固定到快速访问。"
 
 msgid "Dismiss"
 msgstr "关闭"
@@ -811,14 +896,8 @@ msgstr "退出登录"
 msgid "Skip to main content"
 msgstr "跳到主要内容"
 
-msgid "Menu"
-msgstr "菜单"
-
 msgid "Primary"
 msgstr "主要"
-
-msgid "Close navigation"
-msgstr "关闭导航"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

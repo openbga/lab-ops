@@ -13,7 +13,15 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from django.urls import reverse
 from django.utils import timezone
-from helpers import contrast_failures, field, make_user, native_select, pick, theme_samples
+from helpers import (
+    contrast_failures,
+    field,
+    make_user,
+    native_select,
+    pick,
+    staff_menu_link,
+    theme_samples,
+)
 from playwright.sync_api import expect
 from test_checklists import open_dialog, submit, switch_account
 from test_documentation import help_article
@@ -113,12 +121,8 @@ def record_heading(page, number):
     return page.get_by_role("heading", name=number, level=1, exact=True)
 
 
-def open_register(page, width):
-    if width < 576:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu"
-        ).press("Enter")
-    page.locator("#vr-nav").get_by_role("link", name="Equipment", exact=True).press("Enter")
+def open_register(page):
+    staff_menu_link(page, "Equipment").press("Enter")
     expect(record_heading(page, "Equipment")).to_be_visible()
 
 
@@ -299,7 +303,7 @@ def test_register_record_correct_link_and_retire_equipment(page, equipment, widt
     due_url = reverse("due:work")
 
     switch_account(page, manager.username, password)
-    open_register(page, width)
+    open_register(page)
     capture("empty")
     asset = register_asset(page, custodian, calibration_due, capture)
     asset_url = reverse("equipment:detail", args=[asset.pk])

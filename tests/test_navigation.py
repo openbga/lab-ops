@@ -25,6 +25,7 @@ from clients.models import Client
 from core.templatetags.navigation import (
     ACCOUNT_ROUTES,
     ITEMS,
+    MENU_GROUPS,
     MENU_TABS,
     PORTAL_NAV,
     ROUTE_ITEMS,
@@ -90,6 +91,7 @@ NON_PAGE_ROUTES = {
     "desk:request-follow",
     "desk:request-take",
     "desk:category-guidance",
+    "desk:menu-workspace",  # The open staff menu’s ticket links and counts
     "desk:view-delete",
     "desk:view-move",
     "teams:member-remove",
@@ -352,6 +354,10 @@ def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
     grouped = [key for _, _, keys in STAFF_SECTIONS for key in keys]
     assert len(grouped) == len(set(grouped))
     assert set(grouped) == set(STAFF_MENU_ROLES) == STAFF_KEYS
+    sections = {key: items for key, _, items in STAFF_SECTIONS}
+    for section, groups in MENU_GROUPS.items():
+        rendered = [item for _, items in groups for item in items]
+        assert sorted(rendered) == sorted(sections[section])
 
 
 # Every staff role reads these.
@@ -431,6 +437,9 @@ def test_staff_menu_matches_work_capabilities_and_every_destination_opens(client
     for key, label, keys in STAFF_SECTIONS:
         if label:
             assert (f'id="vr-nav-{key}"' in nav) == bool(set(keys) & ROLE_MENUS[role])
+    for groups in MENU_GROUPS.values():
+        for heading, keys in groups:
+            assert (f">{heading}</p>" in nav) == bool(set(keys) & ROLE_MENUS[role])
     for url in sidebar_links(response):
         assert client.get(url).status_code == 200, (role, url)
 

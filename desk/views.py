@@ -35,7 +35,7 @@ from core.concurrency import one_reading, reading_account
 from core.grids import GridRequest, chosen_query
 from core.ids import ascii_digits, whole_number
 from core.lists import list_response
-from core.models import AccessKind
+from core.models import AccessCapacity, AccessKind, AccessRecord
 from core.preferences import apply_saved_grid, drop_unchosen
 from jobs.actor import is_system_account
 from links.search import request_ids_for_identifier
@@ -281,8 +281,8 @@ def _after_change(request, request_obj, *, anchor=""):
 # ------------------------------------------------------------------------------ the list
 
 
-def _view_picker(user, current_view, current_saved, now):
-    """The same links and counts feed the context column and the smaller screen menu."""
+def _view_picker(user, current_view, current_saved, now, *, saved_limit=None):
+    """The same links and counts feed the context column, Views and the Workspace menu."""
     saved = [
         {
             "group": "Saved views",
@@ -293,11 +293,12 @@ def _view_picker(user, current_view, current_saved, now):
             "current": current_saved == str(view.pk),
             "view": view,
         }
-        for view in saved_views.visible_views(user)
+        for view in saved_views.visible_views(user)[:saved_limit]
     ]
     selected = any(item["current"] for item in saved)
     views = [
         {
+            "key": key,
             "label": label,
             "url": f"{reverse('desk:request-list')}?view={key}",
             "current": not selected and key == current_view,
@@ -308,6 +309,52 @@ def _view_picker(user, current_view, current_saved, now):
     for item, total in zip(views + saved, totals, strict=True):
         item["count"] = total
     return views, saved
+
+
+def _recent_menu_tickets(user):
+    """Only the reader's own staff browser opens that still have ordinary ticket access."""
+    reads = AccessRecord.objects.filter(
+        account_id=user.pk,
+        capacity=AccessCapacity.LABORATORY,
+        kind=AccessKind.TICKET,
+        emergency_use_id__isnull=True,
+        assistant_connection_id__isnull=True,
+    ).order_by("-occurred_at", "-pk")
+    # Walk this account's history newest first. Keep just the latest eligible open per ticket
+    # and look up its number within the current scope before limiting the result to three links.
+    latest = reads.filter(ticket_id=OuterRef("ticket_id")).values("pk")[:1]
+    number = staff_requests(user).filter(pk=OuterRef("ticket_id")).values("number")
+    return (
+        reads.filter(pk=Subquery(latest))
+        .annotate(number=Subquery(number))
+        .filter(number__isnull=False)
+        .values("ticket_id", "number")[:3]
+    )
+
+
+@transaction.non_atomic_requests
+@never_cache
+@login_required
+@require_GET
+def menu_workspace(request):
+    """Ticket links for the open Workspace menu, checked and drawn in one reading."""
+    # A different account may have signed in since this tab opened.
+    if request.headers.get("X-VR-User") != str(request.user.pk):
+        raise PermissionDenied
+    with one_reading():
+        user = reading_account(request)
+        require_staff(user)
+        queues, saved = _view_picker(user, "", "", timezone.now(), saved_limit=5)
+        common = {"my-open", "unassigned", "my-teams", "overdue", "all"}
+        return render(
+            request,
+            "desk/menu_workspace.html",
+            {
+                "queues": [item for item in queues if item["key"] in common],
+                "saved_views": saved,
+                "recent": _recent_menu_tickets(user),
+            },
+        )
 
 
 def _saved_filters(view):

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from django.urls import reverse
-from helpers import field, make_user, pick, sign_in, sign_out
+from helpers import field, make_user, pick, sign_in, sign_out, staff_menu_link
 from playwright.sync_api import Page, expect
 from test_documentation import help_article, open_help
 
@@ -89,12 +89,8 @@ def personnel_lab(settings, page: Page):
     return password, admin, supervisor, colleague, staff, version, day
 
 
-def _go_to_training(page, *, phone=False):
-    nav = page.locator("#vr-nav")
-    if phone:
-        page.get_by_role("button", name="Menu", exact=True).click()
-        expect(nav).to_be_focused()
-    nav.get_by_role("link", name="Training", exact=True).press("Enter")
+def _go_to_training(page):
+    staff_menu_link(page, "Training").press("Enter")
     expect(page.get_by_role("heading", level=1)).to_have_text("Training")
 
 
@@ -296,7 +292,7 @@ def test_staff_training_landing_shows_own_personnel_record_on_phone(page: Page, 
     page.set_viewport_size({"width": 360, "height": 820})
     page.emulate_media(color_scheme="dark")
     sign_in(page, staff.username, password)
-    _go_to_training(page, phone=True)
+    _go_to_training(page)
     main = page.get_by_role("main")
     expect(main.get_by_text(staff_label(supervisor), exact=True)).to_be_visible()
     expect(main.get_by_role("link", name=re.compile(re.escape(POSITION)))).to_be_visible()

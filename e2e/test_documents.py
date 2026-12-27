@@ -8,7 +8,7 @@ import re
 
 import pytest
 from conftest import NARROW
-from helpers import field, pick, sign_in
+from helpers import expect_no_staff_link, field, pick, sign_in
 from playwright.sync_api import Page, expect
 from signing_helpers import fill_signature
 
@@ -213,5 +213,5 @@ def test_the_module_off_hides_the_item_and_answers_not_found(page: Page, demo):
     )
     sign_in(page, "demo_supervisor", demo.password)
     page.goto("/")
-    expect(page.get_by_role("link", name="Controlled documents")).to_have_count(0)
+    expect_no_staff_link(page, "Controlled documents")
     assert page.goto("/documents/").status == 404

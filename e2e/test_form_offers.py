@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from django.urls import reverse
-from helpers import field, make_user, native_select, pick, sign_in
+from helpers import field, make_user, native_select, pick, sign_in, staff_menu_link
 from playwright.sync_api import Page, expect
 
 from clients.models import OrganizationType
@@ -106,18 +106,14 @@ def offer(demo):
     return template, consulting
 
 
-def test_admin_creates_and_edits_the_offer(page: Page, demo, viewport, display):
+def test_admin_creates_and_edits_the_offer(page: Page, demo, display):
     from clients.models import Client
     from request_forms.models import RequestTemplate
 
     name = "Set up a sampling appointment"
     water = Client.objects.get(account_number="EXWATER")
     sign_in(page, "demo_admin", demo.password)
-    if viewport == PHONE:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu"
-        ).click()
-    page.locator("#vr-nav").get_by_role("link", name="Ticket forms", exact=True).press("Enter")
+    staff_menu_link(page, "Ticket forms").press("Enter")
     expect(page.get_by_role("heading", level=1, name="Ticket forms")).to_be_visible()
     page.get_by_role("link", name="New ticket form", exact=True).first.press("Enter")
 

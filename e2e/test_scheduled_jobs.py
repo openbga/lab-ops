@@ -4,7 +4,7 @@ settings in the form dialog, and reads the page at a phone width without sideway
 import re
 
 import pytest
-from helpers import field
+from helpers import field, staff_menu_link
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -15,7 +15,7 @@ def test_admin_edits_the_settings_in_the_dialog(page: Page, sign_in_as):
     from jobs.models import JobSettings
 
     sign_in_as("admin")
-    page.locator("#vr-nav").get_by_role("link", name="Scheduled jobs", exact=True).click()
+    staff_menu_link(page, "Scheduled jobs").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Scheduled jobs")
     main = page.get_by_role("main")
     expect(main).to_contain_text("The scheduled jobs have never run on this deployment.")
