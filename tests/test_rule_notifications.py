@@ -13,7 +13,7 @@ from audit_review import access_report
 from clients.models import Client
 from core.models import AuditEvent, UserPreference
 from desk.models import ServiceRequest
-from desk.notifications import OPT_OUT_KEY
+from desk.notifications import OPT_OUT_KEY, staff_recipient, staff_recipients
 from jobs import actor as jobs_actor
 from jobs import outbox
 from jobs.models import JobSettings, Notice, NotSentReason
@@ -184,6 +184,48 @@ def test_scope_account_and_preference_at_both_recording_and_sending(ticket, staf
     assert tell(ticket, rule) == 0
     assert outbox.attempt(notice.pk) == "not_sent"
     assert not mail.outbox
+
+
+def test_staff_recipients_match_individual_checks_as_scope_changes(
+    ticket, staff, portal_user, django_assert_num_queries
+):
+    from accounts.tests.test_grant_ends import capability
+    from region_access.models import RegionGrant, RegionPolicy
+    from teams.models import TeamPolicy
+
+    supervisor = staff("reviewer", "supervisor")
+    outsider = staff("outside", "technical")
+    muted = staff("muted", "supervisor")
+    UserPreference.objects.create(user=muted, key=OPT_OUT_KEY, value=False)
+    people = [
+        ticket.assignee,
+        ticket.created_by,
+        supervisor,
+        outsider,
+        muted,
+        portal_user(ticket.client),
+        actor.system_account(),
+    ]
+
+    def check():
+        eligible = {user for user in people if staff_recipient(user, ticket)}
+        with django_assert_num_queries(1):
+            assert set(staff_recipients(ticket)) == eligible
+        return eligible
+
+    assert outsider in check()
+    TeamPolicy.objects.create(is_enabled=True)
+    assert outsider not in check()
+    RegionPolicy.objects.create(is_enabled=True)
+    assert supervisor not in check()
+    RegionGrant.objects.create(user=supervisor, granted_by=ticket.created_by)
+    assert supervisor in check()
+    RequestCategory.objects.filter(pk=ticket.category_id).update(
+        is_restricted=True, preset="privacy"
+    )
+    assert supervisor not in check()
+    supervisor.user_permissions.add(capability("view_patient_information"))
+    assert check() == {supervisor}
 
 
 def test_missing_owner_does_not_select_an_unrelated_staff_account(ticket):

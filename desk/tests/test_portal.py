@@ -2,13 +2,17 @@
 following up; what the request page shows and never shows; replies; the home page counts.
 Direct URLs are tested, not only lists. All data is synthetic."""
 
+from datetime import timedelta
+
 import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import User
 from clients.models import ClientSite, PortalAccess
+from desk import notifications
 from desk.models import EntryKind, RequestEntry, ServiceRequest, Status
-from desk.portal_scope import portal_requests
+from desk.portal_scope import portal_audience, portal_requests
 from desk.services import add_entry, create_request
 from taxonomy.models import RequestCategory
 from taxonomy.terms import drawn
@@ -91,6 +95,91 @@ def login(client, user):
 
 
 # P1 -----------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("size", [1, 30])
+def test_ticket_audience_and_notice_reads_are_bounded(
+    agent, category, clinic, clinic_contact, size, django_assert_num_queries
+):
+    ticket = raise_staff(agent, category, clinic, contact=clinic_contact)
+    accounts = User.objects.bulk_create(
+        User(username=f"reader-{i}", email=f"reader-{i}@example.invalid", client=clinic)
+        for i in range(size)
+    )
+    PortalAccess.objects.bulk_create(
+        PortalAccess(user=user, client=clinic, contact=clinic_contact, whole_organization=True)
+        for user in accounts
+    )
+    with django_assert_num_queries(1):
+        assert set(portal_audience(ticket)) == set(accounts)
+    with django_assert_num_queries(1):
+        assert notifications.client_recipients(ticket) == accounts
+    with django_assert_num_queries(1):
+        assert notifications.portal_event(ticket, accounts[-1], {"reply"}) == "reply"
+
+
+def test_notice_requires_a_current_contact_and_site_even_with_a_stale_ticket(
+    agent, category, clinic, clinic_site, west_site, clinic_contact, scoped, whole
+):
+    ticket = raise_staff(agent, category, clinic, clinic_site, contact=clinic_contact)
+    PortalAccess.objects.filter(user=scoped).update(contact=clinic_contact)
+    assert notifications.client_recipients(ticket) == [scoped]
+    row = ServiceRequest.objects.filter(pk=ticket.pk)
+    row.update(contact=None)
+    assert set(portal_audience(ticket)) == {whole, scoped}
+    assert notifications.client_recipients(ticket) == []
+    assert notifications.portal_event(ticket, scoped, {"reply"}) is None
+    row.update(contact=clinic_contact, site=west_site)
+    assert list(portal_audience(ticket)) == [whole]
+    assert notifications.client_recipients(ticket) == []
+
+
+def test_ticket_audience_matches_each_accounts_portal_scope(
+    agent,
+    category,
+    clinic,
+    clinic_site,
+    west_site,
+    whole,
+    scoped,
+    no_access,
+    water_portal,
+    make_user,
+):
+    inactive = make_user("inactive-reader", client=clinic, is_active=False)
+    expired = make_user("past-reader", client=clinic)
+    empty = make_user("empty-reader", client=clinic)
+    PortalAccess.objects.create(user=inactive, client=clinic, whole_organization=True)
+    PortalAccess.objects.create(
+        user=expired,
+        client=clinic,
+        whole_organization=True,
+        ends_at=timezone.now() - timedelta(days=1),
+    )
+    PortalAccess.objects.create(user=empty, client=clinic)
+    readers = [agent, whole, scoped, no_access, water_portal, inactive, expired, empty]
+    tickets = [
+        raise_staff(agent, category),
+        raise_staff(agent, category, clinic),
+        raise_staff(agent, category, clinic, clinic_site),
+        raise_staff(agent, category, clinic, west_site),
+        create_request(
+            actor=no_access,
+            category=category,
+            subject="Portal question",
+            first_entry_kind=EntryKind.REPLY,
+            first_entry_body="Please help.",
+            channel="portal",
+        ),
+    ]
+    for changes in ({}, {"is_restricted": True}, {"preset": "privacy"}):
+        # The ticket instances deliberately predate the category changes.
+        if changes:
+            RequestCategory.objects.filter(pk=category.pk).update(**changes)
+        visible = {user: set(portal_requests(user)) for user in readers}
+        for ticket in tickets:
+            expected = {user for user, rows in visible.items() if ticket in rows}
+            assert set(portal_audience(ticket)) == expected
 
 
 def test_site_scoped_account_sees_its_sites_and_its_own(
