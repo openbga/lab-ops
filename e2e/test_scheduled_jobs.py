@@ -104,6 +104,7 @@ def test_job_counts_and_help(page: Page, sign_in_as, view):
     drawer = page.get_by_role("dialog", name="Page documentation")
     section = drawer.locator("details").filter(has_text="Time in state passed")
     section.locator("summary").click()
+    expect(section.get_by_text("the remaining jobs still run", exact=False)).to_be_visible()
     expect(section.get_by_text("Timed ticket rules", exact=True)).to_be_visible()
     expect(
         section.get_by_text("A target without a calendar counts all hours.", exact=False)

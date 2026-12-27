@@ -12,6 +12,7 @@ values), recorded in its JobState where possible, and the remaining jobs still r
 
 import logging
 import traceback
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from django.db import connection, transaction
@@ -92,6 +93,15 @@ def _log_failure(message, job, exc):
     )
 
 
+def _normalize_counts(counts):
+    """Check the result before recording success or sorting the names for the log."""
+    if counts is None:
+        return {}
+    if not isinstance(counts, Mapping) or any(not isinstance(key, str) for key in counts):
+        raise TypeError("Scheduled jobs must return counts with string keys.")
+    return {key: int(value) for key, value in counts.items()}
+
+
 def _run_one(job, now):
     """Run one job and record its state. Anything that goes wrong (the job, or recording its
     state) fails this job only: it is logged and returned, and the next job still runs."""
@@ -107,14 +117,12 @@ def _run_one(job, now):
         _log_failure("Scheduled job not run: its state could not be recorded", job, exc)
         return Result(job.name, JobOutcome.FAILED, error=type(exc).__name__[:80])
     try:
-        counts = job.function(now=now or timezone.now()) or {}
+        counts = _normalize_counts(job.function(now=now or timezone.now()))
     except Exception as exc:
         _log_failure("Scheduled job failed", job, exc)
         result = Result(job.name, JobOutcome.FAILED, error=type(exc).__name__[:80])
     else:
-        result = Result(
-            job.name, JobOutcome.SUCCEEDED, counts={k: int(v) for k, v in counts.items()}
-        )
+        result = Result(job.name, JobOutcome.SUCCEEDED, counts=counts)
     finished = timezone.now()
 
     def finishing(state):
