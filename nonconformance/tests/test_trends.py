@@ -5,7 +5,7 @@ demonstration data. All data is synthetic."""
 import threading
 from datetime import date, datetime, time, timedelta
 from unittest import mock
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -1003,11 +1003,8 @@ def test_the_routes_by_audience(
 ):
     path = url(name, uses, trend, rule)
     sign_in = client.get(path)
-    assert (
-        sign_in.status_code == 302
-        and "login" in sign_in["Location"].lower()
-        or "sign" in sign_in["Location"].lower()
-    )
+    assert sign_in.status_code == 302
+    assert urlsplit(sign_in.url).path == reverse("account_login")
     assert get(client, portal, path).status_code == 403
     assert get(client, no_role, path).status_code == 403
     for reader in (tech, agent):
