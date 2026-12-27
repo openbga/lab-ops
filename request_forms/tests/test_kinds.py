@@ -7,7 +7,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from request_forms.kinds import normalize
+from request_forms.kinds import form_field, normalize
 from request_forms.models import CatalogItem, FieldKind, TemplateField
 
 
@@ -33,6 +33,26 @@ def test_normalized_answers(kind, value, expected):
     field = TemplateField(kind=kind, whole_number=False, choices=["Blue", "Red"])
     with timezone.override("America/New_York"):
         assert normalize(field, value) == expected
+
+
+@pytest.mark.parametrize(
+    ("whole", "limit", "outside"),
+    [
+        (True, "99999999999999", "100000000000000"),
+        (False, "9999999999.9999", "10000000000"),
+        (False, "0.0001", "0.00001"),
+        (False, "1.2345", "1234567890.12345"),
+    ],
+)
+def test_number_precision_matches_the_form(whole, limit, outside):
+    field = TemplateField(kind=FieldKind.NUMBER, whole_number=whole)
+    control = form_field(field)
+    assert normalize(field, control.clean(limit)) == limit
+    with pytest.raises(ValidationError):
+        control.clean(outside)
+    with pytest.raises(ValidationError) as error:
+        normalize(field, outside)
+    assert outside not in str(error.value)
 
 
 @pytest.mark.parametrize("kind", FieldKind)

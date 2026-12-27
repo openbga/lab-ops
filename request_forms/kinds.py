@@ -17,6 +17,7 @@ from operator import attrgetter
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.core.validators import DecimalValidator
 from django.db.models import Q
 from django.utils import timezone
 
@@ -29,6 +30,10 @@ RADIO_LIMIT = 5  # one choice from at most this many options renders as radio bu
 MAX_ITEM_QUANTITY = 9999
 ITEM_KEY = re.compile(r"[1-9][0-9]{0,18}")
 VALUE_KINDS = frozenset(FieldKind) - NO_VALUE_KINDS
+
+
+def _number_precision(field):
+    return {"max_digits": 14, "decimal_places": 0 if field.whole_number else 4}
 
 
 def _decimal_text(value):
@@ -154,11 +159,10 @@ def form_field(field, *, enforce_required=True, items=None):
         if not field.whole_number:
             attrs["step"] = "any"
         return forms.DecimalField(
-            max_digits=14,
-            decimal_places=0 if field.whole_number else 4,
             min_value=field.min_value,
             max_value=field.max_value,
             widget=forms.NumberInput(attrs=attrs),
+            **_number_precision(field),
             **common,
         )
     if kind == FieldKind.DATE:
@@ -237,6 +241,7 @@ def _number(field, value):
         raise ValidationError("Enter a number.")
     if field.whole_number and number != number.to_integral_value():
         raise ValidationError("Enter a whole number.")
+    DecimalValidator(**_number_precision(field))(number)
     if field.min_value is not None and number < field.min_value:
         raise ValidationError(f"Enter {_decimal_text(field.min_value)} or more.")
     if field.max_value is not None and number > field.max_value:
