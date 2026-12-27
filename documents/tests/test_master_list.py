@@ -198,7 +198,7 @@ def test_the_file_is_a_utf8_csv_attachment_with_the_header_that_is_never_cached(
     disposition = answer["Content-Disposition"]
     assert disposition.startswith('attachment; filename="documents-master-list-')
     stamp = disposition.split("documents-master-list-")[1].removesuffix('.csv"')
-    datetime.strptime(stamp, "%Y%m%d-%H%M%S")
+    datetime.strptime(stamp, "%Y%m%d-%H%M%S")  # noqa: DTZ007 - only the format is checked
     cache = answer["Cache-Control"]
     assert "no-store" in cache or "no-cache" in cache
     assert "max-age=0" in cache or "no-store" in cache
