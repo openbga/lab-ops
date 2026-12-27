@@ -134,6 +134,10 @@ def test_admin_can_pause_inventory_and_keep_the_lots(page, sign_in_as):
     expect(pin).to_have_attribute("aria-pressed", "true")
     page.keyboard.press("Escape")
     expect(menu).to_be_hidden()
+    favorite = page.locator(".vr-favorites").get_by_role(
+        "link", name="Inventory", exact=True, include_hidden=True
+    )
+    expect(favorite.first).to_be_attached()
     modules = page.get_by_role("region", name=re.compile("^Optional modules"))
     for command, reason in [
         ("Turn off", "Pause stock entry while reviewing the register."),
@@ -147,10 +151,11 @@ def test_admin_can_pause_inventory_and_keep_the_lots(page, sign_in_as):
         expect(page.get_by_role("region", name="Recent changes")).to_contain_text(reason)
         if command == "Turn off":
             expect_no_staff_link(page, "Inventory")
-            expect(page.locator(f'header a[href="{register}"]')).to_have_count(0)
+            expect(favorite).to_have_count(0)
             assert page.goto(register).status == 404
             assert page.goto(record).status == 404
             page.goto(overview)
+    expect(favorite.first).to_be_attached()
     link = staff_menu_link(page, "Inventory")
     expect(pin).to_have_attribute("aria-pressed", "true")
     link.press("Enter")
