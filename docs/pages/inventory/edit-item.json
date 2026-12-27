@@ -10,7 +10,7 @@
     {
       "title": "Change the warning threshold",
       "steps": [
-        "Set [[Minimum]] to the lowest quantity that should trigger a warning.",
+        "Set [[Minimum]] to the quantity at or below which the item should appear in Low stock.",
         "Enter a [[Reason]] and select [[Save changes]]."
       ]
     },
