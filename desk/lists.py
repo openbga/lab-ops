@@ -510,9 +510,9 @@ FILTER_FIELDS = {
 }
 
 
-def base_queryset(user):
+def base_queryset(user, *, roles=None):
     return (
-        staff_requests(user)
+        staff_requests(user, roles=roles)
         .select_related(
             "client", "site", "contact", "category", "team", "assignee", "region", "laboratory"
         )
@@ -668,13 +668,14 @@ def validated_queue(user, params):
     return grid.ordered(queryset, grouped_columns(form.cleaned_data.get("group_by")))
 
 
-def list_query(user, now=None, *, counts_only=False):
+def list_query(user, now=None, *, counts_only=False, roles=None):
     """The ticket list's query for `user`, as its page (desk.views.request_list) passes it to
     core.lists.list_response and a dashboard row to core.lists.list_rows. `now`: the moment the
     service clocks are read at (refine). For the queue counts, omit the annotations needed
-    only to render a ticket, retaining all the ones its filters use."""
+    only to render a ticket, retaining all the ones its filters use. A dashboard may
+    supply the user's roles from the same reading as its counts."""
     return {
-        "queryset": base_queryset(user),
+        "queryset": base_queryset(user, roles=roles),
         "form_class": partial(RequestFilter, user=user),
         "search_fields": SEARCH_FIELDS,
         "filter_fields": FILTER_FIELDS,

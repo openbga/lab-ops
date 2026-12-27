@@ -971,14 +971,15 @@ def test_remote_fields_in_application_forms_redraw_a_refused_selection():
 @pytest.mark.django_db(transaction=True)
 def test_portal_choices_keep_count_and_names_from_one_directory_reading(client, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
+    from dataclasses import replace
 
-    from django.core.paginator import Paginator
     from django.db import connections
     from django.urls import reverse
 
     from accounts.models import User
     from clients.models import Client as Organization
     from clients.models import ClientContact
+    from core.lookups import LOOKUPS
 
     client_org = Organization.objects.create(name="Synthetic contacts")
     portal_user = User.objects.create_user("directory-portal", client=client_org)
@@ -989,7 +990,7 @@ def test_portal_choices_keep_count_and_names_from_one_directory_reading(client, 
         for i in range(20)
     ]
     client.force_login(portal_user)
-    original = Paginator.page
+    entry = LOOKUPS["portal-contacts"]
 
     def record_contact():
         try:
@@ -999,15 +1000,15 @@ def test_portal_choices_keep_count_and_names_from_one_directory_reading(client, 
         finally:
             connections.close_all()
 
-    def page_during_update(paginator, number):
-        page = original(paginator, number)
+    def options_during_update(request):
+        options = entry.queryset(request)
         with ThreadPoolExecutor(max_workers=1) as worker:
             worker.submit(record_contact).result(timeout=10)
-        return page
+        return options
 
     address = reverse("lookup", args=["portal-contacts"])
     with monkeypatch.context() as injection:
-        injection.setattr(Paginator, "page", page_during_update)
+        injection.setitem(LOOKUPS, entry.name, replace(entry, queryset=options_during_update))
         response = client.get(address, {"q": "Example"})
     assert response.status_code == 200
     assert response.json() == {
