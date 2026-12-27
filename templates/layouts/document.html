@@ -88,7 +88,10 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
   {% block topbar %}
   <header class="vr-topbar">
     {% brand href=dashboard_url|default:"/" %}
-    {% if not session_held %}<button class="btn btn-sm vr-topbar-btn vr-menu-opener" type="button" data-bs-toggle="offcanvas" data-bs-target="#vr-nav" aria-controls="vr-nav" aria-expanded="false" aria-haspopup="dialog">{% icon name="list" %}<span>{% translate "Menu" %}</span></button>{% endif %}
+    {% if not session_held %}
+      <button class="btn btn-sm vr-topbar-btn vr-menu-opener" type="button" data-bs-toggle="offcanvas" data-bs-target="#vr-nav" aria-controls="vr-nav" aria-expanded="false" aria-haspopup="dialog">{% icon name="list" %}<span>{% translate "Menu" %}</span></button>
+      <noscript><a class="btn btn-sm vr-topbar-btn vr-menu-opener" href="#vr-nav">{% icon name="list" %}<span>{% translate "Menu" %}</span></a></noscript>
+    {% endif %}
     {% if lab.name %}<span class="vr-lab-name d-none d-lg-inline">{{ lab.name }}</span>{% endif %}
     <div class="vr-topbar-end">
       {% if not session_held %}

@@ -312,3 +312,24 @@ def test_unsaved_recent_visit_leaves_focus_in_find(page, sign_in_as):
     expect(lookup).to_be_focused()
     expect(lookup).to_have_value("unfinished")
     expect(page.locator("[data-vr-request-error]")).to_have_count(0)
+
+
+@pytest.mark.browser_context_args(java_script_enabled=False)
+def test_menu_without_script_keeps_the_page_in_view_until_requested(page, sign_in_as):
+    sign_in_as("admin")
+    menu = page.locator("#vr-nav")
+    opener = page.get_by_role("link", name="Menu", exact=True)
+    for viewport in (DESKTOP, NARROW):
+        page.set_viewport_size(viewport)
+        expect(menu).to_be_hidden()
+        expect(page.locator("main h1")).to_be_in_viewport()
+        opener.press("Enter")
+        expect(menu).to_be_visible()
+        expect(menu.get_by_role("link", name="Security settings")).to_be_visible()
+        menu.get_by_role("link", name="Close navigation").click()
+        expect(menu).to_be_hidden()
+        expect(page.locator("main h1")).to_be_in_viewport()
+    opener.click()
+    menu.get_by_role("link", name="Security settings").click()
+    expect(page.get_by_role("heading", level=1, name="Security settings")).to_be_in_viewport()
+    expect(menu).to_be_hidden()

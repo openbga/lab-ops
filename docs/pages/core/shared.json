@@ -40,7 +40,7 @@
         },
         {
           "label": "Menus and section tabs",
-          "description": "Choose Menu, then a section and a destination. The number beside a section counts the destinations available to your account. Setup and Quality group related pages together. The menu combines your roles and skips empty groups. Select a section tab to change lists. A highlight marks the current destination when it is in your menu. You may also have permission to read a record from a direct link. In the client portal, Home opens your overview and Tickets opens your ticket list. Instructions opens the library when Controlled documents is on."
+          "description": "Choose Menu, then a section and a destination. With JavaScript off, the Menu link in the top bar opens the full list of destinations. The number beside a section counts the destinations available to your account. Setup and Quality group related pages together. The menu combines your roles and skips empty groups. Select a section tab to change lists. A highlight marks the current destination when it is in your menu. You may also have permission to read a record from a direct link. In the client portal, Home opens your overview and Tickets opens your ticket list. Instructions opens the library when Controlled documents is on."
         },
         {
           "label": "Workspace",

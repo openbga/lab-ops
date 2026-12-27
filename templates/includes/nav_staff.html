@@ -16,6 +16,7 @@ Empty sections disappear. Views and domain services continue to enforce every pe
     <span id="vr-menu-help" class="visually-hidden">{% translate "Search by name or purpose. Down arrow moves to the first result. Escape clears the search." %}</span>
   </div>
   <button type="button" class="vr-nav-close" data-bs-dismiss="offcanvas" data-bs-target="#vr-nav" aria-label="{% translate "Close navigation" %}">{% icon name="x-lg" %}</button>
+  <noscript class="ms-auto"><a class="vr-nav-close" href="#main" aria-label="{% translate "Close navigation" %}">{% icon name="x-lg" %}</a></noscript>
   <p class="vr-menu-result" role="status" aria-atomic="true" data-results="{% translate "Matches" %}" data-empty="{% translate "No matches. Try a name or task." %}"></p>
 </div>
 <div class="offcanvas-body">

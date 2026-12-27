@@ -2366,9 +2366,11 @@ html:hover::-webkit-scrollbar-thumb,
     display: block;
   }
 
-  .vr-nav-close,
+  /* Keep the page first until the plain Menu link targets the full list. */
+  .vr-sidenav.offcanvas-top:not(:target),
+  button.vr-nav-close,
   .vr-thumbbar-btn[data-bs-target="#vr-nav"],
-  .vr-menu-opener {
+  button.vr-menu-opener {
     display: none;
   }
 }
