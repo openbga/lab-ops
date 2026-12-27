@@ -168,6 +168,9 @@ def test_section_links_follow_the_record_and_leave_the_page_full_width(page, sig
         opener.press("Enter")
         expect(context).to_be_focused()
         expect(page.locator(".offcanvas-backdrop")).to_have_count(1)
+        close = context.get_by_role("button", name="Close On this page")
+        close.focus()
+        expect(close).to_be_focused()
         # Leave room for the scrollbar to return as the sheet releases the page.
         resize_navigation(page, 1366, 720)
         expect(page.locator(".offcanvas-backdrop")).to_have_count(0)
@@ -176,6 +179,7 @@ def test_section_links_follow_the_record_and_leave_the_page_full_width(page, sig
             "aria-expanded", "false"
         )
         expect(links).to_be_visible()
+        expect(current).to_be_focused()
         assert_full_width(page, record, with_column=True)
         edit = page.get_by_role("link", name="Edit organization", exact=True)
         edit.focus()

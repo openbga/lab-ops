@@ -71,9 +71,10 @@
     var hidden;
     controls.forEach(function (control) {
       control.addEventListener("focusout", function (event) {
+        var target = event.target;
         if (!event.relatedTarget &&
-            (!control.getClientRects().length || getComputedStyle(control).visibility === "hidden")) {
-          hidden = event.target;
+            (!target.getClientRects().length || getComputedStyle(target).visibility === "hidden")) {
+          hidden = target;
         }
       });
     });
