@@ -65,10 +65,31 @@
     if (trigger) trigger.focus();
   }
 
+  // Layout can hide and blur a control before the resize callback runs. Remember
+  // that control for the next resize, but never displace focus from another field.
+  function focusOnResize(...controls) {
+    var hidden;
+    controls.forEach(function (control) {
+      control.addEventListener("focusout", function (event) {
+        if (!event.relatedTarget &&
+            (!control.getClientRects().length || getComputedStyle(control).visibility === "hidden")) {
+          hidden = event.target;
+        }
+      });
+    });
+    return function () {
+      var focus = document.activeElement;
+      if (focus === document.body && hidden) focus = hidden;
+      hidden = null;
+      return focus;
+    };
+  }
+
   // Keep Menu and Find in reach. Give favorites the space used by the optional
   // laboratory name before sending any links that still do not fit to More.
   function favoriteBar() {
     var bar = document.querySelector(".vr-favorites");
+    var barFocus = focusOnResize(bar);
     var lab = bar.parentElement.querySelector(".vr-lab-name");
     var more = bar.querySelector(".dropdown");
     var trigger = more.querySelector("button");
@@ -79,7 +100,7 @@
     function fit() {
       if (lab) lab.hidden = false;
       var space = bar.getBoundingClientRect().width;
-      var focus = document.activeElement;
+      var focus = barFocus();
       if (!space) {
         if (list.classList.contains("show")) window.bootstrap.Dropdown.getInstance(trigger).hide();
         if (bar.contains(focus)) focusMenu();
@@ -423,8 +444,9 @@
     toggle.addEventListener("click", function () {
       apply(!shell().classList.contains("vr-nav-collapsed"), true);
     });
+    var menuFocus = focusOnResize(picker, sections);
     desktop.addEventListener("change", function () {
-      var focus = document.activeElement;
+      var focus = menuFocus();
       choose(false);
       if (nav.classList.contains("show") && (focus === picker || sections.contains(focus))) {
         (desktop.matches || searching ? input : picker).focus();
@@ -510,18 +532,21 @@
     filter();
   }
 
-  // Close an open Views dropdown before its desktop counterpart takes over.
-  // Otherwise a hidden Bootstrap dropdown can intercept keyboard shortcuts.
-  function queueNavigation(column) {
+  function contextNavigation(column) {
     var picker = document.querySelector(".vr-view-picker");
-    var opener = picker.querySelector('[data-bs-toggle="dropdown"]');
-    var links = Array.from(column.querySelectorAll("a[href]"));
+    var opener = picker ? picker.querySelector('[data-bs-toggle="dropdown"]') :
+      document.querySelector('button[aria-controls="vr-context"]');
+    if (!opener) return;
+    var compact = picker || opener;
+    var links = Array.from(column.querySelectorAll("a.vr-navlink[href]"));
+    var contextFocus = focusOnResize(compact, column);
     window.matchMedia("(min-width: 1200px)").addEventListener("change", function (event) {
-      var focus = document.activeElement;
+      var focus = contextFocus();
       if (event.matches) {
-        var dropdown = window.bootstrap.Dropdown.getInstance(opener);
+        // A hidden Views dropdown can still intercept keyboard shortcuts.
+        var dropdown = picker && window.bootstrap.Dropdown.getInstance(opener);
         if (dropdown) dropdown.hide();
-        if (picker.contains(focus)) {
+        if (compact.contains(focus) || (column.contains(focus) && !links.includes(focus))) {
           var target = links.find(function (link) { return link.href === focus.href; });
           (target || column.querySelector("[aria-current]") || links[0]).focus();
         }
@@ -605,8 +630,8 @@
   document.addEventListener("DOMContentLoaded", function () {
     var column = document.getElementById("vr-context");
     if (column) {
-      if (document.querySelector(".vr-view-picker")) queueNavigation(column);
-      else trackSections(column);
+      contextNavigation(column);
+      if (column.querySelector(".vr-page-toc")) trackSections(column);
     }
     var root = shell();
     if (root) {

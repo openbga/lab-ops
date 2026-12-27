@@ -298,6 +298,18 @@ def test_menu_returns_focus_to_the_visible_trigger_after_rotation(page, sign_in_
         expect(menu).to_be_hidden()
         expect(page.locator('button[aria-controls="vr-nav"]:visible')).to_be_focused()
 
+    menu = open_staff_menu(page)
+    picker = menu.locator("[data-vr-choose-section]")
+    picker.focus()
+    page.set_viewport_size(DESKTOP)
+    expect(menu.locator("#vr-menu-search")).to_be_focused()
+    menu.locator('[data-vr-section="quick"]').focus()
+    page.set_viewport_size(NARROW)
+    expect(picker).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    assert not page.console_errors
+
 
 def test_unsaved_recent_visit_leaves_focus_in_find(page, sign_in_as):
     sign_in_as("technical")

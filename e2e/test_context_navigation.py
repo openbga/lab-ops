@@ -114,6 +114,13 @@ def test_section_links_follow_the_record_and_leave_the_page_full_width(page, sig
     expect(primary).to_be_hidden()
     page.emulate_media(media="screen")
 
+    # A breakpoint can hide the focused control before the browser reports the resize.
+    current.focus()
+    page.set_viewport_size({"width": 1199, "height": 720})
+    expect(opener).to_be_focused()
+    page.set_viewport_size({"width": 1200, "height": 720})
+    expect(current).to_be_focused()
+
     for width in (1199, 430, 360):
         page.set_viewport_size({"width": width, "height": 720})
         expect(opener).to_be_visible()
@@ -157,6 +164,8 @@ def test_section_links_follow_the_record_and_leave_the_page_full_width(page, sig
         assert_full_width(page, record, with_column=True)
         edit = page.get_by_role("link", name="Edit organization", exact=True)
         edit.focus()
+        page.set_viewport_size({"width": 1199, "height": 720})
+        expect(opener).to_be_visible()
         expect(edit).to_be_focused()
     assert not page.console_errors
 
