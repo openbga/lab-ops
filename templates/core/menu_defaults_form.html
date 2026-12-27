@@ -10,10 +10,10 @@
   {% if current %}
     <details open class="vr-form-note vr-disclosure">
       <summary>{% translate "Current defaults" %}</summary>
-      <dl class="mt-2 mb-0">
+      {% translate "None" as none_label %}
+      <dl class="vr-facts mt-2 mb-0">
         {% for role, pages in current %}
-          <dt>{{ role }}</dt>
-          <dd>{% if pages %}{{ pages }}{% else %}{% translate "None" %}{% endif %}</dd>
+          {% fact label=role value=pages empty=none_label wide=True %}
         {% endfor %}
       </dl>
     </details>
