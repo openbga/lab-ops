@@ -8,7 +8,7 @@ Application document and staff shell. Block contract (docs/ui-standards.md secti
   topbar         top bar; the client portal replaces it
   sidenav        staff menu; the client portal empties it
   toc            ordered (heading id, label) pairs for On this page, or
-  context_items  links rendered by the workspace in its page actions (includes/context_nav.html)
+  context_items  links in the desktop queue column (includes/context_nav.html)
   page_header    whole page header; override only for unusual pages
   page_header_class  optional layout modifier for the page header
   page_dateline  overview pages: {% include "includes/dateline.html" %} under the title
@@ -110,7 +110,7 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
     <nav class="vr-sidenav offcanvas offcanvas-top" id="vr-nav" tabindex="-1" aria-label="{% translate "Primary" %}">
       {% include "includes/nav_staff.html" %}
     </nav>
-    {% if toc %}{% context_nav anchors=toc %}{% endif %}
+    {% if toc or context_items %}{% context_nav anchors=toc items=context_items label=context_label %}{% endif %}
     {% endif %}{% endblock sidenav %}
     <main class="vr-main" id="main" tabindex="-1"{% block form_surface_attributes %}{% if form_surface %} data-vr-form-page data-vr-form-url="{{ request.get_full_path }}" data-vr-form-size="{{ form_surface.size }}"{% endif %}{% endblock %}>
       {% block page_header %}
@@ -125,8 +125,8 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
           </div>
           <div class="vr-page-actions">
             {% if toc and not session_held %}
-            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="offcanvas" data-bs-target="#vr-context" aria-controls="vr-context" aria-expanded="false">{% translate "On this page" %}</button>
-            <noscript><a class="btn btn-outline-secondary" href="#vr-context">{% translate "On this page" %}</a></noscript>
+            <button type="button" class="btn btn-outline-secondary d-xl-none" data-bs-toggle="offcanvas" data-bs-target="#vr-context" aria-controls="vr-context" aria-expanded="false">{% translate "On this page" %}</button>
+            <noscript><a class="btn btn-outline-secondary d-xl-none" href="#vr-context">{% translate "On this page" %}</a></noscript>
             {% endif %}
             {% block page_actions %}{% endblock %}
           </div>

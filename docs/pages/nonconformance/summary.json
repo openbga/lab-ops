@@ -53,7 +53,7 @@
       "items": [
         {
           "label": "On this page",
-          "description": "Choose a link to jump to a table of counts. The other tables stay on the page."
+          "description": "Jump to a table of counts. Selecting a table leaves the other tables on the page. On smaller screens, select On this page to see the links."
         }
       ]
     },

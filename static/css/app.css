@@ -414,6 +414,7 @@
   --vr-thumbbar-height: 4rem; /* the phone bottom bar, without the device's safe area */
   --vr-sheet-max-height: 85vh; /* a bottom sheet leaves the top of the page in view */
   --vr-sidenav-rail-width: 4.25rem; /* collapsed menu sections */
+  --vr-context-width: clamp(12rem, 15vw, 15rem);
   --vr-content-pad-x: 1rem;
   --vr-content-pad-y: 1rem;
   --vr-form-width: 48rem;
@@ -1727,7 +1728,7 @@ html:hover::-webkit-scrollbar-thumb,
 
 /* ================================================================ Application shell */
 
-/* Keep the background behind the shell the same colour as the top bar. */
+/* The top bar and the optional context column share one tint. */
 .vr-app:not(.vr-entrance-page) {
   background-color: var(--vr-topbar-bg);
 }
@@ -2787,14 +2788,73 @@ a.vr-navlink[aria-current]:hover {
   font-weight: var(--vr-font-weight-bold);
 }
 
-/* Page navigation opens over the content, leaving the entire row for the page. */
+/* Navigation within one destination. Below xl the section links live in the shared sheet. */
+.vr-context-title {
+  margin: 0 0 var(--vr-space-2);
+  padding-inline: var(--vr-space-3);
+  color: var(--vr-text-muted);
+  font-size: var(--vr-font-size-1);
+  font-weight: var(--vr-font-weight-bold);
+  letter-spacing: var(--vr-tracking-label);
+  text-transform: uppercase;
+}
+
+.vr-nav-list + .vr-context-title {
+  margin-top: var(--vr-space-4);
+}
+
 .vr-context .vr-navlink {
   padding-block: var(--vr-space-1-5);
   overflow-wrap: anywhere;
-  min-height: var(--vr-touch-target);
 }
 
-@media (scripting: none) {
+.vr-context .vr-navlink small {
+  display: block;
+  font-size: var(--vr-font-size-1);
+  font-weight: var(--vr-font-weight-regular);
+}
+
+.vr-context .vr-navlink-count {
+  flex: none;
+}
+
+@media (min-width: 1200px) {
+  .vr-shell:has(> .vr-context) {
+    grid-template-columns: var(--vr-context-width) minmax(0, 1fr);
+  }
+
+  .vr-context {
+    min-width: 0;
+    position: sticky;
+    top: var(--vr-topbar-height);
+    height: calc(100vh - var(--vr-topbar-height));
+    padding: var(--vr-space-6) var(--vr-space-3);
+    overflow-y: auto;
+    scroll-padding-block: var(--vr-space-2);
+  }
+
+  .vr-context .vr-sheet-body {
+    display: block;
+  }
+
+  /* At the breakpoint let a title wrap before moving the actions below it. */
+  .vr-context + .vr-main > .vr-page-header .vr-page-header-row > :first-child {
+    flex-basis: 25%;
+    overflow-wrap: anywhere;
+  }
+
+  .vr-context + .vr-main > .vr-page-header .vr-page-actions {
+    max-width: 70%;
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .vr-context .vr-navlink {
+    min-height: var(--vr-touch-target);
+  }
+}
+
+@media (max-width: 1199.98px) and (scripting: none) {
   .vr-page-actions button[aria-controls="vr-context"],
   .vr-view-picker > button,
   .vr-view-picker:has(:target) a[href="#vr-views"],
@@ -2803,7 +2863,7 @@ a.vr-navlink[aria-current]:hover {
     display: none;
   }
 
-  .vr-context.offcanvas:target {
+  .vr-context.offcanvas-xl:target {
     position: static;
     width: 100%;
     height: auto;

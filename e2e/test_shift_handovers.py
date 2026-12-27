@@ -21,10 +21,12 @@ def seeded_ticket():
     return ServiceRequest.objects.get(subject="Result not received for order ORD-TEST-000042")
 
 
-def queue_picker(page, *, count):
-    queues = page.get_by_role("navigation", name="Queues", exact=True)
-    queues.get_by_role("button", name="Views", exact=True).click()
-    picker = queues.locator(".vr-view-menu")
+def queue_picker(page, *, phone, count):
+    if phone:
+        page.get_by_role("button", name="Views", exact=True).click()
+        picker = page.locator(".vr-view-menu")
+    else:
+        picker = page.get_by_role("navigation", name="Queues", exact=True)
     item = picker.get_by_role("link", name=re.compile(rf"^Shift handovers\s+{count}$"))
     expect(item).to_be_visible()
     return item
@@ -34,7 +36,7 @@ def test_an_incoming_shift_acknowledges_each_note_from_the_queue(page, sign_in_a
     sign_in_as("client_services")
     ticket = seeded_ticket()
     page.goto("/requests/")
-    queue_picker(page, count=1).click()
+    queue_picker(page, phone=view.phone, count=1).click()
     page.get_by_role("link", name=ticket.number, exact=True).click()
     pending_link = page.get_by_role("link", name="Read the latest pending handover")
     expect(pending_link).to_be_visible()
@@ -80,7 +82,7 @@ def test_an_incoming_shift_acknowledges_each_note_from_the_queue(page, sign_in_a
     page.context.clear_cookies()
     sign_in_as("supervisor")
     page.goto("/requests/")
-    queue_picker(page, count=1).click()
+    queue_picker(page, phone=view.phone, count=1).click()
     if not view.phone:
         toggle(page)
     page.get_by_role("link", name=ticket.number, exact=True).click()
@@ -106,7 +108,7 @@ def test_an_incoming_shift_acknowledges_each_note_from_the_queue(page, sign_in_a
     )
 
     page.goto("/requests/?view=handovers")
-    queue_picker(page, count=0)
+    queue_picker(page, phone=view.phone, count=0)
     expect(page.get_by_role("link", name=ticket.number, exact=True)).to_have_count(0)
     if view.phone:
         assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")

@@ -2,7 +2,7 @@
 date: 2026-12-27
 type: changed
 impact: medium
-title: Use the full screen width on staff pages
+title: Give staff pages more room
 area: Navigation
 ---
-Open Views to switch ticket queues or On this page to jump between sections of a record.
+Lists, records and full-page forms expand to fill the available space beside the queues or section links on wide screens.

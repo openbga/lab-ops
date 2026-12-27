@@ -283,7 +283,7 @@ def _after_change(request, request_obj, *, anchor=""):
 
 
 def _view_picker(user, current_view, current_saved, now, *, saved_limit=None):
-    """The same links and counts feed Views and the Workspace menu."""
+    """The same links and counts feed the context column, Views and the Workspace menu."""
     saved = [
         {
             "group": gettext("Saved views"),

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui desk static clocks tz %}
+{% load ui i18n desk static clocks tz %}
 {% comment %}
 The request list (docs/ui-standards.md section 5). Context (core.lists.list_response): page_obj
 (ServiceRequest, annotated by service_levels.selectors.annotate_clock_state), filter_form
@@ -15,7 +15,20 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
 {% block page_dateline %}{% timezone None %}{% include "includes/dateline.html" with counted_at=counted_at %}{% endtimezone %}{% endblock %}
 {% block page_intro %}<p class="vr-page-intro">{{ view_description }}{% if reader_zone %} Ticket ages, waits in days and recent closures use each performing laboratory’s time zone. Date filters use {{ organization_zone }}.{% endif %}</p>{% endblock %}
 {% block page_actions %}
-{% context_nav items=context_items label=context_label %}
+{% translate "Views" context "ticket lists" as views_title %}
+<nav class="dropdown vr-view-picker d-xl-none" aria-label="{{ context_label }}">
+  <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-controls="vr-views" aria-expanded="false">{{ views_title }}{% icon name="chevron-down" class="vr-caret" %}</button>
+  <noscript>
+    <a class="btn btn-outline-secondary" href="#vr-views">{{ views_title }}</a>
+    <a class="btn btn-outline-secondary" href="#main">{% translate "Close navigation" %}</a>
+  </noscript>
+  <ul class="dropdown-menu dropdown-menu-end vr-view-menu" id="vr-views">
+    {% for view in context_items %}
+      {% ifchanged view.group %}{% if view.group %}<li><hr class="dropdown-divider"></li><li><h2 class="dropdown-header">{{ view.group }}</h2></li>{% endif %}{% endifchanged %}
+      <li><a class="dropdown-item{% if view.current %} active{% endif %}" href="{{ view.url }}"{% if view.current %} aria-current="page"{% endif %}><span>{{ view.label }}{% if view.note %} <small>{{ view.note }}</small>{% endif %}</span> <span>{{ view.count }}</span></a></li>
+    {% endfor %}
+  </ul>
+</nav>
 <a class="btn btn-outline-secondary d-none d-sm-inline-flex" href="{% url 'desk:request-find' %}">{% icon name="search" %}Find</a>
 <a class="btn btn-outline-secondary" href="{% url 'desk:view-create' %}?list={{ list_query|urlencode }}">Save view</a>
 <div id="ticket-display" hidden>

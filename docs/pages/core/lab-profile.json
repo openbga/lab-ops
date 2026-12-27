@@ -63,7 +63,7 @@
         },
         {
           "label": "On this page",
-          "description": "Opens links to the panels on this profile."
+          "description": "Jumps to the panels on this profile. On smaller screens, select On this page to reveal the links."
         }
       ]
     },
@@ -250,7 +250,6 @@
     "core/lab_profile.py",
     "core/models.py",
     "templates/core/lab_profile.html",
-    "templates/includes/context_nav.html",
     "templates/includes/nav_staff.html",
     "templates/includes/confirm_dialog.html",
     "clients/portal.py",

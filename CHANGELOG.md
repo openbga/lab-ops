@@ -981,9 +981,9 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
-- **Changed:** Use the full screen width on staff pages (2026-12-27, Navigation)
+- **Changed:** Give staff pages more room (2026-12-27, Navigation)
 
-  Open Views to switch ticket queues or On this page to jump between sections of a record.
+  Lists, records and full-page forms expand to fill the available space beside the queues or section links on wide screens.
 
 - **Fixed:** Keep approval teams and tables (2026-12-25, Ticket forms)
 

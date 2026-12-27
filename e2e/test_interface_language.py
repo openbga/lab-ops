@@ -165,6 +165,13 @@ def test_staff_shell_right_to_left(page: Page):
         expect(html).to_have_attribute("dir", "rtl")
         queues = page.get_by_role("navigation", name="ٹکٹ کی قطاریں", exact=True)
         views = queues.get_by_role("button", name="ویوز", exact=True)
+        if width >= 1200:
+            expect(views).to_be_hidden()
+            expect(queues).to_be_visible()
+            assert queues.bounding_box()["x"] >= page.locator("#main").bounding_box()["width"] - 1
+            assert queues.evaluate("el => el.scrollWidth <= el.clientWidth")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            continue
         views.press("Enter")
         options = queues.get_by_role("list")
         expect(options).to_be_in_viewport(ratio=1)

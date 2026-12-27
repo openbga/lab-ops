@@ -77,7 +77,7 @@
         },
         {
           "label": "On this page",
-          "description": "Choose a link to jump to Disruption details or History."
+          "description": "Jump to Disruption details or History. On smaller screens, open On this page first."
         }
       ]
     },

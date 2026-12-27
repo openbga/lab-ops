@@ -85,7 +85,7 @@
         },
         {
           "label": "On this page",
-          "description": "Choose a link to jump to Equipment details, Events, Nonconformances when present, or History. The Equipment breadcrumb goes to the register."
+          "description": "Jump to Equipment details, Events, Nonconformances when present, or History. On smaller screens, open On this page first. The Equipment breadcrumb goes to the register."
         }
       ]
     },

@@ -25,7 +25,7 @@
     {
       "title": "Rename or delete your view",
       "steps": [
-        "On Tickets, open [[Views]] and choose your view under [[Saved views]]. Select the link Rename, share or delete under the page heading.",
+        "On Tickets, find [[Saved views]] under [[Queues]] or, on smaller screens, in [[Views]]. Open your view and select the link Rename, share or delete under the page heading.",
         "Change the name or sharing and select [[Save changes]], or select [[Delete view]] and confirm."
       ]
     },
@@ -100,7 +100,7 @@
       "items": [
         {
           "label": "Saved views",
-          "description": "On Tickets, open Views and look under Saved views. Your own views and those shared with everyone or one of your teams show how many tickets you can read. A shared view also shows who it is shared with."
+          "description": "On Tickets, look under Saved views in the Queues column. Below 1200 pixels wide, open Views to find Saved views. Your own views and those shared with everyone or one of your teams show how many tickets you can read. A shared view also shows who it is shared with."
         },
         {
           "label": "What a view stores",

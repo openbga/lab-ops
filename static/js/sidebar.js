@@ -1,4 +1,4 @@
-// Staff menu and the On this page sheet.
+// Staff menu and the On this page column or sheet.
 (function () {
   "use strict";
 
@@ -416,8 +416,8 @@
   // Track the section at the reading edge, just below the sticky header. Near the end
   // of a record a short section may never reach that edge. Prefer the requested
   // fragment there while its heading is visible, otherwise mark the final section.
-  function trackSections(sheet) {
-    var links = Array.from(sheet.querySelectorAll("a[href^='#']"));
+  function trackSections(column) {
+    var links = Array.from(column.querySelectorAll(".vr-page-toc a[href^='#']"));
     var sections = links.map(function (link) {
       var heading = document.getElementById(link.hash.slice(1));
       if (!heading) return null;
@@ -451,25 +451,31 @@
       if (current) current.link.removeAttribute("aria-current");
       current = next;
       current.link.setAttribute("aria-current", "location");
+      // Scroll a sticky column independently of the page. A sheet scrolls when opened.
+      if (getComputedStyle(column).position !== "sticky") return;
+      if (current.link.offsetTop < column.scrollTop) column.scrollTop = current.link.offsetTop;
+      var bottom = current.link.offsetTop + current.link.offsetHeight;
+      if (bottom > column.scrollTop + column.clientHeight) column.scrollTop = bottom - column.clientHeight;
     }
 
-    sheet.addEventListener("shown.bs.offcanvas", function () {
+    column.addEventListener("shown.bs.offcanvas", function () {
       current.link.scrollIntoView({ block: "nearest" });
     });
 
-    // Follow a fragment once the sheet releases its focus trap.
-    sheet.addEventListener("click", function (event) {
-      if (!sheet.classList.contains("show") || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    // Native fragment navigation handles the desktop and browser history. In a sheet,
+    // wait until Bootstrap releases its focus trap and returns focus to the trigger.
+    column.addEventListener("click", function (event) {
+      if (!column.classList.contains("show") || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       var section = sections.find(function (item) { return item.link === event.target.closest("a"); });
       if (!section) return;
       event.preventDefault();
-      sheet.addEventListener("hidden.bs.offcanvas", function () {
+      column.addEventListener("hidden.bs.offcanvas", function () {
         // Setting an unchanged hash does not scroll a second time.
         if (location.hash === section.link.hash) section.heading.scrollIntoView();
         else location.hash = section.link.hash;
         section.heading.focus({ preventScroll: true });
       }, { once: true });
-      window.bootstrap.Offcanvas.getInstance(sheet).hide();
+      window.bootstrap.Offcanvas.getInstance(column).hide();
     });
 
     window.addEventListener("scroll", update);
@@ -479,8 +485,8 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    var sheet = document.getElementById("vr-context");
-    if (sheet) trackSections(sheet);
+    var column = document.getElementById("vr-context");
+    if (column) trackSections(column);
     var root = shell();
     if (root) {
       apply(root.classList.contains("vr-nav-collapsed"), false); // the server rendered the state

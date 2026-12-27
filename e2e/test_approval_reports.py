@@ -107,14 +107,15 @@ def test_month_report_navigation_help_and_csv(
     expect(help_article(page)).to_contain_text("Review a month's approval activity")
     page.get_by_role("button", name="Close documentation").click()
 
-    page.get_by_role("button", name="On this page").press("Enter")
-    expect(page.locator("#vr-context.show")).to_be_visible()
-    expect(page.get_by_role("dialog", name="On this page")).to_be_focused()
+    if view.phone:
+        page.get_by_role("button", name="On this page").press("Enter")
+        expect(page.locator("#vr-context.show")).to_be_visible()
     page.get_by_role("navigation", name="On this page").get_by_role(
         "link", name="Totals by outcome"
     ).press("Enter")
-    expect(page.locator("#vr-context")).to_be_hidden()
-    expect(page.locator(".offcanvas-backdrop")).to_have_count(0)
+    if view.phone:
+        expect(page.locator("#vr-context")).to_be_hidden()
+        expect(page.locator(".offcanvas-backdrop")).to_have_count(0)
     expect(totals.get_by_role("heading", name="Totals by outcome")).to_be_focused()
     export = totals.get_by_role("button", name="Download CSV")
     expect(export).to_have_accessible_description("Totals by outcome")

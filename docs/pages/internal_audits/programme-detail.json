@@ -58,7 +58,7 @@
       "items": [
         {
           "label": "On this page",
-          "description": "Choose a link to jump to Details, Coverage, Approved revisions or History."
+          "description": "Jump to Details, Coverage, Approved revisions or History. On smaller screens, select On this page to see the links."
         }
       ]
     },

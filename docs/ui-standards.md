@@ -103,12 +103,15 @@ Staff pages use the available width between the page gutters. This includes dash
 lists, records and forms opened as pages. Keep individual fields sized to their values and
 long passages of text at a readable line length. Dialogs keep their own width (section 7).
 
-Render the links within a destination once, using the shared navigation component. At every
-screen size, the header's "On this page" button opens section links in a sheet. The Tickets
-workspace puts its queues and saved views under Views. Both controls leave the page width
-available for its content. Keep section tabs under the page header. Mark the current queue
-with `aria-current="page"`. A count next to a queue belongs to that link alone and uses the
-same filters and access rules as the list it opens.
+From 1200px, keep a single sticky column for navigation within the current destination.
+It contains either the "On this page" links or the ticket queues and saved views. The page
+fills all the space beside it. Pages without this navigation use the entire row.
+
+Below 1200px, "On this page" opens the section links in a sheet. The Tickets workspace
+shows its queues and saved views under Views. Show each set of links only once at any width.
+Keep section tabs under the page header. Mark the current queue with `aria-current="page"`.
+A count next to a queue belongs to that link alone and uses the same filters and access rules
+as the list it opens.
 
 ## 4. Page header
 
@@ -287,10 +290,10 @@ Read-only records, search, filter controls and sign-in use their own pages.
 | Result of the last action | Django message at the top of the next page (`includes/messages.html`, rendered as a notice); it stays until dismissed or the next navigation. No toasts: a failed background request shows a dismissible danger notice in the same place or inside the open staff menu for menu settings (`<template id="vr-request-error">`) |
 | Breadcrumbs | `{% breadcrumbs %}` (`includes/breadcrumbs.html`) |
 | Section tabs | `includes/section_tabs.html` |
-| Within-page navigation | `{% context_nav %}` for `toc` in `layouts/document.html` or `context_items` in the workspace page actions (section 3) |
+| Within-page navigation | `{% context_nav %}` in `layouts/document.html` for `toc` or `context_items` (section 3) |
 | Key facts under the title | `{% page_meta %}` (`includes/page_meta.html`) |
 | List toolbar, chips, columns | `{% grid_toolbar %}`, `{% filter_chips %}`, `{% grid_columns_button %}` |
-| Bottom sheet for choices on a phone | `{% sheet id=… title=… %}…{% endsheet %}` (`includes/sheet.html`; Bootstrap offcanvas-bottom): a header with the title and a 44px Close, a scrolling body, an optional `{% fill footer %}` sticky action row; `below="sm"` makes it a sheet on phones only and plain inline content from 576px (the list toolbar), `below="xl"` switches at 1200px. Without either it is a bottom sheet at every width, centred at the form width on a desktop (offer it there only when the phone gesture suits; a desktop task that needs input uses the form dialog, section 7) |
+| Bottom sheet for choices on a phone | `{% sheet id=… title=… %}…{% endsheet %}` (`includes/sheet.html`; Bootstrap offcanvas-bottom): a header with the title and a 44px Close, a scrolling body, an optional `{% fill footer %}` sticky action row; `below="sm"` makes it a sheet on phones only and plain inline content from 576px (the list toolbar), `below="xl"` switches at 1200px for the section links. Without either it is a bottom sheet at every width, centred at the form width on a desktop (offer it there only when the phone gesture suits; a desktop task that needs input uses the form dialog, section 7) |
 | Sortable header | `{% sort_header %}` (`includes/sort_header.html`) |
 | Pagination and count | `{% pagination %}` (`includes/pagination.html`) |
 | Empty, no results, filter error | `{% empty_state %}` (`includes/empty_state.html`), through `{% list_results %}` on lists |
@@ -413,8 +416,8 @@ The template tests check the component rules, navigation, icon use, form structu
 isolation of tag arguments. The CSS checks cover token definitions and theme use. The browser
 journeys exercise dialogs, keyboard focus, hover states, table controls, panel spacing and
 readability at desktop and phone widths. `e2e/test_context_navigation.py` checks that staff
-pages use the available width, section links move focus to the chosen heading and navigation
-works without JavaScript. `e2e/test_phone_layout.py` checks the open sheet at both phone widths.
+pages fill the space beside the column, section links move focus to the chosen heading
+and navigation works without JavaScript. `e2e/test_phone_layout.py` checks the open sheet at both phone widths.
 The ticket workspace, queue and shortcut tests cover
 history, access records, keyboard focus, stale changes, recovery of drafts and narrow screens.
 [Test commands](../CONTRIBUTING.md)
@@ -579,7 +582,7 @@ screen.
 
 ## 14. Workspace pages
 
-The Tickets workspace uses the Views menu of section 3. The ordinary list stays usable
+The Tickets workspace uses the Queues column or Views menu of section 3. The ordinary list stays usable
 with both optional settings off.
 
 1. A workspace is a list first. Section 5 applies whole: the server sorts, filters and paginates,
