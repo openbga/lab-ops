@@ -10,7 +10,7 @@ screenshotted, and the rows holding ink must leave equal space above and below, 
 import io
 
 import pytest
-from helpers import sign_in
+from helpers import open_staff_menu, sign_in
 from PIL import Image
 from playwright.sync_api import Page
 
@@ -54,9 +54,11 @@ def test_labels_are_centred_in_their_box(page: Page, demo, theme):
     for selector in [
         ".vr-page-actions .btn-primary",
         ".vr-grid-toolbar .btn-outline-secondary",
-        ".vr-sidenav a.vr-navlink:not([aria-current])",
         ".vr-table .vr-status",
+        ".vr-sidenav a.vr-navlink:visible:not([aria-current])",
     ]:
+        if selector.startswith(".vr-sidenav"):
+            open_staff_menu(page)
         element = page.locator(selector).first
         element.evaluate(PROBE)
         page.wait_for_timeout(50)

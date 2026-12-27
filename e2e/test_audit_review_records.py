@@ -9,7 +9,7 @@ import re
 
 import pytest
 from conftest import NARROW
-from helpers import field, sign_in
+from helpers import expect_no_staff_link, field, sign_in
 from playwright.sync_api import Page, expect
 from signing_helpers import fill_signature
 
@@ -141,7 +141,7 @@ def test_a_phone_fits_the_reviews_tab_a_review_and_the_form_in_dark(page: Page, 
 def test_staff_without_the_capability_are_offered_no_reviews_and_refused(page: Page, demo):
     sign_in(page, "demo_client_services", demo.password)
     page.goto("/")
-    expect(page.locator("nav.vr-sidenav").get_by_role("link", name="Audit review")).to_have_count(0)
+    expect_no_staff_link(page, "Audit review")
     for address in ("/audit-review/reviews/", "/audit-review/reviews/new/"):
         response = page.goto(address)
         assert response is not None and response.status == 403, address

@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 from django.urls import reverse
 from django.utils import timezone
-from helpers import field
+from helpers import field, staff_menu_link
 from playwright.sync_api import expect
 
 from accounts.models import User
@@ -25,14 +25,7 @@ ACTION = "Discuss the checklist at the next desk meeting."
 
 
 def _open_indicator_list(page):
-    if page.viewport_size["width"] < 576:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu", exact=True
-        ).press("Enter")
-        expect(page.get_by_role("dialog", name="Primary")).to_be_focused()
-    page.get_by_role("list", name="Quality", exact=True).get_by_role(
-        "link", name="Quality indicators", exact=True
-    ).press("Enter")
+    staff_menu_link(page, "Quality indicators").press("Enter")
     expect(page).to_have_url(reverse("nonconformance:indicator-list"))
 
 

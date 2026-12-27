@@ -12,7 +12,16 @@ from pathlib import Path
 import pytest
 from django.urls import reverse
 from django.utils import timezone
-from helpers import contrast_failures, field, make_user, native_select, pick, theme_samples
+from helpers import (
+    contrast_failures,
+    expect_no_staff_link,
+    field,
+    make_user,
+    native_select,
+    pick,
+    staff_menu_link,
+    theme_samples,
+)
 from playwright.sync_api import expect
 from test_checklists import open_dialog, submit, switch_account
 from test_documentation import help_article
@@ -175,13 +184,7 @@ def test_register_evaluate_attach_and_retire_supplier(page, agreement_staff, wid
     password, supervisor, manager, _, _ = agreement_staff
     today = timezone.localdate()
     switch_account(page, supervisor.username, password)
-    navigation = page.locator("#vr-nav")
-    if width < 576:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu"
-        ).press("Enter")
-        expect(navigation).to_be_focused()
-    link(navigation, "Suppliers").press("Enter")
+    staff_menu_link(page, "Suppliers").press("Enter")
     expect(heading(page, "Suppliers")).to_be_visible()
 
     opener = main_link(page, "Register supplier")
@@ -260,11 +263,7 @@ def test_register_evaluate_attach_and_retire_supplier(page, agreement_staff, wid
     assert not page.console_errors, "\n".join(page.console_errors)
 
     switch_account(page, manager.username, password)
-    expect(
-        page.locator("#vr-nav").get_by_role(
-            "link", name="Suppliers", exact=True, include_hidden=True
-        )
-    ).to_have_count(0)
+    expect_no_staff_link(page, "Suppliers")
     for url in (
         supplier_url,
         reverse("agreements:detail", args=[agreement.pk]),

@@ -112,6 +112,47 @@ def test_sidebar_state_and_anonymous_requests(client, staff):
     assert page_prefs(client, reverse("dashboard")) == {"nav.collapsed": True}
 
 
+@pytest.mark.parametrize("key", ["nav.pins", "nav.recent"])
+def test_menu_lists_accept_only_distinct_staff_destination_keys(key):
+    many = ["requests", "clients", "dashboard", "teams", "training", "due"]
+    assert clean(key, many[:5]) == many[:5]
+    assert clean(key, many) == (None if key == "nav.recent" else many)
+    assert clean(key, []) == []
+    assert clean(key, ["requests", "clients"]) == ["requests", "clients"]
+    for bad in (
+        "requests",
+        {"key": "requests"},
+        ["requests", "requests"],
+        ["requests", "portal-home"],
+        ["desk:request-detail"],
+        ["/tickets/42/"],
+        [False],
+        [["requests"]],
+    ):
+        assert clean(key, bad) is None
+
+
+@pytest.mark.django_db
+def test_menu_lists_preserve_order_and_reset_independently_per_user(client, staff):
+    first, second = staff("technical-a", "technical"), staff("technical-b", "technical")
+    dashboard = reverse("dashboard")
+    pins = ["requests", "clients"]
+    recent = ["due", "requests"]
+    assert post(client, "nav.pins", pins).status_code == 302
+    client.force_login(first)
+    assert post(client, "nav.pins", pins).status_code == 204
+    assert post(client, "nav.recent", recent).status_code == 204
+    assert post(client, "nav.pins", ["unknown"]).status_code == 400
+    assert post(client, "nav.recent", ["/tickets/42/"]).status_code == 400
+    assert page_prefs(client, dashboard) == {"nav.pins": pins, "nav.recent": recent}
+    client.force_login(second)
+    assert page_prefs(client, dashboard) == {}
+    client.force_login(first)
+    assert post(client, "nav.pins", []).status_code == 204
+    assert post(client, "nav.recent", None).status_code == 204
+    assert page_prefs(client, dashboard) == {"nav.pins": []}
+
+
 @pytest.mark.django_db
 def test_settings_are_read_for_every_page_not_kept_in_the_session(client, staff):
     # Before: read once per sign-in and kept in the session, so another tab's or workstation's

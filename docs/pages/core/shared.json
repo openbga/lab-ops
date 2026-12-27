@@ -32,27 +32,39 @@
       "items": [
         {
           "label": "OpenBGA Lab Ops / Find ticket or client",
-          "description": "The brand (the mark, OpenBGA and Lab Ops; the mark alone in the top bar on phones) returns to the workspace home. In the client portal the laboratory name takes its place. On staff pages, Find ticket or client opens Find with what you typed: a ticket number (REQ-000123, or just 123) opens that ticket; otherwise Find lists matching tickets (number, subject, organization, contact, caller, reference or a linked record's identifier) and matching client organizations (name, account code, email, phone or city). Press Enter to search. On wide screens the laboratory name beside the brand identifies this deployment."
+          "description": "The brand (the mark, OpenBGA and Lab Ops; the mark alone in the top bar on phones) returns to the workspace home. In the client portal the laboratory name takes its place. On staff pages, Find ticket or client opens Find with what you typed: a ticket number (REQ-000123, or just 123) opens that ticket; otherwise Find lists matching tickets (number, subject, organization, contact, caller, reference or a linked record's identifier) and matching client organizations (name, account code, email, phone or city). Press Enter to search. With Keyboard shortcuts on in the Tickets display settings, press / outside a text field to focus Find when it is visible. When space permits, the top bar shows the laboratory name and your favorites. Open More favorites for any that do not fit."
         },
         {
           "label": "Search menu",
-          "description": "In the staff menu, type a name, group or task, or something a page sets up. For example, try opening hours to find Business calendars or conditions to find Ticket rules if you have access. The menu checks other names for each destination, then the page descriptions and common tasks in Help and a column or setting name whose words no other page uses. It hides unrelated links and empty groups. The matching description appears below a link found by purpose. Search uses the English menu and Help text. It searches no records and saves no query. Ctrl+K or Command+K opens the search outside text fields and dialogs. Use the arrow keys to move through matches. Enter opens the only result or focuses the first of several. Escape or Clear text restores the menu."
+          "description": "Press Ctrl+K or Command+K outside text fields and dialogs, or choose Menu and type in Search menu. Search covers all sections available to you. Try a name, a task or a setting. For example, opening hours finds Business calendars and conditions finds Ticket rules if you have access. A match can take you straight to a section tab or a ticket queue such as Waiting on client. For matches from Help, a description explains the link. Search uses the English page names and Help text. It searches no records and saves no query. Use the arrow keys to move through matches. Enter opens the only result or focuses the first of several. Escape or Clear text restores the section. Escape again closes the menu."
         },
         {
           "label": "Menus and section tabs",
-          "description": "Select a menu destination or a section tab to change pages. The current destination is marked when it appears in your menu, and keyboard focus has a visible outline. The staff sidebar shows destinations for the work your roles can perform, combines destinations when you hold several roles, and omits empty sections. Related record links and direct pages retain their existing access checks, so a readable record may have no sidebar destination for your role; no sidebar item is marked on that page. In the client portal, Home opens your overview and Tickets opens your ticket list. Instructions opens the library when Controlled documents is on."
+          "description": "Choose Menu, then a section and a destination. With JavaScript off, the Menu link in the top bar opens the full list of destinations. The number beside a section counts the destinations available to your account. Setup and Quality group related pages together. The menu combines your roles and skips empty groups. Select a section tab to change lists. A highlight marks the current destination when it is in your menu. You may also have permission to read a record from a direct link. In the client portal, Home opens your overview and Tickets opens your ticket list. Instructions opens the library when Controlled documents is on."
+        },
+        {
+          "label": "Workspace",
+          "description": "Choose Workspace to open Dashboard or Due. The menu loads five common ticket queues and their counts, up to five saved views and the numbers of the last three distinct tickets you opened as a staff member. Only tickets you can still open through ordinary access appear. Open Tickets for all queues and saved views."
+        },
+        {
+          "label": "Quick access",
+          "description": "Choose the star beside a destination in Menu or its search results to add it to Favorites. Choose a filled star to remove it. While a change is saving, wait for the stars to become available before making another change. On small screens open Menu, then Sections and Quick access. Recently viewed lists up to five destinations you opened from links in the application. A favorite appears only once. Quick access and Service desk also offer New ticket and Advanced search. Advanced search opens All tickets with More filters expanded. Quick access needs JavaScript."
+        },
+        {
+          "label": "Favorites / Use role defaults",
+          "description": "The starting list comes from your roles. Administrators can change it under Setup, Menu defaults. When you change a star, your own list follows your account across workstations, even if you remove every star. Choose Use role defaults in Quick access to replace it with the current starting list and follow future changes. You only see pages you can still open. Favorites and Recently viewed keep no record details or searches."
         },
         {
           "label": "On this page",
-          "description": "On long staff pages, choose a section to jump to its heading. On wide screens the links stay beside the page and highlight the section you are reading as you scroll. On smaller screens select On this page under the title to open the links. Close or Escape returns you to the button."
+          "description": "On long staff pages, choose a section to jump to its heading. At 1200 pixels or wider, the On this page column stays in view and highlights the current section as you scroll. The page fills the remaining width. On smaller screens, select On this page to open a sheet of links. Select Close or press Escape to return to the button. If JavaScript is off, the link shows the sections above the page title. Choose Close navigation to return to the page."
         },
         {
           "label": "On a phone",
-          "description": "On screens narrower than 576px a bar along the bottom of staff pages holds Menu, which opens the navigation drawer, Find, which searches tickets and client organizations, and the page's main action, such as New organization; in the client portal the portal's own links sit there. Tables show each row as a card: the row's name first, then each column's heading beside its value. Sort by, above the cards, sorts the list as the column headings do on a wide screen; filters, Columns and the pager work as usual."
+          "description": "Use Menu in the bottom bar and tap Sections to change sections. Find searches tickets and client organizations. The page’s main action, such as New organization, also sits in the bottom bar. The client portal has its own links there. On screens narrower than 576px each table row appears as a card with the row name first and column headings beside each value. Use Sort by above the cards. Filters, Columns and the pager work as usual."
         },
         {
           "label": "Collapse menu / Expand menu",
-          "description": "On wide screens (992px and up) the button at the top of the staff sidebar folds the menu into a rail of icons, leaving more room for tables. In the rail, hover over or focus an icon to see its label; the current destination stays highlighted and section names become short coloured rules. Select Expand menu to restore the full menu. The choice is saved for your account, so it applies from the next page in every tab and on any workstation, and does not affect other people. On narrow screens the menu opens from the Menu button instead and is always full width."
+          "description": "On screens at least 992px wide, choose Collapse menu below the section list to show only the section icons. Hover over an icon or focus it to read its label. Choose Expand menu to restore the full list. The setting follows your account to other tabs and workstations from the next page you open. Smaller screens always show section names."
         },
         {
           "label": "What's new",
@@ -89,7 +101,7 @@
       ]
     },
     {
-      "title": "Staff sidebar destinations",
+      "title": "Staff menu destinations",
       "items": [
         {
           "label": "Every staff role",
@@ -126,7 +138,7 @@
         },
         {
           "label": "Sort and pages",
-          "description": "Linked column headings change server-side ordering. Pagination moves through the filtered result set; the count describes that set. Choose Rows per page, then select Show to apply that page size and return to page 1 while keeping the other filters. Changing the selection alone does not reload the page. Your sort and rows per page are saved for your account on each list: opening the list again, in any tab or on any workstation, uses them until you choose others. A sort the list no longer offers, from an old link, is not saved. Clear all removes filters only. An account keeps up to 300 saved list settings and layouts; past that, a new one applies to the page you are on but is not saved, and a new column layout or sidebar choice says so in a notice."
+          "description": "Linked column headings change server-side ordering. Pagination moves through the filtered result set; the count describes that set. Choose Rows per page, then select Show to apply that page size and return to page 1 while keeping the other filters. Changing the selection alone does not reload the page. Your sort and rows per page are saved for your account on each list: opening the list again, in any tab or on any workstation, uses them until you choose others. A sort the list no longer offers, from an old link, is not saved. Clear all removes filters only. An account keeps up to 300 saved list settings and layouts; past that, a new one applies to the page you are on but is not saved, and a notice reports any column or menu choice that could not be saved."
         },
         {
           "label": "Columns",
@@ -178,6 +190,8 @@
     "accounts/roles.py",
     "core/templatetags/navigation.py",
     "templates/includes/nav_staff.html",
+    "desk/templates/desk/menu_workspace.html",
+    "desk/views.py",
     "tests/test_navigation.py",
     "static/js/sidebar.js",
     "static/js/preferences.js",
@@ -187,6 +201,8 @@
     "request_forms/portal_views.py",
     "continuity/views.py",
     "static/js/kept-typing.js",
-    "templates/includes/context_nav.html"
+    "templates/includes/sheet.html",
+    "templates/includes/context_nav.html",
+    "core/menu_defaults.py"
   ]
 }

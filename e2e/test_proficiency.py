@@ -9,7 +9,7 @@ import pytest
 from conftest import DESKTOP
 from django.urls import reverse
 from django.utils import timezone
-from helpers import field, make_user, pick, sign_in, sign_out
+from helpers import field, make_user, pick, sign_in, sign_out, staff_menu_link
 from playwright.sync_api import Locator, Page, expect
 from signing_helpers import fill_signature
 
@@ -66,14 +66,8 @@ def _review_layout(surface: Locator, theme: str, name: str, screenshots: str | N
         page.set_viewport_size(original)
 
 
-def _open_register(page: Page, *, mobile: bool) -> None:
-    if mobile:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu", exact=True
-        ).press("Enter")
-        expect(page.get_by_role("dialog", name="Primary")).to_be_focused()
-    quality = page.get_by_role("list", name="Quality", exact=True)
-    register = quality.get_by_role("link", name="Proficiency testing", exact=True)
+def _open_register(page: Page) -> None:
+    register = staff_menu_link(page, "Proficiency testing")
     expect(register).to_be_visible()
     register.press("Enter")
     expect(page).to_have_url(reverse("nonconformance:proficiency-list"))
@@ -100,7 +94,7 @@ def test_record_proficiency_event_and_correct_evaluation(page: Page, request, th
     due_on = timezone.localdate() + timedelta(days=14)
 
     sign_in(page, coordinator.username, password)
-    _open_register(page, mobile=mobile)
+    _open_register(page)
     main = page.get_by_role("main")
     expect(main.get_by_role("heading", level=1)).to_have_text("Proficiency testing")
     new = main.get_by_role("link", name="New proficiency event", exact=True).first
@@ -133,7 +127,7 @@ def test_record_proficiency_event_and_correct_evaluation(page: Page, request, th
 
     sign_out(page, who=r"^(E2E |Account)")
     sign_in(page, analyst.username, password)
-    _open_register(page, mobile=mobile)
+    _open_register(page)
     if mobile:
         filters = main.get_by_role("button", name=re.compile(r"^Filter and sort"))
         filters.press("Enter")

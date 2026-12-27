@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from change_dialogs import change_surfaces
 from django.urls import resolve, reverse
-from helpers import field, pick, sign_out
+from helpers import field, pick, sign_out, staff_menu_link
 from playwright.sync_api import Page, expect
 from signing_helpers import fill_signature
 from test_documentation import help_article, open_help
@@ -103,15 +103,7 @@ def test_change_proposal_approval_and_closing(
     account_menu = r"^(Demo |Account$)"
 
     sign_in_as("admin")
-    nav = page.locator("#vr-nav")
-    if width < 576:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu", exact=True
-        ).press("Enter")
-        expect(nav).to_be_focused()
-    nav.get_by_role("list", name="Quality").get_by_role(
-        "link", name="Change control", exact=True
-    ).press("Enter")
+    staff_menu_link(page, "Change control").press("Enter")
     expect(record_heading).to_have_text("Change control")
     _capture(page, pytestconfig, "register", theme)
     if theme == "light":

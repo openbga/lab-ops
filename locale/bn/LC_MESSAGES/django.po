@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 16:00-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -211,6 +211,60 @@ msgstr "উত্তর দিলে সমাধান হওয়া টি�
 msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr "দুটি তারিখই টিকিটের দায়িত্বে থাকা পরীক্ষাগারের সময় অঞ্চল অনুযায়ী দেখানো হয়।"
 
+msgid "Set up the laboratory before saving menu defaults."
+msgstr "মেনুর ডিফল্ট সেটিংস সংরক্ষণ করার আগে পরীক্ষাগারের সেটআপ সম্পন্ন করুন।"
+
+msgid ""
+"Menu defaults changed. Compare your choices with the current defaults and "
+"save again."
+msgstr ""
+"মেনুর ডিফল্ট সেটিংস বদলেছে। আপনার নির্বাচন বর্তমান ডিফল্ট সেটিংসের সঙ্গে মিলিয়ে "
+"দেখে আবার সংরক্ষণ করুন।"
+
+msgid "Choose each destination once from the list for this role."
+msgstr "এই ভূমিকার তালিকা থেকে প্রতিটি পৃষ্ঠা একবারই বেছে নিন।"
+
+msgid "Review the favorites for each role."
+msgstr "প্রতিটি ভূমিকার জন্য পছন্দের পৃষ্ঠাগুলো যাচাই করুন।"
+
+msgid "Give a reason of at most 2000 characters."
+msgstr "সর্বোচ্চ ২০০০ অক্ষরে কারণ লিখুন।"
+
+msgid "Administrator"
+msgstr "প্রশাসক"
+
+msgid "Supervisor"
+msgstr "তত্ত্বাবধায়ক"
+
+msgid "Client services"
+msgstr "ক্লায়েন্ট সেবা"
+
+msgid "Account manager"
+msgstr "অ্যাকাউন্ট ম্যানেজার"
+
+msgid "Technical staff"
+msgstr "কারিগরি কর্মী"
+
+msgid "Reason"
+msgstr "কারণ"
+
+msgid ""
+"The audit log records the changes and your reason. Leave out patient details."
+msgstr ""
+"অডিট লগে আপনার পরিবর্তনগুলো ও সেগুলোর কারণ নথিভুক্ত হয়। রোগীর কোনো তথ্য লিখবেন না।"
+
+msgid "Menu defaults saved."
+msgstr "মেনুর ডিফল্ট সেটিংস সংরক্ষণ করা হয়েছে।"
+
+msgid "No changes to save."
+msgstr "সংরক্ষণ করার মতো কোনো পরিবর্তন নেই।"
+
+msgid "Review the current defaults and save again."
+msgstr "বর্তমান ডিফল্ট সেটিংস যাচাই করে আবার সংরক্ষণ করুন।"
+
+msgid "Menu defaults"
+msgstr "মেনুর ডিফল্ট সেটিংস"
+
 msgid "Empty field"
 msgstr "খালি ঘর"
 
@@ -228,6 +282,27 @@ msgstr "টিকিট"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "বিজ্ঞপ্তি"
+
+msgid "Improvement"
+msgstr "উন্নয়ন"
+
+msgid "Documents and staff"
+msgstr "নথি ও কর্মী"
+
+msgid "Reviews and resources"
+msgstr "পর্যালোচনা ও সংস্থান"
+
+msgid "Ticket configuration"
+msgstr "টিকিটের সেটিংস"
+
+msgid "Laboratory operations"
+msgstr "পরীক্ষাগারের কার্যক্রম"
+
+msgid "Access and data"
+msgstr "অ্যাক্সেস ও ডেটা"
+
+msgid "Workspace"
+msgstr "কর্মক্ষেত্র"
 
 msgctxt "notice"
 msgid "Note"
@@ -287,6 +362,15 @@ msgstr "খোলা টিকিট"
 msgid "Resolved tickets"
 msgstr "সমাধান হওয়া টিকিট"
 
+msgid "Queues"
+msgstr "টিকিটের সারি"
+
+msgid "Saved views"
+msgstr "সংরক্ষিত ভিউ"
+
+msgid "Recently opened tickets"
+msgstr "সম্প্রতি দেখা টিকিট"
+
 msgid "Conversation"
 msgstr "কথোপকথন"
 
@@ -296,8 +380,18 @@ msgstr "উত্তর দিন"
 msgid "New reply"
 msgstr "নতুন উত্তর"
 
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "ভিউ"
+
+msgid "Close navigation"
+msgstr "নেভিগেশন বন্ধ করুন"
+
 msgid "Overdue only"
 msgstr "শুধু সময়সীমা পেরিয়ে যাওয়া কাজ"
+
+msgid "Remove unavailable choices"
+msgstr "অনুপলব্ধ বিকল্পগুলি সরান"
 
 msgid "Check the sample values."
 msgstr "উদাহরণ হিসেবে দেওয়া মানগুলো যাচাই করুন।"
@@ -325,9 +419,6 @@ msgstr "আগের মান"
 
 msgid "Changed to"
 msgstr "নতুন মান"
-
-msgid "Remove unavailable choices"
-msgstr "অনুপলব্ধ বিকল্পগুলি সরান"
 
 msgid "minutes"
 msgstr "মিনিট"
@@ -453,6 +544,9 @@ msgstr "কোনো ট্রিগার, শর্ত বা পদক্ষ�
 msgid "Triggers"
 msgstr "ট্রিগার"
 
+msgid "Add trigger"
+msgstr "ট্রিগার যোগ করুন"
+
 msgid "Done"
 msgstr "সম্পন্ন"
 
@@ -489,9 +583,6 @@ msgstr "এই উদাহরণটি শর্ত পূরণ করে ন�
 
 msgid "Match any"
 msgstr "যেকোনো একটি"
-
-msgid "Add trigger"
-msgstr "ট্রিগার যোগ করুন"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -724,6 +815,29 @@ msgstr "হ্যাঁ, আমি নিশ্চিত"
 msgid "No, take me back"
 msgstr "না, আমাকে ফিরিয়ে নিন"
 
+msgid "Dashboard"
+msgstr "ড্যাশবোর্ড"
+
+msgid "Save defaults"
+msgstr "ডিফল্ট সেটিংস সংরক্ষণ করুন"
+
+msgid ""
+"Choose favorites in display order. Leave a role empty for no defaults. Staff "
+"only see pages they can open."
+msgstr ""
+"পছন্দের পৃষ্ঠাগুলো যে ক্রমে দেখাতে চান, সেই ক্রমে বেছে নিন। কোনো ভূমিকার জন্য ডিফল্ট "
+"পৃষ্ঠা না চাইলে সেই ঘরটি খালি রাখুন। কর্মীরা শুধু সেই পৃষ্ঠাগুলোই দেখতে পান যেগুলো "
+"খোলার অনুমতি তাঁদের আছে।"
+
+msgid "Without JavaScript, pages follow the order shown in each list."
+msgstr "JavaScript বন্ধ থাকলে পৃষ্ঠাগুলো প্রতিটি তালিকায় দেখানো ক্রমে থাকে।"
+
+msgid "Current defaults"
+msgstr "বর্তমান ডিফল্ট সেটিংস"
+
+msgid "None"
+msgstr "কোনোটিই নয়"
+
 msgid "Help"
 msgstr "সহায়তা"
 
@@ -750,8 +864,22 @@ msgstr "পাসওয়ার্ড ছাড়া আপনার লেখ
 msgid "Your entries were kept."
 msgstr "আপনার লেখা সব রাখা হয়েছে।"
 
+msgid "Clients"
+msgstr "ক্লায়েন্ট"
+
+msgctxt "menu toggle"
+msgid "Favorite"
+msgstr "পছন্দের পৃষ্ঠা"
+
+msgid "Menu"
+msgstr "মেনু"
+
 msgid "Search menu"
 msgstr "মেনুতে খুঁজুন"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "সব %(total)sটি পৃষ্ঠায় খুঁজুন"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
@@ -760,17 +888,66 @@ msgstr ""
 "নাম বা উদ্দেশ্য দিয়ে খুঁজুন। নিচের তীর চেপে প্রথম ফলাফলে যান। অনুসন্ধান মুছতে Escape "
 "চাপুন।"
 
+msgid "Matches"
+msgstr "ফলাফল"
+
+msgid "No matches. Try a name or task."
+msgstr "কোনো ফলাফল নেই। নাম বা কাজ দিয়ে চেষ্টা করুন।"
+
+msgid "Sections"
+msgstr "বিভাগ"
+
+msgid "Quick access"
+msgstr "দ্রুত অ্যাক্সেস"
+
+msgid "All sections"
+msgstr "সব বিভাগ"
+
 msgid "Expand menu"
 msgstr "মেনু প্রসারিত করুন"
 
 msgid "Collapse menu"
 msgstr "মেনু সংকুচিত করুন"
 
-msgid "Matches"
-msgstr "ফলাফল"
+msgid "Favorites"
+msgstr "পছন্দের পৃষ্ঠা"
 
-msgid "No matches. Try a name or task."
-msgstr "কোনো ফলাফল নেই। নাম বা কাজ দিয়ে চেষ্টা করুন।"
+msgid "No favorites yet."
+msgstr "এখনও কোনো পৃষ্ঠা পছন্দের তালিকায় নেই।"
+
+msgid "Using role defaults"
+msgstr "আপনার ভূমিকার ডিফল্ট সেটিংস চালু আছে"
+
+msgid "Use role defaults"
+msgstr "ভূমিকার ডিফল্ট সেটিংস ব্যবহার করুন"
+
+msgid "Recently viewed"
+msgstr "সম্প্রতি দেখা পৃষ্ঠা"
+
+msgid "No recent pages yet."
+msgstr "সম্প্রতি কোনো পৃষ্ঠা দেখা হয়নি।"
+
+msgid "Ticket actions"
+msgstr "টিকিটের কাজ"
+
+msgid "Advanced search"
+msgstr "উন্নত অনুসন্ধান"
+
+msgid "Loading ticket shortcuts…"
+msgstr "টিকিটের শর্টকাট লোড হচ্ছে…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr "টিকিটের শর্টকাট লোড করা যায়নি। আবার চেষ্টা করতে মেনুটি আবার খুলুন।"
+
+msgid "Saving favorites…"
+msgstr "প্রিয় পৃষ্ঠাগুলো সংরক্ষণ করা হচ্ছে…"
+
+msgid ""
+"Select a star to add or remove a favorite. Favorites appear in the top bar "
+"when space allows."
+msgstr ""
+"পছন্দের তালিকায় কোনো পৃষ্ঠা যোগ করতে বা সেখান থেকে সরাতে তারকা চিহ্নটি বেছে নিন। "
+"জায়গা থাকলে পছন্দের পৃষ্ঠাগুলো উপরের বারে দেখা যায়।"
 
 msgid "Dismiss"
 msgstr "বন্ধ করুন"
@@ -784,6 +961,10 @@ msgstr ""
 
 msgid "Times are laboratory local time."
 msgstr "সময়গুলো ল্যাবরেটরির স্থানীয় সময় অনুযায়ী।"
+
+#, python-format
+msgid "Close %(title)s"
+msgstr "%(title)s বন্ধ করুন"
 
 msgid "Source code"
 msgstr "সোর্স কোড"
@@ -841,14 +1022,11 @@ msgstr "সাইন আউট করুন"
 msgid "Skip to main content"
 msgstr "মূল বিষয়বস্তুতে যান"
 
-msgid "Menu"
-msgstr "মেনু"
+msgid "More favorites"
+msgstr "আরও পছন্দের পৃষ্ঠা"
 
 msgid "Primary"
 msgstr "প্রধান"
-
-msgid "Close navigation"
-msgstr "নেভিগেশন বন্ধ করুন"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

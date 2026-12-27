@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 16:00-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -214,6 +214,62 @@ msgstr "جواب دینے سے حل شدہ ٹکٹ دوبارہ کھل جاتا �
 msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr "دونوں تاریخیں ٹکٹ پر کام کرنے والی لیبارٹری کے مقامی وقت کے مطابق ہیں۔"
 
+msgid "Set up the laboratory before saving menu defaults."
+msgstr ""
+"مینو کی طے شدہ ترتیبات محفوظ کرنے سے پہلے لیبارٹری کا سیٹ اپ مکمل کریں۔"
+
+msgid ""
+"Menu defaults changed. Compare your choices with the current defaults and "
+"save again."
+msgstr ""
+"مینو کی طے شدہ ترتیبات بدل گئی ہیں۔ اپنے انتخاب کا موازنہ موجودہ طے شدہ "
+"ترتیبات سے کریں اور دوبارہ محفوظ کریں۔"
+
+msgid "Choose each destination once from the list for this role."
+msgstr "اس کردار کی فہرست سے ہر صفحہ صرف ایک بار منتخب کریں۔"
+
+msgid "Review the favorites for each role."
+msgstr "ہر کردار کے لیے پسندیدہ صفحات کا جائزہ لیں۔"
+
+msgid "Give a reason of at most 2000 characters."
+msgstr "زیادہ سے زیادہ 2000 حروف میں وجہ درج کریں۔"
+
+msgid "Administrator"
+msgstr "منتظم"
+
+msgid "Supervisor"
+msgstr "نگران"
+
+msgid "Client services"
+msgstr "کلائنٹ سروسز"
+
+msgid "Account manager"
+msgstr "اکاؤنٹ مینیجر"
+
+msgid "Technical staff"
+msgstr "تکنیکی عملہ"
+
+msgid "Reason"
+msgstr "وجہ"
+
+msgid ""
+"The audit log records the changes and your reason. Leave out patient details."
+msgstr ""
+"آڈٹ لاگ میں آپ کی تبدیلیوں کے ساتھ ان کی وجہ بھی درج ہوتی ہے۔ مریضوں کی "
+"تفصیلات شامل نہ کریں۔"
+
+msgid "Menu defaults saved."
+msgstr "مینو کی طے شدہ ترتیبات محفوظ ہو گئیں۔"
+
+msgid "No changes to save."
+msgstr "محفوظ کرنے کے لیے کوئی تبدیلی نہیں ہے۔"
+
+msgid "Review the current defaults and save again."
+msgstr "موجودہ طے شدہ ترتیبات کا جائزہ لیں اور دوبارہ محفوظ کریں۔"
+
+msgid "Menu defaults"
+msgstr "مینو کی طے شدہ ترتیبات"
+
 msgid "Empty field"
 msgstr "خالی خانہ"
 
@@ -231,6 +287,27 @@ msgstr "ٹکٹ"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "نوٹس"
+
+msgid "Improvement"
+msgstr "بہتری"
+
+msgid "Documents and staff"
+msgstr "دستاویزات اور عملہ"
+
+msgid "Reviews and resources"
+msgstr "جائزے اور وسائل"
+
+msgid "Ticket configuration"
+msgstr "ٹکٹ کی ترتیبات"
+
+msgid "Laboratory operations"
+msgstr "لیبارٹری کے امور"
+
+msgid "Access and data"
+msgstr "رسائی اور ڈیٹا"
+
+msgid "Workspace"
+msgstr "کام کی جگہ"
 
 msgctxt "notice"
 msgid "Note"
@@ -291,6 +368,15 @@ msgstr "کھلے ٹکٹ"
 msgid "Resolved tickets"
 msgstr "حل شدہ ٹکٹ"
 
+msgid "Queues"
+msgstr "ٹکٹ کی قطاریں"
+
+msgid "Saved views"
+msgstr "محفوظ کردہ ویوز"
+
+msgid "Recently opened tickets"
+msgstr "حال ہی میں دیکھے گئے ٹکٹ"
+
 msgid "Conversation"
 msgstr "گفتگو"
 
@@ -300,8 +386,18 @@ msgstr "جواب دیں"
 msgid "New reply"
 msgstr "نیا جواب"
 
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "ویوز"
+
+msgid "Close navigation"
+msgstr "نیویگیشن بند کریں"
+
 msgid "Overdue only"
 msgstr "صرف تاخیر والا کام"
+
+msgid "Remove unavailable choices"
+msgstr "غیر دستیاب اختیارات ہٹائیں"
 
 msgid "Check the sample values."
 msgstr "مثال میں درج قدریں چیک کریں۔"
@@ -329,9 +425,6 @@ msgstr "سابقہ قدر"
 
 msgid "Changed to"
 msgstr "نئی قدر"
-
-msgid "Remove unavailable choices"
-msgstr "غیر دستیاب اختیارات ہٹائیں"
 
 msgid "minutes"
 msgstr "منٹ"
@@ -457,6 +550,9 @@ msgstr "جس محرک، شرط یا اقدام میں تبدیلی کرنی ہے
 msgid "Triggers"
 msgstr "محرکات"
 
+msgid "Add trigger"
+msgstr "محرک شامل کریں"
+
 msgid "Done"
 msgstr "مکمل"
 
@@ -493,9 +589,6 @@ msgstr "یہ مثال شرائط پر پوری نہیں اترتی۔"
 
 msgid "Match any"
 msgstr "کوئی ایک"
-
-msgid "Add trigger"
-msgstr "محرک شامل کریں"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -731,6 +824,30 @@ msgstr "جی ہاں، مجھے یقین ہے"
 msgid "No, take me back"
 msgstr "نہیں، مجھے واپس لے جائیں"
 
+msgid "Dashboard"
+msgstr "ڈیش بورڈ"
+
+msgid "Save defaults"
+msgstr "طے شدہ ترتیبات محفوظ کریں"
+
+msgid ""
+"Choose favorites in display order. Leave a role empty for no defaults. Staff "
+"only see pages they can open."
+msgstr ""
+"پسندیدہ صفحات اسی ترتیب سے منتخب کریں جس میں آپ انہیں دکھانا چاہتے ہیں۔ کسی "
+"کردار کے لیے پہلے سے کوئی صفحہ منتخب نہیں کرنا تو اس کا خانہ خالی چھوڑ دیں۔ "
+"عملے کو صرف وہی صفحات نظر آتے ہیں جنہیں کھولنے کی انہیں اجازت ہے۔"
+
+msgid "Without JavaScript, pages follow the order shown in each list."
+msgstr ""
+"JavaScript بند ہونے پر صفحات ہر فہرست میں دکھائی گئی ترتیب کے مطابق رہتے ہیں۔"
+
+msgid "Current defaults"
+msgstr "موجودہ طے شدہ ترتیبات"
+
+msgid "None"
+msgstr "کوئی نہیں"
+
 msgid "Help"
 msgstr "مدد"
 
@@ -758,8 +875,22 @@ msgstr ""
 msgid "Your entries were kept."
 msgstr "آپ کے اندراجات محفوظ رکھے گئے ہیں۔"
 
+msgid "Clients"
+msgstr "کلائنٹس"
+
+msgctxt "menu toggle"
+msgid "Favorite"
+msgstr "پسندیدہ صفحہ"
+
+msgid "Menu"
+msgstr "مینو"
+
 msgid "Search menu"
 msgstr "مینو میں تلاش کریں"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "تمام %(total)s صفحات میں تلاش کریں"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
@@ -768,17 +899,67 @@ msgstr ""
 "نام یا مقصد سے تلاش کریں۔ نیچے والا تیر پہلے نتیجے پر لے جاتا ہے۔ تلاش صاف "
 "کرنے کے لیے Escape دبائیں۔"
 
+msgid "Matches"
+msgstr "نتائج"
+
+msgid "No matches. Try a name or task."
+msgstr "کوئی نتیجہ نہیں۔ نام یا کام سے کوشش کریں۔"
+
+msgid "Sections"
+msgstr "حصے"
+
+msgid "Quick access"
+msgstr "فوری رسائی"
+
+msgid "All sections"
+msgstr "تمام حصے"
+
 msgid "Expand menu"
 msgstr "مینو کھولیں"
 
 msgid "Collapse menu"
 msgstr "مینو سمیٹیں"
 
-msgid "Matches"
-msgstr "نتائج"
+msgid "Favorites"
+msgstr "پسندیدہ صفحات"
 
-msgid "No matches. Try a name or task."
-msgstr "کوئی نتیجہ نہیں۔ نام یا کام سے کوشش کریں۔"
+msgid "No favorites yet."
+msgstr "ابھی تک کوئی پسندیدہ صفحہ نہیں ہے۔"
+
+msgid "Using role defaults"
+msgstr "آپ کے کردار کی طے شدہ ترتیبات لاگو ہیں"
+
+msgid "Use role defaults"
+msgstr "کردار کی طے شدہ ترتیبات اپنائیں"
+
+msgid "Recently viewed"
+msgstr "حال ہی میں دیکھے گئے صفحات"
+
+msgid "No recent pages yet."
+msgstr "حال ہی میں کوئی صفحہ نہیں دیکھا گیا۔"
+
+msgid "Ticket actions"
+msgstr "ٹکٹ سے متعلق اقدامات"
+
+msgid "Advanced search"
+msgstr "اعلیٰ درجے کی تلاش"
+
+msgid "Loading ticket shortcuts…"
+msgstr "ٹکٹ کے شارٹ کٹ لوڈ ہو رہے ہیں…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr ""
+"ٹکٹ کے شارٹ کٹ لوڈ نہیں ہو سکے۔ دوبارہ کوشش کرنے کے لیے مینو پھر سے کھولیں۔"
+
+msgid "Saving favorites…"
+msgstr "پسندیدہ صفحات محفوظ ہو رہے ہیں…"
+
+msgid ""
+"Select a star to add or remove a favorite. Favorites appear in the top bar "
+"when space allows."
+msgstr ""
+"کسی صفحے کو پسندیدہ صفحات میں شامل کرنے یا وہاں سے ہٹانے کے لیے ستارہ منتخب "
+"کریں۔ جگہ ہونے پر پسندیدہ صفحات اوپری پٹی میں نظر آتے ہیں۔"
 
 msgid "Dismiss"
 msgstr "بند کریں"
@@ -792,6 +973,10 @@ msgstr ""
 
 msgid "Times are laboratory local time."
 msgstr "اوقات لیبارٹری کے مقامی وقت کے مطابق ہیں۔"
+
+#, python-format
+msgid "Close %(title)s"
+msgstr "%(title)s بند کریں"
 
 msgid "Source code"
 msgstr "سورس کوڈ"
@@ -850,14 +1035,11 @@ msgstr "سائن آؤٹ کریں"
 msgid "Skip to main content"
 msgstr "مرکزی مواد پر جائیں"
 
-msgid "Menu"
-msgstr "مینو"
+msgid "More favorites"
+msgstr "مزید پسندیدہ صفحات"
 
 msgid "Primary"
 msgstr "مرکزی"
-
-msgid "Close navigation"
-msgstr "نیویگیشن بند کریں"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

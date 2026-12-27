@@ -1,4 +1,4 @@
-{% load ui %}{% comment %}
+{% load ui i18n %}{% comment %}
 A bottom sheet: a panel that slides up from the bottom edge over the page (docs/ui-standards.md
 section 13), for choices a phone user makes with one thumb. It is Bootstrap's own offcanvas
 (offcanvas-bottom), the same component as the navigation drawer, so a scrim, the focus trap,
@@ -35,7 +35,7 @@ Usage:
 <div class="vr-sheet {% if below %}offcanvas-{{ below }}{% else %}offcanvas{% endif %} offcanvas-bottom{% if class %} {{ class }}{% endif %}" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}-title">
   <div class="offcanvas-header vr-sheet-header">
     <h2 class="offcanvas-title vr-sheet-title" id="{{ id }}-title">{{ title }}</h2>
-    <button type="button" class="btn btn-outline-secondary vr-btn-icon" data-bs-dismiss="offcanvas" data-bs-target="#{{ id }}" aria-label="Close {{ title }}">{% icon name="x-lg" %}</button>
+    <button type="button" class="btn btn-outline-secondary vr-btn-icon" data-bs-dismiss="offcanvas" data-bs-target="#{{ id }}" aria-label="{% blocktranslate %}Close {{ title }}{% endblocktranslate %}">{% icon name="x-lg" %}</button>
   </div>
   <div class="offcanvas-body vr-sheet-body">{{ body }}</div>
   {% if slots.footer %}<div class="vr-sheet-footer">{{ slots.footer }}</div>{% endif %}

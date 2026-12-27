@@ -5,7 +5,7 @@ import secrets
 import pytest
 from conftest import NARROW
 from django.urls import reverse
-from helpers import field, sign_in
+from helpers import field, sign_in, staff_menu_link
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -31,7 +31,7 @@ def test_help_follows_navigation_and_persists_width_and_closed_state(page: Page,
     dashboard_help = help_id(page)
     expect(panel.get_by_role("heading", level=2)).to_be_focused()
     # This is a reference sheet, so the page remains keyboard and pointer accessible.
-    page.get_by_role("link", name="Client organizations", exact=True).first.click()
+    staff_menu_link(page, "Client organizations").click()
     expect(
         page.get_by_role("heading", level=1, name="Client organizations", exact=True)
     ).to_be_visible()

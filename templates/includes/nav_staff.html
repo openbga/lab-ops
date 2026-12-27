@@ -3,29 +3,87 @@ Staff work destinations and their visibility are declared in core/templatetags/n
 Empty sections disappear. Views and domain services continue to enforce every permission.
 {% endcomment %}
 {% staff_nav_sections as sections %}
+{% url 'desk:menu-workspace' as workspace_url %}
 {% menu_descriptions sections as menu_guides %}
 <div class="vr-menu-tools">
+  <span class="offcanvas-title h5 mb-0">{% translate "Menu" %}</span>
+  {% if "admin" in user_roles %}<span class="vr-menu-role">{% translate "Administrator" %}</span>{% endif %}
   <div class="vr-menu-search" hidden>
     <label class="visually-hidden" for="vr-menu-search">{% translate "Search menu" %}</label>
     {% icon name="search" %}
-    <input type="search" class="form-control form-control-sm" id="vr-menu-search" placeholder="{% translate "Search menu" %}" autocomplete="off" spellcheck="false" aria-describedby="vr-menu-help" aria-keyshortcuts="Control+k Meta+k">
+    <input type="search" class="form-control form-control-sm" id="vr-menu-search" placeholder="{% blocktranslate with total=sections|destination_count %}Search all {{ total }} destinations{% endblocktranslate %}" autocomplete="off" spellcheck="false" aria-describedby="vr-menu-help" aria-keyshortcuts="Control+k Meta+k">
     <kbd aria-hidden="true"></kbd>
     <span id="vr-menu-help" class="visually-hidden">{% translate "Search by name or purpose. Down arrow moves to the first result. Escape clears the search." %}</span>
   </div>
-  <button type="button" class="vr-nav-toggle" data-vr-nav-toggle aria-controls="vr-nav" aria-expanded="{% if nav_collapsed %}false{% else %}true{% endif %}" aria-label="{% if nav_collapsed %}{% translate "Expand menu" %}{% else %}{% translate "Collapse menu" %}{% endif %}" data-vr-label-expand="{% translate "Expand menu" %}" data-vr-label-collapse="{% translate "Collapse menu" %}">{% icon name="chevron-double-left" %}</button>
+  <button type="button" class="vr-nav-close" data-bs-dismiss="offcanvas" data-bs-target="#vr-nav" aria-label="{% translate "Close navigation" %}">{% icon name="x-lg" %}</button>
+  <noscript class="ms-auto"><a class="vr-nav-close" href="#main" aria-label="{% translate "Close navigation" %}">{% icon name="x-lg" %}</a></noscript>
   <p class="vr-menu-result" role="status" aria-atomic="true" data-results="{% translate "Matches" %}" data-empty="{% translate "No matches. Try a name or task." %}"></p>
 </div>
-{% for section in sections %}
-{% if section.label %}
-<div class="vr-nav-section">
-  <p class="vr-nav-heading" id="vr-nav-{{ section.key }}">{{ section.label }}</p>
-  <ul class="vr-nav-list" aria-labelledby="vr-nav-{{ section.key }}">
-    {% for key in section.items %}{% nav_item key %}{% endfor %}
-  </ul>
+<div class="offcanvas-body">
+  <button type="button" class="vr-menu-picker" hidden data-vr-choose-section aria-expanded="false" aria-controls="vr-menu-sections">
+    {% translate "Sections" %}<span></span>{% icon name="chevron-down" %}
+  </button>
+  <div class="vr-menu-sections" id="vr-menu-sections" hidden>
+    <button type="button" data-vr-section="quick" aria-controls="vr-menu-pages">
+      {% icon name="stars" %}<span>{% translate "Quick access" %}</span><small></small>
+    </button>
+    <p class="vr-menu-group-title">{% translate "All sections" %}</p>
+    {% for section in sections %}
+    <button type="button" data-vr-section="{{ section.key }}" aria-controls="vr-menu-pages">
+      {% icon name=section.icon %}<span>{{ section.label }}</span><small>{{ section.items|length }}</small>
+    </button>
+    {% endfor %}
+    <button type="button" class="vr-nav-toggle" data-vr-nav-toggle aria-controls="vr-menu-sections" aria-expanded="{% if nav_collapsed %}false{% else %}true{% endif %}" aria-label="{% if nav_collapsed %}{% translate "Expand menu" %}{% else %}{% translate "Collapse menu" %}{% endif %}" data-vr-label-expand="{% translate "Expand menu" %}" data-vr-label-collapse="{% translate "Collapse menu" %}">{% icon name="chevron-double-left" %}</button>
+  </div>
+  <div class="vr-menu-pages" id="vr-menu-pages">
+    <div class="vr-menu-quick" data-vr-defaults="{% favorite_defaults sections %}" hidden>
+      <p class="vr-nav-heading">{% translate "Quick access" %}</p>
+      <div class="vr-menu-groups">
+        <div>
+          <p class="vr-menu-group-title" id="vr-menu-pins">{% translate "Favorites" %}</p>
+          <ul class="vr-nav-list" aria-labelledby="vr-menu-pins" data-vr-menu-shortcuts="nav.pins"></ul>
+          <p class="vr-muted">{% translate "No favorites yet." %}</p>
+          <p class="vr-muted mt-2" data-vr-using-defaults>{% translate "Using role defaults" %}</p>
+          <button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-vr-reset-favorites hidden>{% icon name="arrow-counterclockwise" %}{% translate "Use role defaults" %}</button>
+        </div>
+        <div>
+          <p class="vr-menu-group-title" id="vr-menu-recent">{% translate "Recently viewed" %}</p>
+          <ul class="vr-nav-list" aria-labelledby="vr-menu-recent" data-vr-menu-shortcuts="nav.recent"></ul>
+          <p class="vr-muted">{% translate "No recent pages yet." %}</p>
+        </div>
+      </div>
+    </div>
+    {% for section in sections %}
+    <div class="vr-nav-section" data-section="{{ section.key }}">
+      <p class="vr-nav-heading" id="vr-nav-{{ section.key }}">{{ section.label }}</p>
+      <div class="vr-menu-groups">
+        {% for heading, items in section.groups %}
+        <div>
+          {% if heading %}<p class="vr-menu-group-title" id="vr-menu-{{ section.key }}-{{ forloop.counter }}">{{ heading }}</p>{% endif %}
+          <ul class="vr-nav-list" aria-labelledby="{% if heading %}vr-menu-{{ section.key }}-{{ forloop.counter }}{% else %}vr-nav-{{ section.key }}{% endif %}">
+            {% for key in items %}{% nav_item key %}{% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+        {% if "requests" in section.items %}
+        <div data-vr-ticket-actions>
+          <p class="vr-menu-group-title" id="vr-menu-actions">{% translate "Ticket actions" %}</p>
+          <ul class="vr-nav-list" aria-labelledby="vr-menu-actions">
+            {# The menu script reveals this shortcut when it can expand the ticket filters. #}
+            <li hidden><a class="vr-navlink vr-menu-action" href="{% url 'desk:request-list' %}?view=all#ticket-filters">{% icon name="sliders" %}<span>{% translate "Advanced search" %}</span></a></li>
+            <li><a class="vr-navlink vr-menu-action" href="{% url 'desk:request-create' %}">{% icon name="plus-lg" %}<span>{% translate "New ticket" %}</span></a></li>
+          </ul>
+        </div>
+        {% endif %}
+        {% if section.key == "home" and workspace_url %}
+        <div hidden data-vr-workspace-url="{{ workspace_url }}">
+          <p class="vr-muted" role="status">{% translate "Loading ticket shortcuts…" %}</p>
+          <p class="vr-muted" role="alert" hidden>{% translate "Ticket shortcuts could not load. Reopen the menu to try again." %}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
 </div>
-{% else %}
-<ul class="vr-nav-list">
-  {% for key in section.items %}{% nav_item key %}{% endfor %}
-</ul>
-{% endif %}
-{% endfor %}
+<p class="vr-menu-hint" role="status" data-saving="{% translate "Saving favorites…" %}" hidden>{% translate "Select a star to add or remove a favorite. Favorites appear in the top bar when space allows." %}</p>

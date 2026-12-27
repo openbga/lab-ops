@@ -42,9 +42,12 @@ def shell(page):
     html = page.content.decode()
     payload = re.search(r'<script id="vr-preferences" type="application/json">(.*?)</script>', html)
     assert payload and 'aria-label="Primary"' in html and "vr-topbar-btn vr-whats-new" in html
+    toggle = re.search(r"<button [^>]*data-vr-nav-toggle[^>]*>", html)
+    assert toggle and 'aria-controls="vr-menu-sections"' in toggle[0]
+    assert 'id="vr-menu-sections"' in html
     return (
         'class="vr-shell vr-nav-collapsed"' in html,
-        'data-vr-nav-toggle aria-controls="vr-nav" aria-expanded="false"' in html,
+        'aria-expanded="false"' in toggle[0],
         json.loads(payload[1]),
         'data-vr-unread="1"' in html,
     )

@@ -4,9 +4,21 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-26)
+## December 2026 (2026-12-01 to 2026-12-27)
 
 ### High impact
+
+- **Changed:** Choose your favorite pages (2026-12-27, Navigation, [#284](https://github.com/openbga/lab-ops/pull/284))
+
+  Open Menu to search by task. Select the star beside a page to add it to the top bar and Quick access. Select it again to remove it.
+
+  Administrators can choose starting favorites for each staff role under Setup, Menu defaults. Choose Use role defaults in Quick access to follow those choices again.
+
+  <details><summary>Technical notes</summary>
+
+  Apply migration `core.0024_menu_defaults` before starting the new application code. It adds the laboratory’s menu choices and their revision. People who already saved a list of pinned pages keep it as their favorites.
+
+  </details>
 
 - **Added:** Give a ticket rule several triggers (2026-12-26, Ticket rules)
 
@@ -976,6 +988,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Changed:** Give staff pages more room (2026-12-27, Navigation)
+
+  Lists, records and full-page forms expand to fill the available space beside the queues or section links on wide screens.
 
 - **Fixed:** Keep approval teams and tables (2026-12-25, Ticket forms)
 

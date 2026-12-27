@@ -3,7 +3,7 @@
 import re
 
 import pytest
-from helpers import field, make_clients, pick, sign_in
+from helpers import field, make_clients, open_staff_menu, pick, sign_in
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -121,9 +121,14 @@ def test_staff_shell_fits_enlarged_text(page: Page, sign_in_as, role):
     assert page.locator(".vr-topbar-end").evaluate(
         "el => el.getBoundingClientRect().right <= innerWidth"
     )
-    assert page.locator(".vr-sidenav .vr-navlink").evaluate_all(
+    assert page.locator(".vr-lookup").evaluate(
+        "el => el.getBoundingClientRect().left >= "
+        "document.querySelector('.vr-menu-opener').getBoundingClientRect().right"
+    ), "Find overlaps the Menu button at enlarged text"
+    open_staff_menu(page)
+    assert page.locator(".vr-sidenav .vr-navlink:visible").evaluate_all(
         "els => els.every(el => el.scrollWidth <= el.clientWidth)"
-    ), "Sidebar labels clip at 200% text"
+    ), "Menu labels clip at 200% text"
 
 
 @pytest.mark.parametrize("width,height", [(1366, 860), (820, 1180), (390, 844)])

@@ -147,7 +147,7 @@ years). There is one clock: every check compares the
 end with `transaction_timestamp()`, the database's time at the start of the checking transaction,
 in the statement that reads the grant, so every process agrees and every check within one change
 or one page reading gives the same answer. The choke points are `accounts.roles.direct_grants`
-(every check of whether an account holds a capability directly: `has_capability`, the sidebar's
+(every check of whether an account holds a capability directly: `has_capability`, the staff menu's
 `roles_and_capabilities`, the Security settings holder counts, the access report's capability
 filter, the access review's choice of staff accounts and whether a removal is still held) and
 `clients.portal.current_access` (every portal scope reading); the second-factor rule's SQL repeats
@@ -450,7 +450,7 @@ hands a `WorkspaceUse` to `core.access.keep`, so it is written by `AccessRecordM
 answer on the access records' terms (none for a refusal, a redirect, HEAD or a 500, and a failed
 write fails the answer); `core.access.write` writes each table in one statement, in one transaction
 when there are several. A trigger (audit_review migration 0001) refuses `UPDATE` and `DELETE`. The
-sidebar shows Audit review from `accounts.roles.roles_and_capabilities`, which reads the role groups
+staff menu shows Audit review from `accounts.roles.roles_and_capabilities`, which reads the role groups
 and the capabilities in one statement (`CAPABILITY_ITEMS` in `core.templatetags.navigation`).
 
 `audit_review.hours` judges business hours in the database: it turns an active
@@ -3137,11 +3137,13 @@ private review work, and general audit rows use record references without declar
 
 Django forms and template components provide the same labels, error feedback and keyboard
 behavior across pages. List filtering, sorting and pagination run on the authorized queryset.
-DataTables manages column presentation. Table layout and other presentation preferences belong
+DataTables manages column presentation. Pinned and recent menu destinations use only known
+staff navigation keys, never record links or queries. The menu resolves each shortcut against
+the destinations available in the current response. Table layout and other presentation preferences belong
 to individual accounts: stored in the database ([core/preferences.py](../core/preferences.py)),
 read once for each request and never copied into the session, because two tabs of one sign-in
 can answer at the same moment and each saves its whole session as it ends. A change made in the
-page (a column shown or hidden, the sidebar collapsed) is posted at once (`static/js/preferences.js`,
+page (a column shown or hidden, a menu destination pinned) is posted at once (`static/js/preferences.js`,
 with `keepalive`, so that it completes when the page is left); two changes of one setting made
 within a moment of each other, in one tab or two, each write the setting as they are handled: the one
 written last is kept, which can differ from the order they were made, and a refusal answered late

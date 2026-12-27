@@ -33,6 +33,7 @@ from request_forms.tests.conftest import (  # noqa: F401
 from request_forms.tests.test_pages import login
 from request_forms.tests.test_values import portal_raise, staff_raise
 from teams.models import Team, TeamMembership, TeamPolicy
+from tests.page_helpers import table_body
 
 pytestmark = pytest.mark.django_db
 
@@ -150,12 +151,14 @@ def test_queues_and_overdue_follow_assignments_and_team_oversight(
     assert not work.overdue(work.todo(admin), ask.due_at).exists()
     login(client, admin)
     body = page(client, url, overdue="1", q="Review")
-    assert ticket.number in body and "Overdue" in body
-    assert ticket.subject in body
+    rows = table_body(body)
+    assert ticket.number in rows and "Overdue" in rows
+    assert ticket.subject in rows
     assert ticket.number in page(client, url, q=ticket.subject)
     assert ticket.number not in page(client, url, q="No match")
     assert ticket.number not in page(client, url, overdue="invalid")
-    assert "Overdue" in page(client, detail(ticket))
+    record = page(client, detail(ticket))
+    assert "Overdue" in record[record.index("<main") : record.index("</main>")]
     client.logout()
     login(client, agent)
     assert ticket.number not in page(client, url)

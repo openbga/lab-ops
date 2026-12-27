@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 16:00-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -218,6 +218,63 @@ msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr ""
 "Les deux dates suivent le fuseau horaire du laboratoire qui traite le ticket."
 
+msgid "Set up the laboratory before saving menu defaults."
+msgstr ""
+"Configurez le laboratoire avant d’enregistrer les valeurs par défaut du menu."
+
+msgid ""
+"Menu defaults changed. Compare your choices with the current defaults and "
+"save again."
+msgstr ""
+"Les valeurs par défaut du menu ont changé. Comparez vos choix avec les "
+"valeurs actuelles et enregistrez à nouveau."
+
+msgid "Choose each destination once from the list for this role."
+msgstr ""
+"Ne sélectionnez chaque destination qu’une fois dans la liste de ce rôle."
+
+msgid "Review the favorites for each role."
+msgstr "Vérifiez les favoris de chaque rôle."
+
+msgid "Give a reason of at most 2000 characters."
+msgstr "Indiquez un motif de 2 000 caractères maximum."
+
+msgid "Administrator"
+msgstr "Administrateur"
+
+msgid "Supervisor"
+msgstr "Superviseur"
+
+msgid "Client services"
+msgstr "Service clients"
+
+msgid "Account manager"
+msgstr "Responsable de compte"
+
+msgid "Technical staff"
+msgstr "Personnel technique"
+
+msgid "Reason"
+msgstr "Motif"
+
+msgid ""
+"The audit log records the changes and your reason. Leave out patient details."
+msgstr ""
+"Le journal d’audit conserve les modifications et leur motif. N’incluez "
+"aucune donnée patient."
+
+msgid "Menu defaults saved."
+msgstr "Valeurs par défaut du menu enregistrées."
+
+msgid "No changes to save."
+msgstr "Aucune modification à enregistrer."
+
+msgid "Review the current defaults and save again."
+msgstr "Vérifiez les valeurs par défaut actuelles et enregistrez à nouveau."
+
+msgid "Menu defaults"
+msgstr "Menu par défaut"
+
 msgid "Empty field"
 msgstr "Champ vide"
 
@@ -235,6 +292,27 @@ msgstr "Tickets"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "Avis"
+
+msgid "Improvement"
+msgstr "Amélioration"
+
+msgid "Documents and staff"
+msgstr "Documents et personnel"
+
+msgid "Reviews and resources"
+msgstr "Revues et ressources"
+
+msgid "Ticket configuration"
+msgstr "Configuration des tickets"
+
+msgid "Laboratory operations"
+msgstr "Fonctionnement du laboratoire"
+
+msgid "Access and data"
+msgstr "Accès et données"
+
+msgid "Workspace"
+msgstr "Espace de travail"
 
 msgctxt "notice"
 msgid "Note"
@@ -295,6 +373,15 @@ msgstr "Tickets ouverts"
 msgid "Resolved tickets"
 msgstr "Tickets résolus"
 
+msgid "Queues"
+msgstr "Files d’attente"
+
+msgid "Saved views"
+msgstr "Vues enregistrées"
+
+msgid "Recently opened tickets"
+msgstr "Tickets consultés récemment"
+
 msgid "Conversation"
 msgstr "Conversation"
 
@@ -304,8 +391,18 @@ msgstr "Répondre"
 msgid "New reply"
 msgstr "Nouvelle réponse"
 
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "Vues"
+
+msgid "Close navigation"
+msgstr "Fermer la navigation"
+
 msgid "Overdue only"
 msgstr "En retard uniquement"
+
+msgid "Remove unavailable choices"
+msgstr "Retirer les options indisponibles"
 
 msgid "Check the sample values."
 msgstr "Vérifiez les valeurs d’exemple."
@@ -333,9 +430,6 @@ msgstr "Ancienne valeur"
 
 msgid "Changed to"
 msgstr "Nouvelle valeur"
-
-msgid "Remove unavailable choices"
-msgstr "Retirer les options indisponibles"
 
 msgid "minutes"
 msgstr "minutes"
@@ -463,6 +557,9 @@ msgstr "Sélectionnez le déclencheur, la condition ou l’action à modifier."
 msgid "Triggers"
 msgstr "Déclencheurs"
 
+msgid "Add trigger"
+msgstr "Ajouter un déclencheur"
+
 msgid "Done"
 msgstr "Terminer"
 
@@ -499,9 +596,6 @@ msgstr "Cet exemple ne remplit pas les conditions."
 
 msgid "Match any"
 msgstr "Un seul suffit"
-
-msgid "Add trigger"
-msgstr "Ajouter un déclencheur"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -743,6 +837,29 @@ msgstr "Oui, je suis sûr"
 msgid "No, take me back"
 msgstr "Non, revenir en arrière"
 
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
+msgid "Save defaults"
+msgstr "Enregistrer les valeurs par défaut"
+
+msgid ""
+"Choose favorites in display order. Leave a role empty for no defaults. Staff "
+"only see pages they can open."
+msgstr ""
+"Sélectionnez les favoris dans l’ordre d’affichage. Laissez un rôle vide pour "
+"ne lui attribuer aucun favori par défaut. Chaque personne voit uniquement "
+"les pages auxquelles elle a accès."
+
+msgid "Without JavaScript, pages follow the order shown in each list."
+msgstr "Sans JavaScript, les pages suivent l’ordre affiché dans chaque liste."
+
+msgid "Current defaults"
+msgstr "Valeurs par défaut actuelles"
+
+msgid "None"
+msgstr "Aucun"
+
 msgid "Help"
 msgstr "Aide"
 
@@ -771,8 +888,22 @@ msgstr ""
 msgid "Your entries were kept."
 msgstr "Vos saisies ont été conservées."
 
+msgid "Clients"
+msgstr "Clients"
+
+msgctxt "menu toggle"
+msgid "Favorite"
+msgstr "Favori"
+
+msgid "Menu"
+msgstr "Menu"
+
 msgid "Search menu"
 msgstr "Chercher dans le menu"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "Rechercher dans les %(total)s pages"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
@@ -781,17 +912,68 @@ msgstr ""
 "Recherchez par nom ou par fonction. La flèche bas mène au premier résultat. "
 "Échap efface la recherche."
 
+msgid "Matches"
+msgstr "Résultats"
+
+msgid "No matches. Try a name or task."
+msgstr "Aucun résultat. Essayez un nom ou une tâche."
+
+msgid "Sections"
+msgstr "Sections"
+
+msgid "Quick access"
+msgstr "Accès rapide"
+
+msgid "All sections"
+msgstr "Toutes les sections"
+
 msgid "Expand menu"
 msgstr "Développer le menu"
 
 msgid "Collapse menu"
 msgstr "Réduire le menu"
 
-msgid "Matches"
-msgstr "Résultats"
+msgid "Favorites"
+msgstr "Favoris"
 
-msgid "No matches. Try a name or task."
-msgstr "Aucun résultat. Essayez un nom ou une tâche."
+msgid "No favorites yet."
+msgstr "Aucun favori pour le moment."
+
+msgid "Using role defaults"
+msgstr "Favoris par défaut du rôle"
+
+msgid "Use role defaults"
+msgstr "Utiliser les favoris par défaut du rôle"
+
+msgid "Recently viewed"
+msgstr "Pages récentes"
+
+msgid "No recent pages yet."
+msgstr "Aucune page consultée récemment."
+
+msgid "Ticket actions"
+msgstr "Actions sur les tickets"
+
+msgid "Advanced search"
+msgstr "Recherche avancée"
+
+msgid "Loading ticket shortcuts…"
+msgstr "Chargement des raccourcis vers les tickets…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr ""
+"Impossible de charger les raccourcis vers les tickets. Rouvrez le menu pour "
+"réessayer."
+
+msgid "Saving favorites…"
+msgstr "Enregistrement des favoris…"
+
+msgid ""
+"Select a star to add or remove a favorite. Favorites appear in the top bar "
+"when space allows."
+msgstr ""
+"Sélectionnez une étoile pour ajouter ou retirer un favori. Les favoris "
+"s’affichent dans la barre du haut selon l’espace disponible."
 
 msgid "Dismiss"
 msgstr "Fermer"
@@ -805,6 +987,10 @@ msgstr ""
 
 msgid "Times are laboratory local time."
 msgstr "Les heures sont à l’heure locale du laboratoire."
+
+#, python-format
+msgid "Close %(title)s"
+msgstr "Fermer %(title)s"
 
 msgid "Source code"
 msgstr "Code source"
@@ -863,14 +1049,11 @@ msgstr "Se déconnecter"
 msgid "Skip to main content"
 msgstr "Aller au contenu principal"
 
-msgid "Menu"
-msgstr "Menu"
+msgid "More favorites"
+msgstr "Autres favoris"
 
 msgid "Primary"
 msgstr "Principal"
-
-msgid "Close navigation"
-msgstr "Fermer la navigation"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 16:00-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -208,6 +208,60 @@ msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr ""
 "Kedua tanggal menggunakan zona waktu laboratorium yang menangani tiket."
 
+msgid "Set up the laboratory before saving menu defaults."
+msgstr "Siapkan laboratorium sebelum menyimpan pengaturan bawaan menu."
+
+msgid ""
+"Menu defaults changed. Compare your choices with the current defaults and "
+"save again."
+msgstr ""
+"Pengaturan bawaan menu telah berubah. Bandingkan pilihan Anda dengan "
+"pengaturan saat ini, lalu simpan lagi."
+
+msgid "Choose each destination once from the list for this role."
+msgstr "Pilih setiap tujuan hanya satu kali dari daftar untuk peran ini."
+
+msgid "Review the favorites for each role."
+msgstr "Periksa favorit untuk setiap peran."
+
+msgid "Give a reason of at most 2000 characters."
+msgstr "Masukkan alasan dengan panjang maksimal 2000 karakter."
+
+msgid "Administrator"
+msgstr "Administrator"
+
+msgid "Supervisor"
+msgstr "Penyelia"
+
+msgid "Client services"
+msgstr "Layanan klien"
+
+msgid "Account manager"
+msgstr "Manajer akun"
+
+msgid "Technical staff"
+msgstr "Staf teknis"
+
+msgid "Reason"
+msgstr "Alasan"
+
+msgid ""
+"The audit log records the changes and your reason. Leave out patient details."
+msgstr ""
+"Log audit mencatat perubahan beserta alasannya. Jangan sertakan data pasien."
+
+msgid "Menu defaults saved."
+msgstr "Pengaturan bawaan menu disimpan."
+
+msgid "No changes to save."
+msgstr "Tidak ada perubahan untuk disimpan."
+
+msgid "Review the current defaults and save again."
+msgstr "Periksa pengaturan bawaan saat ini, lalu simpan lagi."
+
+msgid "Menu defaults"
+msgstr "Pengaturan bawaan menu"
+
 msgid "Empty field"
 msgstr "Kolom kosong"
 
@@ -225,6 +279,27 @@ msgstr "Tiket"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "Pemberitahuan"
+
+msgid "Improvement"
+msgstr "Perbaikan"
+
+msgid "Documents and staff"
+msgstr "Dokumen dan staf"
+
+msgid "Reviews and resources"
+msgstr "Tinjauan dan sumber daya"
+
+msgid "Ticket configuration"
+msgstr "Pengaturan tiket"
+
+msgid "Laboratory operations"
+msgstr "Operasional laboratorium"
+
+msgid "Access and data"
+msgstr "Akses dan data"
+
+msgid "Workspace"
+msgstr "Ruang kerja"
 
 msgctxt "notice"
 msgid "Note"
@@ -285,6 +360,15 @@ msgstr "Tiket terbuka"
 msgid "Resolved tickets"
 msgstr "Tiket yang terselesaikan"
 
+msgid "Queues"
+msgstr "Antrean"
+
+msgid "Saved views"
+msgstr "Tampilan tersimpan"
+
+msgid "Recently opened tickets"
+msgstr "Tiket yang terakhir dilihat"
+
 msgid "Conversation"
 msgstr "Percakapan"
 
@@ -294,8 +378,18 @@ msgstr "Balas"
 msgid "New reply"
 msgstr "Balasan baru"
 
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "Tampilan"
+
+msgid "Close navigation"
+msgstr "Tutup navigasi"
+
 msgid "Overdue only"
 msgstr "Hanya yang terlambat"
+
+msgid "Remove unavailable choices"
+msgstr "Hapus pilihan yang tidak tersedia"
 
 msgid "Check the sample values."
 msgstr "Periksa nilai contoh."
@@ -323,9 +417,6 @@ msgstr "Nilai sebelumnya"
 
 msgid "Changed to"
 msgstr "Nilai baru"
-
-msgid "Remove unavailable choices"
-msgstr "Hapus pilihan yang tidak tersedia"
 
 msgid "minutes"
 msgstr "menit"
@@ -452,6 +543,9 @@ msgstr "Pilih pemicu, kondisi, atau tindakan yang ingin Anda edit."
 msgid "Triggers"
 msgstr "Pemicu"
 
+msgid "Add trigger"
+msgstr "Tambahkan pemicu"
+
 msgid "Done"
 msgstr "Selesai"
 
@@ -488,9 +582,6 @@ msgstr "Contoh ini tidak memenuhi syarat."
 
 msgid "Match any"
 msgstr "Cukup satu"
-
-msgid "Add trigger"
-msgstr "Tambahkan pemicu"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -725,6 +816,29 @@ msgstr "Ya, saya yakin"
 msgid "No, take me back"
 msgstr "Tidak, kembali"
 
+msgid "Dashboard"
+msgstr "Dasbor"
+
+msgid "Save defaults"
+msgstr "Simpan pengaturan bawaan"
+
+msgid ""
+"Choose favorites in display order. Leave a role empty for no defaults. Staff "
+"only see pages they can open."
+msgstr ""
+"Pilih favorit sesuai urutan tampilannya. Kosongkan peran jika tidak perlu "
+"favorit bawaan. Staf hanya melihat halaman yang dapat mereka akses."
+
+msgid "Without JavaScript, pages follow the order shown in each list."
+msgstr ""
+"Tanpa JavaScript, halaman mengikuti urutan yang ditampilkan di setiap daftar."
+
+msgid "Current defaults"
+msgstr "Pengaturan bawaan saat ini"
+
+msgid "None"
+msgstr "Tidak ada"
+
 msgid "Help"
 msgstr "Bantuan"
 
@@ -751,8 +865,22 @@ msgstr ""
 msgid "Your entries were kept."
 msgstr "Isian Anda tetap disimpan."
 
+msgid "Clients"
+msgstr "Klien"
+
+msgctxt "menu toggle"
+msgid "Favorite"
+msgstr "Favorit"
+
+msgid "Menu"
+msgstr "Menu"
+
 msgid "Search menu"
 msgstr "Cari di menu"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "Cari di semua %(total)s halaman"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
@@ -761,17 +889,66 @@ msgstr ""
 "Cari berdasarkan nama atau fungsi. Panah bawah menuju hasil pertama. Escape "
 "menghapus pencarian."
 
+msgid "Matches"
+msgstr "Hasil"
+
+msgid "No matches. Try a name or task."
+msgstr "Tidak ada hasil. Coba nama atau tugas."
+
+msgid "Sections"
+msgstr "Bagian"
+
+msgid "Quick access"
+msgstr "Akses cepat"
+
+msgid "All sections"
+msgstr "Semua bagian"
+
 msgid "Expand menu"
 msgstr "Bentangkan menu"
 
 msgid "Collapse menu"
 msgstr "Ciutkan menu"
 
-msgid "Matches"
-msgstr "Hasil"
+msgid "Favorites"
+msgstr "Favorit"
 
-msgid "No matches. Try a name or task."
-msgstr "Tidak ada hasil. Coba nama atau tugas."
+msgid "No favorites yet."
+msgstr "Belum ada favorit."
+
+msgid "Using role defaults"
+msgstr "Menggunakan favorit bawaan peran"
+
+msgid "Use role defaults"
+msgstr "Gunakan favorit bawaan peran"
+
+msgid "Recently viewed"
+msgstr "Terakhir dilihat"
+
+msgid "No recent pages yet."
+msgstr "Belum ada halaman yang dilihat."
+
+msgid "Ticket actions"
+msgstr "Tindakan tiket"
+
+msgid "Advanced search"
+msgstr "Pencarian lanjutan"
+
+msgid "Loading ticket shortcuts…"
+msgstr "Memuat pintasan tiket…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr "Pintasan tiket gagal dimuat. Buka kembali menu untuk mencoba lagi."
+
+msgid "Saving favorites…"
+msgstr "Menyimpan favorit…"
+
+msgid ""
+"Select a star to add or remove a favorite. Favorites appear in the top bar "
+"when space allows."
+msgstr ""
+"Pilih bintang untuk menambah atau menghapus favorit. Favorit muncul di bilah "
+"atas jika ada ruang."
 
 msgid "Dismiss"
 msgstr "Tutup"
@@ -785,6 +962,10 @@ msgstr ""
 
 msgid "Times are laboratory local time."
 msgstr "Waktu mengikuti waktu setempat laboratorium."
+
+#, python-format
+msgid "Close %(title)s"
+msgstr "Tutup %(title)s"
 
 msgid "Source code"
 msgstr "Kode sumber"
@@ -843,14 +1024,11 @@ msgstr "Keluar"
 msgid "Skip to main content"
 msgstr "Langsung ke konten utama"
 
-msgid "Menu"
-msgstr "Menu"
+msgid "More favorites"
+msgstr "Favorit lainnya"
 
 msgid "Primary"
 msgstr "Utama"
-
-msgid "Close navigation"
-msgstr "Tutup navigasi"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

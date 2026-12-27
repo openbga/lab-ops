@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from django.urls import reverse
 from django.utils import timezone
-from helpers import field
+from helpers import field, staff_menu_link
 from playwright.sync_api import Locator, Page, expect
 
 from accounts.models import User
@@ -66,11 +66,7 @@ def submit(dialog: Locator, name: str, path: str):
 
 
 def management_reviews_link(page: Page) -> Locator:
-    return (
-        page.locator("#vr-nav")
-        .get_by_role("list", name="Quality")
-        .get_by_role("link", name="Management reviews", exact=True)
-    )
+    return staff_menu_link(page, "Management reviews")
 
 
 def test_supervisor_records_a_meeting_and_assigns_an_action(page: Page, sign_in_as, request):
@@ -183,10 +179,6 @@ def test_assignee_completes_only_their_action_on_a_phone(page: Page, sign_in_as,
     sign_in_as("technical")
     evidence = request.config.getoption("--screenshots-dir")
     main = page.get_by_role("main")
-    page.get_by_role("navigation", name="Quick actions").get_by_role(
-        "button", name="Menu", exact=True
-    ).press("Enter")
-    expect(page.locator("#vr-nav")).to_be_focused()
     register = reverse("management_reviews:list")
     assert press_and_wait(management_reviews_link(page), register).ok
     expect(main.get_by_role("heading", level=1, name="Management reviews")).to_be_visible()

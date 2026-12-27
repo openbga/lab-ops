@@ -101,9 +101,13 @@ def test_summary_headings_tables_labels_and_phone_cards(page, demo, view):
     for name, labels in headers.items():
         if view.phone:
             page.get_by_role("button", name="On this page").click()
+            expect(page.get_by_role("dialog", name="On this page")).to_be_focused()
         expect(toc.get_by_role("link")).to_have_text(list(headers))
         toc.get_by_role("link", name=name, exact=True).click()
         heading = page.get_by_role("heading", level=2, name=name, exact=True)
+        if view.phone:
+            expect(toc).to_be_hidden()
+        expect(heading).to_be_focused()
         expect(heading).to_be_in_viewport()
         table = page.get_by_role("table", name=name, exact=True)
         expect(table).to_be_visible()
@@ -163,7 +167,7 @@ def test_list_actions_help_sidebar_and_overdue_destination(page, demo, account, 
     panel.get_by_role("button", name="Close documentation").click()
     actions.get_by_role("link", name="Audit summary").click()
     expect(page).to_have_url(re.compile(r"/audits/summary/$"))
-    current = page.get_by_role("navigation", name="Primary").locator('[aria-current="page"]')
+    current = page.locator('#vr-nav .vr-nav-section [aria-current="page"]')
     expect(current).to_have_text("Internal audits")
     expect(current).to_have_attribute("href", url("list"))
     expect(

@@ -41,7 +41,7 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional nonconformance module is on; otherwise it answers Not found and every watch and mark is kept unchanged. Every staff role can open it. Accounts without a staff role and client portal accounts are refused.",
-        "It is the Recurrences tab, reached from Nonconformances under Quality in the sidebar. The tabs are Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends, Recurrences (this list) and Summary.",
+        "It is the Recurrences tab, reached from Nonconformances under Quality in the staff menu. The tabs are Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends, Recurrences (this list) and Summary.",
         "When the laboratory has set no recurrence watch period, a notice above the list says No watch set: No recurrence watch period is set, so CAPAs closed now start no watch. A supervisor sets it under CAPA lists. Watches that already started keep running."
       ]
     },

@@ -6,7 +6,7 @@ import re
 import pytest
 from conftest import View
 from django.urls import reverse
-from helpers import field, pick, sign_in, sign_out
+from helpers import field, pick, sign_in, sign_out, staff_menu_link
 from PIL import Image
 from playwright.sync_api import Page, expect
 from test_phone_layout import check
@@ -44,12 +44,8 @@ def expect_path(page, path):
     expect(page).to_have_url(re.compile(rf"{re.escape(path)}$"))
 
 
-def open_directory(page, *, phone=False):
-    if phone:
-        page.get_by_role("button", name="Menu", exact=True).click()
-        # The opening transition moves focus to the drawer before links take keyboard focus.
-        expect(page.locator("#vr-nav")).to_be_focused()
-    link = page.locator("#vr-nav").get_by_role("link", name="Regions and laboratories", exact=True)
+def open_directory(page):
+    link = staff_menu_link(page, "Regions and laboratories")
     link.focus()
     expect(link).to_be_focused()
     link.press("Enter")
@@ -116,7 +112,7 @@ def test_selected_laboratory_keeps_its_own_profile_and_history(
     coastal_path = reverse("lab-profile", args=[coastal.pk])
     dialog = page.locator("#vr-form-dialog")
     sign_in(page, "demo_admin", demo.password)
-    directory = open_directory(page, phone=view.phone)
+    directory = open_directory(page)
     expect(directory.get_by_role("region", name="Optional modules")).to_be_visible()
     row_link = directory.get_by_role("link", name=coastal.name, exact=True)
     expect(row_link).to_have_attribute("href", coastal_path)

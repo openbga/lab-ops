@@ -1,4 +1,4 @@
-{% load ui %}{% comment %}
+{% load ui i18n %}{% comment %}
 Staff navigation inside one destination (UI standards section 3). layouts/document.html
 renders it once, between Primary and main. Supply one of:
   anchors   toc, ordered pairs of heading id and text, including any section counts.
@@ -9,17 +9,20 @@ renders it once, between Primary and main. Supply one of:
 Usage: {% context_nav anchors=toc %} or {% context_nav items=context_items label="Views" %}
 {% endcomment %}
 {% if anchors %}
-{% sheet id="vr-context" title="On this page" below="xl" class="vr-context" %}
-  <nav class="vr-page-toc" aria-label="On this page">
-    <p class="vr-context-title d-none d-xl-block" aria-hidden="true">On this page</p>
+{% translate "On this page" as section_title %}
+{% sheet id="vr-context" title=section_title below="xl" class="vr-context" %}
+  <noscript class="d-xl-none"><a class="btn btn-outline-secondary" href="#main">{% translate "Close navigation" %}</a></noscript>
+  <nav class="vr-page-toc" aria-label="{{ section_title }}">
+    <p class="vr-context-title d-none d-xl-block" aria-hidden="true">{{ section_title }}</p>
     <ul class="vr-nav-list">
       {% for anchor, text in anchors %}<li><a class="vr-navlink" href="#{{ anchor }}">{{ text }}</a></li>{% endfor %}
     </ul>
   </nav>
 {% endsheet %}
 {% elif items %}
-<nav class="vr-context d-none d-xl-block" id="vr-context" aria-label="{{ label|default:'Views' }}">
-  <p class="vr-context-title" aria-hidden="true">{{ label|default:"Views" }}</p>
+{% translate "Views" context "ticket lists" as views_title %}
+<nav class="vr-context d-none d-xl-block" id="vr-context" aria-label="{% firstof label views_title %}">
+  <p class="vr-context-title" aria-hidden="true">{% firstof label views_title %}</p>
   {% regroup items by group as groups %}
   {% for group in groups %}
     {% if group.grouper %}<p class="vr-context-title" id="vr-context-group-{{ forloop.counter }}">{{ group.grouper }}</p>{% endif %}
