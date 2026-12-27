@@ -10,6 +10,7 @@ from core.models import LabModule
 from management_reviews import services
 from management_reviews.models import Action, Review
 from region_access.models import RegionGrant, RegionPolicy
+from tests.page_helpers import table_body
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("module_on")]
 
@@ -99,7 +100,8 @@ def test_registers_only_search_and_filter_permitted_rows(client, lead, review, t
     for name in ("list", "my-actions"):
         response = client.get(url(name), {"q": assigned.number.lower(), "status": "open"})
         assert list(response.context["page_obj"]) == [assigned]
-        assert b"Overdue" in response.content
+        rows = table_body(response.text)
+        assert "Overdue" in rows
         assert not client.get(url(name), {"q": "revised"}).context["page_obj"]
         assert not client.get(url(name), {"status": "completed"}).context["page_obj"]
         invalid = client.get(url(name), {"status": "invalid"})
