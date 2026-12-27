@@ -1318,6 +1318,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When you change a comparison in a ticket rule or approval step, you still need to confirm removing unavailable choices.
 
+- **Fixed:** Keep scheduled jobs running after a reporting error (2026-12-26, Scheduled jobs)
+
+  If a job reports unreadable counts, Scheduled jobs marks it as failed and runs the remaining jobs.
+
+  <details><summary>Technical notes</summary>
+
+  `run_scheduled_jobs` returns an error after the remaining jobs finish. Check the failed job before retrying it, as it may have completed some work.
+
+  </details>
+
 - **Fixed:** Review unavailable choices in sample answers (2026-12-26, Ticket rules)
 
   When testing ticket rules or approvals, you can review retired sample choices before a shorter list changes the result.

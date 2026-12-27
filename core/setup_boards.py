@@ -47,8 +47,7 @@ def _scheduler(reading, params):
     from jobs import selectors
 
     state, latest = selectors.scheduler_status(selectors.job_rows(), reading.now)
-    counts = selectors.notice_counts(reading.user, reading.now)
-    return {"state": state, "latest": latest, "attention": counts["attention"]}
+    return {"state": state, "latest": latest, "attention": selectors.attention_count(reading.user)}
 
 
 def _audit_due(reading, params):
