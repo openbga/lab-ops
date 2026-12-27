@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 08:30-0500\n"
+"POT-Creation-Date: 2026-12-27 11:34-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -758,6 +758,13 @@ msgstr "सहायता"
 msgid "Page documentation"
 msgstr "पृष्ठ का दस्तावेज़"
 
+msgid "Close navigation"
+msgstr "नेविगेशन बंद करें"
+
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "व्यू"
+
 msgid "Save changes"
 msgstr "परिवर्तन सहेजें"
 
@@ -803,9 +810,6 @@ msgid ""
 msgstr ""
 "नाम या उद्देश्य से खोजें। नीचे का तीर दबाकर पहले नतीजे पर जाएँ। खोज साफ़ करने के लिए "
 "Escape दबाएँ।"
-
-msgid "Close navigation"
-msgstr "नेविगेशन बंद करें"
 
 msgid "Matches"
 msgstr "नतीजे"
@@ -867,6 +871,10 @@ msgstr ""
 
 msgid "Times are laboratory local time."
 msgstr "समय प्रयोगशाला के स्थानीय समय में हैं।"
+
+#, python-format
+msgid "Close %(title)s"
+msgstr "%(title)s बंद करें"
 
 msgid "Source code"
 msgstr "सोर्स कोड"

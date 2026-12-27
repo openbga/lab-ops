@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 08:30-0500\n"
+"POT-Creation-Date: 2026-12-27 11:34-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -734,6 +734,13 @@ msgstr "帮助"
 msgid "Page documentation"
 msgstr "页面说明"
 
+msgid "Close navigation"
+msgstr "关闭导航"
+
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "视图"
+
 msgid "Save changes"
 msgstr "保存更改"
 
@@ -776,9 +783,6 @@ msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
 "clears the search."
 msgstr "按名称或用途搜索。按向下键移至第一项结果，按 Esc 清除搜索内容。"
-
-msgid "Close navigation"
-msgstr "关闭导航"
 
 msgid "Matches"
 msgstr "匹配项"
@@ -840,6 +844,10 @@ msgstr ""
 
 msgid "Times are laboratory local time."
 msgstr "时间为实验室当地时间。"
+
+#, python-format
+msgid "Close %(title)s"
+msgstr "关闭%(title)s"
 
 msgid "Source code"
 msgstr "源代码"

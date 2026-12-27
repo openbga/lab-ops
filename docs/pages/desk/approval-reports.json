@@ -67,7 +67,7 @@
         },
         {
           "label": "On this page",
-          "description": "Jump to the month controls or any report table. On a narrow screen, open On this page to see the links."
+          "description": "Opens links to the month controls and each report table."
         },
         {
           "label": "Download CSV",
@@ -176,6 +176,7 @@
     "desk/report_forms.py",
     "desk/templates/desk/reports/index.html",
     "desk/templates/desk/reports/table.html",
+    "templates/includes/context_nav.html",
     "templates/includes/pagination.html",
     "desk/approval_reporting.py",
     "desk/reporting.py",

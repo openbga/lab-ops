@@ -216,10 +216,9 @@ def test_schedule_review_and_release_pop3_message(page: Page, view: View, mailbo
     page.reload()
     expect(main.get_by_text("No held email", exact=True)).to_be_visible()
     open_from_menu(page, "Tickets", "desk:request-list")
-    queues = page.get_by_role("navigation", name="Queues")
-    if view.phone:
-        page.get_by_role("button", name="Views", exact=True).press("Enter")
-        queues = page.locator(".vr-view-menu")
+    queues = page.get_by_role("navigation", name="Queues", exact=True)
+    queues.get_by_role("button", name="Views", exact=True).press("Enter")
+    expect(queues.locator(".vr-view-menu")).to_be_visible()
     queues.get_by_role("link", name=re.compile(r"^All tickets\b")).press("Enter")
     expect(main.get_by_role("heading", level=1, name="All tickets")).to_be_visible()
     ticket_row = main.get_by_role("row").filter(has_text=SUBJECT)

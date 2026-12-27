@@ -117,7 +117,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Records on nonconformances with their count when any are linked, Trends with their count when the CAPA answers a trend, Audit findings and External findings, each with a count when it answers any, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing, Recurrence watch with the count of possible recurrences and History. On smaller screens, select On this page to see the links."
+          "description": "Opens links to Details, Investigation, Nonconformances with their count, Records on nonconformances with their count when any are linked, Trends with their count when the CAPA answers a trend, Audit findings and External findings, each with a count when it answers any, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing, Recurrence watch with the count of possible recurrences and History."
         }
       ]
     },

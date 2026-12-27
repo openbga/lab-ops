@@ -22,6 +22,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers, patch_cache_control
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -282,10 +283,10 @@ def _after_change(request, request_obj, *, anchor=""):
 
 
 def _view_picker(user, current_view, current_saved, now, *, saved_limit=None):
-    """The same links and counts feed the context column, Views and the Workspace menu."""
+    """The same links and counts feed Views and the Workspace menu."""
     saved = [
         {
-            "group": "Saved views",
+            "group": gettext("Saved views"),
             "label": view.name,
             "url": _saved_url(view),
             "note": view.get_shared_with_display() if view.shared_with != "private" else "",
@@ -477,7 +478,7 @@ def _request_list_page(request, current_view, bulk_form, selected_rows):
                 active_view["view"] if active_view else None,
             ),
             "context_items": views + saved,
-            "context_label": "Queues",
+            "context_label": gettext("Queues"),
             "counted_at": now,
             "views": views,
             "saved_views": saved,

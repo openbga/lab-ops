@@ -18,6 +18,7 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django.urls import NoReverseMatch, get_resolver, reverse
 from django.urls.resolvers import URLResolver
+from django.utils import translation
 from django.views.defaults import bad_request
 
 from accounts.models import User
@@ -720,6 +721,21 @@ def test_context_links_keep_their_group_and_count():
     nav = render_to_string("includes/context_nav.html", {"items": items, "label": "Queues"})
     assert 'aria-label="Queues"' in nav and nav.count('aria-current="page"') == 1
     assert 'href="/ab/" aria-current="page"' in nav
-    assert text(nav) == "Queues System All 12 Saved A & B 0"
+    assert 'id="vr-views"' in nav and 'aria-controls="vr-views"' in nav
+    assert 'data-bs-toggle="dropdown"' in nav
+    assert text(nav[nav.index("<ul ") :]) == "System All 12 Saved A & B 0"
     assert "offcanvas" not in nav
     assert not render_to_string("includes/context_nav.html", {"items": []}).strip()
+
+
+@translation.override("fr")
+def test_destination_controls_use_the_account_language():
+    nav = render_to_string("includes/context_nav.html", {"anchors": [("org", "Organization")]})
+    assert 'aria-label="Sur cette page"' in nav
+    assert 'aria-label="Fermer Sur cette page"' in nav
+    assert 'id="vr-context-title">Sur cette page</h2>' in nav
+    items = [{"label": "All", "url": "/all/", "count": 12}]
+    picker = render_to_string("includes/context_nav.html", {"items": items})
+    assert 'aria-label="Vues"' in picker
+    assert 'href="#vr-views">Vues</a>' in picker
+    assert text(picker.split("</button>", 1)[0]) == "Vues"

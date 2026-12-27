@@ -99,11 +99,13 @@ def test_summary_headings_tables_labels_and_phone_cards(page, demo, view):
     toc = page.get_by_role("navigation", name="On this page")
     headers = headers_for(programme)
     for name, labels in headers.items():
-        if view.phone:
-            page.get_by_role("button", name="On this page").click()
+        page.get_by_role("button", name="On this page").click()
+        expect(page.get_by_role("dialog", name="On this page")).to_be_focused()
         expect(toc.get_by_role("link")).to_have_text(list(headers))
         toc.get_by_role("link", name=name, exact=True).click()
         heading = page.get_by_role("heading", level=2, name=name, exact=True)
+        expect(toc).to_be_hidden()
+        expect(heading).to_be_focused()
         expect(heading).to_be_in_viewport()
         table = page.get_by_role("table", name=name, exact=True)
         expect(table).to_be_visible()

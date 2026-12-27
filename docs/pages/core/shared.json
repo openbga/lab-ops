@@ -44,7 +44,7 @@
         },
         {
           "label": "Workspace",
-          "description": "Choose Workspace to open Dashboard or Due. The menu loads five common ticket queues and their counts, up to five saved views and the numbers of the last three distinct tickets you opened as a staff member. Only tickets you can still open through ordinary access appear. Open Tickets for all queues and saved views."
+          "description": "Choose Workspace to open Dashboard or Due. The menu loads five common ticket queues and their counts, up to five saved views and the numbers of the last three distinct tickets you opened as a staff member. Only tickets you can still open through ordinary access appear. On Tickets, open Views for all queues and saved views."
         },
         {
           "label": "Quick access",
@@ -52,7 +52,7 @@
         },
         {
           "label": "On this page",
-          "description": "On long staff pages, choose a section to jump to its heading. On wide screens the links stay beside the page and highlight the section you are reading as you scroll. On smaller screens select On this page under the title to open the links. Close or Escape returns you to the button."
+          "description": "On long staff pages, select On this page to open a sheet of section links. The current section is highlighted. Choose a link to close the sheet and move to that heading. To return to the button, select Close or press Escape. With JavaScript off, the links appear above the page title."
         },
         {
           "label": "On a phone",
@@ -187,6 +187,7 @@
     "core/templatetags/navigation.py",
     "templates/includes/nav_staff.html",
     "desk/templates/desk/menu_workspace.html",
+    "desk/templates/desk/request_list.html",
     "desk/views.py",
     "tests/test_navigation.py",
     "static/js/sidebar.js",
@@ -197,6 +198,7 @@
     "request_forms/portal_views.py",
     "continuity/views.py",
     "static/js/kept-typing.js",
+    "templates/includes/sheet.html",
     "templates/includes/context_nav.html"
   ]
 }

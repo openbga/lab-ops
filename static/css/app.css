@@ -414,7 +414,6 @@
   --vr-thumbbar-height: 4rem; /* the phone bottom bar, without the device's safe area */
   --vr-sheet-max-height: 85vh; /* a bottom sheet leaves the top of the page in view */
   --vr-sidenav-rail-width: 4.25rem; /* collapsed menu sections */
-  --vr-context-width: clamp(12rem, 15vw, 15rem);
   --vr-content-pad-x: 1rem;
   --vr-content-pad-y: 1rem;
   --vr-form-width: 48rem;
@@ -2787,62 +2786,40 @@ a.vr-navlink[aria-current]:hover {
   font-weight: var(--vr-font-weight-bold);
 }
 
-/* Navigation within one destination. Below xl the section links live in the shared sheet. */
-.vr-context-title {
-  margin: 0 0 var(--vr-space-2);
-  padding-inline: var(--vr-space-3);
-  color: var(--vr-text-muted);
-  font-size: var(--vr-font-size-1);
-  font-weight: var(--vr-font-weight-bold);
-  letter-spacing: var(--vr-tracking-label);
-  text-transform: uppercase;
-}
-
-.vr-nav-list + .vr-context-title {
-  margin-top: var(--vr-space-4);
-}
-
+/* Page navigation opens over the content, leaving the entire row for the page. */
 .vr-context .vr-navlink {
   padding-block: var(--vr-space-1-5);
   overflow-wrap: anywhere;
+  min-height: var(--vr-touch-target);
 }
 
-.vr-context .vr-navlink small {
-  display: block;
-  font-size: var(--vr-font-size-1);
-  font-weight: var(--vr-font-weight-regular);
-}
-
-.vr-context .vr-navlink-count {
-  flex: none;
-}
-
-@media (min-width: 1200px) {
-  .vr-shell:has(> .vr-context) {
-    grid-template-columns: var(--vr-context-width) minmax(0, 1fr);
+@media (scripting: none) {
+  .vr-page-actions button[aria-controls="vr-context"],
+  .vr-view-picker > button,
+  .vr-view-picker:has(:target) a[href="#vr-views"],
+  .vr-view-picker:not(:has(:target)) a[href="#main"],
+  .vr-context .vr-sheet-header .btn {
+    display: none;
   }
 
-  .vr-context {
-    position: sticky;
-    top: var(--vr-topbar-height);
-    height: calc(100vh - var(--vr-topbar-height));
-    padding: var(--vr-space-6) var(--vr-space-3);
-    overflow-y: auto;
-    scroll-padding-block: var(--vr-space-2);
+  .vr-context.offcanvas:target {
+    position: static;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    transform: none;
+    visibility: visible;
   }
 
-  .vr-context .vr-sheet-body {
+  .vr-view-picker {
+    max-width: 100%;
+  }
+
+  .vr-view-menu:target {
+    max-width: 100%;
     display: block;
-  }
-
-  /* At the breakpoint let a title wrap before moving the actions below it. */
-  .vr-context + .vr-main > .vr-page-header .vr-page-header-row > :first-child {
-    flex-basis: 25%;
-    overflow-wrap: anywhere;
-  }
-
-  .vr-context + .vr-main > .vr-page-header .vr-page-actions {
-    max-width: 70%;
+    position: static;
+    max-height: none;
   }
 }
 
@@ -3684,19 +3661,17 @@ table.dtcr-cloned.dataTable {
 
 /* ================================================================ Forms */
 
-.vr-form {
+/* Staff pages and their sections fill the workspace. Keep the portal and sign-in
+   layouts independent, and size short fields to the value they collect. */
+.vr-form,
+.vr-narrow {
   max-width: var(--vr-form-width);
 }
 
-/* Grid-style forms (a table of inputs, e.g. result entry) use the full content width. */
+.vr-staff .vr-main :is(.vr-form, .vr-narrow),
 .vr-form:has(.vr-table-card),
 .vr-form.vr-form-wide {
   max-width: none;
-}
-
-/* Reading width for panels that sit with a form (history under an edit form) but are not one. */
-.vr-narrow {
-  max-width: var(--vr-form-width);
 }
 
 .vr-field {
@@ -6485,7 +6460,8 @@ p.vr-entry-contact {
 }
 
 .vr-view-menu {
-  max-width: calc(100vw - 2 * var(--vr-space-3));
+  --bs-dropdown-min-width: 0;
+  width: min(22rem, 92vw);
   max-height: 50dvh;
   overflow-y: auto;
 }

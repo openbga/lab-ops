@@ -1,33 +1,34 @@
-{% load ui %}{% comment %}
-Staff navigation inside one destination (UI standards section 3). layouts/document.html
-renders it once, between Primary and main. Supply one of:
-  anchors   toc, ordered pairs of heading id and text, including any section counts.
-            The same links open in a sheet below 1200px.
-  items     context_items, ordered links with url, label, current, count (including zero)
-            and optional group and note. Below 1200px the list keeps its own Views menu.
-  label     context_label, the name of the list of links (default Views).
+{% load ui i18n %}{% comment %}
+Navigation inside one destination (UI standards section 3). Supply one of:
+  anchors   ordered pairs of heading id and text for the On this page sheet.
+  items     workspace links with url, label, current, count (including zero)
+            and optional group and note for the Views dropdown.
+  label     name of the navigation landmark (default Views).
 Usage: {% context_nav anchors=toc %} or {% context_nav items=context_items label="Views" %}
 {% endcomment %}
 {% if anchors %}
-{% sheet id="vr-context" title="On this page" below="xl" class="vr-context" %}
-  <nav class="vr-page-toc" aria-label="On this page">
-    <p class="vr-context-title d-none d-xl-block" aria-hidden="true">On this page</p>
+{% translate "On this page" as section_title %}
+{% sheet id="vr-context" title=section_title class="vr-context" %}
+  <nav class="vr-page-toc" aria-label="{{ section_title }}">
+    <noscript><a class="btn btn-outline-secondary" href="#main">{% translate "Close navigation" %}</a></noscript>
     <ul class="vr-nav-list">
       {% for anchor, text in anchors %}<li><a class="vr-navlink" href="#{{ anchor }}">{{ text }}</a></li>{% endfor %}
     </ul>
   </nav>
 {% endsheet %}
 {% elif items %}
-<nav class="vr-context d-none d-xl-block" id="vr-context" aria-label="{{ label|default:'Views' }}">
-  <p class="vr-context-title" aria-hidden="true">{{ label|default:"Views" }}</p>
-  {% regroup items by group as groups %}
-  {% for group in groups %}
-    {% if group.grouper %}<p class="vr-context-title" id="vr-context-group-{{ forloop.counter }}">{{ group.grouper }}</p>{% endif %}
-    <ul class="vr-nav-list"{% if group.grouper %} aria-labelledby="vr-context-group-{{ forloop.counter }}"{% endif %}>
-      {% for item in group.list %}
-      <li><a class="vr-navlink" href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}><span>{{ item.label }}{% if item.note %} <small>{{ item.note }}</small>{% endif %}</span> <span class="vr-navlink-count">{{ item.count }}</span></a></li>
-      {% endfor %}
-    </ul>
-  {% endfor %}
+{% translate "Views" context "ticket lists" as views_title %}
+<nav class="dropdown vr-view-picker" aria-label="{% firstof label views_title %}">
+  <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-controls="vr-views" aria-expanded="false">{{ views_title }}{% icon name="chevron-down" class="vr-caret" %}</button>
+  <noscript>
+    <a class="btn btn-outline-secondary" href="#vr-views">{{ views_title }}</a>
+    <a class="btn btn-outline-secondary" href="#main">{% translate "Close navigation" %}</a>
+  </noscript>
+  <ul class="dropdown-menu dropdown-menu-end vr-view-menu" id="vr-views">
+    {% for view in items %}
+      {% ifchanged view.group %}{% if view.group %}<li><hr class="dropdown-divider"></li><li><h2 class="dropdown-header">{{ view.group }}</h2></li>{% endif %}{% endifchanged %}
+      <li><a class="dropdown-item{% if view.current %} active{% endif %}" href="{{ view.url }}"{% if view.current %} aria-current="page"{% endif %}><span>{{ view.label }}{% if view.note %} <small>{{ view.note }}</small>{% endif %}</span> <span>{{ view.count }}</span></a></li>
+    {% endfor %}
+  </ul>
 </nav>
 {% endif %}

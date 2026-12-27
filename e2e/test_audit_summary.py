@@ -78,12 +78,16 @@ def test_staff_open_the_audit_summary_from_the_audit_list(page: Page, demo: Lab)
     expect(page.get_by_role("link", name="Audit findings", exact=True).first).to_be_visible()
 
     # The table of contents reaches every section.
+    page.get_by_role("button", name="On this page").click()
+    expect(page.get_by_role("dialog", name="On this page")).to_be_focused()
     toc = page.get_by_role("navigation", name=re.compile("On this page", re.I))
     expect(toc.get_by_role("link", name=re.compile(r"^Audits against PRG-\d{6}$"))).to_be_visible()
     for name in SECTIONS:
         expect(toc.get_by_role("link", name=name, exact=True)).to_be_visible()
     toc.get_by_role("link", name="Findings by area", exact=True).click()
     expect(page).to_have_url(re.compile(r"#areas-heading$"))
+    expect(toc).to_be_hidden()
+    expect(page.locator("#areas-heading")).to_be_focused()
 
     # The programme: item rows and a Programme row that is their sum, state by state.
     programme = programme_card(page)

@@ -15,15 +15,7 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
 {% block page_dateline %}{% timezone None %}{% include "includes/dateline.html" with counted_at=counted_at %}{% endtimezone %}{% endblock %}
 {% block page_intro %}<p class="vr-page-intro">{{ view_description }}{% if reader_zone %} Ticket ages, waits in days and recent closures use each performing laboratory’s time zone. Date filters use {{ organization_zone }}.{% endif %}</p>{% endblock %}
 {% block page_actions %}
-<div class="dropdown d-xl-none">
-  <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Views{% icon name="chevron-down" class="vr-caret" %}</button>
-  <ul class="dropdown-menu dropdown-menu-end vr-view-menu">
-    {% for view in context_items %}
-      {% ifchanged view.group %}{% if view.group %}<li><hr class="dropdown-divider"></li><li><h2 class="dropdown-header">{{ view.group }}</h2></li>{% endif %}{% endifchanged %}
-      <li><a class="dropdown-item{% if view.current %} active{% endif %}" href="{{ view.url }}"{% if view.current %} aria-current="page"{% endif %}><span>{{ view.label }}{% if view.note %} <small>{{ view.note }}</small>{% endif %}</span> <span>{{ view.count }}</span></a></li>
-    {% endfor %}
-  </ul>
-</div>
+{% context_nav items=context_items label=context_label %}
 <a class="btn btn-outline-secondary d-none d-sm-inline-flex" href="{% url 'desk:request-find' %}">{% icon name="search" %}Find</a>
 <a class="btn btn-outline-secondary" href="{% url 'desk:view-create' %}?list={{ list_query|urlencode }}">Save view</a>
 <div id="ticket-display" hidden>

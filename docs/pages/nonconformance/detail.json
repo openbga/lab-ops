@@ -102,7 +102,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Progress, Details, Work summary, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, CAPA with its count of linked CAPAs, Audit findings and External findings, each with a count when it answers any, Possible recurrence with its count when the record was marked, Effectiveness check, Closing and History. On smaller screens, select On this page to see the links."
+          "description": "Opens links to Progress, Details, Work summary, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, CAPA with its count of linked CAPAs, Audit findings and External findings, each with a count when it answers any, Possible recurrence with its count when the record was marked, Effectiveness check, Closing and History."
         }
       ]
     },

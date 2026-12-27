@@ -12,7 +12,7 @@
       "steps": [
         "The list opens on My open: tickets assigned to you that are not resolved or closed.",
         "Select a ticket's number to open it.",
-        "Choose another view under [[Queues]] or, on smaller screens, open [[Views]]. Choose [[Shift handovers]] for next steps your teams need to pick up.",
+        "Open [[Views]] to choose another queue. Choose [[Shift handovers]] for next steps your teams need to pick up.",
         "To work beside the queue, choose [[Display]] and turn on [[Split view]]. Choose [[Full page]] for the whole screen or press Escape to return to the list."
       ]
     },
@@ -25,7 +25,7 @@
     {
       "title": "Find a ticket",
       "steps": [
-        "To search across your queues, choose [[All tickets]] first. You can also open Menu and choose Advanced search under Quick access or Service desk to open All tickets with More filters expanded.",
+        "In [[Views]], choose [[All tickets]]. To open it with [[More filters]] expanded, choose [[Menu]], then [[Advanced search]] under [[Quick access]] or [[Service desk]].",
         "Type a number, subject, organization, contact, caller or reference in [[Search]] and select [[Apply]].",
         "To find tagged tickets, open [[More filters]], choose a [[Tag]] and select [[Apply]].",
         "To narrow by location, open [[More filters]]. Where available, [[Region]], [[Performing laboratory]] and [[Group by]] appear first. Choose either location filter or both, then select [[Apply]]."
@@ -44,7 +44,7 @@
       "title": "Keep a list you use often",
       "steps": [
         "Set the filters and sort you want, then select [[Save view]].",
-        "Name it and choose who sees it. Look for it under [[Saved views]]."
+        "Name it and choose who sees it. To find it again, look in [[Views]] under [[Saved views]]."
       ]
     }
   ],
@@ -64,8 +64,8 @@
       ],
       "items": [
         {
-          "label": "Queues and Views",
-          "description": "Choose a view in the Queues column beside the list. Below 1200 pixels wide, open Views instead. The current view is highlighted. Each count includes the view's saved filters and ignores any extra filters you apply on this page. Counts and rows reflect the same moment. Reload to see later changes."
+          "label": "Views",
+          "description": "Open Views to see the ticket count for each queue and saved view. With JavaScript off, the Views link shows the list on the page. The current view is highlighted. Each count includes the view's saved filters and ignores any extra filters you apply on this page. Counts and rows reflect the same moment. Reload to see later changes."
         },
         {
           "label": "My open",
@@ -450,6 +450,8 @@
     "desk/saved_views.py",
     "desk/selectors.py",
     "desk/templates/desk/request_list.html",
+    "templates/includes/nav_staff.html",
+    "core/templatetags/navigation.py",
     "service_levels/selectors.py",
     "docs/workflows.md",
     "clients/account_filters.py",
