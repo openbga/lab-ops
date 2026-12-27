@@ -577,3 +577,71 @@ def test_take_reports_automatic_transfer_when_ticket_remains_visible(
     messages = [str(m) for m in get_messages(response.wsgi_request)]
     assert "Assigned to you." not in messages
     assert any("moved" in message for message in messages)
+
+
+@pytest.mark.parametrize(
+    "new_priority,event", [("urgent", Event.PRIORITY), ("high", Event.CATEGORY)]
+)
+def test_one_action_set_for_overlapping_trigger_events(
+    agent, admin, pickup_category, new_priority, event
+):
+    ticket = new_request(agent, pickup_category)
+    other = RequestCategory.objects.create(
+        key="return", name="Return", parent=pickup_category.parent
+    )
+    team = Team.objects.create(name="Returns", slug="returns")
+    TeamMembership.objects.create(team=team, user=agent, is_lead=True)
+    rule(
+        admin,
+        Event.PRIORITY,
+        triggers=[
+            {"event": "priority", "condition": equals("to.priority", "urgent")},
+            {"event": "category", "condition": equals("to.category", other.pk)},
+        ],
+        note="Review the returned item.",
+        team=team,
+        notify=["leads"],
+        stop=True,
+    )
+    rule(admin, Event.CATEGORY, note="Skipped")
+    ticket = services.update_properties(
+        actor=agent,
+        request=ticket,
+        expected_revision=1,
+        category=other,
+        priority=new_priority,
+    )
+    run = ticket.rule_runs.get()
+    assert (run.event, run.team, run.noted, run.notified) == (event, team, True, 1)
+    assert ticket.entries.filter(body="Review the returned item.").count() == 1
+    assert ticket.entries.get(event_action="rule_applied").event_data["trigger"] == event
+    assert Notice.objects.filter(topic="routing.rule", object_id=ticket.pk).count() == 1
+
+
+def test_answer_trigger_preserves_answer_type_and_excludes_patient_fields(agent, admin, pickup):
+    ticket = staff_raise(agent, pickup, {"count": 2})
+    before = current(ticket)["count"]
+    rows = [
+        {"event": "client_reply"},
+        {"event": "answer", "condition": equals(f"to.answer.{before.field_id}", 4)},
+    ]
+    definition = rule(admin, Event.CLIENT_REPLY, triggers=rows, priority="high")
+    assert definition.current.triggers[1]["condition"]["kind"] == before.kind
+    forms.correct_values(
+        actor=agent,
+        request=ticket,
+        expected_definition=definition_of(ticket),
+        values={"count": 4},
+        reason="Recounted",
+        expected={"count": before.pk},
+    )
+    assert runs(ticket) == [(Event.ANSWER, Outcome.APPLIED)]
+    forms.update_field(
+        actor=admin,
+        field_id=before.field_id,
+        expected_revision=1,
+        reason="Protect this field",
+        holds_patient_information=True,
+    )
+    with pytest.raises(ValidationError):
+        rule(admin, Event.CLIENT_REPLY, triggers=rows, priority="urgent")

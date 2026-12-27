@@ -24,7 +24,7 @@ from .facts import Facts
 from .fields import validate_directory_values
 from .locks import hold_rules
 from .models import Event, Outcome, Rule, RuleRevision
-from .services import validate_timer
+from .triggers import subscribed, trigger_rows, validate_timer
 
 
 class Busy(ValidationError):
@@ -32,14 +32,30 @@ class Busy(ValidationError):
 
 
 @dataclass(frozen=True, slots=True)
-class Step:
+class Trigger:
     revision: RuleRevision
+    event: str
+    accepted: bool = True
+    occurrence: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    trigger: Trigger
     matched: bool
     outcome: Outcome
     team: Team | None = None
     priority: str = ""
     table_version: DecisionTableVersion | None = None
     table_row: DecisionTableRow | None = None
+
+    @property
+    def revision(self):
+        return self.trigger.revision
+
+    @property
+    def event(self):
+        return self.trigger.event
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +68,7 @@ class Decision:
 def published(events):
     """Read the ordered heads and both kinds of revision together, once for this event."""
     hold_rules()
-    rules = Rule.objects.filter(retired=False, current__event__in=events).select_related(
+    rules = Rule.objects.filter(subscribed(events), retired=False).select_related(
         "current__team", "current__table__current_version"
     )
     if Event.CREATED in events:
@@ -60,11 +76,34 @@ def published(events):
     return [rule.current for rule in rules]
 
 
-def _step(revision, facts, explicit_team, looked_up, *, original_team, laboratory_id, regional):
-    if not matches(revision.conditions, facts):
-        return Step(revision, False, Outcome.UNMATCHED)
+def triggered(revisions, events, facts, *, timer=None):
+    """An edit can change several fields. Attribute one run to the first matching trigger.
+
+    If no value filter passes, keep one unmatched run for the first event considered,
+    as for a rule whose shared conditions fail.
+    """
+    for revision in revisions:
+        first = None
+        for row in trigger_rows(revision):
+            event = row["event"]
+            if event not in events or (timer is not None and not _due(row, timer)):
+                continue
+            if first is None:
+                first = event
+            if "condition" not in row or matches({"all": [row["condition"]]}, facts):
+                yield Trigger(revision, event)
+                break
+        else:
+            if first is not None:
+                yield Trigger(revision, first, accepted=False)
+
+
+def _step(trigger, facts, explicit_team, looked_up, *, original_team, laboratory_id, regional):
+    revision = trigger.revision
+    if not trigger.accepted or not matches(revision.conditions, facts):
+        return Step(trigger, False, Outcome.UNMATCHED)
     if facts.get("status") == Status.CLOSED:
-        return Step(revision, True, Outcome.CLOSED)
+        return Step(trigger, True, Outcome.CLOSED)
     version = row = None
     if revision.table_id:
         if revision.table.purpose != DecisionTable.Purpose.ROUTING:
@@ -74,23 +113,23 @@ def _step(revision, facts, explicit_team, looked_up, *, original_team, laborator
             looked_up[version.pk] = lookup(version, facts)
         row = looked_up[version.pk]
         if row is None:
-            return Step(revision, True, Outcome.NO_ROW, table_version=version)
+            return Step(trigger, True, Outcome.NO_ROW, table_version=version)
     action = row or revision
     target = action.team
     if target is not None and not target.is_active:
-        return Step(revision, True, Outcome.INACTIVE, table_version=version, table_row=row)
-    if target is not None and revision.event != Event.CREATED and target != original_team:
+        return Step(trigger, True, Outcome.INACTIVE, table_version=version, table_row=row)
+    if target is not None and trigger.event != Event.CREATED and target != original_team:
         # A move to another laboratory needs a human decision and a reason. Even within
         # the laboratory, correcting a form must not quietly replace a placement.
         if (laboratory_id is not None and target.laboratory_id != laboratory_id) or (
-            revision.event == Event.ANSWER and regional
+            trigger.event == Event.ANSWER and regional
         ):
-            return Step(revision, True, Outcome.REVIEW, table_version=version, table_row=row)
+            return Step(trigger, True, Outcome.REVIEW, table_version=version, table_row=row)
     if explicit_team and target is not None:
         if not (action.priority or revision.note or revision.notify):
-            return Step(revision, True, Outcome.KEPT, table_version=version, table_row=row)
+            return Step(trigger, True, Outcome.KEPT, table_version=version, table_row=row)
         target = None
-    return Step(revision, True, Outcome.APPLIED, target, action.priority, version, row)
+    return Step(trigger, True, Outcome.APPLIED, target, action.priority, version, row)
 
 
 def _hold_destinations(steps):
@@ -119,14 +158,13 @@ def _hold_destinations(steps):
 
 
 def decide(
-    revisions,
+    triggers,
     facts,
     *,
     team,
     priority,
     explicit_team=False,
     for_write=True,
-    occurrences=None,
     laboratory_id=None,
 ):
     """The last applied value per field wins. Neither result feeds back into the facts."""
@@ -140,13 +178,13 @@ def decide(
     # clock expiry. Each logical event has its own stop marker.
     stopped = set()
     regional = None
-    for revision in revisions:
-        if revision.event == Event.ANSWER and regional is None:
+    for trigger in triggers:
+        if trigger.event == Event.ANSWER and regional is None:
             regional = locations_enabled()
-        if occurrences is not None and occurrences[revision.rule_id] in stopped:
+        if trigger.occurrence in stopped:
             continue
         step = _step(
-            revision,
+            trigger,
             facts,
             explicit_team,
             looked_up,
@@ -158,23 +196,23 @@ def decide(
         if step.outcome == Outcome.APPLIED:
             team = step.team or team
             priority = step.priority or priority
-            if revision.stop:
-                if occurrences is None:
+            if step.revision.stop:
+                if not trigger.occurrence:
                     break
-                stopped.add(occurrences[revision.rule_id])
+                stopped.add(trigger.occurrence)
     if for_write:
         _hold_destinations(steps)
     return Decision(team, priority, tuple(steps))
 
 
-def _due(revision, timer):
-    if revision.event == Event.TARGET:
-        return revision.timer == timer
-    if revision.event == Event.ELAPSED:
+def _due(row, timer):
+    if row["event"] == Event.TARGET:
+        return row["timer"] == timer
+    if row["event"] == Event.ELAPSED:
         return (
-            revision.timer["state"] == timer["state"]
-            and revision.timer["business"] == timer["business"]
-            and revision.timer["minutes"] <= timer["minutes"]
+            row["timer"]["state"] == timer["state"]
+            and row["timer"]["business"] == timer["business"]
+            and row["timer"]["minutes"] <= timer["minutes"]
         )
     return True
 
@@ -195,8 +233,15 @@ def try_rules(
     timer = validate_timer(event, timer)
     revisions = published([event])
     validate_directory_values(current, facts)
+    if event == Event.CREATED and isinstance(facts, Facts):
+        # Mixed rules can test current status and team. Intake always starts open
+        # with the team selected before automation, including in a placement trial.
+        initial = {**facts, "status": Status.OPEN}
+        if team is not None:
+            initial["team"] = str(team.pk)
+        facts = Facts(initial, facts.kinds)
     return decide(
-        (r for r in revisions if _due(r, timer)),
+        triggered(revisions, [event], facts, timer=timer),
         facts,
         team=team,
         priority=priority,

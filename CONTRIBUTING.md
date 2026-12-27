@@ -28,6 +28,26 @@ describe the workflows and design constraints.
   `CHANGELOG.md`. Explain internal-only changes in the PR. The `no-changelog` exemption
   applies only to release PRs without observable changes.
 
+### Coding standards
+
+Keep a change as small as the workflow allows. Start with the existing Django app and its
+tests. Extract a named function when it makes a decision easier to understand or lets real
+callers share one rule. Add a new abstraction or dependency only when a current use case
+needs it.
+
+| Area | What to check in review |
+| --- | --- |
+| Boundaries | Keep HTTP handling in views, input validation in forms and policy in domain services. Reuse the same scoped queries for lists, totals, exports and notification recipients. |
+| Readability | Name business decisions, group mixed `and` and `or` conditions explicitly and explain why a lock or ordering matters. Let Ruff handle formatting and imports. |
+| Data | List editable model fields and template context keys explicitly. Use aware timestamps and the workflow's time zone for calendar dates. Build exact decimals from text or integers. |
+| Failures | Catch expected errors where they can be handled. Use a named logger and log safe identifiers and error classes. Keep submitted values and exception messages that can contain records out of logs. |
+| Performance | Measure database work before optimizing. For lists and recipient selection, compare a small fixture with more than one page of records. Check the results and bound the query count with `django_assert_max_num_queries` or `CaptureQueriesContext`. |
+
+The [Ruff configuration](pyproject.toml) checks the mechanical rules. The
+[backend rules](.agents/rules/backend.md) name the helpers to reuse. Test domain behaviour
+in `<app>/tests/` and cross-application contracts in `tests/`. Include refused and stale
+operations where applicable, and verify that a failed change leaves no partial writes.
+
 ### Release notes
 
 Add a file named `changelog.d/YYYY-MM-DD-short-description.md`. Its front matter has four

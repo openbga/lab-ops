@@ -67,6 +67,8 @@ class RuleRevision(models.Model):
     number = models.PositiveIntegerField()
     name = models.CharField(max_length=120)
     event = models.CharField(max_length=16, choices=Event)
+    # Empty for a single unfiltered event. Otherwise event and timer mirror the first row.
+    triggers = models.JSONField(default=list)
     conditions = models.JSONField()
     team = models.ForeignKey("teams.Team", null=True, on_delete=models.PROTECT)
     priority = models.CharField(max_length=12, choices=Priority, blank=True)
@@ -98,7 +100,8 @@ class RuleRevision(models.Model):
                 name="routing_one_destination",
             ),
             models.CheckConstraint(
-                condition=~Q(event=Event.CREATED) | Q(note="", notify=[]),
+                condition=Q(note="")
+                | (~Q(event=Event.CREATED) & ~Q(triggers__contains=[{"event": Event.CREATED}])),
                 name="routing_intake_actions",
             ),
             models.CheckConstraint(

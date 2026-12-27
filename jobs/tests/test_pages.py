@@ -12,8 +12,8 @@ from core.models import AuditEvent
 from desk.models import EntryKind
 from desk.notifications import PHRASES
 from desk.services import create_request
-from jobs import views
-from jobs.models import JobOutcome, JobSettings, JobState, Notice, NoticeStatus
+from jobs import selectors, views
+from jobs.models import JobOutcome, JobSettings, JobState, Notice, NoticeStatus, NotSentReason
 from jobs.registry import AUDIT_SEAL_JOB_NAME
 from jobs.services import STALE
 
@@ -440,6 +440,41 @@ def test_counts_and_email_off(signed_in, settings, ticket, agent):
     assert "Email is off on this deployment. Notices are recorded but not sent." in text
     settings.EMAIL_BACKEND = LOCMEM
     assert "Email is off" not in page_text(signed_in.get(reverse(OVERVIEW)))
+
+
+def test_only_completed_notices_age_out_of_the_counts(admin, ticket, agent):
+    now = timezone.now()
+    cutoff = now - timedelta(days=7)
+    earlier = cutoff - timedelta(microseconds=1)
+    for recorded in (earlier, cutoff, now):
+        sent = notice(ticket, agent, status=NoticeStatus.SENT, sent_at=now)
+        skipped = notice(
+            ticket, agent, status=NoticeStatus.NOT_SENT, not_sent_reason=NotSentReason.MAIL_OFF
+        )
+        Notice.objects.filter(pk__in=[sent.pk, skipped.pk]).update(created_at=recorded)
+    waiting = notice(ticket, agent)
+    retrying = notice(ticket, agent, attempts=1)
+    failed = notice(ticket, agent, status=NoticeStatus.FAILED, attempts=8)
+    Notice.objects.filter(pk__in=[waiting.pk, retrying.pk, failed.pk]).update(created_at=earlier)
+
+    assert selectors.notice_counts(admin, now) == {
+        "attention": 2,
+        "waiting": 2,
+        "retrying": 1,
+        "failed": 1,
+        "sent": 2,
+        "not_sent": 2,
+    }
+    assert selectors.attention_count(admin) == 2
+    assert selectors.notices_needing_attention(admin) == [failed, retrying]
+
+
+def test_attention_total_includes_notices_beyond_the_table(admin, ticket, agent):
+    for _ in range(selectors.ATTENTION_LIMIT + 1):
+        notice(ticket, agent, attempts=1)
+    assert len(selectors.notices_needing_attention(admin)) == selectors.ATTENTION_LIMIT
+    assert selectors.attention_count(admin) == selectors.ATTENTION_LIMIT + 1
+    assert selectors.notice_counts(admin)["attention"] == selectors.ATTENTION_LIMIT + 1
 
 
 def test_a_notice_about_sign_in_factors_names_no_ticket_and_no_account(signed_in, agent):

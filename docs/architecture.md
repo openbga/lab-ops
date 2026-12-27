@@ -176,12 +176,14 @@ the new zone.
 Use the same scoped query in lists, pages, lookups, counts and actions. Staff ticket
 queries start with `staff_requests`. A ticket's own page and what it shows (its files, form
 details, links and the reveals of its patient information) start from `openable_requests`, which
-includes temporary reads allowed by emergency access or active work assignments. Ordinary lists,
-search, counts, timelines, notices and changes stay on `staff_requests`. Portal queries start
-with `portal_requests`, which combines
-organization, site grants, the originating account and the ticket's restriction. Client-visible
-conversation is defined in `desk/visibility.py`. Checking the ticket URL alone is insufficient
-for a file download. It must also pass the visibility rules for the entry and file.
+includes temporary reads allowed by emergency access or active work assignments. Lists,
+search, counts, timelines, notices and changes use the ordinary scope of `staff_requests`.
+For a single ticket, `staff_readers` applies that scope to human staff accounts. Portal reads
+use `portal_requests` to find tickets for an account and `portal_audience` to find accounts
+for a ticket. Both check organization, site grants, the originating account and the ticket's
+restriction. Ticket reply and status emails go to the portal raiser and eligible accounts
+linked to the ticket's contact. Client-visible conversation is defined in `desk/visibility.py`.
+A file download must also pass the visibility rules for the entry and file.
 
 ### Team scope
 
@@ -2208,6 +2210,12 @@ category or group, then whether an answer is tested. The original publication or
 ties. Retirement removes the rule from future evaluation and preserves its revisions and runs.
 Placement trials evaluate invented facts through the same engine as intake.
 
+An ordinary rule can have several alternative triggers. A trigger can require an actual
+change to a particular value before the rule tests its shared conditions. When a single
+ticket edit matches several triggers, the first matching trigger determines the recorded
+event. The rule has one position, one run and one set of actions for that edit. A revision
+with a single event from before this change keeps that event and any timing settings.
+
 `routing.actions` runs inside the ticket transaction, after the change's own permission
 and revision checks. Intake reads the saved form before the service clocks start. An edit
 that affects service targets uses the final category and priority. The ticket, entries,
@@ -2225,8 +2233,9 @@ even when a later import no longer contains that row.
 
 The timer job locks each ticket and reads the state or target again. The event that began
 the wait identifies the occurrence. Recalculating a deadline or running the job again
-cannot consume the same occurrence twice. A new entry into the state or a reopened target
-starts another occurrence. After intake the actor for automated actions is **Automation
+cannot consume the same occurrence twice. Several thresholds for the same rule and state
+share that occurrence. A new entry into the state or a reopened target starts another
+occurrence. After intake the actor for automated actions is **Automation
 rules**, tracked separately from **Scheduled jobs**. Delivery rechecks the recipient against
 the saved ticket.
 

@@ -75,8 +75,7 @@ def queue(ticket, attempt, event):
             events=[event],
             data=data,
         )
-        for user in recipients
-        if notifications.wants_notices(user)
+        for user in recipients.filter(notifications.notices_enabled())
     ]
     if event == "approval_asked":
         outbox.send_after_commit([row.pk for row in rows])

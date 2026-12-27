@@ -135,7 +135,7 @@ def _answers():
         yield f"answer.{pk}", Field(f"{form} · {label}", choices, kind)
 
 
-def _change_fields(catalog):
+def assignee_field():
     staff = (
         human_accounts(User.objects.all())
         .filter(
@@ -148,10 +148,14 @@ def _change_fields(catalog):
         .distinct()
         .values_list("pk", "username")
     )
+    return Field("Assignee", _choices(staff))
+
+
+def _change_fields(catalog):
     teams = Team.objects.filter(is_active=True).values_list("pk", "name")
     catalog.update(
         team=Field("Team", _choices(teams)),
-        assignee=Field("Assignee", _choices(staff)),
+        assignee=assignee_field(),
         status=Field("Status", tuple(Status.choices)),
     )
     for name, field in list(catalog.items()):
@@ -243,7 +247,7 @@ def load_catalog(*, actor=None, changes=False):
 
 
 def event_catalog(actor, events):
-    """The editor and trial supply one event. Revision history can span several."""
+    """Allow the fields supplied by the selected triggers or the single trial event."""
     catalog = load_catalog(actor=actor, changes=any(e != Event.CREATED for e in events))
     if Event.APPROVAL in events:
         from approvals.models import Step

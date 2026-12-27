@@ -2,6 +2,8 @@
 
 import pytest
 from django import forms
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts.models import User
@@ -57,6 +59,31 @@ def test_pagination(client, staff, db):
     assert [r["text"] for r in second["results"]] == [f"Client {n}" for n in range(20, 25)]
     assert not second["more"]
     assert lookup(client, "clients", page=9).json() == {"results": [], "more": False}
+
+
+@pytest.mark.parametrize("size", [20, 21, 40])
+def test_one_directory_read_per_page_including_exact_boundaries(client, staff, size):
+    Client.objects.bulk_create(Client(name=f"Clinic {n:02}") for n in range(size))
+    client.force_login(staff("directory", "technical"))
+    for page in (1, 2):
+        with CaptureQueriesContext(connection) as queries:
+            result = lookup(client, "clients", q="Clinic", page=page).json()
+        start = (page - 1) * 20
+        assert [row["text"] for row in result["results"]] == [
+            f"Clinic {n:02}" for n in range(start, min(start + 20, size))
+        ]
+        assert result["more"] is (size > start + 20)
+        reads = [q["sql"] for q in queries if 'FROM "clients_client"' in q["sql"]]
+        assert len(reads) == 1
+        assert "COUNT(" not in reads[0]
+
+
+@pytest.mark.parametrize("page", [0, -1, 2**63, 10**100])
+def test_impossible_pages_are_empty_and_still_require_access(client, staff, clients, page):
+    client.force_login(staff("directory", "technical"))
+    assert lookup(client, "clients", page=page).json() == {"results": [], "more": False}
+    client.force_login(portal_user(clients[0]))
+    assert lookup(client, "clients", page=page).status_code == 403
 
 
 def test_refused_without_staff_role(client, staff, clients):

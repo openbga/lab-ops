@@ -371,3 +371,28 @@ def test_rechecks_the_ticket_and_running_clock_after_candidate_selection(
     assert not ticket.rule_runs.exists()
     ticket.refresh_from_db()
     assert ticket.status == Status.WAITING_CLIENT
+
+
+def test_alternative_timers_preserve_each_occurrence_and_coalesce_overlapping_waits(
+    admin, open_ticket
+):
+    ServiceTarget.objects.create(name="First response", first_response_minutes=30)
+    rule(
+        admin,
+        triggers=[
+            {"event": "priority"},
+            {"event": "target", "timer": {"target": "response"}},
+            {"event": "elapsed", "timer": {"state": "open", "minutes": 10, "business": False}},
+            {"event": "elapsed", "timer": {"state": "open", "minutes": 20, "business": False}},
+        ],
+        note="Review the ticket.",
+    )
+    ticket = open_ticket()
+    assert checked(9) == 0
+    assert checked(31) == 2
+    assert checked(90) == 0
+    assert set(ticket.rule_runs.values_list("event", "occurrence")) == {
+        (Event.TARGET, "response:opened"),
+        (Event.ELAPSED, "open:opened"),
+    }
+    assert ticket.entries.filter(body="Review the ticket.").count() == 2

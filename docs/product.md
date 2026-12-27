@@ -199,10 +199,14 @@ details and external keys are excluded.
 
 ### Ticket rules and decision tables
 
-An administrator can set rules for the desk and the portal. A rule checks an event and
-conditions chosen from a list. An empty group matches every ticket. The conditions can test
-a category, its group, the channel, priority, organization, site, form or a structured answer.
-With locations configured, rules and decision tables can also test country and region.
+Administrators can set one or more triggers for a desk or portal ticket rule. For example,
+a rule can run when a ticket arrives or when its priority changes to Urgent. Either trigger
+uses the same conditions and actions. If one edit matches several triggers, the rule acts
+only once. With no conditions, any matching trigger is enough.
+
+Conditions can test a category, its group, the channel, priority, organization, site, form
+or a structured answer. With locations configured, rules and decision tables can also
+test country and region.
 Free text and patient-marked answers are excluded from rule inputs. Changes can also test
 previous and new values. The administrator can try the rules on sample values without
 changing a ticket.
@@ -242,15 +246,18 @@ The ticket keeps the rule revision behind a change. Administrators and superviso
 runs for tickets they can open. A run records the outcome, including the table version
 and row when one was used, without message text or form answers.
 
-Assignment, status, priority, category, a client reply (through the portal or ticket email)
-or a form correction can also start
-a pass. A scheduled job checks elapsed time in a status or without an assignee, and passed
-service targets. For these events, rules
-can also add an internal note or send a notice. An automated team change stays within the
-performing laboratory and clears the assignee. Notices carry the ticket number and go to
-eligible accounts with access. The **Automation rules** account
-records these actions. A rule cannot choose a person, change a status, decide a complaint,
-close a ticket or cause another pass.
+An assignment, status, priority or category change, a client reply through the portal or
+ticket email, a form correction or an approval decision can start a pass. A scheduled job
+checks how long a ticket has been in a status or without an assignee and whether a service
+target has passed. A rule that runs only after intake can add an internal note. An automated
+team change after intake stays within the performing laboratory and clears the assignee.
+The **Automation rules** account records these later actions. A rule cannot choose a
+person, change a status, decide a complaint, close a ticket or cause another pass.
+
+A rule can combine routing and staff email, including when a ticket first arrives. The
+application selects recipients after routing. Each eligible person receives at most one
+notice per rule run, even if selected by name and role. The email contains the ticket
+number and a sign-in link. Delivery requires current access to the ticket.
 
 ### Entries and visibility
 

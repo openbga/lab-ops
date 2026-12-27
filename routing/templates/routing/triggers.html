@@ -1,0 +1,27 @@
+{% load i18n ui %}
+{% for row in form.trigger_rows %}
+  <div class="vr-rule-trigger" id="trigger-{{ row.event.name }}" data-rule-row role="group" aria-label="{% blocktranslate with number=forloop.counter %}Trigger {{ number }}{% endblocktranslate %}">
+    {{ row.event.as_field_group }}
+    {% if row.unavailable %}
+      {% notice tone="warning" %}{% translate "Choose an available field or remove this trigger." %}{% endnotice %}
+    {% endif %}
+    {% if row.fixed %}{{ row.field }}{% elif row.field %}{{ row.field.as_field_group }}{% endif %}
+    {% if row.value %}{{ row.previous }}{{ row.kind }}{{ row.value.as_field_group }}{% endif %}
+    {% if row.target %}{{ row.target.as_field_group }}{% endif %}
+    {% if row.state %}
+      {{ row.state.as_field_group }}
+      {{ row.minutes.as_field_group }}
+      {{ row.business.as_field_group }}
+    {% endif %}
+    {% if row.event.value == "approval" %}
+      <p class="vr-form-note">Each staff decision runs the rules once. The same step key can appear on several forms. Include the ticket form to limit a match to one form.</p>
+    {% endif %}
+    {% if form.trigger_rows|length > 1 %}
+      <button type="submit" class="btn btn-outline-danger" name="adjust" value="remove-trigger-{{ forloop.counter0 }}">{% translate "Remove trigger" %}<span class="visually-hidden"> {{ forloop.counter }}</span></button>
+    {% endif %}
+  </div>
+{% endfor %}
+<div data-rule-manual>
+  <p class="vr-form-note">After choosing an event, field or comparison, refresh to see its options.</p>
+  <button type="submit" class="btn btn-outline-secondary" name="adjust" value="event">Refresh choices</button>
+</div>

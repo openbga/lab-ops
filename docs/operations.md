@@ -1062,8 +1062,9 @@ or the scheduler. Both access review schedules start off and are set by an autho
 
 - Overlap is safe: a run that starts while another holds the lock prints that nothing was done and
   exits normally.
-- A failed job exits with an error status, so the scheduler can alert. The `lab_ops.jobs` logger
-  records each job's counts and any error's class and frames.
+- If a job fails or reports unreadable counts, the command runs the remaining jobs and then
+  exits with an error status so the scheduler can alert. The `lab_ops.jobs` logger records
+  counts for successful jobs and the error class and frames for failures.
 - The Scheduled jobs page (Setup) shows each job's last run and warns when no run started in the
   last 30 minutes. With region access on, job results that cover tickets across the organization
   require **Every region**. When either team or region access is on, ticket notices follow
@@ -1204,6 +1205,10 @@ mkdir -p build
 syft scan docker:lab-ops:local --config .syft.yaml --output cyclonedx-json@1.6=build/lab-ops.cdx.json
 grype sbom:build/lab-ops.cdx.json --config .grype.yaml
 ```
+
+Add `--show-suppressed` to the Grype command to include findings covered by the
+[project's exceptions](../.grype.yaml) in the table. Check each reason against any changes
+you made to the application.
 
 The project's checks cover its source and image, not your host, configuration or network.
 

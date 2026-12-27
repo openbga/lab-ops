@@ -23,6 +23,7 @@ from service_levels.rules import STOPPED_STATUSES
 
 from . import actions, engine
 from .models import Event, Outcome, Rule, RuleRun
+from .triggers import subscribed, trigger_rows
 
 EVENTS = (Event.TARGET, Event.ELAPSED)
 CLOCKS = {"response": "first_response", "resolution": "resolution"}
@@ -79,19 +80,32 @@ def _possible(key, timers, now):
     return state & Q(created_at__lte=now - timedelta(minutes=minutes))
 
 
+def _timers(revisions):
+    groups = defaultdict(list)
+    for revision in revisions:
+        for row in trigger_rows(revision):
+            if row["event"] in EVENTS:
+                timer = row["timer"]
+                key = timer.get("target") or timer["state"]
+                groups[key].append((revision.rule_id, timer))
+    return groups
+
+
 def _candidates(now):
     """Only a shortlist. Decide from the current rules and the locked ticket below."""
-    groups = defaultdict(dict)
-    rules = Rule.objects.filter(retired=False, current__event__in=EVENTS)
-    for rule_id, timer in rules.values_list("pk", "current__timer"):
-        groups[timer.get("target") or timer["state"]][rule_id] = timer
+    rules = (
+        Rule.objects.filter(subscribed(EVENTS), retired=False)
+        .select_related("current")
+        .only("current__rule_id", "current__event", "current__timer", "current__triggers")
+    )
     possible = Q(pk__in=[])
-    for key, group in groups.items():
-        possible |= _possible(key, group.values(), now) & ~_finished(key, list(group))
+    for key, group in _timers(rule.current for rule in rules).items():
+        ids = {rule_id for rule_id, _ in group}
+        possible |= _possible(key, [timer for _, timer in group], now) & ~_finished(key, ids)
     return ServiceRequest.objects.filter(possible).exclude(status=Status.CLOSED).order_by("pk")
 
 
-def _due(ticket, key, revisions, clock, now):
+def _due(ticket, key, timers, clock, now):
     """Map each due rule to its occurrence. Only an applied stop ends this occurrence,
     and stays in effect even after the rule that stopped it is retired or edited."""
     if key in CLOCKS:
@@ -110,19 +124,19 @@ def _due(ticket, key, revisions, clock, now):
         if matched and outcome == Outcome.APPLIED and stop:
             return {}
         seen.add(rule_id)
-    pending = [r for r in revisions if r.rule_id not in seen]
+    pending = [(rule_id, t) for rule_id, t in timers if rule_id not in seen]
     if key not in CLOCKS and pending:
         elapsed = business_seconds_between(since, now, None)
         business = 0
-        if clock and clock.target_id is not None and any(r.timer["business"] for r in pending):
+        if clock and clock.target_id is not None and any(t["business"] for _, t in pending):
             share_lock(BusinessCalendar, [clock.calendar_id], nowait=True)
             business = business_seconds_between(since, now, calendar_value(clock.calendar_id))
         pending = [
-            r
-            for r in pending
-            if (business if r.timer["business"] else elapsed) >= 60 * r.timer["minutes"]
+            (rule_id, t)
+            for rule_id, t in pending
+            if (business if t["business"] else elapsed) >= 60 * t["minutes"]
         ]
-    return {r.rule_id: occurrence for r in pending}
+    return {rule_id: occurrence for rule_id, _ in pending}
 
 
 @transaction.atomic
@@ -133,22 +147,21 @@ def _run_ticket(pk, now):
     # Lock in the same order as the desk. A priority action can recalculate this clock.
     clock = RequestClock.objects.select_for_update(nowait=True).filter(request=ticket).first()
     revisions = engine.published(EVENTS)
-    groups = defaultdict(list)
-    for revision in revisions:
-        groups[revision.timer.get("target") or revision.timer["state"]].append(revision)
-    occurrences = {}
-    for key, group in groups.items():
-        occurrences.update(_due(ticket, key, group, clock, now))
-    if not occurrences:
+    due = defaultdict(list)
+    for key, group in _timers(revisions).items():
+        event = Event.TARGET if key in CLOCKS else Event.ELAPSED
+        for rule_id, occurrence in _due(ticket, key, group, clock, now).items():
+            due[rule_id].append((event, occurrence))
+    if not due:
         return 0
-    # Simultaneous timers read the same facts and stay in published order, even
-    # when their thresholds, states and clocks differ.
-    return actions.fire_timed(
-        request=ticket,
-        revisions=[r for r in revisions if r.rule_id in occurrences],
-        occurrence=occurrences,
-        now=now,
-    )
+    # Two thresholds for the same state share an occurrence. Distinct clocks or
+    # state entries keep their own stop markers and independent run history.
+    triggers = [
+        engine.Trigger(revision, event, occurrence=occurrence)
+        for revision in revisions
+        for event, occurrence in due[revision.rule_id]
+    ]
+    return actions.fire_timed(request=ticket, triggers=triggers)
 
 
 def ticket_rule_timers(now=None):

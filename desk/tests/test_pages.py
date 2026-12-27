@@ -13,10 +13,12 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from clients.models import PortalAccess
 from core.models import AuditEvent
 from desk import services
 from desk.lists import ordered_requests
 from desk.models import ComplaintDecision, EntryKind, ServiceRequest, Status
+from desk.portal_scope import portal_audience
 from taxonomy.models import RequestCategory
 from taxonomy.terms import drawn
 from teams.models import ensure_default_team
@@ -469,7 +471,7 @@ class TestComposer:
         by_staff = new_request(member, category, client=clinic)  # no portal account can see it
         login(client, member)
         page = client.get(detail_url(by_staff))
-        assert page.context["audience"] == []
+        assert page.context["audience_count"] == 0
         assert NOBODY_NOTICE in page.content.decode()
         assert page.context["composer"].initial["kind"] == EntryKind.NOTE
         raised = services.create_request(
@@ -481,10 +483,22 @@ class TestComposer:
             channel="portal",
         )
         page = client.get(detail_url(raised))
-        assert page.context["audience"] == [clinic_portal]
+        assert page.context["audience_count"] == 1
+        assert list(portal_audience(raised)) == [clinic_portal]
         assert NOBODY_NOTICE not in page.content.decode()
         assert page.context["composer"].initial["kind"] == EntryKind.REPLY
-        assert "1 portal account" in page.content.decode()
+        assert "Visible to the client (1 portal account)" in page.content.decode()
+
+    def test_composer_counts_all_portal_readers(self, client, member, category, clinic, make_user):
+        ticket = new_request(member, category, client=clinic)
+        for name in ("north", "south"):
+            PortalAccess.objects.create(
+                user=make_user(name, client=clinic), client=clinic, whole_organization=True
+            )
+        login(client, member)
+        page = client.get(detail_url(ticket))
+        assert page.context["audience_count"] == 2
+        assert "Visible to the client (2 portal accounts)" in page.content.decode()
 
     def test_closed_ticket_with_portal_audience_only_offers_a_note(
         self, client, member, category, clinic_portal
@@ -523,7 +537,7 @@ class TestComposer:
         clinic_portal.is_active = False
         clinic_portal.save()
         login(client, member)
-        assert client.get(detail_url(raised)).context["audience"] == []
+        assert client.get(detail_url(raised)).context["audience_count"] == 0
 
     def test_status_change_in_the_same_submit(self, client, member, category):
         request = new_request(member, category)

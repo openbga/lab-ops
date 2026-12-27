@@ -10,7 +10,7 @@
     {
       "title": "Check that the jobs run",
       "steps": [
-        "Look for a [[Not running]] notice at the top. Without one, the jobs ran in the last 30 minutes.",
+        "Look for a [[Not running]] notice at the top. Without one, at least one job started in the last 30 minutes.",
         "In [[Jobs]], read [[Last run]] and [[Outcome]] for each job. A failed job shows the error's name.",
         "If the deployment scans files, look for [[Scan attachments]].",
         "For [[Standing pickups]], check [[Last run did]] for tickets opened and missed windows."
@@ -79,7 +79,7 @@
     {
       "title": "Jobs",
       "paragraphs": [
-        "Each run of the command runs every job in this order. A job that fails is recorded and the others still run. Only the last run of each job is kept."
+        "By default, the scheduler runs the jobs in this order. If a job fails or reports unreadable counts, its outcome is Failed and the remaining jobs still run. The page shows only the latest run of each job."
       ],
       "items": [
         {
@@ -147,16 +147,16 @@
           "description": "Removes what people were typing when a session limit signed them out, once 24 hours have passed since that sign-out. Until then a person gets it back in the form they were typing in when they sign in again in the same browser; after that it is no longer given back, and this job removes it from the database."
         },
         {
+          "label": "Scan attachments",
+          "description": "When configured, queues older uploads and checks held files in batches. Last run did shows counts for the latest run if it succeeded. Only administrators with access to every region can see these totals. A scanner error marks the run failed. Files awaiting a result stay held and are retried later."
+        },
+        {
           "label": "Check signature integrity",
           "description": "Checks sign-offs and audit and access reviews, including records in disabled modules. Last run did gives the number of rows checked and the number of discrepancies. A failed or incomplete check leaves the last full result available in Security settings."
         },
         {
           "label": "Seal audit records",
           "description": "Verifies the existing chain before sealing change events, sensitive access records, sign-in history and sign-offs. Last run did shows any nonzero totals for seals, covered records, newly sealed records and records awaiting a seal. A verification problem makes the job fail. See Audit seals in Security settings and use the verification command in the operations guide to investigate."
-        },
-        {
-          "label": "Scan attachments",
-          "description": "When configured, queues older uploads and checks held files in batches. Last run did shows counts for the latest run if it succeeded. Only administrators with access to every region can see these totals. A scanner error marks the run failed. Files awaiting a result stay held and are retried later."
         },
         {
           "label": "Last run",
@@ -168,7 +168,7 @@
         },
         {
           "label": "Last run did",
-          "description": "What the last successful run did, such as 3 tickets closed. Nothing to do means no work was found. Left for the next run counts records being changed or, for email notices, notices left after three mail server failures in a row. With region access on, organization-wide totals require Every region, except for the jobs that count trends and remove kept typing."
+          "description": "Totals for the latest run, such as 3 tickets closed. A dash appears until the job succeeds, including when the latest run failed. Nothing to do means no work was found. Left for the next run counts records being changed or, for email notices, notices left after three mail server failures in a row. With region access on, all job totals except Remove kept typing require Every region."
         }
       ]
     },
@@ -270,6 +270,7 @@
     "checklists/schedule.py",
     "due/reminders.py",
     "jobs/runner.py",
+    "jobs/tests/test_runner.py",
     "core/signature_integrity.py",
     "jobs/audit_seals.py",
     "core/audit_seals.py",

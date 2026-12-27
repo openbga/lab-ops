@@ -1,0 +1,7 @@
+{% load i18n ui %}
+<button type="button" class="btn btn-outline-secondary vr-rule-gate" id="gate-{{ mode.name }}" data-rule-gate="{{ mode.name }}">
+  <span data-mode="all">{% translate "AND" %}<span class="visually-hidden"> · {% translate "All must match" %}</span></span>
+  <span data-mode="any">{% translate "OR" %}<span class="visually-hidden"> · {% translate "Any can match" %}</span></span>
+  <span class="visually-hidden">{% if group %}Group {{ group }}{% else %}Main conditions{% endif %}</span>
+  {% icon name="arrow-down-up" %}
+</button>

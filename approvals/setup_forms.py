@@ -1,23 +1,25 @@
 """Form-local controls for the shared ticket condition editor and trial."""
 
 from django import forms
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.forms.models import model_to_dict
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
 
 from core.forms import REASON_HELP
 from core.ids import whole_number
-from core.lookups import Lookup, RemoteSelectMultiple, register, staff_label
+from core.lookups import Lookup, register, staff_label
 from decision_tables.approvers import available_tables, eligible_teams, eligible_users
 from locations.models import region_for_country
 from request_forms.models import RequestTemplate
 from request_forms.services import STALE, require_setup
 from routing.condition_sample import check_sample_lists, sample_field
 from routing.conditions import test_fields
-from routing.editor import attach_conditions, condition_post, read_conditions
+from routing.editor import attach_conditions, compact_values, condition_post, read_conditions
 from routing.facts import sample_facts
-from routing.forms import _redisplay
+from routing.forms import RecipientSelect, _redisplay
 from routing.pickers import value_codes
 from service_levels.models import BusinessCalendar
 
@@ -47,11 +49,48 @@ register(
 )
 
 
-class StaffPicker(RemoteSelectMultiple):
+class StaffPicker(RecipientSelect):
+    unavailable_label = _("Unavailable approvers")
+
+    def value_from_datadict(self, data, files, name):
+        values = super().value_from_datadict(data, files, name)
+        if not any(value.startswith("[") for value in values):
+            return values
+        values = compact_values(data, name=None, key=name)
+        limit = settings.DATA_UPLOAD_MAX_NUMBER_FIELDS
+        if limit is None or len(values) <= limit:
+            return values
+
+        # Bound the database lookup by the eligible directory for lists too large
+        # for an ordinary POST. Keep a missing selection visible and invalid.
+        selected = set(values)
+        eligible = self.choices.queryset.values_list("pk", flat=True)
+        choices = [str(pk) for pk in eligible if str(pk) in selected]
+        if len(choices) < len(selected):
+            choices.append("unavailable")
+        return choices
+
     def build_attrs(self, base_attrs, extra_attrs=None):
         attrs = super().build_attrs(base_attrs, extra_attrs)
         attrs["data-vr-lookup"] += f"?template={self.template_id}"
         return attrs
+
+
+class StepSelect(forms.Select):
+    """Keep an unavailable choice selected until the editor replaces or clears it."""
+
+    def __init__(self, unavailable_label):
+        super().__init__()
+        self.unavailable_label = unavailable_label
+
+    def optgroups(self, name, value, attrs=None):
+        groups = super().optgroups(name, value, attrs)
+        if any(value) and not any(opt["selected"] for _, opts, _ in groups for opt in opts):
+            option = self.create_option(
+                name, "unavailable", self.unavailable_label, True, len(groups)
+            )
+            groups.append((None, [option], len(groups)))
+        return groups
 
 
 def _hours(label, help_text):
@@ -110,8 +149,18 @@ class StepForm(forms.Form):
         queryset=None,
         widget=StaffPicker("approval-staff"),
         required=False,
+        error_messages={
+            "invalid_choice": _("Remove unavailable approvers before saving."),
+            "invalid_pk_value": _("Remove unavailable approvers before saving."),
+        },
     )
-    team = forms.ModelChoiceField(queryset=None, empty_label="No team", required=False)
+    team = forms.ModelChoiceField(
+        queryset=None,
+        empty_label="No team",
+        widget=StepSelect(_("Unavailable team")),
+        required=False,
+        error_messages={"invalid_choice": _("Choose another team or clear this selection.")},
+    )
     table = forms.ModelChoiceField(
         label="Approval table",
         queryset=None,
@@ -122,8 +171,12 @@ class StepForm(forms.Form):
     )
     amount_field = forms.ModelChoiceField(
         queryset=None,
-        empty_label="No amount",
+        empty_label=_("No amount"),
+        widget=StepSelect(_("Unavailable amount field")),
         required=False,
+        error_messages={
+            "invalid_choice": _("Choose another field or select No amount and clear the margin.")
+        },
         help_text="For client approval, choose a visible number field that holds the amount.",
     )
     margin = forms.DecimalField(
@@ -140,8 +193,12 @@ class StepForm(forms.Form):
     calendar = forms.ModelChoiceField(
         label="Business calendar",
         queryset=BusinessCalendar.objects.filter(is_active=True),
-        empty_label="Around the clock",
+        empty_label=_("Around the clock"),
+        widget=StepSelect(_("Unavailable calendar")),
         required=False,
+        error_messages={
+            "invalid_choice": _("Choose an active calendar or select Around the clock.")
+        },
     )
     reminder_hours = _hours("Remind every", "Count elapsed hours, including closed hours.")
     active = forms.BooleanField(
@@ -160,6 +217,21 @@ class StepForm(forms.Form):
         last = min(count + 1, MAX_STEPS)
         conditions = (step and step.conditions) or EVERY_TICKET
         initial = model_to_dict(step) if step else {"position": last}
+        # These controls submit a blank when cleared. Bind omitted values normally
+        # so saved choices still go through the current eligibility checks.
+        if post is not None and step:
+            post = post.copy()
+            for name in (
+                "team",
+                "table",
+                "amount_field",
+                "margin",
+                "target_hours",
+                "calendar",
+                "reminder_hours",
+            ):
+                if initial[name] is not None:
+                    post.setdefault(name, str(initial[name]))
         initial.update(expected_revision=template.revision, advanced=not _is_basic(conditions))
         super().__init__(None if action else post, initial=initial)
         self.step = step
@@ -176,17 +248,7 @@ class StepForm(forms.Form):
             self.fields["name"].help_text = ""
             self.fields["instructions"].help_text = ""
         else:
-            choices = amount_fields(template.pk)
-            self.fields["amount_field"].queryset = choices
-            if (
-                step
-                and step.amount_field_id
-                and not choices.filter(pk=step.amount_field_id).exists()
-            ):
-                self.fields["amount_field"].help_text = (
-                    "The previous amount field is unavailable. Choose another field or clear "
-                    "the margin to save without an amount."
-                )
+            self.fields["amount_field"].queryset = amount_fields(template.pk)
         if step:
             self.fields.pop("key")
             if not step.active:

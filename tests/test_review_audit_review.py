@@ -489,7 +489,9 @@ def test_authorized_change_row_and_access_check_share_a_snapshot(
 def test_person_options_and_more_flag_describe_the_same_directory_page(
     client, staff, monkeypatch, lookup_name
 ):
-    from core.lookups import LOOKUPS, Paginator
+    from dataclasses import replace
+
+    from core.lookups import LOOKUPS
 
     if lookup_name not in LOOKUPS:
         pytest.skip("This release has no review account lookup")
@@ -513,23 +515,27 @@ def test_person_options_and_more_flag_describe_the_same_directory_page(
         finally:
             connections.close_all()
 
-    original_page = Paginator.page
+    entry = LOOKUPS[lookup_name]
     added = []
 
-    def page_during_directory_change(paginator, number):
-        page = original_page(paginator, number)
+    def options_during_directory_change(request):
+        options = entry.queryset(request)
         with ThreadPoolExecutor(max_workers=1) as executor:
             added.append(executor.submit(publish_first_choice).result(timeout=10))
-        return page
+        return options
 
+    address = reverse("lookup", args=[lookup_name])
     with monkeypatch.context() as patch:
-        patch.setattr(Paginator, "page", page_during_directory_change)
-        result = client.get(reverse("lookup", args=[lookup_name]), {"q": "option-review"}).json()
+        patch.setitem(
+            LOOKUPS, lookup_name, replace(entry, queryset=options_during_directory_change)
+        )
+        result = client.get(address, {"q": "option-review"}).json()
     [new_id] = added
-    ids = [row["value"] for row in result["results"]]
-    assert (ids, result["more"]) in [(initial_ids, False), ([new_id, *initial_ids[:-1]], True)], (
-        "The first page includes the newly added option but says there is no second page."
-    )
+    assert [row["value"] for row in result["results"]] == initial_ids
+    assert result["more"] is False
+    later = client.get(address, {"q": "option-review"}).json()
+    assert [row["value"] for row in later["results"]] == [new_id, *initial_ids[:-1]]
+    assert later["more"] is True
 
 
 def test_a_custom_permission_group_can_supply_the_grant_to_a_role_holder(client, make_user):

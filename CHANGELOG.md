@@ -4,9 +4,19 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-23)
+## December 2026 (2026-12-01 to 2026-12-26)
 
 ### High impact
+
+- **Added:** Give a ticket rule several triggers (2026-12-26, Ticket rules)
+
+  One rule can route a ticket and email staff when the ticket arrives or its priority changes to Urgent.
+
+  <details><summary>Technical notes</summary>
+
+  Stop older web and job processes, apply routing.0005_rule_triggers, then start all processes with the new code. Existing rules keep their event and history. Reversal is blocked once a revision uses multiple triggers, a trigger with a specific new value or an intake email action.
+
+  </details>
 
 - **Added:** Allow individual assistant actions on tickets (2026-12-12, Assistant access)
 
@@ -967,6 +977,30 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Fixed:** Keep approval teams and tables (2026-12-25, Ticket forms)
+
+  Editing an approval step keeps its team or approval table unless you change or clear the selection.
+
+- **Fixed:** Keep approval deadlines and reminders (2026-12-24, Ticket forms)
+
+  Editing an approval step keeps its decision target, business calendar and reminder interval unless you change or clear them.
+
+- **Fixed:** Keep the saved client approval margin (2026-12-24, Ticket forms)
+
+  Editing a client approval step keeps its margin, including zero, unless you change or clear it.
+
+- **Fixed:** Review inactive calendars on approval steps (2026-12-24, Ticket forms)
+
+  When a calendar becomes inactive, the approval step editor asks you to choose a replacement or count all hours.
+
+- **Fixed:** Review unavailable amounts on client approvals (2026-12-24, Ticket forms)
+
+  When an amount field becomes unavailable, the approval step editor asks you to choose another field or select No amount.
+
+- **Fixed:** Review unavailable approvers before saving (2026-12-23, Ticket forms)
+
+  Editing an approval step now flags unavailable staff and teams so a simple rename cannot silently remove them.
+
 - **Fixed:** Review unavailable choices before saving (2026-12-23, Ticket rules)
 
   When editing a ticket rule or approval step, you now confirm before dropping unavailable choices from a condition.
@@ -1279,6 +1313,50 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Confirm removal of unavailable choices (2026-12-26, Ticket rules)
+
+  When you change a comparison in a ticket rule or approval step, you still need to confirm removing unavailable choices.
+
+- **Fixed:** Keep scheduled jobs running after a reporting error (2026-12-26, Scheduled jobs)
+
+  If a job reports unreadable counts, Scheduled jobs marks it as failed and runs the remaining jobs.
+
+  <details><summary>Technical notes</summary>
+
+  `run_scheduled_jobs` returns an error after the remaining jobs finish. Check the failed job before retrying it, as it may have completed some work.
+
+  </details>
+
+- **Fixed:** Report invalid ticket form answers by field (2026-12-26, Ticket forms)
+
+  Ticket forms flag invalid numbers, choices, confirmations and catalog items by field. A rejected correction leaves every previous answer intact.
+
+- **Fixed:** Review unavailable choices in sample answers (2026-12-26, Ticket rules)
+
+  When testing ticket rules or approvals, you can review retired sample choices before a shorter list changes the result.
+
+- **Fixed:** Choose which condition value to keep (2026-12-25, Ticket rules)
+
+  When you narrow a list to one value in a ticket rule or approval step, the editor asks you to choose it.
+
+- **Fixed:** Edit approval steps with many named staff (2026-12-25, Ticket forms)
+
+  Administrators can refresh conditions and save an approval step with a long list of named approvers.
+
+- **Fixed:** Confirm before discarding approval conditions (2026-12-24, Ticket forms)
+
+  After you add or remove a condition or group, the approval step dialog asks before discarding your changes.
+
+- **Fixed:** Pillow exception in dependency scans (2026-12-24)
+
+  The dependency audit no longer blocks updates over an ImageMath operation that Lab Ops never calls.
+
+  <details><summary>Technical notes</summary>
+
+  The exception covers GHSA-rr9w-vmjp-9cg9 only for Pillow 13.0.0. Add --show-suppressed to the Grype command to see it in the scan table.
+
+  </details>
 
 - **Fixed:** Read history timestamps from left to right (2026-12-23, Record history)
 

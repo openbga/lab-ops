@@ -37,6 +37,7 @@ from request_forms.tests.conftest import (  # noqa: F401
     staff_template,
 )
 from service_levels.models import BusinessCalendar
+from service_levels.services import update_calendar
 from teams.models import TeamMembership
 
 pytestmark = pytest.mark.django_db
@@ -193,6 +194,96 @@ def test_setup_rejects_invalid_or_unreadable_approvers(
         assert client.post(url("add", pickup), draft(pickup, actor)).status_code == 403
 
 
+def test_compact_approvers_survive_refresh_and_save(client, admin, pickup, agent):
+    step = save(admin, pickup)
+    client.force_login(admin)
+    path = url("edit", step)
+    ids = [str(admin.pk), str(agent.pk)]
+    data = draft(pickup, admin, people=json.dumps(ids), active="on", reason="Add another reviewer.")
+
+    refreshed = client.post(path, {**data, "adjust": "advanced"})
+    assert refreshed.context["form"]["people"].value() == ids
+    invalid = client.post(path, {**data, "reason": ""})
+    assert invalid.context["form"].errors.keys() == {"reason"}
+    assert invalid.context["form"]["people"].value() == ids
+    assert client.post(path, data).status_code == 302
+    assert set(step.people.all()) == {admin, agent}
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"]["people"] == [admin.pk]
+    assert event.after["step"]["people"] == sorted([admin.pk, agent.pk])
+    assert event.reason == data["reason"]
+    assert b"Reload and review" in client.post(path, data).content
+
+
+def test_compact_approvers_reject_ambiguous_or_ineligible_lists(client, admin, pickup, portal_user):
+    client.force_login(admin)
+    endpoint = url("add", pickup)
+    data = draft(pickup, admin, people=[])
+    packed = json.dumps([str(admin.pk)])
+    for invalid in ("[", "[]", [packed, packed], [packed, admin.pk], [admin.pk, packed]):
+        assert client.post(endpoint, {**data, "people": invalid}).status_code == 400
+
+    for unavailable in ([str(portal_user.pk)], ["unavailable"], [str(i) for i in range(1, 1002)]):
+        values = json.dumps([str(admin.pk), *unavailable])
+        form = client.post(endpoint, {**data, "people": values}).context["form"]
+        assert "Remove unavailable approvers" in form.errors["people"][0]
+        assert "Unavailable approvers" in str(form["people"])
+        assert portal_user.username not in str(form["people"])
+    assert not pickup.approval_steps.exists()
+    assert not AuditEvent.objects.filter(action="approval_step.created").exists()
+
+
+def test_unavailable_approvers_need_review_before_saving(client, admin, pickup, agent, logistics):
+    TeamMembership.objects.create(user=agent, team=logistics)
+    step = save(admin, pickup, people=[admin, agent], team=logistics)
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(
+        pickup, admin, people=[admin.pk, agent.pk], team=logistics.pk, active="on", reason="Rename."
+    )
+    agent.is_active = False
+    agent.save(update_fields=["is_active"])
+
+    # The only team member became unavailable before opening the step or mid-edit.
+    for page in (
+        client.get(path),
+        client.post(path, {**data, "adjust": "advanced"}),
+        client.post(path, data),
+    ):
+        form = page.context["form"]
+        people, team = str(form["people"]), str(form["team"])
+        assert "Unavailable approvers" in people and admin.username in people
+        assert agent.username not in people and f'value="{agent.pk}"' not in people
+        assert "Unavailable team" in team and logistics.name not in team
+
+    data.update(people=[admin.pk, "unavailable"], team="unavailable")
+    refused = client.post(path, data).context["form"]
+    assert "Remove unavailable approvers" in refused.errors["people"][0]
+    assert "Choose another team" in refused.errors["team"][0]
+    assert not AuditEvent.objects.filter(action="approval_step.updated").exists()
+    assert revision_of(pickup) == data["expected_revision"]
+    step.refresh_from_db()
+    assert step.team == logistics and set(step.people.all()) == {admin, agent}
+
+    data = draft(pickup, admin, active="on", reason="Remove the former approvers.")
+    response = client.post(path, data)
+    assert response.status_code == 200
+    refused = response.context["form"]
+    assert "Choose another team" in refused.errors["team"][0]
+    assert "Unavailable team" in str(refused["team"])
+    assert revision_of(pickup) == data["expected_revision"]
+    assert not AuditEvent.objects.filter(action="approval_step.updated").exists()
+
+    data["team"] = ""
+    assert client.post(path, data).status_code == 302
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"]["team"] == logistics.pk
+    assert event.before["step"]["people"] == sorted([admin.pk, agent.pk])
+    assert event.after["step"]["team"] is None
+    assert event.after["step"]["people"] == [admin.pk]
+    assert event.reason == data["reason"]
+
+
 def test_directory_scope_rechecked_for_edit_trial_and_summary(client, admin, pickup, clinic):
     test = {"field": "client", "op": "eq", "value": str(clinic.pk)}
     step = save(admin, pickup, conditions={"all": [test]})
@@ -230,6 +321,94 @@ def test_time_and_cross_form_checks(admin, pickup, staff_template):
             )
     step = save(admin, pickup, calendar=calendar, target_hours=8, reminder_hours=4)
     assert step.calendar == calendar
+
+
+def test_omitted_timing_survives_refresh_and_save_until_cleared(client, admin, pickup):
+    calendar = BusinessCalendar.objects.create(name="Office", hours={"mon": [["09:00", "17:00"]]})
+    step = save(admin, pickup, calendar=calendar, target_hours=8, reminder_hours=4)
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(pickup, admin, active="on")
+    timing = {"target_hours": 8, "calendar": calendar.pk, "reminder_hours": 4}
+    for page in (client.post(path, {**data, "adjust": "advanced"}), client.post(path, data)):
+        form = page.context["form"]
+        for name, value in timing.items():
+            assert form[name].value() == str(value)
+    assert revision_of(pickup) == data["expected_revision"]
+
+    data["reason"] = "Rename review."
+    assert client.post(path, data).status_code == 302
+    step.refresh_from_db()
+    assert step.name == data["name"] and step.calendar == calendar
+    assert step.target_hours == 8 and step.reminder_hours == 4
+
+    data.update(expected_revision=revision_of(pickup), reason="Remove timing.", target_hours="")
+    assert "target_hours" in client.post(path, data).context["form"].errors
+    assert client.post(path, {**data, "calendar": "", "reminder_hours": ""}).status_code == 302
+    step.refresh_from_db()
+    assert step.target_hours is None and step.calendar is None and step.reminder_hours is None
+    event = AuditEvent.objects.get(
+        action="approval_step.updated", actor=admin, reason=data["reason"]
+    )
+    for name, value in timing.items():
+        assert event.before["step"][name] == value
+        assert event.after["step"][name] is None
+
+
+@pytest.mark.parametrize("replace", [True, False])
+def test_restoring_step_requires_review_of_inactive_calendar(client, admin, pickup, replace):
+    hours = {"mon": [["09:00", "17:00"]]}
+    calendar = BusinessCalendar.objects.create(name="Office", hours=hours)
+    step = save(admin, pickup, calendar=calendar, target_hours=8)
+    save(
+        admin,
+        pickup,
+        step_id=step.pk,
+        calendar=calendar,
+        target_hours=8,
+        active=False,
+        reason="Pause reviews.",
+    )
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(pickup, admin, active="on", reason="Resume reviews.", target_hours=8)
+    update_calendar(
+        actor=admin,
+        calendar_id=calendar.pk,
+        expected_revision=calendar.revision,
+        is_active=False,
+        reason="Office closed.",
+    )
+
+    # A calendar can be retired before opening the form or while editing it.
+    for page in (
+        client.get(path),
+        client.post(path, {**data, "calendar": calendar.pk, "adjust": "advanced"}),
+        client.post(path, {**data, "calendar": calendar.pk}),
+        client.post(path, data),
+    ):
+        assert page.status_code == 200
+        field = str(page.context["form"]["calendar"])
+        assert 'value="unavailable" selected' in field and "Unavailable calendar" in field
+
+    data["calendar"] = "unavailable"
+    refused = client.post(path, data).context["form"]
+    assert "Choose an active calendar" in refused.errors["calendar"][0]
+    assert revision_of(pickup) == data["expected_revision"]
+    step.refresh_from_db()
+    assert not step.active and step.calendar == calendar
+    assert AuditEvent.objects.filter(action="approval_step.updated").count() == 1
+
+    replacement = BusinessCalendar.objects.create(name="Dispatch", hours=hours) if replace else None
+    data["calendar"] = replacement.pk if replacement else ""
+    assert client.post(path, data).status_code == 302
+    step.refresh_from_db()
+    assert step.active and step.calendar == replacement and step.target_hours == 8
+    event = AuditEvent.objects.get(
+        action="approval_step.updated", actor=admin, reason=data["reason"]
+    )
+    assert event.before["step"]["calendar"] == calendar.pk
+    assert event.after["step"]["calendar"] == step.calendar_id
 
 
 def test_client_approval_setup_and_trial(client, admin, pickup):
@@ -377,6 +556,111 @@ def test_client_approval_amount_field_definition_stays_valid(admin, pickup):
         save(admin, pickup, **config, step_id=step.pk, reason="Restore the step.")
 
 
+@pytest.mark.parametrize("margin", [None, Decimal("0.0000"), Decimal("0.1250")])
+def test_omitted_amount_keeps_the_saved_field_and_margin(client, admin, pickup, margin):
+    amount = pickup.fields.get(key="count")
+    step = save(admin, pickup, people=[], client_approval=True, amount_field=amount, margin=margin)
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(
+        pickup, admin, people=[], client_approval="on", active="on", reason="Rename review."
+    )
+    assert client.post(path, data).status_code == 302
+    step.refresh_from_db()
+    assert step.name == data["name"] and step.amount_field == amount
+    assert step.margin == margin
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.after["step"]["margin"] == event.before["step"]["margin"]
+
+
+def test_omitted_margin_survives_refresh_until_explicitly_cleared(client, admin, pickup):
+    amount = pickup.fields.get(key="count")
+    step = save(
+        admin, pickup, people=[], client_approval=True, amount_field=amount, margin=Decimal("0")
+    )
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(
+        pickup, admin, people=[], client_approval="on", active="on", amount_field=amount.pk
+    )
+    for page in (client.post(path, {**data, "adjust": "advanced"}), client.post(path, data)):
+        assert page.context["form"]["margin"].value() == "0.0000"
+    assert revision_of(pickup) == data["expected_revision"]
+
+    data["reason"] = "Stop asking again on increases."
+    refused = client.post(path, {**data, "amount_field": ""})
+    assert "margin" in refused.context["form"].errors
+    data["margin"] = ""
+    assert client.post(path, data).status_code == 302
+    step.refresh_from_db()
+    assert step.amount_field == amount and step.margin is None
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"]["margin"] == "0.0000"
+    assert event.after["step"]["margin"] is None
+    assert event.reason == data["reason"]
+
+
+@pytest.mark.parametrize("replace", [True, False])
+def test_restoring_client_step_requires_amount_review(client, admin, pickup, replace):
+    amount = pickup.fields.get(key="count")
+    replacement = pickup.fields.create(
+        key="total", label="Total coolers", kind=FieldKind.NUMBER, audience=Audience.SHOWN
+    )
+    margin = Decimal("0.1250") if replace else None
+    config = {"client_approval": True, "people": [], "amount_field": amount, "margin": margin}
+    step = save(admin, pickup, **config)
+    save(admin, pickup, **config, step_id=step.pk, active=False, reason="Pause reviews.")
+    update_field(
+        actor=admin,
+        field_id=amount.pk,
+        expected_revision=amount.revision,
+        audience=Audience.STAFF,
+        reason="Keep the original count internal.",
+    )
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(
+        pickup,
+        admin,
+        people=[],
+        client_approval="on",
+        active="on",
+        margin=str(margin) if replace else "",
+        reason="Resume reviews.",
+    )
+    for page in (
+        client.get(path),
+        client.post(path, {**data, "adjust": "advanced"}),
+        client.post(path, data),
+        client.post(path, {**data, "amount_field": amount.pk, "adjust": "advanced"}),
+        client.post(path, {**data, "amount_field": amount.pk}),
+    ):
+        field = str(page.context["form"]["amount_field"])
+        assert 'value="unavailable" selected' in field and "Unavailable amount field" in field
+        assert amount.label not in field
+
+    refused = client.post(path, {**data, "amount_field": "unavailable"}).context["form"]
+    assert "No amount" in refused.errors["amount_field"][0]
+    if replace:
+        cleared = client.post(path, {**data, "amount_field": ""}).context["form"]
+        assert "margin" in cleared.errors
+    step.refresh_from_db()
+    assert not step.active and step.amount_field == amount and step.margin == margin
+    assert revision_of(pickup) == data["expected_revision"]
+    assert AuditEvent.objects.filter(action="approval_step.updated").count() == 1
+
+    data["amount_field"] = replacement.pk if replace else ""
+    assert client.post(path, data).status_code == 302
+    step.refresh_from_db()
+    assert step.active and step.amount_field == (replacement if replace else None)
+    assert step.margin == margin
+    event = AuditEvent.objects.get(
+        action="approval_step.updated", actor=admin, reason=data["reason"]
+    )
+    assert event.before["step"]["amount_field"] == amount.pk
+    assert event.after["step"]["amount_field"] == step.amount_field_id
+
+
 @pytest.mark.django_db(transaction=True)
 def test_client_approval_amount_field_cannot_change_while_publishing(admin, pickup):
     amount = pickup.fields.get(key="count")
@@ -450,6 +734,35 @@ def test_approval_condition_keeps_values_on_refresh_and_save(client, admin, pick
     assert pickup.approval_steps.get().conditions == {
         "all": [{"field": "priority", "op": "in", "value": ["high", "urgent"]}]
     }
+
+
+def test_narrowing_an_approval_condition_requires_one_priority(client, admin, pickup):
+    conditions = {"all": [{"field": "priority", "op": "in", "value": ["high", "urgent"]}]}
+    step = save(admin, pickup, conditions=conditions)
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(
+        pickup,
+        admin,
+        active="on",
+        reason="Ask only on high priority tickets.",
+        counts="1",
+        t0_0_field="priority",
+        t0_0_previous="priority",
+        t0_0_op="eq",
+    )
+    ambiguous = {**data, "t0_0_values": '["high","urgent"]'}
+    refreshed = client.post(path, {**ambiguous, "adjust": "t0_0_op"}).context["form"]
+    assert not refreshed["t0_0_value"].value()
+    assert client.post(path, ambiguous).context["form"].has_error("t0_0_value", "required")
+    assert revision_of(pickup) == data["expected_revision"]
+    assert not AuditEvent.objects.filter(action="approval_step.updated").exists()
+    assert client.post(path, {**data, "t0_0_value": "high"}).status_code == 302
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"]["conditions"] == conditions
+    assert event.after["step"]["conditions"]["all"] == [
+        {"field": "priority", "op": "eq", "value": "high"}
+    ]
 
 
 def test_approval_condition_rejects_unavailable_or_conflicting_values(client, admin, pickup):
@@ -561,6 +874,8 @@ def test_trial_checks_all_selected_items_and_rejects_stale_lists(client, admin, 
     stale = client.post(endpoint, {**data, packed: json.dumps([*ids, retired])})
     assert key in stale.context["form"].errors and "results" not in stale.context
     assert stale.context["form"][key].value() == [*ids, retired]
+    assert "Remove unavailable choices" in str(stale.context["form"][key])
+    assert f'value="{retired}"' not in str(stale.context["form"][key])
     for invalid in ({packed: "["}, {packed: r'["\ud800"]'}, {packed: json.dumps(ids), key: ids[0]}):
         assert client.post(endpoint, {**data, **invalid}).status_code == 400
     assert not ServiceRequest.objects.exists()
@@ -579,7 +894,7 @@ def test_trial_does_not_treat_a_list_as_a_single_answer(client, admin, pickup):
         assert key in page.context["form"].errors and "results" not in page.context
 
 
-def test_trial_uses_published_version_and_reports_unstaffed_row(client, admin, agent, pickup):
+def approval_table(admin, agent, pickup):
     config = {
         "actor": admin,
         "template": pickup,
@@ -588,9 +903,55 @@ def test_trial_uses_published_version_and_reports_unstaffed_row(client, admin, a
         "content": f"priority,approvers\nhigh,{agent.pk}\n".encode(),
     }
     preview = services.preview_import(**config)
-    table = services.import_table(
+    return services.import_table(
         **config, expected_version=0, digest=preview.digest, reason="Select the supervisor."
     ).table
+
+
+@pytest.mark.parametrize("source", ["team", "table"])
+def test_omitted_approver_source_keeps_preset_in_use(
+    client, admin, agent, pickup, logistics, source
+):
+    if source == "team":
+        TeamMembership.objects.create(user=agent, team=logistics)
+        choice = logistics
+    else:
+        choice = approval_table(admin, agent, pickup)
+    step = Step.objects.create(
+        template=pickup,
+        preset=True,
+        name="Order review",
+        key="review",
+        position=1,
+        instructions="Confirm the address.",
+        **{source: choice},
+    )
+    client.force_login(admin)
+    path = url("edit", step)
+    data = draft(pickup, admin, people=[], active="on")
+    for page in (client.post(path, {**data, "adjust": "advanced"}), client.post(path, data)):
+        assert page.context["form"][source].value() == str(choice.pk)
+    assert revision_of(pickup) == data["expected_revision"]
+
+    data["reason"] = "Rename the review."
+    assert client.post(path, data).status_code == 302
+    assert not plan(admin, pickup)["rows"][0]["dormant"]
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"][source] == event.after["step"][source] == choice.pk
+
+    data.update(expected_revision=revision_of(pickup), reason="Pause reviews.")
+    data[source] = ""
+    assert client.post(path, data).status_code == 302
+    assert plan(admin, pickup)["rows"][0]["dormant"]
+    event = AuditEvent.objects.get(
+        action="approval_step.updated", actor=admin, reason=data["reason"]
+    )
+    assert event.before["step"][source] == choice.pk
+    assert event.after["step"][source] is None
+
+
+def test_trial_uses_published_version_and_reports_unstaffed_row(client, admin, agent, pickup):
+    table = approval_table(admin, agent, pickup)
     with pytest.raises(ValidationError):
         save(admin, pickup, table=table)
     with pytest.raises(ValidationError, match="Clear the named staff"):
@@ -684,7 +1045,8 @@ def test_remote_choices_search_and_paging(client, admin, agent, pickup, monkeypa
     assert client.get(picker).status_code == 404
 
 
-def test_approval_refresh_flags_a_choice_lost_from_the_list(client, admin, pickup):
+@pytest.mark.parametrize(("op", "expected"), [("in", ["high"]), ("eq", "high")])
+def test_approval_refresh_flags_a_choice_lost_from_the_list(client, admin, pickup, op, expected):
     client.force_login(admin)
     endpoint = url("add", pickup)
     data = draft(
@@ -702,8 +1064,8 @@ def test_approval_refresh_flags_a_choice_lost_from_the_list(client, admin, picku
     assert page.context["form"]["t0_0_previous"].value() == "review:priority"
     data.pop("adjust")
     data.pop("t0_0_values")
-    data.update(advanced="on", t0_0_value="high", t0_0_previous="review:priority")
+    data.update(advanced="on", t0_0_op=op, t0_0_value="high", t0_0_previous="review:priority")
     assert "t0_0_confirm" in client.post(endpoint, data).context["form"].errors
     assert not pickup.approval_steps.exists()
     assert client.post(endpoint, {**data, "t0_0_confirm": "on"}).status_code == 302
-    assert pickup.approval_steps.get().conditions["all"][0]["value"] == ["high"]
+    assert pickup.approval_steps.get().conditions["all"][0]["value"] == expected

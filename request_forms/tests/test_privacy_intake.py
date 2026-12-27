@@ -9,7 +9,7 @@ from accounts.models import User
 from core import modules
 from desk import selectors, services
 from desk.models import Channel, EntryKind, ServiceRequest
-from desk.portal_scope import portal_requests
+from desk.portal_scope import portal_audience, portal_requests
 from privacy.models import RequestKind
 from privacy.permissions import request_kind
 from request_forms.models import Audience, RequestTemplate
@@ -168,7 +168,7 @@ def test_only_ordinary_authorized_staff_can_log_and_open(
     ticket = filled(capable, access, client=clinic)
     assert request_kind(ticket) == "access"
     assert not portal_requests(portal_user).filter(pk=ticket.pk).exists()
-    assert not selectors.portal_audience(ticket)
+    assert not portal_audience(ticket).exists()
     assert ticket in selectors.staff_requests(capable)
     for scope in (selectors.staff_requests, selectors.openable_requests, selectors.review_requests):
         assert ticket not in scope(admin)

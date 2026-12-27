@@ -101,9 +101,9 @@ def _pick(control, value, label, index, timeout) -> None:
         elif combobox.evaluate("el => el.tagName === 'INPUT'"):
             combobox.fill(" ".join(words))  # multi-select: its input filters the menu
         menu.get_by_role("option", name=text, exact=True).click(timeout=timeout)
-    # Close a menu that stays open (multi-select) only while Tom Select still has it open, so the
-    # Escape never reaches the dialog around it.
-    if wrapper.evaluate("w => w.classList.contains('dropdown-active')"):
+    # A successful choice can replace the form. Waiting for the old wrapper would time out
+    # and replay the click on the new form. Close only a menu that is still open.
+    if wrapper.and_(page.locator(".dropdown-active")).count():
         page.keyboard.press("Escape")
 
 

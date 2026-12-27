@@ -6,13 +6,13 @@ from hashlib import sha256
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils.crypto import constant_time_compare
+from django.utils.translation import gettext as _
 
 from accounts.acting import hold_actor
 from accounts.models import User
 from accounts.roles import ROLES, require_role
 from core.audit import record_event
 from decision_tables.models import DecisionTable
-from desk.models import Status
 from jobs.actor import system_account_ids
 from taxonomy.choices import Priority
 from teams.models import Team
@@ -21,10 +21,10 @@ from .conditions import directory_conditions_available, validate_conditions
 from .fields import event_catalog
 from .locks import hold_rules
 from .models import Event, Operation, Rule, RuleRevision
+from .triggers import trigger_events, validate_triggers
 
 STALE = "The rules changed. Reload and review the current list before saving."
 RECIPIENTS = frozenset({"assignee", "members", "leads", "owner"})
-STATES = frozenset({"unassigned", *Status.values}) - {Status.CLOSED}
 
 
 def ordering_key(rules):
@@ -95,30 +95,6 @@ def _recipients(values):
     return result
 
 
-def validate_timer(event, timer):
-    """Only events subscribed to a clock or a state can have timing settings."""
-    if timer is None:
-        timer = {}
-    if not isinstance(timer, dict):
-        raise ValidationError("Choose when the rule runs.")
-    if event == Event.ELAPSED:
-        if not (
-            timer.keys() == {"state", "minutes", "business"}
-            and isinstance(timer["state"], str)
-            and timer["state"] in STATES
-            and type(timer["minutes"]) is int
-            and 1 <= timer["minutes"] <= 525600
-            and type(timer["business"]) is bool
-        ):
-            raise ValidationError("Choose a state, a duration in minutes and how to count it.")
-    elif event == Event.TARGET:
-        if timer.keys() != {"target"} or timer["target"] not in ("response", "resolution"):
-            raise ValidationError("Choose a service clock.")
-    elif timer:
-        raise ValidationError("Only a timed event can specify a clock or duration.")
-    return timer.copy()
-
-
 def routing_tables():
     return DecisionTable.objects.filter(
         purpose=DecisionTable.Purpose.ROUTING, current_version__isnull=False
@@ -138,13 +114,20 @@ def _configuration(
     note="",
     notify=(),
     timer=None,
+    triggers=None,
 ):
-    if event not in Event.values or type(stop) is not bool:
+    if type(stop) is not bool:
         raise ValidationError("Choose a ticket event and whether matching ends the pass.")
+    if triggers is None:
+        triggers = [{"event": event, "timer": timer}]
+    events = trigger_events(triggers)
+    catalog = event_catalog(actor, events)
+    rows = validate_triggers(triggers, catalog)
+    first = rows[0]
     name = _text(name, "name", 120)
     note = _text(note, "note", 4000, optional=True)
-    if event == Event.CREATED and (note or notify):
-        raise ValidationError("A new ticket rule can only set its team or priority.")
+    if Event.CREATED in events and note:
+        raise ValidationError(_("Remove internal notes or remove the Ticket raised trigger."))
     if priority != "" and priority not in Priority.values:
         raise ValidationError({"priority": "Choose a priority."})
     if table is not None:
@@ -164,15 +147,16 @@ def _configuration(
         raise ValidationError("Choose at least one action for this rule.")
     return dict(
         name=name,
-        event=event,
-        conditions=validate_conditions(conditions, event_catalog(actor, {event})),
+        event=first["event"],
+        triggers=rows if len(rows) > 1 or "condition" in first else [],
+        conditions=validate_conditions(conditions, catalog),
         team_id=team.pk if team else None,
         priority=priority,
         table_id=table.pk if table else None,
         stop=stop,
         note=note,
         notify=recipients,
-        timer=validate_timer(event, timer),
+        timer=first.get("timer", {}),
     )
 
 
@@ -182,6 +166,7 @@ def _copy(revision):
         for k in (
             "name",
             "event",
+            "triggers",
             "conditions",
             "team_id",
             "priority",

@@ -90,7 +90,15 @@ line-length = 100
 target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = [
+    "E", "F", "I", "UP", "B",
+    "DJ003", "DJ006", "DJ007",  # Explicit template contexts and editable ModelForm fields.
+    "DTZ",  # Aware clocks and timestamps.
+    "G", "LOG",  # Named loggers, lazy formatting and correct exception context.
+    "RUF017",  # Avoid quadratic list concatenation.
+    "RUF021",  # Make mixed and/or conditions explicit.
+    "RUF032",  # Avoid constructing a Decimal from a float literal.
+]
 
 [tool.ruff.lint.isort]
 # The browser journeys import their own e2e/conftest.py (e2e/pytest.ini puts e2e on the path), not
@@ -99,3 +107,5 @@ known-third-party = ["conftest"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/migrations/*.py" = ["E501"]
+# Tests build naive values to make them aware explicitly or to check that they are refused.
+"**/tests/**" = ["DTZ001"]

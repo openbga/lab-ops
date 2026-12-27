@@ -74,20 +74,15 @@ def _writes(node):
         if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Attribute):
             continue
         method = call.func.attr
-        if (
-            method
-            in {
-                "create",
-                "save",
-                "delete",
-                "get_or_create",
-                "update_or_create",
-                "bulk_create",
-                "bulk_update",
-            }
-            or method == "update"
-            and ".objects" in ast.unparse(call.func)
-        ):
+        if method in {
+            "create",
+            "save",
+            "delete",
+            "get_or_create",
+            "update_or_create",
+            "bulk_create",
+            "bulk_update",
+        } or (method == "update" and ".objects" in ast.unparse(call.func)):
             return True
     return False
 

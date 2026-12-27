@@ -38,25 +38,8 @@ def calls(monkeypatch):
 
         return function
 
-    monkeypatch.setattr("desk.jobs.close_resolved_tickets", fake("close_resolved_tickets"))
-    monkeypatch.setattr("service_levels.jobs.notice_breaches", fake("service_target_breaches"))
-    monkeypatch.setattr("routing.timers.ticket_rule_timers", fake("ticket_rule_timers"))
-    monkeypatch.setattr("approvals.reminders.notice_reminders", fake("approval_reminders"))
-    monkeypatch.setattr("checklists.schedule.generate_runs", fake("generate_checklists"))
-    monkeypatch.setattr("due.reminders.notice_reminders", fake("due_reminders"))
-    monkeypatch.setattr("nonconformance.trends.count_trends", fake("count_trends"))
-    monkeypatch.setattr(
-        "client_notices.delivery.queue_client_notices", fake("queue_client_notices")
-    )
-    monkeypatch.setattr("pickups.jobs.run_pickups", fake("standing_pickups"))
-    monkeypatch.setattr("ticket_mail.polling.run", fake("poll_ticket_mail"))
-    monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
-    monkeypatch.setattr("webhooks.dispatch.deliver_due", fake("send_webhooks"))
-    monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
-    monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
-    monkeypatch.setattr("attachments.scan_job.run", fake("scan_attachments"))
-    monkeypatch.setattr("core.signature_integrity.scheduled_check", fake("check_signatures"))
-    monkeypatch.setattr("jobs.audit_seals.seal_records", fake("seal_audit_records"))
+    for job in JOBS:
+        monkeypatch.setattr(job.path, fake(job.name))
     return seen
 
 
@@ -149,6 +132,42 @@ def test_a_failing_job_is_recorded_and_the_others_still_run(calls, broken):
     state.refresh_from_db()
     assert state.consecutive_failures == 2
     assert JobState.objects.get(name="send_notices").consecutive_failures == 0
+
+
+@pytest.mark.parametrize(
+    ("counts", "error"),
+    [
+        ({"closed": None}, "TypeError"),
+        ({"closed": MESSAGE}, "ValueError"),
+        ({"closed": 1, 2: 3}, "TypeError"),
+        ([], "TypeError"),
+    ],
+)
+def test_invalid_counts_fail_only_the_job_that_returned_them(
+    calls, monkeypatch, caplog, counts, error
+):
+    monkeypatch.setattr("desk.jobs.close_resolved_tickets", lambda now: counts)
+    first, second = runner.run(only=NAMES[:2])
+
+    assert (first.outcome, first.error, first.counts) == (JobOutcome.FAILED, error, {})
+    failed = JobState.objects.get(name=first.name)
+    assert failed.last_outcome == JobOutcome.FAILED
+    assert failed.last_finished_at and failed.last_succeeded_at is None
+    assert failed.last_error == error and failed.last_counts == {}
+    assert failed.consecutive_failures == 1
+    assert f"job={first.name} error={error}" in caplog.text
+    assert "secret value" not in caplog.text
+    assert [name for name, _ in calls] == [NAMES[1]]
+    assert second.outcome == JobOutcome.SUCCEEDED
+
+
+@pytest.mark.parametrize(("counts", "expected"), [(None, {}), ({"closed": "2"}, {"closed": 2})])
+def test_empty_and_convertible_counts_remain_valid(monkeypatch, counts, expected):
+    monkeypatch.setattr("desk.jobs.close_resolved_tickets", lambda now: counts)
+    (result,) = runner.run(only=["close_resolved_tickets"])
+    assert result.outcome == JobOutcome.SUCCEEDED
+    assert result.counts == expected
+    assert JobState.objects.get(name=result.name).last_counts == expected
 
 
 def test_a_success_after_failures_resets_the_count(calls, broken, monkeypatch):

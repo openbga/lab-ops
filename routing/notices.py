@@ -20,7 +20,7 @@ TOPIC = "routing.rule"
 EVENT = "rule_matched"
 
 
-def _selected(request, choices):
+def _selection(request, choices):
     """The union includes a lead among members and a person only once across all choices."""
     ids = [int(value[6:]) for value in choices if value.startswith("staff:")]
     if "assignee" in choices and request.assignee_id:
@@ -32,13 +32,16 @@ def _selected(request, choices):
         selected |= Q(team_memberships__team_id=request.team_id, team_memberships__is_lead=True)
     if "owner" in choices and request.client_id:
         selected |= Q(owned_clients__pk=request.client_id)
-    return User.objects.filter(selected).distinct()
+    return selected
 
 
 def tell(*, request, revision, actor):
     """Record the rule's notices in the transaction that applies its actions."""
     if not is_rule_account(actor):
         raise PermissionDenied
+    recipients = notifications.staff_recipients(request).filter(
+        _selection(request, revision.notify)
+    )
     notices = [
         outbox.record(
             recipient=user,
@@ -48,8 +51,7 @@ def tell(*, request, revision, actor):
             events=[EVENT],
             data={"revision": revision.pk},
         )
-        for user in _selected(request, revision.notify).order_by("pk")
-        if notifications.staff_recipient(user, request)
+        for user in recipients.distinct().order_by("pk")
     ]
     outbox.send_after_commit(n.pk for n in notices)
     return len(notices)
@@ -70,7 +72,7 @@ def prepare(notice):
         return None
     if "owner" in choices:
         share_lock(Client, [request.client_id], nowait=True)
-    if not _selected(request, choices).filter(pk=user.pk).exists():
+    if not User.objects.filter(_selection(request, choices), pk=user.pk).exists():
         return None
     return notifications.prepared(
         user=user, number=request.number, request_id=request.pk, event=EVENT, portal=False

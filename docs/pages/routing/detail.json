@@ -17,7 +17,7 @@
       "title": "Find the settings in force at the time",
       "steps": [
         "As an administrator, find the run’s revision in [[History]].",
-        "Check the recorded event, conditions, actions, author and reason.",
+        "Check the triggers, conditions, actions, author and reason at that revision.",
         "For a table lookup use the version and row in [[Runs]]. The current table may have changed."
       ]
     },
@@ -42,10 +42,10 @@
         "Administrators and supervisors see the name and whether the rule is active or retired. Position is the current order among active rules. Retired rules keep their runs and revisions and can no longer be edited, moved or tried. Ticket rules returns to the list.",
         "For a placement rule, this page is read-only. Administrators can return to Placement rules to manage it.",
         "A condition that names an organization or site outside your directory is unavailable here and in earlier revisions. The rule still runs. Editing the current rule requires access to every organization and site its conditions name.",
-        "Administrators also see the current revision number, event and timing, conditions, actions and any internal note. In a list of alternatives, a comma inside quotes belongs to one choice. The Decision table link opens its versions. An unavailable condition or inactive team needs review. Moving a restricted ticket can change which team may read it."
+        "Administrators also see the current revision number, all triggers and their settings, conditions, actions and any internal note. In a list of alternatives, a comma inside quotes belongs to one choice. The Decision table link opens its versions. An unavailable condition or inactive team needs review. Moving a restricted ticket can change which team may read it."
       ],
       "items": [
-        {"label": "Edit ticket rule", "description": "Administrators can save revised conditions, actions or timing with a reason. Earlier runs keep their revision."},
+        {"label": "Edit ticket rule", "description": "Administrators can save revised triggers, conditions or actions with a reason. Earlier runs keep their revision."},
         {"label": "Move rule", "description": "Administrators can change this rule’s position with a reason. The intervening rules shift by one. The action is unavailable if there is only one active rule."},
         {"label": "Retire rule", "description": "Administrators can stop future runs with a reason. Retirement is permanent."},
         {"label": "Try rules", "description": "Administrators can try the active list with sample values. No ticket changes or run records result."}
@@ -58,8 +58,8 @@
       ],
       "items": [
         {"label": "Ticket", "description": "Permanent number. Select it to open that ticket."},
-        {"label": "Checked", "description": "Local date and time, event and rule revision considered on this occasion. Approval decision recorded refers to one staff decision on a step. A ticket can have several decisions."},
-        {"label": "Conditions", "description": "Matched means all required tests passed. Did not match means the rule took no action."},
+        {"label": "Checked", "description": "Local date and time, event and rule revision for this run. If several triggers matched one ticket edit, the first matching event is shown and the rule ran once. Approval decision recorded refers to one staff decision on a step. A ticket can have several decisions."},
+        {"label": "Conditions", "description": "Matched means a trigger and the shared conditions matched. Did not match can mean the event occurred but the new value differed from the trigger, or that a shared condition failed."},
         {"label": "Result", "description": "Applied shows values the rule set, whether staff received an internal note and the number of notices requested. Other results explain why no change was made. A laboratory transfer needs review means the rule would move an existing ticket to another laboratory or change teams after a form correction where placement rules are available. The ticket may have been closed, staff may have selected its team at intake, the team may be inactive or the table may have no matching row."},
         {"label": "Lookup", "description": "Version of the table consulted and, if found, the row number with the header counted as row 1. A dash means no table was consulted."}
       ]
@@ -74,7 +74,7 @@
   "sources": [
     "routing/conditions.py", "routing/fields.py", "routing/urls.py", "routing/views.py", "routing/templates/routing/detail.html",
     "routing/templates/routing/history.html", "routing/templates/routing/lookup.html",
-    "routing/presentation.py", "routing/models.py", "routing/engine.py", "routing/services.py",
+    "routing/presentation.py", "routing/triggers.py", "routing/models.py", "routing/engine.py", "routing/services.py",
     "routing/notices.py", "desk/selectors.py", "approvals/workflow.py", "tests/test_routing_ui.py"
   ]
 }

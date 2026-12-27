@@ -6,4 +6,13 @@
 # CycloneDX SBOMs record the Python interpreter as different types. Nothing else belongs in this
 # file: tests/test_security_checks.py accepts only entries in this layout, each with a
 # vulnerability, a package name without pattern characters, a version and a reason.
-ignore: []
+ignore:
+  - vulnerability: GHSA-rr9w-vmjp-9cg9
+    package:
+      name: pillow
+      version: 13.0.0
+    reason: >-
+      The advisory requires integer division or modulo in Pillow's ImageMath module.
+      Lab Ops verifies and decodes attachments, including TIFF pages, and processes
+      PNG and JPEG logos without using ImageMath. No patched release was available
+      on 2026-12-24. Remove this entry when upgrading Pillow or before using ImageMath.

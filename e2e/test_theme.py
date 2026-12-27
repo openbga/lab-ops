@@ -115,7 +115,7 @@ def test_theme_choice_persists_follows_system_and_stays_legible(page: Page, demo
         return {tag: el.tagName, outline: s.outlineStyle, width: parseFloat(s.outlineWidth),
                 shadow: s.boxShadow}; }"""
     )
-    assert focus["outline"] != "none" and focus["width"] >= 2 or focus["shadow"] != "none", focus
+    assert (focus["outline"] != "none" and focus["width"] >= 2) or focus["shadow"] != "none", focus
     assert page.console_errors == []
     assert not failures, "\n".join(dict.fromkeys(failures))
     sign_out(page)

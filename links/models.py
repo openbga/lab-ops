@@ -96,7 +96,7 @@ def _check_key_fields(fields):
 
 class LinkQuerySet(models.QuerySet):
     def bulk_create(self, objs, *args, **kwargs):
-        if protection.enabled() and (kwargs.get("update_conflicts") or len(args) > 2 and args[2]):
+        if protection.enabled() and (kwargs.get("update_conflicts") or (len(args) > 2 and args[2])):
             raise ValueError("Bulk inserts cannot replace protected links.")
         objs = list(objs)
         for link in objs:

@@ -4,10 +4,12 @@ clock run, without touching the ticket, and checked again at sending. Synthetic 
 from datetime import date, datetime, timedelta
 
 import pytest
+from django.contrib.auth.models import Group
 from django.core import mail
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
+from accounts.models import User
 from core.models import AuditEvent, Lab, UserPreference
 from desk import notifications
 from desk.models import ServiceRequest, Status
@@ -132,6 +134,21 @@ def test_with_no_assignee_and_no_leads_every_member_is_told(target, new_request,
         "team_lead": "member",
         "plain_member": "member",
     }
+
+
+@pytest.mark.parametrize("size", [1, 30])
+def test_breach_reader_queries_do_not_grow_with_the_team(
+    new_request, team, size, django_assert_max_num_queries
+):
+    ticket = new_request()
+    members = User.objects.bulk_create(
+        User(username=f"member-{i}", email=f"member-{i}@example.invalid") for i in range(size)
+    )
+    role, _ = Group.objects.get_or_create(name="technical")
+    role.user_set.add(*members)
+    TeamMembership.objects.bulk_create(TeamMembership(user=user, team=team) for user in members)
+    with django_assert_max_num_queries(3):
+        assert notifications.breach_recipients(ticket) == [(user, "member") for user in members]
 
 
 def test_staff_who_turned_notices_off_get_none(breached, crew, late):
