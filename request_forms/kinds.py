@@ -11,20 +11,24 @@ Three functions per kind, kept together so a kind is defined once:
 """
 
 import datetime as dt
+import re
 from decimal import Decimal, InvalidOperation
+from operator import attrgetter
 
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import CatalogItem, FieldKind
+from .models import NO_VALUE_KINDS, CatalogItem, FieldKind
 
 TEXT_LIMITS = {FieldKind.SHORT_TEXT: 200, FieldKind.LONG_TEXT: 4000}
 TIME_FORMATS = ("%H:%M", "%I:%M %p", "%I:%M%p", "%I %p", "%I%p")
 YES_NO = (("yes", "Yes"), ("no", "No"))
 RADIO_LIMIT = 5  # one choice from at most this many options renders as radio buttons
 MAX_ITEM_QUANTITY = 9999
+ITEM_KEY = re.compile(r"[1-9][0-9]{0,18}")
+VALUE_KINDS = frozenset(FieldKind) - NO_VALUE_KINDS
 
 
 def _decimal_text(value):
@@ -215,141 +219,154 @@ def initial_for_form(kind, value):
 # The service boundary ------------------------------------------------------------------------
 
 
-def _empty(value):
-    return value is None or value == "" or value == [] or value == {} or value is False
+def _text(kind, value):
+    if not isinstance(value, str):
+        raise ValidationError("Enter text.")
+    value = value.strip()
+    if len(value) > TEXT_LIMITS[kind]:
+        raise ValidationError(f"Use at most {TEXT_LIMITS[kind]} characters.")
+    return value or None
+
+
+def _number(field, value):
+    try:
+        number = Decimal(str(value).strip())
+    except InvalidOperation:
+        raise ValidationError("Enter a number.") from None
+    if not number.is_finite():
+        raise ValidationError("Enter a number.")
+    if field.whole_number and number != number.to_integral_value():
+        raise ValidationError("Enter a whole number.")
+    if field.min_value is not None and number < field.min_value:
+        raise ValidationError(f"Enter {_decimal_text(field.min_value)} or more.")
+    if field.max_value is not None and number > field.max_value:
+        raise ValidationError(f"Enter {_decimal_text(field.max_value)} or less.")
+    return _decimal_text(number)
+
+
+def _date(value):
+    if isinstance(value, str):
+        try:
+            value = dt.date.fromisoformat(value.strip())
+        except ValueError:
+            raise ValidationError("Enter a date as YYYY-MM-DD.") from None
+    if isinstance(value, dt.datetime) or not isinstance(value, dt.date):
+        raise ValidationError("Enter a date.")
+    return value.isoformat()
+
+
+def _datetime(value):
+    if isinstance(value, str):
+        try:
+            value = dt.datetime.fromisoformat(value.strip())
+        except ValueError:
+            raise ValidationError("Enter a date and time as YYYY-MM-DD HH:MM.") from None
+    if not isinstance(value, dt.datetime):
+        raise ValidationError("Enter a date and time.")
+    if timezone.is_aware(value):
+        value = timezone.localtime(value)  # the laboratory's wall clock
+    return value.strftime("%Y-%m-%d %H:%M")
+
+
+def _time(value):
+    if isinstance(value, str):
+        try:
+            value = dt.time.fromisoformat(value.strip())
+        except ValueError:
+            raise ValidationError("Enter a time as HH:MM.") from None
+    if not isinstance(value, dt.time):
+        raise ValidationError("Enter a time.")
+    return value.strftime("%H:%M")
+
+
+def _multiple_choice(field, value):
+    if not isinstance(value, (list, tuple, set, frozenset)) or any(
+        choice not in field.choices for choice in value
+    ):
+        raise ValidationError("Choose from the options.")
+    chosen = set(value)
+    return [choice for choice in field.choices if choice in chosen] or None
+
+
+def _item_id(key):
+    if type(key) is int:
+        return key
+    if isinstance(key, str) and ITEM_KEY.fullmatch(key):
+        return int(key)
+    raise ValidationError("Choose items from the list.")
+
+
+def _items(value, items):
+    if not isinstance(value, dict):
+        raise ValidationError("Give a quantity for each item.")
+    quantities = {}
+    for key, quantity in value.items():
+        pk = _item_id(key)
+        item = items.get(pk)
+        if item is None:
+            raise ValidationError("One of the items is no longer offered.")
+        if type(quantity) is not int:
+            raise ValidationError("Quantities are whole numbers.")
+        if quantity == 0:
+            continue
+        if not 1 <= quantity <= MAX_ITEM_QUANTITY:
+            raise ValidationError(f"Quantities run from 1 to {MAX_ITEM_QUANTITY}.")
+        if item.max_quantity and quantity > item.max_quantity:
+            raise ValidationError(f"{item.name}: at most {item.max_quantity} at once.")
+        # Distinct keys such as 1 and "1" must not bypass a retained quantity limit.
+        if pk in quantities:
+            raise ValidationError("Give one quantity per item.")
+        quantities[pk] = quantity
+
+    selected = sorted((items[pk] for pk in quantities), key=attrgetter("position", "name", "pk"))
+    return [
+        {
+            "item": item.pk,
+            "code": item.code,
+            "name": item.name,
+            "unit": item.unit,
+            "quantity": quantities[item.pk],
+        }
+        for item in selected
+    ] or None
 
 
 def normalize(field, value, *, items=None):
-    """The JSON value to store for `field`, or None when the value is empty. `items` maps active
-    catalog item ids to items (for an item list)."""
+    """Return a stored answer or None. Only the items offered for this answer are valid."""
     kind = field.kind
-    if kind in (FieldKind.SHORT_TEXT, FieldKind.LONG_TEXT):
-        if value is None:
-            return None
-        if not isinstance(value, str):
-            raise ValidationError("Enter text.")
-        value = value.strip()
-        if len(value) > TEXT_LIMITS[kind]:
-            raise ValidationError(f"Use at most {TEXT_LIMITS[kind]} characters.")
-        return value or None
+    if value in (None, "") and kind in VALUE_KINDS:
+        return None
+    if kind in TEXT_LIMITS:
+        return _text(kind, value)
     if kind == FieldKind.NUMBER:
-        if value in (None, ""):
-            return None
-        try:
-            number = Decimal(str(value).strip())
-        except InvalidOperation:
-            raise ValidationError("Enter a number.") from None
-        if not number.is_finite():
-            raise ValidationError("Enter a number.")
-        if field.whole_number and number != number.to_integral_value():
-            raise ValidationError("Enter a whole number.")
-        if field.min_value is not None and number < field.min_value:
-            raise ValidationError(f"Enter {_decimal_text(field.min_value)} or more.")
-        if field.max_value is not None and number > field.max_value:
-            raise ValidationError(f"Enter {_decimal_text(field.max_value)} or less.")
-        return _decimal_text(number)
+        return _number(field, value)
     if kind == FieldKind.DATE:
-        if value in (None, ""):
-            return None
-        if isinstance(value, dt.datetime) or not isinstance(value, (dt.date, str)):
-            raise ValidationError("Enter a date.")
-        if isinstance(value, str):
-            try:
-                value = dt.date.fromisoformat(value.strip())
-            except ValueError:
-                raise ValidationError("Enter a date as YYYY-MM-DD.") from None
-        return value.isoformat()
+        return _date(value)
     if kind == FieldKind.DATETIME:
-        if value in (None, ""):
-            return None
-        if isinstance(value, str):
-            try:
-                value = dt.datetime.fromisoformat(value.strip())
-            except ValueError:
-                raise ValidationError("Enter a date and time as YYYY-MM-DD HH:MM.") from None
-        if not isinstance(value, dt.datetime):
-            raise ValidationError("Enter a date and time.")
-        if timezone.is_aware(value):
-            value = timezone.localtime(value)  # the laboratory's wall clock
-        return value.strftime("%Y-%m-%d %H:%M")
+        return _datetime(value)
     if kind == FieldKind.TIME:
-        if value in (None, ""):
-            return None
-        if isinstance(value, str):
-            try:
-                value = dt.time.fromisoformat(value.strip())
-            except ValueError:
-                raise ValidationError("Enter a time as HH:MM.") from None
-        if not isinstance(value, dt.time):
-            raise ValidationError("Enter a time.")
-        return value.strftime("%H:%M")
+        return _time(value)
     if kind == FieldKind.CHOICE:
-        if value in (None, ""):
-            return None
         if value not in field.choices:
             raise ValidationError("Choose one of the options.")
         return value
     if kind == FieldKind.MULTIPLE_CHOICE:
-        if not value:
-            return None
-        if isinstance(value, str) or not all(choice in field.choices for choice in value):
-            raise ValidationError("Choose from the options.")
-        chosen = set(value)
-        return [choice for choice in field.choices if choice in chosen]
+        return _multiple_choice(field, value)
     if kind == FieldKind.YES_NO:
-        if value in (None, ""):
-            return None
-        if value in (True, "yes"):
+        if value is True or value == "yes":
             return True
-        if value in (False, "no"):
+        if value is False or value == "no":
             return False
         raise ValidationError("Answer yes or no.")
     if kind == FieldKind.CONFIRMATION:
-        if value in (None, "", False):
+        if value is False:
             return None
         if value is not True:
             raise ValidationError("Tick the box to confirm.")
         return True
     if kind == FieldKind.ITEMS:
-        if not value:
-            return None
-        if not isinstance(value, dict):
-            raise ValidationError("Give a quantity for each item.")
-        items = items or {}
-        rows = []
-        for pk, quantity in value.items():
-            try:
-                pk = int(pk)
-            except TypeError, ValueError:
-                raise ValidationError("Choose items from the list.") from None
-            item = items.get(pk)
-            if item is None:
-                raise ValidationError("One of the items is no longer offered.")
-            if isinstance(quantity, bool) or not isinstance(quantity, int):
-                raise ValidationError("Quantities are whole numbers.")
-            if quantity == 0:
-                continue
-            if quantity < 0 or quantity > MAX_ITEM_QUANTITY:
-                raise ValidationError("Quantities run from 1 to 9999.")
-            if item.max_quantity and quantity > item.max_quantity:
-                raise ValidationError(f"{item.name}: at most {item.max_quantity} at once.")
-            rows.append(
-                {
-                    "item": item.pk,
-                    "code": item.code,
-                    "name": item.name,
-                    "unit": item.unit,
-                    "quantity": quantity,
-                    "_order": (item.position, item.name, item.pk),
-                }
-            )
-        rows.sort(key=lambda row: row.pop("_order"))
-        return rows or None
+        return _items(value, items or {})
     raise ValidationError("This field cannot take a value.")
-
-
-def is_empty(value):
-    return _empty(value)
 
 
 # Display -------------------------------------------------------------------------------------

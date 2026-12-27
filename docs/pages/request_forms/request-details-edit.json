@@ -87,6 +87,7 @@
       "title": "Saving",
       "paragraphs": [
         "A required detail can be left empty here. The ticket page then lists it as still needed.",
+        "If any answer is invalid, none of your edits are saved. Correct the marked fields and save again.",
         "A closed ticket's form details can no longer change: the ticket page shows no Edit form details, and this page returns to the ticket with a message.",
         "If someone else changes a value you are correcting, nothing is saved. Your input stays on the page. Reload to review the current value before trying again. An unchanged item list keeps the other person's correction.",
         "Saving moves the ticket on: a dialog or list selection opened before it (assign, status, bulk change) is refused and asks you to reload.",
