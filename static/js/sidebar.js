@@ -58,6 +58,84 @@
       .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   }
 
+  function focusMenu() {
+    var trigger = Array.from(document.querySelectorAll('[aria-controls="vr-nav"]')).find(
+      function (element) { return element.getClientRects().length; }
+    );
+    if (trigger) trigger.focus();
+  }
+
+  // Keep Menu and Find in reach. Give favorites the space used by the optional
+  // laboratory name before sending any links that still do not fit to More.
+  function favoriteBar() {
+    var bar = document.querySelector(".vr-favorites");
+    var lab = bar.parentElement.querySelector(".vr-lab-name");
+    var more = bar.querySelector(".dropdown");
+    var trigger = more.querySelector("button");
+    var list = more.querySelector(".dropdown-menu");
+    var links = [];
+    var visible = 0;
+
+    function fit() {
+      if (lab) lab.hidden = false;
+      var space = bar.getBoundingClientRect().width;
+      var focus = document.activeElement;
+      if (!space) {
+        if (list.classList.contains("show")) window.bootstrap.Dropdown.getInstance(trigger).hide();
+        if (bar.contains(focus)) focusMenu();
+        return;
+      }
+      links.forEach(function (link) { link.hidden = false; });
+      more.hidden = false;
+      var gap = parseFloat(getComputedStyle(bar).columnGap);
+      var width = -gap;
+      var ends = links.map(function (link) {
+        width += gap + link.getBoundingClientRect().width;
+        return width;
+      });
+      if (width > space && lab && lab.offsetWidth) {
+        lab.hidden = true;
+        space = bar.getBoundingClientRect().width;
+      }
+      if (width > space) space -= gap + more.getBoundingClientRect().width;
+      var count = ends.filter(function (end) { return end <= space; }).length;
+      more.hidden = count === links.length;
+      links.forEach(function (link, index) { link.hidden = index >= count; });
+      if (visible === count) return;
+      visible = count;
+      var focusedExtra = list.contains(focus);
+      if (list.classList.contains("show")) window.bootstrap.Dropdown.getInstance(trigger).hide();
+      list.replaceChildren();
+      links.slice(visible).forEach(function (link) {
+        var extra = link.cloneNode(true);
+        extra.hidden = false;
+        extra.className = extra.hasAttribute("aria-current") ? "dropdown-item active" : "dropdown-item";
+        list.append(extra);
+      });
+      if (focus === trigger || focusedExtra || (links.includes(focus) && focus.hidden)) {
+        (more.hidden ? links[links.length - 1] : trigger).focus();
+      }
+    }
+
+    new ResizeObserver(fit).observe(bar.parentElement);
+    return function (favorites) {
+      list.replaceChildren();
+      links.forEach(function (link) { link.remove(); });
+      links = favorites.map(function (item) {
+        var link = document.createElement("a");
+        link.href = item.link.href;
+        link.className = "btn btn-sm vr-topbar-btn vr-menu-direct";
+        link.textContent = item.row.dataset.vrShortLabel || label(item.link);
+        if (item.link.hasAttribute("aria-current")) link.setAttribute("aria-current", "page");
+        more.before(link);
+        return link;
+      });
+      visible = -1;
+      bar.hidden = !links.length;
+      fit();
+    };
+  }
+
   // Search and shortcuts share the same server-authorized destinations.
   function setupMenu(nav) {
     var input = nav.querySelector("#vr-menu-search");
@@ -108,11 +186,18 @@
     var destinations = new Map(items.map(function (item) {
       return [item.row.dataset.vrDestination, item];
     }));
-    var pins = window.vrPreferences.get("nav.pins") || [];
+    var updateBar = favoriteBar();
+    var defaults = quick.dataset.vrDefaults.split(" ").filter(Boolean);
+    var resetFavorites = quick.querySelector("[data-vr-reset-favorites]");
+    var usingDefaults = quick.querySelector("[data-vr-using-defaults]");
+    var pins = window.vrPreferences.get("nav.pins") || defaults;
     var recent = window.vrPreferences.get("nav.recent") || [];
 
     // Keys are preferences, never authority. Rebuild only from this response's links.
     function shortcuts() {
+      resetFavorites.hidden = pins === defaults;
+      usingDefaults.hidden = pins !== defaults;
+      updateBar(pins.map(function (key) { return destinations.get(key); }).filter(Boolean));
       items.forEach(function (item) {
         var pin = item.row.querySelector(".vr-menu-pin");
         pin.hidden = false;
@@ -150,16 +235,21 @@
       }
     }
 
-    var opener = document.querySelector(".vr-menu-opener");
-    ["dashboard", "requests", "clients"].forEach(function (key) {
-      var item = destinations.get(key);
-      if (!opener || !item) return;
-      var link = document.createElement("a");
-      link.href = item.link.href;
-      link.className = "btn btn-sm vr-topbar-btn vr-menu-direct";
-      link.textContent = item.row.dataset.vrShortLabel || label(item.link);
-      if (item.link.hasAttribute("aria-current")) link.setAttribute("aria-current", "page");
-      opener.before(link);
+    // Save in click order, even if an earlier request takes longer than a later one.
+    // An empty list is a personal choice. Only null restores the role defaults.
+    var saving = Promise.resolve();
+    function saveFavorites(value) {
+      pins = value === null ? defaults : value;
+      shortcuts();
+      saving = saving.then(function () {
+        return window.vrPreferences.set("nav.pins", value);
+      });
+    }
+
+    resetFavorites.addEventListener("click", function () {
+      saveFavorites(null);
+      var first = quick.querySelector('[data-vr-menu-shortcuts="nav.pins"] a');
+      (first || (desktop.matches ? buttons[0] : picker)).focus();
     });
 
     function choose(open) {
@@ -236,10 +326,8 @@
       if (!event.target.closest(".vr-menu-pin")) return;
       var inQuick = quick.contains(row);
       var next = row.nextElementSibling || row.previousElementSibling;
-      pins = pins.includes(key) ? pins.filter(function (value) { return value !== key; }) : pins.concat(key);
-      window.vrPreferences.set("nav.pins", pins);
       var neighbor = next && next.dataset.vrDestination;
-      shortcuts();
+      saveFavorites(pins.includes(key) ? pins.filter(function (value) { return value !== key; }) : pins.concat(key));
       if (inQuick) {
         var target = quick.querySelector('[data-vr-destination="' + key + '"] .vr-menu-pin') ||
           quick.querySelector('[data-vr-destination="' + neighbor + '"] .vr-menu-pin');
@@ -352,10 +440,7 @@
       if (returnTo) {
         returnTo.focus();
         if (returnTo === document.body || document.activeElement !== returnTo) {
-          var trigger = Array.from(document.querySelectorAll('[aria-controls="vr-nav"]')).find(
-            function (element) { return element.getClientRects().length; }
-          );
-          if (trigger) trigger.focus();
+          focusMenu();
         }
         returnTo = null;
       }
@@ -411,6 +496,27 @@
     });
     shortcuts();
     filter();
+  }
+
+  // Close an open Views dropdown before its desktop counterpart takes over.
+  // Otherwise a hidden Bootstrap dropdown can intercept keyboard shortcuts.
+  function queueNavigation(column) {
+    var picker = document.querySelector(".vr-view-picker");
+    var opener = picker.querySelector('[data-bs-toggle="dropdown"]');
+    var links = Array.from(column.querySelectorAll("a[href]"));
+    window.matchMedia("(min-width: 1200px)").addEventListener("change", function (event) {
+      var focus = document.activeElement;
+      if (event.matches) {
+        var dropdown = window.bootstrap.Dropdown.getInstance(opener);
+        if (dropdown) dropdown.hide();
+        if (picker.contains(focus)) {
+          var target = links.find(function (link) { return link.href === focus.href; });
+          (target || column.querySelector("[aria-current]") || links[0]).focus();
+        }
+      } else if (column.contains(focus)) {
+        opener.focus();
+      }
+    });
   }
 
   // Track the section at the reading edge, just below the sticky header. Near the end
@@ -486,7 +592,10 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     var column = document.getElementById("vr-context");
-    if (column) trackSections(column);
+    if (column) {
+      if (document.querySelector(".vr-view-picker")) queueNavigation(column);
+      else trackSections(column);
+    }
     var root = shell();
     if (root) {
       apply(root.classList.contains("vr-nav-collapsed"), false); // the server rendered the state

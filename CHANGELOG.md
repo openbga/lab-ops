@@ -8,9 +8,17 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### High impact
 
-- **Changed:** Pin pages in the staff menu (2026-12-27, Navigation)
+- **Changed:** Choose your favorite pages (2026-12-27, Navigation, [#284](https://github.com/openbga/lab-ops/pull/284))
 
-  Open Menu to browse sections, search by task or pin frequently used pages to Quick access on any workstation.
+  Open Menu to search by task. Select the star beside a page to add it to the top bar and Quick access. Select it again to remove it.
+
+  Administrators can choose starting favorites for each staff role under Setup, Menu defaults. Choose Use role defaults in Quick access to follow those choices again.
+
+  <details><summary>Technical notes</summary>
+
+  Apply migration `core.0024_menu_defaults` before starting the new application code. It adds the laboratory’s menu choices and their revision. People who already saved a list of pinned pages keep it as their favorites.
+
+  </details>
 
 - **Added:** Give a ticket rule several triggers (2026-12-26, Ticket rules)
 

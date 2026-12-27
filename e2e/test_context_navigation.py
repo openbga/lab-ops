@@ -164,7 +164,8 @@ def test_section_links_follow_the_record_and_leave_the_page_full_width(page, sig
 def test_staff_pages_fill_wide_displays(page, sign_in_as):
     sign_in_as("admin")
     for path, selector, with_column in (
-        ("/", "main .vr-dashboard", False),
+        ("/?dashboard=my-work", "main .vr-dashboard", False),
+        ("/?dashboard=desk-oversight", "main .vr-dashboard", True),
         ("/requests/?view=all", "#ticket-list", True),
         ("/clients/", "main .vr-table-card", False),
     ):

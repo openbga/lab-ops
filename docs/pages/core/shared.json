@@ -32,7 +32,7 @@
       "items": [
         {
           "label": "OpenBGA Lab Ops / Find ticket or client",
-          "description": "The brand (the mark, OpenBGA and Lab Ops; the mark alone in the top bar on phones) returns to the workspace home. In the client portal the laboratory name takes its place. On staff pages, Find ticket or client opens Find with what you typed: a ticket number (REQ-000123, or just 123) opens that ticket; otherwise Find lists matching tickets (number, subject, organization, contact, caller, reference or a linked record's identifier) and matching client organizations (name, account code, email, phone or city). Press Enter to search. With Keyboard shortcuts on in the Tickets display settings, press / outside a text field to focus Find when it is visible. When space permits, the top bar shows the laboratory name and direct links to Dashboard, Tickets and Clients."
+          "description": "The brand (the mark, OpenBGA and Lab Ops; the mark alone in the top bar on phones) returns to the workspace home. In the client portal the laboratory name takes its place. On staff pages, Find ticket or client opens Find with what you typed: a ticket number (REQ-000123, or just 123) opens that ticket; otherwise Find lists matching tickets (number, subject, organization, contact, caller, reference or a linked record's identifier) and matching client organizations (name, account code, email, phone or city). Press Enter to search. With Keyboard shortcuts on in the Tickets display settings, press / outside a text field to focus Find when it is visible. When space permits, the top bar shows the laboratory name and your favorites. Open More favorites for any that do not fit."
         },
         {
           "label": "Search menu",
@@ -48,7 +48,11 @@
         },
         {
           "label": "Quick access",
-          "description": "Choose + beside a destination to pin it to Quick access. Choose the check mark to unpin it. Recently viewed shows up to five destination pages you opened from a link in the application. Pinned destinations appear only once. These choices follow your account across workstations. You only see destinations you still have access to. These destination shortcuts contain no record details or search terms. Quick access and Service desk also offer New ticket. With JavaScript on, choose Advanced search to open All tickets with More filters expanded."
+          "description": "Choose the star beside a destination in Menu or its search results to add it to Favorites. Choose a filled star to remove it. On small screens open Menu, then Sections and Quick access. Recently viewed lists up to five destinations you opened from links in the application. A favorite appears only once. Quick access and Service desk also offer New ticket and Advanced search. Advanced search opens All tickets with More filters expanded. Quick access needs JavaScript."
+        },
+        {
+          "label": "Favorites / Use role defaults",
+          "description": "The starting list comes from your roles. Administrators can change it under Setup, Menu defaults. When you change a star, your own list follows your account across workstations, even if you remove every star. Choose Use role defaults in Quick access to replace it with the current starting list and follow future changes. You only see pages you can still open. Favorites and Recently viewed keep no record details or searches."
         },
         {
           "label": "On this page",
@@ -198,6 +202,7 @@
     "continuity/views.py",
     "static/js/kept-typing.js",
     "templates/includes/sheet.html",
-    "templates/includes/context_nav.html"
+    "templates/includes/context_nav.html",
+    "core/menu_defaults.py"
   ]
 }

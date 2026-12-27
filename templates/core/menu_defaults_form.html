@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block breadcrumbs %}{% translate "Dashboard" as dashboard %}{% breadcrumbs section=dashboard section_url=cancel_url %}{% endblock %}
+{% block content %}
+{% translate "Save defaults" as save_defaults %}
+{% translate "Choose favorites in display order. Leave a role empty for no defaults. Staff only see pages they can open." as instructions %}
+{% form_page form=form cancel_url=cancel_url submit_label=save_defaults note=instructions no_submit=not_ready no_required_note=not_ready %}
+  <noscript><p class="vr-form-note">{% translate "Without JavaScript, pages follow the order shown in each list." %}</p></noscript>
+  {% if not_ready %}<p class="vr-form-note">{{ not_ready }}</p>{% endif %}
+  {% if current %}
+    <details open class="vr-form-note vr-disclosure">
+      <summary>{% translate "Current defaults" %}</summary>
+      <dl class="mt-2 mb-0">
+        {% for role, pages in current %}
+          <dt>{{ role }}</dt>
+          <dd>{% if pages %}{{ pages }}{% else %}{% translate "None" %}{% endif %}</dd>
+        {% endfor %}
+      </dl>
+    </details>
+  {% endif %}
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 11:34-0500\n"
+"POT-Creation-Date: 2026-12-27 15:54-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -238,6 +238,60 @@ msgstr "يؤدي الرد إلى إعادة فتح التذكرة التي تم 
 msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr "يُعرض التاريخان حسب المنطقة الزمنية للمختبر الذي يتولى التذكرة."
 
+msgid "Set up the laboratory before saving menu defaults."
+msgstr "أكمل إعداد المختبر قبل حفظ الإعدادات الافتراضية للقائمة."
+
+msgid ""
+"Menu defaults changed. Compare your choices with the current defaults and "
+"save again."
+msgstr ""
+"تغيّرت الإعدادات الافتراضية للقائمة. قارن اختياراتك بالإعدادات الافتراضية "
+"الحالية ثم احفظها مرة أخرى."
+
+msgid "Choose each destination once from the list for this role."
+msgstr "اختر الصفحات من قائمة هذا الدور دون تكرار أي صفحة."
+
+msgid "Review the favorites for each role."
+msgstr "راجع الصفحات المفضلة لكل دور."
+
+msgid "Give a reason of at most 2000 characters."
+msgstr "اذكر السبب في 2000 حرف على الأكثر."
+
+msgid "Administrator"
+msgstr "مسؤول النظام"
+
+msgid "Supervisor"
+msgstr "مشرف"
+
+msgid "Client services"
+msgstr "خدمة العملاء"
+
+msgid "Account manager"
+msgstr "مدير الحساب"
+
+msgid "Technical staff"
+msgstr "الطاقم الفني"
+
+msgid "Reason"
+msgstr "السبب"
+
+msgid ""
+"The audit log records the changes and your reason. Leave out patient details."
+msgstr ""
+"يُحفظ في سجل التدقيق ما غيّرته وسبب التغيير. لا تُدرج أي بيانات تخص المرضى."
+
+msgid "Menu defaults saved."
+msgstr "تم حفظ الإعدادات الافتراضية للقائمة."
+
+msgid "No changes to save."
+msgstr "لا توجد تغييرات لحفظها."
+
+msgid "Review the current defaults and save again."
+msgstr "راجع الإعدادات الافتراضية الحالية ثم احفظ مرة أخرى."
+
+msgid "Menu defaults"
+msgstr "الإعدادات الافتراضية للقائمة"
+
 msgid "Empty field"
 msgstr "حقل فارغ"
 
@@ -352,6 +406,13 @@ msgstr "الرد"
 
 msgid "New reply"
 msgstr "رد جديد"
+
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "طرق العرض"
+
+msgid "Close navigation"
+msgstr "إغلاق التنقل"
 
 msgid "Overdue only"
 msgstr "المتأخر فقط"
@@ -780,18 +841,34 @@ msgstr "نعم، أنا متأكد"
 msgid "No, take me back"
 msgstr "لا، أعدني"
 
+msgid "Dashboard"
+msgstr "لوحة المعلومات"
+
+msgid "Save defaults"
+msgstr "حفظ الإعدادات الافتراضية"
+
+msgid ""
+"Choose favorites in display order. Leave a role empty for no defaults. Staff "
+"only see pages they can open."
+msgstr ""
+"اختر الصفحات المفضلة بالترتيب الذي تريد عرضها به. اترك حقل الدور فارغًا إذا "
+"لم ترد تحديد صفحات مفضلة له تلقائيًا. لا يرى الموظفون إلا الصفحات التي يُسمح "
+"لهم بفتحها."
+
+msgid "Without JavaScript, pages follow the order shown in each list."
+msgstr "عند إيقاف JavaScript، تتبع الصفحات الترتيب الظاهر في كل قائمة."
+
+msgid "Current defaults"
+msgstr "الإعدادات الافتراضية الحالية"
+
+msgid "None"
+msgstr "لا يوجد"
+
 msgid "Help"
 msgstr "مساعدة"
 
 msgid "Page documentation"
 msgstr "وثائق الصفحة"
-
-msgid "Close navigation"
-msgstr "إغلاق التنقل"
-
-msgctxt "ticket lists"
-msgid "Views"
-msgstr "طرق العرض"
 
 msgid "Save changes"
 msgstr "حفظ التغييرات"
@@ -820,14 +897,12 @@ msgstr "تم الاحتفاظ بما أدخلته."
 msgid "Clients"
 msgstr "العملاء"
 
-msgid "Pin to Quick access"
-msgstr "تثبيت في الوصول السريع"
+msgctxt "menu toggle"
+msgid "Favorite"
+msgstr "صفحة مفضلة"
 
 msgid "Menu"
 msgstr "القائمة"
-
-msgid "Administrator"
-msgstr "مسؤول النظام"
 
 msgid "Search menu"
 msgstr "البحث في القائمة"
@@ -864,11 +939,17 @@ msgstr "توسيع القائمة"
 msgid "Collapse menu"
 msgstr "طي القائمة"
 
-msgid "Pinned"
-msgstr "الصفحات المثبتة"
+msgid "Favorites"
+msgstr "المفضلة"
 
-msgid "No pinned pages yet."
-msgstr "لم تُثبَّت أي صفحات بعد."
+msgid "No favorites yet."
+msgstr "لا توجد صفحات مفضلة بعد."
+
+msgid "Using role defaults"
+msgstr "الإعدادات الافتراضية لدورك قيد الاستخدام"
+
+msgid "Use role defaults"
+msgstr "استخدام الإعدادات الافتراضية لدورك"
 
 msgid "Recently viewed"
 msgstr "الصفحات الأخيرة"
@@ -888,8 +969,12 @@ msgstr "جارٍ تحميل اختصارات التذاكر…"
 msgid "Ticket shortcuts could not load. Reopen the menu to try again."
 msgstr "تعذّر تحميل اختصارات التذاكر. أعد فتح القائمة للمحاولة مرة أخرى."
 
-msgid "Use + to pin a destination to Quick access."
-msgstr "اضغط على + لتثبيت صفحة في الوصول السريع."
+msgid ""
+"Select a star to add or remove a favorite. Favorites appear in the top bar "
+"when space allows."
+msgstr ""
+"اختر النجمة لإضافة صفحة إلى المفضلة أو إزالتها منها. تظهر الصفحات المفضلة في "
+"الشريط العلوي عند توفر مساحة."
 
 msgid "Dismiss"
 msgstr "إغلاق"
@@ -964,6 +1049,9 @@ msgstr "تسجيل الخروج"
 
 msgid "Skip to main content"
 msgstr "الانتقال إلى المحتوى الرئيسي"
+
+msgid "More favorites"
+msgstr "المزيد من الصفحات المفضلة"
 
 msgid "Primary"
 msgstr "الرئيسي"

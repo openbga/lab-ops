@@ -1013,6 +1013,13 @@ STAFF_NAV = (
         search_terms=("background cron workers auto close outbox email queue failed delivery"),
     ),
     NavItem(
+        "menu-defaults",
+        gettext_lazy("Menu defaults"),
+        "menu-defaults",
+        "star",
+        search_terms="menu defaults favorites favourites roles top bar shortcuts stars",
+    ),
+    NavItem(
         "announcements",
         "Announcements",
         "announcement-list",
@@ -1126,6 +1133,7 @@ STAFF_SECTIONS = (
             "security-settings",
             "record-retention",
             "scheduled-jobs",
+            "menu-defaults",
             "announcements",
             "accounts-roles",
         ),
@@ -1189,6 +1197,7 @@ STAFF_MENU_ROLES = {
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
+    "menu-defaults": ("admin",),
     "announcements": ("admin",),
     "accounts-roles": (),  # deployment-owner access is separate from lab roles
 }
@@ -1341,6 +1350,7 @@ MENU_GROUPS = {
                 "work-time",
                 "external-systems",
                 "scheduled-jobs",
+                "menu-defaults",
                 "announcements",
             ),
         ),
@@ -1391,6 +1401,18 @@ def staff_nav_sections(context):
         for key, label, keys in STAFF_SECTIONS
         if (items := [item for item in keys if item in visible])
     ]
+
+
+@register.simple_tag(takes_context=True)
+def favorite_defaults(context, sections):
+    """Hand the browser only role defaults available in this response's staff menu."""
+    from core.menu_defaults import for_roles
+
+    visible = {key for section in sections for key in section["items"]}
+    defaults = for_roles(
+        context.get("user_roles", ()), getattr(context.get("lab"), "menu_defaults", {})
+    )
+    return " ".join(key for key in defaults if key in visible)
 
 
 @register.filter

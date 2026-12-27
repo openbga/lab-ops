@@ -36,13 +36,15 @@ Empty sections disappear. Views and domain services continue to enforce every pe
     <button type="button" class="vr-nav-toggle" data-vr-nav-toggle aria-controls="vr-menu-sections" aria-expanded="{% if nav_collapsed %}false{% else %}true{% endif %}" aria-label="{% if nav_collapsed %}{% translate "Expand menu" %}{% else %}{% translate "Collapse menu" %}{% endif %}" data-vr-label-expand="{% translate "Expand menu" %}" data-vr-label-collapse="{% translate "Collapse menu" %}">{% icon name="chevron-double-left" %}</button>
   </div>
   <div class="vr-menu-pages" id="vr-menu-pages">
-    <div class="vr-menu-quick" hidden>
+    <div class="vr-menu-quick" data-vr-defaults="{% favorite_defaults sections %}" hidden>
       <p class="vr-nav-heading">{% translate "Quick access" %}</p>
       <div class="vr-menu-groups">
         <div>
-          <p class="vr-menu-group-title" id="vr-menu-pins">{% translate "Pinned" %}</p>
+          <p class="vr-menu-group-title" id="vr-menu-pins">{% translate "Favorites" %}</p>
           <ul class="vr-nav-list" aria-labelledby="vr-menu-pins" data-vr-menu-shortcuts="nav.pins"></ul>
-          <p class="vr-muted">{% translate "No pinned pages yet." %}</p>
+          <p class="vr-muted">{% translate "No favorites yet." %}</p>
+          <p class="vr-muted mt-2" data-vr-using-defaults>{% translate "Using role defaults" %}</p>
+          <button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-vr-reset-favorites hidden>{% icon name="arrow-counterclockwise" %}{% translate "Use role defaults" %}</button>
         </div>
         <div>
           <p class="vr-menu-group-title" id="vr-menu-recent">{% translate "Recently viewed" %}</p>
@@ -84,4 +86,4 @@ Empty sections disappear. Views and domain services continue to enforce every pe
     {% endfor %}
   </div>
 </div>
-<p class="vr-menu-hint" hidden>{% translate "Use + to pin a destination to Quick access." %}</p>
+<p class="vr-menu-hint" hidden>{% translate "Select a star to add or remove a favorite. Favorites appear in the top bar when space allows." %}</p>

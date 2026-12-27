@@ -503,6 +503,36 @@ def test_report_link_follows_current_team_leadership(client, staff):
     assert client.get(approvals).status_code == 403
 
 
+def test_role_favorites_follow_the_menu_on_every_request(client, staff):
+    from core.models import Lab, LabModule
+
+    user = staff("favorites", "technical")
+    client.force_login(user)
+    dashboard = reverse("dashboard")
+    lab, _ = Lab.objects.update_or_create(
+        pk=1,
+        defaults={
+            "name": "Example",
+            "menu_defaults": {
+                "admin": ["menu-defaults"],
+                "technical": ["requests", "audit-review", "training", "desk-reports", "due"],
+            },
+        },
+    )
+    # A configuration never grants reporting access or an explicit capability.
+    response = client.get(dashboard)
+    assert 'data-vr-defaults="requests training due"' in response.text
+    assert 'href="/menu-defaults/"' not in response.text
+    user.user_permissions.add(
+        Permission.objects.get(content_type__app_label="accounts", codename="review_audit_records")
+    )
+    LabModule.objects.filter(key="training").update(is_enabled=False)
+    assert 'data-vr-defaults="requests audit-review due"' in client.get(dashboard).text
+    lab.menu_defaults = {"technical": []}
+    lab.save(update_fields=["menu_defaults"])
+    assert 'data-vr-defaults=""' in client.get(dashboard).text
+
+
 def test_combined_roles_and_revocations_change_the_next_menu(client, staff):
     user = staff("combined-menu", "technical")
     user.groups.add(Group.objects.get_or_create(name="admin")[0])

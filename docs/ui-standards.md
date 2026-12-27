@@ -66,8 +66,10 @@ Every page is one of these. The type fixes its header, layout and navigation beh
    the menu. Give each destination one permanent place in navigation. Search menu can show
    direct links to matching tabs of destinations available in the menu. Menu opens over the
    page. Keep the section list visible from 992px and use a section picker below that width.
-   Quick access uses the same authorized destinations. Give Dashboard, Tickets and Clients
-   direct links in the top bar when they fit. Ctrl+K or Command+K opens Search menu outside
+   Quick access uses the same authorized destinations. Show a star beside each destination.
+   Start with role defaults and let people keep their own favorites or restore the defaults.
+   The top bar shows the favorites that fit, with the rest under More favorites. Keep Menu
+   in a stable position. Ctrl+K or Command+K opens Search menu outside
    text fields and dialogs. Escape clears the search before closing the menu.
 2. Use section tabs for sibling lists under one menu item or sibling views of one action.
    Aim for two to six lists. Audit review and Quality have larger sets. Declare tab sets in

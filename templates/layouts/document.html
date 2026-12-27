@@ -91,6 +91,12 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
     {% if not session_held %}
       <button class="btn btn-sm vr-topbar-btn vr-menu-opener" type="button" data-bs-toggle="offcanvas" data-bs-target="#vr-nav" aria-controls="vr-nav" aria-expanded="false" aria-haspopup="dialog">{% icon name="list" %}<span>{% translate "Menu" %}</span></button>
       <noscript><a class="btn btn-sm vr-topbar-btn vr-menu-opener" href="#vr-nav">{% icon name="list" %}<span>{% translate "Menu" %}</span></a></noscript>
+      <nav class="vr-favorites" aria-label="{% translate "Favorites" %}" hidden>
+        <div class="dropdown" hidden>
+          <button type="button" class="btn btn-sm vr-topbar-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% translate "More favorites" %}" title="{% translate "More favorites" %}">{% icon name="three-dots" %}</button>
+          <div class="dropdown-menu"></div>
+        </div>
+      </nav>
     {% endif %}
     {% if lab.name %}<span class="vr-lab-name d-none d-lg-inline">{{ lab.name }}</span>{% endif %}
     <div class="vr-topbar-end">

@@ -1985,7 +1985,7 @@ html:hover::-webkit-scrollbar-thumb,
   overflow: hidden;
 }
 
-.vr-menu-direct {
+.vr-favorites {
   display: none;
 }
 
@@ -2013,10 +2013,51 @@ html:hover::-webkit-scrollbar-thumb,
 }
 
 @container staff-bar (min-width: 65rem) {
+  /* Leave the menu button in a stable place as the set of favorites changes.
+     The links share the space between the menu and the laboratory's tools. */
+  .vr-favorites {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    align-items: center;
+    gap: var(--vr-space-1);
+  }
+
+  .vr-favorites .dropdown-menu {
+    max-height: 70dvh;
+    overflow-y: auto;
+  }
+
+  .vr-favorites .dropdown-item {
+    min-height: var(--vr-touch-target);
+  }
+
+  .vr-favorites .dropdown > button {
+    width: var(--vr-touch-target);
+  }
+
   .vr-menu-direct {
     display: inline-flex;
+    flex: none;
     align-items: center;
     white-space: nowrap;
+  }
+
+  .vr-staff .vr-topbar-end {
+    flex: 0 1 auto;
+  }
+
+  .vr-staff .vr-lab-name[hidden] {
+    display: none !important;
+  }
+
+  .vr-staff .vr-lab-name {
+    flex: 0 1 auto;
+    max-width: 18%;
+  }
+
+  .vr-staff .vr-lookup {
+    width: min(17rem, 20vw);
   }
 
   .vr-menu-direct[aria-current] {

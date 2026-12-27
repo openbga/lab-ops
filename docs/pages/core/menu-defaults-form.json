@@ -1,0 +1,104 @@
+{
+  "id": "core-menu-defaults-form",
+  "routes": [
+    "menu-defaults"
+  ],
+  "title": "Menu defaults",
+  "purpose": "Choose which pages each staff role sees in Favorites before each person customizes the menu.",
+  "summary": "Administrators can choose a starting list of favorites for each staff role. People who have already chosen their own favorites keep them.",
+  "tasks": [
+    {
+      "title": "Set the starting pages for a role",
+      "steps": [
+        "Open [[Menu]], choose [[Setup]], then select [[Menu defaults]].",
+        "Find the role and select pages in the order you want them to appear. Remove a page to drop it from the list. Leave the field empty to start with no favorites.",
+        "Enter a [[Reason]] for the change. Leave out patient names and identifiers.",
+        "Select [[Save defaults]]. The change takes effect the next time staff using those defaults open a page."
+      ]
+    },
+    {
+      "title": "Restore your own starting list",
+      "steps": [
+        "In [[Menu]], open [[Quick access]]. On a phone, use [[Sections]] to get there.",
+        "Select [[Use role defaults]]. This replaces your personal list with the current defaults for your roles. If you see [[Using role defaults]], your list already follows them."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A favorite only appears when the person can open that destination. Choosing it here never grants access.",
+    "Administrators use the Administrator list alone. Other staff with several roles get the combined lists, with each page shown once.",
+    "Removing every star leaves a personal list empty. Use role defaults to follow future changes again.",
+    "If another administrator saved first, compare your entries with Current defaults before saving again."
+  ],
+  "sections": [
+    {
+      "title": "Starting favorites by role",
+      "paragraphs": [
+        "Only an administrator can open this form and change the laboratory’s defaults. Each role has a searchable list. Select a destination once. The initial choices are shown below. With JavaScript off, the selected pages follow the order displayed in each list.",
+        "For several operational roles, the menu combines Supervisor, Client services, Account manager and Technical staff in that order, keeping each page’s first position. A person with the Administrator role uses only that list."
+      ],
+      "items": [
+        {
+          "label": "Administrator",
+          "description": "Dashboard, Tickets and Client organizations."
+        },
+        {
+          "label": "Supervisor",
+          "description": "Dashboard, Tickets and Desk reports."
+        },
+        {
+          "label": "Client services",
+          "description": "Dashboard, Tickets and Client organizations."
+        },
+        {
+          "label": "Account manager",
+          "description": "Dashboard, Client organizations and Due."
+        },
+        {
+          "label": "Technical staff",
+          "description": "Dashboard, Tickets and My tasks."
+        }
+      ]
+    },
+    {
+      "title": "Saving changes",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required. Explain the change in up to 2,000 characters. The audit log keeps your reason alongside the old and new choices for each changed role, your name and the time."
+        },
+        {
+          "label": "Save defaults",
+          "description": "Saves the lists together and opens Dashboard. Saving the same choices in the same order records no change. You can save once the laboratory is set up."
+        },
+        {
+          "label": "Current defaults",
+          "description": "After a refused save, check your entries against the latest lists. Resolve any differences and correct errors before you submit the form again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leave without changing the lists."
+        }
+      ]
+    },
+    {
+      "title": "What staff see",
+      "paragraphs": [
+        "Quick access shows each person’s available favorites. On a wide screen the first links appear in the top bar. More favorites opens the rest. On smaller screens, open Menu and choose Quick access. Personal favorites and the top bar shortcuts need JavaScript.",
+        "The star beside a destination adds or removes it for that person. Once someone chooses their own list it follows their account across workstations. Use role defaults clears the personal list. The menu always checks access, including optional modules and any additional permissions."
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "core/menu_defaults.py",
+    "core/menu_defaults_forms.py",
+    "core/menu_defaults_views.py",
+    "core/templatetags/navigation.py",
+    "templates/core/menu_defaults_form.html",
+    "templates/includes/nav_staff.html",
+    "static/js/sidebar.js",
+    "accounts/roles.py",
+    "tests/test_menu_defaults.py"
+  ]
+}

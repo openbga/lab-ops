@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 11:34-0500\n"
+"POT-Creation-Date: 2026-12-27 15:54-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -218,6 +218,63 @@ msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr ""
 "Les deux dates suivent le fuseau horaire du laboratoire qui traite le ticket."
 
+msgid "Set up the laboratory before saving menu defaults."
+msgstr ""
+"Configurez le laboratoire avant d’enregistrer les valeurs par défaut du menu."
+
+msgid ""
+"Menu defaults changed. Compare your choices with the current defaults and "
+"save again."
+msgstr ""
+"Les valeurs par défaut du menu ont changé. Comparez vos choix avec les "
+"valeurs actuelles et enregistrez à nouveau."
+
+msgid "Choose each destination once from the list for this role."
+msgstr ""
+"Ne sélectionnez chaque destination qu’une fois dans la liste de ce rôle."
+
+msgid "Review the favorites for each role."
+msgstr "Vérifiez les favoris de chaque rôle."
+
+msgid "Give a reason of at most 2000 characters."
+msgstr "Indiquez un motif de 2 000 caractères maximum."
+
+msgid "Administrator"
+msgstr "Administrateur"
+
+msgid "Supervisor"
+msgstr "Superviseur"
+
+msgid "Client services"
+msgstr "Service clients"
+
+msgid "Account manager"
+msgstr "Responsable de compte"
+
+msgid "Technical staff"
+msgstr "Personnel technique"
+
+msgid "Reason"
+msgstr "Motif"
+
+msgid ""
+"The audit log records the changes and your reason. Leave out patient details."
+msgstr ""
+"Le journal d’audit conserve les modifications et leur motif. N’incluez "
+"aucune donnée patient."
+
+msgid "Menu defaults saved."
+msgstr "Valeurs par défaut du menu enregistrées."
+
+msgid "No changes to save."
+msgstr "Aucune modification à enregistrer."
+
+msgid "Review the current defaults and save again."
+msgstr "Vérifiez les valeurs par défaut actuelles et enregistrez à nouveau."
+
+msgid "Menu defaults"
+msgstr "Menu par défaut"
+
 msgid "Empty field"
 msgstr "Champ vide"
 
@@ -333,6 +390,13 @@ msgstr "Répondre"
 
 msgid "New reply"
 msgstr "Nouvelle réponse"
+
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "Vues"
+
+msgid "Close navigation"
+msgstr "Fermer la navigation"
 
 msgid "Overdue only"
 msgstr "En retard uniquement"
@@ -773,18 +837,34 @@ msgstr "Oui, je suis sûr"
 msgid "No, take me back"
 msgstr "Non, revenir en arrière"
 
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
+msgid "Save defaults"
+msgstr "Enregistrer les valeurs par défaut"
+
+msgid ""
+"Choose favorites in display order. Leave a role empty for no defaults. Staff "
+"only see pages they can open."
+msgstr ""
+"Sélectionnez les favoris dans l’ordre d’affichage. Laissez un rôle vide pour "
+"ne lui attribuer aucun favori par défaut. Chaque personne voit uniquement "
+"les pages auxquelles elle a accès."
+
+msgid "Without JavaScript, pages follow the order shown in each list."
+msgstr "Sans JavaScript, les pages suivent l’ordre affiché dans chaque liste."
+
+msgid "Current defaults"
+msgstr "Valeurs par défaut actuelles"
+
+msgid "None"
+msgstr "Aucun"
+
 msgid "Help"
 msgstr "Aide"
 
 msgid "Page documentation"
 msgstr "Documentation de la page"
-
-msgid "Close navigation"
-msgstr "Fermer la navigation"
-
-msgctxt "ticket lists"
-msgid "Views"
-msgstr "Vues"
 
 msgid "Save changes"
 msgstr "Enregistrer les modifications"
@@ -811,14 +891,12 @@ msgstr "Vos saisies ont été conservées."
 msgid "Clients"
 msgstr "Clients"
 
-msgid "Pin to Quick access"
-msgstr "Épingler dans l’accès rapide"
+msgctxt "menu toggle"
+msgid "Favorite"
+msgstr "Favori"
 
 msgid "Menu"
 msgstr "Menu"
-
-msgid "Administrator"
-msgstr "Administrateur"
 
 msgid "Search menu"
 msgstr "Chercher dans le menu"
@@ -855,11 +933,17 @@ msgstr "Développer le menu"
 msgid "Collapse menu"
 msgstr "Réduire le menu"
 
-msgid "Pinned"
-msgstr "Pages épinglées"
+msgid "Favorites"
+msgstr "Favoris"
 
-msgid "No pinned pages yet."
-msgstr "Aucune page épinglée pour le moment."
+msgid "No favorites yet."
+msgstr "Aucun favori pour le moment."
+
+msgid "Using role defaults"
+msgstr "Favoris par défaut du rôle"
+
+msgid "Use role defaults"
+msgstr "Utiliser les favoris par défaut du rôle"
 
 msgid "Recently viewed"
 msgstr "Pages récentes"
@@ -881,8 +965,12 @@ msgstr ""
 "Impossible de charger les raccourcis vers les tickets. Rouvrez le menu pour "
 "réessayer."
 
-msgid "Use + to pin a destination to Quick access."
-msgstr "Utilisez + pour épingler une page dans l’accès rapide."
+msgid ""
+"Select a star to add or remove a favorite. Favorites appear in the top bar "
+"when space allows."
+msgstr ""
+"Sélectionnez une étoile pour ajouter ou retirer un favori. Les favoris "
+"s’affichent dans la barre du haut selon l’espace disponible."
 
 msgid "Dismiss"
 msgstr "Fermer"
@@ -957,6 +1045,9 @@ msgstr "Se déconnecter"
 
 msgid "Skip to main content"
 msgstr "Aller au contenu principal"
+
+msgid "More favorites"
+msgstr "Autres favoris"
 
 msgid "Primary"
 msgstr "Principal"

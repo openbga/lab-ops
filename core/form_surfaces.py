@@ -59,6 +59,7 @@ FORM_SURFACES = {
     "lab-certificate-remove": "lg",
     "jobs:settings-edit": "lg",
     "dashboard-settings": "lg",
+    "menu-defaults": "lg",
     "lab-contact-edit": "lg",
     "session-limits-edit": "lg",
     "second-factor-edit": "lg",

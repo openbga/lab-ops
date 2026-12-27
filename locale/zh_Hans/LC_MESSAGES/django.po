@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 11:34-0500\n"
+"POT-Creation-Date: 2026-12-27 15:54-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -198,6 +198,57 @@ msgstr "回复后，已解决的工单将重新打开。"
 msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr "两个日期均采用处理该工单的实验室所在的时区。"
 
+msgid "Set up the laboratory before saving menu defaults."
+msgstr "请先设置实验室，再保存菜单默认设置。"
+
+msgid ""
+"Menu defaults changed. Compare your choices with the current defaults and "
+"save again."
+msgstr "菜单默认设置已更改。请对照当前默认设置检查您的选择，然后重新保存。"
+
+msgid "Choose each destination once from the list for this role."
+msgstr "请从此角色的列表中选择，每个页面只能选一次。"
+
+msgid "Review the favorites for each role."
+msgstr "请检查各角色的收藏夹。"
+
+msgid "Give a reason of at most 2000 characters."
+msgstr "请填写原因，不超过 2000 个字符。"
+
+msgid "Administrator"
+msgstr "管理员"
+
+msgid "Supervisor"
+msgstr "主管"
+
+msgid "Client services"
+msgstr "客户服务"
+
+msgid "Account manager"
+msgstr "客户经理"
+
+msgid "Technical staff"
+msgstr "技术人员"
+
+msgid "Reason"
+msgstr "原因"
+
+msgid ""
+"The audit log records the changes and your reason. Leave out patient details."
+msgstr "审计日志会记录更改及其原因。请勿填写患者信息。"
+
+msgid "Menu defaults saved."
+msgstr "菜单默认设置已保存。"
+
+msgid "No changes to save."
+msgstr "没有需要保存的更改。"
+
+msgid "Review the current defaults and save again."
+msgstr "请检查当前默认设置，然后重新保存。"
+
+msgid "Menu defaults"
+msgstr "菜单默认设置"
+
 msgid "Empty field"
 msgstr "空字段"
 
@@ -312,6 +363,13 @@ msgstr "回复"
 
 msgid "New reply"
 msgstr "新回复"
+
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "视图"
+
+msgid "Close navigation"
+msgstr "关闭导航"
 
 msgid "Overdue only"
 msgstr "仅显示逾期项"
@@ -728,18 +786,33 @@ msgstr "是的，我确定"
 msgid "No, take me back"
 msgstr "不，返回"
 
+msgid "Dashboard"
+msgstr "仪表板"
+
+msgid "Save defaults"
+msgstr "保存默认设置"
+
+msgid ""
+"Choose favorites in display order. Leave a role empty for no defaults. Staff "
+"only see pages they can open."
+msgstr ""
+"请按显示顺序选择收藏的页面。如需为某个角色留空，请勿选择任何页面。员工只能看"
+"到有权访问的页面。"
+
+msgid "Without JavaScript, pages follow the order shown in each list."
+msgstr "关闭 JavaScript 后，页面将按各列表中显示的顺序排列。"
+
+msgid "Current defaults"
+msgstr "当前默认设置"
+
+msgid "None"
+msgstr "无"
+
 msgid "Help"
 msgstr "帮助"
 
 msgid "Page documentation"
 msgstr "页面说明"
-
-msgid "Close navigation"
-msgstr "关闭导航"
-
-msgctxt "ticket lists"
-msgid "Views"
-msgstr "视图"
 
 msgid "Save changes"
 msgstr "保存更改"
@@ -763,14 +836,12 @@ msgstr "您填写的内容已保留。"
 msgid "Clients"
 msgstr "客户"
 
-msgid "Pin to Quick access"
-msgstr "固定到快速访问"
+msgctxt "menu toggle"
+msgid "Favorite"
+msgstr "收藏"
 
 msgid "Menu"
 msgstr "菜单"
-
-msgid "Administrator"
-msgstr "管理员"
 
 msgid "Search menu"
 msgstr "搜索菜单"
@@ -805,11 +876,17 @@ msgstr "展开菜单"
 msgid "Collapse menu"
 msgstr "收起菜单"
 
-msgid "Pinned"
-msgstr "已固定"
+msgid "Favorites"
+msgstr "收藏夹"
 
-msgid "No pinned pages yet."
-msgstr "尚未固定任何页面。"
+msgid "No favorites yet."
+msgstr "暂无收藏。"
+
+msgid "Using role defaults"
+msgstr "正在使用角色默认收藏"
+
+msgid "Use role defaults"
+msgstr "使用角色默认收藏"
 
 msgid "Recently viewed"
 msgstr "最近查看"
@@ -829,8 +906,11 @@ msgstr "正在加载工单快捷方式…"
 msgid "Ticket shortcuts could not load. Reopen the menu to try again."
 msgstr "无法加载工单快捷方式。请重新打开菜单以重试。"
 
-msgid "Use + to pin a destination to Quick access."
-msgstr "使用 + 将页面固定到快速访问。"
+msgid ""
+"Select a star to add or remove a favorite. Favorites appear in the top bar "
+"when space allows."
+msgstr ""
+"点击星标即可收藏页面或取消收藏。空间足够时，收藏的页面会显示在顶部栏中。"
 
 msgid "Dismiss"
 msgstr "关闭"
@@ -903,6 +983,9 @@ msgstr "退出登录"
 
 msgid "Skip to main content"
 msgstr "跳到主要内容"
+
+msgid "More favorites"
+msgstr "更多收藏"
 
 msgid "Primary"
 msgstr "主要"

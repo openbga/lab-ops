@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 11:34-0500\n"
+"POT-Creation-Date: 2026-12-27 15:54-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -212,6 +212,60 @@ msgstr "जवाब देने से हल किया गया टिक
 msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr "दोनों तारीखें टिकट पर काम करने वाली प्रयोगशाला के समय क्षेत्र के अनुसार हैं।"
 
+msgid "Set up the laboratory before saving menu defaults."
+msgstr "मेन्यू की डिफ़ॉल्ट सेटिंग सहेजने से पहले प्रयोगशाला का सेटअप पूरा करें।"
+
+msgid ""
+"Menu defaults changed. Compare your choices with the current defaults and "
+"save again."
+msgstr ""
+"मेन्यू की डिफ़ॉल्ट सेटिंग बदल गई हैं। अपने चयन की तुलना मौजूदा डिफ़ॉल्ट सेटिंग से करें और फिर से "
+"सहेजें।"
+
+msgid "Choose each destination once from the list for this role."
+msgstr "इस भूमिका की सूची से हर पेज सिर्फ़ एक बार चुनें।"
+
+msgid "Review the favorites for each role."
+msgstr "हर भूमिका के पसंदीदा पेज जाँचें।"
+
+msgid "Give a reason of at most 2000 characters."
+msgstr "अधिकतम 2000 अक्षरों में कारण लिखें।"
+
+msgid "Administrator"
+msgstr "व्यवस्थापक"
+
+msgid "Supervisor"
+msgstr "पर्यवेक्षक"
+
+msgid "Client services"
+msgstr "क्लाइंट सेवाएँ"
+
+msgid "Account manager"
+msgstr "खाता प्रबंधक"
+
+msgid "Technical staff"
+msgstr "तकनीकी स्टाफ़"
+
+msgid "Reason"
+msgstr "कारण"
+
+msgid ""
+"The audit log records the changes and your reason. Leave out patient details."
+msgstr ""
+"ऑडिट लॉग में आपके बदलाव और उनका कारण दर्ज किए जाते हैं। मरीज़ों की जानकारी शामिल न करें।"
+
+msgid "Menu defaults saved."
+msgstr "मेन्यू की डिफ़ॉल्ट सेटिंग सहेजी गईं।"
+
+msgid "No changes to save."
+msgstr "सहेजने के लिए कोई बदलाव नहीं है।"
+
+msgid "Review the current defaults and save again."
+msgstr "मौजूदा डिफ़ॉल्ट सेटिंग जाँचें और फिर से सहेजें।"
+
+msgid "Menu defaults"
+msgstr "मेन्यू की डिफ़ॉल्ट सेटिंग"
+
 msgid "Empty field"
 msgstr "खाली फ़ील्ड"
 
@@ -326,6 +380,13 @@ msgstr "जवाब दें"
 
 msgid "New reply"
 msgstr "नया जवाब"
+
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "व्यू"
+
+msgid "Close navigation"
+msgstr "नेविगेशन बंद करें"
 
 msgid "Overdue only"
 msgstr "केवल समय सीमा पार कर चुके"
@@ -752,18 +813,34 @@ msgstr "हाँ, मुझे यक़ीन है"
 msgid "No, take me back"
 msgstr "नहीं, मुझे वापस ले चलें"
 
+msgid "Dashboard"
+msgstr "डैशबोर्ड"
+
+msgid "Save defaults"
+msgstr "डिफ़ॉल्ट सेटिंग सहेजें"
+
+msgid ""
+"Choose favorites in display order. Leave a role empty for no defaults. Staff "
+"only see pages they can open."
+msgstr ""
+"पसंदीदा पेज उसी क्रम में चुनें जिसमें आप उन्हें दिखाना चाहते हैं। किसी भूमिका के लिए डिफ़ॉल्ट पेज "
+"नहीं रखने हैं तो उसका फ़ील्ड खाली छोड़ दें। स्टाफ़ को सिर्फ़ वही पेज दिखते हैं जिन्हें खोलने की "
+"उन्हें अनुमति है।"
+
+msgid "Without JavaScript, pages follow the order shown in each list."
+msgstr "JavaScript बंद होने पर पेज हर सूची में दिखाए गए क्रम में रहते हैं।"
+
+msgid "Current defaults"
+msgstr "मौजूदा डिफ़ॉल्ट सेटिंग"
+
+msgid "None"
+msgstr "कोई नहीं"
+
 msgid "Help"
 msgstr "सहायता"
 
 msgid "Page documentation"
 msgstr "पृष्ठ का दस्तावेज़"
-
-msgid "Close navigation"
-msgstr "नेविगेशन बंद करें"
-
-msgctxt "ticket lists"
-msgid "Views"
-msgstr "व्यू"
 
 msgid "Save changes"
 msgstr "परिवर्तन सहेजें"
@@ -788,14 +865,12 @@ msgstr "आपकी प्रविष्टियाँ रखी गई ह�
 msgid "Clients"
 msgstr "क्लाइंट"
 
-msgid "Pin to Quick access"
-msgstr "त्वरित पहुँच में पिन करें"
+msgctxt "menu toggle"
+msgid "Favorite"
+msgstr "पसंदीदा"
 
 msgid "Menu"
 msgstr "मेन्यू"
-
-msgid "Administrator"
-msgstr "व्यवस्थापक"
 
 msgid "Search menu"
 msgstr "मेन्यू में खोजें"
@@ -832,11 +907,17 @@ msgstr "मेन्यू खोलें"
 msgid "Collapse menu"
 msgstr "मेन्यू छोटा करें"
 
-msgid "Pinned"
-msgstr "पिन किए गए पेज"
+msgid "Favorites"
+msgstr "पसंदीदा पेज"
 
-msgid "No pinned pages yet."
-msgstr "अभी कोई पेज पिन नहीं किया गया है।"
+msgid "No favorites yet."
+msgstr "अभी तक कोई पसंदीदा पेज नहीं है।"
+
+msgid "Using role defaults"
+msgstr "आपकी भूमिका की डिफ़ॉल्ट सेटिंग लागू हैं"
+
+msgid "Use role defaults"
+msgstr "भूमिका की डिफ़ॉल्ट सेटिंग अपनाएँ"
 
 msgid "Recently viewed"
 msgstr "हाल में देखे गए पेज"
@@ -856,8 +937,12 @@ msgstr "टिकट के शॉर्टकट लोड हो रहे ह
 msgid "Ticket shortcuts could not load. Reopen the menu to try again."
 msgstr "टिकट के शॉर्टकट लोड नहीं हो सके। फिर से कोशिश करने के लिए मेन्यू दोबारा खोलें।"
 
-msgid "Use + to pin a destination to Quick access."
-msgstr "त्वरित पहुँच में कोई पेज पिन करने के लिए + दबाएँ।"
+msgid ""
+"Select a star to add or remove a favorite. Favorites appear in the top bar "
+"when space allows."
+msgstr ""
+"किसी पेज को पसंदीदा सूची में जोड़ने या उससे हटाने के लिए तारा चुनें। जगह होने पर पसंदीदा पेज "
+"ऊपर की पट्टी में दिखते हैं।"
 
 msgid "Dismiss"
 msgstr "बंद करें"
@@ -931,6 +1016,9 @@ msgstr "साइन आउट करें"
 
 msgid "Skip to main content"
 msgstr "मुख्य सामग्री पर जाएँ"
+
+msgid "More favorites"
+msgstr "और पसंदीदा पेज"
 
 msgid "Primary"
 msgstr "मुख्य"

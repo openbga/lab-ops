@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 11:34-0500\n"
+"POT-Creation-Date: 2026-12-27 15:54-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -214,6 +214,62 @@ msgstr "جواب دینے سے حل شدہ ٹکٹ دوبارہ کھل جاتا �
 msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr "دونوں تاریخیں ٹکٹ پر کام کرنے والی لیبارٹری کے مقامی وقت کے مطابق ہیں۔"
 
+msgid "Set up the laboratory before saving menu defaults."
+msgstr ""
+"مینو کی طے شدہ ترتیبات محفوظ کرنے سے پہلے لیبارٹری کا سیٹ اپ مکمل کریں۔"
+
+msgid ""
+"Menu defaults changed. Compare your choices with the current defaults and "
+"save again."
+msgstr ""
+"مینو کی طے شدہ ترتیبات بدل گئی ہیں۔ اپنے انتخاب کا موازنہ موجودہ طے شدہ "
+"ترتیبات سے کریں اور دوبارہ محفوظ کریں۔"
+
+msgid "Choose each destination once from the list for this role."
+msgstr "اس کردار کی فہرست سے ہر صفحہ صرف ایک بار منتخب کریں۔"
+
+msgid "Review the favorites for each role."
+msgstr "ہر کردار کے لیے پسندیدہ صفحات کا جائزہ لیں۔"
+
+msgid "Give a reason of at most 2000 characters."
+msgstr "زیادہ سے زیادہ 2000 حروف میں وجہ درج کریں۔"
+
+msgid "Administrator"
+msgstr "منتظم"
+
+msgid "Supervisor"
+msgstr "نگران"
+
+msgid "Client services"
+msgstr "کلائنٹ سروسز"
+
+msgid "Account manager"
+msgstr "اکاؤنٹ مینیجر"
+
+msgid "Technical staff"
+msgstr "تکنیکی عملہ"
+
+msgid "Reason"
+msgstr "وجہ"
+
+msgid ""
+"The audit log records the changes and your reason. Leave out patient details."
+msgstr ""
+"آڈٹ لاگ میں آپ کی تبدیلیوں کے ساتھ ان کی وجہ بھی درج ہوتی ہے۔ مریضوں کی "
+"تفصیلات شامل نہ کریں۔"
+
+msgid "Menu defaults saved."
+msgstr "مینو کی طے شدہ ترتیبات محفوظ ہو گئیں۔"
+
+msgid "No changes to save."
+msgstr "محفوظ کرنے کے لیے کوئی تبدیلی نہیں ہے۔"
+
+msgid "Review the current defaults and save again."
+msgstr "موجودہ طے شدہ ترتیبات کا جائزہ لیں اور دوبارہ محفوظ کریں۔"
+
+msgid "Menu defaults"
+msgstr "مینو کی طے شدہ ترتیبات"
+
 msgid "Empty field"
 msgstr "خالی خانہ"
 
@@ -329,6 +385,13 @@ msgstr "جواب دیں"
 
 msgid "New reply"
 msgstr "نیا جواب"
+
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "ویوز"
+
+msgid "Close navigation"
+msgstr "نیویگیشن بند کریں"
 
 msgid "Overdue only"
 msgstr "صرف تاخیر والا کام"
@@ -761,18 +824,34 @@ msgstr "جی ہاں، مجھے یقین ہے"
 msgid "No, take me back"
 msgstr "نہیں، مجھے واپس لے جائیں"
 
+msgid "Dashboard"
+msgstr "ڈیش بورڈ"
+
+msgid "Save defaults"
+msgstr "طے شدہ ترتیبات محفوظ کریں"
+
+msgid ""
+"Choose favorites in display order. Leave a role empty for no defaults. Staff "
+"only see pages they can open."
+msgstr ""
+"پسندیدہ صفحات اسی ترتیب سے منتخب کریں جس میں آپ انہیں دکھانا چاہتے ہیں۔ کسی "
+"کردار کے لیے پہلے سے کوئی صفحہ منتخب نہیں کرنا تو اس کا خانہ خالی چھوڑ دیں۔ "
+"عملے کو صرف وہی صفحات نظر آتے ہیں جنہیں کھولنے کی انہیں اجازت ہے۔"
+
+msgid "Without JavaScript, pages follow the order shown in each list."
+msgstr "JavaScript بند ہونے پر صفحات ہر فہرست میں دکھائی گئی ترتیب کے مطابق رہتے ہیں۔"
+
+msgid "Current defaults"
+msgstr "موجودہ طے شدہ ترتیبات"
+
+msgid "None"
+msgstr "کوئی نہیں"
+
 msgid "Help"
 msgstr "مدد"
 
 msgid "Page documentation"
 msgstr "صفحے کی دستاویز"
-
-msgid "Close navigation"
-msgstr "نیویگیشن بند کریں"
-
-msgctxt "ticket lists"
-msgid "Views"
-msgstr "ویوز"
 
 msgid "Save changes"
 msgstr "تبدیلیاں محفوظ کریں"
@@ -798,14 +877,12 @@ msgstr "آپ کے اندراجات محفوظ رکھے گئے ہیں۔"
 msgid "Clients"
 msgstr "کلائنٹس"
 
-msgid "Pin to Quick access"
-msgstr "فوری رسائی میں پن کریں"
+msgctxt "menu toggle"
+msgid "Favorite"
+msgstr "پسندیدہ صفحہ"
 
 msgid "Menu"
 msgstr "مینو"
-
-msgid "Administrator"
-msgstr "منتظم"
 
 msgid "Search menu"
 msgstr "مینو میں تلاش کریں"
@@ -842,11 +919,17 @@ msgstr "مینو کھولیں"
 msgid "Collapse menu"
 msgstr "مینو سمیٹیں"
 
-msgid "Pinned"
-msgstr "پن کیے گئے صفحات"
+msgid "Favorites"
+msgstr "پسندیدہ صفحات"
 
-msgid "No pinned pages yet."
-msgstr "ابھی تک کوئی صفحہ پن نہیں کیا گیا۔"
+msgid "No favorites yet."
+msgstr "ابھی تک کوئی پسندیدہ صفحہ نہیں ہے۔"
+
+msgid "Using role defaults"
+msgstr "آپ کے کردار کی طے شدہ ترتیبات لاگو ہیں"
+
+msgid "Use role defaults"
+msgstr "کردار کی طے شدہ ترتیبات اپنائیں"
 
 msgid "Recently viewed"
 msgstr "حال ہی میں دیکھے گئے صفحات"
@@ -867,8 +950,12 @@ msgid "Ticket shortcuts could not load. Reopen the menu to try again."
 msgstr ""
 "ٹکٹ کے شارٹ کٹ لوڈ نہیں ہو سکے۔ دوبارہ کوشش کرنے کے لیے مینو پھر سے کھولیں۔"
 
-msgid "Use + to pin a destination to Quick access."
-msgstr "فوری رسائی میں کوئی صفحہ پن کرنے کے لیے + دبائیں۔"
+msgid ""
+"Select a star to add or remove a favorite. Favorites appear in the top bar "
+"when space allows."
+msgstr ""
+"کسی صفحے کو پسندیدہ صفحات میں شامل کرنے یا وہاں سے ہٹانے کے لیے ستارہ منتخب "
+"کریں۔ جگہ ہونے پر پسندیدہ صفحات اوپری پٹی میں نظر آتے ہیں۔"
 
 msgid "Dismiss"
 msgstr "بند کریں"
@@ -943,6 +1030,9 @@ msgstr "سائن آؤٹ کریں"
 
 msgid "Skip to main content"
 msgstr "مرکزی مواد پر جائیں"
+
+msgid "More favorites"
+msgstr "مزید پسندیدہ صفحات"
 
 msgid "Primary"
 msgstr "مرکزی"

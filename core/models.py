@@ -57,7 +57,7 @@ class LabLogo(models.Model):
 
 
 class Lab(PostalAddress):
-    """Deployment name, time zone and retention policy.
+    """Deployment name, time zone, retention policy and staff menu defaults.
 
     Address, contact details and logo remain for upgrades. The current profile belongs to
     the performing laboratory.
@@ -72,6 +72,8 @@ class Lab(PostalAddress):
         help_text="Laboratory-entered electronic record-retention policy; no automatic deletion.",
     )
     record_retention_revision = models.PositiveIntegerField(default=1)
+    menu_defaults = models.JSONField(default=dict, db_default={}, blank=True)
+    menu_revision = models.PositiveIntegerField(default=1, db_default=1)
     phone = models.CharField(max_length=40, blank=True)
     email = models.EmailField(blank=True)
     website = models.CharField(
