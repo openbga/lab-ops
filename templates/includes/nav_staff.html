@@ -67,7 +67,8 @@ Empty sections disappear. Views and domain services continue to enforce every pe
         <div data-vr-ticket-actions>
           <p class="vr-menu-group-title" id="vr-menu-actions">{% translate "Ticket actions" %}</p>
           <ul class="vr-nav-list" aria-labelledby="vr-menu-actions">
-            <li><a class="vr-navlink vr-menu-action" href="{% url 'desk:request-list' %}?view=all#ticket-filters">{% icon name="sliders" %}<span>{% translate "Advanced search" %}</span></a></li>
+            {# The menu script reveals this shortcut when it can expand the ticket filters. #}
+            <li hidden><a class="vr-navlink vr-menu-action" href="{% url 'desk:request-list' %}?view=all#ticket-filters">{% icon name="sliders" %}<span>{% translate "Advanced search" %}</span></a></li>
             <li><a class="vr-navlink vr-menu-action" href="{% url 'desk:request-create' %}">{% icon name="plus-lg" %}<span>{% translate "New ticket" %}</span></a></li>
           </ul>
         </div>

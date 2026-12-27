@@ -48,7 +48,7 @@
         },
         {
           "label": "Quick access",
-          "description": "Choose + beside a destination to pin it to Quick access. Choose the check mark to unpin it. Recently viewed shows up to five destination pages you opened from a link in the application. Pinned destinations appear only once. These choices follow your account across workstations. You only see destinations you still have access to. These destination shortcuts contain no record details or search terms. Quick access and Service desk also offer New ticket and Advanced search. Advanced search opens All tickets with More filters expanded."
+          "description": "Choose + beside a destination to pin it to Quick access. Choose the check mark to unpin it. Recently viewed shows up to five destination pages you opened from a link in the application. Pinned destinations appear only once. These choices follow your account across workstations. You only see destinations you still have access to. These destination shortcuts contain no record details or search terms. Quick access and Service desk also offer New ticket. With JavaScript on, choose Advanced search to open All tickets with More filters expanded."
         },
         {
           "label": "On this page",

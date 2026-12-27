@@ -326,6 +326,8 @@ def test_menu_without_script_keeps_the_page_in_view_until_requested(page, sign_i
         opener.press("Enter")
         expect(menu).to_be_visible()
         expect(menu.get_by_role("link", name="Security settings")).to_be_visible()
+        expect(menu.get_by_role("link", name="New ticket")).to_be_visible()
+        expect(menu.get_by_role("link", name="Advanced search")).to_have_count(0)
         menu.get_by_role("link", name="Close navigation").click()
         expect(menu).to_be_hidden()
         expect(page.locator("main h1")).to_be_in_viewport()
