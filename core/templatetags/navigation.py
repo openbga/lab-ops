@@ -1662,16 +1662,17 @@ def _tab_links(context, tab_set):
     ]
 
 
-def _queue_links(request, url):
-    """The same system queues as Tickets. Private saved views stay out of the search index."""
-    from desk.lists import DEFAULT_VIEW, SYSTEM_VIEWS
+def _queue_links(context, url):
+    """Only index system queues. Saved views belong to the account's Workspace."""
+    from desk.lists import SYSTEM_VIEWS
 
-    match = getattr(request, "resolver_match", None)
-    selected = None
-    if match and match.view_name == "desk:request-list" and not request.GET.get("saved"):
-        selected = request.GET.get("view") or DEFAULT_VIEW
+    # The list has already resolved the selection, including saved views. The shell
+    # also renders on a 400, when reading the query string again could itself fail.
+    match = getattr(context.get("request"), "resolver_match", None)
+    if match and match.view_name == "desk:request-list" and "views" in context:
+        return context["views"]
     return [
-        {"label": label, "url": f"{url}?view={key}", "current": key == selected}
+        {"label": label, "url": f"{url}?view={key}", "current": False}
         for key, (label, _) in SYSTEM_VIEWS.items()
     ]
 
@@ -1683,7 +1684,7 @@ def _item_context(context, key, portal):
     url = _url(item.url_name)
     menu_tabs = _tab_links(context, tabs) if tabs else ()
     if not portal and key == "requests" and url:
-        menu_tabs = _queue_links(request, url)
+        menu_tabs = _queue_links(context, url)
     return {
         "key": key,
         "url": url,

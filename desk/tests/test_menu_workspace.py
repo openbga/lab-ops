@@ -26,6 +26,25 @@ def workspace(client, user):
     return client.get(reverse("desk:menu-workspace"), headers={"X-VR-User": str(user.pk)})
 
 
+def test_menu_marks_only_the_resolved_system_queue(client, agent, settings):
+    client.force_login(agent)
+    saved = make_view(agent, "Private filter", {"view": "overdue"})
+    url = reverse("desk:request-list")
+    current = 'data-vr-tab="Overdue" aria-current="page"'
+    assert current in client.get(url, {"view": "overdue"}).text
+    page = client.get(url, {"view": "overdue", "saved": saved.pk})
+    assert page.context["page_title"] == saved.name
+    assert current not in page.text
+    assert 'data-vr-tab="Private filter"' not in page.text
+
+    # Error rendering must still offer the menu if Django rejected the query.
+    settings.DATA_UPLOAD_MAX_NUMBER_FIELDS = 1
+    error = client.get(url, {"view": "overdue", "saved": saved.pk})
+    assert error.status_code == 400
+    assert 'data-vr-tab="Overdue"' in error.text
+    assert current not in error.text
+
+
 def test_fragment_requires_the_same_signed_in_staff_reader(client, agent, clinic_portal, make_user):
     url = reverse("desk:menu-workspace")
     assert workspace(client, agent).status_code == 302
