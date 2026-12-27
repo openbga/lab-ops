@@ -19,7 +19,7 @@ ALLOWED = {
         "reads_ticket",
         "locked_in_scope",
     },
-    "desk/portal_scope.py": {"portal_requests"},
+    "desk/portal_scope.py": {"portal_requests", "portal_audience"},
     # Each inbound connection is scoped to current organizations, sites and categories.
     # The lock takes only IDs from that scope and rechecks it after every wait.
     "inbound/services.py": {"tickets"},

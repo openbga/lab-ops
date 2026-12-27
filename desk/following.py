@@ -1,29 +1,21 @@
 """Personal ticket subscriptions and explicit mentions. Neither grants ticket access."""
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Exists, F, OuterRef
+from django.db.models import Exists, F
 
 from accounts.acting import acting_change, try_hold_access
-from accounts.directory import human_accounts
-from accounts.models import User
 from core.audit import record_event
-from core.models import UserPreference
 from jobs.actor import is_system_account
 
 from . import notifications
 from .follow_models import NoteMention, TicketFollow
 from .models import EntryKind, ServiceRequest
-from .selectors import reads_ticket
-
-
-def _readers(ticket):
-    """Fresh ordinary access for each account, even if the ticket has since moved."""
-    return human_accounts(User.objects.filter(reads_ticket(pk=ticket.pk)))
+from .selectors import staff_readers
 
 
 def mention_recipients(actor, ticket):
     """Staff picker, including the author’s own access in the lookup statement."""
-    readers = _readers(ticket)
+    readers = staff_readers(ticket)
     return readers.filter(Exists(readers.filter(pk=actor.pk))).exclude(pk=actor.pk)
 
 
@@ -32,7 +24,7 @@ def describe_mentions(actor, ticket, entries):
     notes = {entry.pk: entry for entry in entries if entry.kind == EntryKind.NOTE}
     if not notes:
         return
-    readers = _readers(ticket)
+    readers = staff_readers(ticket)
     mentions = (
         NoteMention.objects.filter(
             Exists(readers.filter(pk=actor.pk)),
@@ -52,7 +44,7 @@ def describe_mentions(actor, ticket, entries):
 def follow_state(actor, ticket):
     """Return the choice and version in a single authorized read. Zero means never followed."""
     state = (
-        _readers(ticket)
+        staff_readers(ticket)
         .filter(pk=actor.pk)
         .annotate(
             choice=TicketFollow.objects.filter(ticket=ticket, user=actor).values("following"),
@@ -99,14 +91,10 @@ def set_following(*, actor, ticket, following, expected_version):
 
 def _followers(ticket, actor_id):
     """Choose once for this change. Every delivery also rechecks access and the preference."""
-    opted_out = UserPreference.objects.filter(
-        user_id=OuterRef("pk"), key=notifications.OPT_OUT_KEY, value=False
-    )
     return (
-        _readers(ticket)
-        .filter(~Exists(opted_out), ticket_follows__ticket=ticket, ticket_follows__following=True)
+        notifications.staff_recipients(ticket)
+        .filter(ticket_follows__ticket=ticket, ticket_follows__following=True)
         .exclude(pk=actor_id)
-        .exclude(email="")
         .annotate(follow_version=F("ticket_follows__version"))
         .order_by("pk")
     )
@@ -121,7 +109,12 @@ def _record_mentions(actor, ticket, entry, mention_ids):
     # with a team removal releasing that colleague's assignments.
     if not try_hold_access(user_ids):
         raise ValidationError({"mentions": "A colleague’s access is changing. Try again."})
-    users = list(mention_recipients(actor, ticket).filter(pk__in=user_ids).order_by("pk"))
+    users = list(
+        mention_recipients(actor, ticket)
+        .filter(pk__in=user_ids)
+        .annotate(notices_enabled=notifications.notices_enabled())
+        .order_by("pk")
+    )
     if len(users) != len(user_ids):
         raise ValidationError({"mentions": "Choose colleagues who can read this ticket."})
     NoteMention.objects.bulk_create([NoteMention(entry=entry, user=user) for user in users])
@@ -132,5 +125,5 @@ def _record_mentions(actor, ticket, entry, mention_ids):
         after={"user_ids": sorted(user_ids)},
     )
     for user in users:
-        if user.email and notifications.wants_notices(user):
+        if user.email and user.notices_enabled:
             notifications.mentioned(ticket, user, entry)

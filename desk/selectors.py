@@ -206,16 +206,9 @@ def locked_in_scope(scope, request_id):
     return locked
 
 
-def portal_audience(request):
-    """The active portal accounts that can read `request` (desk.portal_scope decides). Empty when
-    a reply would reach nobody."""
+def staff_readers(ticket):
+    """Human staff with current ordinary access, even if the ticket has since moved."""
+    from accounts.directory import human_accounts
     from accounts.models import User
 
-    from .portal_scope import portal_requests
-
-    if request.client_id is None:
-        return []
-    accounts = User.objects.filter(client_id=request.client_id, is_active=True)
-    return [
-        account for account in accounts if portal_requests(account).filter(pk=request.pk).exists()
-    ]
+    return human_accounts(User.objects.filter(reads_ticket(pk=ticket.pk)))

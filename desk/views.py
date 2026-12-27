@@ -97,6 +97,7 @@ from .models import (
     Status,
 )
 from .permissions import is_supervisor
+from .portal_scope import portal_audience
 from .problem_reasons.models import CATEGORY_KEYS as PROBLEM_REASON_CATEGORIES
 from .problem_reasons.services import applied_version
 from .queues import queue_counts
@@ -105,7 +106,6 @@ from .selectors import (
     emergency_requests,
     openable_requests,
     patient_grant,
-    portal_audience,
     staff_requests,
 )
 from .timeline import describe, placement_correction
@@ -897,7 +897,7 @@ def _detail_context(request, request_obj, composer=None):
     request.documentation_page = ("desk:request-detail", {"pk": request_obj.pk})
     list_query = _back(request)
     clock = getattr(request_obj, "clock", None)
-    audience = portal_audience(request_obj)
+    audience_count = portal_audience(request_obj).count()
     review = getattr(request_obj, "complaint_review", None)
     # One decision on the review's independence for the whole page: its notice, the Review action
     # and the record's controls agree.
@@ -911,7 +911,7 @@ def _detail_context(request, request_obj, composer=None):
             ticket=request_obj,
             closed=closed,
             initial={
-                "kind": EntryKind.REPLY if audience and not closed else EntryKind.NOTE,
+                "kind": EntryKind.REPLY if audience_count and not closed else EntryKind.NOTE,
                 "expected_revision": request_obj.revision,
             },
         )
@@ -1016,7 +1016,7 @@ def _detail_context(request, request_obj, composer=None):
         "req": request_obj,
         "entries": entries,
         "clocks": clock_parts(clock) if clock else [],
-        "audience": audience,
+        "audience_count": audience_count,
         "composer": composer,
         "ticket_pane": request.headers.get("X-VR-Ticket-Pane") == "1",
         "review": review,
@@ -1173,7 +1173,7 @@ def request_entry(request, pk):
     )
     if form.is_valid():
         data = form.cleaned_data
-        no_audience = data["kind"] == EntryKind.REPLY and not portal_audience(request_obj)
+        no_audience = data["kind"] == EntryKind.REPLY and not portal_audience(request_obj).exists()
         try:
             entry = add_entry_with_files(
                 files=data.get("files") or [],

@@ -42,6 +42,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.db import connection, transaction
+from django.db.models import Exists, OuterRef
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -201,31 +202,15 @@ def assigned(request, *, assignee, actor):
 # Recipients ----------------------------------------------------------------------------------
 
 
+def _portal_recipients(request):
+    from .portal_scope import portal_audience
+
+    return portal_audience(request, linked_only=True).exclude(email="")
+
+
 def client_recipients(request):
-    """Active portal accounts to tell about a staff reply or status change: the raiser and the
-    accounts linked to the request's contact, each only if it can see the request now."""
-    from accounts.models import User
-
-    from .portal_scope import portal_requests
-
-    if request.client_id is None:
-        return []
-    candidates = User.objects.filter(client_id=request.client_id, is_active=True).exclude(email="")
-    # The raiser counts only for a request it raised through the portal (desk.portal_scope).
-    if request.channel == "portal":
-        linked = candidates.filter(pk=request.created_by_id)
-    else:
-        linked = candidates.none()
-    if request.contact_id is not None:
-        linked = linked | candidates.filter(
-            portal_access__contact_id=request.contact_id,
-            portal_access__client_id=request.client_id,  # a grant for another organization: none
-        )
-    return [
-        user
-        for user in linked.distinct().order_by("pk")
-        if portal_requests(user).filter(pk=request.pk).exists()
-    ]
+    """Current portal recipients in the order in which their notices are recorded."""
+    return list(_portal_recipients(request).order_by("pk"))
 
 
 # The advisory lock of a person's email notice setting (PostgreSQL's two-key form; the first key is
@@ -263,11 +248,27 @@ def try_hold_notice_settings(user_ids):
     return True
 
 
-def wants_notices(user):
-    """False when a staff member turned their own notices off."""
+def _opted_out(user_id):
     from core.models import UserPreference
 
-    return not UserPreference.objects.filter(user=user, key=OPT_OUT_KEY, value=False).exists()
+    return UserPreference.objects.filter(user_id=user_id, key=OPT_OUT_KEY, value=False)
+
+
+def wants_notices(user):
+    """False when a staff member turned their own notices off."""
+    return not _opted_out(user.pk).exists()
+
+
+def notices_enabled():
+    """The same preference as wants_notices, for a queryset of accounts."""
+    return ~Exists(_opted_out(OuterRef("pk")))
+
+
+def staff_recipients(request):
+    """Staff eligible for a ticket notice. Delivery rechecks each recipient under lock."""
+    from .selectors import staff_readers
+
+    return staff_readers(request).filter(notices_enabled()).exclude(email="")
 
 
 def staff_recipient(user, request, roles=None):
@@ -533,7 +534,7 @@ def _client_events_still_true(request, events):
 def portal_event(request, user, events):
     """The highest-priority current event, including a status coalesced with a reply."""
     events = _client_events_still_true(request, events & CLIENT_EVENTS)
-    if not events or user.pk not in {u.pk for u in client_recipients(request)}:
+    if not events or not _portal_recipients(request).filter(pk=user.pk).exists():
         return None
     return next(e for e in CLIENT_PRECEDENCE if e in events)
 
@@ -629,15 +630,9 @@ def breach_recipients(request):
     the leads of the request's team; when it has neither, every member of the team. Only active
     staff who can read the request and have not turned their notices off (never the scheduled
     jobs' account)."""
-    from accounts.models import User
-
     chosen = breach_roles(request)
-    users = User.objects.in_bulk([pk for pk, _role in chosen])
-    return [
-        (users[pk], role)
-        for pk, role in chosen
-        if pk in users and staff_recipient(users[pk], request)
-    ]
+    users = staff_recipients(request).in_bulk([pk for pk, _role in chosen])
+    return [(users[pk], role) for pk, role in chosen if pk in users]
 
 
 def breach_still_running(clock, which, now):
