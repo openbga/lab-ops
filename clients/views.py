@@ -105,10 +105,10 @@ def _refine(queryset, cleaned, user):
     return queryset
 
 
-def list_query(user):
-    """The same authorized directory for the client list and dashboard counts."""
+def list_query(user, *, roles=None):
+    """The directory checks roles here unless the dashboard supplies them from its reading."""
     return {
-        "queryset": staff_clients(user).select_related("parent"),
+        "queryset": staff_clients(user, roles=roles).select_related("parent"),
         "form_class": ClientFilter,
         "search_fields": ("name", "account_number", "email", "phone", "city"),
         "filter_fields": {

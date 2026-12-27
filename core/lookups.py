@@ -19,7 +19,6 @@ from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, JsonResponse
@@ -309,9 +308,7 @@ def search(queryset, fields, text):
 @login_required
 @require_GET
 def lookup(request, name):
-    """JSON page of options: {"results": [{"value", "text"}], "more": bool}. The account and its
-    access, the count and the options come from one reading, so `more` describes the options
-    sent."""
+    """Return options and whether another page exists in the same reading as the account."""
     from core.concurrency import one_reading, reading_account
 
     entry = LOOKUPS.get(name)
@@ -321,15 +318,18 @@ def lookup(request, name):
         reading_account(request)  # the account as it stands in the reading becomes request.user
         queryset = entry.queryset(request)
         queryset = search(queryset, entry.search_fields, request.GET.get("q", "")[:MAX_QUERY])
-        paginator = Paginator(queryset.order_by(*entry.ordering), entry.page_size)
         try:
-            page = paginator.page(request.GET.get("page") or 1)
-        except EmptyPage:
+            page = int(request.GET.get("page", "1"))
+        except ValueError:
+            page = 1
+        size = entry.page_size
+        start = (page - 1) * size
+        if not 0 <= start < 2**63:  # PostgreSQL OFFSET is a signed bigint.
             return JsonResponse({"results": [], "more": False})
-        except ValueError, PageNotAnInteger:
-            page = paginator.page(1)
-        results = [{"value": entry.value(obj), "text": entry.label(obj)} for obj in page]
-        more = page.has_next()
+        # One extra row answers "more" without counting every match on each keystroke.
+        rows = list(queryset.order_by(*entry.ordering)[start : start + size + 1])
+        results = [{"value": entry.value(obj), "text": entry.label(obj)} for obj in rows[:size]]
+        more = len(rows) > size
     return JsonResponse({"results": results, "more": more})
 
 

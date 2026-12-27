@@ -441,7 +441,7 @@ def _tickets(reading):
     from desk.lists import list_query
 
     # The service clocks are read at the moment of the count, the one the page shows.
-    return list_query(reading.user, now=reading.now)
+    return list_query(reading.user, now=reading.now, roles=reading.roles)
 
 
 def _approvals(reading):
@@ -463,7 +463,7 @@ def human_staff(reading):
 def _organizations(reading):
     from clients.views import list_query
 
-    return list_query(reading.user)
+    return list_query(reading.user, roles=reading.roles)
 
 
 def _due(reading):

@@ -188,7 +188,7 @@ def test_each_row_is_counted_with_one_aggregate_query(demonstration):
 # the laboratory, the announcements and the menu. Each of the 9 rows adds a savepoint and its
 # release, its aggregate query and the scope reads that its list uses.
 # The same page with more data must run exactly as many queries as with little (below).
-PAGE_QUERY_BOUND = 63
+PAGE_QUERY_BOUND = 56
 
 
 def row_url(response, key):
