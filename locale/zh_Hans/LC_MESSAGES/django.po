@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 09:21-0500\n"
+"POT-Creation-Date: 2026-12-27 16:06-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -198,6 +198,57 @@ msgstr "回复后，已解决的工单将重新打开。"
 msgid "Both dates use the ticket’s performing laboratory time zone."
 msgstr "两个日期均采用处理该工单的实验室所在的时区。"
 
+msgid "Set up the laboratory before saving menu defaults."
+msgstr "请先设置实验室，再保存菜单默认设置。"
+
+msgid ""
+"Menu defaults changed. Compare your choices with the current defaults and "
+"save again."
+msgstr "菜单默认设置已更改。请对照当前默认设置检查您的选择，然后重新保存。"
+
+msgid "Choose each destination once from the list for this role."
+msgstr "请从此角色的列表中选择，每个页面只能选一次。"
+
+msgid "Review the favorites for each role."
+msgstr "请检查各角色的收藏夹。"
+
+msgid "Give a reason of at most 2000 characters."
+msgstr "请填写原因，不超过 2000 个字符。"
+
+msgid "Administrator"
+msgstr "管理员"
+
+msgid "Supervisor"
+msgstr "主管"
+
+msgid "Client services"
+msgstr "客户服务"
+
+msgid "Account manager"
+msgstr "客户经理"
+
+msgid "Technical staff"
+msgstr "技术人员"
+
+msgid "Reason"
+msgstr "原因"
+
+msgid ""
+"The audit log records the changes and your reason. Leave out patient details."
+msgstr "审计日志会记录更改及其原因。请勿填写患者信息。"
+
+msgid "Menu defaults saved."
+msgstr "菜单默认设置已保存。"
+
+msgid "No changes to save."
+msgstr "没有需要保存的更改。"
+
+msgid "Review the current defaults and save again."
+msgstr "请检查当前默认设置，然后重新保存。"
+
+msgid "Menu defaults"
+msgstr "菜单默认设置"
+
 msgid "Empty field"
 msgstr "空字段"
 
@@ -218,6 +269,27 @@ msgstr "工单"
 msgctxt "portal menu"
 msgid "Notices"
 msgstr "通知"
+
+msgid "Improvement"
+msgstr "改进"
+
+msgid "Documents and staff"
+msgstr "文件与员工"
+
+msgid "Reviews and resources"
+msgstr "评审与资源"
+
+msgid "Ticket configuration"
+msgstr "工单配置"
+
+msgid "Laboratory operations"
+msgstr "实验室运营"
+
+msgid "Access and data"
+msgstr "访问与数据"
+
+msgid "Workspace"
+msgstr "工作区"
 
 msgctxt "notice"
 msgid "Note"
@@ -277,6 +349,15 @@ msgstr "未结工单"
 msgid "Resolved tickets"
 msgstr "已解决的工单"
 
+msgid "Queues"
+msgstr "队列"
+
+msgid "Saved views"
+msgstr "已保存的视图"
+
+msgid "Recently opened tickets"
+msgstr "最近查看的工单"
+
 msgid "Conversation"
 msgstr "对话"
 
@@ -285,6 +366,13 @@ msgstr "回复"
 
 msgid "New reply"
 msgstr "新回复"
+
+msgctxt "ticket lists"
+msgid "Views"
+msgstr "视图"
+
+msgid "Close navigation"
+msgstr "关闭导航"
 
 msgid "Overdue only"
 msgstr "仅显示逾期项"
@@ -342,9 +430,6 @@ msgstr "批号"
 
 msgid "Quantity"
 msgstr "数量"
-
-msgid "Reason"
-msgstr "原因"
 
 msgid "Enter the full count, including any expired stock."
 msgstr "请输入盘点总数，包括已过期的库存。"
@@ -918,6 +1003,28 @@ msgstr "是的，我确定"
 msgid "No, take me back"
 msgstr "不，返回"
 
+msgid "Dashboard"
+msgstr "仪表板"
+
+msgid "Save defaults"
+msgstr "保存默认设置"
+
+msgid ""
+"Choose favorites in display order. Leave a role empty for no defaults. Staff "
+"only see pages they can open."
+msgstr ""
+"请按显示顺序选择收藏的页面。如需为某个角色留空，请勿选择任何页面。员工只能看"
+"到有权访问的页面。"
+
+msgid "Without JavaScript, pages follow the order shown in each list."
+msgstr "关闭 JavaScript 后，页面将按各列表中显示的顺序排列。"
+
+msgid "Current defaults"
+msgstr "当前默认设置"
+
+msgid "None"
+msgstr "无"
+
 msgid "Help"
 msgstr "帮助"
 
@@ -940,13 +1047,42 @@ msgstr "您填写的内容已保留，但密码除外：请重新输入密码。
 msgid "Your entries were kept."
 msgstr "您填写的内容已保留。"
 
+msgid "Clients"
+msgstr "客户"
+
+msgctxt "menu toggle"
+msgid "Favorite"
+msgstr "收藏"
+
+msgid "Menu"
+msgstr "菜单"
+
 msgid "Search menu"
 msgstr "搜索菜单"
+
+#, python-format
+msgid "Search all %(total)s destinations"
+msgstr "搜索全部 %(total)s 个页面"
 
 msgid ""
 "Search by name or purpose. Down arrow moves to the first result. Escape "
 "clears the search."
 msgstr "按名称或用途搜索。按向下键移至第一项结果，按 Esc 清除搜索内容。"
+
+msgid "Matches"
+msgstr "匹配项"
+
+msgid "No matches. Try a name or task."
+msgstr "无匹配项。请尝试输入名称或任务。"
+
+msgid "Sections"
+msgstr "分区"
+
+msgid "Quick access"
+msgstr "快速访问"
+
+msgid "All sections"
+msgstr "所有分区"
 
 msgid "Expand menu"
 msgstr "展开菜单"
@@ -954,11 +1090,44 @@ msgstr "展开菜单"
 msgid "Collapse menu"
 msgstr "收起菜单"
 
-msgid "Matches"
-msgstr "匹配项"
+msgid "Favorites"
+msgstr "收藏夹"
 
-msgid "No matches. Try a name or task."
-msgstr "无匹配项。请尝试输入名称或任务。"
+msgid "No favorites yet."
+msgstr "暂无收藏。"
+
+msgid "Using role defaults"
+msgstr "正在使用角色默认收藏"
+
+msgid "Use role defaults"
+msgstr "使用角色默认收藏"
+
+msgid "Recently viewed"
+msgstr "最近查看"
+
+msgid "No recent pages yet."
+msgstr "暂无最近查看的页面。"
+
+msgid "Ticket actions"
+msgstr "工单操作"
+
+msgid "Advanced search"
+msgstr "高级搜索"
+
+msgid "Loading ticket shortcuts…"
+msgstr "正在加载工单快捷方式…"
+
+msgid "Ticket shortcuts could not load. Reopen the menu to try again."
+msgstr "无法加载工单快捷方式。请重新打开菜单以重试。"
+
+msgid "Saving favorites…"
+msgstr "正在保存收藏…"
+
+msgid ""
+"Select a star to add or remove a favorite. Favorites appear in the top bar "
+"when space allows."
+msgstr ""
+"点击星标即可收藏页面或取消收藏。空间足够时，收藏的页面会显示在顶部栏中。"
 
 msgid "Dismiss"
 msgstr "关闭"
@@ -972,6 +1141,10 @@ msgstr ""
 
 msgid "Times are laboratory local time."
 msgstr "时间为实验室当地时间。"
+
+#, python-format
+msgid "Close %(title)s"
+msgstr "关闭%(title)s"
 
 msgid "Source code"
 msgstr "源代码"
@@ -1028,14 +1201,11 @@ msgstr "退出登录"
 msgid "Skip to main content"
 msgstr "跳到主要内容"
 
-msgid "Menu"
-msgstr "菜单"
+msgid "More favorites"
+msgstr "更多收藏"
 
 msgid "Primary"
 msgstr "主要"
-
-msgid "Close navigation"
-msgstr "关闭导航"
 
 #, python-format
 msgid "Times in %(reader_zone)s. Organization dates use %(organization_zone)s."

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from django.urls import reverse
-from helpers import contrast_failures, field, pick, theme_samples
+from helpers import contrast_failures, field, pick, staff_menu_link, theme_samples
 from playwright.sync_api import expect
 from test_documentation import help_article, open_help
 
@@ -65,14 +65,7 @@ def test_service_risk_reviews(page, sign_in_as, view, request):
         origin=CapaOrigin.PREVENTIVE,
     )
     sign_in_as("supervisor")
-    if view.phone:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu", exact=True
-        ).press("Enter")
-        expect(page.get_by_role("dialog", name="Primary")).to_be_focused()
-    page.get_by_role("list", name="Quality", exact=True).get_by_role(
-        "link", name="Service risks", exact=True
-    ).press("Enter")
+    staff_menu_link(page, "Service risks").press("Enter")
     expect(page).to_have_url(reverse("nonconformance:risk-list"))
     expect(page.get_by_role("link", name=risk.number)).to_be_visible()
     capture("list")

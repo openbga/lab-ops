@@ -421,7 +421,7 @@
   // Bootstrap's offcanvas leaves the opening button's aria-expanded to the page.
   function syncSheetButtons(event, expanded) {
     var sheet = event.target;
-    if (!sheet.classList || !sheet.classList.contains("vr-sheet")) {
+    if (!sheet.classList || !sheet.matches(".vr-sheet, #vr-nav")) {
       return;
     }
     document.querySelectorAll('[data-bs-toggle="offcanvas"][aria-controls="' + sheet.id + '"]').forEach(function (button) {
@@ -672,15 +672,20 @@
   // HTMX transport and server errors: keep the page as it is and say what happened, in a notice
   // where Django messages appear (docs/ui-standards.md section 8: no toasts). The notice markup is
   // server-rendered once in <template id="vr-request-error"> (layouts/document.html).
-  function showRequestError(message) {
+  function showRequestError(message, menu) {
     var template = document.getElementById("vr-request-error");
     var main = document.querySelector(".vr-main");
     if (!template || !main) {
       return;
     }
-    main.querySelectorAll("[data-vr-request-error]").forEach(function (old) { old.remove(); });
+    (menu || main).querySelectorAll("[data-vr-request-error]").forEach(function (old) { old.remove(); });
     var notice = template.content.firstElementChild.cloneNode(true);
     notice.querySelector("[data-vr-notice-text]").textContent = message;
+    if (menu) {
+      // Keep the alert and keyboard focus inside the open menu while a setting is saved.
+      menu.querySelector(".vr-menu-tools").after(notice);
+      return;
+    }
     notice.setAttribute("tabindex", "-1");
     var region = main.querySelector(":scope > .vr-messages");
     if (!region) {
@@ -707,7 +712,7 @@
   // A background request made without HTMX (static/js/preferences.js) reports its failure here.
   document.addEventListener("vr:request-error", function (event) {
     if (event.detail && event.detail.message) {
-      showRequestError(event.detail.message);
+      showRequestError(event.detail.message, document.querySelector("#vr-nav:is(.show, .showing)"));
     }
   });
 

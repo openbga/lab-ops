@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import Group
 from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 LAB_TZ = ZoneInfo("America/New_York")
 
@@ -250,6 +250,49 @@ def contrast_failures(samples: dict) -> list[str]:
 def grid_search(page: Page, label: str):
     """The search box of a list's own filter toolbar (not the finder in the top bar)."""
     return page.get_by_role("search", name=label).get_by_role("searchbox")
+
+
+def resize_navigation(page: Page, width: int, height: int) -> None:
+    """Test the desktop breakpoint with 1200 usable CSS pixels even with a scrollbar."""
+    page.set_viewport_size({"width": width, "height": height})
+    if width == 1200 and not page.evaluate("matchMedia('(min-width: 1200px)').matches"):
+        gutter = page.evaluate("innerWidth - document.documentElement.clientWidth")
+        page.set_viewport_size({"width": width + gutter, "height": height})
+
+
+def open_staff_menu(page: Page) -> Locator:
+    """Open the staff menu from the visible toolbar and wait for the focus trap."""
+    nav = page.locator("#vr-nav")
+    if not page.locator("#vr-nav:is(.show, .showing)").count():
+        page.locator("button[data-bs-toggle=offcanvas][data-bs-target='#vr-nav']:visible").click()
+    expect(page.locator("#vr-nav.show")).to_be_visible()
+    expect(page.locator("#vr-nav:focus-within")).to_be_visible()
+    return nav
+
+
+def staff_menu_link(page: Page, name: str) -> Locator:
+    """Reveal the section containing the named destination, ready to click or press Enter."""
+    nav = open_staff_menu(page)
+    # Quick access may have another copy of the link. Find the original even when hidden.
+    link = nav.locator(".vr-nav-section").get_by_role(
+        "link", name=name, exact=True, include_hidden=True
+    )
+    if not link.is_visible():
+        section = link.evaluate("el => el.closest('.vr-nav-section[data-section]').dataset.section")
+        choose = nav.locator("[data-vr-choose-section]")
+        button = nav.locator(f"[data-vr-section='{section}']")
+        if not button.is_visible() and choose.is_visible():
+            choose.click()
+        button.click()
+    expect(link).to_be_visible()
+    return link
+
+
+def expect_no_staff_link(page: Page, name: str) -> None:
+    """The menu omits this destination, including hidden sections and shortcuts."""
+    nav = page.locator("#vr-nav")
+    expect(nav).to_have_count(1)
+    expect(nav.get_by_role("link", name=name, exact=True, include_hidden=True)).to_have_count(0)
 
 
 def menu_item(page: Page, menu: str, item: str):

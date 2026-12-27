@@ -122,13 +122,26 @@ def test_every_rule_is_closed_where_it_ends():
     assert not stack, f"unclosed: {stack}"
 
 
-def test_staff_rail_is_darker_than_the_adjacent_surfaces_in_both_themes():
+def test_menu_selection_contrasts_with_both_staff_surfaces_in_each_theme():
     head = without_comments(APP_CSS.read_text().partition(BASE)[0])
-    palettes = re.findall(r"\.vr-staff\s*\{([^{}]+)\}", head)
-    assert len(palettes) == 2
-    for palette in palettes:
-        colours = dict(re.findall(r"--vr-([\w-]+):\s*#([\da-f]{6});", palette))
-        rail = bytes.fromhex(colours["rail-bg"])
-        for name in ("paper", "topbar-bg"):
-            surface = bytes.fromhex(colours[name])
-            assert all(r < s for r, s in zip(rail, surface, strict=True)), (name, palette)
+
+    def relative_luminance(palette, name):
+        match = re.search(rf"--vr-{name}:\s*#([\da-f]{{6}});", palette)
+        channels = [c / 255 for c in bytes.fromhex(match[1])]
+        red, green, blue = [
+            c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels
+        ]
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+    staff = re.findall(r"\.vr-staff\s*\{([^{}]+)\}", head)
+    assert len(staff) == 2
+    for scheme, shell in zip(("light", "dark"), staff, strict=True):
+        palette = head.split(f'[data-bs-theme="{scheme}"] {{', 1)[1].split("}", 1)[0]
+        current = relative_luminance(palette, "shell-current")
+        for source, colour, minimum in (
+            (shell, "paper", 3),
+            (palette, "surface", 3),
+            (palette, "on-shell-current", 4.5),
+        ):
+            low, high = sorted((current, relative_luminance(source, colour)))
+            assert (high + 0.05) / (low + 0.05) >= minimum, (scheme, colour)

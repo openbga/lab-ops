@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from django.urls import reverse
-from helpers import field, pick
+from helpers import expect_no_staff_link, field, pick, staff_menu_link
 from playwright.sync_api import expect
 from test_checklists import action, open_dialog, submit
 from test_documentation import help_id, open_help
@@ -122,9 +122,18 @@ def test_admin_can_pause_inventory_and_keep_the_lots(page, sign_in_as):
     lot = Lot.objects.get(number="GL-042")
     record = reverse("inventory:lot", args=[lot.pk])
     overview = reverse("locations:overview")
-    menu = page.locator("#vr-nav").get_by_role("link", name="Inventory", exact=True)
     page.goto(overview)
-    expect(menu).to_be_visible()
+    staff_menu_link(page, "Inventory")
+    menu = page.locator("#vr-nav")
+    expect(menu.get_by_text("Reviews and resources", exact=True)).to_be_visible()
+    # A saved shortcut must respect the module switch on every load.
+    pin = menu.locator('.vr-nav-section [data-vr-destination="inventory"]').get_by_role("button")
+    with page.expect_response("**/preferences/") as saved:
+        pin.press("Space")
+    assert saved.value.ok
+    expect(pin).to_have_attribute("aria-pressed", "true")
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
     modules = page.get_by_role("region", name=re.compile("^Optional modules"))
     for command, reason in [
         ("Turn off", "Pause stock entry while reviewing the register."),
@@ -137,12 +146,14 @@ def test_admin_can_pause_inventory_and_keep_the_lots(page, sign_in_as):
         expect(dialog).to_be_hidden()
         expect(page.get_by_role("region", name="Recent changes")).to_contain_text(reason)
         if command == "Turn off":
-            expect(menu).to_have_count(0)
+            expect_no_staff_link(page, "Inventory")
+            expect(page.locator(f'header a[href="{register}"]')).to_have_count(0)
             assert page.goto(register).status == 404
             assert page.goto(record).status == 404
             page.goto(overview)
-    expect(menu).to_be_visible()
-    menu.click()
+    link = staff_menu_link(page, "Inventory")
+    expect(pin).to_have_attribute("aria-pressed", "true")
+    link.press("Enter")
     open_record(page, "GLOVE-M")
     open_record(page, "GL-042")
     expect(page.get_by_text("Change -4 · Balance 6 boxes")).to_be_visible()

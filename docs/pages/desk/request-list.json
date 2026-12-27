@@ -25,7 +25,7 @@
     {
       "title": "Find a ticket",
       "steps": [
-        "To search across your queues, choose [[All tickets]] first.",
+        "Choose [[All tickets]] to search across queues. To open it with [[More filters]] expanded, choose [[Menu]], then [[Advanced search]] under [[Quick access]] or [[Service desk]].",
         "Type a number, subject, organization, contact, caller or reference in [[Search]] and select [[Apply]].",
         "To find tagged tickets, open [[More filters]], choose a [[Tag]] and select [[Apply]].",
         "To narrow by location, open [[More filters]]. Where available, [[Region]], [[Performing laboratory]] and [[Group by]] appear first. Choose either location filter or both, then select [[Apply]]."
@@ -44,7 +44,7 @@
       "title": "Keep a list you use often",
       "steps": [
         "Set the filters and sort you want, then select [[Save view]].",
-        "Name it and choose who sees it. Look for it under [[Saved views]]."
+        "Name it and choose who sees it. Look for it under [[Saved views]]. On smaller screens, open [[Views]] first."
       ]
     }
   ],
@@ -65,7 +65,7 @@
       "items": [
         {
           "label": "Queues and Views",
-          "description": "Choose a view in the Queues column beside the list. Below 1200 pixels wide, open Views instead. The current view is highlighted. Each count includes the view's saved filters and ignores any extra filters you apply on this page. Counts and rows reflect the same moment. Reload to see later changes."
+          "description": "At 1200 pixels or wider, the Queues column stays beside the ticket list as you scroll. The list fills the remaining width. On smaller screens, open Views for a menu of the same queues, saved views and counts. If JavaScript is off, the Views link shows them on the page. Select Close navigation to hide them. The current view is highlighted. Each count includes the view's saved filters and ignores any extra filters you apply on this page. Counts and rows reflect the same moment. Reload to see later changes."
         },
         {
           "label": "My open",
@@ -163,7 +163,7 @@
       "items": [
         {
           "label": "Keyboard shortcuts",
-          "description": "Enable this choice in Display. Use unmodified letters. They pause in fields, menus and dialogs. All actions are also available through the ordinary controls."
+          "description": "When the top bar shows Find, press / outside a text field to focus it. Enable this choice in Display. Use unmodified letters. They pause in fields, menus and dialogs. All actions are also available through the ordinary controls."
         },
         {
           "label": "J and K",
@@ -450,6 +450,8 @@
     "desk/saved_views.py",
     "desk/selectors.py",
     "desk/templates/desk/request_list.html",
+    "templates/includes/nav_staff.html",
+    "core/templatetags/navigation.py",
     "service_levels/selectors.py",
     "docs/workflows.md",
     "clients/account_filters.py",

@@ -7,7 +7,7 @@ import re
 import pytest
 from conftest import NARROW, Lab, View
 from django.urls import reverse
-from helpers import field, pick, sign_in
+from helpers import expect_no_staff_link, field, pick, sign_in, staff_menu_link
 from playwright.sync_api import Page, expect
 from test_phone_layout import check
 
@@ -84,9 +84,9 @@ def test_the_quality_pages_fit_a_phone(page: Page, demo: Lab):
 def test_switching_the_module_off_hides_it_and_keeps_its_records(page: Page, demo: Lab):
     count = Nonconformance.objects.count()
     sign_in(page, "demo_admin", demo.password)
-    expect(page.get_by_role("link", name="Nonconformances", exact=True)).to_be_visible()
+    expect(staff_menu_link(page, "Nonconformances")).to_be_visible()
     overview = reverse("locations:overview")
-    page.get_by_role("link", name="Regions and laboratories", exact=True).click()
+    staff_menu_link(page, "Regions and laboratories").click()
     modules = page.get_by_role("region", name=re.compile("^Optional modules"))
     # The demonstration has two modules on (controlled documents too): this one is turned off.
     modules.get_by_role("link", name=re.compile("^Turn off Nonconformance")).click()
@@ -99,7 +99,7 @@ def test_switching_the_module_off_hides_it_and_keeps_its_records(page: Page, dem
     expect(modules).to_contain_text("Off")
     history = page.get_by_role("region", name="Recent changes")
     expect(history).to_contain_text(paused)
-    expect(page.get_by_role("link", name="Nonconformances", exact=True)).to_have_count(0)
+    expect_no_staff_link(page, "Nonconformances")
     response = page.goto("/quality/nonconformances/")
     assert response.status == 404
     assert Nonconformance.objects.count() == count
@@ -110,6 +110,6 @@ def test_switching_the_module_off_hides_it_and_keeps_its_records(page: Page, dem
     field(dialog, "Reason").fill(resumed)
     dialog.get_by_role("button", name=re.compile("^Turn on")).click()
     expect(page).to_have_url(re.compile(rf"{re.escape(overview)}$"))
-    expect(page.get_by_role("link", name="Nonconformances", exact=True)).to_be_visible()
     expect(history).to_contain_text(resumed)
+    expect(staff_menu_link(page, "Nonconformances")).to_be_visible()
     assert page.goto("/quality/nonconformances/").status == 200

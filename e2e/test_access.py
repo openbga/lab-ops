@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from conftest import DESKTOP, NARROW, Lab
 from django.urls import reverse
-from helpers import sign_in, sign_out
+from helpers import expect_no_staff_link, open_staff_menu, sign_in, sign_out, staff_menu_link
 from playwright.sync_api import Page, expect
 
 from locations.models import INITIAL_LABORATORY_ID
@@ -70,7 +70,7 @@ def test_client_lands_in_portal_and_cannot_use_staff_routes(page: Page, sign_in_
         ["Home", "Tickets", "Notices", "Instructions"]
     )
     # Staff navigation is absent, and staff URLs are refused by the server.
-    expect(page.get_by_role("link", name="Client organizations")).to_have_count(0)
+    expect(page.locator("#vr-nav")).to_have_count(0)
     for path in (
         "/clients/",
         "/clients/new/",
@@ -117,18 +117,15 @@ def test_portal_account_sees_only_its_own_organization_and_staff_have_no_portal(
 def test_role_menu_on_desktop_and_mobile(page: Page, sign_in_as, request, viewport, role, absent):
     page.set_viewport_size(viewport)
     sign_in_as(role)
-    nav = page.locator("#vr-nav")  # Bootstrap exposes the open mobile rail as a dialog.
-    mobile = viewport == NARROW
-    if mobile:
-        page.get_by_role("button", name="Menu", exact=True).click()
-    expect(nav).to_be_visible()
+    nav = open_staff_menu(page)
     for label in absent:
-        expect(nav.get_by_role("link", name=label, exact=True)).to_have_count(0)
+        expect_no_staff_link(page, label)
     # Only the demonstration supervisor has both the patient information grant
     # and the separate capability for Audit review.
     reviews = role == "supervisor"
-    expect(nav.locator(".vr-nav-heading")).to_have_text(
+    expect(nav.locator(".vr-nav-section .vr-nav-heading")).to_have_text(
         [
+            "Workspace",
             "Service desk",
             "Clients",
             "Quality",
@@ -137,11 +134,15 @@ def test_role_menu_on_desktop_and_mobile(page: Page, sign_in_as, request, viewpo
         ]
     )
     for label in STAFF_ITEMS + (ADMIN_ONLY if role == "admin" else []):
-        expect(nav.get_by_role("link", name=label, exact=True)).to_be_visible()
-    expect(nav.get_by_role("link", name="Audit review", exact=True)).to_have_count(int(reviews))
+        expect(staff_menu_link(page, label)).to_be_visible()
+    expect(
+        nav.locator(".vr-nav-section").get_by_role(
+            "link", name="Audit review", exact=True, include_hidden=True
+        )
+    ).to_have_count(int(reviews))
     destination = "Client organizations"
-    link = nav.get_by_role("link", name=destination, exact=True)
-    # Keyboard activation works in the responsive menu as well as the desktop rail.
+    link = staff_menu_link(page, destination)
+    # Keyboard activation works in the menu on both desktop and phone.
     link.focus()
     expect(link).to_be_focused()
     if output := request.config.getoption("--screenshots-dir"):
@@ -150,15 +151,10 @@ def test_role_menu_on_desktop_and_mobile(page: Page, sign_in_as, request, viewpo
         page.screenshot(path=directory / f"menu-{role}-{viewport['width']}.png")
     link.press("Enter")
     expect(page.get_by_role("heading", level=1, name=destination, exact=True)).to_be_visible()
-    if mobile:
-        page.get_by_role("button", name="Menu", exact=True).click()
-    expect(nav.get_by_role("link", name=destination, exact=True)).to_have_attribute(
-        "aria-current", "page"
-    )
-    if mobile:
-        expect(nav).to_have_class(re.compile(r"\bshow\b"))
-        nav.press("Escape")
-        expect(nav).to_be_hidden()
+    current = staff_menu_link(page, destination)
+    expect(current).to_have_attribute("aria-current", "page")
+    page.keyboard.press("Escape")
+    expect(nav).to_be_hidden()
     page.locator(".vr-topbar [data-vr-documentation-toggle]").click()
     panel = page.locator("#vr-documentation")
     expect(panel).to_be_visible()

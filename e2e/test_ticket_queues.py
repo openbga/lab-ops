@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from django.urls import reverse
 from django.utils import timezone
-from helpers import make_user, sign_in
+from helpers import contrast_failures, make_user, resize_navigation, sign_in, theme_samples
 from playwright.sync_api import expect
 
 from accounts.models import User
@@ -27,38 +27,75 @@ def test_queues_and_views_open_the_same_tickets(page, sign_in_as, scheme):
         filters={"view": "all", "q": "Synthetic missing ticket 824711"},
     )
     page.goto(reverse("desk:request-list"))
-    column = page.get_by_role("navigation", name="Queues")
-    opener = page.get_by_role("button", name="Views", exact=True)
-    menu = page.locator(".vr-view-menu")
+    queues = page.get_by_role("navigation", name="Queues", exact=True)
+    column = page.locator("#vr-context")
+    opener = queues.get_by_role("button", name="Views", exact=True)
+    menu = queues.locator(".vr-view-menu")
+    current = queues.locator('[aria-current="page"]')
     for width in (1366, 1199, 1200, 430, 360):
-        page.set_viewport_size({"width": width, "height": 844})
+        resize_navigation(page, width, 844)
+        expect(queues).to_be_visible()
         if width >= 1200:
             expect(opener).to_be_hidden()
             expect(column).to_be_visible()
+            expect(column).to_have_css("position", "sticky")
             picker = column
         else:
             expect(column).to_be_hidden()
+            expect(opener).to_be_visible()
+            expect(opener).to_have_attribute("aria-expanded", "false")
+            expect(menu).to_be_hidden()
+            expect(queues.get_by_role("link")).to_have_count(0)
             opener.press("Enter")
+            expect(opener).to_have_attribute("aria-expanded", "true")
             expect(menu).to_be_visible()
             picker = menu
-        current = picker.locator('[aria-current="page"]')
+        samples = theme_samples(page)
+        assert "context count" in samples["pairs"]
+        assert not contrast_failures(samples)
         expect(current).to_have_count(1)
         expect(current).to_have_text(re.compile(r"^My open\s+\d+$"))
         link = picker.get_by_role("link", name=f"{saved.name} Everyone 0", exact=True)
         link.focus()
+        expect(link).to_be_focused()
         expect(link).to_be_in_viewport()
+        expect(link.get_by_text("0", exact=True)).to_be_in_viewport()
         if width < 576:
             assert link.bounding_box()["height"] >= 44
+            assert picker.bounding_box()["width"] >= width * 0.8
         assert picker.evaluate("el => el.scrollWidth <= el.clientWidth")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        link.press("Enter")
+        page.keyboard.press("Enter")
         expect(page.get_by_role("heading", level=1)).to_have_text(saved.name)
         expect(page.locator(".vr-empty-body")).to_be_visible()
         if width < 1200:
+            expect(menu).to_be_hidden()
             opener.press("Enter")
+            expect(menu).to_be_visible()
+        expect(current).to_have_count(1)
         expect(current).to_have_text(f"{saved.name} Everyone 0")
         picker.get_by_role("link", name=re.compile(r"^My open\s")).press("Enter")
         expect(page.get_by_role("heading", level=1)).to_have_text("My open")
+        if width < 1200:
+            opener.press("Enter")
+            current.press("Escape")
+            expect(menu).to_be_hidden()
+            expect(opener).to_be_focused()
+            expect(opener).to_have_attribute("aria-expanded", "false")
+    # The same queue stays focused when the open picker becomes a column.
+    resize_navigation(page, 1199, 844)
+    opener.press("Enter")
+    menu.get_by_role("link", name=re.compile("^All tickets ")).focus()
+    resize_navigation(page, 1200, 844)
+    expect(page.locator("#vr-views.show")).to_have_count(0)
+    expect(column.get_by_role("link", name=re.compile("^All tickets "))).to_be_focused()
+    page.keyboard.press("Control+k")
+    expect(page.locator("#vr-menu-search")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(column.get_by_role("link", name=re.compile("^All tickets "))).to_be_focused()
+    resize_navigation(page, 1199, 844)
+    expect(opener).to_be_focused()
+    expect(opener).to_have_attribute("aria-expanded", "false")
     page.get_by_role("button", name="Help", exact=True).click()
     help_drawer = page.get_by_role("dialog", name="Page documentation")
     expect(help_drawer).to_contain_text("Choose another view under Queues")

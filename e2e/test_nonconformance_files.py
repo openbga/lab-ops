@@ -87,6 +87,7 @@ def test_the_owner_adds_a_file_and_downloads_it(page: Page, demo: Lab, view: Vie
     if view.phone:
         page.keyboard.press("Escape")
         expect(page.get_by_role("dialog", name="On this page")).to_be_hidden()
+        expect(page.get_by_role("button", name="On this page")).to_be_focused()
     stored = RecordFile.objects.get(nonconformance=nc, original_name="synthetic-log.txt")
     assert stored.added_by.username == "demo_technical"
     with page.expect_download() as download:

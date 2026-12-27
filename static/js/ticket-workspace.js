@@ -288,6 +288,31 @@
   settings.hidden = false;
   display();
 
+  // The staff menu opens the existing All tickets filters, including in split view.
+  function advancedSearch() {
+    if (location.hash !== "#ticket-filters") return;
+    var menu = document.querySelector("#vr-nav.show");
+    if (menu) {
+      menu.addEventListener("hidden.bs.offcanvas", advancedSearch, { once: true });
+      window.bootstrap.Offcanvas.getInstance(menu).hide();
+      return;
+    }
+    window.history.replaceState(history.state, "", location.pathname + location.search);
+    var more = list.querySelector(".vr-grid-more");
+    if (more) window.bootstrap.Collapse.getOrCreateInstance(more, { toggle: false }).show();
+    var search = list.querySelector('.vr-grid-search input[type="search"]');
+    function focus() { if (search) search.focus(); }
+    if (filter.getClientRects().length && !split()) {
+      list.querySelector(".vr-grid-sheet").addEventListener("shown.bs.offcanvas", focus, { once: true });
+      filter.click();
+    } else {
+      if (split() && !list.classList.contains("show-filters")) filter.click();
+      focus();
+    }
+  }
+  window.addEventListener("hashchange", advancedSearch);
+  window.addEventListener("DOMContentLoaded", advancedSearch);
+
   function restore() {
     var id = ticketAtAddress();
     if (id === active) return;

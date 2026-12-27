@@ -416,7 +416,7 @@ def test_the_page_shows_coverage_waiting_and_removed_items(client, pages, progra
     removed = add(programme, aud, area="Dropped area")
     remove(programme, aud, removed, reason="No longer in scope.")
     client.force_login(sup)
-    body = text(client.get(pages["programme-detail"]))
+    body = main(client.get(pages["programme-detail"]))
     assert "Waiting for approval" in body
     assert "Removed items" in body and "No longer in scope." in body
     assert "Not yet due" in body or "Due" in body or "Overdue" in body

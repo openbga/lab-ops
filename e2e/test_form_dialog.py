@@ -1445,6 +1445,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         "jobs:settings-edit": reverse("jobs:settings-edit"),
         "desk:rating-settings": reverse("desk:rating-settings"),
         "dashboard-settings": reverse("dashboard-settings"),
+        "menu-defaults": reverse("menu-defaults"),
         "lab-contact-edit": reverse("lab-contact-edit", args=[laboratory_id, "privacy"]),
         "session-limits-edit": reverse("session-limits-edit", args=["portal"]),
         "second-factor-edit": reverse("second-factor-edit"),

@@ -18,6 +18,7 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django.urls import NoReverseMatch, get_resolver, reverse
 from django.urls.resolvers import URLResolver
+from django.utils import translation
 from django.views.defaults import bad_request
 
 from accounts.models import User
@@ -25,6 +26,7 @@ from clients.models import Client
 from core.templatetags.navigation import (
     ACCOUNT_ROUTES,
     ITEMS,
+    MENU_GROUPS,
     MENU_TABS,
     PORTAL_NAV,
     ROUTE_ITEMS,
@@ -90,6 +92,7 @@ NON_PAGE_ROUTES = {
     "desk:request-follow",
     "desk:request-take",
     "desk:category-guidance",
+    "desk:menu-workspace",  # The open staff menu’s ticket links and counts
     "desk:view-delete",
     "desk:view-move",
     "teams:member-remove",
@@ -352,6 +355,10 @@ def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
     grouped = [key for _, _, keys in STAFF_SECTIONS for key in keys]
     assert len(grouped) == len(set(grouped))
     assert set(grouped) == set(STAFF_MENU_ROLES) == STAFF_KEYS
+    sections = {key: items for key, _, items in STAFF_SECTIONS}
+    for section, groups in MENU_GROUPS.items():
+        rendered = [item for _, items in groups for item in items]
+        assert sorted(rendered) == sorted(sections[section])
 
 
 # Every staff role reads these.
@@ -432,6 +439,9 @@ def test_staff_menu_matches_work_capabilities_and_every_destination_opens(client
     for key, label, keys in STAFF_SECTIONS:
         if label:
             assert (f'id="vr-nav-{key}"' in nav) == bool(set(keys) & ROLE_MENUS[role])
+    for groups in MENU_GROUPS.values():
+        for heading, keys in groups:
+            assert (f">{heading}</p>" in nav) == bool(set(keys) & ROLE_MENUS[role])
     for url in sidebar_links(response):
         assert client.get(url).status_code == 200, (role, url)
 
@@ -492,6 +502,36 @@ def test_report_link_follows_current_team_leadership(client, staff):
     assert url not in sidebar_links(client.get(dashboard))
     assert client.get(url).status_code == 403
     assert client.get(approvals).status_code == 403
+
+
+def test_role_favorites_follow_the_menu_on_every_request(client, staff):
+    from core.models import Lab, LabModule
+
+    user = staff("favorites", "technical")
+    client.force_login(user)
+    dashboard = reverse("dashboard")
+    lab, _ = Lab.objects.update_or_create(
+        pk=1,
+        defaults={
+            "name": "Example",
+            "menu_defaults": {
+                "admin": ["menu-defaults"],
+                "technical": ["requests", "audit-review", "training", "desk-reports", "due"],
+            },
+        },
+    )
+    # A configuration never grants reporting access or an explicit capability.
+    response = client.get(dashboard)
+    assert 'data-vr-defaults="requests training due"' in response.text
+    assert 'href="/menu-defaults/"' not in response.text
+    user.user_permissions.add(
+        Permission.objects.get(content_type__app_label="accounts", codename="review_audit_records")
+    )
+    LabModule.objects.filter(key="training").update(is_enabled=False)
+    assert 'data-vr-defaults="requests audit-review due"' in client.get(dashboard).text
+    lab.menu_defaults = {"technical": []}
+    lab.save(update_fields=["menu_defaults"])
+    assert 'data-vr-defaults=""' in client.get(dashboard).text
 
 
 def test_combined_roles_and_revocations_change_the_next_menu(client, staff):
@@ -715,3 +755,15 @@ def test_context_links_keep_their_group_and_count():
     assert text(nav) == "Queues System All 12 Saved A & B 0"
     assert "offcanvas" not in nav
     assert not render_to_string("includes/context_nav.html", {"items": []}).strip()
+
+
+@translation.override("fr")
+def test_destination_controls_use_the_account_language():
+    nav = render_to_string("includes/context_nav.html", {"anchors": [("org", "Organization")]})
+    assert 'aria-label="Sur cette page"' in nav
+    assert 'aria-label="Fermer Sur cette page"' in nav
+    assert 'id="vr-context-title">Sur cette page</h2>' in nav
+    items = [{"label": "All", "url": "/all/", "count": 12}]
+    picker = render_to_string("includes/context_nav.html", {"items": items})
+    assert 'aria-label="Vues"' in picker
+    assert text(picker) == "Vues All 12"

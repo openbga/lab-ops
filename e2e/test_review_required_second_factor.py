@@ -67,7 +67,8 @@ def test_portal_enrolment_names_the_reason_and_omits_work_navigation(page, demo,
     )
     expect(main.get_by_role("link", name="Set up authenticator app")).to_be_visible()
     expect(main.get_by_role("button", name="Sign out")).to_be_visible()
-    for name in ("Primary", "Quick actions", "Portal"):
+    expect(page.locator("#vr-nav")).to_have_count(0)
+    for name in ("Quick actions", "Portal"):
         expect(page.get_by_role("navigation", name=name, exact=True)).to_have_count(0)
     expect(page.get_by_role("searchbox")).to_have_count(0)
     expect(page.get_by_role("link", name="What's new")).to_have_count(0)

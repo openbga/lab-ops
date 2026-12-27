@@ -10,7 +10,7 @@ from threading import Event
 from urllib.parse import urlencode
 
 import pytest
-from helpers import sign_in
+from helpers import open_staff_menu, sign_in
 from playwright.sync_api import expect
 from test_review_audit_review_verify import sheet_routes
 
@@ -175,6 +175,7 @@ def test_second_display_choice_survives_leaving_before_the_first_response(
     working.goto("/clients/")
     try:
         if control == "sidebar":
+            open_staff_menu(working)
             working.get_by_role("button", name="Collapse menu").click()
             assert first_saved.wait(5)
             working.get_by_role("button", name="Expand menu").click()
@@ -192,6 +193,7 @@ def test_second_display_choice_survives_leaving_before_the_first_response(
     latest_saved.wait(3)
     page.goto("/clients/")
     if control == "sidebar":
+        open_staff_menu(page)
         expect(page.get_by_role("button", name="Collapse menu")).to_be_visible()
     else:
         page.get_by_role("button", name="Columns", exact=True).click()
@@ -208,6 +210,8 @@ def test_two_tabs_keep_the_last_sidebar_choice_when_an_earlier_request_arrives_l
     page.goto("/clients/")
     later = page.context.new_page()
     later.goto("/requests/")
+    open_staff_menu(page)
+    open_staff_menu(later)
     delayed = []
     page.route("**/preferences/", lambda route: delayed.append(route))
     with page.expect_request(lambda request: request.url.endswith("/preferences/")):
@@ -225,6 +229,7 @@ def test_two_tabs_keep_the_last_sidebar_choice_when_an_earlier_request_arrives_l
         delayed[0].continue_()
     assert earlier.value.status == 204
     later.reload()
+    open_staff_menu(later)
     expect(later.get_by_role("button", name="Collapse menu")).to_be_visible()
 
 
@@ -251,9 +256,12 @@ def test_sidebar_and_column_saves_are_independent_and_recover_after_refusal(page
         else:
             route.continue_()
 
+    open_staff_menu(page)
     page.route("**/preferences/", hold_sidebar_only)
     with page.expect_request(lambda r: r.url.endswith("/preferences/")):
         page.get_by_role("button", name="Collapse menu").click()
+    page.keyboard.press("Escape")
+    expect(page.locator("#vr-nav")).to_be_hidden()
     page.get_by_role("button", name="Columns", exact=True).click()
     city = page.get_by_role("checkbox", name="City", exact=True)
     with page.expect_response(lambda r: r.url.endswith("/preferences/")) as refused:

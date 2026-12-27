@@ -35,8 +35,16 @@ def test_keyboard_triage(page: Page, view: View, sign_in_as):
     expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
     expect(boxes.first).not_to_be_checked()
 
+    lookup = page.locator("#vr-lookup-q")
+    page.keyboard.press("/")
+    expect(lookup).not_to_be_focused()
     toggle(page, "Keyboard shortcuts")
     page.reload()
+    if not view.phone:
+        page.keyboard.press("/")
+        expect(lookup).to_be_focused()
+        lookup.press("/")
+        expect(lookup).to_have_value("/")
     page.get_by_role("button", name="Help", exact=True).click()
     page.keyboard.press("j")
     expect(page.locator(".vr-ticket-highlight")).to_have_count(0)

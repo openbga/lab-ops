@@ -36,6 +36,10 @@
     },
     // value null removes the setting (back to the page's defaults).
     set: function (key, value) {
+      function notSaved(outcome) {
+        // The recent list updates in the background. A failed update must not interrupt typing.
+        if (key !== "nav.recent") reportFailure(outcome);
+      }
       if (value === null) {
         delete all()[key];
       } else {
@@ -95,7 +99,7 @@
       "page to see what is saved.",
   };
 
-  function notSaved(outcome) {
+  function reportFailure(outcome) {
     document.dispatchEvent(
       new CustomEvent("vr:request-error", { detail: { message: NOT_SAVED[outcome] } })
     );

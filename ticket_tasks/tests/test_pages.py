@@ -1,6 +1,7 @@
 import pytest
 from django.urls import reverse
 
+from tests.page_helpers import table_body
 from ticket_tasks import services
 from ticket_tasks.models import Recipe, Task
 
@@ -58,8 +59,9 @@ def test_ticket_actions_lists_and_workflow(
         page = client.get(path, {"overdue": "1"})
         assert page.status_code == 200
         assert list(page.context["page_obj"]) == [task]
-        assert b"Overdue" in page.content and b"Confirm address" in page.content
-        assert ticket.subject in page.text
+        rows = table_body(page.text)
+        assert "Overdue" in rows and "Confirm address" in rows
+        assert ticket.subject in rows
         assert list(client.get(path, {"q": "billing"}).context["page_obj"]) == [task]
         missing = client.get(path, {"q": "Other task"})
         assert not list(missing.context["page_obj"])

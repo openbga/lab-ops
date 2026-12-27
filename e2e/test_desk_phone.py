@@ -53,7 +53,6 @@ def test_ticket_subject_uses_the_whole_header_above_the_actions(page: Page, demo
     page.set_viewport_size({"width": 1157, "height": 840})
     sign_in(page, "demo_supervisor", demo.password)
     page.goto(f"/requests/{ticket.pk}/")
-    page.get_by_role("button", name="Collapse menu").click()
     title = page.get_by_role("heading", level=1, name=f"{ticket.number} {ticket.subject}")
     page.evaluate("document.fonts.ready")
     box = title.bounding_box()

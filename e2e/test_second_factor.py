@@ -7,7 +7,7 @@ import re
 
 import pytest
 from conftest import DESKTOP, NARROW
-from helpers import field, sign_in, sign_out
+from helpers import field, open_staff_menu, sign_in, sign_out
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
@@ -77,7 +77,7 @@ def test_a_required_person_sets_up_an_app_and_goes_on(page: Page, demo, view):
     expect(main).to_contain_text(
         "The laboratory requires a second factor of the Client services role"
     )
-    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+    expect(page.locator("#vr-nav")).to_have_count(0)
     expect(page.get_by_role("navigation", name="Quick actions")).to_have_count(0)
     expect(page.get_by_role("button", name="Menu")).to_have_count(0)
     assert page.evaluate(OVERFLOW) <= 0
@@ -101,8 +101,7 @@ def test_a_required_person_sets_up_an_app_and_goes_on(page: Page, demo, view):
     expect(page).to_have_url(re.compile(r"/requests/\?view=all$"))
     if view.phone:
         expect(page.get_by_role("navigation", name="Quick actions")).to_be_visible()
-    else:
-        expect(page.get_by_role("navigation", name="Primary")).to_be_visible()
+    open_staff_menu(page)
     user = User.objects.get(username="demo_client_services")
     assert user.authenticator_set.filter(type="totp").exists()
     assert page.console_errors == []
@@ -112,5 +111,7 @@ def test_a_person_the_rule_does_not_cover_is_not_held(page: Page, demo):
     SecondFactorRule.objects.create(pk=1, roles=["client_services"], revision=1)
     sign_in(page, "demo_technical", demo.password)
     expect(page).not_to_have_url(re.compile(r"/account/second-factor/"))
-    expect(page.get_by_role("navigation", name="Primary")).to_be_visible()
+    nav = open_staff_menu(page)
+    page.keyboard.press("Escape")
+    expect(nav).to_be_hidden()
     sign_out(page)

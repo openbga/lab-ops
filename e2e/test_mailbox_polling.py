@@ -10,7 +10,7 @@ import pytest
 from conftest import View
 from django.contrib.auth.models import Permission
 from django.urls import reverse
-from helpers import field, make_user, pick, sign_in, sign_out
+from helpers import field, make_user, pick, sign_in, sign_out, staff_menu_link
 from mail_dialogs import BODY, MAILBOX, SENDER, SUBJECT
 from playwright.sync_api import Page, expect
 from test_ticket_mail_pages import capture, no_sideways_scroll
@@ -91,13 +91,8 @@ def mailbox_lab(settings, monkeypatch):
     return password, commands
 
 
-def open_from_sidebar(page, view, name, route):
-    if view.phone:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu", exact=True
-        ).press("Enter")
-        expect(page.get_by_role("dialog", name="Primary")).to_be_focused()
-    page.locator("#vr-nav").get_by_role("link", name=name, exact=True).press("Enter")
+def open_from_menu(page, name, route):
+    staff_menu_link(page, name).press("Enter")
     expect(page).to_have_url(reverse(route))
 
 
@@ -117,7 +112,7 @@ def check_help(surface, article_id, text):
 def test_schedule_review_and_release_pop3_message(page: Page, view: View, mailbox_lab):
     password, commands = mailbox_lab
     sign_in(page, "mailbox_admin", password)
-    open_from_sidebar(page, view, "Ticket email", "ticket_mail:settings")
+    open_from_menu(page, "Ticket email", "ticket_mail:settings")
     main = page.get_by_role("main")
     settings_panel = main.get_by_role("region", name="Current settings")
     expect(settings_panel.get_by_text("Incoming mail", exact=True)).to_be_visible()
@@ -166,7 +161,7 @@ def test_schedule_review_and_release_pop3_message(page: Page, view: View, mailbo
     sign_out(page, who=r"^(E2E mailbox_admin|Account)$")
 
     sign_in(page, "mailbox_supervisor", password)
-    open_from_sidebar(page, view, "Held email", "ticket_mail:held")
+    open_from_menu(page, "Held email", "ticket_mail:held")
     expect(main.get_by_role("heading", level=1, name="Held email", exact=True)).to_be_visible()
     item_link = page.get_by_role("link", name=f"Email {message.pk}", exact=True)
     row = main.get_by_role("row").filter(has=item_link)
@@ -220,7 +215,7 @@ def test_schedule_review_and_release_pop3_message(page: Page, view: View, mailbo
 
     page.reload()
     expect(main.get_by_text("No held email", exact=True)).to_be_visible()
-    open_from_sidebar(page, view, "Tickets", "desk:request-list")
+    open_from_menu(page, "Tickets", "desk:request-list")
     queues = page.get_by_role("navigation", name="Queues")
     if view.phone:
         page.get_by_role("button", name="Views", exact=True).press("Enter")

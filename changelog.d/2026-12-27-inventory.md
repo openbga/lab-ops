@@ -5,6 +5,7 @@ impact: high
 title: Track internal supplies in Inventory
 area: Inventory
 link: inventory:list
+pr: 285
 ---
 Staff can check stock by laboratory and lot, spot shortages and expiry dates, and trace receipts, issues and recounts.
 

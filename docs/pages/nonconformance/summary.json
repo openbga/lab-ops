@@ -47,7 +47,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "This page exists only while the optional nonconformance module is on; otherwise it answers Not found. Every staff role can open it; client portal accounts and accounts without a staff role are refused. It is the Summary tab next to Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends and Recurrences, under Quality in the sidebar.",
+        "This page exists only while the optional nonconformance module is on; otherwise it answers Not found. Every staff role can open it; client portal accounts and accounts without a staff role are refused. It is the Summary tab next to Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends and Recurrences, under Quality in the staff menu.",
         "Every table is counted from one reading of the records, at the moment the page opens, over the same twelve months: the current calendar month and the eleven before it, in the laboratory's time zone. Reload the page to count again."
       ],
       "items": [

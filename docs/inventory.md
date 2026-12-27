@@ -12,9 +12,10 @@ records, chemical safety records and purchasing in its own systems.
 ## Try the demonstration
 
 Start with a [fresh local demonstration](../README.md#local-development) of this version.
-Sign in as `demo_supervisor` with the password chosen for the demonstration. Open
-**Quality → Inventory** at `/inventory/`. Use synthetic data only. On a shared demonstration,
-another visitor may already have changed the balances.
+Sign in as `demo_supervisor` with the demonstration password.
+Open **Menu → Quality → Inventory** at `/inventory/`. On a phone, tap **Sections** in the menu
+to find **Quality**.
+Use synthetic data only. Another visitor may have changed the balances on a shared demo.
 
 | Item | Available at the start | What to check |
 | --- | ---: | --- |

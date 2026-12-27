@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from nonconformance import proficiency
 from nonconformance.models import Nonconformance, ProficiencyEvent
+from nonconformance.tests.test_pages import main
 from nonconformance.tests.test_proficiency_domain import (
     details as details,
 )
@@ -140,7 +141,7 @@ def test_register_filters_use_either_assignment_and_keep_inactive_laboratories(
     assert rows(assignment="unknown") == []
     client.force_login(admin)
     assert rows(assignment="mine") == [other]
-    assert "Overdue" in client.get(path).text
+    assert "Overdue" in main(client.get(path))
 
 
 def test_create_empty_state_and_rejected_assignment_preserve_input(
@@ -240,6 +241,6 @@ def test_evaluation_corrections_and_reciprocal_link(client, signed, lead, agent)
     current = client.get(detail)
     assert nc_path in current.text
     assert detail in client.get(nc_path).text
-    assert "Overdue" not in current.text
+    assert "Overdue" not in main(current)
     assert current.context["event"].score == data["score"]
     assert list(client.get(url("list"), {"status": "acceptable"}).context["page_obj"]) == [signed]

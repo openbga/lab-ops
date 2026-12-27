@@ -1031,6 +1031,13 @@ STAFF_NAV = (
         search_terms=("background cron workers auto close outbox email queue failed delivery"),
     ),
     NavItem(
+        "menu-defaults",
+        gettext_lazy("Menu defaults"),
+        "menu-defaults",
+        "sliders",
+        search_terms="menu defaults favorites favourites roles top bar shortcuts stars",
+    ),
+    NavItem(
         "announcements",
         "Announcements",
         "announcement-list",
@@ -1088,7 +1095,7 @@ PORTAL_NAV = (
 
 # Work destinations, not a second authorization policy. Staff may still follow related-record
 # links to readable pages outside their menu. Admin's operational roles are expanded by
-# effective_roles. A section key is also its accent line (--vr-line-<key> in static/css/app.css).
+# effective_roles. Section keys identify the menu panels and the groups below.
 STAFF_SECTIONS = (
     ("home", "", ("dashboard", "due")),
     (
@@ -1145,6 +1152,7 @@ STAFF_SECTIONS = (
             "security-settings",
             "record-retention",
             "scheduled-jobs",
+            "menu-defaults",
             "announcements",
             "accounts-roles",
         ),
@@ -1209,6 +1217,7 @@ STAFF_MENU_ROLES = {
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
+    "menu-defaults": ("admin",),
     "announcements": ("admin",),
     "accounts-roles": (),  # deployment-owner access is separate from lab roles
 }
@@ -1312,6 +1321,93 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None, *, re
     return visible
 
 
+# Presentation only. Intersect each group with the same authorized section used for search.
+MENU_GROUPS = {
+    "quality": (
+        (
+            gettext_lazy("Improvement"),
+            (
+                "nonconformances",
+                "service-risks",
+                "indicators",
+                "proficiency",
+                "service-disruptions",
+            ),
+        ),
+        (
+            gettext_lazy("Documents and staff"),
+            ("documents", "change-control", "training", "staff-declarations", "checklists"),
+        ),
+        (
+            gettext_lazy("Reviews and resources"),
+            (
+                "internal-audits",
+                "external-assessments",
+                "management-reviews",
+                "equipment",
+                "inventory",
+                "suppliers",
+                "lab-eval",
+            ),
+        ),
+    ),
+    "setup": (
+        (
+            gettext_lazy("Ticket configuration"),
+            (
+                "request-categories",
+                "request-forms",
+                "ticket-rules",
+                "ticket-tags",
+                "problem-reasons",
+                "reply-templates",
+                "ticket-email",
+            ),
+        ),
+        (
+            gettext_lazy("Laboratory operations"),
+            (
+                "locations",
+                "business-calendars",
+                "service-targets",
+                "work-time",
+                "external-systems",
+                "scheduled-jobs",
+                "menu-defaults",
+                "announcements",
+            ),
+        ),
+        (
+            gettext_lazy("Access and data"),
+            (
+                "team-access",
+                "region-access",
+                "assistant-access",
+                "security-settings",
+                "privacy-settings",
+                "record-retention",
+                "accounts-roles",
+            ),
+        ),
+    ),
+}
+
+
+def _menu_section(key, label, items):
+    groups = MENU_GROUPS.get(key, (("", items),))
+    return {
+        "key": key,
+        "label": label or gettext_lazy("Workspace"),
+        "icon": "sliders" if key == "setup" else ITEMS[items[0]].icon,
+        "items": items,
+        "groups": [
+            (title, shown)
+            for title, keys in groups
+            if (shown := [item for item in keys if item in items])
+        ],
+    }
+
+
 @register.simple_tag(takes_context=True)
 def staff_nav_sections(context):
     """Return nonempty menu sections for this account's current work capabilities."""
@@ -1324,10 +1420,27 @@ def staff_nav_sections(context):
         reports=context.get("can_read_desk_reports"),
     )
     return [
-        {"key": key, "label": label, "items": items}
+        _menu_section(key, label, items)
         for key, label, keys in STAFF_SECTIONS
         if (items := [item for item in keys if item in visible])
     ]
+
+
+@register.simple_tag(takes_context=True)
+def favorite_defaults(context, sections):
+    """Hand the browser only role defaults available in this response's staff menu."""
+    from core.menu_defaults import for_roles
+
+    visible = {key for section in sections for key in section["items"]}
+    defaults = for_roles(
+        context.get("user_roles", ()), getattr(context.get("lab"), "menu_defaults", {})
+    )
+    return " ".join(key for key in defaults if key in visible)
+
+
+@register.filter
+def destination_count(sections):
+    return sum(len(section["items"]) for section in sections)
 
 
 # Pages reached from the user menu or the top bar (What's new): they render inside the user's
@@ -1594,12 +1707,32 @@ def _tab_links(context, tab_set):
     ]
 
 
+def _queue_links(context, url):
+    """Only index system queues. Saved views belong to the account's Workspace."""
+    from desk.lists import SYSTEM_VIEWS
+
+    # The list has already resolved the selection, including saved views. The shell
+    # also renders on a 400, when reading the query string again could itself fail.
+    match = getattr(context.get("request"), "resolver_match", None)
+    if match and match.view_name == "desk:request-list" and "views" in context:
+        return context["views"]
+    return [
+        {"label": label, "url": f"{url}?view={key}", "current": False}
+        for key, (label, _) in SYSTEM_VIEWS.items()
+    ]
+
+
 def _item_context(context, key, portal):
     item = ITEMS[key]
     tabs = MENU_TABS.get(item.url_name) if not portal else None
     request = context.get("request")
+    url = _url(item.url_name)
+    menu_tabs = _tab_links(context, tabs) if tabs else ()
+    if not portal and key == "requests" and url:
+        menu_tabs = _queue_links(context, url)
     return {
-        "url": _url(item.url_name),
+        "key": key,
+        "url": url,
         "label": item.label,
         "icon": item.icon,
         "current": request is not None
@@ -1607,13 +1740,13 @@ def _item_context(context, key, portal):
         "portal": portal,
         "description": context.get("menu_guides", {}).get(item.url_name),
         "search_terms": item.search_terms,
-        "menu_tabs": _tab_links(context, tabs) if tabs else (),
+        "menu_tabs": menu_tabs,
     }
 
 
 @register.inclusion_tag("includes/nav_link.html", takes_context=True)
 def nav_item(context, key):
-    """One staff sidebar item, marked current when the page belongs to it."""
+    """One staff menu item, marked current when the page belongs to it."""
     return _item_context(context, key, portal=False)
 
 

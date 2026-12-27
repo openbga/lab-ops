@@ -5,7 +5,7 @@ pages at 360 and 430 px."""
 
 import pytest
 from conftest import View
-from helpers import sign_in
+from helpers import sign_in, staff_menu_link
 from playwright.sync_api import Page, expect
 from test_phone_layout import check
 
@@ -30,11 +30,7 @@ def test_account_manager_imports_organizations(page: Page, demo, view: View):
     from clients.models import Client
 
     sign_in(page, "demo_account_manager", demo.password)
-    if view.phone:
-        page.get_by_role("navigation", name="Quick actions").get_by_role(
-            "button", name="Menu"
-        ).click()
-    page.locator("#vr-nav").get_by_role("link", name="Spreadsheet import").click()
+    staff_menu_link(page, "Spreadsheet import").click()
     expect(page.get_by_role("heading", level=1, name="Spreadsheet import")).to_be_visible()
     page.get_by_role("link", name="Import organizations").click()
 

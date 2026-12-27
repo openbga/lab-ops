@@ -17,6 +17,7 @@ from .tagging import views as tag_views
 app_name = "desk"
 urlpatterns = [
     path("", views.request_list, name="request-list"),
+    path("menu-workspace/", views.menu_workspace, name="menu-workspace"),
     path("export/", exports.ticket_export, name="ticket-export"),
     path("reports/", report_views.reports, name="reports"),
     path("reports/ratings/settings/", rating_views.settings, name="rating-settings"),

@@ -11,6 +11,7 @@ from checklists.onboarding.models import OnboardingRun
 from clients.models import Client
 from documents.services import laboratory_today
 from region_access.models import RegionGrant, RegionPolicy
+from tests.page_helpers import table_body
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("module_on")]
 
@@ -162,8 +163,10 @@ def test_inactive_client_preserves_work_and_cancellation(client, run, manager, t
     assertRedirects(client.post(cancel, data | {"reason": reason}), detail)
     assertContains(client.get(detail), reason)
     page = client.get(register, {"status": "cancelled"})
+    assert page.status_code == 200
     assert list(page.context["page_obj"]) == [run]
-    assertNotContains(page, "Overdue")
+    rows = table_body(page.text)
+    assert "Overdue" not in rows
 
 
 def test_assignee_lookup_and_post_share_scope(client, manager, organization, tech, make_user):

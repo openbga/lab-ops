@@ -8,7 +8,7 @@ import re
 
 import pytest
 from conftest import NARROW
-from helpers import field, pick, sign_in
+from helpers import expect_no_staff_link, field, pick, sign_in
 from playwright.sync_api import Page, expect
 from signing_helpers import fill_signature
 
@@ -158,6 +158,9 @@ def test_a_form_open_before_a_change_is_refused_as_stale(page: Page, demo):
     from documents.models import Document
 
     document = Document.objects.get(number="EXT-ANA-002")
+    # The dialog shell appears while the form is still loading. Change the record only
+    # after the browser has received the earlier revision that this test will submit.
+    expect(dialog.locator('[name="expected_revision"]')).to_have_value(str(document.revision))
     Document.objects.filter(pk=document.pk).update(revision=document.revision + 1)
     field(dialog, "Reason").fill("The draft is ready for review.")
     dialog.get_by_role("button", name="Send for approval", exact=True).click()
@@ -213,5 +216,5 @@ def test_the_module_off_hides_the_item_and_answers_not_found(page: Page, demo):
     )
     sign_in(page, "demo_supervisor", demo.password)
     page.goto("/")
-    expect(page.get_by_role("link", name="Controlled documents")).to_have_count(0)
+    expect_no_staff_link(page, "Controlled documents")
     assert page.goto("/documents/").status == 404

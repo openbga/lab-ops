@@ -101,6 +101,7 @@ NON_PAGE_ROUTES = {
     "desk:request-entry": "POST action on the ticket page (composer: reply, note, contact)",
     "desk:request-follow": "POST to follow or unfollow a ticket",
     "desk:request-take": "POST action on the ticket page (Take it)",
+    "desk:menu-workspace": "Staff menu fragment covered by the Workspace controls guide",
     "desk:category-guidance": "HTMX partial: the intake guidance shown on the new-ticket form",
     "desk:view-delete": "POST action on the saved view's edit page (Delete view)",
     "desk:view-move": "POST action on the saved view's edit page (Move up, Move down)",
