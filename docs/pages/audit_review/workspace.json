@@ -69,6 +69,13 @@
       ]
     },
     {
+      "title": "Inventory",
+      "paragraphs": [
+        "While Inventory is on, reviewers with access to every region can see changes to internal supplies. Action choices, People totals, saved action filters and CSV exports use your current access.",
+        "Record shows the internal reference for the item or lot. Open Inventory to read the lot number, quantities, previous and new values, and reasons for changes."
+      ]
+    },
+    {
       "title": "Record retention",
       "paragraphs": [
         "Period changes, holds and releases appear under Changes for administrators who have Can review access and audit records and access to every region. The action filter and export use the same limits.",
@@ -96,7 +103,7 @@
         "Changes includes supplier evaluations, agreement changes and file downloads, and client onboarding changes for records you can currently open while their modules are on. Action choices, People totals and CSV exports follow the same access. Read the actual agreement or checklist on its own page.",
         "The Client organization filter on Changes includes agreements and onboarding checklists for that organization within your current access.",
         "In Workspace use, saved filters for supplier actions require supplier management access. Saved filters for agreement actions require both supplier and client management access. Saved filters for onboarding actions require client management access across all regions.",
-        "If Training records, Checklists, Suppliers and agreements or Service disruptions has been configured, historical totals for Changes, People and Workspace use are hidden for every reader."
+        "If Training records, Checklists, Suppliers and agreements, Inventory or Service disruptions has been configured, historical totals for Changes, People and Workspace use are hidden for every reader."
       ]
     },
     {
@@ -291,6 +298,8 @@
     "attachments/scan_job.py",
     "continuity/selectors.py",
     "continuity/services.py",
+    "inventory/services.py",
+    "audit_review/tests/test_inventory_scope.py",
     "audit_review/forms.py",
     "audit_review/models.py",
     "audit_review/permissions.py",

@@ -1,0 +1,74 @@
+{
+  "id": "inventory-receive",
+  "routes": [
+    "inventory:receive"
+  ],
+  "title": "Receive stock",
+  "purpose": "Add a delivery to an existing lot.",
+  "summary": "Add a delivery to an existing lot.",
+  "tasks": [
+    {
+      "title": "Receive stock",
+      "steps": [
+        "Check the item, laboratory, lot number, location and balance.",
+        "In [[Quantity]], enter only the amount just received, greater than zero.",
+        "Add a [[Reason]] if needed.",
+        "Select [[Receive stock]] and check the new balance in [[History]]."
+      ]
+    },
+    {
+      "title": "Review a changed balance",
+      "steps": [
+        "Select [[Cancel]] and read the latest movements before trying again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use Receive lot on the item for a different lot number.",
+    "If another movement has changed the balance, reopen the lot and check its history before trying again.",
+    "The history keeps your name, the time, the change and the resulting balance."
+  ],
+  "sections": [
+    {
+      "title": "Access and rules",
+      "paragraphs": [
+        "Active staff with access to every region can read Inventory. Supervisors and administrators with that access can make changes for active performing laboratories.",
+        "Use the item’s unit and a decimal point. Enter up to ten digits before the point and four after it.",
+        "Dates follow the deployment time zone. A lot can be issued through its expiry date. A blank date leaves the lot available until its balance reaches zero."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Balance",
+          "description": "Quantity in this lot when the form opened. Check the item and lot before saving."
+        },
+        {
+          "label": "Quantity",
+          "description": "Enter only the amount just received, greater than zero."
+        },
+        {
+          "label": "Reason",
+          "description": "Optional. Explain the movement if useful. Up to 1,000 characters."
+        },
+        {
+          "label": "Receive stock",
+          "description": "Adds the quantity to the existing balance. The result must fit the quantity limit."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the lot without a movement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "inventory/urls.py",
+    "inventory/views.py",
+    "inventory/forms.py",
+    "inventory/models.py",
+    "inventory/services.py",
+    "inventory/templates/inventory/form.html"
+  ]
+}

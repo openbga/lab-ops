@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Check available stock by laboratory, find expiring lots and trace each receipt, issue and recount. Try the OpenBGA Lab Ops Inventory module with demo supplies.">
+  <meta name="theme-color" content="#eee8ed" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1e171e" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <title>Open-source laboratory inventory tracking | OpenBGA Lab Ops</title>
+  <link rel="canonical" href="https://openbga.github.io/lab-ops/inventory/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OpenBGA Lab Ops">
+  <meta property="og:title" content="Open-source laboratory inventory tracking | OpenBGA Lab Ops">
+  <meta property="og:description" content="Check available stock by laboratory, find expiring lots and trace each receipt, issue and recount. Try the OpenBGA Lab Ops Inventory module with demo supplies.">
+  <meta property="og:url" content="https://openbga.github.io/lab-ops/inventory/">
+  <meta property="og:image" content="https://openbga.github.io/lab-ops/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The OpenBGA Lab Ops mark, a flask inside an open ring, beside the name OpenBGA Lab Ops and the line: client service tickets, pickups and supply orders for laboratories. Free and open source.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/overpass-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+   <div class="site-header-inner">
+    <a class="brand" href="../">
+      <img src="../assets/mark.svg" alt="" width="40" height="40">
+      <span class="wordmark"><span class="wordmark-parent">OpenBGA</span> <span class="wordmark-name">Lab Ops</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../">Overview</a>
+      <a href="../help-desk/">Help desk</a>
+      <a href="../client-portal/">Client portal</a>
+      <a href="../client-records/">Client records</a>
+      <a href="../complaints/">Complaints</a>
+      <a href="../inventory/" aria-current="page">Inventory</a>
+    </nav>
+   </div>
+  </header>
+  <main class="guide" id="main">
+    <section class="hero" aria-labelledby="guide-title">
+      <div class="wrap hero-inner">
+        <div class="hero-description">
+          <p class="eyebrow">Inventory · Laboratory supplies</p>
+          <h1 id="guide-title">Eleven rolls in stock. How many can the lab issue?</h1>
+          <p>Eight rolls of thermal labels have expired. That leaves three available, two below the laboratory’s minimum.</p>
+          <p>OpenBGA Lab Ops tracks the supplies each laboratory uses. Open an item in Inventory to check lot numbers, storage locations and expiry dates before issuing stock.</p>
+          <div class="actions">
+            <a class="button" href="#try">Try the demo</a>
+            <a class="button button-quiet" href="guide.html">Read the guide</a>
+          </div>
+        </div>
+        <figure class="shot">
+          <div class="window">
+            <a href="../assets/shots/inventory-1440.webp" aria-label="Enlarge Inventory screenshot" aria-describedby="inventory-screen">
+              <picture>
+                <source media="(prefers-color-scheme: dark)" srcset="../assets/shots/inventory-dark-1440.webp">
+                <img id="inventory-screen" src="../assets/shots/inventory-1440.webp" width="1440" height="900" fetchpriority="high"
+                     alt="Inventory lists four items. Thermal labels show three rolls available against a minimum of five, with Low stock and Expired stock flags. Six boxes of gloves expire soon and the lab has run out of wipes.">
+              </picture>
+            </a>
+          </div>
+          <figcaption>Inventory at Example Reference Laboratory · Demo data · Select the image to enlarge it</figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="section band">
+      <div class="wrap story">
+        <article>
+          <h2>Follow a lot from delivery to the last count</h2>
+          <p>Choose a unit and an optional minimum for each item. When supplies arrive, record the lot number, quantity and storage location. Add an expiry date if the lot has one.</p>
+          <h3>Which lots count toward the minimum?</h3>
+          <p>Inventory counts lots with no expiry date and lots that expire today or later. Once a lot expires, its balance stays visible and staff can no longer issue it. The <strong>Low stock</strong> filter finds items at or below their minimum, including those with no stock left.</p>
+          <h3>What if the shelf count differs?</h3>
+          <p>Enter the quantity you counted and explain the difference. The lot history keeps the earlier receipts and issues alongside the recount, with the person and time for each entry.</p>
+          <h3>Who can change stock?</h3>
+          <p>Once an administrator enables Inventory, staff with access to every region can view it. Supervisors and administrators with that access can record stock changes for active laboratories. Orders from the <a href="../client-portal/">client portal</a> leave these balances unchanged.</p>
+        </article>
+        <aside id="try" aria-labelledby="try-title">
+          <h2 id="try-title">Issue two boxes of gloves</h2>
+          <p>In a fresh local demo, sign in as <code>demo_supervisor</code>. Open <strong>Quality → Inventory</strong>, find <strong>GLOVE-M</strong> and select lot <strong>GL-042</strong>.</p>
+          <p>Six boxes remain from a delivery of ten. Choose <strong>Issue stock</strong>, enter <strong>2</strong> and save. Check the lot history. Four boxes remain, exactly the minimum. Find the gloves under <strong>Low stock</strong>.</p>
+          <p><a href="guide.html#try-the-demonstration">Continue with a recount and a delivery</a>. Use demo data only. The public demo resets daily and may run a different version of Lab Ops.</p>
+          <div class="actions">
+            <a class="button" href="../#start">Run locally</a>
+            <a class="button button-quiet" href="https://openbga-lab-ops.onrender.com/">Open public demo</a>
+          </div>
+          <details>
+            <summary>Preview the lot history</summary>
+            <figure class="shot">
+              <div class="window">
+                <a href="../assets/shots/gloves-1440.webp" aria-label="Enlarge glove lot screenshot" aria-describedby="gloves-screen">
+                  <picture>
+                    <source media="(prefers-color-scheme: dark)" srcset="../assets/shots/gloves-dark-1440.webp">
+                    <img id="gloves-screen" src="../assets/shots/gloves-1440.webp" width="1440" height="900" loading="lazy"
+                         alt="Lot GL-042 has six boxes left on shelf 2 in Store A. The supervisor recorded a receipt of ten boxes, then an issue of four to restock the reception cupboard. The Issue stock button is at the top right.">
+                  </picture>
+                </a>
+              </div>
+              <figcaption>Glove lot before this exercise · Demo data · Select the image to enlarge it</figcaption>
+            </figure>
+          </details>
+        </aside>
+      </div>
+    </div>
+    <nav class="wrap guide-index" id="guides" aria-label="Lab Ops workflow guides">
+      <a href="../help-desk/"><strong>Help desk</strong>Who calls the clinic back?</a>
+      <a href="../client-portal/"><strong>Client portal</strong>How do clients track requests?</a>
+      <a href="../client-records/"><strong>Client records</strong>Which sites can a client see?</a>
+      <a href="../complaints/"><strong>Complaint management</strong>Who can close a complaint?</a>
+      <a href="../inventory/" aria-current="page"><strong>Inventory</strong>What stock can we issue?</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <span>OpenBGA Lab Ops</span>
+    <a href="https://openbga.org/">Part of OpenBGA</a>
+    <a href="https://github.com/openbga/lab-ops">Source code</a>
+    <a href="https://github.com/openbga/lab-ops/blob/main/LICENSE">AGPL-3.0-only</a>
+    <a href="../assets/overpass-OFL.txt">Overpass font licence (OFL-1.1)</a>
+    <a href="../assets/icons.LICENSE.txt">Icons licence (MIT)</a>
+  </footer>
+</body>
+</html>

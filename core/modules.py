@@ -73,6 +73,12 @@ MODULES = {
         "and keep dated agreements with their files. Assign reviews of client agreements "
         "from the organization page.",
     ),
+    "inventory": (
+        "Inventory",
+        "Track internal supplies by performing laboratory, item and lot. Review low stock "
+        "and expiry dates. Supervisors and administrators can receive, issue and recount "
+        "stock. Access requires all regions.",
+    ),
     "equipment": (
         "Equipment",
         "Keep an equipment register with a custodian, location and performing laboratory. "
@@ -121,6 +127,7 @@ MODULE_URLCONFS = {
     "checklists": "checklists.urls",
     "agreements": "agreements.urls",
     "continuity": "continuity.urls",
+    "inventory": "inventory.urls",
     "equipment": "equipment.urls",
     "labeval": "labeval.urls",
     "privacy": "privacy.urls",

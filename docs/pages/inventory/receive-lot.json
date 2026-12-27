@@ -1,0 +1,77 @@
+{
+  "id": "inventory-receive-lot",
+  "routes": [
+    "inventory:receive-lot"
+  ],
+  "title": "Receive lot",
+  "purpose": "Record the first delivery of a lot for the item and performing laboratory shown.",
+  "summary": "Record the first delivery of a lot for the item and performing laboratory shown.",
+  "tasks": [
+    {
+      "title": "Receive a new lot",
+      "steps": [
+        "Check the item and laboratory. Enter [[Lot number]], [[Storage location]] and [[Quantity]].",
+        "Add the [[Expiry date]] if known and select [[Receive lot]]."
+      ]
+    },
+    {
+      "title": "Handle a repeated delivery",
+      "steps": [
+        "If the number already exists, select [[Cancel]] and open that lot.",
+        "Use [[Receive stock]] on the lot to record the additional quantity."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The lot number stays fixed. Later changes to the storage location or expiry date need a reason.",
+    "The first receipt creates a history entry with your name and the time.",
+    "A past expiry date records stock on hand that cannot be issued."
+  ],
+  "sections": [
+    {
+      "title": "Access and rules",
+      "paragraphs": [
+        "Active staff with access to every region can read Inventory. Supervisors and administrators with that access can make changes for active performing laboratories.",
+        "Use the item’s unit and a decimal point. Enter up to ten digits before the point and four after it.",
+        "Dates follow the deployment time zone. A lot can be issued through its expiry date. A blank date leaves the lot available until its balance reaches zero."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Lot number",
+          "description": "Up to 64 characters. Repeated spaces count as one. The number must be unique for this item, ignoring letter case."
+        },
+        {
+          "label": "Storage location",
+          "description": "Where to find this lot, up to 160 characters."
+        },
+        {
+          "label": "Expiry date",
+          "description": "Optional last day the laboratory can issue this lot."
+        },
+        {
+          "label": "Quantity",
+          "description": "Positive amount received in the item’s unit."
+        },
+        {
+          "label": "Receive lot",
+          "description": "Save the lot and opening balance together and open the lot record."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the item without recording a delivery."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "inventory/urls.py",
+    "inventory/views.py",
+    "inventory/forms.py",
+    "inventory/models.py",
+    "inventory/services.py",
+    "inventory/templates/inventory/form.html"
+  ]
+}

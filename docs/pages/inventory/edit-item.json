@@ -1,0 +1,70 @@
+{
+  "id": "inventory-edit-item",
+  "routes": [
+    "inventory:edit-item"
+  ],
+  "title": "Edit item",
+  "purpose": "Change the name or low stock threshold for this item.",
+  "summary": "Change the name or low stock threshold for this item. The history keeps the earlier details and your reason.",
+  "tasks": [
+    {
+      "title": "Change the warning threshold",
+      "steps": [
+        "Set [[Minimum]] to the lowest quantity that should trigger a warning.",
+        "Enter a [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Correct the item name",
+      "steps": [
+        "Update [[Name]], explain the correction in [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Check the item code and laboratory before saving.",
+    "A higher minimum can put an item in Low stock even if the quantity is unchanged.",
+    "The item history shows who changed the settings. Open a lot for its movements."
+  ],
+  "sections": [
+    {
+      "title": "Access and rules",
+      "paragraphs": [
+        "Active staff with access to every region can read Inventory. Supervisors and administrators with that access can make changes for active performing laboratories."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Enter the supply name, up to 160 characters. The code, laboratory and unit stay fixed."
+        },
+        {
+          "label": "Minimum",
+          "description": "Use the item’s unit and up to four decimal places. Zero is a threshold. Clear this field to stop flagging this item as low."
+        },
+        {
+          "label": "Reason",
+          "description": "Explain why the details changed, up to 1,000 characters. Earlier entries keep their original reasons."
+        },
+        {
+          "label": "Save changes",
+          "description": "At least one detail must change. If another person saved a change first, review the current record and try again. The history keeps your name and the previous and new values."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the record without changing it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "inventory/urls.py",
+    "inventory/views.py",
+    "inventory/forms.py",
+    "inventory/models.py",
+    "inventory/services.py",
+    "inventory/templates/inventory/form.html"
+  ]
+}

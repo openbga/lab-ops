@@ -1,0 +1,87 @@
+{
+  "id": "inventory-lot",
+  "routes": [
+    "inventory:lot"
+  ],
+  "title": "Inventory lot",
+  "purpose": "Check a lot’s balance, storage location and movement history before recording a change.",
+  "summary": "Check a lot’s balance, storage location and movement history before recording a change.",
+  "tasks": [
+    {
+      "title": "Issue stock",
+      "steps": [
+        "Check the [[Expiry date]] and [[Balance]].",
+        "Select [[Issue stock]] and enter the amount taken."
+      ]
+    },
+    {
+      "title": "Explain a discrepancy",
+      "steps": [
+        "Check the entries in [[History]] against deliveries and issues.",
+        "Select [[Recount stock]] and enter the actual total and reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A balance includes stock still on hand after expiry. You cannot issue it.",
+    "Use [[Receive stock]] only for another delivery with the same lot details.",
+    "A recount keeps every earlier movement."
+  ],
+  "sections": [
+    {
+      "title": "Access and rules",
+      "paragraphs": [
+        "Active staff with access to every region can read Inventory. Supervisors and administrators with that access can make changes for active performing laboratories.",
+        "Dates follow the deployment time zone. A lot can be issued through its expiry date. A blank date leaves the lot available until its balance reaches zero.",
+        "If another movement has changed the balance, reopen the lot and check its history before trying again."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Lot details",
+          "description": "The heading gives the lot number. Check the item and laboratory beside the status. Storage location tells you where the lot is held."
+        },
+        {
+          "label": "Balance",
+          "description": "Quantity on hand, in the item’s unit. Out of stock means zero. Issues require a positive unexpired balance."
+        },
+        {
+          "label": "Expiry date",
+          "description": "A dash means no expiry was recorded. Positive balances show Expiring soon from 30 days before expiry through the date itself and Expired after it."
+        },
+        {
+          "label": "Receive stock",
+          "description": "Add a delivery to this lot. Use Receive lot on the item for another number."
+        },
+        {
+          "label": "Issue stock",
+          "description": "Subtract a quantity up to the current balance. Unavailable when empty or expired."
+        },
+        {
+          "label": "Recount stock",
+          "description": "Record the full quantity counted and a reason, including a count of zero."
+        },
+        {
+          "label": "History",
+          "description": "Receipts, issues and recounts show the signed change and balance. Edits show changed details. Each entry includes the author, time and any reason. The newest 25 appear first, oldest to newest within each page. Next opens earlier entries."
+        },
+        {
+          "label": "Edit lot",
+          "description": "Update where this lot is stored or correct the expiry date. Give a reason. History shows the old and new values, who changed them and when."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "inventory/urls.py",
+    "inventory/views.py",
+    "inventory/forms.py",
+    "inventory/models.py",
+    "inventory/services.py",
+    "inventory/templates/inventory/lot.html",
+    "inventory/templates/inventory/lot_status.html",
+    "inventory/templatetags/inventory.py"
+  ]
+}

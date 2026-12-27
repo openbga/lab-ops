@@ -373,6 +373,7 @@ COMMON_MENU = {
     "internal-audits",
     "external-assessments",
     "equipment",
+    "inventory",
     "checklists",
     "management-reviews",
     "lab-eval",

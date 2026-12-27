@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 09:21-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -244,6 +244,9 @@ msgstr "حقل فارغ"
 msgid "Entered dash"
 msgstr "شَرطة مُدخلة"
 
+msgid "Inventory"
+msgstr "المخزون"
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "الرئيسية"
@@ -326,6 +329,226 @@ msgstr "رد جديد"
 msgid "Overdue only"
 msgstr "المتأخر فقط"
 
+msgid "All items"
+msgstr "كل الأصناف"
+
+msgid "Low stock"
+msgstr "مخزون منخفض"
+
+msgid "Out of stock"
+msgstr "نفد المخزون"
+
+msgid "Expires within 30 days"
+msgstr "تنتهي الصلاحية خلال 30 يومًا"
+
+msgid "Expired stock"
+msgstr "مخزون منتهي الصلاحية"
+
+msgid "Performing laboratory"
+msgstr "المختبر المنفذ"
+
+msgid "All laboratories"
+msgstr "كل المختبرات"
+
+msgid "Show"
+msgstr "عرض"
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Minimum"
+msgstr "الحد الأدنى"
+
+msgid "Low stock starts at or below this quantity."
+msgstr "يُعدّ المخزون منخفضًا عندما يبلغ هذه الكمية أو يقل عنها."
+
+msgid "Choose a laboratory"
+msgstr "اختر مختبرًا"
+
+msgid "Item code"
+msgstr "رمز الصنف"
+
+msgid "Unit"
+msgstr "الوحدة"
+
+msgid "Storage location"
+msgstr "موقع التخزين"
+
+msgid "Expiry date"
+msgstr "تاريخ انتهاء الصلاحية"
+
+msgid "Lot number"
+msgstr "رقم الدفعة"
+
+msgid "Quantity"
+msgstr "الكمية"
+
+msgid "Reason"
+msgstr "السبب"
+
+msgid "Enter the full count, including any expired stock."
+msgstr "أدخل الكمية الإجمالية بما فيها المخزون المنتهي الصلاحية."
+
+msgid "Receipt"
+msgstr "استلام"
+
+msgid "Issue"
+msgstr "صرف"
+
+msgid "Recount"
+msgstr "إعادة الجرد"
+
+msgid "Lot edited"
+msgstr "عُدّلت الدفعة"
+
+msgid "Enter valid text."
+msgstr "أدخل نصًا صالحًا."
+
+msgid "Enter a single line."
+msgstr "أدخل سطرًا واحدًا."
+
+msgid "Enter an exact decimal number."
+msgstr "أدخل عددًا عشريًا دقيقًا."
+
+msgid "Enter a quantity greater than zero."
+msgstr "أدخل كمية أكبر من صفر."
+
+msgid "Enter a valid date."
+msgstr "أدخل تاريخًا صالحًا."
+
+msgid "Enter a reason for the change."
+msgstr "أدخل سبب التغيير."
+
+msgid "Choose an active performing laboratory."
+msgstr "اختر مختبرًا منفذًا نشطًا."
+
+msgid "This laboratory already uses this item code."
+msgstr "يستخدم هذا المختبر رمز الصنف هذا بالفعل."
+
+msgid "This item changed. Reload it and check the current details."
+msgstr "تغيّر هذا الصنف. أعد تحميل الصفحة وتحقق من التفاصيل الحالية."
+
+msgid "Change at least one detail before saving."
+msgstr "غيّر تفصيلاً واحدًا على الأقل قبل الحفظ."
+
+msgid "This performing laboratory is inactive."
+msgstr "هذا المختبر المنفذ غير نشط."
+
+msgid "This item already has a lot with this number."
+msgstr "لهذا الصنف دفعة بهذا الرقم بالفعل."
+
+msgid "This lot changed. Reload it and check the current balance."
+msgstr "تغيّرت هذه الدفعة. أعد تحميلها وتحقق من الرصيد الحالي."
+
+msgid "Enter a reason for the recount."
+msgstr "أدخل سبب إعادة الجرد."
+
+msgid "This lot has expired."
+msgstr "انتهت صلاحية هذه الدفعة."
+
+msgid "This exceeds the lot balance."
+msgstr "تتجاوز هذه الكمية رصيد الدفعة."
+
+msgid "This receipt would exceed the maximum lot balance."
+msgstr "سيؤدي هذا الاستلام إلى تجاوز الحد الأقصى لرصيد الدفعة."
+
+msgid "Balance"
+msgstr "الرصيد"
+
+msgid "Edit item"
+msgstr "تعديل الصنف"
+
+msgid "Receive lot"
+msgstr "استلام دفعة"
+
+msgid "Stock levels"
+msgstr "مستويات المخزون"
+
+msgid "Available stock excludes expired lots."
+msgstr "الدفعات المنتهية الصلاحية غير محسوبة ضمن المخزون المتاح."
+
+msgid "Available"
+msgstr "المتاح"
+
+msgid "Next expiry"
+msgstr "أقرب تاريخ انتهاء صلاحية"
+
+msgid "Created by"
+msgstr "أنشأه"
+
+msgid "Lots"
+msgstr "الدفعات"
+
+msgid "No lots received"
+msgstr "لم تُستلم أي دفعة"
+
+msgid "lots"
+msgstr "دفعات"
+
+msgid "History"
+msgstr "السجل"
+
+msgid "Item edited"
+msgstr "عُدّل الصنف"
+
+msgid "changes"
+msgstr "تغييرات"
+
+msgid "New item"
+msgstr "صنف جديد"
+
+msgid "Filter inventory"
+msgstr "تصفية المخزون"
+
+msgid "items"
+msgstr "أصناف"
+
+msgid "No items yet"
+msgstr "لا توجد أصناف بعد"
+
+msgid "Inactive"
+msgstr "غير نشط"
+
+msgid "Expiring soon"
+msgstr "تنتهي الصلاحية قريبًا"
+
+msgid "Edit lot"
+msgstr "تعديل الدفعة"
+
+msgid "Recount stock"
+msgstr "إعادة جرد المخزون"
+
+msgid "Receive stock"
+msgstr "استلام مخزون"
+
+msgid "Issue stock"
+msgstr "صرف مخزون"
+
+msgid "Lot details"
+msgstr "تفاصيل الدفعة"
+
+#, python-format
+msgid "Change %(change)s · Balance %(balance)s %(unit)s"
+msgstr "التغيّر %(change)s · الرصيد %(balance)s %(unit)s"
+
+msgid "Expired"
+msgstr "منتهي الصلاحية"
+
+msgid "In stock"
+msgstr "متوفر"
+
+msgid "Item code, name, lot or location"
+msgstr "رمز الصنف أو اسمه أو رقم الدفعة أو الموقع"
+
+msgid "Inventory updated."
+msgstr "تم تحديث المخزون."
+
+msgid "Save changes"
+msgstr "حفظ التغييرات"
+
+msgid "Remove unavailable choices"
+msgstr "إزالة الخيارات غير المتاحة"
+
 msgid "Check the sample values."
 msgstr "راجع القيم التجريبية."
 
@@ -352,9 +575,6 @@ msgstr "القيمة السابقة"
 
 msgid "Changed to"
 msgstr "القيمة الجديدة"
-
-msgid "Remove unavailable choices"
-msgstr "إزالة الخيارات غير المتاحة"
 
 msgid "minutes"
 msgstr "دقائق"
@@ -476,6 +696,9 @@ msgstr "اختر المشغّل أو الشرط أو الإجراء الذي ت�
 msgid "Triggers"
 msgstr "المشغّلات"
 
+msgid "Add trigger"
+msgstr "إضافة مشغّل"
+
 msgid "Done"
 msgstr "تم"
 
@@ -512,9 +735,6 @@ msgstr "هذا المثال لا يستوفي الشروط."
 
 msgid "Match any"
 msgstr "يكفي واحد"
-
-msgid "Add trigger"
-msgstr "إضافة مشغّل"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -755,9 +975,6 @@ msgstr "مساعدة"
 
 msgid "Page documentation"
 msgstr "وثائق الصفحة"
-
-msgid "Save changes"
-msgstr "حفظ التغييرات"
 
 msgid "Cancel"
 msgstr "إلغاء"

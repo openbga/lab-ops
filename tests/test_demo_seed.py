@@ -1,5 +1,6 @@
 import re
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from django.contrib.auth.models import AnonymousUser, Group
@@ -27,6 +28,8 @@ from documents.changes import selectors as changes
 from documents.changes import signing as change_signing
 from documents.changes.models import ChangeRecord, ChangeState
 from equipment.models import Asset, Kind
+from inventory import services as inventory
+from inventory.models import Item, Movement, MovementKind
 from jobs.actor import system_account_id
 from jobs.models import NoticeStatus, NotSentReason
 from training.declarations import signing as declaration_signing
@@ -35,6 +38,31 @@ from training.models import Review, TrainingRevision, TrainingType
 
 SHARED = "synthetic-test-password-only"
 ADMIN_ONLY = "separate-admin-password-only"
+
+
+def check_inventory_examples():
+    """The balances, alerts and history used in the Inventory walkthrough."""
+    reader = User.objects.get(username="demo_technical")
+    assert modules.is_enabled("inventory")
+    assert inventory.can_read(reader) and not inventory.can_manage(reader)
+    items = {item.code: item for item in inventory.annotated_items(reader)}
+    assert set(items) == {"GLOVE-M", "LABEL-01", "LINER-01", "WIPES-01"}
+    gloves = items["GLOVE-M"]
+    assert gloves.minimum == 4 and gloves.available == 6
+    assert gloves.expiring and not gloves.low
+    lot = gloves.lots.get(number="GL-042")
+    assert list(lot.movements.order_by("revision").values_list("kind", "delta", "balance")) == [
+        (MovementKind.RECEIPT, 10, 10),
+        (MovementKind.ISSUE, -4, 6),
+    ]
+    labels = items["LABEL-01"]
+    assert labels.low and labels.has_expired and labels.available == 3
+    assert labels.lots.get(number="LB-108").balance == 8
+    assert labels.lots.get(number="LB-109").balance == 3
+    assert not items["WIPES-01"].lots.exists() and items["WIPES-01"].available == 0
+    assert items["LINER-01"].available == Decimal("18.75")
+    assert Movement.objects.get(kind=MovementKind.RECOUNT).reason
+    assert not Movement.objects.exclude(actor__username="demo_supervisor").exists()
 
 
 @pytest.mark.django_db
@@ -200,9 +228,12 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         assert not Supplier.objects.exists()
         assert not Agreement.objects.exists()
         assert not Asset.objects.exists()
+        assert not LabModule.objects.filter(key="inventory").exists()
+        assert not Item.objects.exists()
         assert not OnboardingRun.objects.exists()
     else:
         assert modules.is_enabled("training")
+        check_inventory_examples()
         draft = ChangeRecord.objects.get(state=ChangeState.DRAFT)
         plan = changes.current_plan(draft)
         assert plan.approver.username == "demo_supervisor"
@@ -245,6 +276,13 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         assert TrainingRevision.objects.filter(kind=TrainingType.GENERAL, review=None).exists()
         modules.set_enabled(
             actor=User.objects.get(username="demo_admin"),
+            key="inventory",
+            enabled=False,
+            expected_revision=1,
+            reason="Pause the example inventory.",
+        )
+        modules.set_enabled(
+            actor=User.objects.get(username="demo_admin"),
             key="training",
             enabled=False,
             expected_revision=1,
@@ -256,6 +294,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     agreement_ids = set(Agreement.objects.values_list("pk", flat=True))
     onboarding_ids = set(OnboardingRun.objects.values_list("pk", flat=True))
     asset_ids = set(Asset.objects.values_list("pk", flat=True))
+    movements = list(Movement.objects.order_by("pk").values_list("pk", "balance"))
     run_ids = set(ChecklistRun.objects.values_list("pk", flat=True))
     declaration_ids = set(DeclarationAssignment.objects.values_list("pk", flat=True))
     change_ids = set(ChangeRecord.objects.values_list("pk", flat=True))
@@ -284,6 +323,8 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     assert ClientContact.objects.count() == 10
     assert AuditEvent.objects.filter(action="client.created").count() == 9
     assert not modules.is_enabled("training")
+    assert not modules.is_enabled("inventory")
+    assert list(Movement.objects.order_by("pk").values_list("pk", "balance")) == movements
     assert LabModule.objects.filter(key="training").exists() is not existing_group
     assert set(ChecklistRun.objects.values_list("pk", flat=True)) == run_ids
     assert set(Asset.objects.values_list("pk", flat=True)) == asset_ids

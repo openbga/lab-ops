@@ -8,6 +8,13 @@ from django.urls import URLResolver, get_resolver
 
 # Dedicated editing pages only. Record pages with inline actions remain record pages.
 FORM_SURFACES = {
+    "inventory:create": "lg",
+    "inventory:edit-item": "lg",
+    "inventory:edit-lot": "lg",
+    "inventory:receive-lot": "lg",
+    "inventory:receive": "lg",
+    "inventory:issue": "lg",
+    "inventory:recount": "lg",
     "retention:period": "lg",
     "retention:hold": "lg",
     "retention:release": "lg",

@@ -66,6 +66,7 @@ testpaths = [
     "management_reviews/tests",
     "checklists/tests",
     "equipment/tests",
+    "inventory/tests",
     "agreements/tests",
     "continuity/tests",
     "labeval/tests",

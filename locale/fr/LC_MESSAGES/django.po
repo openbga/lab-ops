@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 09:21-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -224,6 +224,9 @@ msgstr "Champ vide"
 msgid "Entered dash"
 msgstr "Tiret saisi"
 
+msgid "Inventory"
+msgstr "Stocks"
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "Accueil"
@@ -307,6 +310,226 @@ msgstr "Nouvelle réponse"
 msgid "Overdue only"
 msgstr "En retard uniquement"
 
+msgid "All items"
+msgstr "Tous les articles"
+
+msgid "Low stock"
+msgstr "Stock faible"
+
+msgid "Out of stock"
+msgstr "Rupture de stock"
+
+msgid "Expires within 30 days"
+msgstr "Péremption dans les 30 jours"
+
+msgid "Expired stock"
+msgstr "Stock périmé"
+
+msgid "Performing laboratory"
+msgstr "Laboratoire exécutant"
+
+msgid "All laboratories"
+msgstr "Tous les laboratoires"
+
+msgid "Show"
+msgstr "Afficher"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Minimum"
+msgstr "Minimum"
+
+msgid "Low stock starts at or below this quantity."
+msgstr "Le stock est faible à partir de cette quantité ou en dessous."
+
+msgid "Choose a laboratory"
+msgstr "Choisir un laboratoire"
+
+msgid "Item code"
+msgstr "Code article"
+
+msgid "Unit"
+msgstr "Unité"
+
+msgid "Storage location"
+msgstr "Lieu de stockage"
+
+msgid "Expiry date"
+msgstr "Date de péremption"
+
+msgid "Lot number"
+msgstr "Numéro de lot"
+
+msgid "Quantity"
+msgstr "Quantité"
+
+msgid "Reason"
+msgstr "Motif"
+
+msgid "Enter the full count, including any expired stock."
+msgstr "Saisissez le total compté, y compris le stock périmé."
+
+msgid "Receipt"
+msgstr "Réception"
+
+msgid "Issue"
+msgstr "Sortie"
+
+msgid "Recount"
+msgstr "Recomptage"
+
+msgid "Lot edited"
+msgstr "Lot modifié"
+
+msgid "Enter valid text."
+msgstr "Saisissez un texte valide."
+
+msgid "Enter a single line."
+msgstr "Saisissez une seule ligne."
+
+msgid "Enter an exact decimal number."
+msgstr "Saisissez un nombre décimal exact."
+
+msgid "Enter a quantity greater than zero."
+msgstr "Saisissez une quantité supérieure à zéro."
+
+msgid "Enter a valid date."
+msgstr "Saisissez une date valide."
+
+msgid "Enter a reason for the change."
+msgstr "Indiquez le motif de la modification."
+
+msgid "Choose an active performing laboratory."
+msgstr "Choisissez un laboratoire exécutant actif."
+
+msgid "This laboratory already uses this item code."
+msgstr "Ce laboratoire utilise déjà ce code article."
+
+msgid "This item changed. Reload it and check the current details."
+msgstr "Cet article a changé. Rechargez la page et vérifiez les informations actuelles."
+
+msgid "Change at least one detail before saving."
+msgstr "Modifiez au moins un champ avant d’enregistrer."
+
+msgid "This performing laboratory is inactive."
+msgstr "Ce laboratoire exécutant est inactif."
+
+msgid "This item already has a lot with this number."
+msgstr "Cet article a déjà un lot portant ce numéro."
+
+msgid "This lot changed. Reload it and check the current balance."
+msgstr "Ce lot a changé. Rechargez la page et vérifiez le solde actuel."
+
+msgid "Enter a reason for the recount."
+msgstr "Indiquez le motif du recomptage."
+
+msgid "This lot has expired."
+msgstr "Ce lot est périmé."
+
+msgid "This exceeds the lot balance."
+msgstr "Cette quantité dépasse le solde du lot."
+
+msgid "This receipt would exceed the maximum lot balance."
+msgstr "Cette réception dépasserait le solde maximal du lot."
+
+msgid "Balance"
+msgstr "Solde"
+
+msgid "Edit item"
+msgstr "Modifier l’article"
+
+msgid "Receive lot"
+msgstr "Réceptionner un lot"
+
+msgid "Stock levels"
+msgstr "Niveaux de stock"
+
+msgid "Available stock excludes expired lots."
+msgstr "Le stock disponible exclut les lots périmés."
+
+msgid "Available"
+msgstr "Disponible"
+
+msgid "Next expiry"
+msgstr "Prochaine péremption"
+
+msgid "Created by"
+msgstr "Créé par"
+
+msgid "Lots"
+msgstr "Lots"
+
+msgid "No lots received"
+msgstr "Aucun lot reçu"
+
+msgid "lots"
+msgstr "lots"
+
+msgid "History"
+msgstr "Historique"
+
+msgid "Item edited"
+msgstr "Article modifié"
+
+msgid "changes"
+msgstr "modifications"
+
+msgid "New item"
+msgstr "Nouvel article"
+
+msgid "Filter inventory"
+msgstr "Filtrer le stock"
+
+msgid "items"
+msgstr "articles"
+
+msgid "No items yet"
+msgstr "Aucun article pour le moment"
+
+msgid "Inactive"
+msgstr "Inactif"
+
+msgid "Expiring soon"
+msgstr "Expire bientôt"
+
+msgid "Edit lot"
+msgstr "Modifier le lot"
+
+msgid "Recount stock"
+msgstr "Recompter le stock"
+
+msgid "Receive stock"
+msgstr "Enregistrer une entrée"
+
+msgid "Issue stock"
+msgstr "Enregistrer une sortie"
+
+msgid "Lot details"
+msgstr "Détails du lot"
+
+#, python-format
+msgid "Change %(change)s · Balance %(balance)s %(unit)s"
+msgstr "Variation %(change)s · Solde %(balance)s %(unit)s"
+
+msgid "Expired"
+msgstr "Périmé"
+
+msgid "In stock"
+msgstr "En stock"
+
+msgid "Item code, name, lot or location"
+msgstr "Code article, nom, lot ou emplacement"
+
+msgid "Inventory updated."
+msgstr "Stock mis à jour."
+
+msgid "Save changes"
+msgstr "Enregistrer les modifications"
+
+msgid "Remove unavailable choices"
+msgstr "Retirer les options indisponibles"
+
 msgid "Check the sample values."
 msgstr "Vérifiez les valeurs d’exemple."
 
@@ -333,9 +556,6 @@ msgstr "Ancienne valeur"
 
 msgid "Changed to"
 msgstr "Nouvelle valeur"
-
-msgid "Remove unavailable choices"
-msgstr "Retirer les options indisponibles"
 
 msgid "minutes"
 msgstr "minutes"
@@ -463,6 +683,9 @@ msgstr "Sélectionnez le déclencheur, la condition ou l’action à modifier."
 msgid "Triggers"
 msgstr "Déclencheurs"
 
+msgid "Add trigger"
+msgstr "Ajouter un déclencheur"
+
 msgid "Done"
 msgstr "Terminer"
 
@@ -499,9 +722,6 @@ msgstr "Cet exemple ne remplit pas les conditions."
 
 msgid "Match any"
 msgstr "Un seul suffit"
-
-msgid "Add trigger"
-msgstr "Ajouter un déclencheur"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -748,9 +968,6 @@ msgstr "Aide"
 
 msgid "Page documentation"
 msgstr "Documentation de la page"
-
-msgid "Save changes"
-msgstr "Enregistrer les modifications"
 
 msgid "Cancel"
 msgstr "Annuler"

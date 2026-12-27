@@ -1,0 +1,111 @@
+{
+  "id": "inventory-list",
+  "routes": [
+    "inventory:list"
+  ],
+  "title": "Inventory",
+  "purpose": "Find internal supplies and check how much each laboratory can issue.",
+  "summary": "Find internal supplies and check how much each laboratory can issue. Open an item to see its lots and stock movements.",
+  "tasks": [
+    {
+      "title": "Find a lot",
+      "steps": [
+        "Enter a lot number or storage location in [[Search]] and select [[Apply]].",
+        "Open the item code, then the lot number."
+      ]
+    },
+    {
+      "title": "Check for shortages",
+      "steps": [
+        "Choose a [[Performing laboratory]] and apply the filter.",
+        "Select [[Low stock]] to see items at or below their minimum. Check [[Out of stock]] for items without a minimum too."
+      ]
+    },
+    {
+      "title": "Start tracking a supply",
+      "steps": [
+        "Select [[New item]] and enter the supply details.",
+        "On the item, select [[Receive lot]] to record the first delivery."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The counts are items, not lots. One item can appear in several views.",
+    "A search for one lot still shows the available quantity across all lots of that item.",
+    "Client orders and their stock counts are separate. Filling an order leaves Inventory unchanged."
+  ],
+  "sections": [
+    {
+      "title": "Access and rules",
+      "paragraphs": [
+        "Active staff with access to every region can read Inventory. Supervisors and administrators with that access can make changes for active performing laboratories.",
+        "Dates follow the deployment time zone. A lot can be issued through its expiry date. A blank date leaves the lot available until its balance reaches zero."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of an item code, name, lot number or storage location. Clear all removes the search and filters."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose one laboratory or all of them. Records for inactive laboratories remain readable."
+        },
+        {
+          "label": "Show",
+          "description": "Select a view here and choose Apply, or use the links above the table. Each count respects the search and laboratory. Invalid filters show no results until corrected."
+        },
+        {
+          "label": "All items",
+          "description": "Includes items with no receipts. If the register is empty, a supervisor or administrator can use New item."
+        },
+        {
+          "label": "New item",
+          "description": "Register an internal supply for an active performing laboratory."
+        },
+        {
+          "label": "Item code and Name",
+          "description": "Open the code to see the item and all its lots. The same code may appear at different laboratories."
+        },
+        {
+          "label": "Available",
+          "description": "Sum of lot balances in the item’s unit, excluding expired lots."
+        },
+        {
+          "label": "Minimum and Low stock",
+          "description": "The warning includes zero if a minimum is set. A dash means no minimum is set."
+        },
+        {
+          "label": "Status",
+          "description": "Out of stock means nothing is available. Otherwise an item shows Low stock at or below the minimum and In stock above it or without a minimum. An expired balance is flagged separately."
+        },
+        {
+          "label": "Next expiry",
+          "description": "Earliest expiry today or later among lots with stock. A dash means none has a future or current date."
+        },
+        {
+          "label": "Expires within 30 days",
+          "description": "At least one lot with a positive balance expires today or within the following 30 days. Its date is marked Expiring soon."
+        },
+        {
+          "label": "Expired stock",
+          "description": "At least one lot past its expiry date still has a positive balance."
+        },
+        {
+          "label": "Table controls",
+          "description": "Select a heading to sort, Columns to change the layout or Rows per page to adjust the page size. On a phone open Filter and sort."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "inventory/urls.py",
+    "inventory/views.py",
+    "inventory/forms.py",
+    "inventory/models.py",
+    "inventory/services.py",
+    "inventory/templates/inventory/list.html"
+  ]
+}

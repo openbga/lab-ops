@@ -1486,6 +1486,11 @@ def test_changes_render_identifiers_for_each_release_model_with_a_retained_event
         "pickups.stop",
         # A stock event needs a matching count in the reviewer's laboratory and catalog scope.
         "request_forms.supplystockcount",
+        # Inventory is off. Its records stay out of the page and CSV even for this reviewer.
+        "inventory.item",
+        "inventory.itemedit",
+        "inventory.lot",
+        "inventory.movement",
         # Continuity is off and the reviewer is a supervisor without the admin role.
         "continuity.disruption",
         "continuity.exercise",

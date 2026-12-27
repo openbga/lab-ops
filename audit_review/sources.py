@@ -59,6 +59,7 @@ from desk.selectors import review_requests, staff_requests, ticket_limits_enable
 from inbound.models import Activity as InboundActivity
 from inbound.models import Scope as InboundScope
 from internal_audits.models import ExaminedKind
+from inventory import services as inventory
 from links.models import ExternalRecordLink, ExternalSystem, LinkAttachment
 from nonconformance.models import Nonconformance
 from pickups.models import Schedule as PickupSchedule
@@ -516,6 +517,10 @@ SUPPLY_STOCK_EVENTS = Q(object_type=SupplyStockCount._meta.label_lower)
 SUPPLY_STOCK_FILTERS = Q(
     source=Source.CHANGES, filters__has_key="action", filters__action__startswith="supply_stock."
 )
+INVENTORY_EVENTS = Q(object_type__startswith="inventory.") | Q(action__startswith="inventory.")
+INVENTORY_FILTERS = Q(
+    source=Source.CHANGES, filters__has_key="action", filters__action__startswith="inventory."
+)
 
 PICKUP_EVENTS = Q(object_type__startswith="pickups.") | Q(action__startswith="pickups.")
 PICKUP_FILTERS = Q(
@@ -743,6 +748,7 @@ class ReviewScope:
                     self.agreement_and_onboarding_events,
                     self.pickup_events,
                     self.supply_stock_events,
+                    ~INVENTORY_EVENTS | Exists(inventory.readers(self.reader)),
                     ~ADMIN_EVENTS | self.administrative_scope(),
                     ~CONTINUITY_EVENTS | Exists(continuity.managers(self.reader)),
                 ).exclude(MAIL_EVENTS),
@@ -880,7 +886,7 @@ class ReviewScope:
                 private_scope=stock_totals
                 | Exists(
                     LabModule.objects.filter(
-                        key__in=("training", "agreements", "checklists", "continuity")
+                        key__in=("training", "agreements", "checklists", "continuity", "inventory")
                     )
                 )
             )
@@ -888,6 +894,7 @@ class ReviewScope:
             .filter(
                 ~PICKUP_FILTERS | unrestricted_regions(self.reader),
                 ~SUPPLY_STOCK_FILTERS | all_stock,
+                ~INVENTORY_FILTERS | Exists(inventory.readers(self.reader)),
                 ~ADMIN_FILTERS | self.administrative_scope(),
                 ~CONTINUITY_FILTERS | Exists(continuity.managers(self.reader)),
                 ~AGREEMENT_FILTERS | all_agreements,
@@ -936,6 +943,7 @@ def records_for(source, scope):
             ~ADMIN_EVENTS,
             ~PICKUP_EVENTS,
             ~SUPPLY_STOCK_EVENTS,
+            ~INVENTORY_EVENTS,
             ~CONTINUITY_EVENTS,
             ~AGREEMENT_EVENTS,
             ~ONBOARDING_EVENTS,
@@ -957,6 +965,7 @@ def records_for(source, scope):
                 | ADMIN_FILTERS
                 | PICKUP_FILTERS
                 | SUPPLY_STOCK_FILTERS
+                | INVENTORY_FILTERS
             )
             if source == Source.USES
             else records

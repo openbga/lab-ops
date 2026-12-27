@@ -13,6 +13,7 @@ from documents.changes.models import ChangeRecord, ChangeState
 from documents.models import Version
 from equipment.models import Asset
 from internal_audits.models import AuditFile, ExternalAssessment, ProgrammeApproval
+from inventory.models import Lot
 from labeval import history
 from labeval.models import SoftwareSystem, ValidationTest
 from management_reviews.models import Action as ManagementAction
@@ -61,6 +62,7 @@ def _software_pages():
 
 def _record_pages():
     # Pick records with files so their detail pages offer the corresponding download histories.
+    gloves = Lot.objects.get(number="GL-042")
     audit = AuditFile.objects.earliest("pk").audit_id
     action = ManagementAction.objects.get()
     record = RecordFile.objects.earliest("pk").nonconformance_id
@@ -80,6 +82,8 @@ def _record_pages():
         "agreements:detail": (agreement.pk,),
         "agreements:client-list": (agreement.client_id,),
         "checklists:template": (ChecklistRun.objects.get().template_id,),
+        "inventory:item": (gloves.item_id,),
+        "inventory:lot": (gloves.pk,),
         "equipment:detail": (Asset.objects.get(tag="DISP-01").pk,),
         "checklists:detail": (ChecklistRun.objects.get().pk,),
         "checklists:onboarding-list": (OnboardingRun.objects.get().client_id,),

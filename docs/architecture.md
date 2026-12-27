@@ -2482,6 +2482,20 @@ inferred from decisions without lines. The portal sees current balances only. Su
 can compare earlier totals under the same captured and current visibility checks.
 [Qualifying orders](../desk/fulfilment.py) and [line balances](../desk/fulfilment_lines.py)
 
+## Internal inventory
+
+The [Inventory ledger](../inventory/services.py) belongs to one performing laboratory per
+item. It has no order or client links. The switch, current staff role and unrestricted region
+access govern the register and its history. Writers hold the switch and location gate and
+check the item or lot revision under a row lock. Each change commits with its audit event.
+
+[PostgreSQL guards](../inventory/migrations/0001_initial.py) preserve item and lot identity
+and the movement sequence. A deferred check requires a matching movement for each balance
+revision. A change of location or expiry advances that same revision without changing the
+balance. Edits to names and minimums keep prior values in the item history.
+After the first item, disable the module to withdraw it from use. Reversing the
+initial migration would destroy history and is refused.
+
 ## Stock counts for client supplies
 
 A stock observation belongs to the catalog item and performing laboratory. It records an exact

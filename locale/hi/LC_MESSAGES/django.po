@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:11-0500\n"
+"POT-Creation-Date: 2026-12-27 09:21-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -218,6 +218,9 @@ msgstr "खाली फ़ील्ड"
 msgid "Entered dash"
 msgstr "दर्ज किया गया डैश"
 
+msgid "Inventory"
+msgstr "स्टॉक"
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "होम"
@@ -300,6 +303,226 @@ msgstr "नया जवाब"
 msgid "Overdue only"
 msgstr "केवल समय सीमा पार कर चुके"
 
+msgid "All items"
+msgstr "सभी वस्तुएँ"
+
+msgid "Low stock"
+msgstr "कम स्टॉक"
+
+msgid "Out of stock"
+msgstr "स्टॉक समाप्त"
+
+msgid "Expires within 30 days"
+msgstr "30 दिनों के भीतर मियाद खत्म"
+
+msgid "Expired stock"
+msgstr "मियाद खत्म हो चुका स्टॉक"
+
+msgid "Performing laboratory"
+msgstr "काम करने वाली प्रयोगशाला"
+
+msgid "All laboratories"
+msgstr "सभी प्रयोगशालाएँ"
+
+msgid "Show"
+msgstr "दिखाएँ"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "Minimum"
+msgstr "न्यूनतम मात्रा"
+
+msgid "Low stock starts at or below this quantity."
+msgstr "स्टॉक इस मात्रा तक या इससे नीचे आने पर “कम स्टॉक” दिखेगा।"
+
+msgid "Choose a laboratory"
+msgstr "प्रयोगशाला चुनें"
+
+msgid "Item code"
+msgstr "वस्तु का कोड"
+
+msgid "Unit"
+msgstr "इकाई"
+
+msgid "Storage location"
+msgstr "भंडारण का स्थान"
+
+msgid "Expiry date"
+msgstr "मियाद खत्म होने की तारीख"
+
+msgid "Lot number"
+msgstr "लॉट नंबर"
+
+msgid "Quantity"
+msgstr "मात्रा"
+
+msgid "Reason"
+msgstr "कारण"
+
+msgid "Enter the full count, including any expired stock."
+msgstr "मियाद खत्म हो चुके स्टॉक को भी गिनकर कुल मात्रा दर्ज करें।"
+
+msgid "Receipt"
+msgstr "प्राप्ति"
+
+msgid "Issue"
+msgstr "वितरण"
+
+msgid "Recount"
+msgstr "दोबारा गिनती"
+
+msgid "Lot edited"
+msgstr "लॉट बदला गया"
+
+msgid "Enter valid text."
+msgstr "मान्य टेक्स्ट दर्ज करें।"
+
+msgid "Enter a single line."
+msgstr "एक ही पंक्ति में लिखें।"
+
+msgid "Enter an exact decimal number."
+msgstr "सटीक दशमलव संख्या दर्ज करें।"
+
+msgid "Enter a quantity greater than zero."
+msgstr "शून्य से अधिक मात्रा दर्ज करें।"
+
+msgid "Enter a valid date."
+msgstr "मान्य तारीख दर्ज करें।"
+
+msgid "Enter a reason for the change."
+msgstr "बदलाव का कारण दर्ज करें।"
+
+msgid "Choose an active performing laboratory."
+msgstr "काम करने वाली कोई सक्रिय प्रयोगशाला चुनें।"
+
+msgid "This laboratory already uses this item code."
+msgstr "यह प्रयोगशाला इस वस्तु कोड का पहले से उपयोग कर रही है।"
+
+msgid "This item changed. Reload it and check the current details."
+msgstr "इस वस्तु में बदलाव हुआ है। पेज फिर से लोड करके मौजूदा विवरण जाँचें।"
+
+msgid "Change at least one detail before saving."
+msgstr "सहेजने से पहले कम से कम एक विवरण बदलें।"
+
+msgid "This performing laboratory is inactive."
+msgstr "काम करने वाली यह प्रयोगशाला निष्क्रिय है।"
+
+msgid "This item already has a lot with this number."
+msgstr "इस वस्तु के लिए इस नंबर का लॉट पहले से मौजूद है।"
+
+msgid "This lot changed. Reload it and check the current balance."
+msgstr "इस लॉट में बदलाव हुआ है। पेज फिर से लोड करके मौजूदा शेष मात्रा जाँचें।"
+
+msgid "Enter a reason for the recount."
+msgstr "दोबारा गिनती का कारण दर्ज करें।"
+
+msgid "This lot has expired."
+msgstr "इस लॉट की मियाद खत्म हो गई है।"
+
+msgid "This exceeds the lot balance."
+msgstr "यह मात्रा लॉट में बची मात्रा से अधिक है।"
+
+msgid "This receipt would exceed the maximum lot balance."
+msgstr "यह मात्रा जोड़ने पर लॉट की अधिकतम सीमा पार हो जाएगी।"
+
+msgid "Balance"
+msgstr "शेष मात्रा"
+
+msgid "Edit item"
+msgstr "वस्तु संपादित करें"
+
+msgid "Receive lot"
+msgstr "नया लॉट प्राप्त करें"
+
+msgid "Stock levels"
+msgstr "स्टॉक की मात्रा"
+
+msgid "Available stock excludes expired lots."
+msgstr "उपलब्ध स्टॉक में मियाद खत्म हो चुके लॉट शामिल नहीं हैं।"
+
+msgid "Available"
+msgstr "उपलब्ध मात्रा"
+
+msgid "Next expiry"
+msgstr "अगली समाप्ति तारीख"
+
+msgid "Created by"
+msgstr "बनाने वाला"
+
+msgid "Lots"
+msgstr "लॉट"
+
+msgid "No lots received"
+msgstr "अभी कोई लॉट प्राप्त नहीं हुआ है"
+
+msgid "lots"
+msgstr "लॉट"
+
+msgid "History"
+msgstr "इतिहास"
+
+msgid "Item edited"
+msgstr "वस्तु बदली गई"
+
+msgid "changes"
+msgstr "बदलाव"
+
+msgid "New item"
+msgstr "नई वस्तु"
+
+msgid "Filter inventory"
+msgstr "स्टॉक फ़िल्टर करें"
+
+msgid "items"
+msgstr "वस्तुएँ"
+
+msgid "No items yet"
+msgstr "अभी कोई वस्तु नहीं है"
+
+msgid "Inactive"
+msgstr "निष्क्रिय"
+
+msgid "Expiring soon"
+msgstr "मियाद जल्द खत्म होगी"
+
+msgid "Edit lot"
+msgstr "लॉट संपादित करें"
+
+msgid "Recount stock"
+msgstr "स्टॉक फिर से गिनें"
+
+msgid "Receive stock"
+msgstr "स्टॉक प्राप्त करें"
+
+msgid "Issue stock"
+msgstr "स्टॉक जारी करें"
+
+msgid "Lot details"
+msgstr "लॉट का विवरण"
+
+#, python-format
+msgid "Change %(change)s · Balance %(balance)s %(unit)s"
+msgstr "बदलाव %(change)s · शेष मात्रा %(balance)s %(unit)s"
+
+msgid "Expired"
+msgstr "मियाद खत्म"
+
+msgid "In stock"
+msgstr "स्टॉक में है"
+
+msgid "Item code, name, lot or location"
+msgstr "वस्तु का कोड, नाम, लॉट या स्थान"
+
+msgid "Inventory updated."
+msgstr "स्टॉक अपडेट हुआ।"
+
+msgid "Save changes"
+msgstr "परिवर्तन सहेजें"
+
+msgid "Remove unavailable choices"
+msgstr "अनुपलब्ध विकल्प हटाएँ"
+
 msgid "Check the sample values."
 msgstr "उदाहरण के लिए दर्ज किए गए मान जाँचें।"
 
@@ -326,9 +549,6 @@ msgstr "पिछला मान"
 
 msgid "Changed to"
 msgstr "नया मान"
-
-msgid "Remove unavailable choices"
-msgstr "अनुपलब्ध विकल्प हटाएँ"
 
 msgid "minutes"
 msgstr "मिनट"
@@ -453,6 +673,9 @@ msgstr "किसी ट्रिगर, शर्त या कार्रव�
 msgid "Triggers"
 msgstr "ट्रिगर"
 
+msgid "Add trigger"
+msgstr "ट्रिगर जोड़ें"
+
 msgid "Done"
 msgstr "हो गया"
 
@@ -489,9 +712,6 @@ msgstr "यह उदाहरण शर्तें पूरी नहीं �
 
 msgid "Match any"
 msgstr "कोई भी एक"
-
-msgid "Add trigger"
-msgstr "ट्रिगर जोड़ें"
 
 #, python-format
 msgid "Remove trigger %(number)s"
@@ -727,9 +947,6 @@ msgstr "सहायता"
 
 msgid "Page documentation"
 msgstr "पृष्ठ का दस्तावेज़"
-
-msgid "Save changes"
-msgstr "परिवर्तन सहेजें"
 
 msgid "Cancel"
 msgstr "रद्द करें"

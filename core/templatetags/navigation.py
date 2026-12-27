@@ -25,7 +25,7 @@ from django import template
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import NoReverseMatch, reverse
-from django.utils.translation import pgettext_lazy
+from django.utils.translation import gettext_lazy, pgettext_lazy
 
 from accounts.roles import ROLES, roles_and_capabilities
 from core.modules import enabled_for
@@ -541,6 +541,24 @@ STAFF_NAV = (
             "agreements:supplier-create",
         ),
         search_terms=("vendors purchasing procurement agreements contracts"),
+    ),
+    NavItem(
+        "inventory",
+        gettext_lazy("Inventory"),
+        "inventory:list",
+        "archive",
+        (
+            "inventory:item",
+            "inventory:lot",
+            "inventory:create",
+            "inventory:edit-item",
+            "inventory:edit-lot",
+            "inventory:receive-lot",
+            "inventory:receive",
+            "inventory:issue",
+            "inventory:recount",
+        ),
+        search_terms="internal supplies stock consumables lots expiry receipts recounts",
     ),
     NavItem(
         "equipment",
@@ -1094,6 +1112,7 @@ STAFF_SECTIONS = (
             "internal-audits",
             "external-assessments",
             "equipment",
+            "inventory",
             "suppliers",
             "service-disruptions",
             "checklists",
@@ -1157,6 +1176,7 @@ STAFF_MENU_ROLES = {
     "internal-audits": ROLES,
     "external-assessments": ROLES,
     "equipment": ROLES,
+    "inventory": ROLES,
     "suppliers": ("supervisor",),
     "service-disruptions": ("supervisor",),
     "checklists": ROLES,
@@ -1207,6 +1227,7 @@ MODULE_ITEMS = {
     "internal-audits": "internal_audits",
     "external-assessments": "internal_audits",
     "equipment": "equipment",
+    "inventory": "inventory",
     "suppliers": "agreements",
     "service-disruptions": "continuity",
     "checklists": "checklists",
@@ -1251,6 +1272,7 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None, *, re
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
     unrestricted_items = {
+        "inventory",
         "service-disruptions",
         "suppliers",
         "indicators",

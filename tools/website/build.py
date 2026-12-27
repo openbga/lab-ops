@@ -4,11 +4,9 @@
 
 Standard library only (Python 3.9 or later), so publishing needs no project environment.
 
-The source is website/: the overview page, the stylesheet, the screenshots and the frame of the
-roadmap page. The build copies them, adds the brand assets the application already ships (mark,
-link preview, sign-in scene, font and icons) and renders roadmap/index.html from docs/roadmap.md.
-The published roadmap is therefore the one on the branch that was built, and docs/roadmap.md
-stays the only list of planned work. Every local link and fragment in the result is then checked.
+The build copies website/ and the application's brand assets (mark, link preview, sign-in scene,
+font and icons). It renders the roadmap and Inventory guide from the Markdown on this branch,
+then checks every local link and fragment.
 
 To look at the result: python3 -m http.server --bind 127.0.0.1 --directory build/website
 """
@@ -26,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "website"
 ROADMAP = ROOT / "docs" / "roadmap.md"
+INVENTORY = ROOT / "docs" / "inventory.md"
 DEFAULT_OUT = ROOT / "build" / "website"
 SOURCE_URL = "https://github.com/openbga/lab-ops/blob/main/"
 
@@ -75,7 +74,7 @@ class SiteError(Exception):
     """The site cannot be built from these sources; the message says what to change."""
 
 
-# ------------------------------------------------------------------ docs/roadmap.md
+# ------------------------------------------------------------------ Markdown in docs/
 
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 BULLET = re.compile(r"^[-*]\s+(.*)$")
@@ -134,8 +133,8 @@ def _cells(line):
     return [cell.strip().replace("\\|", "|") for cell in re.split(r"(?<!\\)\|", row)]
 
 
-def parse_roadmap(text):
-    """Read the Markdown the roadmap is written in: headings to ###, paragraphs, flat lists and
+def parse_sections(text, source):
+    """Read Markdown with headings to ###, paragraphs, flat lists and
     tables, with bold, code and links inside them. Anything it cannot place is an error, so a
     change to the roadmap that this page cannot show fails the checks instead of publishing."""
     intro, sections, slugs = Part(), [], Slugs()
@@ -149,7 +148,7 @@ def parse_roadmap(text):
 
     while index < len(lines):
         line = lines[index]
-        where = f"docs/roadmap.md line {index + 1}"
+        where = f"{source} line {index + 1}"
         if not line.strip():
             index += 1
         elif heading := HEADING.match(line):
@@ -182,7 +181,7 @@ def parse_roadmap(text):
                 if item:
                     items.append(item[1].strip())
                 elif _list_item(lines[index].strip()):
-                    raise SiteError(f"docs/roadmap.md line {index + 1}: keep lists flat.")
+                    raise SiteError(f"{source} line {index + 1}: keep lists flat.")
                 else:
                     items[-1] += " " + lines[index].strip()
                 index += 1
@@ -197,25 +196,30 @@ def parse_roadmap(text):
                 words.append(lines[index].strip())
                 index += 1
             target.blocks.append(("p", " ".join(words)))
-    if not any(section.slug in STAGES for section in sections):
-        raise SiteError("docs/roadmap.md has none of the sections Built, Next, Later, Exploring.")
     return intro.blocks, sections
 
 
+def parse_roadmap(text):
+    intro, sections = parse_sections(text, "docs/roadmap.md")
+    if not any(section.slug in STAGES for section in sections):
+        raise SiteError("docs/roadmap.md has none of the sections Built, Next, Later, Exploring.")
+    return intro, sections
+
+
 def link_address(target):
-    """Where a link in the roadmap leads from the website: the same page for a fragment, and
+    """Where a documentation link leads from the website: the same page for a fragment, and
     the file on the main branch for a path relative to docs/."""
     if target.startswith("#") or re.match(r"(https?://|mailto:)", target):
         return target
     path, _, fragment = target.partition("#")
     resolved = posixpath.normpath(posixpath.join("docs", path))
     if resolved.startswith("..") or not (ROOT / resolved).exists():
-        raise SiteError(f"docs/roadmap.md links to {target}, which is not a file in this project.")
+        raise SiteError(f"The document links to {target}, which is not a file in this project.")
     return SOURCE_URL + resolved + (f"#{fragment}" if fragment else "")
 
 
 def inline(text):
-    """One line of roadmap Markdown as HTML: code, links and bold, everything else escaped."""
+    """One line of Markdown as HTML: code, links and bold, everything else escaped."""
     kept = []
 
     def keep(markup):
@@ -286,17 +290,18 @@ def render_blocks(blocks, caption):
     return "\n".join(html)
 
 
-def render_section(section, tinted):
-    stage = section.slug in STAGES
+def render_section(section, tinted, *, roadmap=True):
+    stage = roadmap and section.slug in STAGES
     classes = ["section", "roadmap-section"]
     classes += [f"status-{section.slug}"] if stage else []
     classes += ["band"] if tinted else []
     title = escape(plain(section.title))
-    heading = f'<h2 id="{section.slug}-title">{HEADINGS.get(section.slug, title)}</h2>'
+    label = HEADINGS.get(section.slug, title) if roadmap else title
+    heading = f'<h2 id="{section.slug}-title">{label}</h2>'
     if stage:
         heading = f'<p class="status status-{section.slug}">{title}</p>\n{heading}'
     parts = [heading, render_blocks(section.blocks, plain(section.title))]
-    if section.slug == "built" and len(section.items) > BOARD_LIMIT:
+    if stage and section.slug == "built" and len(section.items) > BOARD_LIMIT:
         # The board previews the first few topics. Link every group above the feature tables.
         parts.append(
             '<nav class="feature-index" aria-labelledby="built-title">\n'
@@ -363,10 +368,35 @@ def render_roadmap(frame, text):
             for number, section in enumerate(sections)
         ),
     }
+    return fill_frame(frame, "roadmap", filled)
+
+
+def render_inventory_guide(frame, text):
+    intro, sections = parse_sections(text, "docs/inventory.md")
+    if not intro or not sections:
+        raise SiteError("docs/inventory.md needs an introduction and at least one section.")
+    return fill_frame(
+        frame,
+        "inventory",
+        {
+            "intro": render_blocks(intro, "Inventory"),
+            "contents": "\n".join(
+                f'<a href="#{section.slug}">{escape(plain(section.title))}</a>'
+                for section in sections
+            ),
+            "sections": "\n\n".join(
+                render_section(section, tinted=number % 2 == 0, roadmap=False)
+                for number, section in enumerate(sections)
+            ),
+        },
+    )
+
+
+def fill_frame(frame, page, filled):
     for name, markup in filled.items():
-        marker = f"<!-- roadmap:{name} -->"
+        marker = f"<!-- {page}:{name} -->"
         if frame.count(marker) != 1:
-            raise SiteError(f"website/roadmap/index.html needs exactly one {marker} marker.")
+            raise SiteError(f"The {page} page needs exactly one {marker} marker.")
         frame = frame.replace(marker, markup)
     return frame
 
@@ -437,11 +467,14 @@ def build(out=DEFAULT_OUT, analytics=False):
     for source, name in SHARED:
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / source, out / name)
-    page = out / "roadmap" / "index.html"
-    page.write_text(
-        render_roadmap(page.read_text(encoding="utf-8"), ROADMAP.read_text(encoding="utf-8")),
-        encoding="utf-8",
-    )
+    for page, source, render in (
+        (out / "roadmap/index.html", ROADMAP, render_roadmap),
+        (out / "inventory/guide.html", INVENTORY, render_inventory_guide),
+    ):
+        page.write_text(
+            render(page.read_text(encoding="utf-8"), source.read_text(encoding="utf-8")),
+            encoding="utf-8",
+        )
     if analytics:
         for path in sorted(out.rglob("*.html")):
             html = path.read_text(encoding="utf-8")

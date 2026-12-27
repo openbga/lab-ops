@@ -239,6 +239,7 @@ urlpatterns = [
     path("management-reviews/", include("management_reviews.urls")),
     path("checklists/", include("checklists.urls")),
     path("equipment/", include("equipment.urls")),
+    path("inventory/", include("inventory.urls")),
     path("agreements/", include("agreements.urls")),
     path("pickups/", include("pickups.urls")),
     path("continuity/", include("continuity.urls")),

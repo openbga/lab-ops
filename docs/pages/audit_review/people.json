@@ -88,7 +88,7 @@
         },
         {
           "label": "Changes made",
-          "description": "Change events within your current review access. Disruption and continuity exercise changes count while Service disruptions is on for active staff supervisors and administrators with access to every region. Privacy records follow their own access. Stock counts and corrections count for catalogs you can open at laboratories where you currently lead an active team. A connected system can contribute more than one event for a call, and these events count while all targets are in your access."
+          "description": "Change events within your current review access. Disruption and continuity exercise changes count while Service disruptions is on for active staff supervisors and administrators with access to every region. Privacy records follow their own access. Client supply counts and corrections count for catalogs you can open at laboratories where you currently lead an active team. Internal supply changes count while Inventory is on and you have access to every region. A connected system can contribute more than one event for a call, and these events count while all targets are in your access."
         },
         {
           "label": "Outside business hours",
@@ -186,6 +186,8 @@
     "audit_review/migrations/0002_people_summary.py",
     "audit_review/templates/audit_review/people.html",
     "audit_review/tests/test_people.py",
+    "inventory/services.py",
+    "audit_review/tests/test_inventory_scope.py",
     "core/templatetags/navigation.py",
     "service_levels/business_time.py",
     "service_levels/models.py",

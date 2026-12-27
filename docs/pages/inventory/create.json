@@ -1,0 +1,79 @@
+{
+  "id": "inventory-create",
+  "routes": [
+    "inventory:create"
+  ],
+  "title": "New item",
+  "purpose": "Register one supply in the unit a performing laboratory uses for counting and issuing it.",
+  "summary": "Register one supply in the unit a performing laboratory uses for counting and issuing it.",
+  "tasks": [
+    {
+      "title": "Set up a supply",
+      "steps": [
+        "Choose the [[Performing laboratory]] and enter the [[Item code]], [[Name]] and [[Unit]].",
+        "Select [[New item]], then use [[Receive lot]] on the item to record stock."
+      ]
+    },
+    {
+      "title": "Set a low stock warning",
+      "steps": [
+        "Enter the threshold in [[Minimum]]. Leave it blank if the laboratory has no threshold."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Check the laboratory, code and unit before saving. These details stay fixed.",
+    "A new item starts with zero available until you record a receipt.",
+    "Codes must be unique within the laboratory, regardless of letter case."
+  ],
+  "sections": [
+    {
+      "title": "Access and rules",
+      "paragraphs": [
+        "Active staff with access to every region can read Inventory. Supervisors and administrators with that access can make changes for active performing laboratories.",
+        "Use the item’s unit and a decimal point. Enter up to ten digits before the point and four after it."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Performing laboratory",
+          "description": "Choose the active laboratory that holds this supply."
+        },
+        {
+          "label": "Item code",
+          "description": "Up to 64 characters. Repeated spaces count as one. Another laboratory may use the same code."
+        },
+        {
+          "label": "Name",
+          "description": "Supply name, up to 160 characters."
+        },
+        {
+          "label": "Unit",
+          "description": "Up to 60 characters, such as boxes or metres. Use the same unit for every lot."
+        },
+        {
+          "label": "Minimum",
+          "description": "Optional nonnegative threshold. At or below this quantity the item appears in Low stock. Zero is a threshold too."
+        },
+        {
+          "label": "New item",
+          "description": "Save the item with your name and the time. Later changes to the name or minimum need a reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without creating an item."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "inventory/urls.py",
+    "inventory/views.py",
+    "inventory/forms.py",
+    "inventory/models.py",
+    "inventory/services.py",
+    "inventory/templates/inventory/form.html"
+  ]
+}

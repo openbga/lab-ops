@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "management_reviews",
     "checklists",
     "equipment",
+    "inventory",
     "agreements",
     "continuity",
     "labeval",

@@ -1,0 +1,5 @@
+{% load ui i18n %}
+{% if not lot.balance %}{% status label=_("Out of stock") tone="neutral" plain=plain %}
+{% elif lot.expires_on and lot.expires_on < today %}{% status label=_("Expired") tone="danger" plain=plain %}
+{% elif lot.expires_on and lot.expires_on <= soon %}{% status label=_("Expiring soon") tone="warning" plain=plain %}
+{% else %}{% status label=_("In stock") tone="success" plain=plain %}{% endif %}

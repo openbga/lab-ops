@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui i18n inventory %}
+{% block page_actions %}
+{% if can_manage %}<a class="btn btn-primary" href="{% url 'inventory:create' %}">{% icon name="plus-lg" %}{% translate "New item" %}</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if tabs %}{% include "includes/section_tabs.html" with tabs=tabs label=page_title only %}{% endif %}
+{% if can_manage %}{% url 'inventory:create' as create_url %}{% endif %}
+{% panel title=page_title heading_id="inventory-items-heading" table=True hidden_title=True %}
+  {% grid_toolbar label=_("Filter inventory") grid="inventory.items" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun=_("items") filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title=_("No items yet") action_url=create_url action_label=_("New item") %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="inventory.items" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label=_("Item code") asc="code" desc="-code" col="code" locked=True %}
+          {% sort_header label=_("Name") asc="name" desc="-name" col="name" %}
+          {% sort_header label=_("Performing laboratory") asc="laboratory" desc="-laboratory" col="laboratory" %}
+          {% sort_header label=_("Available") asc="available" desc="-available" col="available" %}
+          {% sort_header label=_("Minimum") asc="minimum" desc="-minimum" col="minimum" priority="low" %}
+          {% sort_header label=_("Status") asc="status" desc="-status" first="desc" col="status" %}
+          {% sort_header label=_("Next expiry") asc="expiry" desc="-expiry" col="expiry" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in page_obj %}
+        <tr>
+          <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id vr-break-anywhere" href="{% url 'inventory:item' item.pk %}">{{ item.code }}</a></th>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ item.name }}</span></td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ item.laboratory.name }}</span>{% if not item.laboratory.is_active %} {% status label=_("Inactive") tone="hold" plain=True %}{% endif %}</td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ item.available|amount }} {{ item.unit }}</span></td>
+          <td>{{ item.minimum|amount }}</td>
+          <td class="vr-wrap"><span>{% include "inventory/status.html" with item=item plain=True only %}</span></td>
+          <td>{% if item.next_expiry %}<span><time datetime="{{ item.next_expiry|date:'Y-m-d' }}">{{ item.next_expiry|date:"Y-m-d" }}</time>{% if item.expiring %} {% status label=_("Expiring soon") tone="warning" plain=True %}{% endif %}</span>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

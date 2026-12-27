@@ -1,0 +1,71 @@
+{
+  "id": "inventory-edit-lot",
+  "routes": [
+    "inventory:edit-lot"
+  ],
+  "title": "Edit lot",
+  "purpose": "Update where this lot is stored or correct the expiry date.",
+  "summary": "Update where this lot is stored or correct the expiry date. The history keeps the earlier details and your reason.",
+  "tasks": [
+    {
+      "title": "Move the whole lot",
+      "steps": [
+        "Enter the new [[Storage location]].",
+        "Enter a [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Correct an expiry date",
+      "steps": [
+        "Check the label and correct [[Expiry date]].",
+        "Explain the correction in [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Check the lot number before saving. The balance will stay the same.",
+    "A date before today blocks issues. Correcting a date can make the balance available again.",
+    "Other open stock forms for this lot must be reloaded after the change."
+  ],
+  "sections": [
+    {
+      "title": "Access and rules",
+      "paragraphs": [
+        "Active staff with access to every region can read Inventory. Supervisors and administrators with that access can make changes for active performing laboratories."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Storage location",
+          "description": "Required. Where the lot is held, up to 160 characters. The item and lot number stay fixed."
+        },
+        {
+          "label": "Expiry date",
+          "description": "Last day this lot can be issued, in the deployment time zone. A blank date removes the limit. Check the date against the lot before saving."
+        },
+        {
+          "label": "Reason",
+          "description": "Explain why the details changed, up to 1,000 characters. Earlier entries keep their original reasons."
+        },
+        {
+          "label": "Save changes",
+          "description": "At least one detail must change. If another person saved a change first, review the current record and try again. The history keeps your name and the previous and new values."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the record without changing it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "inventory/urls.py",
+    "inventory/views.py",
+    "inventory/forms.py",
+    "inventory/models.py",
+    "inventory/services.py",
+    "inventory/templates/inventory/form.html"
+  ]
+}

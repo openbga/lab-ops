@@ -45,6 +45,7 @@ STAFF = [
     "/quality/indicators/",
     "/audits/assessments/",
     "/equipment/",
+    "/inventory/",
     "/checklists/",
     "/management-reviews/",
     "/management-reviews/actions/",
@@ -111,6 +112,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     from continuity.models import Disruption, Exercise
     from documents.changes.models import ChangeRecord, ChangeState
     from equipment.models import Asset
+    from inventory.models import Lot
     from request_forms.stock_models import SupplyStockCount
     from teams.models import Team
     from training.declarations.models import DeclarationResponse
@@ -134,6 +136,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     credential = Credential.objects.get()
     agreement = Agreement.objects.get(client__isnull=False)
     stock = SupplyStockCount.objects.get()
+    gloves = Lot.objects.get(number="GL-042")
     logistics = Team.objects.get(slug="logistics")
     for route, args in (
         ("checklists:templates", []),
@@ -143,6 +146,8 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
         ("agreements:client-list", [clinic]),
         ("agreements:detail", [agreement.pk]),
         ("checklists:template", [ChecklistRun.objects.get().template_id]),
+        ("inventory:item", [gloves.item_id]),
+        ("inventory:lot", [gloves.pk]),
         ("equipment:detail", [Asset.objects.get(tag="DISP-01").pk]),
         ("checklists:detail", [ChecklistRun.objects.get().pk]),
         ("checklists:onboarding-list", [OnboardingRun.objects.get().client_id]),
@@ -225,6 +230,7 @@ LISTS = [
     "/quality/indicators/",
     "/audits/assessments/",
     "/equipment/",
+    "/inventory/",
     "/checklists/",
     "/management-reviews/",
     "/management-reviews/actions/",

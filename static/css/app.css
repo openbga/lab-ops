@@ -5052,6 +5052,10 @@ html:has(> body.vr-entrance-page) {
 }
 
 .input-group:has(> .vr-number) > .input-group-text {
+  /* A laboratory can enter a long unit. Leave room for the quantity even on a phone. */
+  max-inline-size: 50%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: var(--vr-text-muted);
   font-size: var(--vr-font-size-2);
   font-weight: var(--vr-font-weight-bold);

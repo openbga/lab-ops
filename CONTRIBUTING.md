@@ -231,9 +231,9 @@ When a check fails:
 ### Presentation website
 
 The [product website](https://openbga.github.io/lab-ops/) is built from `website/` and published
-from `main` by the `pages` workflow. Its roadmap page is rendered from `docs/roadmap.md` each
-time, so change planned work there. The build needs only Python and stops at a broken link or
-at roadmap Markdown the page cannot show. To preview a change:
+from `main` by the `pages` workflow. Edit `docs/roadmap.md` for the roadmap and
+`docs/inventory.md` for the Inventory operator guide. The Python build renders both pages
+and checks local links and fragments. To preview a change, run these commands.
 
 ```sh
 python3 tools/website/build.py
@@ -241,7 +241,22 @@ python3 -m http.server --bind 127.0.0.1 --directory build/website
 ```
 
 After changing a page that appears in the site's screenshots, regenerate them with the command
-in `e2e/test_website_shots.py`, then check their alt text and captions in `website/index.html`.
+in `e2e/test_website_shots.py`, then check their alt text and captions on the pages that use them.
+
+### Offline Inventory demonstration
+
+The walkthrough uses the synthetic browser journey in both themes at phone and desktop
+widths. After [setting up the browser suite](#browser-journeys), run these commands.
+
+```sh
+python3 tools/website/build.py
+uv run --group e2e pytest -c e2e/pytest.ini e2e/test_inventory.py::test_inventory_demo \
+  --screenshots-dir .local/inventory-demo
+python3 tools/website/inventory_demo.py .local/inventory-demo
+```
+
+Open `build/Inventory-demo.html` in a browser. The file works offline. Review the steps
+against the screens before sharing it. Keep the generated file and captures out of Git.
 
 ## Pull requests
 
