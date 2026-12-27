@@ -662,6 +662,17 @@ def test_notices_skip_people_who_cannot_or_will_not_be_told(make_user, clinic, t
     assert [p.username for p in people] == ["wanted"]
 
 
+@names("size", [1, 30])
+def test_choosing_supervisors_does_not_read_each_notice_setting(
+    make_user, size, django_assert_max_num_queries
+):
+    people = [make_user(f"supervisor-{number}", "supervisor") for number in range(size)]
+    muted = make_user("muted", "supervisor")
+    UserPreference.objects.create(user=muted, key=notifications.OPT_OUT_KEY, value=False)
+    with django_assert_max_num_queries(3):
+        assert trends.supervisors_to_tell() == people
+
+
 def trend_notice(person, a_trend):
     return Notice.objects.create(
         recipient=person,
