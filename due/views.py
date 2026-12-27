@@ -31,10 +31,8 @@ def _scope_choice(params):
     scope = params.get("scope", "")
     if (
         scope not in {"", "oversight"}
-        or team
-        and not re.fullmatch(r"[1-9][0-9]{0,18}", team)
-        or team
-        and scope
+        or (team and not re.fullmatch(r"[1-9][0-9]{0,18}", team))
+        or (team and scope)
         or any(len(params.getlist(name)) > 1 for name in ("team", "scope"))
     ):
         raise ValueError("Choose one Due view.")

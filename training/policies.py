@@ -16,7 +16,7 @@ def may_manage(user):
 def reader(user, *, manager=False):
     require_enabled(MODULE)
     current = User.objects.filter(pk=user.pk, is_machine=False).first()
-    if current is None or manager and not may_manage(current):
+    if current is None or (manager and not may_manage(current)):
         raise PermissionDenied
     require_staff(current)
     return current

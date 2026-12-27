@@ -84,7 +84,7 @@ def set_days(c, days, actor=None):
         reason="Align the lists with the revised procedure.",
         actor=actor or c.lead,
         expected_revision=current.revision,
-        risk_levels=current.risk_levels and "\n".join(current.risk_levels) or "",
+        risk_levels="\n".join(current.risk_levels),
         root_cause_methods="\n".join(current.root_cause_methods),
         recurrence_watch_days=days,
     )
