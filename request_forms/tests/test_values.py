@@ -13,7 +13,7 @@ from django.db import DatabaseError, transaction
 
 from core.models import AuditEvent
 from desk.models import EntryKind, RequestEntry, ServiceRequest
-from request_forms.models import Audience, FieldValue, FilledForm
+from request_forms.models import Audience, FieldKind, FieldValue, FilledForm
 from request_forms.selectors import client_values, portal_menu, staff_values
 from request_forms.services import (
     CORRECTION_AUDIT_REASON,
@@ -152,6 +152,7 @@ def test_staff_without_the_capability_cannot_fill_patient_fields(agent, capable,
     [
         ({"count": 0}, "count"),  # below the lowest value
         ({"count": "2.5"}, "count"),  # whole numbers only
+        ({"count": "100000000000000"}, "count"),  # exceeds the field's precision
         ({"count": 1, "handling": "Boiling"}, "handling"),  # not an option
         ({"count": 1, "items": {"999999": 1}}, "items"),  # not in the catalog
         ({"count": 1, "ready-at": "next week"}, "ready-at"),
@@ -162,6 +163,25 @@ def test_values_are_checked_at_the_service(portal_user, pickup, values, key):
         portal_raise(portal_user, pickup, values)
     assert key in caught.value.message_dict
     assert "Boiling" not in str(caught.value)  # a message never repeats the value
+
+
+def test_invalid_answer_types_are_reported_together_before_saving(portal_user, pickup, catalog):
+    pickup.fields.create(
+        key="packing",
+        label="Packing",
+        kind=FieldKind.MULTIPLE_CHOICE,
+        audience=Audience.CLIENT,
+        choices=["Cold", "Dry"],
+    )
+    box = catalog.items.get(name="Shipping box")
+    with pytest.raises(ValidationError) as caught:
+        portal_raise(portal_user, pickup, {"count": 1, "items": {box.pk + 0.5: 1}, "packing": 7})
+    assert caught.value.message_dict == {
+        "items": ["Choose items from the list."],
+        "packing": ["Choose from the options."],
+    }
+    assert not ServiceRequest.objects.exists()
+    assert not AuditEvent.objects.filter(action="request_form.filled").exists()
 
 
 def test_item_limits_and_retired_items(portal_user, pickup, catalog):
@@ -276,6 +296,34 @@ def test_menu_lists_featured_forms_the_portal_may_use(portal_user, agent, pickup
 
 
 # Corrections ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("invalid", ["items", "count"])
+def test_invalid_correction_preserves_other_answers_and_history(
+    portal_user, agent, pickup, catalog, invalid
+):
+    ticket = portal_raise(portal_user, pickup, {"count": 2})
+    old = current(ticket)["count"]
+    box = catalog.items.get(name="Shipping box")
+    values = {"count": 3, "items": {box.pk: 1}}
+    values[invalid] = {box.pk + 0.5: 1} if invalid == "items" else "100000000000000"
+    with pytest.raises(ValidationError) as caught:
+        correct_values(
+            actor=agent,
+            request=ticket,
+            expected_definition=definition_of(ticket),
+            values=values,
+            reason="Client called back",
+            expected={"count": old.pk, "items": None},
+        )
+    assert set(caught.value.message_dict) == {invalid}
+    saved = current(ticket)
+    assert saved == {"count": old}
+    assert saved["count"].value == "2"
+    assert not RequestEntry.objects.filter(
+        request=ticket, event_action="form_values_changed"
+    ).exists()
+    assert not AuditEvent.objects.filter(action="request_form.values_changed").exists()
 
 
 def test_correction_adds_a_value_and_keeps_the_old_one(portal_user, agent, pickup):

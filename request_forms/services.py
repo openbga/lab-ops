@@ -772,9 +772,6 @@ def validate_values(
                 values.get(template_field.key),
                 items=items,
             )
-            # Distinct keys such as 1 and "1" must not bypass a retained quantity limit.
-            if items and stored and len(kinds.item_ids(stored)) != len(stored):
-                raise ValidationError("Give one quantity per item.")
         except ValidationError as exc:
             errors[template_field.key] = exc.messages
             continue
@@ -1078,7 +1075,7 @@ def _assistant_answer(field, value):
     elif kind == FieldKind.ITEMS:
         if isinstance(value, dict) and all(
             isinstance(key, str)
-            and re.fullmatch(r"[1-9][0-9]{0,18}", key)
+            and kinds.ITEM_KEY.fullmatch(key)
             and type(quantity) is int
             and 1 <= quantity <= kinds.MAX_ITEM_QUANTITY
             for key, quantity in value.items()

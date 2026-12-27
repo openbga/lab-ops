@@ -1328,6 +1328,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Fixed:** Report invalid ticket form answers by field (2026-12-26, Ticket forms)
+
+  Ticket forms flag invalid numbers, choices, confirmations and catalog items by field. A rejected correction leaves every previous answer intact.
+
 - **Fixed:** Review unavailable choices in sample answers (2026-12-26, Ticket rules)
 
   When testing ticket rules or approvals, you can review retired sample choices before a shorter list changes the result.

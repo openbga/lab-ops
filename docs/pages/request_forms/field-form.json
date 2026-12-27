@@ -91,7 +91,7 @@
         },
         {
           "label": "Whole numbers only",
-          "description": "For a number. Ticked by default. Clear it to allow up to four decimal places."
+          "description": "Ticked by default. Whole numbers can have up to 14 digits. Clear this to allow up to 10 digits before the decimal point and four after it."
         },
         {
           "label": "Lowest value",
