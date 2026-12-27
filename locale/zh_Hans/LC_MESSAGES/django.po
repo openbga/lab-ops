@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:00-0500\n"
+"POT-Creation-Date: 2026-12-27 16:06-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -255,6 +255,9 @@ msgstr "空字段"
 msgid "Entered dash"
 msgstr "输入的短横线"
 
+msgid "Inventory"
+msgstr "库存"
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "首页"
@@ -373,6 +376,220 @@ msgstr "关闭导航"
 
 msgid "Overdue only"
 msgstr "仅显示逾期项"
+
+msgid "All items"
+msgstr "全部物品"
+
+msgid "Low stock"
+msgstr "库存不足"
+
+msgid "Out of stock"
+msgstr "无库存"
+
+msgid "Expires within 30 days"
+msgstr "30 天内到期"
+
+msgid "Expired stock"
+msgstr "已过期库存"
+
+msgid "Performing laboratory"
+msgstr "承检实验室"
+
+msgid "All laboratories"
+msgstr "全部实验室"
+
+msgid "Show"
+msgstr "显示"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Minimum"
+msgstr "库存下限"
+
+msgid "Low stock starts at or below this quantity."
+msgstr "库存量等于或低于此值时，系统会显示“库存不足”。"
+
+msgid "Choose a laboratory"
+msgstr "请选择实验室"
+
+msgid "Item code"
+msgstr "物品编码"
+
+msgid "Unit"
+msgstr "单位"
+
+msgid "Storage location"
+msgstr "存放位置"
+
+msgid "Expiry date"
+msgstr "有效期至"
+
+msgid "Lot number"
+msgstr "批号"
+
+msgid "Quantity"
+msgstr "数量"
+
+msgid "Enter the full count, including any expired stock."
+msgstr "请输入盘点总数，包括已过期的库存。"
+
+msgid "Receipt"
+msgstr "入库"
+
+msgid "Issue"
+msgstr "出库"
+
+msgid "Recount"
+msgstr "重新盘点"
+
+msgid "Lot edited"
+msgstr "批次已修改"
+
+msgid "Enter valid text."
+msgstr "请输入有效文本。"
+
+msgid "Enter a single line."
+msgstr "请只输入一行。"
+
+msgid "Enter an exact decimal number."
+msgstr "请输入精确的十进制数。"
+
+msgid "Enter a quantity greater than zero."
+msgstr "请输入大于零的数量。"
+
+msgid "Enter a valid date."
+msgstr "请输入有效日期。"
+
+msgid "Enter a reason for the change."
+msgstr "请输入更改原因。"
+
+msgid "Choose an active performing laboratory."
+msgstr "请选择已启用的承检实验室。"
+
+msgid "This laboratory already uses this item code."
+msgstr "该实验室已使用此物品编码。"
+
+msgid "This item changed. Reload it and check the current details."
+msgstr "此物品已更改。请重新加载并核对当前详情。"
+
+msgid "Change at least one detail before saving."
+msgstr "请至少更改一项详情后再保存。"
+
+msgid "This performing laboratory is inactive."
+msgstr "该承检实验室已停用。"
+
+msgid "This item already has a lot with this number."
+msgstr "该物品已有此批号。"
+
+msgid "This lot changed. Reload it and check the current balance."
+msgstr "该批次已有变更。请刷新页面并核对当前库存量。"
+
+msgid "Enter a reason for the recount."
+msgstr "请填写重新盘点的原因。"
+
+msgid "This lot has expired."
+msgstr "该批次已过期。"
+
+msgid "This exceeds the lot balance."
+msgstr "该数量超出了此批次的库存量。"
+
+msgid "This receipt would exceed the maximum lot balance."
+msgstr "此次入库将使该批次的库存量超过上限。"
+
+msgid "Balance"
+msgstr "库存余量"
+
+msgid "Edit item"
+msgstr "编辑物品"
+
+msgid "Receive lot"
+msgstr "新批次入库"
+
+msgid "Stock levels"
+msgstr "库存情况"
+
+msgid "Available stock excludes expired lots."
+msgstr "可用库存不包括已过期的批次。"
+
+msgid "Available"
+msgstr "可用库存"
+
+msgid "Next expiry"
+msgstr "最近到期日"
+
+msgid "Created by"
+msgstr "创建人"
+
+msgid "Lots"
+msgstr "批次"
+
+msgid "No lots received"
+msgstr "尚无批次入库"
+
+msgid "lots"
+msgstr "批次"
+
+msgid "History"
+msgstr "历史记录"
+
+msgid "Item edited"
+msgstr "物品已修改"
+
+msgid "changes"
+msgstr "条更改"
+
+msgid "New item"
+msgstr "新建物品"
+
+msgid "Filter inventory"
+msgstr "筛选库存"
+
+msgid "items"
+msgstr "件物品"
+
+msgid "No items yet"
+msgstr "暂无物品"
+
+msgid "Inactive"
+msgstr "已停用"
+
+msgid "Expiring soon"
+msgstr "即将到期"
+
+msgid "Edit lot"
+msgstr "编辑批次"
+
+msgid "Recount stock"
+msgstr "重新盘点"
+
+msgid "Receive stock"
+msgstr "入库"
+
+msgid "Issue stock"
+msgstr "出库"
+
+msgid "Lot details"
+msgstr "批次详情"
+
+#, python-format
+msgid "Change %(change)s · Balance %(balance)s %(unit)s"
+msgstr "变动 %(change)s · 库存余量 %(balance)s %(unit)s"
+
+msgid "Expired"
+msgstr "已过期"
+
+msgid "In stock"
+msgstr "有库存"
+
+msgid "Item code, name, lot or location"
+msgstr "物品编码、名称、批号或存放位置"
+
+msgid "Inventory updated."
+msgstr "库存已更新。"
+
+msgid "Save changes"
+msgstr "保存更改"
 
 msgid "Remove unavailable choices"
 msgstr "移除不可用的选项"
@@ -813,9 +1030,6 @@ msgstr "帮助"
 
 msgid "Page documentation"
 msgstr "页面说明"
-
-msgid "Save changes"
-msgstr "保存更改"
 
 msgid "Cancel"
 msgstr "取消"

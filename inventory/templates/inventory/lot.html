@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load ui i18n inventory %}
+{% block page_heading %}<span class="vr-break-anywhere">{{ page_title }}</span>{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% include "inventory/lot_status.html" with lot=lot today=today soon=soon only %}</li>
+  <li class="vr-break-anywhere">{{ item }}</li>
+  <li class="vr-break-anywhere">{{ item.laboratory.name }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if can_manage %}
+  <a class="btn btn-outline-secondary" href="{% url 'inventory:edit-lot' lot.pk %}">{% translate "Edit lot" %}</a>
+  <a class="btn btn-outline-secondary" href="{% url 'inventory:recount' lot.pk %}">{% translate "Recount stock" %}</a>
+  <a class="btn btn-outline-secondary" href="{% url 'inventory:receive' lot.pk %}">{% translate "Receive stock" %}</a>
+  {% if lot.expires_on and lot.expires_on < today or not lot.balance %}
+    <button class="btn btn-primary" type="button" disabled aria-describedby="issue-blocked">{% translate "Issue stock" %}</button>
+  {% else %}
+    <a class="btn btn-primary" href="{% url 'inventory:issue' lot.pk %}">{% translate "Issue stock" %}</a>
+  {% endif %}
+{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title=_("Lot details") heading_id="inventory-lot-heading" %}
+    {% if not item.laboratory.is_active %}{% notice tone="hold" %}{% translate "This performing laboratory is inactive." %}{% endnotice %}
+    {% elif lot.expires_on and lot.expires_on < today %}{% notice tone="danger" id="issue-blocked" %}{% translate "This lot has expired." %} {% translate "Available stock excludes expired lots." %}{% endnotice %}
+    {% elif not lot.balance %}{% notice tone="hold" id="issue-blocked" %}{% translate "Out of stock" %}{% endnotice %}{% endif %}
+    <dl class="vr-facts">
+      {% fact label=_("Balance") class="vr-break-anywhere" %}{{ lot.balance|amount }} {{ item.unit }}{% endfact %}
+      {% fact label=_("Storage location") class="vr-break-anywhere" value=lot.location %}
+      {% fact label=_("Expiry date") value=lot.expires_on|date:"Y-m-d" %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+{% endrecord_layout %}
+{% history_panel events=history title=_("History") heading_id="inventory-history-heading" count=history.paginator.count class="vr-break-anywhere" %}
+  {% for entry in history reversed %}
+    {% if entry.kind == "lot_edited" %}
+      {% history_item title=entry.get_kind_display at=entry.recorded_at actor=entry.actor reason=entry.reason changes=entry|lot_changes %}
+    {% else %}
+      {% blocktranslate with change=entry.delta|amount balance=entry.balance|amount unit=item.unit asvar detail %}Change {{ change }} · Balance {{ balance }} {{ unit }}{% endblocktranslate %}
+      {% history_item title=entry.get_kind_display at=entry.recorded_at actor=entry.actor reason=entry.reason detail=detail %}
+    {% endif %}
+  {% endfor %}
+{% endhistory_panel %}
+{% if history.has_other_pages %}{% pagination page_obj=history fixed_size=True noun=_("changes") anchor="inventory-history-heading" %}{% endif %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=lot.number %}{% endblock %}

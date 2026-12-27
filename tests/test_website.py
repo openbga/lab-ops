@@ -6,9 +6,12 @@ import html
 import importlib.util
 import json
 import re
+from base64 import b64encode
 from pathlib import Path
 
 import pytest
+
+from tools.website import inventory_demo
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_URL = "https://openbga.github.io/lab-ops/"
@@ -35,6 +38,47 @@ def test_site_builds_with_every_link_resolved(site):
     """build() checks each local address and fragment; a broken one fails the build."""
     assert (site / "index.html").is_file() and (site / "roadmap" / "index.html").is_file()
     assert "plausible" not in (site / "index.html").read_text()
+
+
+def test_inventory_guide_comes_from_the_operator_documentation(site):
+    landing = (site / "inventory/index.html").read_text()
+    assert 'href="guide.html"' in landing
+    assert 'href="guide.html#try-the-demonstration"' in landing
+    guide = (site / "inventory/guide.html").read_text()
+    assert "<!-- inventory:" not in guide
+    source = ROOT / "docs/inventory.md"
+    intro, sections = builder.parse_sections(source.read_text(), source.name)
+    assert builder.render_blocks(intro, "Inventory") in guide
+    assert len(sections) >= 4
+    for section in sections:
+        assert f'href="#{section.slug}"' in guide
+        for part in (section, *section.items):
+            assert f'id="{part.slug}"' in guide
+            assert builder.render_blocks(part.blocks, builder.plain(part.title)) in guide
+    assert "WP-031" in guide and "GL-042" in guide and "demo_supervisor" in guide
+
+
+def test_offline_inventory_demo_embeds_every_step_at_both_sizes_and_themes(site, tmp_path):
+    views = ("1366-light", "1366-dark", "390-light", "390-dark")
+    screens = []
+    for view in views:
+        folder = tmp_path / "inventory" / view
+        folder.mkdir(parents=True)
+        for name, *_ in inventory_demo.STEPS:
+            content = f"{view}/{name}".encode()
+            (folder / f"{name}.png").write_bytes(content)
+            screens.append(b64encode(content).decode("ascii"))
+    page = inventory_demo.render(tmp_path, site / "assets")
+    assert page.count("<picture") == page.count("data-description=") == 12
+    assert all(f'data:image/png;base64,{screen}"' in page for screen in screens)
+    assert "data:font/woff2;base64," in page and "SIL OPEN FONT LICENSE" in page
+    assert "data:image/svg+xml;base64," in page
+    assert not re.search(r'(?:srcset|src|href)="(?!data:)', page)
+    assert "GL-042" in page and "WP-031" in page
+    # An incomplete capture must fail the build, even if only one phone screen is missing.
+    (folder / "received.png").unlink()
+    with pytest.raises(FileNotFoundError, match="received.png"):
+        inventory_demo.render(tmp_path, site / "assets")
 
 
 def test_roadmap_page_shows_the_roadmap_of_this_branch(site):
@@ -183,12 +227,16 @@ def test_only_the_published_copy_counts_visits(tmp_path):
 def test_workflow_guides_are_reachable_and_have_distinct_search_previews(site):
     readme = (ROOT / "README.md").read_text()
     titles, descriptions = set(), set()
-    for slug in ("", "help-desk/", "client-portal/", "client-records/", "complaints/"):
+    guides = ("help-desk/", "client-portal/", "client-records/", "complaints/", "inventory/")
+    for slug in ("", *guides):
         page = (site / slug / "index.html").read_text()
         if slug:
             assert f'href="{slug}"' in OVERVIEW
             assert 'href="../"' in page
             assert 'href="https://openbga-lab-ops.onrender.com/"' in page
+            for destination in guides:
+                assert f'href="../{destination}"' in page
+            assert f'href="../{slug}" aria-current="page"' in page
         assert f'<link rel="canonical" href="{SITE_URL}{slug}">' in page
         assert page.count("<h1 ") == 1
         assert "plausible.io/js/" not in page

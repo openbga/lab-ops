@@ -49,13 +49,14 @@ def test_staff_roles_land_on_workspace_and_denied_actions_are_refused(
     sign_out(page)
 
 
-# The demonstration switches the optional nonconformance module on, so every staff role has it.
+# The fresh demonstration enables these optional modules for every staff role.
 STAFF_ITEMS = [
     "Dashboard",
     "Tickets",
     "Teams",
     "Client organizations",
     "Nonconformances",
+    "Inventory",
     "Regions and laboratories",
 ]
 ADMIN_ONLY = ["Record retention", "Scheduled jobs", "Announcements"]
@@ -73,6 +74,7 @@ def test_client_lands_in_portal_and_cannot_use_staff_routes(page: Page, sign_in_
     for path in (
         "/clients/",
         "/clients/new/",
+        reverse("inventory:list"),
         reverse("locations:overview"),
         reverse("lab-profile", args=[INITIAL_LABORATORY_ID]),
         "/lab/announcements/",

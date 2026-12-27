@@ -1,0 +1,94 @@
+{
+  "id": "inventory-item",
+  "routes": [
+    "inventory:item"
+  ],
+  "title": "Inventory item",
+  "purpose": "Check available stock and choose a lot to inspect or update.",
+  "summary": "Check available stock and choose a lot to inspect or update.",
+  "tasks": [
+    {
+      "title": "Check which lot to use",
+      "steps": [
+        "Compare [[Expiry date]], [[Balance]] and [[Storage location]].",
+        "Select the lot number for its history and actions."
+      ]
+    },
+    {
+      "title": "Record a delivery",
+      "steps": [
+        "For a new lot select [[Receive lot]].",
+        "For an existing number open the lot and select [[Receive stock]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An expired balance remains on the lot but contributes nothing to [[Available]].",
+    "A dash in [[Minimum]] means the item has no low stock threshold.",
+    "An inactive laboratory’s stock remains visible and read-only."
+  ],
+  "sections": [
+    {
+      "title": "Access and rules",
+      "paragraphs": [
+        "Active staff with access to every region can read Inventory. Supervisors and administrators with that access can make changes for active performing laboratories.",
+        "Dates follow the deployment time zone. A lot can be issued through its expiry date. A blank date leaves the lot available until its balance reaches zero."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Item code",
+          "description": "The heading identifies this item within the named laboratory. Check the name and laboratory before selecting a lot."
+        },
+        {
+          "label": "Stock levels",
+          "description": "Available is the sum of unexpired and undated balances. Out of stock means zero available. Low stock means a positive quantity at or below the minimum. Other positive quantities show In stock."
+        },
+        {
+          "label": "Minimum",
+          "description": "Optional threshold in the item’s unit. The Low stock view includes zero when a minimum is set."
+        },
+        {
+          "label": "Next expiry",
+          "description": "Earliest unexpired date for a lot with a positive balance, or a dash if none."
+        },
+        {
+          "label": "Created by",
+          "description": "Person who registered the item and the time of registration."
+        },
+        {
+          "label": "Receive lot",
+          "description": "Add a new lot with its first receipt. Available even when there are no lots yet."
+        },
+        {
+          "label": "Lots",
+          "description": "Open a lot number to see movements. The location and balance describe that lot alone. Usable lots come first by earliest expiry, then undated supplies, expired stock and empty lots. Use the page links for more than 25 lots."
+        },
+        {
+          "label": "Status and Expiry date",
+          "description": "A positive balance is expired after its date, expiring soon through the next 30 days, or in stock otherwise. Empty lots show Out of stock."
+        },
+        {
+          "label": "Edit item",
+          "description": "Change the name or low stock threshold for this item. Give a reason. History shows the old and new values, who changed them and when."
+        },
+        {
+          "label": "History",
+          "description": "Appears after the first edit. The newest 25 edits appear first, oldest to newest within each page. Next opens earlier edits."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "inventory/urls.py",
+    "inventory/views.py",
+    "inventory/forms.py",
+    "inventory/models.py",
+    "inventory/services.py",
+    "inventory/templates/inventory/item.html",
+    "inventory/templates/inventory/status.html",
+    "inventory/templatetags/inventory.py"
+  ]
+}

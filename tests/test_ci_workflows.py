@@ -250,6 +250,7 @@ def test_pages_waits_for_the_current_upload(tmp_path, ids, success):
     assert set(pages["jobs"]) == {"deploy"}
     job = pages["jobs"]["deploy"]
     assert pages["on"]["push"]["branches"] == ["main"]
+    assert {"docs/roadmap.md", "docs/inventory.md"} <= set(pages["on"]["push"]["paths"])
     assert job["if"] == "github.ref == 'refs/heads/main'"
     assert job["permissions"]["actions"] == "read"
     assert job["env"]["PAGES_ARTIFACT"] == "github-pages-${{ github.run_attempt }}"

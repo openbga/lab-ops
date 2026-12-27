@@ -36,6 +36,7 @@
         "Client portal for requests and replies",
         "Organization and site records",
         "Complaint investigation and independent review",
+        "Optional laboratory inventory with lot balances and expiry dates",
         "Optional nonconformance and corrective action tracking"
       ],
       "operatingSystem": "Any. Self-hosted with Docker and used in a web browser",
@@ -95,6 +96,7 @@
           <a href="client-portal/"><strong>Client portal</strong>How do clients track requests?</a>
           <a href="client-records/"><strong>Client records</strong>Which sites can a client see?</a>
           <a href="complaints/"><strong>Complaint management</strong>Who can close a complaint?</a>
+          <a href="inventory/"><strong>Inventory</strong>What stock can we issue?</a>
         </nav>
         <figure class="shot hero-shot">
           <div class="window"><picture>
@@ -105,7 +107,7 @@
                srcset="assets/shots/dashboard-1440.webp 1440w, assets/shots/dashboard-2880.webp 2880w"
                sizes="(min-width: 1280px) 1184px, 92vw"
                width="1440" height="1000"
-               alt="The client services dashboard has a New organization button and work queues, two of them at zero (To decide and My tasks). Seven open tickets are assigned to the account, with links to one overdue ticket and one due soon. One ticket is waiting for our answer, one is unassigned in the account's teams, and one complaint needs a decision. The organizations row says Incomplete and counts two active organizations without an active contact. Due counts four dated items. At risk shows one ticket waiting on the client for more than seven days."></picture></div>
+               alt="The client services dashboard has a New organization button and work queues, two of them at zero (To decide and My tasks). One of the account's seven open tickets is overdue. One ticket is waiting for our answer, one is unassigned in the account's teams, and one complaint needs a decision. The organizations row says Incomplete and counts two active organizations without an active contact. Due counts four dated items. At risk shows one ticket waiting on the client for more than seven days."></picture></div>
           <figcaption>The client services dashboard shows overdue work, unassigned tickets and complaints waiting for a decision. All screens show demo data.</figcaption>
         </figure>
       </div>
@@ -302,7 +304,7 @@
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/organization-dark-1440.webp">
               <img src="assets/shots/organization-1440.webp" width="1440" height="900" loading="lazy" decoding="async"
-                   alt="Example Family Clinic's record shows its organization type, account owner, phone, email and address. The On this page menu links to sites, contacts, portal accounts and other sections. The Open tickets panel counts seven and lists their status, site, team and last update."></picture></div>
+                   alt="Example Family Clinic's record shows its organization type, account owner, phone, email and address. The On this page column links to sites, contacts, portal accounts and other sections. The Open tickets panel counts seven and lists their status, site, team and last update."></picture></div>
             <figcaption>An organization's record, with its open tickets across teams.</figcaption>
           </figure>
         </div>
@@ -325,6 +327,7 @@
             <tr><th scope="row">Service desk</th><td>Route tickets to teams and staff. Record calls, send client-visible replies, attach files and keep internal notes. Filter work queues, save views and review complaints.</td></tr>
             <tr><th scope="row">Routing and placement</th><td><a href="roadmap/#ticket-routing-and-staff-access">Route requests by region</a>, category or a form answer. Test a rule before publishing it and review why a ticket went to a particular team.</td></tr>
             <tr><th scope="row">Service requests</th><td>Set up <a href="roadmap/#sample-pickups-and-supply-orders">one-time or recurring pickups</a>. Choose which supplies a client can order and show whether staff have filled the order in part or in full.</td></tr>
+            <tr><th scope="row">Inventory</th><td>With <a href="inventory/">Inventory</a> enabled, track the supplies each laboratory uses. Receive and issue stock by lot, check expiry dates and see when stock reaches your minimum.</td></tr>
             <tr><th scope="row">Targets and references</th><td>Track <a href="roadmap/#service-targets-and-time-worked">first response and resolution times</a> on local business calendars. Link a ticket to the order, sample or report in your laboratory system.</td></tr>
             <tr><th scope="row">Quality records</th><td>With the optional quality module, open a nonconformance from a complaint. Record containment and the impact on reported results. Follow a <a href="roadmap/#internal-audits-and-corrective-action">corrective action plan</a> through independent review and an effectiveness check.</td></tr>
             <tr><th scope="row">Document control</th><td>With <a href="roadmap/#signatures-and-document-control">controlled documents</a> enabled, assign a new procedure to a team and check who has acknowledged that version.</td></tr>

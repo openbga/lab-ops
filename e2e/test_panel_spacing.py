@@ -18,7 +18,7 @@ from locations.models import INITIAL_LABORATORY_ID
 pytestmark = pytest.mark.django_db(transaction=True)
 
 CHECK = (Path(__file__).parent / "panel_spacing.js").read_text()
-LISTS = ["/clients/", "/lab/announcements/"]
+LISTS = ["/clients/", "/lab/announcements/", "/inventory/"]
 FIXED = ["/", "/lab/record-retention/", "/whats-new/"]
 
 

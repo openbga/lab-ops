@@ -656,7 +656,7 @@ module off. A new installation starts with every module off. The optional module
 nonconformance and corrective action (including CAPA, service risks, quality indicators and
 proficiency testing),
 controlled documents, training records, internal audits, management reviews, Privacy records,
-Lab eVal for software validation, Equipment, Checklists, Suppliers and agreements, and Service
+Lab eVal for software validation, Inventory, Equipment, Checklists, Suppliers and agreements, and Service
 disruptions.
 
 ### Privacy records
@@ -1784,6 +1784,19 @@ work under the same access rules. Starting a checklist requires an active organi
 Finishing records the manager and time without a signature. The checklist records the
 laboratory's work. Staff carry out portal account changes or other work in the relevant
 workspace. [Workflow](workflows.md#client-onboarding-checklists)
+
+### Inventory
+
+Staff with access to every region can check internal supplies by performing laboratory.
+Supervisors and administrators with that access register items and receive, issue and
+recount lots at active laboratories. A recount needs a reason. The history keeps each
+movement and the balance it produced. The laboratory chooses each unit and optional minimum.
+Changes to a name, minimum, location or expiry date require a reason and keep earlier values.
+
+Available stock excludes lots past their expiry date. The register flags low stock, empty
+items and lots with stock that have expired or will expire within 30 days. Inventory and
+[client supply counts](#low-stock-for-client-supplies) are independent. See the
+[Inventory guide and demonstration](inventory.md).
 
 ### Equipment register
 

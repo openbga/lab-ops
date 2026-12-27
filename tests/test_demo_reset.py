@@ -12,6 +12,8 @@ from clients.models import Client, ClientContact
 from core import modules
 from core.announcements import announcements_for, save_announcement, withdraw_announcement
 from core.models import Announcement, AuditEvent, Lab
+from inventory import services as inventory
+from inventory.models import Lot, Movement
 from jobs.actor import system_account_id
 from training.models import Review, TrainingRevision
 
@@ -48,6 +50,10 @@ def state():
         "contacts": ClientContact.objects.count(),
         "audit": sorted(AuditEvent.objects.values_list("action", flat=True)),
         "announcements": list(Announcement.objects.values_list("title", "withdrawn_at")),
+        "inventory_enabled": modules.is_enabled("inventory"),
+        "inventory": sorted(
+            Movement.objects.values_list("lot__number", "revision", "kind", "balance")
+        ),
         "training_enabled": modules.is_enabled("training"),
         "training": sorted(TrainingRevision.objects.values_list("topic", "number")),
         "training_reviews": sorted(
@@ -64,6 +70,7 @@ def test_reset_returns_a_used_demo_to_the_seed_state(demo):
     seeded = state()
     assert seeded["contacts"] and seeded["audit"]  # history the row triggers protect
     assert seeded["training_enabled"] and len(seeded["training"]) == 2
+    assert seeded["inventory_enabled"] and seeded["inventory"]
     assert len(seeded["training_reviews"]) == 1
 
     # A day of visitors: a changed password, a stray account, announcements withdrawn and added.
@@ -73,6 +80,16 @@ def test_reset_returns_a_used_demo_to_the_seed_state(demo):
     Client.objects.create(name="Example Visitor Clinic", account_number="VISIT")
     User.objects.create_user("visitor", "visitor@example.invalid", "left-behind-password")
     admin = User.objects.get(username="demo_admin")
+    lot = Lot.objects.get(number="GL-042")
+    supervisor = User.objects.get(username="demo_supervisor")
+    inventory.issue_stock(
+        actor=supervisor,
+        lot_id=lot.pk,
+        revision=lot.revision,
+        quantity=2,
+        reason="Restock the sample receiving desk.",
+    )
+    assert inventory.annotated_items(supervisor).get(pk=lot.item_id).low
     modules.set_enabled(
         actor=admin,
         key="training",

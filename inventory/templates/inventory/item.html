@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load ui i18n inventory desk %}
+{% block page_heading %}<span class="vr-break-anywhere">{{ page_title }}</span>{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% include "inventory/status.html" with item=item only %}</li>
+  <li class="vr-break-anywhere">{{ item.name }}</li>
+  <li class="vr-break-anywhere">{{ item.laboratory.name }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if can_manage %}<a class="btn btn-outline-secondary" href="{% url 'inventory:edit-item' item.pk %}">{% translate "Edit item" %}</a>
+<a class="btn btn-primary" href="{% url 'inventory:receive-lot' item.pk %}">{% translate "Receive lot" %}</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title=_("Stock levels") heading_id="inventory-stock-heading" %}
+    {% if not item.laboratory.is_active %}{% notice tone="hold" %}{% translate "This performing laboratory is inactive." %}{% endnotice %}{% endif %}
+    {% if item.has_expired %}{% notice tone="warning" %}{% translate "Available stock excludes expired lots." %}{% endnotice %}{% endif %}
+    <dl class="vr-facts">
+      {% fact label=_("Available") class="vr-break-anywhere" %}{{ item.available|amount }} {{ item.unit }}{% endfact %}
+      {% fact label=_("Minimum") class="vr-break-anywhere" %}{{ item.minimum|amount }}{% if item.minimum != None %} {{ item.unit }}{% endif %}{% endfact %}
+      {% fact label=_("Next expiry") value=item.next_expiry|date:"Y-m-d" %}
+      {% fact label=_("Created by") class="vr-break-anywhere" %}{{ item.created_by|person }} · {% reader_time item.created_at "Y-m-d H:i T" %}{% endfact %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+  {% panel title=_("Lots") heading_id="inventory-lots-heading" count=lots.paginator.count table=True %}
+    {% list_results items=lots paginate=False empty_title=_("No lots received") %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" aria-label="{% translate 'Lots' %}">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Lot number" %}</th>
+            <th scope="col">{% translate "Status" %}</th>
+            <th scope="col">{% translate "Storage location" %}</th>
+            <th scope="col">{% translate "Balance" %}</th>
+            <th scope="col">{% translate "Expiry date" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lot in lots %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id vr-break-anywhere" href="{% url 'inventory:lot' lot.pk %}">{{ lot.number }}</a></th>
+            <td>{% include "inventory/lot_status.html" with lot=lot today=today soon=soon plain=True only %}</td>
+            <td class="vr-wrap"><span class="vr-break-anywhere">{{ lot.location }}</span></td>
+            <td class="vr-wrap"><span class="vr-break-anywhere">{{ lot.balance|amount }} {{ item.unit }}</span></td>
+            <td>{{ lot.expires_on|date:"Y-m-d"|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if lots.has_other_pages %}{% pagination page_obj=lots fixed_size=True noun=_("lots") anchor="inventory-lots-heading" %}{% endif %}
+    {% endlist_results %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% if history %}
+  {% history_panel events=history title=_("History") heading_id="inventory-history-heading" count=history.paginator.count class="mt-3 vr-break-anywhere" %}
+    {% for edit in history reversed %}
+      {% history_item title=_("Item edited") at=edit.recorded_at actor=edit.actor reason=edit.reason changes=edit|item_changes %}
+    {% endfor %}
+  {% endhistory_panel %}
+  {% if history.has_other_pages %}{% pagination page_obj=history page_parameter="history" fixed_size=True noun=_("changes") anchor="inventory-history-heading" %}{% endif %}
+{% endif %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=item.code %}{% endblock %}

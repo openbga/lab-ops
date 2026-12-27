@@ -20,6 +20,19 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Track internal supplies in Inventory (2026-12-27, Inventory, [#285](https://github.com/openbga/lab-ops/pull/285))
+
+  Staff can check stock by laboratory and lot, spot shortages and expiry dates, and trace receipts, issues and recounts.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before enabling Inventory in Regions and laboratories. The module starts off.
+  Staff need access to every region. Supervisors and administrators with that access can record
+  stock changes. Switch Inventory off to hide it and keep its records. The initial migration
+  refuses reversal once an item exists.
+
+  </details>
+
 - **Added:** Give a ticket rule several triggers (2026-12-26, Ticket rules)
 
   One rule can route a ticket and email staff when the ticket arrives or its priority changes to Urgent.

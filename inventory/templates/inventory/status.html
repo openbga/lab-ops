@@ -1,0 +1,5 @@
+{% load ui i18n %}
+{% if not item.available %}{% status label=_("Out of stock") tone="danger" plain=plain %}
+{% elif item.low %}{% status label=_("Low stock") tone="warning" plain=plain %}
+{% else %}{% status label=_("In stock") tone="success" plain=plain %}{% endif %}
+{% if item.has_expired %}{% status label=_("Expired stock") tone="danger" plain=plain %}{% endif %}

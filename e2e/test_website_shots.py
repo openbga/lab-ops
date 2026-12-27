@@ -8,7 +8,7 @@ Opt in with ``--website-shots-dir DIR``. From the repository root:
 Each page is captured in both themes, 1440 pixels wide on a 2x screen, and saved as WebP at 1440
 pixels (``name-1440.webp`` and ``name-dark-1440.webp``); the hero also keeps its 2880 pixel
 originals. Run it after a change to a page shown on the website, check the alt text and captions
-in website/index.html against the new images, and commit both.
+in the overview and workflow guides against the new images, and commit both.
 """
 
 import io
@@ -33,6 +33,7 @@ def _shots():
     """
     from clients.models import Client
     from desk.models import ServiceRequest
+    from inventory.models import Lot
 
     def ticket(subject):
         return ServiceRequest.objects.get(subject=subject).pk
@@ -40,11 +41,14 @@ def _shots():
     clinic = Client.objects.get(name="Example Family Clinic").pk
     missing = ticket("Result not received for order ORD-TEST-000042")
     complaint = ticket("Results late three times this month")
+    gloves = Lot.objects.get(item__code="GLOVE-M", number="GL-042").pk
     return {
         "dashboard": ("client_services", "/", 1000, None, True),
         "queue": ("client_services", "/requests/?view=my-teams", 900, None, False),
         "ticket": ("client_services", f"/requests/{missing}/", 900, "Conversation", False),
         "complaint": ("supervisor", f"/requests/{complaint}/", 900, "Complaint", False),
+        "inventory": ("supervisor", "/inventory/", 900, None, False),
+        "gloves": ("supervisor", f"/inventory/lots/{gloves}/", 900, None, False),
         "portal": ("client", "/portal/", 900, None, False),
         "organization": ("account_manager", f"/clients/{clinic}/", 900, None, False),
     }

@@ -248,6 +248,11 @@ def test_concurrent_lab_change_rechecks_selection_under_lock(lead, team, laborat
 @pytest.mark.django_db(transaction=True)
 def test_downgrade_does_not_discard_scoped_documents(lead, team, laboratory):
     document = create(lead, team, laboratory)
-    with pytest.raises(DatabaseError, match="0007 cannot be reversed"):
-        MigrationExecutor(connection).migrate([("documents", "0006_signed_returns")])
-    assert fresh(document).laboratory_id == laboratory.pk
+    try:
+        with pytest.raises(DatabaseError, match="0007 cannot be reversed"):
+            MigrationExecutor(connection).migrate([("documents", "0006_signed_returns")])
+        assert fresh(document).laboratory_id == laboratory.pk
+    finally:
+        # Dependent migrations, including the request catalog, reverse before the guard runs.
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())

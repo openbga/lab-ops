@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory walkthrough · OpenBGA Lab Ops</title>
+  <style>
+    /* site styles */
+    header, footer, .controls { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    header, footer { justify-content: space-between; }
+    header { padding: 1rem 4%; background: var(--surface); }
+    .brand { font-size: 1.25rem; font-weight: 800; }
+    main, footer { width: min(92%, 96rem); margin-inline: auto; }
+    footer { color: var(--muted); padding: 1.5rem 0; font-size: .875rem; }
+    main { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(0, 3.4fr);
+           gap: 3vw; align-items: center; padding-block: 3vw 1vw; }
+    h1 { font-size: clamp(1.9rem, 2.65vw, 3.25rem); margin-block: .7rem; }
+    p { margin: .8rem 0 1.25rem; font-size: 1.1rem; line-height: 1.5; }
+    small { font-weight: 700; color: var(--action); letter-spacing: .07em; text-transform: uppercase; }
+    button { border: 0; border-radius: var(--radius-sm); padding: .66rem 1rem; cursor: pointer;
+             font: inherit; font-weight: 700; color: var(--link); background: var(--shell); min-height: 44px; }
+    button:hover { background: var(--shell-chip); }
+    button:disabled { opacity: .52; cursor: default; }
+    progress { display: block; width: 100%; height: .6rem; accent-color: var(--action); margin-top: 1.65rem; }
+    figure { min-width: 0; }
+    figure img { display: block; width: 100%; border-radius: var(--radius); box-shadow: var(--shadow); }
+    #zoom { padding: 0; background: transparent; display: block; width: 100%; cursor: zoom-in; }
+    figcaption { font-size: .88rem; margin-top: .8rem; color: var(--muted); text-align: center; }
+    dialog { padding: .75rem; border: 0; background: var(--surface); color: var(--ink);
+             border-radius: var(--radius); max-width: 98vw; max-height: 98vh; }
+    dialog::backdrop { background: rgb(22 12 23 / 75%); }
+    dialog img { display: block; width: max(72rem, 90vw); max-width: none; margin-top: .5rem; }
+    #close { position: sticky; top: 0; inset-inline-start: 0; z-index: 1; }
+    #steps { width: min(46rem, 95vw); padding: 1.25rem; }
+    #steps div { display: flex; align-items: center; gap: 1rem; justify-content: space-between; }
+    #steps ol { display: grid; grid-template-columns: 1fr 1fr; padding: 0; gap: .5rem;
+                list-style: none; margin: 1rem 0 .25rem; }
+    #steps li button { width: 100%; text-align: start; height: 100%; }
+    #steps [aria-current=step] { background: var(--action); color: var(--on-action); text-decoration: underline; }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; gap: 1.25rem; padding-top: 1.5rem; }
+      h1 { font-size: 2.1rem; }
+      p { font-size: 1rem; max-width: 55ch; }
+      progress { margin-top: .8rem; }
+      header, .controls { gap: .6rem; }
+    }
+    @media (max-width: 600px) {
+      figure { max-width: 26rem; margin-inline: auto; }
+      dialog img { width: 34rem; }
+      #steps ol { grid-template-columns: 1fr; }
+      header { padding-block: .6rem; }
+      .brand { font-size: 1rem; gap: .4rem; }
+      #jump { font-size: .875rem; padding: .5rem .7rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><img width="36" height="36" alt="" src="MARK_IMAGE">OpenBGA Lab Ops</div>
+    <button id="jump" aria-haspopup="dialog">All steps</button>
+  </header>
+  <main>
+    <section>
+      <div aria-live="polite" aria-atomic="true">
+        <small id="counter"></small>
+        <h1>Inventory walkthrough</h1>
+        <p>Enable JavaScript for the step-by-step walkthrough of the Inventory register.</p>
+      </div>
+      <div class="controls">
+        <button id="prev" disabled>Back</button>
+        <button id="next" class="button">Next step</button>
+      </div>
+      <progress aria-label="Walkthrough progress"></progress>
+    </section>
+    <figure>
+      <button id="zoom" aria-haspopup="dialog"><!-- screens --></button>
+      <figcaption>Select the screen to enlarge it. Use the left and right arrow keys to change steps.</figcaption>
+    </figure>
+  </main>
+  <footer>
+    <span>Inventory demonstration · Synthetic data · Offline preview</span>
+    <span>OpenBGA Lab Ops · AGPL-3.0-only</span>
+  </footer>
+  <dialog id="steps" aria-labelledby="steps-title">
+    <div><h2 id="steps-title">Inventory walkthrough</h2><button id="cancel">Close</button></div>
+    <ol><!-- steps --></ol>
+  </dialog>
+  <dialog id="enlarged" aria-label="Enlarged screen">
+    <button id="close">Close</button>
+    <img alt="">
+  </dialog>
+  <script>
+    const find = selector => document.querySelector(selector);
+    const steps = find('#steps');
+    const enlarged = find('#enlarged');
+    const choices = [...steps.querySelectorAll('[data-step]')];
+    const screens = [...document.querySelectorAll('picture')];
+    const back = find('#prev');
+    const next = find('#next');
+    const zoom = find('#zoom');
+    const progress = find('progress');
+    progress.max = choices.length;
+    let current = 0;
+
+    function show(index) {
+      const choice = choices[index];
+      const focusNext = index === 0 && document.activeElement === back;
+      choices[current].removeAttribute('aria-current');
+      screens[current].hidden = true;
+      current = index;
+      choice.setAttribute('aria-current', 'step');
+      screens[index].hidden = false;
+      find('#counter').textContent = 'Inventory · ' + (index + 1) + ' of ' + choices.length;
+      find('h1').textContent = choice.querySelector('span').textContent;
+      find('main p').textContent = choice.dataset.description;
+      progress.value = index + 1;
+      zoom.setAttribute('aria-label', 'Enlarge screen. ' + screens[index].querySelector('img').alt);
+      next.textContent = index === choices.length - 1 ? 'Start again' : 'Next step';
+      if (focusNext) next.focus();
+      back.disabled = index === 0;
+    }
+
+    back.onclick = () => show(current - 1);
+    next.onclick = () => show((current + 1) % choices.length);
+    find('#jump').onclick = () => {
+      steps.showModal();
+      choices[current].focus();
+    };
+    find('#cancel').onclick = () => steps.close();
+    choices.forEach((choice, index) => {
+      choice.onclick = () => {
+        steps.close();
+        show(index);
+      };
+    });
+    zoom.onclick = () => {
+      const source = screens[current].querySelector('img');
+      const image = enlarged.querySelector('img');
+      image.src = source.currentSrc;
+      image.alt = source.alt;
+      enlarged.showModal();
+      enlarged.scrollTo(0, 0);
+    };
+    find('#close').onclick = () => enlarged.close();
+    document.addEventListener('keydown', event => {
+      if (steps.open || enlarged.open || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'ArrowLeft') back.click();
+      if (event.key === 'ArrowRight') next.click();
+    });
+    show(0);
+  </script>
+  <script type="text/plain" id="overpass-license"><!-- font licence --></script>
+</body>
+</html>

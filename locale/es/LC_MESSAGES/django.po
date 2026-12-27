@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:00-0500\n"
+"POT-Creation-Date: 2026-12-27 16:06-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -287,6 +287,9 @@ msgstr "Campo vacío"
 msgid "Entered dash"
 msgstr "Guion introducido"
 
+msgid "Inventory"
+msgstr "Inventario"
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "Inicio"
@@ -406,6 +409,223 @@ msgstr "Cerrar la navegación"
 
 msgid "Overdue only"
 msgstr "Solo vencidos"
+
+msgid "All items"
+msgstr "Todos los artículos"
+
+msgid "Low stock"
+msgstr "Existencias bajas"
+
+msgid "Out of stock"
+msgstr "Sin existencias"
+
+msgid "Expires within 30 days"
+msgstr "Caduca en 30 días o menos"
+
+msgid "Expired stock"
+msgstr "Existencias caducadas"
+
+msgid "Performing laboratory"
+msgstr "Laboratorio ejecutor"
+
+msgid "All laboratories"
+msgstr "Todos los laboratorios"
+
+msgid "Show"
+msgstr "Mostrar"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Minimum"
+msgstr "Mínimo"
+
+msgid "Low stock starts at or below this quantity."
+msgstr ""
+"El aviso de existencias bajas aparece al alcanzar esta cantidad o una "
+"inferior."
+
+msgid "Choose a laboratory"
+msgstr "Seleccione un laboratorio"
+
+msgid "Item code"
+msgstr "Código del artículo"
+
+msgid "Unit"
+msgstr "Unidad"
+
+msgid "Storage location"
+msgstr "Ubicación de almacenamiento"
+
+msgid "Expiry date"
+msgstr "Fecha de caducidad"
+
+msgid "Lot number"
+msgstr "Número de lote"
+
+msgid "Quantity"
+msgstr "Cantidad"
+
+msgid "Enter the full count, including any expired stock."
+msgstr "Introduzca el recuento total, incluidas las existencias caducadas."
+
+msgid "Receipt"
+msgstr "Entrada"
+
+msgid "Issue"
+msgstr "Salida"
+
+msgid "Recount"
+msgstr "Recuento"
+
+msgid "Lot edited"
+msgstr "Lote modificado"
+
+msgid "Enter valid text."
+msgstr "Introduzca un texto válido."
+
+msgid "Enter a single line."
+msgstr "Introduzca una sola línea."
+
+msgid "Enter an exact decimal number."
+msgstr "Introduzca un número decimal exacto."
+
+msgid "Enter a quantity greater than zero."
+msgstr "Introduzca una cantidad mayor que cero."
+
+msgid "Enter a valid date."
+msgstr "Introduzca una fecha válida."
+
+msgid "Enter a reason for the change."
+msgstr "Indique el motivo del cambio."
+
+msgid "Choose an active performing laboratory."
+msgstr "Seleccione un laboratorio ejecutor activo."
+
+msgid "This laboratory already uses this item code."
+msgstr "Este laboratorio ya utiliza este código de artículo."
+
+msgid "This item changed. Reload it and check the current details."
+msgstr ""
+"Este artículo ha cambiado. Vuelva a cargarlo y compruebe los datos actuales."
+
+msgid "Change at least one detail before saving."
+msgstr "Cambie al menos un dato antes de guardar."
+
+msgid "This performing laboratory is inactive."
+msgstr "Este laboratorio ejecutor está inactivo."
+
+msgid "This item already has a lot with this number."
+msgstr "Este artículo ya tiene un lote con este número."
+
+msgid "This lot changed. Reload it and check the current balance."
+msgstr "Este lote ha cambiado. Vuelva a cargarlo y compruebe el saldo actual."
+
+msgid "Enter a reason for the recount."
+msgstr "Indique el motivo del recuento."
+
+msgid "This lot has expired."
+msgstr "Este lote ha caducado."
+
+msgid "This exceeds the lot balance."
+msgstr "La cantidad supera el saldo del lote."
+
+msgid "This receipt would exceed the maximum lot balance."
+msgstr "Esta entrada superaría el saldo máximo del lote."
+
+msgid "Balance"
+msgstr "Saldo"
+
+msgid "Edit item"
+msgstr "Editar artículo"
+
+msgid "Receive lot"
+msgstr "Recibir lote"
+
+msgid "Stock levels"
+msgstr "Niveles de existencias"
+
+msgid "Available stock excludes expired lots."
+msgstr "Las existencias disponibles excluyen los lotes caducados."
+
+msgid "Available"
+msgstr "Disponible"
+
+msgid "Next expiry"
+msgstr "Próxima caducidad"
+
+msgid "Created by"
+msgstr "Creado por"
+
+msgid "Lots"
+msgstr "Lotes"
+
+msgid "No lots received"
+msgstr "No se han recibido lotes"
+
+msgid "lots"
+msgstr "lotes"
+
+msgid "History"
+msgstr "Historial"
+
+msgid "Item edited"
+msgstr "Artículo modificado"
+
+msgid "changes"
+msgstr "cambios"
+
+msgid "New item"
+msgstr "Nuevo artículo"
+
+msgid "Filter inventory"
+msgstr "Filtrar inventario"
+
+msgid "items"
+msgstr "artículos"
+
+msgid "No items yet"
+msgstr "Todavía no hay artículos"
+
+msgid "Inactive"
+msgstr "Inactivo"
+
+msgid "Expiring soon"
+msgstr "Próximo a caducar"
+
+msgid "Edit lot"
+msgstr "Editar lote"
+
+msgid "Recount stock"
+msgstr "Recontar existencias"
+
+msgid "Receive stock"
+msgstr "Registrar entrada"
+
+msgid "Issue stock"
+msgstr "Registrar salida"
+
+msgid "Lot details"
+msgstr "Detalles del lote"
+
+#, python-format
+msgid "Change %(change)s · Balance %(balance)s %(unit)s"
+msgstr "Cambio %(change)s · Saldo %(balance)s %(unit)s"
+
+msgid "Expired"
+msgstr "Caducado"
+
+msgid "In stock"
+msgstr "En existencias"
+
+msgid "Item code, name, lot or location"
+msgstr "Código, nombre, lote o ubicación del artículo"
+
+msgid "Inventory updated."
+msgstr "Inventario actualizado."
+
+msgid "Save changes"
+msgstr "Guardar cambios"
 
 msgid "Remove unavailable choices"
 msgstr "Quitar las opciones no disponibles"
@@ -870,9 +1090,6 @@ msgstr "Ayuda"
 
 msgid "Page documentation"
 msgstr "Documentación de la página"
-
-msgid "Save changes"
-msgstr "Guardar cambios"
 
 msgid "Cancel"
 msgstr "Cancelar"

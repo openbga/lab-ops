@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:00-0500\n"
+"POT-Creation-Date: 2026-12-27 16:06-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -268,6 +268,9 @@ msgstr "Kolom kosong"
 msgid "Entered dash"
 msgstr "Tanda pisah yang dimasukkan"
 
+msgid "Inventory"
+msgstr "Persediaan"
+
 msgctxt "portal menu"
 msgid "Home"
 msgstr "Beranda"
@@ -387,6 +390,221 @@ msgstr "Tutup navigasi"
 
 msgid "Overdue only"
 msgstr "Hanya yang terlambat"
+
+msgid "All items"
+msgstr "Semua barang"
+
+msgid "Low stock"
+msgstr "Stok menipis"
+
+msgid "Out of stock"
+msgstr "Stok habis"
+
+msgid "Expires within 30 days"
+msgstr "Kedaluwarsa dalam 30 hari"
+
+msgid "Expired stock"
+msgstr "Stok kedaluwarsa"
+
+msgid "Performing laboratory"
+msgstr "Laboratorium pelaksana"
+
+msgid "All laboratories"
+msgstr "Semua laboratorium"
+
+msgid "Show"
+msgstr "Tampilkan"
+
+msgid "Name"
+msgstr "Nama"
+
+msgid "Minimum"
+msgstr "Minimum"
+
+msgid "Low stock starts at or below this quantity."
+msgstr ""
+"Stok dianggap menipis jika jumlahnya sama dengan atau di bawah batas ini."
+
+msgid "Choose a laboratory"
+msgstr "Pilih laboratorium"
+
+msgid "Item code"
+msgstr "Kode barang"
+
+msgid "Unit"
+msgstr "Satuan"
+
+msgid "Storage location"
+msgstr "Lokasi penyimpanan"
+
+msgid "Expiry date"
+msgstr "Tanggal kedaluwarsa"
+
+msgid "Lot number"
+msgstr "Nomor lot"
+
+msgid "Quantity"
+msgstr "Jumlah"
+
+msgid "Enter the full count, including any expired stock."
+msgstr "Masukkan jumlah keseluruhan, termasuk stok kedaluwarsa."
+
+msgid "Receipt"
+msgstr "Penerimaan"
+
+msgid "Issue"
+msgstr "Pengeluaran"
+
+msgid "Recount"
+msgstr "Penghitungan ulang"
+
+msgid "Lot edited"
+msgstr "Lot diubah"
+
+msgid "Enter valid text."
+msgstr "Masukkan teks yang valid."
+
+msgid "Enter a single line."
+msgstr "Masukkan satu baris saja."
+
+msgid "Enter an exact decimal number."
+msgstr "Masukkan angka desimal yang tepat."
+
+msgid "Enter a quantity greater than zero."
+msgstr "Masukkan jumlah yang lebih besar dari nol."
+
+msgid "Enter a valid date."
+msgstr "Masukkan tanggal yang valid."
+
+msgid "Enter a reason for the change."
+msgstr "Masukkan alasan perubahan."
+
+msgid "Choose an active performing laboratory."
+msgstr "Pilih laboratorium pelaksana yang aktif."
+
+msgid "This laboratory already uses this item code."
+msgstr "Laboratorium ini sudah menggunakan kode barang tersebut."
+
+msgid "This item changed. Reload it and check the current details."
+msgstr "Barang ini telah berubah. Muat ulang dan periksa detail terbaru."
+
+msgid "Change at least one detail before saving."
+msgstr "Ubah setidaknya satu detail sebelum menyimpan."
+
+msgid "This performing laboratory is inactive."
+msgstr "Laboratorium pelaksana ini tidak aktif."
+
+msgid "This item already has a lot with this number."
+msgstr "Barang ini sudah memiliki lot dengan nomor tersebut."
+
+msgid "This lot changed. Reload it and check the current balance."
+msgstr "Lot ini telah berubah. Muat ulang dan periksa saldo saat ini."
+
+msgid "Enter a reason for the recount."
+msgstr "Masukkan alasan penghitungan ulang."
+
+msgid "This lot has expired."
+msgstr "Lot ini sudah kedaluwarsa."
+
+msgid "This exceeds the lot balance."
+msgstr "Jumlah ini melebihi saldo lot."
+
+msgid "This receipt would exceed the maximum lot balance."
+msgstr "Penerimaan ini akan melebihi saldo maksimum lot."
+
+msgid "Balance"
+msgstr "Saldo"
+
+msgid "Edit item"
+msgstr "Ubah barang"
+
+msgid "Receive lot"
+msgstr "Terima lot"
+
+msgid "Stock levels"
+msgstr "Tingkat stok"
+
+msgid "Available stock excludes expired lots."
+msgstr "Stok tersedia tidak mencakup lot kedaluwarsa."
+
+msgid "Available"
+msgstr "Tersedia"
+
+msgid "Next expiry"
+msgstr "Tanggal kedaluwarsa terdekat"
+
+msgid "Created by"
+msgstr "Dibuat oleh"
+
+msgid "Lots"
+msgstr "Lot"
+
+msgid "No lots received"
+msgstr "Belum ada lot yang diterima"
+
+msgid "lots"
+msgstr "lot"
+
+msgid "History"
+msgstr "Riwayat"
+
+msgid "Item edited"
+msgstr "Barang diubah"
+
+msgid "changes"
+msgstr "perubahan"
+
+msgid "New item"
+msgstr "Barang baru"
+
+msgid "Filter inventory"
+msgstr "Filter persediaan"
+
+msgid "items"
+msgstr "barang"
+
+msgid "No items yet"
+msgstr "Belum ada barang"
+
+msgid "Inactive"
+msgstr "Tidak aktif"
+
+msgid "Expiring soon"
+msgstr "Segera kedaluwarsa"
+
+msgid "Edit lot"
+msgstr "Ubah lot"
+
+msgid "Recount stock"
+msgstr "Hitung ulang stok"
+
+msgid "Receive stock"
+msgstr "Terima stok"
+
+msgid "Issue stock"
+msgstr "Keluarkan stok"
+
+msgid "Lot details"
+msgstr "Detail lot"
+
+#, python-format
+msgid "Change %(change)s · Balance %(balance)s %(unit)s"
+msgstr "Perubahan %(change)s · Saldo %(balance)s %(unit)s"
+
+msgid "Expired"
+msgstr "Kedaluwarsa"
+
+msgid "In stock"
+msgstr "Stok tersedia"
+
+msgid "Item code, name, lot or location"
+msgstr "Kode barang, nama, lot, atau lokasi"
+
+msgid "Inventory updated."
+msgstr "Persediaan diperbarui."
+
+msgid "Save changes"
+msgstr "Simpan perubahan"
 
 msgid "Remove unavailable choices"
 msgstr "Hapus pilihan yang tidak tersedia"
@@ -844,9 +1062,6 @@ msgstr "Bantuan"
 
 msgid "Page documentation"
 msgstr "Dokumentasi halaman"
-
-msgid "Save changes"
-msgstr "Simpan perubahan"
 
 msgid "Cancel"
 msgstr "Batal"

@@ -1363,6 +1363,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
     from core.models import Announcement, LabCertificate
     from desk.models import ServiceRequest
     from desk.selectors import staff_requests
+    from inventory.models import Lot
 
     client = Client.objects.get(name="Example Family Clinic")
     contact = ClientContact.objects.filter(client=client).first()
@@ -1521,6 +1522,19 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         "demo_technical": approver,
         "demo_client": {},
     }
+    lot = Lot.objects.get(number="GL-042")
+    supervisor.update(
+        {
+            "inventory:create": reverse("inventory:create"),
+            "inventory:edit-item": reverse("inventory:edit-item", args=[lot.item_id]),
+            "inventory:edit-lot": reverse("inventory:edit-lot", args=[lot.pk]),
+            "inventory:receive-lot": reverse("inventory:receive-lot", args=[lot.item_id]),
+            **{
+                route: reverse(route, args=[lot.pk])
+                for route in ("inventory:receive", "inventory:issue", "inventory:recount")
+            },
+        }
+    )
     for examples in (
         ticket_setup_surfaces(),
         labeval_surfaces(),

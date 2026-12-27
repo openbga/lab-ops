@@ -36,6 +36,7 @@ SEED_APPS = (
     "management_reviews",
     "checklists",
     "equipment",
+    "inventory",
     "agreements",
     "labeval",
     # The setup dashboard examples need existing teams, grants and tickets.

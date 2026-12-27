@@ -2,7 +2,7 @@ name: pages
 
 # Builds the presentation website (website/, tools/website/build.py) and publishes it to GitHub
 # Pages at https://openbga.github.io/lab-ops/. It is published from main only, so the site and
-# its roadmap page, rendered from docs/roadmap.md, describe what is on main.
+# its generated roadmap and Inventory guide describe what is on main.
 on:
   push:
     branches: [main]
@@ -10,6 +10,7 @@ on:
       - "website/**"
       - "tools/website/**"
       - "docs/roadmap.md"
+      - "docs/inventory.md"
       # Brand assets the build copies from the application.
       - "static/img/mark.svg"
       - "static/img/link-preview.png"
