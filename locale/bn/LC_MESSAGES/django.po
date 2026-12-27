@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 15:54-0500\n"
+"POT-Creation-Date: 2026-12-27 16:00-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -938,6 +938,9 @@ msgstr "টিকিটের শর্টকাট লোড হচ্ছে…
 
 msgid "Ticket shortcuts could not load. Reopen the menu to try again."
 msgstr "টিকিটের শর্টকাট লোড করা যায়নি। আবার চেষ্টা করতে মেনুটি আবার খুলুন।"
+
+msgid "Saving favorites…"
+msgstr "প্রিয় পৃষ্ঠাগুলো সংরক্ষণ করা হচ্ছে…"
 
 msgid ""
 "Select a star to add or remove a favorite. Favorites appear in the top bar "

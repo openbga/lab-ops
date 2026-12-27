@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 15:54-0500\n"
+"POT-Creation-Date: 2026-12-27 16:00-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -830,7 +830,8 @@ msgstr ""
 "favorit bawaan. Staf hanya melihat halaman yang dapat mereka akses."
 
 msgid "Without JavaScript, pages follow the order shown in each list."
-msgstr "Tanpa JavaScript, halaman mengikuti urutan yang ditampilkan di setiap daftar."
+msgstr ""
+"Tanpa JavaScript, halaman mengikuti urutan yang ditampilkan di setiap daftar."
 
 msgid "Current defaults"
 msgstr "Pengaturan bawaan saat ini"
@@ -938,6 +939,9 @@ msgstr "Memuat pintasan tiket…"
 
 msgid "Ticket shortcuts could not load. Reopen the menu to try again."
 msgstr "Pintasan tiket gagal dimuat. Buka kembali menu untuk mencoba lagi."
+
+msgid "Saving favorites…"
+msgstr "Menyimpan favorit…"
 
 msgid ""
 "Select a star to add or remove a favorite. Favorites appear in the top bar "

@@ -1016,7 +1016,7 @@ STAFF_NAV = (
         "menu-defaults",
         gettext_lazy("Menu defaults"),
         "menu-defaults",
-        "star",
+        "sliders",
         search_terms="menu defaults favorites favourites roles top bar shortcuts stars",
     ),
     NavItem(

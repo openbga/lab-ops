@@ -48,7 +48,7 @@
         },
         {
           "label": "Quick access",
-          "description": "Choose the star beside a destination in Menu or its search results to add it to Favorites. Choose a filled star to remove it. On small screens open Menu, then Sections and Quick access. Recently viewed lists up to five destinations you opened from links in the application. A favorite appears only once. Quick access and Service desk also offer New ticket and Advanced search. Advanced search opens All tickets with More filters expanded. Quick access needs JavaScript."
+          "description": "Choose the star beside a destination in Menu or its search results to add it to Favorites. Choose a filled star to remove it. While a change is saving, wait for the stars to become available before making another change. On small screens open Menu, then Sections and Quick access. Recently viewed lists up to five destinations you opened from links in the application. A favorite appears only once. Quick access and Service desk also offer New ticket and Advanced search. Advanced search opens All tickets with More filters expanded. Quick access needs JavaScript."
         },
         {
           "label": "Favorites / Use role defaults",

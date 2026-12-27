@@ -498,16 +498,23 @@ def test_reset_waits_for_a_slow_star_save(page, sign_in_as):
     with page.expect_request("**/preferences/") as first:
         menu.get_by_role("button", name="Favorite · Dashboard").click()
     assert first.value.post_data_json == {"key": "nav.pins", "value": ["requests", "my-tasks"]}
-    with page.expect_response(
-        lambda response: (
-            response.url.endswith("/preferences/")
-            and response.request.post_data_json["value"] is None
-        )
-    ) as reset:
-        menu.get_by_role("button", name="Use role defaults").click()
-        expect(menu.get_by_text("Using role defaults")).to_be_visible()
+    reset = menu.get_by_role("button", name="Use role defaults")
+    expect(reset).to_be_disabled()
+    expect(menu.get_by_text("Saving favorites…")).to_be_visible()
+    reset.press("Enter")
+    star = menu.get_by_role("button", name="Favorite · Tickets")
+    star.press("Space")
+    expect(star).to_have_attribute("aria-pressed", "true")
+    expect(reset).to_be_visible()
+    with page.expect_response("**/preferences/"):
         held[0].continue_()
-    assert reset.value.ok
+    expect(reset).to_be_enabled()
+    with page.expect_request("**/preferences/") as saved:
+        reset.press("Enter")
+    assert saved.value.post_data_json == {"key": "nav.pins", "value": None}
+    # Navigate immediately. The accepted reset was sent by this page.
+    menu.get_by_role("list", name="Favorites").get_by_role("link", name="Tickets").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("My open")
     page.reload()
     expect(page.locator(".vr-favorites").get_by_role("link", name="Dashboard")).to_be_visible()
     assert not UserPreference.objects.filter(

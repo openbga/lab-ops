@@ -235,18 +235,30 @@
       }
     }
 
-    // Save in click order, even if an earlier request takes longer than a later one.
-    // An empty list is a personal choice. Only null restores the role defaults.
-    var saving = Promise.resolve();
-    function saveFavorites(value) {
+    // Each click sends a complete list. Keep the controls focusable during the
+    // save, but do not accept a second edit that could race it or disappear on
+    // navigation before a queued request starts. An empty list is intentional.
+    var saving = false;
+    async function saveFavorites(value) {
+      saving = true;
       pins = value === null ? defaults : value;
       shortcuts();
-      saving = saving.then(function () {
-        return window.vrPreferences.set("nav.pins", value);
-      });
+      var controls = nav.querySelectorAll(".vr-menu-pin, [data-vr-reset-favorites]");
+      controls.forEach(function (control) { control.setAttribute("aria-disabled", "true"); });
+      var message = hint.textContent;
+      var timer = setTimeout(function () { hint.textContent = hint.dataset.saving; }, 300);
+      try {
+        await window.vrPreferences.set("nav.pins", value);
+      } finally {
+        clearTimeout(timer);
+        if (hint.textContent !== message) hint.textContent = message;
+        controls.forEach(function (control) { control.removeAttribute("aria-disabled"); });
+        saving = false;
+      }
     }
 
     resetFavorites.addEventListener("click", function () {
+      if (saving) return;
       saveFavorites(null);
       var first = quick.querySelector('[data-vr-menu-shortcuts="nav.pins"] a');
       (first || (desktop.matches ? buttons[0] : picker)).focus();
@@ -323,7 +335,7 @@
       var row = event.target.closest("[data-vr-destination]");
       if (!row) return;
       var key = row.dataset.vrDestination;
-      if (!event.target.closest(".vr-menu-pin")) return;
+      if (saving || !event.target.closest(".vr-menu-pin")) return;
       var inQuick = quick.contains(row);
       var next = row.nextElementSibling || row.previousElementSibling;
       var neighbor = next && next.dataset.vrDestination;

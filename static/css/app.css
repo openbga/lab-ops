@@ -2269,6 +2269,12 @@ html:hover::-webkit-scrollbar-thumb,
   font-size: var(--vr-font-size-2);
 }
 
+.vr-menu-pin[aria-disabled="true"],
+[data-vr-reset-favorites][aria-disabled="true"] {
+  cursor: progress;
+  opacity: var(--bs-btn-disabled-opacity, 0.65);
+}
+
 .vr-menu-pin[aria-pressed="true"] {
   color: var(--vr-topbar-accent);
   background: var(--vr-paper);
