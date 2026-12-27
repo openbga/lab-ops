@@ -1,6 +1,6 @@
 ---
 name: project-code-review
-description: The pre-PR quality gate for OpenBGA Lab Ops. It reviews the current diff against AGENTS.md (server-side authorization including roles, capabilities, client ownership and lookups, changes committed with their audit events, stale-edit checks, exact values, immutable history), the frontend rules and ui-standards, migrations, tests and page help, fixes what it finds in place, runs the affected tests and browser journeys locally, checks UI changes at phone and desktop widths and captures before/after screenshots, and ends with a summary table. Use it whenever you finish a change and before you commit, push or open a pull request, and whenever someone asks to review, check or verify the work on a branch.
+description: The pre-PR quality gate for OpenBGA Lab Ops. It reviews the current diff against AGENTS.md (server-side authorization including roles, capabilities, client ownership and lookups, changes committed with their audit events, stale-edit checks, exact values, immutable history), the coding standards in CONTRIBUTING.md, the frontend rules and ui-standards, migrations, tests and page help, fixes what it finds in place, runs the affected tests and browser journeys locally, checks UI changes at phone and desktop widths and captures before/after screenshots, and ends with a summary table. Use it whenever you finish a change and before you commit, push or open a pull request, and whenever someone asks to review, check or verify the work on a branch.
 ---
 
 # Pre-PR review and gate
@@ -34,21 +34,24 @@ If the diff is empty, say "Nothing to review" and stop. Ignore `.local/`. Don't 
 ## 1. Domain and authorization (Python changes)
 
 Read each changed function together with its callers, against `.agents/rules/backend.md`, which
-names the helpers to use (`accounts/roles.py`, `client_required` and client querysets,
-`core.audit.record_event`, `core/concurrency.py`, `core/forms.py`, `core/lists.py`, `core/due.py`, `core/lookups.py`).
-Code that reimplements one of them is a finding. Fix violations in place:
+names the helpers to use (`accounts/roles.py`, `client_required` and client querysets, the ticket
+scope in `desk/selectors.py` and `desk/portal_scope.py`, `core.audit.record_event`,
+`core/concurrency.py`, `core/forms.py`, `core/lists.py`, `core/due.py`, `core/lookups.py`).
+Code that reimplements one of them is a finding. Then go through the review table under "Coding
+standards" in `CONTRIBUTING.md`. Ruff checks only its mechanical part. Fix violations in place:
 
 | # | Check | What to look for | Fix |
 | --- | --- | --- | --- |
 | 1 | Exact values (rule 3) | `float(`, `round(` or arithmetic on quantities or money; a `FloatField`; formatting that drops trailing zeros of an entered value | `Decimal` / `DecimalField`; keep the entered string |
-| 2 | Every read authorized (rule 4) | A view, export, download, HTMX fragment or `core/lookups.py` queryset that doesn't filter by role, or by the portal user's client (`client_scope(queryset, user)` from `clients/portal.py`, or ownership through a client-owned parent) | Scope the queryset on the server; return 404 or 403 for records the user may not see; add a test for the other client's user |
+| 2 | Every read authorized (rule 4) | A view, export, download, HTMX fragment or registered lookup (`core.lookups.register`) whose queryset doesn't filter by role, or by the portal user's client (`client_scope(queryset, user)` from `clients/portal.py`, or ownership through a client-owned parent); a ticket query for a staff or portal account that bypasses the scope in `desk/selectors.py` or `desk/portal_scope.py` | Scope the queryset on the server; return 404 or 403 for records the user may not see; add a test for the other client's user |
 | 3 | Every mutation authorized | A POST handler or service without a role, capability or permission check, relying on a hidden button, `admin` or a model `save()` hook; a capability (`has_capability`) assumed from a role or superuser status | Check in the service (`require_role`, `require_capability`); test the forbidden role |
-| 4 | Transition and audit committed together | A state change and its `AuditEvent` or history in separate transactions; a check done before `select_for_update` and not rechecked | One `transaction.atomic()`: lock, recheck, change, record the event |
+| 4 | Transition and audit committed together | A state change and its `AuditEvent` or history in separate transactions; a check done before `select_for_update` and not rechecked | One transaction (`@acting_change` where the backend rules call for it): lock, recheck, change, record the event |
 | 5 | Client isolation and accounts | A client portal account that can reach staff data, a staff account that can reach the portal's data under a client, a client account given a role or capability | `client_required`, `client_scope`; the admin account form rules; test the other client's user |
 | 6 | Immutable history | Editing or deleting an audit event or a stored logo; rewriting history instead of adding a corrected record with a reason | Add a new record or event |
 | 7 | Concurrency | Read-modify-write without a version check or lock | `select_for_update` or the existing `expected_revision` pattern; a clear stale-edit message |
 | 8 | No invented policy | New thresholds, rules a laboratory should decide, regulatory or compliance wording, another vendor's product names | Make it configuration or remove it; flag it for the owner |
 | 9 | Secrets and data | Real client, patient or personal names, keys, dumps or runtime output in code, fixtures or logs | Synthetic values only |
+| 9a | Coding standards (`CONTRIBUTING.md`) | A second version of a list's scope for its total, export or recipients; a query for each row or account in a loop; a list or recipient selection with no test of its query count; an exception's message or a submitted value in a log line; an unnamed business decision; a lock or ordering left unexplained | Reuse the scoped query and select in it; test the query count with more rows than one page; log identifiers and the error's class; name the decision and say why the lock or ordering matters |
 
 ## 2. Migrations
 
@@ -150,6 +153,7 @@ Report only applicable rows. Include the tested commit and note unresolved issue
 | --- | --- | --- |
 | Scope | N files (Python, templates, migrations, tests, docs) | |
 | Domain and authorization | Pass / Fixed N | file:line, what changed |
+| Coding standards | Pass / Fixed N | file:line, what changed |
 | Migrations | None / Additive, check clean | |
 | Templates and UI rules | Pass / Fixed N | |
 | Tests added or updated | Yes / Not needed (why) | |

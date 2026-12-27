@@ -43,7 +43,8 @@ needs it.
 | Failures | Catch expected errors where they can be handled. Use a named logger and log safe identifiers and error classes. Keep submitted values and exception messages that can contain records out of logs. |
 | Performance | Measure database work before optimizing. For lists and recipient selection, compare a small fixture with more than one page of records. Check the results and bound the query count with `django_assert_max_num_queries` or `CaptureQueriesContext`. |
 
-The [Ruff configuration](pyproject.toml) checks the mechanical rules. Test domain behaviour
+The [Ruff configuration](pyproject.toml) checks the mechanical rules. The
+[backend rules](.agents/rules/backend.md) name the helpers to reuse. Test domain behaviour
 in `<app>/tests/` and cross-application contracts in `tests/`. Include refused and stale
 operations where applicable, and verify that a failed change leaves no partial writes.
 
