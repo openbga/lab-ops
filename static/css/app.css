@@ -682,6 +682,7 @@ a:where(:not([class]), .vr-row-link, .vr-id, .vr-entry-file-name):hover {
 }
 
 :is(p, dd, .alert, .form-text) a:where(:not([class]), .vr-id),
+.vr-table li > .vr-status ~ a.vr-id,
 .vr-table a.vr-id:has(+ .vr-break-anywhere) {
   text-decoration: underline;
 }
