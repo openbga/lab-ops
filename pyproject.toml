@@ -93,7 +93,7 @@ target-version = "py314"
 select = [
     "E", "F", "I", "UP", "B",
     "DJ003", "DJ006", "DJ007",  # Explicit template contexts and editable ModelForm fields.
-    "DTZ002", "DTZ003", "DTZ004", "DTZ005", "DTZ006", "DTZ011", "DTZ012",  # Aware clocks.
+    "DTZ",  # Aware clocks and timestamps.
     "G", "LOG",  # Named loggers, lazy formatting and correct exception context.
     "RUF017",  # Avoid quadratic list concatenation.
     "RUF021",  # Make mixed and/or conditions explicit.
@@ -107,3 +107,5 @@ known-third-party = ["conftest"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/migrations/*.py" = ["E501"]
+# Tests build naive values to make them aware explicitly or to check that they are refused.
+"**/tests/**" = ["DTZ001"]
