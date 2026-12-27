@@ -4,6 +4,8 @@ from datetime import timedelta
 from html import escape
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -74,6 +76,36 @@ def test_common_queues_and_first_five_visible_saved_views_use_the_readers_counts
     for item in page.context["queues"] + page.context["saved_views"]:
         assert f'href="{escape(item["url"])}"' in page.text
     assert all(item["count"] == 1 for item in page.context["saved_views"])
+
+
+def test_more_saved_views_and_ticket_reads_do_not_add_queries(
+    client, agent, category, django_assert_max_num_queries
+):
+    def add_item(index):
+        ticket = new_request(agent, category)
+        AccessRecord.objects.create(
+            account=agent,
+            capacity=AccessCapacity.LABORATORY,
+            kind=AccessKind.TICKET,
+            ticket_id=ticket.pk,
+        )
+        make_view(agent, f"View {index:02d}", {"view": "all"})
+        return ticket.number
+
+    client.force_login(agent)
+    first = add_item(1)
+    with CaptureQueriesContext(connection) as small:
+        page = workspace(client, agent)
+    assert [item["number"] for item in page.context["recent"]] == [first]
+    assert [item["count"] for item in page.context["saved_views"]] == [1]
+
+    # More than a page of tickets, their opens and saved views must still cost one
+    # set of queries. Each visible count includes all tickets the reader can see.
+    more = [add_item(i) for i in range(2, 27)]
+    with django_assert_max_num_queries(len(small)):
+        page = workspace(client, agent)
+    assert [item["number"] for item in page.context["recent"]] == more[-3:][::-1]
+    assert [item["count"] for item in page.context["saved_views"]] == [26] * 5
 
 
 def test_three_distinct_numbers_from_own_ordinary_browser_reads_only(
