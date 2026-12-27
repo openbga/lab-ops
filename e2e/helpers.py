@@ -252,6 +252,14 @@ def grid_search(page: Page, label: str):
     return page.get_by_role("search", name=label).get_by_role("searchbox")
 
 
+def resize_navigation(page: Page, width: int, height: int) -> None:
+    """Test the desktop breakpoint with 1200 usable CSS pixels even with a scrollbar."""
+    page.set_viewport_size({"width": width, "height": height})
+    if width == 1200 and not page.evaluate("matchMedia('(min-width: 1200px)').matches"):
+        gutter = page.evaluate("innerWidth - document.documentElement.clientWidth")
+        page.set_viewport_size({"width": width + gutter, "height": height})
+
+
 def open_staff_menu(page: Page) -> Locator:
     """Open the staff menu from the visible toolbar and wait for the focus trap."""
     nav = page.locator("#vr-nav")

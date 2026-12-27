@@ -3,7 +3,13 @@
 import re
 
 import pytest
-from helpers import contrast_failures, contrast_ratio, open_staff_menu, theme_samples
+from helpers import (
+    contrast_failures,
+    contrast_ratio,
+    open_staff_menu,
+    resize_navigation,
+    theme_samples,
+)
 from playwright.sync_api import expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -32,25 +38,33 @@ def assert_ring(link, surface):
 def assert_full_width(page, content, *, with_column=False):
     """The header and content use the same gutters and all the space beside any column."""
     column = page.locator("#vr-context")
-    start = 0
     if with_column:
         expect(column).to_be_visible()
         expect(column).to_have_css("position", "sticky")
-        box = column.bounding_box()
-        assert box["x"] == pytest.approx(0, abs=1)
-        start = box["width"]
     else:
         expect(column).to_be_hidden()
-    main = page.get_by_role("main").bounding_box()
-    width = page.evaluate("document.documentElement.clientWidth")
-    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    expect(content).to_be_visible()
+    # Measure a single layout. A grid can finish resizing and release its scrollbar
+    # between two separate calls to bounding_box().
+    width, scroll, sidebar, main, header, box = content.evaluate(
+        """el => {
+            const root = document.documentElement;
+            const rect = node => node?.getBoundingClientRect().toJSON();
+            return [root.clientWidth, root.scrollWidth, rect(document.getElementById("vr-context")),
+                    rect(document.querySelector("main")),
+                    rect(document.querySelector("main > .vr-page-header")), rect(el)];
+        }"""
+    )
+    start = 0
+    if with_column:
+        assert sidebar["x"] == pytest.approx(0, abs=1)
+        start = sidebar["width"]
+    assert scroll <= width
     assert main["x"] == pytest.approx(start, abs=1)
     assert main["width"] == pytest.approx(width - start, abs=1)
-    header = page.locator("main > .vr-page-header").bounding_box()
     gutter = header["x"] - start
     assert 0 <= gutter <= 24
     assert header["x"] + header["width"] == pytest.approx(width - gutter, abs=1)
-    box = content.bounding_box()
     assert box["x"] == pytest.approx(header["x"], abs=1)
     assert box["width"] == pytest.approx(header["width"], abs=1)
 
@@ -61,7 +75,7 @@ def test_section_links_follow_the_record_and_leave_the_page_full_width(page, sig
 
     page.emulate_media(color_scheme=scheme)
     sign_in_as("admin")
-    page.set_viewport_size({"width": 1200, "height": 720})
+    resize_navigation(page, 1200, 720)
     clinic = Client.objects.get(account_number="EXCLIN")
     page.goto(f"/clients/{clinic.pk}/")
     primary = page.locator("#vr-nav")
@@ -72,11 +86,11 @@ def test_section_links_follow_the_record_and_leave_the_page_full_width(page, sig
     record = page.locator("main > .vr-record")
     current = context.locator('[aria-current="location"]')
     for width in DESKTOP_WIDTHS:
-        page.set_viewport_size({"width": width, "height": 720})
+        resize_navigation(page, width, 720)
         expect(opener).to_be_hidden()
         expect(links).to_be_visible()
         assert_full_width(page, record, with_column=True)
-    page.set_viewport_size({"width": 1200, "height": 720})
+    resize_navigation(page, 1200, 720)
     expect(current).to_have_text("Organization")
     samples = theme_samples(page)
     assert {"context heading", "current context", "current context fill"} <= samples["pairs"].keys()
@@ -116,13 +130,13 @@ def test_section_links_follow_the_record_and_leave_the_page_full_width(page, sig
 
     # A breakpoint can hide the focused control before the browser reports the resize.
     current.focus()
-    page.set_viewport_size({"width": 1199, "height": 720})
+    resize_navigation(page, 1199, 720)
     expect(opener).to_be_focused()
-    page.set_viewport_size({"width": 1200, "height": 720})
+    resize_navigation(page, 1200, 720)
     expect(current).to_be_focused()
 
     for width in (1199, 430, 360):
-        page.set_viewport_size({"width": width, "height": 720})
+        resize_navigation(page, width, 720)
         expect(opener).to_be_visible()
         assert_full_width(page, record)
         if width < 576:
@@ -154,7 +168,8 @@ def test_section_links_follow_the_record_and_leave_the_page_full_width(page, sig
         opener.press("Enter")
         expect(context).to_be_focused()
         expect(page.locator(".offcanvas-backdrop")).to_have_count(1)
-        page.set_viewport_size({"width": 1200, "height": 720})
+        # Leave room for the scrollbar to return as the sheet releases the page.
+        resize_navigation(page, 1366, 720)
         expect(page.locator(".offcanvas-backdrop")).to_have_count(0)
         expect(opener).to_be_hidden()
         expect(page.locator('button[aria-controls="vr-context"]')).to_have_attribute(
@@ -164,7 +179,7 @@ def test_section_links_follow_the_record_and_leave_the_page_full_width(page, sig
         assert_full_width(page, record, with_column=True)
         edit = page.get_by_role("link", name="Edit organization", exact=True)
         edit.focus()
-        page.set_viewport_size({"width": 1199, "height": 720})
+        resize_navigation(page, 1199, 720)
         expect(opener).to_be_visible()
         expect(edit).to_be_focused()
     assert not page.console_errors
@@ -180,7 +195,7 @@ def test_staff_pages_fill_wide_displays(page, sign_in_as):
     ):
         page.goto(path)
         for width in DESKTOP_WIDTHS:
-            page.set_viewport_size({"width": width, "height": 900})
+            resize_navigation(page, width, 900)
             assert_full_width(page, page.locator(selector).first, with_column=with_column)
     assert not page.console_errors
 

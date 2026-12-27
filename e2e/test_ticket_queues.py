@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from django.urls import reverse
 from django.utils import timezone
-from helpers import contrast_failures, make_user, sign_in, theme_samples
+from helpers import contrast_failures, make_user, resize_navigation, sign_in, theme_samples
 from playwright.sync_api import expect
 
 from accounts.models import User
@@ -33,7 +33,7 @@ def test_queues_and_views_open_the_same_tickets(page, sign_in_as, scheme):
     menu = queues.locator(".vr-view-menu")
     current = queues.locator('[aria-current="page"]')
     for width in (1366, 1199, 1200, 430, 360):
-        page.set_viewport_size({"width": width, "height": 844})
+        resize_navigation(page, width, 844)
         expect(queues).to_be_visible()
         if width >= 1200:
             expect(opener).to_be_hidden()
@@ -83,17 +83,17 @@ def test_queues_and_views_open_the_same_tickets(page, sign_in_as, scheme):
             expect(opener).to_be_focused()
             expect(opener).to_have_attribute("aria-expanded", "false")
     # The same queue stays focused when the open picker becomes a column.
-    page.set_viewport_size({"width": 1199, "height": 844})
+    resize_navigation(page, 1199, 844)
     opener.press("Enter")
     menu.get_by_role("link", name=re.compile("^All tickets ")).focus()
-    page.set_viewport_size({"width": 1200, "height": 844})
+    resize_navigation(page, 1200, 844)
     expect(page.locator("#vr-views.show")).to_have_count(0)
     expect(column.get_by_role("link", name=re.compile("^All tickets "))).to_be_focused()
     page.keyboard.press("Control+k")
     expect(page.locator("#vr-menu-search")).to_be_focused()
     page.keyboard.press("Escape")
     expect(column.get_by_role("link", name=re.compile("^All tickets "))).to_be_focused()
-    page.set_viewport_size({"width": 1199, "height": 844})
+    resize_navigation(page, 1199, 844)
     expect(opener).to_be_focused()
     expect(opener).to_have_attribute("aria-expanded", "false")
     page.get_by_role("button", name="Help", exact=True).click()
