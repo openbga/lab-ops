@@ -95,16 +95,27 @@ def _notices(viewer):
 
 def notice_counts(viewer, now=None):
     """Waiting and failed notices, and sent and not sent in the last RECENT."""
-    now = now or timezone.now()
-    since = now - RECENT
-    return _notices(viewer).aggregate(
-        attention=Count("pk", filter=NEEDS_ATTENTION),
-        waiting=Count("pk", filter=Q(status=NoticeStatus.WAITING)),
-        retrying=Count("pk", filter=Q(status=NoticeStatus.WAITING, attempts__gt=0)),
-        failed=Count("pk", filter=Q(status=NoticeStatus.FAILED)),
-        sent=Count("pk", filter=Q(status=NoticeStatus.SENT, created_at__gte=since)),
-        not_sent=Count("pk", filter=Q(status=NoticeStatus.NOT_SENT, created_at__gte=since)),
+    since = (now or timezone.now()) - RECENT
+    # Limit the rows before aggregating so the status/created_at index can skip old outcomes.
+    outstanding = Q(status__in=(NoticeStatus.WAITING, NoticeStatus.FAILED))
+    recent = Q(status__in=(NoticeStatus.SENT, NoticeStatus.NOT_SENT), created_at__gte=since)
+    return (
+        _notices(viewer)
+        .filter(outstanding | recent)
+        .aggregate(
+            attention=Count("pk", filter=NEEDS_ATTENTION),
+            waiting=Count("pk", filter=Q(status=NoticeStatus.WAITING)),
+            retrying=Count("pk", filter=Q(status=NoticeStatus.WAITING, attempts__gt=0)),
+            failed=Count("pk", filter=Q(status=NoticeStatus.FAILED)),
+            sent=Count("pk", filter=Q(status=NoticeStatus.SENT)),
+            not_sent=Count("pk", filter=Q(status=NoticeStatus.NOT_SENT)),
+        )
     )
+
+
+def attention_count(viewer):
+    """All notices needing attention, including those beyond the overview's first 25."""
+    return _notices(viewer).filter(NEEDS_ATTENTION).count()
 
 
 def notices_needing_attention(viewer):
