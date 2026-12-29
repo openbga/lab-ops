@@ -532,7 +532,7 @@
       clearTimeout(leaveTimer);
       if (!desktop.matches || event.pointerType !== "mouse" || event.buttons ||
           nav.matches(".is-preview, .show, .showing, .hiding") ||
-          document.querySelector('dialog[open], [aria-modal="true"], .dropdown-menu.show')) return;
+          document.querySelector('dialog:modal, [aria-modal="true"], .dropdown-menu.show')) return;
       opener.setAttribute("aria-expanded", "true");
       nav.classList.add("is-preview");
       pages.scrollTop = 0;

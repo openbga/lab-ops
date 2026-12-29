@@ -31,6 +31,12 @@ def test_help_follows_navigation_and_persists_width_and_closed_state(page: Page,
     dashboard_help = help_id(page)
     expect(panel.get_by_role("heading", level=2)).to_be_focused()
     # This is a reference sheet, so the page remains keyboard and pointer accessible.
+    page.locator("button.vr-menu-opener").hover()
+    expect(page.locator("#vr-nav")).to_be_visible()
+    expect(panel.get_by_role("heading", level=2)).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(page.locator("#vr-nav")).to_be_hidden()
+    expect(panel).to_be_visible()
     staff_menu_link(page, "Client organizations").click()
     expect(
         page.get_by_role("heading", level=1, name="Client organizations", exact=True)
