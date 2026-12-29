@@ -142,7 +142,7 @@
         },
         {
           "label": "Split view",
-          "description": "From 1200 pixels wide, open a ticket number beside the compact queue. When locations are configured, each row shows its performing laboratory and region. Tickets without a region show No region. Each side scrolls separately. The application records the same opening as on the ticket page. Below this width, the number opens the ticket page."
+          "description": "From 1200 pixels wide, open a ticket number beside the compact queue. If you move to Find or a filter while the ticket loads, you can keep typing there even if the ticket fails to open. When locations are configured, each row shows its performing laboratory and region. Tickets without a region show No region. Each side scrolls separately. The application records the same opening as on the ticket page. Below this width, the number opens the ticket page."
         },
         {
           "label": "Filter and sort",
@@ -179,7 +179,7 @@
         },
         {
           "label": "R, N and L",
-          "description": "Start a Reply, Note or Log contact on the highlighted or open ticket. The keys never send an entry. If an entry is in progress, these keys return to it without changing its kind. Closed tickets take only notes."
+          "description": "Start a Reply, Note or Log contact on the highlighted or open ticket. In Split view, if you’re typing in another field when the ticket opens, press the shortcut again outside the field to start the entry. The keys never send an entry. If an entry is in progress, these keys return to it without changing its kind. Closed tickets take only notes."
         }
       ]
     },
@@ -467,6 +467,8 @@
     "static/js/ticket-draft.js",
     "static/js/kept-typing.js",
     "static/js/ticket-shortcuts.js",
+    "static/js/sidebar.js",
+    "templates/includes/client_lookup.html",
     "locations/models.py",
     "region_access/scope.py",
     "region_access/clients.py",

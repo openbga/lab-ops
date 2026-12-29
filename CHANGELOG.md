@@ -1359,6 +1359,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When a wider window restores split view, letters you type stay in the ticket filter and no longer trigger shortcuts.
 
+- **Fixed:** Keep typing while a ticket opens (2026-12-29, Tickets)
+
+  In Split view, text you type in Find or a filter stays there when a ticket opens.
+
 - **Fixed:** Keyboard focus returns to Favorites (2026-12-28)
 
   After you resize the window and close a form opened from Favorites, focus returns to the shortcut, More favorites or Menu.
