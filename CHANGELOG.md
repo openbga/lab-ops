@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-27)
+## December 2026 (2026-12-01 to 2026-12-28)
 
 ### High impact
 
@@ -1342,6 +1342,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Keyboard focus returns to Favorites (2026-12-28)
+
+  After you resize the window and close a form opened from Favorites, focus returns to the shortcut, More favorites or Menu.
 
 - **Fixed:** Confirm removal of unavailable choices (2026-12-26, Ticket rules)
 
