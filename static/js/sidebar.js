@@ -98,6 +98,19 @@
     var links = [];
     var visible = 0;
 
+    // A resize can hide the opener or replace its copy in More while the form is open.
+    document.addEventListener("show.bs.modal", function (event) {
+      var opener = event.relatedTarget;
+      if (event.target.id !== "vr-form-dialog" || !bar.contains(opener)) return;
+      event.target.addEventListener("hidden.bs.modal", function () {
+        if (opener.getClientRects().length) return; // The dialog restored focus itself.
+        var direct = links.find(function (link) { return link.href === opener.href; });
+        if (direct && direct.getClientRects().length) direct.focus();
+        else if (trigger.getClientRects().length) trigger.focus();
+        else focusMenu();
+      }, { once: true });
+    });
+
     function fit() {
       if (lab) lab.hidden = false;
       var space = bar.getBoundingClientRect().width;

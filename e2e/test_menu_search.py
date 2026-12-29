@@ -501,6 +501,33 @@ def test_admin_edits_role_defaults_without_overwriting_personal_favorites(
     assert not page.console_errors
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_favorite_dialog_returns_focus_after_resize(page, sign_in_as, theme):
+    pages = ["dashboard", "requests", "clients", "due", "teams", "my-tasks", "menu-defaults"]
+    Lab.objects.update(menu_defaults={"admin": pages})
+    wide = {"width": 1920, "height": 900}
+    compact = {"width": 1200, "height": 800}
+    page.emulate_media(color_scheme=theme)
+    page.set_viewport_size(wide)
+    sign_in_as("admin")
+    bar = page.locator(".vr-favorites")
+    favorite = bar.get_by_role("link", name="Menu defaults")
+    more = bar.get_by_role("button", name="More favorites")
+    menu = page.locator('button[aria-controls="vr-nav"]:visible')
+    dialog = page.locator("#vr-form-dialog")
+    for size, target in [(compact, more), (wide, favorite), (NARROW, menu)]:
+        if more.is_visible():
+            more.press("Enter")
+        favorite.press("Enter")
+        expect(dialog.get_by_role("heading", name="Menu defaults")).to_be_visible()
+        page.set_viewport_size(size)
+        expect(target).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(dialog).to_be_hidden()
+        expect(target).to_be_focused()
+    assert not page.console_errors
+
+
 def test_reset_waits_for_a_slow_star_save(page, sign_in_as):
     sign_in_as("technical")
     held = []

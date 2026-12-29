@@ -55,6 +55,10 @@
           "description": "The starting list comes from your roles. Administrators can change it under Setup, Menu defaults. When you change a star, your own list follows your account across workstations, even if you remove every star. Choose Use role defaults in Quick access to replace it with the current starting list and follow future changes. You only see pages you can still open. Favorites and Recently viewed keep no record details or searches."
         },
         {
+          "label": "More favorites",
+          "description": "If you resize the window while a form from the favorites bar is open, closing it returns keyboard focus to the favorite if it still fits. Otherwise, focus moves to More favorites or, when the bar is hidden, to Menu."
+        },
+        {
           "label": "On this page",
           "description": "On long staff pages, choose a section to jump to its heading. At 1200 pixels or wider, the On this page column stays in view and highlights the current section as you scroll. The page fills the remaining width. On smaller screens, select On this page to open a sheet of links. Select Close or press Escape to return to the button. If JavaScript is off, the link shows the sections above the page title. Choose Close navigation to return to the page."
         },
@@ -194,6 +198,7 @@
     "desk/views.py",
     "tests/test_navigation.py",
     "static/js/sidebar.js",
+    "e2e/test_menu_search.py",
     "static/js/preferences.js",
     "core/preferences.py",
     "accounts/kept.py",
