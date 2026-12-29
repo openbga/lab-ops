@@ -1355,6 +1355,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   If a favorite or another display setting fails to save, the warning leaves keyboard focus in the field you’re using.
 
+- **Fixed:** Keep typing when split view returns (2026-12-29, Tickets)
+
+  When a wider window restores split view, letters you type stay in the ticket filter and no longer trigger shortcuts.
+
 - **Fixed:** Keyboard focus returns to Favorites (2026-12-28)
 
   After you resize the window and close a form opened from Favorites, focus returns to the shortcut, More favorites or Menu.

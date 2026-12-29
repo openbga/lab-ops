@@ -10,6 +10,7 @@
   var settings = document.getElementById("ticket-display");
   var list = document.getElementById("ticket-list");
   var filter = list.querySelector(".vr-filter-button");
+  var sheet = list.querySelector(".vr-grid-sheet");
   var pane = document.getElementById("ticket-pane");
   var content = document.getElementById("ticket-content");
   var tools = pane.querySelector(".vr-ticket-tools");
@@ -242,6 +243,10 @@
 
   function display() {
     var on = split();
+    // Hiding a focused filter would send the next letters to ticket shortcuts.
+    if (on && sheet.contains(document.activeElement)) {
+      list.classList.add("show-filters");
+    }
     workspace.classList.toggle("is-split", on);
     pane.hidden = !on;
     if (on) {
@@ -249,11 +254,13 @@
       list.setAttribute("aria-label", "Ticket list");
       list.tabIndex = 0;
       filter.removeAttribute("data-bs-toggle");
+      filter.setAttribute("aria-expanded", String(list.classList.contains("show-filters")));
     } else {
       list.removeAttribute("role");
       list.removeAttribute("aria-label");
       list.removeAttribute("tabindex");
       filter.setAttribute("data-bs-toggle", "offcanvas");
+      filter.setAttribute("aria-expanded", String(sheet.classList.contains("show")));
     }
   }
 
@@ -303,7 +310,7 @@
     var search = list.querySelector('.vr-grid-search input[type="search"]');
     function focus() { if (search) search.focus(); }
     if (filter.getClientRects().length && !split()) {
-      list.querySelector(".vr-grid-sheet").addEventListener("shown.bs.offcanvas", focus, { once: true });
+      sheet.addEventListener("shown.bs.offcanvas", focus, { once: true });
       filter.click();
     } else {
       if (split() && !list.classList.contains("show-filters")) filter.click();
@@ -327,7 +334,11 @@
   window.addEventListener("popstate", restore);
   wide.addEventListener("change", function () {
     if (active && !wide.matches) window.location.replace(fullPage.href);
-    else display();
+    else if (split() && sheet.hasAttribute("aria-modal")) {
+      // Bootstrap returns focus to a visible opener when the phone sheet closes.
+      // Wait to show the split view button so focus stays in the field.
+      sheet.addEventListener("hidden.bs.offcanvas", display, { once: true });
+    } else display();
   });
   restore();
 })();

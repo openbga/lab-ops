@@ -103,6 +103,40 @@ def test_keyboard_triage(page: Page, view: View, sign_in_as):
     assert not page.console_errors
 
 
+@pytest.mark.parametrize("width", [390, 1024], ids=["phone", "tablet"])
+def test_advanced_search_keeps_typing_when_split_view_returns(page: Page, sign_in_as, width):
+    from core.models import AccessKind, AccessRecord
+
+    sign_in_as("client_services")
+    page.goto("/requests/")
+    toggle(page, "Split view")
+    toggle(page, "Keyboard shortcuts")
+    page.set_viewport_size({"width": width, "height": 850})
+    page.goto("/requests/?view=all#ticket-filters")
+    search = page.locator('#ticket-list input[name="q"]')
+    expect(search).to_be_focused()
+    search.fill("Example ")
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+
+    page.set_viewport_size({"width": 1280, "height": 850})
+    expect(page.locator("#ticket-workspace.is-split")).to_be_visible()
+    expect(page.locator("#ticket-list .vr-grid-sheet.show")).to_have_count(0)
+    # With shortcuts on, j and o would highlight and open a ticket outside the field.
+    page.keyboard.type("job")
+    expect(search).to_have_value("Example job")
+    expect(search).to_be_focused()
+    filters = page.locator("#ticket-list .vr-filter-button")
+    expect(filters).to_have_attribute("aria-expanded", "true")
+    expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
+    assert reads.count() == before
+
+    filters.press("Enter")
+    expect(filters).to_have_attribute("aria-expanded", "false")
+    expect(search).to_be_hidden()
+    assert not page.console_errors
+
+
 def test_pane_shortcuts_follow_focus_without_extra_reads(page: Page, sign_in_as):
     from core.models import AccessKind, AccessRecord
 
