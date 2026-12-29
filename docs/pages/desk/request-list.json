@@ -146,7 +146,7 @@
         },
         {
           "label": "Filter and sort",
-          "description": "Show the queue controls beside an open ticket. After a save the list refreshes, so a ticket that no longer matches may leave the queue."
+          "description": "Show the queue controls beside an open ticket. If the window widens into split view while you type in a filter, you can keep typing in the same field. After a save the list refreshes, so a ticket that no longer matches may leave the queue."
         },
         {
           "label": "Full page",
@@ -461,6 +461,7 @@
     "static/js/grid.js",
     "static/css/app.css",
     "e2e/test_ticket_queues.py",
+    "e2e/test_ticket_shortcuts.py",
     "e2e/test_ticket_locations.py",
     "static/js/ticket-workspace.js",
     "static/js/ticket-draft.js",
