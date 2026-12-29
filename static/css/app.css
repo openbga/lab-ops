@@ -2435,6 +2435,7 @@ html:hover::-webkit-scrollbar-thumb,
   margin-block: var(--vr-space-2);
   color: var(--vr-topbar-text-muted);
   font-size: var(--vr-font-size-2);
+  line-height: var(--vr-line-height-label);
   text-transform: uppercase;
   letter-spacing: var(--vr-tracking-label);
 }
