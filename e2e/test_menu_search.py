@@ -311,6 +311,25 @@ def test_menu_returns_focus_to_the_visible_trigger_after_rotation(page, sign_in_
     assert not page.console_errors
 
 
+@pytest.mark.parametrize("start,end", [(390, 844), (844, 390)])
+def test_menu_form_returns_focus_after_rotation(page, sign_in_as, start, end):
+    page.set_viewport_size({"width": start, "height": end})
+    sign_in_as("technical")
+    trigger = page.locator('button[aria-controls="vr-nav"]:visible')
+    trigger.press("Enter")
+    menu = page.locator("#vr-nav")
+    expect(page.locator("#vr-nav.show:focus-within")).to_be_visible()
+    menu.get_by_role("searchbox").fill("New ticket")
+    menu.get_by_role("link", name="New ticket", exact=True).press("Enter")
+    dialog = page.locator("#vr-form-dialog")
+    expect(dialog.get_by_role("heading", name="New ticket")).to_be_visible()
+    page.set_viewport_size({"width": end, "height": start})
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(trigger).to_be_focused()
+    assert not page.console_errors
+
+
 def test_unsaved_recent_visit_leaves_focus_in_find(page, sign_in_as):
     sign_in_as("technical")
     held = []

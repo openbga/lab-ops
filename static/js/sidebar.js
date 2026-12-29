@@ -98,12 +98,15 @@
     var links = [];
     var visible = 0;
 
-    // A resize can hide the opener or replace its copy in More while the form is open.
+    // A resize can move Menu between bars or replace a favorite with its copy in More.
     document.addEventListener("show.bs.modal", function (event) {
       var opener = event.relatedTarget;
-      if (event.target.id !== "vr-form-dialog" || !bar.contains(opener)) return;
+      if (event.target.id !== "vr-form-dialog" || !opener) return;
+      var menuButton = opener.matches('[aria-controls="vr-nav"]');
+      if (!menuButton && !bar.contains(opener)) return;
       event.target.addEventListener("hidden.bs.modal", function () {
         if (opener.getClientRects().length) return; // The dialog restored focus itself.
+        if (menuButton) return focusMenu();
         var direct = links.find(function (link) { return link.href === opener.href; });
         if (direct && direct.getClientRects().length) direct.focus();
         else if (trigger.getClientRects().length) trigger.focus();
