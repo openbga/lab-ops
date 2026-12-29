@@ -606,8 +606,8 @@ with both optional settings off.
    most frequent entry, the one the side column launches today (section 6, rule 5), stays in the
    pane.
 7. The list and the pane are labelled regions that scroll separately, each with a visible
-   scrollbar. Opening a record moves focus to the pane's heading. Close and Escape return focus to
-   the row's identifier link.
+   scrollbar. Opening a record moves focus to the pane's heading unless the reader has moved to
+   another field while the record loads. Close and Escape return focus to the row's identifier link.
 8. Shortcuts made of a single character are a setting saved per user, off until chosen. They never
    act while focus is in a field, a select, a menu or a dialog, each one also has a visible
    control, and the page's help lists them (WCAG 2.2, success criterion 2.1.4). Moving the

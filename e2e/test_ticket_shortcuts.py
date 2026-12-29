@@ -137,6 +137,39 @@ def test_advanced_search_keeps_typing_when_split_view_returns(page: Page, sign_i
     assert not page.console_errors
 
 
+@pytest.mark.parametrize(("shortcut", "unavailable"), [("o", False), ("r", False), ("o", True)])
+def test_pending_ticket_leaves_typing_in_find(page: Page, sign_in_as, shortcut, unavailable):
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all&status=open")
+    toggle(page, "Split view")
+    toggle(page, "Keyboard shortcuts")
+    delayed = []
+    page.route("**/requests/*/?list=*", lambda route: delayed.append(route), times=1)
+    page.keyboard.press("j")
+    page.keyboard.press(shortcut)
+    loading = page.locator("#ticket-pane [data-vr-loading]")
+    expect(loading).to_be_visible()
+
+    page.keyboard.press("/")
+    lookup = page.locator("#vr-lookup-q")
+    expect(lookup).to_be_focused()
+    page.keyboard.type("Example ")
+    if unavailable:
+        delayed[0].fulfill(status=503, body="Unavailable")
+        expect(page.locator("#ticket-read-error")).to_be_visible()
+    else:
+        delayed[0].continue_()
+        expect(page.locator("#ticket-content .vr-page-title")).to_be_visible()
+    expect(loading).to_be_hidden()
+    # Outside Find, R could start a reply and the rest would go into its message.
+    page.keyboard.type("ref")
+    expect(lookup).to_have_value("Example ref")
+    expect(lookup).to_be_focused()
+    expect(page.locator("#composer textarea[name=body]")).to_be_hidden()
+    if not unavailable:
+        assert not page.console_errors
+
+
 def test_pane_shortcuts_follow_focus_without_extra_reads(page: Page, sign_in_as):
     from core.models import AccessKind, AccessRecord
 

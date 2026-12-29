@@ -138,6 +138,13 @@
     node.focus();
   }
 
+  // Staff can start typing in Find or a queue filter while the ticket loads.
+  function editingOutsidePane() {
+    var field = document.activeElement;
+    return !pane.contains(field) && (field.isContentEditable ||
+      field.closest("input, textarea, select, [role=textbox], [role=combobox]"));
+  }
+
   content.addEventListener("htmx:afterSettle", function (event) {
     if (event.detail.target !== content || !content.querySelector(".vr-ticket-header")) return;
     loading.hidden = true;
@@ -151,8 +158,12 @@
     var anchor = window.location.hash;
     var restoreFocus = focusAnchor.test(anchor);
     if (restoreFocus) window.history.replaceState(null, "", address(active));
-    focus(invalid || (restoreFocus && content.querySelector(anchor)) ||
-      content.querySelector(".vr-page-title"));
+    if (editingOutsidePane()) {
+      entry = ""; // A delayed shortcut would move the next keystrokes into the message.
+    } else {
+      focus(invalid || (restoreFocus && content.querySelector(anchor)) ||
+        content.querySelector(".vr-page-title"));
+    }
     pane.dispatchEvent(new CustomEvent("vr:ticket-opened", { bubbles: true, detail: { entry: entry } }));
     entry = "";
   });
@@ -161,7 +172,7 @@
     loading.hidden = true;
     var notice = content.querySelector(".vr-ticket-header") ? saveError : readError;
     notice.hidden = false;
-    notice.focus();
+    if (!editingOutsidePane()) notice.focus();
   }
 
   document.addEventListener("htmx:beforeSend", function (event) {
