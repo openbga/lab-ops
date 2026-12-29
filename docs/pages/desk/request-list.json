@@ -25,7 +25,7 @@
     {
       "title": "Find a ticket",
       "steps": [
-        "Choose [[All tickets]] to search across queues. To open it with [[More filters]] expanded, choose [[Menu]], then [[Advanced search]] under [[Quick access]] or [[Service desk]].",
+        "Choose [[All tickets]] to search across queues. To open it with [[More filters]] expanded, choose [[Menu]], then [[Advanced search]] under [[Favorites]] or [[Service desk]].",
         "Type a number, subject, organization, contact, caller or reference in [[Search]] and select [[Apply]].",
         "To find tagged tickets, open [[More filters]], choose a [[Tag]] and select [[Apply]].",
         "To narrow by location, open [[More filters]]. Where available, [[Region]], [[Performing laboratory]] and [[Group by]] appear first. Choose either location filter or both, then select [[Apply]]."

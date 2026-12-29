@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:06-0500\n"
+"POT-Creation-Date: 2026-12-29 17:19-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -1104,17 +1104,11 @@ msgstr ""
 "Cari berdasarkan nama atau fungsi. Panah bawah menuju hasil pertama. Escape "
 "menghapus pencarian."
 
-msgid "Matches"
-msgstr "Hasil"
-
-msgid "No matches. Try a name or task."
-msgstr "Tidak ada hasil. Coba nama atau tugas."
+msgid "Favorites"
+msgstr "Favorit"
 
 msgid "Sections"
 msgstr "Bagian"
-
-msgid "Quick access"
-msgstr "Akses cepat"
 
 msgid "All sections"
 msgstr "Semua bagian"
@@ -1125,8 +1119,11 @@ msgstr "Bentangkan menu"
 msgid "Collapse menu"
 msgstr "Ciutkan menu"
 
-msgid "Favorites"
-msgstr "Favorit"
+msgid "Matches"
+msgstr "Hasil"
+
+msgid "No matches. Try a name or task."
+msgstr "Tidak ada hasil. Coba nama atau tugas."
 
 msgid "No favorites yet."
 msgstr "Belum ada favorit."

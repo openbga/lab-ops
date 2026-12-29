@@ -263,6 +263,7 @@ def resize_navigation(page: Page, width: int, height: int) -> None:
 def open_staff_menu(page: Page) -> Locator:
     """Open the staff menu from the visible toolbar and wait for the focus trap."""
     nav = page.locator("#vr-nav")
+    expect(nav.locator(".vr-menu-search:not([hidden])")).to_be_attached()
     if not page.locator("#vr-nav:is(.show, .showing)").count():
         page.locator("button[data-bs-toggle=offcanvas][data-bs-target='#vr-nav']:visible").click()
     expect(page.locator("#vr-nav.show")).to_be_visible()
@@ -273,7 +274,7 @@ def open_staff_menu(page: Page) -> Locator:
 def staff_menu_link(page: Page, name: str) -> Locator:
     """Reveal the section containing the named destination, ready to click or press Enter."""
     nav = open_staff_menu(page)
-    # Quick access may have another copy of the link. Find the original even when hidden.
+    # Favorites may have another copy of the link. Find the original even when hidden.
     link = nav.locator(".vr-nav-section").get_by_role(
         "link", name=name, exact=True, include_hidden=True
     )

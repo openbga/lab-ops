@@ -19,7 +19,7 @@
     {
       "title": "Restore your own starting list",
       "steps": [
-        "In [[Menu]], open [[Quick access]]. On a phone, use [[Sections]] to get there.",
+        "In [[Menu]], choose [[Favorites]] beside the search field.",
         "Select [[Use role defaults]]. This replaces your personal list with the current defaults for your roles. If you see [[Using role defaults]], your list already follows them."
       ]
     }
@@ -84,7 +84,7 @@
     {
       "title": "What staff see",
       "paragraphs": [
-        "Quick access shows each person’s available favorites. On a wide screen the first links appear in the top bar. More favorites opens the rest. On smaller screens, open Menu and choose Quick access. Personal favorites and the top bar shortcuts need JavaScript.",
+        "Choose Favorites in Menu to see your list. On a wide screen the first links appear in the top bar. More favorites opens the rest. Personal favorites and the top bar shortcuts need JavaScript.",
         "The star beside a destination adds or removes it for that person. Once someone chooses their own list it follows their account across workstations. Use role defaults clears the personal list. The menu always checks access, including optional modules and any additional permissions."
       ]
     }

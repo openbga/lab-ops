@@ -3151,13 +3151,13 @@ private review work, and general audit rows use record references without declar
 
 Django forms and template components provide the same labels, error feedback and keyboard
 behavior across pages. List filtering, sorting and pagination run on the authorized queryset.
-DataTables manages column presentation. Pinned and recent menu destinations use only known
+DataTables manages column presentation. Favorite and recent menu destinations use only known
 staff navigation keys, never record links or queries. The menu resolves each shortcut against
 the destinations available in the current response. Table layout and other presentation preferences belong
 to individual accounts: stored in the database ([core/preferences.py](../core/preferences.py)),
 read once for each request and never copied into the session, because two tabs of one sign-in
 can answer at the same moment and each saves its whole session as it ends. A change made in the
-page (a column shown or hidden, a menu destination pinned) is posted at once (`static/js/preferences.js`,
+page (a column shown or hidden, a favorite added or removed) is posted at once (`static/js/preferences.js`,
 with `keepalive`, so that it completes when the page is left); two changes of one setting made
 within a moment of each other, in one tab or two, each write the setting as they are handled: the one
 written last is kept, which can differ from the order they were made, and a refusal answered late

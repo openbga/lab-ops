@@ -16,12 +16,12 @@
     if (!window.bootstrap) {
       return;
     }
-    document.querySelectorAll("#vr-nav [data-vr-section]").forEach(function (link) {
+    document.querySelectorAll("#vr-menu-sections [data-vr-section]").forEach(function (link) {
       var tip = window.bootstrap.Tooltip.getInstance(link);
       if (collapsed && !tip) {
         window.bootstrap.Tooltip.getOrCreateInstance(link, {
           title: label(link),
-          placement: "right",
+          placement: "bottom",
           container: "#vr-nav",
           customClass: "vr-nav-tooltip",
         });
@@ -86,6 +86,13 @@
       hidden = null;
       return focus;
     };
+  }
+
+  function favoriteLink(item) {
+    var link = document.createElement("a");
+    link.href = item.link.href;
+    link.textContent = item.row.dataset.vrShortLabel || label(item.link);
+    return link;
   }
 
   // Keep Menu and Find in reach. Give favorites the space used by the optional
@@ -165,10 +172,8 @@
       list.replaceChildren();
       links.forEach(function (link) { link.remove(); });
       links = favorites.map(function (item) {
-        var link = document.createElement("a");
-        link.href = item.link.href;
+        var link = favoriteLink(item);
         link.className = "btn btn-sm vr-topbar-btn vr-menu-direct";
-        link.textContent = item.row.dataset.vrShortLabel || label(item.link);
         if (item.link.hasAttribute("aria-current")) link.setAttribute("aria-current", "page");
         more.before(link);
         return link;
@@ -212,6 +217,11 @@
     var results = [];
     var toggle = nav.querySelector("[data-vr-nav-toggle]");
     var box = input.closest(".vr-menu-search");
+    var fullPrompt = input.placeholder;
+    function searchPrompt() {
+      input.placeholder = desktop.matches ? fullPrompt : box.querySelector("label").textContent;
+    }
+    searchPrompt();
     box.hidden = false;
     box.querySelector("kbd").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
 
@@ -222,10 +232,11 @@
     var quick = nav.querySelector(".vr-menu-quick");
     var actions = nav.querySelector("[data-vr-ticket-actions]");
     var desk = actions && actions.parentElement;
-    var buttons = Array.from(sections.querySelectorAll("[data-vr-section]"));
+    var buttons = Array.from(nav.querySelectorAll("[data-vr-section]"));
+    var favoritesButton = nav.querySelector('[data-vr-section="quick"]');
     var current = nav.querySelector("a[aria-current]");
-    var selected = current ? current.closest(".vr-nav-section").dataset.section
-      : groups.length ? groups[0].dataset.section : "quick";
+    var selected = "all";
+    var favorites = nav.querySelector(".vr-menu-favorites");
     var destinations = new Map(items.map(function (item) {
       return [item.row.dataset.vrDestination, item];
     }));
@@ -240,7 +251,18 @@
     function shortcuts() {
       resetFavorites.hidden = pins === defaults;
       usingDefaults.hidden = pins !== defaults;
-      updateBar(pins.map(function (key) { return destinations.get(key); }).filter(Boolean));
+      var available = pins.map(function (key) { return destinations.get(key); }).filter(Boolean);
+      updateBar(available);
+      // Keep the directory in reach even for a long list. Favorites shows them all.
+      favorites.replaceChildren(favorites.firstElementChild);
+      available.slice(0, 5).forEach(function (item) {
+        var link = favoriteLink(item);
+        link.className = "btn btn-sm";
+        var icon = item.link.querySelector(".vr-icon");
+        if (icon) link.prepend(icon.cloneNode(true));
+        favorites.append(link);
+      });
+      favorites.hidden = !available.length;
       items.forEach(function (item) {
         var pin = item.row.querySelector(".vr-menu-pin");
         pin.hidden = false;
@@ -262,7 +284,6 @@
         });
         list.nextElementSibling.hidden = Boolean(list.childElementCount);
       });
-      buttons[0].querySelector("small").textContent = quick.querySelectorAll("[data-vr-destination]").length;
     }
 
     // Only record an in-app visit after its landing page loads. A sign-in redirect, a reload,
@@ -304,7 +325,7 @@
       if (saving) return;
       saveFavorites(null);
       var first = quick.querySelector('[data-vr-menu-shortcuts="nav.pins"] a');
-      (first || (desktop.matches ? buttons[0] : picker)).focus();
+      (first || favoritesButton).focus();
     });
 
     function choose(open) {
@@ -318,8 +339,8 @@
     var ticketRequest;
 
     async function showWorkspace() {
-      if (!workspace || !destinations.has("requests") || selected !== "home" || searching ||
-          ticketRequest || !nav.classList.contains("show")) return;
+      if (!workspace || !destinations.has("requests") || (selected !== "home" && selected !== "all") ||
+          searching || ticketRequest || !nav.matches(".show, .is-preview")) return;
       var request = ticketRequest = new AbortController();
       var loading = workspace.querySelector('[role="status"]');
       var error = workspace.querySelector('[role="alert"]');
@@ -349,30 +370,34 @@
       buttons.forEach(function (button) {
         var active = button.dataset.vrSection === selected;
         button.setAttribute("aria-pressed", String(active && !searching));
-        if (active) picker.querySelector("span").textContent = label(button);
+        if (active) {
+          picker.querySelector("span").textContent = selected === "quick" || selected === "all" ? "" : label(button);
+        }
       });
+      var overview = !searching && selected === "all";
+      nav.classList.toggle("is-overview", overview);
       quick.hidden = searching || selected !== "quick";
       groups.forEach(function (group) {
         group.hidden = searching
           ? !group.querySelector("[data-vr-destination]:not([hidden]), [data-vr-ticket-actions]:not([hidden])")
-          : group.dataset.section !== selected;
+          : !overview && group.dataset.section !== selected;
       });
       nav.classList.toggle("is-searching", searching);
       pages.scrollTop = 0;
       showWorkspace();
     }
 
-    picker.hidden = sections.hidden = false;
+    picker.hidden = sections.hidden = favoritesButton.hidden = false;
     picker.addEventListener("click", function () {
       choose(picker.getAttribute("aria-expanded") !== "true");
     });
     nav.addEventListener("click", function (event) {
       var button = event.target.closest("[data-vr-section]");
       if (button) {
-        selected = button.dataset.vrSection;
-        choose(false);
+        selected = !searching && selected === button.dataset.vrSection
+          ? "all" : button.dataset.vrSection;
         reset();
-        if (!desktop.matches) picker.focus();
+        if (!desktop.matches && button !== favoritesButton) picker.focus();
         return;
       }
       var row = event.target.closest("[data-vr-destination]");
@@ -386,7 +411,7 @@
       if (inQuick) {
         var target = quick.querySelector('[data-vr-destination="' + key + '"] .vr-menu-pin') ||
           quick.querySelector('[data-vr-destination="' + neighbor + '"] .vr-menu-pin');
-        (target || (desktop.matches ? buttons[0] : picker)).focus();
+        (target || favoritesButton).focus();
       }
     });
 
@@ -469,6 +494,8 @@
     var menuFocus = focusOnResize(picker, sections);
     desktop.addEventListener("change", function () {
       var focus = menuFocus();
+      searchPrompt();
+      closePreview();
       choose(false);
       if (nav.classList.contains("show") && (focus === picker || sections.contains(focus))) {
         (desktop.matches || searching ? input : picker).focus();
@@ -476,15 +503,88 @@
       syncTooltips(desktop.matches && shell().classList.contains("vr-nav-collapsed"));
     });
     input.addEventListener("input", filter);
+
+    // A pass over Menu must not take focus from a field or lock the page.
+    // Clicking Menu or working with its controls enters the usual Bootstrap dialog.
+    var opener = document.querySelector("button.vr-menu-opener");
+    var leaveTimer;
+    var previewControl;
+
+    function closePreview() {
+      clearTimeout(leaveTimer);
+      if (!nav.classList.contains("is-preview")) return;
+      nav.classList.remove("is-preview");
+      opener.setAttribute("aria-expanded", "false");
+      clearWorkspace();
+    }
+
+    function leave(event) {
+      if (!nav.classList.contains("is-preview")) return;
+      // On a wide monitor the centered panel can be several hundred pixels from Menu.
+      var panel = nav.getBoundingClientRect();
+      var gap = Math.max(0, panel.left - event.clientX, event.clientX - panel.right);
+      leaveTimer = setTimeout(closePreview, 160 + Math.min(500, gap));
+    }
+
+    // A disappearing backdrop also fires pointerenter over a stationary mouse.
+    // Require actual movement so Escape leaves the menu closed.
+    opener.addEventListener("pointermove", function (event) {
+      clearTimeout(leaveTimer);
+      if (!desktop.matches || event.pointerType !== "mouse" || event.buttons ||
+          nav.matches(".is-preview, .show, .showing, .hiding") ||
+          document.querySelector('dialog:modal, [aria-modal="true"], .dropdown-menu.show')) return;
+      opener.setAttribute("aria-expanded", "true");
+      nav.classList.add("is-preview");
+      pages.scrollTop = 0;
+      showWorkspace();
+    });
+    opener.addEventListener("pointerleave", leave);
+    nav.addEventListener("pointerenter", function () { clearTimeout(leaveTimer); });
+    nav.addEventListener("pointerleave", leave);
+    window.addEventListener("blur", closePreview);
+    document.addEventListener("keydown", function (event) {
+      if (!nav.classList.contains("is-preview")) return;
+      if (event.key === "Tab") return closePreview();
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      closePreview();
+    }, true);
+    document.addEventListener("pointerdown", function (event) {
+      if (!nav.contains(event.target) && !opener.contains(event.target)) closePreview();
+    }, true);
+
+    function enterMenu(event) {
+      if (!nav.classList.contains("is-preview")) return;
+      var control = event.target.closest("input, button");
+      if (!control || control.hasAttribute("data-bs-dismiss")) return;
+      previewControl = control;
+      window.bootstrap.Offcanvas.getOrCreateInstance(nav).show(opener);
+    }
+    nav.addEventListener("pointerdown", enterMenu);
+    nav.addEventListener("focusin", enterMenu);
+    // Close before document-level handlers open a linked form or ticket filters.
+    window.addEventListener("click", function (event) {
+      if (!nav.classList.contains("is-preview") || !nav.contains(event.target)) return;
+      if (event.target.closest("a, [data-bs-dismiss]")) {
+        closePreview();
+        focusMenu();
+      }
+    }, true);
+
     nav.addEventListener("show.bs.offcanvas", function (event) {
+      clearTimeout(leaveTimer);
+      nav.classList.remove("is-preview");
       returnTo = event.relatedTarget || document.activeElement;
     });
     nav.addEventListener("shown.bs.offcanvas", function (event) {
       showWorkspace();
-      if (!event.relatedTarget || desktop.matches) input.focus();
-      if (current && !current.closest("[hidden]")) current.scrollIntoView({ block: "nearest" });
+      if (previewControl) previewControl.focus({ preventScroll: true });
+      else if (!event.relatedTarget || desktop.matches) input.focus();
+      previewControl = null;
     });
-    nav.addEventListener("hidden.bs.offcanvas", function () {
+
+    function clearWorkspace() {
       if (ticketRequest) {
         ticketRequest.abort();
         ticketRequest = null;
@@ -492,6 +592,11 @@
         var links = workspace.querySelector("[data-vr-workspace]");
         if (links) links.remove();
       }
+    }
+
+    nav.addEventListener("hidden.bs.offcanvas", function () {
+      clearWorkspace();
+      selected = "all";
       reset();
       if (returnTo) {
         returnTo.focus();

@@ -1,5 +1,7 @@
 """Filter the staff menu by the work a destination supports, without searching records."""
 
+from pathlib import Path
+
 import pytest
 from conftest import DESKTOP, NARROW
 from helpers import field, open_staff_menu, pick, sign_out, staff_menu_link
@@ -8,6 +10,110 @@ from playwright.sync_api import expect
 from core.models import Lab, UserPreference
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_menu_hover_preserves_focus_and_click_keeps_it_open(page, sign_in_as, request, scheme):
+    page.set_viewport_size(DESKTOP)
+    page.emulate_media(color_scheme=scheme, reduced_motion="no-preference")
+    sign_in_as("admin")
+    trigger = page.locator("button.vr-menu-opener")
+    menu = page.locator("#vr-nav")
+    expect(menu.locator(".vr-menu-search:not([hidden])")).to_be_attached()
+    search = menu.get_by_role("searchbox")
+    find = page.locator("#vr-lookup-q")
+    find.fill("example")
+    trigger.hover()
+    expect(menu).to_be_visible()
+    expect(trigger).to_have_attribute("aria-expanded", "true")
+    expect(find).to_be_focused()
+    expect(page.locator(".offcanvas-backdrop")).to_have_count(0)
+    expect(menu.get_by_role("list", name="Queues")).to_be_visible()
+    headings = menu.locator(".vr-menu-column .vr-nav-section:first-child .vr-nav-heading")
+    boxes = [heading.bounding_box() for heading in headings.all()]
+    assert len(boxes) == 4
+    assert len({box["y"] for box in boxes}) == 1
+    assert len({box["x"] for box in boxes}) == 4
+    menu.get_by_role("link", name="New ticket").hover()
+    expect(find).to_be_focused()
+    page.mouse.move(0, 0)
+    expect(menu).to_be_hidden()
+    expect(trigger).to_have_attribute("aria-expanded", "false")
+    expect(menu.locator("[data-vr-workspace]")).to_have_count(0)
+    trigger.hover()
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    expect(find).to_be_focused()
+    expect(find).to_have_value("example")
+    find.clear()
+
+    # The disappearing backdrop exposes Menu under a stationary pointer.
+    trigger.click()
+    expect(search).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(trigger).to_be_focused()
+    page.evaluate(
+        "() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
+    )
+    expect(menu).to_be_hidden()
+
+    trigger.click()
+    page.mouse.move(0, 0)
+    expect(search).to_be_focused()
+    expect(menu).to_have_css("transform", "none")
+    for surface in (menu, page.locator(".offcanvas-backdrop")):
+        expect(surface).to_have_css("transition-duration", "0s")
+    expect(menu.get_by_role("list", name="Queues")).to_be_visible()
+    expect(menu.locator(".vr-menu-favorites a")).to_have_text(["Dashboard", "Tickets", "Clients"])
+    if output := request.config.getoption("--screenshots-dir"):
+        page.screenshot(path=Path(output) / f"staff-menu-{scheme}.png")
+    favorites = menu.get_by_role("button", name="Favorites", exact=True)
+    favorites.click()
+    expect(menu.get_by_role("list", name="Favorites")).to_be_visible()
+    expect(headings.first).to_be_hidden()
+    menu.get_by_role("button", name="All sections").click()
+    expect(headings.first).to_be_visible()
+
+    page.set_viewport_size(NARROW)
+    expect(menu.locator("[data-vr-choose-section]")).to_be_visible()
+    expect(favorites).to_be_visible()
+    if output:
+        page.screenshot(path=Path(output) / f"staff-menu-phone-{scheme}.png")
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    expect(menu.get_by_role("button", name="Close navigation")).to_be_in_viewport(ratio=1)
+    assert menu.evaluate("el => el.scrollWidth <= el.clientWidth")
+    favorites.click()
+    expect(menu.get_by_role("list", name="Favorites")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    assert not page.console_errors
+
+
+def test_hover_menu_controls_and_form_return_focus(page, sign_in_as):
+    page.set_viewport_size(DESKTOP)
+    sign_in_as("technical")
+    trigger = page.locator("button.vr-menu-opener")
+    menu = page.locator("#vr-nav")
+    expect(menu.locator(".vr-menu-search:not([hidden])")).to_be_attached()
+    trigger.hover()
+    search = menu.get_by_role("searchbox")
+    search.click()
+    page.mouse.move(0, 0)
+    expect(search).to_be_focused()
+    search.fill("New ticket")
+    page.keyboard.press("Escape")
+    expect(search).to_have_value("")
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    expect(trigger).to_be_focused()
+
+    trigger.hover()
+    menu.get_by_role("link", name="New ticket").click()
+    expect(page.locator("#vr-form-title")).to_have_text("New ticket")
+    expect(menu).to_be_hidden()
+    page.keyboard.press("Escape")
+    expect(trigger).to_be_focused()
+    assert not page.console_errors
 
 
 @pytest.mark.parametrize("viewport", [DESKTOP, NARROW], ids=["desktop", "phone"])
@@ -158,9 +264,7 @@ def test_quick_access_uses_authorized_destinations(page, sign_in_as, viewport):
     expect(page.get_by_role("heading", level=1)).to_have_text("Security settings")
 
     open_staff_menu(page)
-    if viewport == NARROW:
-        menu.locator("[data-vr-choose-section]").click()
-    menu.locator('[data-vr-section="quick"]').click()
+    menu.get_by_role("button", name="Favorites", exact=True).click()
     pinned = menu.locator('[data-vr-menu-shortcuts="nav.pins"]')
     recent = menu.locator('[data-vr-menu-shortcuts="nav.recent"]')
     initial = ["Dashboard", "Tickets", "Client organizations"]
@@ -264,7 +368,7 @@ def test_workspace_shortcuts_only_load_in_the_open_menu(page, sign_in_as, viewpo
     open_staff_menu(page)
     expect(menu.get_by_role("alert")).to_contain_text("Ticket shortcuts could not load")
     expect(queues).to_have_count(0)
-    expect(menu.get_by_role("link", name="Dashboard")).to_be_visible()
+    expect(menu.locator(".vr-nav-section").get_by_role("link", name="Dashboard")).to_be_visible()
     page.keyboard.press("Escape")
     expect(menu).to_be_hidden()
     page.unroute("**/requests/menu-workspace/")
@@ -281,9 +385,7 @@ def test_ticket_actions_leave_only_one_dialog_and_focus_the_right_control(
     page.set_viewport_size(viewport)
     sign_in_as("admin")
     menu = open_staff_menu(page)
-    if viewport == NARROW:
-        menu.locator("[data-vr-choose-section]").click()
-    menu.locator('[data-vr-section="quick"]').click()
+    menu.get_by_role("button", name="Favorites", exact=True).click()
     menu.get_by_role("link", name="New ticket").click()
     expect(page.locator("#vr-form-title")).to_have_text("New ticket")
     expect(menu).to_be_hidden()
@@ -294,7 +396,7 @@ def test_ticket_actions_leave_only_one_dialog_and_focus_the_right_control(
     # Both the link from another page and the fragment on the current All tickets list.
     for section in ("desk", "quick"):
         menu = open_staff_menu(page)
-        if viewport == NARROW:
+        if viewport == NARROW and section != "quick":
             menu.locator("[data-vr-choose-section]").click()
         menu.locator(f'[data-vr-section="{section}"]').click()
         menu.get_by_role("link", name="Advanced search").click()
@@ -347,7 +449,7 @@ def test_menu_returns_focus_to_the_visible_trigger_after_rotation(page, sign_in_
     picker.focus()
     page.set_viewport_size(DESKTOP)
     expect(menu.locator("#vr-menu-search")).to_be_focused()
-    menu.locator('[data-vr-section="quick"]').focus()
+    menu.locator('[data-vr-section="desk"]').focus()
     page.set_viewport_size(NARROW)
     expect(picker).to_be_focused()
     page.keyboard.press("Escape")
@@ -509,8 +611,7 @@ def test_more_favorites_preserves_order_and_keyboard_access_on_resize(page, sign
     expect(page.locator('button[aria-controls="vr-nav"]:visible')).to_be_focused()
     expect(page.locator(".dropdown-menu.show")).to_have_count(0)
     menu = open_staff_menu(page)
-    menu.locator("[data-vr-choose-section]").click()
-    menu.locator('[data-vr-section="quick"]').click()
+    menu.get_by_role("button", name="Favorites", exact=True).click()
     expect(menu.get_by_role("list", name="Favorites").get_by_role("link")).to_have_count(len(pages))
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not page.console_errors

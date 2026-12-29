@@ -64,9 +64,11 @@ Every page is one of these. The type fixes its header, layout and navigation beh
    explicit capabilities, combine them across roles, and omit empty sections. Existing record
    links and direct pages retain their authorization even when their destination is absent from
    the menu. Give each destination one permanent place in navigation. Search menu can show
-   direct links to matching tabs of destinations available in the menu. Menu opens over the
-   page. Keep the section list visible from 992px and use a section picker below that width.
-   Quick access uses the same authorized destinations. Show a star beside each destination.
+   direct links to matching tabs of destinations available in the menu. Open Menu over the
+   page without animation. From 992px, show sections in columns and let people narrow the
+   menu to one section. Hovering over Menu with a mouse reveals it without moving focus.
+   Clicking Menu keeps it open. Use a section picker below 992px.
+   Build Favorites from the same authorized destinations. Show a star beside each destination.
    Start with role defaults and let people keep their own favorites or restore the defaults.
    The top bar shows the favorites that fit, with the rest under More favorites. Keep Menu
    in a stable position. Ctrl+K or Command+K opens Search menu outside
@@ -426,7 +428,7 @@ history, access records, keyboard focus, stale changes, recovery of drafts and n
 
 ## 12. Visual language
 
-The staff menu uses a raised surface with a tinted section list. Highlight the selected
+The staff menu uses a raised surface with grouped links. Highlight the selected
 section and current destination in the theme’s current-item colours. The top bar, context
 column and ground behind panels are neutral tints. The client portal keeps its mauve shell. Actions use damson.
 

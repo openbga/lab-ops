@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:06-0500\n"
+"POT-Creation-Date: 2026-12-29 17:19-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -1069,17 +1069,11 @@ msgid ""
 "clears the search."
 msgstr "按名称或用途搜索。按向下键移至第一项结果，按 Esc 清除搜索内容。"
 
-msgid "Matches"
-msgstr "匹配项"
-
-msgid "No matches. Try a name or task."
-msgstr "无匹配项。请尝试输入名称或任务。"
+msgid "Favorites"
+msgstr "收藏夹"
 
 msgid "Sections"
 msgstr "分区"
-
-msgid "Quick access"
-msgstr "快速访问"
 
 msgid "All sections"
 msgstr "所有分区"
@@ -1090,8 +1084,11 @@ msgstr "展开菜单"
 msgid "Collapse menu"
 msgstr "收起菜单"
 
-msgid "Favorites"
-msgstr "收藏夹"
+msgid "Matches"
+msgstr "匹配项"
+
+msgid "No matches. Try a name or task."
+msgstr "无匹配项。请尝试输入名称或任务。"
 
 msgid "No favorites yet."
 msgstr "暂无收藏。"

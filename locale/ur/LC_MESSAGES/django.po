@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:06-0500\n"
+"POT-Creation-Date: 2026-12-29 17:19-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -1115,17 +1115,11 @@ msgstr ""
 "نام یا مقصد سے تلاش کریں۔ نیچے والا تیر پہلے نتیجے پر لے جاتا ہے۔ تلاش صاف "
 "کرنے کے لیے Escape دبائیں۔"
 
-msgid "Matches"
-msgstr "نتائج"
-
-msgid "No matches. Try a name or task."
-msgstr "کوئی نتیجہ نہیں۔ نام یا کام سے کوشش کریں۔"
+msgid "Favorites"
+msgstr "پسندیدہ صفحات"
 
 msgid "Sections"
 msgstr "حصے"
-
-msgid "Quick access"
-msgstr "فوری رسائی"
 
 msgid "All sections"
 msgstr "تمام حصے"
@@ -1136,8 +1130,11 @@ msgstr "مینو کھولیں"
 msgid "Collapse menu"
 msgstr "مینو سمیٹیں"
 
-msgid "Favorites"
-msgstr "پسندیدہ صفحات"
+msgid "Matches"
+msgstr "نتائج"
+
+msgid "No matches. Try a name or task."
+msgstr "کوئی نتیجہ نہیں۔ نام یا کام سے کوشش کریں۔"
 
 msgid "No favorites yet."
 msgstr "ابھی تک کوئی پسندیدہ صفحہ نہیں ہے۔"

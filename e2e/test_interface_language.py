@@ -132,11 +132,11 @@ def test_staff_shell_right_to_left(page: Page):
     expect(html).to_have_attribute("dir", "rtl")
     expect(page.get_by_text("زبان محفوظ ہو گئی۔", exact=True)).to_be_visible()
 
-    # The menu sits at the right, the page's start, and its toggle keeps the language.
+    # Read the columns from the right. The toggle keeps the selected language.
     nav = open_staff_menu(page)
     assert (
-        nav.locator("#vr-menu-sections").bounding_box()["x"]
-        > nav.locator(".vr-menu-pages").bounding_box()["x"]
+        nav.locator("#vr-nav-home").bounding_box()["x"]
+        > nav.locator("#vr-nav-desk").bounding_box()["x"]
     )
     toggle = page.locator("[data-vr-nav-toggle]")
     expect(toggle).to_have_attribute("aria-label", "مینو سمیٹیں")

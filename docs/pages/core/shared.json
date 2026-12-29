@@ -36,23 +36,23 @@
         },
         {
           "label": "Search menu",
-          "description": "Press Ctrl+K or Command+K outside text fields and dialogs, or choose Menu and type in Search menu. Search covers all sections available to you. Try a name, a task or a setting. For example, opening hours finds Business calendars and conditions finds Ticket rules if you have access. A match can take you straight to a section tab or a ticket queue such as Waiting on client. For matches from Help, a description explains the link. Search uses the English page names and Help text. It searches no records and saves no query. Use the arrow keys to move through matches. Enter opens the only result or focuses the first of several. Escape or Clear text restores the section. Escape again closes the menu."
+          "description": "Press Ctrl+K or Command+K outside text fields and dialogs, or choose Menu and type in Search menu. Search covers all sections available to you. Try a name, a task or a setting. For example, opening hours finds Business calendars and conditions finds Ticket rules if you have access. A match can take you straight to a section tab or a ticket queue such as Waiting on client. For matches from Help, a description explains the link. Search uses the English page names and Help text. It searches no records and saves no query. Use the arrow keys to move through matches. Enter opens the only result or focuses the first of several. Escape or Clear text restores the previous menu view. Escape again closes the menu."
         },
         {
           "label": "Menus and section tabs",
-          "description": "Choose Menu, then a section and a destination. With JavaScript off, the Menu link in the top bar opens the full list of destinations. The number beside a section counts the destinations available to your account. Setup and Quality group related pages together. The menu combines your roles and skips empty groups. Select a section tab to change lists. A highlight marks the current destination when it is in your menu. You may also have permission to read a record from a direct link. In the client portal, Home opens your overview and Tickets opens your ticket list. Instructions opens the library when Controlled documents is on."
+          "description": "On a wide screen, hover over Menu to see the destinations in columns. Move away to close it or click Menu to keep it open. Choose a destination directly or select a section to see only its pages. All sections restores the columns. On smaller screens, tap Menu and scroll through the list or use Sections to narrow it down. With JavaScript off, the Menu link opens the full list. Setup and Quality group related pages together. The menu combines your roles and skips empty groups. Select a section tab to change lists. A highlight marks the current destination when it is in your menu. You may also have permission to read a record from a direct link. In the client portal, Home opens your overview and Tickets opens your ticket list. Instructions opens the library when Controlled documents is on."
         },
         {
           "label": "Workspace",
           "description": "Choose Workspace to open Dashboard or Due. The menu loads five common ticket queues and their counts, up to five saved views and the numbers of the last three distinct tickets you opened as a staff member. Only tickets you can still open through ordinary access appear. Open Tickets for all queues and saved views."
         },
         {
-          "label": "Quick access",
-          "description": "Choose the star beside a destination in Menu or its search results to add it to Favorites. Choose a filled star to remove it. While a change is saving, wait for the stars to become available before making another change. On small screens open Menu, then Sections and Quick access. Recently viewed lists up to five destinations you opened from links in the application. A favorite appears only once. Quick access and Service desk also offer New ticket and Advanced search. Advanced search opens All tickets with More filters expanded. Quick access needs JavaScript."
+          "label": "Favorites",
+          "description": "Choose the star beside a destination in Menu or its search results to add it to Favorites. Choose a filled star to remove it. While a change is saving, wait for the stars to become available before making another change. The first five favorites appear above the sections. Choose Favorites beside Search menu for the full list. Recently viewed lists up to five destinations you opened from links in the application. Favorites and Service desk also offer New ticket and Advanced search. Advanced search opens All tickets with More filters expanded. You need JavaScript to use Favorites."
         },
         {
           "label": "Favorites / Use role defaults",
-          "description": "The starting list comes from your roles. Administrators can change it under Setup, Menu defaults. When you change a star, your own list follows your account across workstations, even if you remove every star. Choose Use role defaults in Quick access to replace it with the current starting list and follow future changes. You only see pages you can still open. Favorites and Recently viewed keep no record details or searches."
+          "description": "The starting list comes from your roles. Administrators can change it under Setup, Menu defaults. When you change a star, your own list follows your account across workstations, even if you remove every star. Choose Use role defaults in Favorites to replace it with the current starting list and follow future changes. You only see pages you can still open. Favorites and Recently viewed keep no record details or searches."
         },
         {
           "label": "Display settings",
@@ -72,7 +72,7 @@
         },
         {
           "label": "Collapse menu / Expand menu",
-          "description": "On screens at least 992px wide, choose Collapse menu below the section list to show only the section icons. Hover over an icon or focus it to read its label. Choose Expand menu to restore the full list. The setting follows your account to other tabs and workstations from the next page you open. Smaller screens always show section names."
+          "description": "On screens at least 992px wide, choose Collapse menu beside the section names to show only the section icons. Hover over an icon or focus it to read its label. Choose Expand menu to restore the full list. The setting follows your account to other tabs and workstations from the next page you open. Smaller screens always show section names."
         },
         {
           "label": "What's new",

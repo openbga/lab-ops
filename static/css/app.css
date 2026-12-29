@@ -413,7 +413,6 @@
   --vr-touch-target: 2.75rem; /* 44px: the least a touch control measures on phones */
   --vr-thumbbar-height: 4rem; /* the phone bottom bar, without the device's safe area */
   --vr-sheet-max-height: 85vh; /* a bottom sheet leaves the top of the page in view */
-  --vr-sidenav-rail-width: 4.25rem; /* collapsed menu sections */
   --vr-context-width: clamp(12rem, 15vw, 15rem);
   --vr-content-pad-x: 1rem;
   --vr-content-pad-y: 1rem;
@@ -1975,14 +1974,27 @@ html:hover::-webkit-scrollbar-thumb,
   --bs-offcanvas-border-width: 0;
   --bs-offcanvas-color: var(--vr-topbar-text);
   --bs-offcanvas-bg: var(--vr-surface);
-  width: min(96vw, 76rem);
+  --bs-offcanvas-transition: none;
+  container: staff-menu / inline-size;
+  width: min(96vw, 78rem);
   height: auto;
   bottom: auto;
-  top: 9dvh;
-  max-height: 88dvh;
+  top: var(--vr-topbar-height);
+  max-height: calc(100dvh - var(--vr-topbar-height) - var(--vr-space-3));
   margin-inline: auto;
   border-radius: var(--vr-radius-lg);
+  box-shadow: var(--vr-shadow-raised);
   overflow: hidden;
+  transform: none;
+}
+
+/* Only the staff menu and its own backdrop open without motion. */
+.vr-shell:has(> .vr-sidenav:is(.showing, .show, .hiding)) > .offcanvas-backdrop {
+  transition: none;
+}
+
+.vr-sidenav.is-preview {
+  visibility: visible;
 }
 
 .vr-favorites {
@@ -2140,6 +2152,7 @@ html:hover::-webkit-scrollbar-thumb,
 .vr-nav-close,
 .vr-menu-pin,
 .vr-menu-picker,
+.vr-menu-favorites-button,
 .vr-menu-sections button {
   display: flex;
   align-items: center;
@@ -2161,34 +2174,31 @@ html:hover::-webkit-scrollbar-thumb,
 .vr-nav-close:hover,
 .vr-menu-pin:hover,
 .vr-menu-picker:hover,
+.vr-menu-favorites-button:hover,
 .vr-menu-sections button:hover {
   background: var(--vr-shell-hover);
 }
 
+.vr-nav-close {
+  margin-inline-start: auto;
+}
+
 .vr-sidenav .offcanvas-body {
-  display: grid;
-  grid-template-columns: 13rem minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   padding: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-.vr-menu-sections,
 .vr-menu-pages {
   padding: var(--vr-space-4);
   overflow: auto;
   overscroll-behavior: contain;
 }
 
-.vr-menu-sections {
-  background: var(--vr-paper);
-  padding-inline: var(--vr-space-3);
-}
-
 .vr-menu-sections button {
-  width: 100%;
   text-align: start;
-  justify-content: flex-start;
   padding-inline: var(--vr-space-3);
   font-weight: var(--vr-font-weight-medium);
 }
@@ -2198,14 +2208,53 @@ html:hover::-webkit-scrollbar-thumb,
   font-family: var(--vr-font-data);
 }
 
+.vr-menu-favorites-button[aria-pressed="true"],
 .vr-menu-sections button[aria-pressed="true"] {
   font-weight: var(--vr-font-weight-bold);
   background: var(--vr-shell-current);
   color: var(--vr-on-shell-current);
 }
 
-.vr-menu-sections > .vr-menu-group-title {
-  margin-block: var(--vr-space-5) var(--vr-space-2);
+.vr-menu-find {
+  display: flex;
+  align-items: center;
+  gap: var(--vr-space-2);
+  min-width: 0;
+}
+
+.vr-menu-find .vr-menu-search {
+  flex: 1;
+}
+
+.vr-menu-favorites-button {
+  padding-inline: var(--vr-space-2-5);
+  background: var(--vr-paper);
+  font-weight: var(--vr-font-weight-semibold);
+  font-size: var(--vr-font-size-3);
+}
+
+.vr-menu-favorites {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vr-space-2);
+  margin: 0 var(--vr-space-2) var(--vr-space-4);
+  color: var(--vr-topbar-text-muted);
+  font-size: var(--vr-font-size-2);
+  font-weight: var(--vr-font-weight-semibold);
+}
+
+.vr-sidenav:not(.is-overview) .vr-menu-favorites {
+  display: none;
+}
+
+.vr-menu-favorites a {
+  background: var(--vr-paper);
+  color: var(--vr-topbar-text);
+}
+
+.vr-menu-favorites a:hover {
+  background: var(--vr-shell-hover);
 }
 
 .vr-menu-quick .vr-muted {
@@ -2214,12 +2263,6 @@ html:hover::-webkit-scrollbar-thumb,
 
 .vr-menu-groups > div:only-child {
   max-width: 30rem;
-}
-
-.vr-menu-sections .vr-nav-toggle {
-  width: var(--vr-touch-target);
-  justify-content: center;
-  margin-top: var(--vr-space-4);
 }
 
 .vr-menu-groups {
@@ -2288,9 +2331,9 @@ html:hover::-webkit-scrollbar-thumb,
 }
 
 .vr-menu-hint {
-  border-top: var(--vr-border-width) solid var(--vr-border);
+  background: var(--vr-paper);
   margin: 0;
-  padding: var(--vr-space-4) var(--vr-space-6);
+  padding: var(--vr-space-2) var(--vr-space-6);
   font-size: var(--vr-font-size-2);
   font-weight: var(--vr-font-weight-semibold);
   color: var(--vr-topbar-text-muted);
@@ -2306,40 +2349,115 @@ html:hover::-webkit-scrollbar-thumb,
 }
 
 .vr-menu-tools {
-  border-bottom: var(--vr-border-width) solid var(--vr-border);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--vr-space-3);
-  padding: var(--vr-space-3) var(--vr-space-4);
+  padding: var(--vr-space-2) var(--vr-space-4) var(--vr-space-2) var(--vr-space-6);
 }
 
 @media (min-width: 992px) {
-  .vr-nav-collapsed .vr-sidenav .offcanvas-body {
-    grid-template-columns: var(--vr-sidenav-rail-width) minmax(0, 1fr);
+  .vr-menu-command,
+  .vr-menu-sections {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--vr-space-1);
+  }
+
+  .vr-menu-command {
+    gap: var(--vr-space-3);
+    padding-inline: var(--vr-space-6);
+  }
+
+  .vr-menu-command .vr-menu-find {
+    flex: 1 1 22rem;
+    max-width: 38rem;
+  }
+
+  .vr-menu-sections button,
+  .vr-menu-favorites-button {
+    min-height: var(--vr-control-height);
+  }
+
+  .vr-menu-sections button {
+    padding-inline: var(--vr-space-2-5);
+    font-size: var(--vr-font-size-3);
+  }
+
+  .vr-menu-sections small,
+  .vr-shell:not(.vr-nav-collapsed) .vr-menu-sections [data-vr-section] .vr-icon {
+    display: none;
   }
 
   .vr-nav-collapsed .vr-nav-toggle > .vr-icon {
     transform: rotate(180deg);
   }
 
-  .vr-nav-collapsed .vr-menu-sections button {
-    justify-content: center;
+  .vr-nav-collapsed .vr-menu-sections button,
+  .vr-menu-sections .vr-nav-toggle {
+    width: var(--vr-control-height);
     padding: 0;
-    margin-inline: auto;
   }
 
-  .vr-nav-collapsed .vr-menu-sections > .vr-menu-group-title {
-    display: none;
-  }
-
-  .vr-nav-collapsed [data-vr-section] :is(span, small) {
+  .vr-nav-collapsed .vr-menu-sections [data-vr-section] span {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* Keep groups in reading order, including shorter sections that share a column. */
+.vr-menu-directory,
+.is-overview .vr-menu-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--vr-space-4);
+}
+
+.vr-menu-column {
+  display: contents;
+}
+
+.is-overview .vr-menu-directory {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.is-overview .vr-menu-groups {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vr-space-2);
+}
+
+.is-overview .vr-nav-heading {
+  margin-block: var(--vr-space-2);
+  color: var(--vr-topbar-text-muted);
+  font-size: var(--vr-font-size-2);
+  text-transform: uppercase;
+  letter-spacing: var(--vr-tracking-label);
+}
+
+.is-overview .vr-menu-group-title {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: var(--vr-font-weight-semibold);
+  margin-bottom: var(--vr-space-1);
+}
+
+@media (min-width: 992px) and (pointer: fine) {
+  .vr-sidenav .vr-navlink,
+  .vr-menu-pin {
+    min-height: var(--vr-control-height);
+  }
+
+  .vr-sidenav .vr-navlink {
+    font-size: var(--vr-font-size-3);
+  }
+
+  .vr-menu-pin {
+    width: var(--vr-control-height);
   }
 }
 
@@ -2352,9 +2470,36 @@ html:hover::-webkit-scrollbar-thumb,
     border-start-end-radius: 0;
   }
 
-  .vr-sidenav .offcanvas-body {
-    display: flex;
-    flex-direction: column;
+  .vr-menu-command {
+    display: contents;
+  }
+
+  .vr-menu-find {
+    margin: 0 var(--vr-space-3) var(--vr-space-3);
+  }
+
+  .vr-menu-favorites {
+    margin-inline: var(--vr-space-3);
+  }
+
+  .vr-menu-favorites a {
+    min-height: var(--vr-touch-target);
+  }
+
+  .is-overview .vr-menu-directory {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  }
+
+  .vr-menu-sections {
+    background: var(--vr-paper);
+    padding: var(--vr-space-3);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .vr-menu-sections button {
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .vr-menu-picker {
@@ -2371,7 +2516,7 @@ html:hover::-webkit-scrollbar-thumb,
   }
 
   .vr-menu-sections:not(.is-choosing),
-  .vr-menu-sections.is-choosing + .vr-menu-pages,
+  .vr-menu-command:has(.is-choosing) ~ .vr-menu-pages,
   .vr-menu-sections .vr-nav-toggle,
   .is-searching .vr-menu-picker {
     display: none;
@@ -2384,13 +2529,33 @@ html:hover::-webkit-scrollbar-thumb,
 
 @media (max-width: 575.98px) {
   .vr-menu-tools {
-    gap: var(--vr-space-2);
-    padding: var(--vr-space-2);
+    padding: var(--vr-space-1) var(--vr-space-2) var(--vr-space-1) var(--vr-space-4);
   }
 
-  .vr-menu-role,
-  .vr-menu-tools .offcanvas-title {
+  .vr-menu-favorites > span {
     display: none;
+  }
+}
+
+/* At enlarged text sizes leave the full width for search and the close control. */
+@container staff-menu (width < 18rem) {
+  .vr-menu-role,
+  .vr-menu-hint {
+    display: none;
+  }
+
+  .vr-menu-find {
+    flex-wrap: wrap;
+  }
+
+  .vr-menu-find .vr-menu-search {
+    flex-basis: 100%;
+  }
+
+  .vr-menu-favorites-button,
+  .vr-menu-picker {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -2425,10 +2590,7 @@ html:hover::-webkit-scrollbar-thumb,
 
 .vr-menu-search {
   container: menu-search / inline-size;
-  max-width: 28rem;
-  margin-inline-start: auto;
   position: relative;
-  flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -2506,8 +2668,7 @@ html:hover::-webkit-scrollbar-thumb,
 }
 
 .vr-menu-result {
-  flex-basis: 100%;
-  margin: 0;
+  margin: var(--vr-space-3) var(--vr-space-6) 0;
   color: var(--vr-topbar-text-muted);
   font-size: var(--vr-font-size-2);
 }
@@ -2519,10 +2680,6 @@ html:hover::-webkit-scrollbar-thumb,
 
 .vr-sidenav, .vr-sidenav .offcanvas-body {
   scroll-padding-top: var(--vr-space-2);
-}
-
-.vr-nav-section:not([hidden]) ~ .vr-nav-section {
-  margin-top: var(--vr-space-4);
 }
 
 .vr-nav-heading {

@@ -487,15 +487,16 @@
           }
           close();
         } else if (route) {
-          var menu = link.closest("#vr-nav.show");
-          if (menu) {
+          var menu = link.closest("#vr-nav");
+          if (menu && menu.classList.contains("show")) {
             // Finish dismissing the menu before starting the form's focus trap.
             menu.addEventListener("hidden.bs.offcanvas", function () {
               load(url.href, document.activeElement);
             }, { once: true });
             window.bootstrap.Offcanvas.getInstance(menu).hide();
           } else {
-            load(url.href, link);
+            // Hover navigation has already returned focus to Menu.
+            load(url.href, menu ? document.activeElement : link);
           }
         } else {
           window.location.assign(url.href);
