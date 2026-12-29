@@ -58,10 +58,12 @@
       .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   }
 
+  function menuButtons() {
+    return Array.from(document.querySelectorAll('[aria-controls="vr-nav"]'));
+  }
+
   function focusMenu() {
-    var trigger = Array.from(document.querySelectorAll('[aria-controls="vr-nav"]')).find(
-      function (element) { return element.getClientRects().length; }
-    );
+    var trigger = menuButtons().find(function (element) { return element.getClientRects().length; });
     if (trigger) trigger.focus();
   }
 
@@ -90,7 +92,8 @@
   // laboratory name before sending any links that still do not fit to More.
   function favoriteBar() {
     var bar = document.querySelector(".vr-favorites");
-    var barFocus = focusOnResize(bar);
+    var buttons = menuButtons();
+    var barFocus = focusOnResize(bar, ...buttons);
     var lab = bar.parentElement.querySelector(".vr-lab-name");
     var more = bar.querySelector(".dropdown");
     var trigger = more.querySelector("button");
@@ -102,7 +105,7 @@
     document.addEventListener("show.bs.modal", function (event) {
       var opener = event.relatedTarget;
       if (event.target.id !== "vr-form-dialog" || !opener) return;
-      var menuButton = opener.matches('[aria-controls="vr-nav"]');
+      var menuButton = buttons.includes(opener);
       if (!menuButton && !bar.contains(opener)) return;
       event.target.addEventListener("hidden.bs.modal", function () {
         if (opener.getClientRects().length) return; // The dialog restored focus itself.
@@ -118,6 +121,8 @@
       if (lab) lab.hidden = false;
       var space = bar.getBoundingClientRect().width;
       var focus = barFocus();
+      // Menu can move between bars even when Favorites stays hidden.
+      if (buttons.includes(focus) && !focus.getClientRects().length) focusMenu();
       if (!space) {
         if (list.classList.contains("show")) window.bootstrap.Dropdown.getInstance(trigger).hide();
         if (bar.contains(focus)) focusMenu();
