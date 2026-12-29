@@ -55,6 +55,10 @@
           "description": "The starting list comes from your roles. Administrators can change it under Setup, Menu defaults. When you change a star, your own list follows your account across workstations, even if you remove every star. Choose Use role defaults in Quick access to replace it with the current starting list and follow future changes. You only see pages you can still open. Favorites and Recently viewed keep no record details or searches."
         },
         {
+          "label": "Display settings",
+          "description": "If a display setting fails to save, look for a warning in the open menu or near the top of the page. You can keep typing in the current field. Finish your work before reloading to check which settings were saved."
+        },
+        {
           "label": "More favorites",
           "description": "If you resize the window while a form from the favorites bar is open, closing it returns keyboard focus to the favorite if it still fits. Otherwise, focus moves to More favorites or, when the bar is hidden, to Menu."
         },

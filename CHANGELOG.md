@@ -1351,6 +1351,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When the Menu button moves between the top and bottom bars, it keeps keyboard focus so Enter still opens it.
 
+- **Fixed:** Keep typing when a display setting fails (2026-12-29)
+
+  If a favorite or another display setting fails to save, the warning leaves keyboard focus in the field you’re using.
+
 - **Fixed:** Keyboard focus returns to Favorites (2026-12-28)
 
   After you resize the window and close a form opened from Favorites, focus returns to the shortcut, More favorites or Menu.

@@ -211,6 +211,30 @@ def test_refused_pin_is_reported_inside_the_menu(page, sign_in_as):
 
 
 @pytest.mark.parametrize("viewport", [DESKTOP, NARROW], ids=["desktop", "phone"])
+def test_late_favorite_error_does_not_interrupt_typing(page, sign_in_as, viewport):
+    page.set_viewport_size(viewport)
+    sign_in_as("technical")
+    page.goto("/requests/find/")
+    menu = open_staff_menu(page)
+    held = []
+    page.route("**/preferences/", lambda route: held.append(route), times=1)
+    with page.expect_request("**/preferences/") as saving:
+        menu.get_by_role("button", name="Favorite · Tickets", exact=True).press("Space")
+    assert saving.value.post_data_json["key"] == "nav.pins"
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    search = page.locator("#find-q")
+    search.fill("Example")
+    held[0].fulfill(status=400)
+    notice = page.locator("main [data-vr-request-error]")
+    expect(notice).to_be_visible()
+    expect(notice).to_contain_text("applies to this page only")
+    expect(search).to_be_focused()
+    page.keyboard.type(" Clinic")
+    expect(search).to_have_value("Example Clinic")
+
+
+@pytest.mark.parametrize("viewport", [DESKTOP, NARROW], ids=["desktop", "phone"])
 def test_workspace_shortcuts_only_load_in_the_open_menu(page, sign_in_as, viewport):
     page.set_viewport_size(viewport)
     visits = []

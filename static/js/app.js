@@ -672,12 +672,13 @@
   // HTMX transport and server errors: keep the page as it is and say what happened, in a notice
   // where Django messages appear (docs/ui-standards.md section 8: no toasts). The notice markup is
   // server-rendered once in <template id="vr-request-error"> (layouts/document.html).
-  function showRequestError(message, menu) {
+  function showRequestError(message, { preference = false } = {}) {
     var template = document.getElementById("vr-request-error");
     var main = document.querySelector(".vr-main");
     if (!template || !main) {
       return;
     }
+    var menu = preference && document.querySelector("#vr-nav:is(.show, .showing)");
     (menu || main).querySelectorAll("[data-vr-request-error]").forEach(function (old) { old.remove(); });
     var notice = template.content.firstElementChild.cloneNode(true);
     notice.querySelector("[data-vr-notice-text]").textContent = message;
@@ -695,7 +696,8 @@
       main.insertBefore(region, header ? header.nextSibling : main.firstChild);
     }
     region.prepend(notice);
-    notice.focus();
+    // A setting can fail after the menu closes and typing has resumed.
+    if (!preference || document.activeElement === document.body) notice.focus();
   }
 
   document.addEventListener("htmx:responseError", function (event) {
@@ -712,7 +714,7 @@
   // A background request made without HTMX (static/js/preferences.js) reports its failure here.
   document.addEventListener("vr:request-error", function (event) {
     if (event.detail && event.detail.message) {
-      showRequestError(event.detail.message, document.querySelector("#vr-nav:is(.show, .showing)"));
+      showRequestError(event.detail.message, { preference: true });
     }
   });
 
