@@ -288,6 +288,26 @@ def test_ticket_actions_leave_only_one_dialog_and_focus_the_right_control(
     assert not page.console_errors
 
 
+def test_menu_keeps_keyboard_focus_between_bars(page, sign_in_as):
+    page.set_viewport_size(DESKTOP)
+    sign_in_as("technical")
+    page.locator(".vr-favorites").get_by_role("link", name="Dashboard").focus()
+    trigger = page.locator('button[aria-controls="vr-nav"]:visible')
+    # A gradual resize hides Favorites before moving Menu to the bottom bar.
+    for width in (844, 390, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        expect(trigger).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(page.locator("#vr-nav.show:focus-within")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(trigger).to_be_focused()
+    brand = page.locator(".vr-topbar .vr-brand")
+    brand.focus()
+    page.set_viewport_size(NARROW)
+    expect(brand).to_be_focused()
+    assert not page.console_errors
+
+
 def test_menu_returns_focus_to_the_visible_trigger_after_rotation(page, sign_in_as):
     page.set_viewport_size(NARROW)
     sign_in_as("technical")

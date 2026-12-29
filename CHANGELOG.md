@@ -1347,6 +1347,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   If you rotate your phone while a form opened from Menu is on screen, closing it returns focus to the visible Menu button.
 
+- **Fixed:** Keep Menu focused as the window resizes (2026-12-29)
+
+  When the Menu button moves between the top and bottom bars, it keeps keyboard focus so Enter still opens it.
+
 - **Fixed:** Keyboard focus returns to Favorites (2026-12-28)
 
   After you resize the window and close a form opened from Favorites, focus returns to the shortcut, More favorites or Menu.
