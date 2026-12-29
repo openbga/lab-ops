@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-28)
+## December 2026 (2026-12-01 to 2026-12-29)
 
 ### High impact
 
@@ -1342,6 +1342,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Keep keyboard focus on Menu after rotation (2026-12-29)
+
+  If you rotate your phone while a form opened from Menu is on screen, closing it returns focus to the visible Menu button.
 
 - **Fixed:** Keyboard focus returns to Favorites (2026-12-28)
 
