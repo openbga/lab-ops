@@ -1002,6 +1002,12 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Changed:** Open Menu on hover and browse sections side by side (2026-12-29, Navigation)
+
+  On a wide screen, hover over Menu to see your destinations immediately. Click Menu to keep it open. On a phone, tap Menu and use Sections to narrow the list.
+
+  Choose Favorites beside search to see your full list and recently viewed pages. Your saved favorites stay the same.
+
 - **Changed:** Give staff pages more room (2026-12-27, Navigation)
 
   Lists, records and full-page forms expand to fill the available space beside the queues or section links on wide screens.

@@ -1398,6 +1398,8 @@ def _menu_section(key, label, items):
     return {
         "key": key,
         "label": label or gettext_lazy("Workspace"),
+        # Stack shorter sections together in the wide menu, in reading order.
+        "column": {"clients": "desk", "privacy": "setup", "oversight": "setup"}.get(key, key),
         "icon": "sliders" if key == "setup" else ITEMS[items[0]].icon,
         "items": items,
         "groups": [

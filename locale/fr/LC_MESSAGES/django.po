@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenBGA Lab Ops\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 16:06-0500\n"
+"POT-Creation-Date: 2026-12-29 17:19-0500\n"
 "PO-Revision-Date: 2026-12-16 00:00+0000\n"
 "Last-Translator: OpenBGA Lab Ops contributors\n"
 "Language-Team: OpenBGA Lab Ops contributors\n"
@@ -1128,17 +1128,11 @@ msgstr ""
 "Recherchez par nom ou par fonction. La flèche bas mène au premier résultat. "
 "Échap efface la recherche."
 
-msgid "Matches"
-msgstr "Résultats"
-
-msgid "No matches. Try a name or task."
-msgstr "Aucun résultat. Essayez un nom ou une tâche."
+msgid "Favorites"
+msgstr "Favoris"
 
 msgid "Sections"
 msgstr "Sections"
-
-msgid "Quick access"
-msgstr "Accès rapide"
 
 msgid "All sections"
 msgstr "Toutes les sections"
@@ -1149,8 +1143,11 @@ msgstr "Développer le menu"
 msgid "Collapse menu"
 msgstr "Réduire le menu"
 
-msgid "Favorites"
-msgstr "Favoris"
+msgid "Matches"
+msgstr "Résultats"
+
+msgid "No matches. Try a name or task."
+msgstr "Aucun résultat. Essayez un nom ou une tâche."
 
 msgid "No favorites yet."
 msgstr "Aucun favori pour le moment."
