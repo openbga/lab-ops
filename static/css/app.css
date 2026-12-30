@@ -1975,8 +1975,9 @@ html:hover::-webkit-scrollbar-thumb,
   --bs-offcanvas-color: var(--vr-topbar-text);
   --bs-offcanvas-bg: var(--vr-surface);
   --bs-offcanvas-transition: none;
+  --bs-offcanvas-width: min(96%, 78rem);
   container: staff-menu / inline-size;
-  width: min(96vw, 78rem);
+  width: var(--bs-offcanvas-width);
   height: auto;
   bottom: auto;
   top: var(--vr-topbar-height);
@@ -2008,6 +2009,21 @@ html:hover::-webkit-scrollbar-thumb,
 
   .vr-menu-opener {
     flex: none;
+    position: relative;
+  }
+
+  /* Keep the pointer over Menu while it crosses the padding below the button. */
+  .vr-menu-opener[aria-expanded="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: calc((var(--vr-topbar-height) - var(--vr-control-height)) / 2);
+  }
+
+  /* Start beneath Menu, shifting inward only as far as the viewport requires. */
+  .vr-sidenav.offcanvas-top {
+    --vr-menu-start: var(--vr-space-4);
+    inset-inline: min(var(--vr-menu-start), 98% - var(--bs-offcanvas-width)) auto;
   }
 }
 
