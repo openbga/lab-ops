@@ -719,8 +719,9 @@
   });
 
   document.addEventListener("htmx:sendError", function (event) {
-    if (event.detail.target && event.detail.target.closest("#vr-form-dialog")) {
-      return;
+    var target = event.detail.target;
+    if (target && (target.closest("#vr-form-dialog") || target.id === "ticket-content")) {
+      return; // The dialog and ticket pane give their own recovery instructions.
     }
     showRequestError("The server could not be reached. Check the connection and try again.");
   });

@@ -193,7 +193,8 @@ def test_dialog_uses_the_open_ticket_revision(page, sign_in_as):
     assert ticket.status == "open"
 
 
-def test_loading_and_failure_leave_other_numbers_available(page, sign_in_as):
+@pytest.mark.parametrize("failure", ["unavailable", "disconnected"])
+def test_loading_and_failure_leave_other_numbers_available(page, sign_in_as, failure):
     sign_in_as("admin")
     page.goto(QUEUE)
     toggle(page)
@@ -203,14 +204,48 @@ def test_loading_and_failure_leave_other_numbers_available(page, sign_in_as):
     page.get_by_role("link", name=ticket.number, exact=True).click()
     pane = page.locator("#ticket-pane")
     expect(pane.get_by_text("Loading ticket…")).to_be_visible()
-    requests[0].fulfill(status=503, body="Unavailable")
+    if failure == "disconnected":
+        requests[0].abort("connectionreset")
+    else:
+        requests[0].fulfill(status=503, body="Unavailable")
     expect(pane.get_by_role("alert")).to_contain_text("Ticket unavailable")
+    expect(pane.get_by_role("alert")).to_be_focused()
+    expect(pane.get_by_text("Loading ticket…")).to_be_hidden()
     page.get_by_role("link", name=other.number, exact=True).click()
     expect(pane.locator(".vr-page-title")).to_contain_text(other.number)
     expect(pane.get_by_role("alert")).to_be_hidden()
     page.set_viewport_size({"width": 1199, "height": 840})
     expect(page.locator("h1")).to_contain_text(other.number)
     expect(pane).to_be_hidden()
+
+
+def test_lost_save_response_keeps_input_and_warns_to_check_ticket(page, sign_in_as):
+    sign_in_as("admin")
+    ticket = open_ticket()
+    page.goto(QUEUE)
+    toggle(page)
+    page.get_by_role("link", name=ticket.number, exact=True).click()
+    editor = page.locator("#composer")
+    editor.locator(":scope > summary").click()
+    editor.get_by_label("Note", exact=True).check()
+    message = field(editor, "Message")
+    body = "Confirmed the delivery time."
+    message.fill(body)
+
+    # The change reached the server, but its confirmation never reached the browser.
+    def lose_response(route):
+        assert route.fetch(max_redirects=0).status == 204
+        route.abort("connectionreset")
+
+    page.route(f"**/requests/{ticket.pk}/entries/**", lose_response, times=1)
+    editor.get_by_role("button", name="Send").click()
+    warning = page.locator("#ticket-save-error")
+    expect(warning).to_be_visible()
+    expect(warning).to_be_focused()
+    expect(page.locator("[data-vr-request-error]")).to_have_count(0)
+    expect(message).to_have_value(body)
+    expect(message).to_be_editable()
+    assert ticket.entries.filter(kind=EntryKind.NOTE, body=body).count() == 1
 
 
 def test_without_script_the_number_remains_a_link_to_the_page(page, sign_in_as):
