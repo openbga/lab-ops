@@ -23,7 +23,6 @@
   queue.searchParams.delete("ticket");
   queue.hash = "";
   var active = "";
-  var entry = "";
   var pending = null;
   var initialRow;
   var focusAnchor = /^#(?:conversation-heading|handover-[1-9][0-9]*)$/;
@@ -58,7 +57,7 @@
   }
 
   function change(id, mode, kind) {
-    entry = kind || "";
+    loading.dataset.vrEntry = kind || "";
     var previous = row(active);
     if (previous) previous.removeAttribute("aria-current");
     if (mode) window.history[mode](null, "", address(id));
@@ -140,15 +139,20 @@
   }
 
   // Staff can move to another ticket number, Find or a filter while the pane loads.
-  function keepQueueFocus() {
+  function keepQueueFocus(entry) {
     var field = document.activeElement;
-    if (field !== initialRow && field.matches("#ticket-list .vr-row-link")) return true;
+    if (field.matches("#ticket-list .vr-row-link")) {
+      // A shortcut can target the ticket being restored after focus moved to its row.
+      return entry ? field !== row(active) : field !== initialRow;
+    }
     return !pane.contains(field) && (field.isContentEditable ||
       field.closest("input, textarea, select, [role=textbox], [role=combobox]"));
   }
 
   content.addEventListener("htmx:afterSettle", function (event) {
     if (event.detail.target !== content || !content.querySelector(".vr-ticket-header")) return;
+    var entry = loading.dataset.vrEntry || "";
+    delete loading.dataset.vrEntry;
     loading.hidden = true;
     var pager = content.querySelector(".vr-record-pager");
     var old = tools.querySelector(".vr-record-pager");
@@ -160,17 +164,17 @@
     var anchor = window.location.hash;
     var restoreFocus = focusAnchor.test(anchor);
     if (restoreFocus) window.history.replaceState(null, "", address(active));
-    if (keepQueueFocus()) {
+    if (keepQueueFocus(entry)) {
       entry = ""; // A delayed shortcut would move the next keystrokes into the message.
     } else {
       focus(invalid || (restoreFocus && content.querySelector(anchor)) ||
         content.querySelector(".vr-page-title"));
     }
     pane.dispatchEvent(new CustomEvent("vr:ticket-opened", { bubbles: true, detail: { entry: entry } }));
-    entry = "";
   });
 
   function failure() {
+    delete loading.dataset.vrEntry;
     loading.hidden = true;
     var notice = content.querySelector(".vr-ticket-header") ? saveError : readError;
     notice.hidden = false;

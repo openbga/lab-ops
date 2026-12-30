@@ -17,8 +17,15 @@
   }
 
   function startEntry(kind) {
+    if (!enabled()) return;
+    var loading = document.querySelector("#ticket-pane [data-vr-loading]:not([hidden])");
+    if (loading) {
+      // Change the pending choice without opening the same ticket a second time.
+      loading.dataset.vrEntry = kind;
+      return;
+    }
     var composer = document.getElementById("composer");
-    if (!composer || !enabled()) return;
+    if (!composer) return;
     var choice = composer.querySelector('input[name="kind"][value="' + kind + '"]:enabled');
     if (!choice) return; // Only notes on closed tickets.
     if (composer.matches("details")) composer.open = true;
