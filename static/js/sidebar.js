@@ -515,15 +515,23 @@
     placement.observe(opener.parentElement);
     placement.observe(opener.parentElement.querySelector(".vr-brand"));
 
-    // A pass over Menu must not take focus from a field or lock the page.
-    // Clicking Menu or working with its controls enters the usual Bootstrap dialog.
+    // Match the dialog's shade on hover without blocking the pointer or taking focus.
+    // Bootstrap supplies its own backdrop when a click activates the dialog.
+    var previewBackdrop = document.createElement("div");
+    previewBackdrop.className = "offcanvas-backdrop show pe-none";
     var leaveTimer;
     var previewControl;
+
+    function setPreview(visible) {
+      nav.classList.toggle("is-preview", visible);
+      if (visible) nav.parentElement.append(previewBackdrop);
+      else previewBackdrop.remove();
+    }
 
     function closePreview() {
       clearTimeout(leaveTimer);
       if (!nav.classList.contains("is-preview")) return;
-      nav.classList.remove("is-preview");
+      setPreview(false);
       opener.setAttribute("aria-expanded", "false");
       clearWorkspace();
     }
@@ -541,7 +549,7 @@
           nav.matches(".is-preview, .show, .showing, .hiding") ||
           document.querySelector('dialog:modal, [aria-modal="true"], .dropdown-menu.show')) return;
       opener.setAttribute("aria-expanded", "true");
-      nav.classList.add("is-preview");
+      setPreview(true);
       pages.scrollTop = 0;
       showWorkspace();
     });
@@ -581,7 +589,7 @@
 
     nav.addEventListener("show.bs.offcanvas", function (event) {
       clearTimeout(leaveTimer);
-      nav.classList.remove("is-preview");
+      setPreview(false);
       returnTo = event.relatedTarget || document.activeElement;
     });
     nav.addEventListener("shown.bs.offcanvas", function (event) {

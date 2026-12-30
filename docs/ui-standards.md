@@ -67,8 +67,8 @@ Every page is one of these. The type fixes its header, layout and navigation beh
    direct links to matching tabs of destinations available in the menu. Open Menu over the
    page without animation. From 992px, place the menu below its button so the pointer can
    move straight down into it. Show sections in columns and let people narrow the menu to
-   one section. Hovering over Menu with a mouse reveals it without moving focus. Clicking
-   Menu keeps it open. Use a section picker below 992px.
+   one section. Hovering over Menu with a mouse reveals it and dims the page without moving
+   focus. Clicking Menu keeps it open with the same shade. Use a section picker below 992px.
    Build Favorites from the same authorized destinations. Show a star beside each destination.
    Start with role defaults and let people keep their own favorites or restore the defaults.
    The top bar shows the favorites that fit, with the rest under More favorites. Keep Menu

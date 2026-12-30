@@ -1349,6 +1349,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Dim the page when Menu opens (2026-12-30, Navigation)
+
+  The page dims as soon as you hover over Menu and stays the same shade when you click a star.
+
 - **Fixed:** Staff menu opens below its button (2026-12-30, Navigation)
 
   On wide screens, you can move straight down from Menu to reach the search box and links.
