@@ -1,5 +1,7 @@
 """Keyboard triage acts only on opt-in and opens the same tickets as the number links."""
 
+from contextlib import contextmanager
+
 import pytest
 from conftest import View
 from helpers import field
@@ -137,8 +139,8 @@ def test_advanced_search_keeps_typing_when_split_view_returns(page: Page, sign_i
     assert not page.console_errors
 
 
-@pytest.mark.parametrize(("shortcut", "unavailable"), [("o", False), ("r", False), ("o", True)])
-def test_pending_ticket_leaves_typing_in_find(page: Page, sign_in_as, shortcut, unavailable):
+@contextmanager
+def pending_ticket(page, sign_in_as, shortcut, unavailable):
     sign_in_as("client_services")
     page.goto("/requests/?view=all&status=open")
     toggle(page, "Split view")
@@ -150,10 +152,8 @@ def test_pending_ticket_leaves_typing_in_find(page: Page, sign_in_as, shortcut, 
     loading = page.locator("#ticket-pane [data-vr-loading]")
     expect(loading).to_be_visible()
 
-    page.keyboard.press("/")
-    lookup = page.locator("#vr-lookup-q")
-    expect(lookup).to_be_focused()
-    page.keyboard.type("Example ")
+    yield
+
     if unavailable:
         delayed[0].fulfill(status=503, body="Unavailable")
         expect(page.locator("#ticket-read-error")).to_be_visible()
@@ -161,11 +161,42 @@ def test_pending_ticket_leaves_typing_in_find(page: Page, sign_in_as, shortcut, 
         delayed[0].continue_()
         expect(page.locator("#ticket-content .vr-page-title")).to_be_visible()
     expect(loading).to_be_hidden()
+
+
+@pytest.mark.parametrize(("shortcut", "unavailable"), [("o", False), ("r", False), ("o", True)])
+def test_pending_ticket_leaves_typing_in_find(page: Page, sign_in_as, shortcut, unavailable):
+    lookup = page.locator("#vr-lookup-q")
+    with pending_ticket(page, sign_in_as, shortcut, unavailable):
+        page.keyboard.press("/")
+        expect(lookup).to_be_focused()
+        page.keyboard.type("Example ")
     # Outside Find, R could start a reply and the rest would go into its message.
     page.keyboard.type("ref")
     expect(lookup).to_have_value("Example ref")
     expect(lookup).to_be_focused()
     expect(page.locator("#composer textarea[name=body]")).to_be_hidden()
+    if not unavailable:
+        assert not page.console_errors
+
+
+@pytest.mark.parametrize(("shortcut", "unavailable"), [("o", False), ("r", False), ("o", True)])
+def test_pending_ticket_keeps_the_new_highlight(page: Page, sign_in_as, shortcut, unavailable):
+    from core.models import AccessKind, AccessRecord
+
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    links = page.locator("#ticket-list .vr-row-link")
+    with pending_ticket(page, sign_in_as, shortcut, unavailable):
+        before = reads.count()
+        page.keyboard.press("j")
+        expect(links.nth(1)).to_be_focused()
+
+    page.keyboard.press("x")
+    boxes = page.locator('input[name="requests"]')
+    expect(boxes.nth(1)).to_be_checked()
+    expect(boxes.first).not_to_be_checked()
+    expect(links.nth(1)).to_be_focused()
+    expect(page.locator("#composer textarea[name=body]")).to_be_hidden()
+    assert reads.count() == before + (0 if unavailable else 1)
     if not unavailable:
         assert not page.console_errors
 
@@ -199,6 +230,15 @@ def test_pane_shortcuts_follow_focus_without_extra_reads(page: Page, sign_in_as)
     page.keyboard.press("n")
     expect(composer.get_by_label("Note", exact=True)).to_be_checked()
     assert reads.count() == before + 2
+    # A row highlighted before Back is not a new choice while the ticket loads.
+    page.locator("#ticket-pane").focus()
+    page.keyboard.press("j")
+    expect(links.nth(2)).to_be_focused()
+    page.go_back()
+    expect(page.locator("#ticket-content .vr-page-title")).to_be_focused()
+    expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
+    expect(links.first).to_have_attribute("aria-current", "true")
+    assert reads.count() == before + 3
     assert not page.console_errors
 
 

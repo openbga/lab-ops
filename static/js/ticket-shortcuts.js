@@ -38,7 +38,8 @@
   });
 
   document.addEventListener("vr:ticket-opened", function (event) {
-    highlight(null);
+    // A newer highlight still identifies the ticket for the next shortcut.
+    if (!document.activeElement.matches(rowLink)) highlight(null);
     if (event.detail && event.detail.entry) startEntry(event.detail.entry);
   });
 

@@ -610,7 +610,8 @@ with both optional settings off.
    pane.
 7. The list and the pane are labelled regions that scroll separately, each with a visible
    scrollbar. Opening a record moves focus to the pane's heading unless the reader has moved to
-   another field while the record loads. Close and Escape return focus to the row's identifier link.
+   another field or another row's identifier while the record loads. Keep the new row highlighted
+   even if the read fails. Close and Escape return focus to the open record's identifier link.
 8. Shortcuts made of a single character are a setting saved per user, off until chosen. They never
    act while focus is in a field, a select, a menu or a dialog, each one also has a visible
    control, and the page's help lists them (WCAG 2.2, success criterion 2.1.4). Moving the
