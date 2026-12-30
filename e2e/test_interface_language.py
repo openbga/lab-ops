@@ -132,8 +132,15 @@ def test_staff_shell_right_to_left(page: Page):
     expect(html).to_have_attribute("dir", "rtl")
     expect(page.get_by_text("زبان محفوظ ہو گئی۔", exact=True)).to_be_visible()
 
-    # Read the columns from the right. The toggle keeps the selected language.
+    # The menu starts at the right edge of its button when there is room.
+    page.set_viewport_size({"width": 1920, "height": 840})
     nav = open_staff_menu(page)
+    trigger = page.locator("button.vr-menu-opener")
+    right = "el => el.getBoundingClientRect().right"
+    assert nav.evaluate(right) == pytest.approx(trigger.evaluate(right), abs=1)
+
+    # Read the columns from the right. The toggle keeps the selected language.
+    page.set_viewport_size({"width": 1366, "height": 840})
     assert (
         nav.locator("#vr-nav-home").bounding_box()["x"]
         > nav.locator("#vr-nav-desk").bounding_box()["x"]

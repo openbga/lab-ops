@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-29)
+## December 2026 (2026-12-01 to 2026-12-30)
 
 ### High impact
 
@@ -1348,6 +1348,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Staff menu opens below its button (2026-12-30, Navigation)
+
+  On wide screens, you can move straight down from Menu to reach the search box and links.
 
 - **Fixed:** Keep keyboard focus on Menu after rotation (2026-12-29)
 

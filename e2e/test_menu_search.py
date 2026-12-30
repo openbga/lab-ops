@@ -89,6 +89,37 @@ def test_menu_hover_preserves_focus_and_click_keeps_it_open(page, sign_in_as, re
     assert not page.console_errors
 
 
+def test_wide_menu_opens_under_its_button(page, sign_in_as, request):
+    page.clock.install()
+    page.set_viewport_size({"width": 2560, "height": 1100})
+    sign_in_as("admin")
+    trigger = page.locator("button.vr-menu-opener")
+    menu = page.locator("#vr-nav")
+    expect(menu.locator(".vr-menu-search:not([hidden])")).to_be_attached()
+    trigger.hover()
+    expect(menu).to_be_visible()
+    button = trigger.bounding_box()
+    panel = menu.bounding_box()
+    assert panel["x"] == pytest.approx(button["x"], abs=1)
+    if output := request.config.getoption("--screenshots-dir"):
+        expect(menu.get_by_role("list", name="Queues")).to_be_visible()
+        page.screenshot(path=Path(output) / "staff-menu-wide.png")
+
+    # Even a pause in the top bar padding should let the pointer reach the menu.
+    x = button["x"] + button["width"] / 2
+    page.mouse.move(x, (button["y"] + button["height"] + panel["y"]) / 2)
+    page.clock.fast_forward(1000)
+    page.mouse.move(x, panel["y"] + 8)
+    assert menu.evaluate("el => el.matches(':hover')")
+
+    trigger.click()
+    expect(menu.get_by_role("searchbox")).to_be_focused()
+    assert menu.bounding_box()["x"] == pytest.approx(panel["x"], abs=1)
+    page.set_viewport_size({"width": 1280, "height": 800})
+    expect(menu).to_be_in_viewport(ratio=1)
+    assert not page.console_errors
+
+
 def test_hover_menu_controls_and_form_return_focus(page, sign_in_as):
     page.set_viewport_size(DESKTOP)
     sign_in_as("technical")

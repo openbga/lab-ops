@@ -504,9 +504,19 @@
     });
     input.addEventListener("input", filter);
 
+    var opener = document.querySelector("button.vr-menu-opener");
+    // A font change can resize the brand and move Menu without resizing the window.
+    var placement = new ResizeObserver(function () {
+      if (!desktop.matches) return;
+      var button = opener.getBoundingClientRect();
+      var start = document.dir === "rtl" ? document.documentElement.clientWidth - button.right : button.left;
+      nav.style.setProperty("--vr-menu-start", start + "px");
+    });
+    placement.observe(opener.parentElement);
+    placement.observe(opener.parentElement.querySelector(".vr-brand"));
+
     // A pass over Menu must not take focus from a field or lock the page.
     // Clicking Menu or working with its controls enters the usual Bootstrap dialog.
-    var opener = document.querySelector("button.vr-menu-opener");
     var leaveTimer;
     var previewControl;
 
@@ -518,12 +528,9 @@
       clearWorkspace();
     }
 
-    function leave(event) {
+    function leave() {
       if (!nav.classList.contains("is-preview")) return;
-      // On a wide monitor the centered panel can be several hundred pixels from Menu.
-      var panel = nav.getBoundingClientRect();
-      var gap = Math.max(0, panel.left - event.clientX, event.clientX - panel.right);
-      leaveTimer = setTimeout(closePreview, 160 + Math.min(500, gap));
+      leaveTimer = setTimeout(closePreview, 160);
     }
 
     // A disappearing backdrop also fires pointerenter over a stationary mouse.
