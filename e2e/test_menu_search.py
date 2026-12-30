@@ -19,6 +19,7 @@ def test_menu_hover_preserves_focus_and_click_keeps_it_open(page, sign_in_as, re
     sign_in_as("admin")
     trigger = page.locator("button.vr-menu-opener")
     menu = page.locator("#vr-nav")
+    backdrop = page.locator(".offcanvas-backdrop")
     expect(menu.locator(".vr-menu-search:not([hidden])")).to_be_attached()
     search = menu.get_by_role("searchbox")
     find = page.locator("#vr-lookup-q")
@@ -27,7 +28,9 @@ def test_menu_hover_preserves_focus_and_click_keeps_it_open(page, sign_in_as, re
     expect(menu).to_be_visible()
     expect(trigger).to_have_attribute("aria-expanded", "true")
     expect(find).to_be_focused()
-    expect(page.locator(".offcanvas-backdrop")).to_have_count(0)
+    expect(backdrop).to_be_visible()
+    expect(backdrop).to_have_css("pointer-events", "none")
+    expect(menu).not_to_have_attribute("aria-modal", "true")
     expect(menu.get_by_role("list", name="Queues")).to_be_visible()
     headings = menu.locator(".vr-menu-column .vr-nav-section:first-child .vr-nav-heading")
     boxes = [heading.bounding_box() for heading in headings.all()]
@@ -38,11 +41,13 @@ def test_menu_hover_preserves_focus_and_click_keeps_it_open(page, sign_in_as, re
     expect(find).to_be_focused()
     page.mouse.move(0, 0)
     expect(menu).to_be_hidden()
+    expect(backdrop).to_have_count(0)
     expect(trigger).to_have_attribute("aria-expanded", "false")
     expect(menu.locator("[data-vr-workspace]")).to_have_count(0)
     trigger.hover()
     page.keyboard.press("Escape")
     expect(menu).to_be_hidden()
+    expect(backdrop).to_have_count(0)
     expect(find).to_be_focused()
     expect(find).to_have_value("example")
     find.clear()
@@ -61,7 +66,7 @@ def test_menu_hover_preserves_focus_and_click_keeps_it_open(page, sign_in_as, re
     page.mouse.move(0, 0)
     expect(search).to_be_focused()
     expect(menu).to_have_css("transform", "none")
-    for surface in (menu, page.locator(".offcanvas-backdrop")):
+    for surface in (menu, backdrop):
         expect(surface).to_have_css("transition-duration", "0s")
     expect(menu.get_by_role("list", name="Queues")).to_be_visible()
     expect(menu.locator(".vr-menu-favorites a")).to_have_text(["Dashboard", "Tickets", "Clients"])
@@ -137,6 +142,23 @@ def test_hover_menu_controls_and_form_return_focus(page, sign_in_as):
     page.keyboard.press("Escape")
     expect(menu).to_be_hidden()
     expect(trigger).to_be_focused()
+
+    # Clicking a star activates the dialog without changing or doubling the shade.
+    trigger.hover()
+    star = menu.get_by_role("button", name="Favorite · Due", exact=True)
+    star.hover()
+    backdrop = page.locator(".offcanvas-backdrop")
+    shade = "el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).opacity]"
+    preview = backdrop.evaluate(shade)
+    with page.expect_response("**/preferences/") as saved:
+        star.click()
+    assert saved.value.ok
+    expect(star).to_be_focused()
+    expect(backdrop).to_have_count(1)
+    expect(backdrop).to_have_css("pointer-events", "auto")
+    assert backdrop.evaluate(shade) == preview
+    page.keyboard.press("Escape")
+    expect(backdrop).to_have_count(0)
 
     trigger.hover()
     menu.get_by_role("link", name="New ticket").click()
