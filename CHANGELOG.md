@@ -1002,6 +1002,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Fixed:** Use the latest ticket entry shortcut (2026-12-30, Tickets)
+
+  In Split view, pressing N after R while a ticket loads now opens an internal note.
+
 - **Changed:** Open Menu on hover and browse sections side by side (2026-12-29, Navigation, [#292](https://github.com/openbga/lab-ops/pull/292))
 
   On a wide screen, hover over Menu to see your destinations immediately, lined up under section headings. Click Menu to keep it open. On a phone, tap Menu and use Sections to narrow the list.

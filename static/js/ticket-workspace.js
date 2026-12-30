@@ -23,7 +23,6 @@
   queue.searchParams.delete("ticket");
   queue.hash = "";
   var active = "";
-  var entry = "";
   var pending = null;
   var initialRow;
   var focusAnchor = /^#(?:conversation-heading|handover-[1-9][0-9]*)$/;
@@ -58,7 +57,7 @@
   }
 
   function change(id, mode, kind) {
-    entry = kind || "";
+    loading.dataset.vrEntry = kind || "";
     var previous = row(active);
     if (previous) previous.removeAttribute("aria-current");
     if (mode) window.history[mode](null, "", address(id));
@@ -149,6 +148,8 @@
 
   content.addEventListener("htmx:afterSettle", function (event) {
     if (event.detail.target !== content || !content.querySelector(".vr-ticket-header")) return;
+    var entry = loading.dataset.vrEntry || "";
+    delete loading.dataset.vrEntry;
     loading.hidden = true;
     var pager = content.querySelector(".vr-record-pager");
     var old = tools.querySelector(".vr-record-pager");
@@ -167,10 +168,10 @@
         content.querySelector(".vr-page-title"));
     }
     pane.dispatchEvent(new CustomEvent("vr:ticket-opened", { bubbles: true, detail: { entry: entry } }));
-    entry = "";
   });
 
   function failure() {
+    delete loading.dataset.vrEntry;
     loading.hidden = true;
     var notice = content.querySelector(".vr-ticket-header") ? saveError : readError;
     notice.hidden = false;

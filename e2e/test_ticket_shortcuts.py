@@ -163,6 +163,25 @@ def pending_ticket(page, sign_in_as, shortcut, unavailable):
     expect(loading).to_be_hidden()
 
 
+@pytest.mark.parametrize(
+    ("first", "second", "kind"),
+    [("r", "n", "Note"), ("o", "l", "Log contact"), ("o", "r", "Reply")],
+)
+def test_entry_shortcut_while_ticket_opens(page: Page, sign_in_as, first, second, kind):
+    from core.models import AccessKind, AccessRecord
+
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    with pending_ticket(page, sign_in_as, first, unavailable=False):
+        before = reads.count()
+        page.keyboard.press(second)
+
+    composer = page.locator("#ticket-content #composer")
+    expect(composer.get_by_label(kind, exact=True)).to_be_checked()
+    expect(field(composer, "Message")).to_be_focused()
+    assert reads.count() == before + 1
+    assert not page.console_errors
+
+
 @pytest.mark.parametrize(("shortcut", "unavailable"), [("o", False), ("r", False), ("o", True)])
 def test_pending_ticket_leaves_typing_in_find(page: Page, sign_in_as, shortcut, unavailable):
     lookup = page.locator("#vr-lookup-q")
