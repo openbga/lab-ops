@@ -1353,6 +1353,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   The page dims as soon as you hover over Menu and stays the same shade when you click a star.
 
+- **Fixed:** Keep the highlighted ticket in Split view (2026-12-30, Tickets)
+
+  If you move to another row while a ticket loads, X still selects or deselects the highlighted ticket.
+
 - **Fixed:** Staff menu opens below its button (2026-12-30, Navigation)
 
   On wide screens, you can move straight down from Menu to reach the search box and links.

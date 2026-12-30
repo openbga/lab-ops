@@ -25,6 +25,7 @@
   var active = "";
   var entry = "";
   var pending = null;
+  var initialRow;
   var focusAnchor = /^#(?:conversation-heading|handover-[1-9][0-9]*)$/;
 
   function split() {
@@ -138,9 +139,10 @@
     node.focus();
   }
 
-  // Staff can start typing in Find or a queue filter while the ticket loads.
-  function editingOutsidePane() {
+  // Staff can move to another ticket number, Find or a filter while the pane loads.
+  function keepQueueFocus() {
     var field = document.activeElement;
+    if (field !== initialRow && field.matches("#ticket-list .vr-row-link")) return true;
     return !pane.contains(field) && (field.isContentEditable ||
       field.closest("input, textarea, select, [role=textbox], [role=combobox]"));
   }
@@ -158,7 +160,7 @@
     var anchor = window.location.hash;
     var restoreFocus = focusAnchor.test(anchor);
     if (restoreFocus) window.history.replaceState(null, "", address(active));
-    if (editingOutsidePane()) {
+    if (keepQueueFocus()) {
       entry = ""; // A delayed shortcut would move the next keystrokes into the message.
     } else {
       focus(invalid || (restoreFocus && content.querySelector(anchor)) ||
@@ -172,12 +174,13 @@
     loading.hidden = true;
     var notice = content.querySelector(".vr-ticket-header") ? saveError : readError;
     notice.hidden = false;
-    if (!editingOutsidePane()) notice.focus();
+    if (!keepQueueFocus()) notice.focus();
   }
 
   document.addEventListener("htmx:beforeSend", function (event) {
     if (event.detail.target !== content) return;
     pending = event.detail.xhr;
+    initialRow = list.querySelector(".vr-row-link:focus");
     saveError.hidden = true;
     content.inert = event.detail.requestConfig.verb === "post";
     content.setAttribute("aria-busy", "true");
