@@ -187,7 +187,9 @@
     pending = null;
     content.inert = false;
     content.removeAttribute("aria-busy");
-    if (event.detail.failed) failure();
+    // Without an HTTP response HTMX leaves failed unset. Switching tickets
+    // clears pending before aborting, so a cancelled read never reaches here.
+    if (event.detail.failed || event.detail.xhr.status === 0) failure();
   });
 
   // A dialog opened later must not silently upgrade a stale reading of the ticket.

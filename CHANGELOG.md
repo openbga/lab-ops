@@ -1369,6 +1369,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   In Split view, text you type in Find or a filter stays there when a ticket opens.
 
+- **Fixed:** Recover from a dropped connection in Split view (2026-12-29, Tickets)
+
+  If the connection drops, Split view tells you when to reopen a ticket or check whether a change went through.
+
 - **Fixed:** Keyboard focus returns to Favorites (2026-12-28)
 
   After you resize the window and close a form opened from Favorites, focus returns to the shortcut, More favorites or Menu.
