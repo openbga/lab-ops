@@ -139,9 +139,12 @@
   }
 
   // Staff can move to another ticket number, Find or a filter while the pane loads.
-  function keepQueueFocus() {
+  function keepQueueFocus(entry) {
     var field = document.activeElement;
-    if (field !== initialRow && field.matches("#ticket-list .vr-row-link")) return true;
+    if (field.matches("#ticket-list .vr-row-link")) {
+      // A shortcut can target the ticket being restored after focus moved to its row.
+      return entry ? field !== row(active) : field !== initialRow;
+    }
     return !pane.contains(field) && (field.isContentEditable ||
       field.closest("input, textarea, select, [role=textbox], [role=combobox]"));
   }
@@ -161,7 +164,7 @@
     var anchor = window.location.hash;
     var restoreFocus = focusAnchor.test(anchor);
     if (restoreFocus) window.history.replaceState(null, "", address(active));
-    if (keepQueueFocus()) {
+    if (keepQueueFocus(entry)) {
       entry = ""; // A delayed shortcut would move the next keystrokes into the message.
     } else {
       focus(invalid || (restoreFocus && content.querySelector(anchor)) ||

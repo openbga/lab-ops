@@ -258,6 +258,20 @@ def test_pane_shortcuts_follow_focus_without_extra_reads(page: Page, sign_in_as)
     expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
     expect(links.first).to_have_attribute("aria-current", "true")
     assert reads.count() == before + 3
+
+    # An explicit shortcut on the ticket being restored still belongs to that ticket.
+    delayed = []
+    page.route("**/requests/*/?list=*", lambda route: delayed.append(route), times=1)
+    page.go_forward()
+    expect(page.locator("#ticket-pane [data-vr-loading]")).to_be_visible()
+    page.keyboard.press("k")
+    page.keyboard.press("j")
+    expect(links.nth(1)).to_be_focused()
+    page.keyboard.press("n")
+    delayed[0].continue_()
+    expect(field(composer, "Message")).to_be_focused()
+    expect(composer.get_by_label("Note", exact=True)).to_be_checked()
+    assert reads.count() == before + 4
     assert not page.console_errors
 
 
