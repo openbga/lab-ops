@@ -88,6 +88,31 @@ def test_open_return_and_navigate(page, sign_in_as, view):
     assert not page.console_errors
 
 
+def test_narrowing_during_search_still_protects_a_draft(page, sign_in_as):
+    sign_in_as("admin")
+    page.goto(QUEUE)
+    toggle(page)
+    number = page.get_by_role("link", name=open_ticket().number, exact=True)
+    number.click()
+    pane = page.locator("#ticket-pane")
+    pane.get_by_role("link", name="Add entry").click()
+    message = field(pane, "Message")
+    message.fill("Keep this draft.")
+    page.locator("#vr-lookup-q").fill("Example")
+    address = page.url
+    page.once("dialog", lambda prompt: prompt.dismiss())
+    with page.expect_event("dialog") as prompt:
+        page.set_viewport_size({"width": 1024, "height": 850})
+    assert prompt.value.type == "beforeunload"
+    expect(message).to_have_value("Keep this draft.")
+    assert page.url == address
+
+    # An explicit close still returns to the ticket number at this width.
+    page.once("dialog", lambda prompt: prompt.accept())
+    pane.get_by_role("button", name="Close", exact=True).click()
+    expect(number).to_be_focused()
+
+
 def test_work_in_the_pane(page, sign_in_as):
     sign_in_as("admin")
     ticket = open_ticket()
