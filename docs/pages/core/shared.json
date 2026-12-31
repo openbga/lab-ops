@@ -76,7 +76,7 @@
         },
         {
           "label": "What's new",
-          "description": "Opens monthly highlights in the staff workspace. A number counts changes since your last visit. Opening the page clears that count for your account on every workstation."
+          "description": "Opens monthly highlights in the staff workspace. A number counts changes since your last visit. On a phone, the number hides while you use Find in the top bar. Opening What's new clears the count for your account on every workstation."
         },
         {
           "label": "Theme",

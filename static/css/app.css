@@ -411,6 +411,7 @@
   --vr-cell-px: 0.5625rem;
   --vr-topbar-height: 3.5rem;
   --vr-touch-target: 2.75rem; /* 44px: the least a touch control measures on phones */
+  --vr-topbar-target: 44px; /* Keep room for Find beside the buttons at enlarged text sizes. */
   --vr-thumbbar-height: 4rem; /* the phone bottom bar, without the device's safe area */
   --vr-sheet-max-height: 85vh; /* a bottom sheet leaves the top of the page in view */
   --vr-context-width: clamp(12rem, 15vw, 15rem);
@@ -1953,27 +1954,29 @@ html:hover::-webkit-scrollbar-thumb,
     display: none;
   }
 
-  /* Keep the top row in place when a tap outside Find ends the search. */
-  .vr-topbar:has(.vr-lookup:focus-within) {
-    --vr-lookup-height: calc(var(--vr-touch-target) + var(--vr-space-2));
-    min-height: calc(var(--vr-topbar-height) + var(--vr-lookup-height));
-    padding-block-end: var(--vr-lookup-height);
+  /* Keep the page still when a tap outside Find ends the search. */
+  .vr-staff .vr-topbar-end:has(.vr-lookup:focus-within) {
+    flex: 1;
+    gap: 0;
   }
 
   .vr-topbar .vr-lookup {
-    position: absolute;
-    inset-inline: var(--vr-space-3);
-    bottom: var(--vr-space-2);
     margin-inline-end: 0;
   }
 
+  /* The What's new label still announces the count while Find needs the space. */
+  .vr-lookup:focus-within ~ .vr-whats-new .vr-topbar-count {
+    display: none;
+  }
+
+  /* Match the other phone buttons even when the text is enlarged. */
   .vr-lookup .vr-search-clear {
     inset-inline-end: 0;
-    width: var(--vr-touch-target);
+    width: var(--vr-topbar-target);
   }
 
   .vr-lookup .vr-search-input {
-    padding-inline-end: var(--vr-touch-target);
+    padding-inline-end: var(--vr-topbar-target);
   }
 }
 
@@ -2176,8 +2179,8 @@ html:hover::-webkit-scrollbar-thumb,
 @container staff-bar (width < 28rem) {
   .vr-topbar-end .vr-topbar-btn,
   .vr-menu-opener {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--vr-topbar-target);
+    min-height: var(--vr-topbar-target);
     padding-inline: 0;
     gap: var(--vr-space-0-5);
   }

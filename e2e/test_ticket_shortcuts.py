@@ -145,6 +145,14 @@ def test_find_keeps_typing_when_phone_turns_portrait(page: Page, sign_in_as):
     page.keyboard.press("Tab")
     expect(lookup).to_be_hidden()
     expect(page.get_by_role("link", name="Find", exact=True)).to_be_visible()
+    page.evaluate("document.documentElement.style.fontSize = ''")
+    page.set_viewport_size({"width": 844, "height": 390})
+    lookup.focus()
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(lookup).to_be_focused()
+    display = page.get_by_role("button", name="Display", exact=True)
+    display.click()
+    expect(display).to_have_attribute("aria-expanded", "true")
     assert not page.console_errors
 
 
