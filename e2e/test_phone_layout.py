@@ -102,6 +102,36 @@ def check(page: Page, where: str, problems: list):
     problems.extend(f"{where}: {item}" for item in result["small"])
 
 
+def test_phone_quick_actions_stay_reachable_with_large_text(page: Page, sign_in_as):
+    page.set_viewport_size(PHONES[0])
+    sign_in_as("admin")
+    page.goto("/requests/?view=all")
+    bar = page.get_by_role("navigation", name="Quick actions")
+    action = page.locator(".vr-page-actions").get_by_role("link", name="New ticket")
+    expect(action).to_have_css("position", "fixed")
+
+    action.focus()
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    expect(action).not_to_have_css("position", "fixed")
+    expect(action).to_be_focused()
+    expect(action).to_be_in_viewport(ratio=1)
+    action.press("Enter")
+    expect(page.get_by_role("dialog", name="New ticket")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(action).to_be_focused()
+    page.evaluate("document.documentElement.style.fontSize = ''")
+    expect(action).to_have_css("position", "fixed")
+    expect(action).to_be_focused()
+
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    bar.get_by_role("button", name="Menu").click()
+    expect(page.locator("#vr-nav")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#vr-nav")).to_be_hidden()
+    bar.get_by_role("link", name="Find").click()
+    page.wait_for_url("**/requests/find/")
+
+
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
 def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone):
     from accounts.models import User
