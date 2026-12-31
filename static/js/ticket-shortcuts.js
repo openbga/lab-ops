@@ -64,7 +64,7 @@
         event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || !/^[jkoxrnl]$/.test(key)) return;
     if (event.target.isContentEditable ||
         event.target.closest("input, textarea, select, [contenteditable], [role=textbox], [role=combobox], [role=listbox], [role=searchbox], [role=spinbutton]") ||
-        document.querySelector('dialog[open], [aria-modal="true"], .modal.show, .dropdown-menu.show')) return;
+        document.querySelector('dialog[open], [aria-modal="true"], .modal.show, .dropdown-menu.show, #vr-nav.is-preview')) return;
 
     var links = Array.from(document.querySelectorAll(rowLink));
     var current = links.find(function (link) { return link.matches('[aria-current="true"]'); });

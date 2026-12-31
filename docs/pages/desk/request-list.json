@@ -171,7 +171,7 @@
       "items": [
         {
           "label": "Keyboard shortcuts",
-          "description": "When the top bar shows Find, press / outside a text field to focus it. Enable this choice in Display. Use unmodified letters. They pause in fields, menus and dialogs. All actions are also available through the ordinary controls."
+          "description": "When the top bar shows Find, press / outside a text field to focus it. Enable this choice in Display. Use unmodified letters. They pause in fields, menus and dialogs, including when you hover over Menu. Press Escape to close the preview and use shortcuts again. All actions are also available through the ordinary controls."
         },
         {
           "label": "J and K",

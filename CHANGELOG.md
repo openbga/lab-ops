@@ -1369,6 +1369,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When you turn your phone upright, Filter and sort keeps your typing in the field so letters can't open a ticket.
 
+- **Fixed:** Ticket shortcuts pause while you preview Menu (2026-12-31, Tickets)
+
+  When you hover over Menu, single keys can no longer select or open tickets or start replies behind it.
+
 - **Fixed:** Dim the page when Menu opens (2026-12-30, Navigation)
 
   The page dims as soon as you hover over Menu and stays the same shade when you click a star.

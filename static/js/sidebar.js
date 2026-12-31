@@ -687,7 +687,7 @@
           document.querySelector('dialog[open], [aria-modal="true"]:not(#vr-nav), .dropdown-menu.show')) return;
       if (findTicket) {
         var lookup = document.getElementById("vr-lookup-q");
-        if (!nav.classList.contains("show") && lookup && lookup.getClientRects().length) {
+        if (!nav.matches(".is-preview, .show") && lookup && lookup.getClientRects().length) {
           event.preventDefault();
           lookup.focus();
         }
