@@ -17,7 +17,7 @@ Application document and staff shell. Block contract (docs/ui-standards.md secti
   page_meta      optional <ul class="vr-page-meta"> of key facts under the title (record pages)
   page_intro     optional <p class="vr-page-intro">: at most one sentence under the title
   page_actions   page buttons, right of the title (at most one .btn-primary, placed last); on
-                 phones the .btn-primary moves into the thumb bar at the bottom of the screen
+                 phones the .btn-primary moves into the thumb bar when it fits
   thumbbar       the phone-only bottom bar (menu, Find); the portal empties it
   content        page body; section tabs ({% section_tabs %}) come first when the page has them
   record_foot    record pages: {% record_foot identifier=... %}; it
@@ -149,7 +149,7 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
     </main>
   </div>
   {% block thumbbar %}
-  {% comment %}Phones only (app.css "Phones"): the menu, Find (tickets and client organizations) and, placed beside them by CSS, the page's primary action (the .btn-primary in page_actions), within thumb reach. The portal has no staff menu and leaves it out.{% endcomment %}
+  {% comment %}On phones the primary action can sit beside Menu and Find. The portal has its own navigation.{% endcomment %}
   {% url 'desk:request-find' as find_url %}
   {% if not session_held %}
   <nav class="vr-thumbbar" aria-label="{% translate "Quick actions" %}">

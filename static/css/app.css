@@ -6284,8 +6284,7 @@ details.card:not([open]) > summary.card-header {
   }
 }
 
-/* Thumb bar: the shell's surface along the bottom edge, above the device's safe area. The page's
-   primary action (the .btn-primary of page_actions) is placed at its right end. */
+/* Thumb bar above the device's safe area. sidebar.js checks whether the primary action fits. */
 .vr-thumbbar {
   display: none;
 }
@@ -6337,7 +6336,7 @@ details.card:not([open]) > summary.card-header {
     padding-bottom: calc(var(--vr-thumbbar-height) + env(safe-area-inset-bottom) + var(--vr-space-6));
   }
 
-  .vr-app:has(> .vr-thumbbar) .vr-page-actions > .btn-primary {
+  .vr-page-actions > .vr-thumbbar-action {
     position: fixed;
     inset-inline-end: var(--vr-space-3);
     bottom: calc(var(--vr-space-2) + (var(--vr-thumbbar-height) - var(--vr-space-4) - var(--vr-touch-target)) / 2 + env(safe-area-inset-bottom));

@@ -95,6 +95,35 @@
     return link;
   }
 
+  // The primary action stays in the header unless it fits beside Menu and Find.
+  // Measure the actual labels so a translation or larger text can change the fit.
+  function phoneActions() {
+    var bar = document.querySelector(".vr-thumbbar");
+    var action = document.querySelector("#main .vr-page-actions > .btn-primary");
+    if (!bar || !action) return;
+
+    var buttons = Array.from(bar.children);
+    function fits() {
+      if (!bar.clientWidth) return false;
+      var style = getComputedStyle(bar);
+      var space = bar.clientWidth - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd);
+      var gap = parseFloat(style.columnGap);
+      buttons.forEach(function (button) {
+        space -= button.getBoundingClientRect().width + gap;
+      });
+      return action.getBoundingClientRect().width <= space;
+    }
+
+    var observer = new ResizeObserver(function () {
+      var wasFixed = action.classList.contains("vr-thumbbar-action");
+      var fixed = action.classList.toggle("vr-thumbbar-action", fits());
+      if (wasFixed && !fixed && action === document.activeElement) {
+        action.scrollIntoView({ block: "center" });
+      }
+    });
+    [bar, action, ...buttons].forEach(function (element) { observer.observe(element); });
+  }
+
   // Keep Menu and Find in reach. Give favorites the space used by the optional
   // laboratory name before sending any links that still do not fit to More.
   function favoriteBar() {
@@ -770,6 +799,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    phoneActions();
     var column = document.getElementById("vr-context");
     if (column) {
       contextNavigation(column);

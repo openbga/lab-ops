@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-30)
+## December 2026 (2026-12-01 to 2026-12-31)
 
 ### High impact
 
@@ -1352,6 +1352,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Keep Menu and Find clear on phones (2026-12-31)
+
+  When space is tight, buttons such as New ticket stay near the page title so you can use Menu and Find.
 
 - **Fixed:** Dim the page when Menu opens (2026-12-30, Navigation)
 
