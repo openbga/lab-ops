@@ -75,7 +75,8 @@
     choose.hidden = Boolean(id);
     active = id;
     if (!id) {
-      (previous || list).focus();
+      // When the window narrows, leave focus in the search field.
+      if (wide.matches) (previous || list).focus();
       return;
     }
     var link = row(id);
@@ -375,8 +376,18 @@
   }
   window.addEventListener("popstate", restore);
   wide.addEventListener("change", function () {
-    if (active && !wide.matches) window.location.replace(fullPage.href);
-    else if (split() && sheet.hasAttribute("aria-modal")) {
+    if (active && !wide.matches) {
+      var field = document.activeElement;
+      var keepSearch = field.id === "vr-lookup-q" || sheet.contains(field);
+      // Reopening the ticket would lose the query and turn typing into shortcuts.
+      // Leave drafts and saves to the usual navigation guards.
+      if (!keepSearch || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {
+        window.location.replace(fullPage.href);
+        return;
+      }
+      change("", "replaceState");
+    }
+    if (split() && sheet.hasAttribute("aria-modal")) {
       // Bootstrap returns focus to a visible opener when the phone sheet closes.
       // Wait to show the split view button so focus stays in the field.
       sheet.addEventListener("hidden.bs.offcanvas", display, { once: true });

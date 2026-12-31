@@ -237,6 +237,41 @@ def test_ticket_search_keeps_typing_when_phone_turns_portrait(page: Page, sign_i
     assert not page.console_errors
 
 
+@pytest.mark.parametrize(("search", "width"), [("Find", 1024), ("Search", 390)])
+def test_search_keeps_focus_when_open_ticket_no_longer_fits(page: Page, sign_in_as, search, width):
+    from core.models import AccessKind, AccessRecord
+
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all&status=open")
+    toggle(page, "Split view")
+    toggle(page, "Keyboard shortcuts")
+    queue = page.url
+    number = page.locator("#ticket-list .vr-row-link").first
+    number.press("Enter")
+    expect(page.locator("#ticket-content .vr-page-title")).to_be_focused()
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+    if search == "Find":
+        page.keyboard.press("/")
+        query = page.locator("#vr-lookup-q")
+    else:
+        page.locator("#ticket-list .vr-filter-button").click()
+        query = page.locator('#ticket-list input[name="q"]')
+    query.fill("Example ")
+
+    page.set_viewport_size({"width": width, "height": 850})
+    expect(page.locator("#ticket-workspace.is-split")).to_have_count(0)
+    # On the full ticket page, R would start a reply.
+    page.keyboard.type("ref")
+    expect(query).to_have_value("Example ref")
+    expect(query).to_be_focused()
+    expect(query).to_be_in_viewport()
+    assert page.url == queue
+    expect(number).not_to_have_attribute("aria-current", "true")
+    assert reads.count() == before
+    assert not page.console_errors
+
+
 @pytest.mark.parametrize("width", [390, 1024], ids=["phone", "tablet"])
 def test_advanced_search_keeps_typing_when_split_view_returns(page: Page, sign_in_as, width):
     from core.models import AccessKind, AccessRecord
