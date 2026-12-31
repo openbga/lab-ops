@@ -1921,7 +1921,7 @@ html:hover::-webkit-scrollbar-thumb,
   margin-inline-end: var(--vr-space-2);
 }
 
-.vr-lookup .vr-icon {
+.vr-lookup > .vr-icon {
   position: absolute;
   inset-inline-start: var(--vr-space-3);
   top: 50%;
@@ -1945,6 +1945,22 @@ html:hover::-webkit-scrollbar-thumb,
   background-color: var(--vr-topbar-field);
   border-color: var(--vr-topbar-accent);
   color: var(--vr-topbar-field-text);
+}
+
+@media (max-width: 575.98px) {
+  /* Hiding Find mid-search would send the next letters to ticket shortcuts. */
+  .vr-lookup:not(:focus-within) {
+    display: none;
+  }
+
+  .vr-lookup .vr-search-clear {
+    inset-inline-end: 0;
+    width: var(--vr-touch-target);
+  }
+
+  .vr-lookup .vr-search-input {
+    padding-inline-end: var(--vr-touch-target);
+  }
 }
 
 .vr-user-roles {
@@ -2156,7 +2172,7 @@ html:hover::-webkit-scrollbar-thumb,
     display: none;
   }
 
-  .vr-topbar-end .vr-lookup .vr-icon {
+  .vr-topbar-end .vr-lookup > .vr-icon {
     display: none;
   }
 

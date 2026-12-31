@@ -105,6 +105,39 @@ def test_keyboard_triage(page: Page, view: View, sign_in_as):
     assert not page.console_errors
 
 
+def test_find_keeps_typing_when_phone_turns_portrait(page: Page, sign_in_as):
+    from core.models import AccessKind, AccessRecord
+
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all")
+    toggle(page, "Keyboard shortcuts")
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.keyboard.press("/")
+    lookup = page.locator("#vr-lookup-q")
+    expect(lookup).to_be_focused()
+    page.keyboard.type("Example ")
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(page.locator(".vr-thumbbar")).to_be_visible()
+    # Outside Find, j and o would highlight and open a ticket.
+    page.keyboard.type("job")
+    expect(lookup).to_have_value("Example job")
+    expect(lookup).to_be_focused()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
+    assert reads.count() == before
+    page.keyboard.press("Tab")
+    clear = page.locator(".vr-lookup").get_by_role("button", name="Clear text")
+    expect(clear).to_be_focused()
+    expect(clear.locator("svg")).to_be_visible()
+    page.keyboard.press("Tab")
+    expect(lookup).to_be_hidden()
+    expect(page.get_by_role("link", name="Find", exact=True)).to_be_visible()
+    assert not page.console_errors
+
+
 @pytest.mark.parametrize("width", [390, 1024], ids=["phone", "tablet"])
 def test_advanced_search_keeps_typing_when_split_view_returns(page: Page, sign_in_as, width):
     from core.models import AccessKind, AccessRecord

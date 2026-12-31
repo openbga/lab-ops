@@ -68,7 +68,7 @@
         },
         {
           "label": "On a phone",
-          "description": "Use Menu in the bottom bar and tap Sections to change sections. If Menu has keyboard focus when you rotate your phone, focus follows the button between the top and bottom bars. If you open a form with the Menu button and rotate your phone, closing the form returns keyboard focus to Menu in its new position. Find searches tickets and client organizations. The page’s main action, such as New organization, also sits in the bottom bar. The client portal has its own links there. On screens narrower than 576px each table row appears as a card with the row name first and column headings beside each value. Use Sort by above the cards. Filters, Columns and the pager work as usual."
+          "description": "Use Menu in the bottom bar and tap Sections to change sections. If Menu has keyboard focus when you rotate your phone, focus follows the button between the top and bottom bars. If you open a form with the Menu button and rotate your phone, closing the form returns keyboard focus to Menu in its new position. Find searches tickets and client organizations. If you rotate your phone while typing in the top bar, Find stays visible until you leave the field. The page’s main action, such as New organization, also sits in the bottom bar. The client portal has its own links there. On screens narrower than 576px each table row appears as a card with the row name first and column headings beside each value. Use Sort by above the cards. Filters, Columns and the pager work as usual."
         },
         {
           "label": "Collapse menu / Expand menu",
@@ -170,6 +170,10 @@
     "agreements/views.py",
     "agreements/templates/agreements/supplier_form.html",
     "templates/layouts/document.html",
+    "templates/includes/client_lookup.html",
+    "static/css/documentation.css",
+    "static/js/controls.js",
+    "e2e/test_ticket_shortcuts.py",
     "core/grids.py",
     "static/js/grid.js",
     "static/js/app.js",

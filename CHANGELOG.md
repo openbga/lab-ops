@@ -1361,6 +1361,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   If you move to another row while a ticket loads, X still selects or deselects the highlighted ticket.
 
+- **Fixed:** Keep typing in Find after rotating (2026-12-30, Tickets)
+
+  When you turn your phone upright, Find keeps your search active so typing won’t trigger ticket shortcuts.
+
 - **Fixed:** Staff menu opens below its button (2026-12-30, Navigation)
 
   On wide screens, you can move straight down from Menu to reach the search box and links.
