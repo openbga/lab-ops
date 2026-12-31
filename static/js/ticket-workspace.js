@@ -315,6 +315,20 @@
   settings.hidden = false;
   display();
 
+  // Keep typing in the same filter when rotation hides the inline toolbar.
+  window.matchMedia("(max-width: 575.98px)").addEventListener("change", function (event) {
+    if (!event.matches || !sheet.contains(document.activeElement) || sheet.hasAttribute("aria-modal")) return;
+    // Bootstrap focuses the sheet when its focus trap starts. Even a brief
+    // blur would clear the search in an open list of choices.
+    sheet.removeAttribute("tabindex");
+    sheet.addEventListener("shown.bs.offcanvas", function () {
+      sheet.tabIndex = -1;
+      var field = document.activeElement;
+      if (sheet.contains(field)) (field.closest(".vr-field") || field).scrollIntoView({ block: "nearest" });
+    }, { once: true });
+    filter.click();
+  });
+
   // The staff menu opens the existing All tickets filters, including in split view.
   function advancedSearch() {
     if (location.hash !== "#ticket-filters") return;

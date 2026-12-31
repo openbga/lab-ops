@@ -300,7 +300,7 @@
         },
         {
           "label": "Filter and sort (phones)",
-          "description": "On a phone the search, filters, Apply, Clear all, Columns and the sort choices are behind one Filter and sort button, so the first rows show straight away. The button shows how many filters are active. Tickets show as stacked rows. Select the checkbox beside a number for a bulk change, or the number itself to open the ticket."
+          "description": "On a phone, Filter and sort shows the number of active filters. Open it for Search, filters, Apply, Clear all, Columns and sorting. If you turn your phone upright while typing in a filter, the panel opens so you can keep typing in the same field. Tickets appear as stacked rows. Select the checkbox beside a number for a bulk change, or the number itself to open the ticket."
         },
         {
           "label": "Region",
@@ -458,6 +458,8 @@
     "desk/saved_views.py",
     "desk/selectors.py",
     "desk/templates/desk/request_list.html",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/sheet.html",
     "templates/includes/nav_staff.html",
     "core/templatetags/navigation.py",
     "service_levels/selectors.py",
