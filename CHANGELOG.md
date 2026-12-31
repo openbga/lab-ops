@@ -1353,6 +1353,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Clear a search without closing the ticket (2026-12-31, Tickets)
+
+  In Split view, Escape clears text in Find or Search so you can keep typing without triggering ticket shortcuts.
+
 - **Fixed:** Keep Menu and Find clear on phones (2026-12-31)
 
   When space is tight, buttons such as New ticket stay near the page title so you can use Menu and Find.

@@ -105,6 +105,45 @@ def test_keyboard_triage(page: Page, view: View, sign_in_as):
     assert not page.console_errors
 
 
+@pytest.mark.parametrize("search", ["Find", "Search"])
+def test_escape_clears_search_before_closing_ticket(page: Page, sign_in_as, search):
+    from core.models import AccessKind, AccessRecord
+
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all&status=open")
+    toggle(page, "Split view")
+    toggle(page, "Keyboard shortcuts")
+    number = page.locator("#ticket-list .vr-row-link").first
+    number.press("Enter")
+    expect(page.locator("#ticket-content .vr-page-title")).to_be_focused()
+    address = page.url
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+    if search == "Find":
+        page.keyboard.press("/")
+        query = page.locator("#vr-lookup-q")
+    else:
+        page.locator("#ticket-list .vr-filter-button").click()
+        query = page.locator('#ticket-list input[name="q"]')
+    query.fill("Example")
+    page.keyboard.down("Escape")
+    page.keyboard.down("Escape")  # Holding the key is still one press.
+    page.keyboard.up("Escape")
+    # If focus went to the ticket number, J and O would open another ticket.
+    page.keyboard.type("job")
+    expect(query).to_have_value("job")
+    expect(query).to_be_focused()
+    assert page.url == address
+    assert reads.count() == before
+
+    page.keyboard.press("Escape")
+    expect(query).to_have_value("")
+    page.keyboard.press("Escape")
+    expect(number).to_be_focused()
+    assert "ticket=" not in page.url
+    assert not page.console_errors
+
+
 def test_find_keeps_typing_when_phone_turns_portrait(page: Page, sign_in_as):
     from core.models import AccessKind, AccessRecord
 
