@@ -56,7 +56,7 @@
     return !content.inert && !workspace.closest("[inert]") && window.vrTicketDraft.mayLeave();
   }
 
-  function change(id, mode, kind) {
+  function change(id, mode, kind, keepFocus) {
     loading.dataset.vrEntry = kind || "";
     var previous = row(active);
     if (previous) previous.removeAttribute("aria-current");
@@ -75,8 +75,7 @@
     choose.hidden = Boolean(id);
     active = id;
     if (!id) {
-      // When the window narrows, leave focus in the search field.
-      if (wide.matches) (previous || list).focus();
+      if (!keepFocus) (previous || list).focus();
       return;
     }
     var link = row(id);
@@ -385,7 +384,7 @@
         window.location.replace(fullPage.href);
         return;
       }
-      change("", "replaceState");
+      change("", "replaceState", null, keepSearch);
     }
     if (split() && sheet.hasAttribute("aria-modal")) {
       // Bootstrap returns focus to a visible opener when the phone sheet closes.
