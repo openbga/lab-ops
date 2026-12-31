@@ -759,7 +759,7 @@
         },
         {
           "label": "Keyboard shortcuts",
-          "description": "Outside fields, menus and dialogs, press R for Reply, N for Note or L for Log contact. In Split view, the last of these keys you press while the ticket loads chooses the entry type. These keys never send an entry. If one is already in progress, they return to it without changing its kind. A closed ticket allows only notes. A read-only ticket has no entry form."
+          "description": "Outside fields, menus and dialogs, press R for Reply, N for Note or L for Log contact. These keys pause while you hover over Menu. In Split view, the last of these keys you press while the ticket loads chooses the entry type. These keys never send an entry. If one is already in progress, they return to it without changing its kind. A closed ticket allows only notes. A read-only ticket has no entry form."
         }
       ]
     },
@@ -832,6 +832,7 @@
     "templates/includes/grid_search.html",
     "e2e/test_ticket_shortcuts.py",
     "static/js/ticket-shortcuts.js",
+    "static/js/sidebar.js",
     "desk/templates/desk/request_list.html",
     "desk/templates/desk/_composer.html",
     "core/preferences.py",

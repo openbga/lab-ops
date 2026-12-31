@@ -105,6 +105,50 @@ def test_keyboard_triage(page: Page, view: View, sign_in_as):
     assert not page.console_errors
 
 
+def test_hovering_over_menu_pauses_ticket_shortcuts(page: Page, sign_in_as):
+    from core.models import AccessKind, AccessRecord
+
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all&status=open")
+    toggle(page, "Split view")
+    toggle(page, "Keyboard shortcuts")
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+    number = page.locator("#ticket-list .vr-row-link").first
+    page.keyboard.press("j")
+    expect(number).to_be_focused()
+
+    trigger = page.locator("button.vr-menu-opener")
+    menu = page.locator("#vr-nav")
+    trigger.hover()
+    expect(menu).to_be_visible()
+    page.keyboard.press("x")
+    page.keyboard.press("o")
+    page.keyboard.press("/")
+    expect(number).to_be_focused()
+    expect(page.locator('input[name="requests"]:checked')).to_have_count(0)
+    assert "ticket=" not in page.url
+    assert reads.count() == before
+
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    page.keyboard.press("o")
+    heading = page.locator("#ticket-content .vr-page-title")
+    expect(heading).to_be_focused()
+    page.mouse.move(0, 0)
+    trigger.hover()
+    expect(menu).to_be_visible()
+    page.keyboard.press("r")
+    expect(heading).to_be_focused()
+    page.keyboard.press("Escape")
+    page.keyboard.press("n")
+    composer = page.locator("#ticket-content #composer")
+    expect(field(composer, "Message")).to_be_focused()
+    expect(composer.get_by_label("Note", exact=True)).to_be_checked()
+    assert reads.count() == before + 1
+    assert not page.console_errors
+
+
 @pytest.mark.parametrize("search", ["Find", "Search"])
 def test_escape_clears_search_before_closing_ticket(page: Page, sign_in_as, search):
     from core.models import AccessKind, AccessRecord
