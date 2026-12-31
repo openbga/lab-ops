@@ -254,11 +254,19 @@
   });
   tools.querySelector("[data-vr-close]").addEventListener("click", close);
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && !event.defaultPrevented && active &&
-        !document.querySelector(".modal.show, .offcanvas.show, .dropdown-menu.show, .dropdown-active")) {
-      event.preventDefault();
-      close();
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.repeat || !active ||
+        document.querySelector(".modal.show, .offcanvas.show, .dropdown-menu.show, .dropdown-active")) return;
+    // Closing the pane would send the next letters to the ticket number's shortcuts.
+    if (event.target.value && event.target.matches("#vr-lookup-q, #ticket-list .vr-grid-search input[type=search]")) {
+      var clear = event.target.parentElement.querySelector(".vr-search-clear");
+      if (clear) {
+        event.preventDefault();
+        clear.click();
+      }
+      return;
     }
+    event.preventDefault();
+    close();
   });
 
   function display() {

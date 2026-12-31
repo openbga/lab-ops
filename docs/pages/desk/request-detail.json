@@ -755,7 +755,7 @@
         },
         {
           "label": "Close",
-          "description": "Returns to the ticket list and focuses the ticket number when it is still on this page. Escape also closes the pane."
+          "description": "Returns to the ticket list and focuses the ticket number when it is still on this page. Escape also closes the pane. If Find or Search has focus and contains text, Escape clears the text first. Press Escape again to close the pane."
         },
         {
           "label": "Keyboard shortcuts",
@@ -827,6 +827,10 @@
     "templates/includes/record_layout.html",
     "static/js/ticket-draft.js",
     "static/js/ticket-workspace.js",
+    "static/js/controls.js",
+    "templates/includes/client_lookup.html",
+    "templates/includes/grid_search.html",
+    "e2e/test_ticket_shortcuts.py",
     "static/js/ticket-shortcuts.js",
     "desk/templates/desk/request_list.html",
     "desk/templates/desk/_composer.html",

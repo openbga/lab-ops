@@ -13,7 +13,7 @@
         "The list opens on My open: tickets assigned to you that are not resolved or closed.",
         "Select a ticket's number to open it.",
         "Choose another view under [[Queues]] or, on smaller screens, open [[Views]]. Choose [[Shift handovers]] for next steps your teams need to pick up.",
-        "To work beside the queue, choose [[Display]] and turn on [[Split view]]. Choose [[Full page]] for the whole screen or press Escape to return to the list."
+        "To work beside the queue, choose [[Display]] and turn on [[Split view]]. Choose [[Full page]] for the whole screen or [[Close]] to return to the list."
       ]
     },
     {
@@ -162,7 +162,7 @@
         },
         {
           "label": "Close",
-          "description": "Close the pane and return focus to the number in the list. Escape also closes it when no dialog is open."
+          "description": "Close the pane and return focus to the number in the list. Escape also closes the pane when no dialog is open. If you’re typing in Find or Search, Escape clears the text first so you can keep typing. Press Escape again to close the pane."
         }
       ]
     },
@@ -480,7 +480,9 @@
     "static/js/kept-typing.js",
     "static/js/ticket-shortcuts.js",
     "static/js/sidebar.js",
+    "static/js/controls.js",
     "templates/includes/client_lookup.html",
+    "templates/includes/grid_search.html",
     "locations/models.py",
     "region_access/scope.py",
     "region_access/clients.py",
