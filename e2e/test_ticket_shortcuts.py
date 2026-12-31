@@ -156,6 +156,48 @@ def test_find_keeps_typing_when_phone_turns_portrait(page: Page, sign_in_as):
     assert not page.console_errors
 
 
+def test_ticket_search_keeps_typing_when_phone_turns_portrait(page: Page, sign_in_as):
+    from core.models import AccessKind, AccessRecord
+
+    page.set_viewport_size({"width": 844, "height": 390})
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all")
+    toggle(page, "Keyboard shortcuts")
+    search = page.locator('#ticket-list input[name="q"]')
+    search.fill("Example ")
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    filters = page.get_by_role("button", name="Filter and sort", exact=True)
+    expect(filters).to_be_visible()
+    # Outside Search, J highlights the first ticket and O opens it.
+    page.keyboard.type("job")
+    expect(search).to_have_value("Example job")
+    expect(search).to_be_focused()
+    expect(filters).to_have_attribute("aria-expanded", "true")
+    expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
+    assert reads.count() == before
+    page.keyboard.press("Escape")
+    expect(filters).to_be_focused()
+    expect(filters).to_have_attribute("aria-expanded", "false")
+
+    # Even a momentary loss of focus clears a search within a list of choices.
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.get_by_role("button", name="More filters").click()
+    page.get_by_role("combobox", name="Organization", exact=True).click()
+    options = page.get_by_role("textbox", name="Filter options")
+    options.fill("Exam")
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(page.locator("#ticket-list .vr-grid-sheet.show")).to_be_visible()
+    expect(options).to_be_focused()
+    expect(options).to_be_in_viewport()
+    page.keyboard.type("ple")
+    expect(options).to_have_value("Example")
+    assert reads.count() == before
+    assert not page.console_errors
+
+
 @pytest.mark.parametrize("width", [390, 1024], ids=["phone", "tablet"])
 def test_advanced_search_keeps_typing_when_split_view_returns(page: Page, sign_in_as, width):
     from core.models import AccessKind, AccessRecord

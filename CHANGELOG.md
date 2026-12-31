@@ -1357,6 +1357,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When space is tight, buttons such as New ticket stay near the page title so you can use Menu and Find.
 
+- **Fixed:** Keep typing in ticket filters after rotation (2026-12-31, Tickets)
+
+  When you turn your phone upright, Filter and sort keeps your typing in the field so letters can't open a ticket.
+
 - **Fixed:** Dim the page when Menu opens (2026-12-30, Navigation)
 
   The page dims as soon as you hover over Menu and stays the same shade when you click a star.
