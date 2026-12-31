@@ -1953,6 +1953,20 @@ html:hover::-webkit-scrollbar-thumb,
     display: none;
   }
 
+  /* Keep the top row in place when a tap outside Find ends the search. */
+  .vr-topbar:has(.vr-lookup:focus-within) {
+    --vr-lookup-height: calc(var(--vr-touch-target) + var(--vr-space-2));
+    min-height: calc(var(--vr-topbar-height) + var(--vr-lookup-height));
+    padding-block-end: var(--vr-lookup-height);
+  }
+
+  .vr-topbar .vr-lookup {
+    position: absolute;
+    inset-inline: var(--vr-space-3);
+    bottom: var(--vr-space-2);
+    margin-inline-end: 0;
+  }
+
   .vr-lookup .vr-search-clear {
     inset-inline-end: 0;
     width: var(--vr-touch-target);

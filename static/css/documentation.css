@@ -179,13 +179,13 @@
   .vr-documentation { width: min(var(--vr-documentation-width), calc(100vw - 2rem)); }
   .vr-documentation-content { padding: var(--vr-space-1) var(--vr-space-4) var(--vr-space-8); }
 }
-/* Keep the buttons whole even with wider system fonts. The brand can
-   abbreviate and an active Find field can shrink beside the buttons. */
+/* The extra help control must fit beside the menu and account controls with
+   wider system fonts too. Keep the controls whole; the brand can abbreviate. */
 @media (max-width: 575.98px) {
   .vr-topbar:not(.vr-topbar-portal) > .vr-brand { min-width: 0; }
   .vr-topbar:not(.vr-topbar-portal) > .vr-brand img { flex: none; }
   .vr-topbar:not(.vr-topbar-portal) > .vr-brand span { overflow: hidden; text-overflow: ellipsis; }
-  .vr-topbar:not(.vr-topbar-portal) .vr-topbar-btn { flex: none; }
+  .vr-topbar:not(.vr-topbar-portal) > :is(.vr-topbar-btn, .vr-topbar-end) { flex: none; }
 }
 @media print {
   .vr-documentation, .vr-documentation-toggle { display: none !important; }

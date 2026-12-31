@@ -128,6 +128,16 @@ def test_find_keeps_typing_when_phone_turns_portrait(page: Page, sign_in_as):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
     assert reads.count() == before
+    # At double text size the clear button must leave room to read the query.
+    page.set_viewport_size({"width": 360, "height": 844})
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    expect(lookup).to_be_focused()
+    assert lookup.evaluate("""field => {
+        const style = getComputedStyle(field);
+        const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        return field.clientWidth - padding >= 2 * parseFloat(style.fontSize);
+    }""")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.keyboard.press("Tab")
     clear = page.locator(".vr-lookup").get_by_role("button", name="Clear text")
     expect(clear).to_be_focused()
