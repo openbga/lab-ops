@@ -8,6 +8,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Full page keeps your ticket entry shortcut (2027-01-01, Tickets)
+
+  Choose Full page while a ticket loads in Split view and your last shortcut still selects Reply, Note or Log contact.
+
 - **Fixed:** Keep the entry shortcut when Split view narrows (2027-01-01, Tickets)
 
   If the window narrows while a ticket loads, the full page keeps your choice of Reply, Note or Log contact.

@@ -486,6 +486,7 @@ def pending_ticket(page, sign_in_as, shortcut, unavailable):
         delayed[0].continue_()
         expect(page.locator("#ticket-content .vr-page-title")).to_be_visible()
     expect(loading).to_be_hidden()
+    assert "#" not in page.get_by_role("link", name="Full page").get_attribute("href")
 
 
 def test_narrowing_cancels_pending_reply_when_typing_in_help(page: Page, sign_in_as):
@@ -507,18 +508,31 @@ def test_narrowing_cancels_pending_reply_when_typing_in_help(page: Page, sign_in
     assert reads.count() == before
 
 
-@pytest.mark.parametrize(("width", "key", "kind"), [(390, "n", "Note"), (1024, "l", "Log contact")])
-def test_entry_shortcut_survives_narrowing_while_ticket_opens(
-    page: Page, sign_in_as, width, key, kind
+@pytest.mark.parametrize(
+    ("width", "first", "second", "kind"),
+    [
+        (390, "r", "n", "Note"),
+        (1024, "r", "l", "Log contact"),
+        (None, "n", None, "Note"),
+        (None, "r", "l", "Log contact"),
+    ],
+)
+def test_entry_shortcut_survives_switch_to_full_page_while_ticket_opens(
+    page: Page, sign_in_as, width, first, second, kind
 ):
     from core.models import AccessKind, AccessRecord
 
-    delayed, _ = delay_ticket(page, sign_in_as, "r")
-    address = page.get_by_role("link", name="Full page").get_attribute("href")
+    delayed, _ = delay_ticket(page, sign_in_as, first)
+    full_page = page.get_by_role("link", name="Full page")
+    address = full_page.get_attribute("href").partition("#")[0]
     reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
     before = reads.count()
-    page.keyboard.press(key)
-    page.set_viewport_size({"width": width, "height": 850})
+    if second:
+        page.keyboard.press(second)
+    if width is None:
+        full_page.press("Enter")
+    else:
+        page.set_viewport_size({"width": width, "height": 850})
     expect(page.locator("#ticket-workspace")).to_have_count(0)
     delayed[0].abort()
 
@@ -549,7 +563,9 @@ def test_entry_shortcut_while_ticket_opens(page: Page, sign_in_as, first, second
     assert not page.console_errors
 
 
-@pytest.mark.parametrize(("shortcut", "unavailable"), [("o", False), ("r", False), ("o", True)])
+@pytest.mark.parametrize(
+    ("shortcut", "unavailable"), [("o", False), ("r", False), ("o", True), ("n", True)]
+)
 def test_pending_ticket_leaves_typing_in_find(page: Page, sign_in_as, shortcut, unavailable):
     lookup = page.locator("#vr-lookup-q")
     with pending_ticket(page, sign_in_as, shortcut, unavailable):

@@ -158,7 +158,7 @@
         },
         {
           "label": "Full page",
-          "description": "Open the ticket on its own page. Reloading, going back or using a copied link restores the selected ticket. If a session limit interrupts an entry, recovering your draft opens the ticket page."
+          "description": "Open the ticket on its own page. If you choose Full page while it loads, your last R, N or L shortcut still selects Reply, Note or Log contact. Reloading, going back or using a copied link restores the selected ticket. If a session limit interrupts an entry, recovering your draft opens the ticket page."
         },
         {
           "label": "Close",

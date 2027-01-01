@@ -751,7 +751,7 @@
       "items": [
         {
           "label": "Full page",
-          "description": "Opens this ticket on its own page with the same way back to your queue. If the window narrows below 1,200 pixels, the ticket normally opens on its own page. If you’re using Help, Find or a queue filter, you stay in the list unless you have an unsent entry, a save in progress or an unconfirmed save."
+          "description": "Opens this ticket on its own page with the same way back to your queue. If you press N and choose Full page while the ticket loads, Message opens with Note selected. If the window narrows below 1,200 pixels, the ticket normally opens on its own page. If you’re using Help, Find or a queue filter, you stay in the list unless you have an unsent entry, a save in progress or an unconfirmed save."
         },
         {
           "label": "Close",
