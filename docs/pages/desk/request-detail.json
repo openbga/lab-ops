@@ -751,7 +751,7 @@
       "items": [
         {
           "label": "Full page",
-          "description": "Opens this ticket on its own page with the same way back to your queue. If the window narrows below 1,200 pixels, the ticket normally opens on its own page. If you’re using Find or a queue filter, you stay in the list unless you have an unsent entry, a save in progress or an unconfirmed save."
+          "description": "Opens this ticket on its own page with the same way back to your queue. If the window narrows below 1,200 pixels, the ticket normally opens on its own page. If you’re using Help, Find or a queue filter, you stay in the list unless you have an unsent entry, a save in progress or an unconfirmed save."
         },
         {
           "label": "Close",
@@ -759,7 +759,7 @@
         },
         {
           "label": "Keyboard shortcuts",
-          "description": "Outside fields, menus and dialogs, press R for Reply, N for Note or L for Log contact. These keys pause while you hover over Menu. In Split view, the last of these keys you press while the ticket loads chooses the entry type. These keys never send an entry. If one is already in progress, they return to it without changing its kind. A closed ticket allows only notes. A read-only ticket has no entry form."
+          "description": "Outside fields, menus and dialogs, press R for Reply, N for Note or L for Log contact. These keys pause while you hover over Menu. In Split view, the last of these keys you press while the ticket loads chooses the entry type. If the window narrows during loading and the ticket opens on its own page, Message gets focus with that type selected. These keys never send an entry. If one is already in progress, they return to it without changing its kind. A closed ticket allows only notes. A read-only ticket has no entry form."
         }
       ]
     },

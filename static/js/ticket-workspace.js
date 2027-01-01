@@ -395,11 +395,14 @@
       var focused = document.activeElement;
       if (focused.matches("#ticket-list .vr-row-link") && focused !== row(active)) otherNumber = focused;
       var keepFocus = Boolean(otherNumber || focused.matches(selectionBox) ||
-        focused.closest("#vr-lookup-q, #vr-nav, #ticket-list .vr-sheet"));
+        focused.closest("#vr-lookup-q, #vr-nav, #vr-documentation, #ticket-list .vr-sheet"));
       // Reopening the ticket would lose queue input or send shortcuts to the wrong ticket.
       // Leave drafts and saves to the usual navigation guards.
       if (!keepFocus || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {
-        window.location.replace(fullPage.href);
+        // A shortcut chosen while loading still belongs to this ticket on the full page.
+        var entry = loading.dataset.vrEntry;
+        var start = entry && !keepQueueFocus(entry) ? "#start-" + entry : "";
+        window.location.replace(fullPage.href + start);
         return;
       }
       change("", "replaceState", null, keepFocus);

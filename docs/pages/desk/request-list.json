@@ -154,7 +154,7 @@
         },
         {
           "label": "Filter and sort",
-          "description": "Show the queue controls beside an open ticket. If the window widens into Split view while you type in a filter, you can keep typing in the same field. If it narrows below 1,200 pixels while you use Menu, Find or a filter, the ticket pane closes and you can continue your search. An unsent entry still prompts you before you leave. During a save or if the save couldn’t be confirmed, the ticket takes priority. After a save the list refreshes, so a ticket that no longer matches may leave the queue."
+          "description": "Show the queue controls beside an open ticket. If the window widens into Split view while you type in a filter, you can keep typing in the same field. If it narrows below 1,200 pixels while you use Menu, Help, Find or a filter, the ticket pane closes and you can continue your search. An unsent entry still prompts you before you leave. During a save or if the save couldn’t be confirmed, the ticket takes priority. After a save the list refreshes, so a ticket that no longer matches may leave the queue."
         },
         {
           "label": "Full page",
@@ -187,7 +187,7 @@
         },
         {
           "label": "R, N and L",
-          "description": "Start a Reply, Note or Log contact on the highlighted or open ticket. In Split view, the last of these keys you press while the ticket loads chooses the entry type. If you press R by mistake, you can still press N to start an internal note. If another ticket number or a field outside the pane has focus when the ticket opens, the entry won’t start. Highlight the ticket you want and press the shortcut again. The keys never send an entry. If an entry is in progress, these keys return to it without changing its kind. Closed tickets take only notes."
+          "description": "Start a Reply, Note or Log contact on the highlighted or open ticket. In Split view, the last of these keys you press while the ticket loads chooses the entry type. If you press R and then N, you’ll start an internal note even if the window narrows and the ticket opens on its own page. If another ticket number or a field outside the pane has focus when the ticket opens, the entry won’t start. Highlight the ticket you want and press the shortcut again. The keys never send an entry. If an entry is in progress, these keys return to it without changing its kind. Closed tickets take only notes."
         }
       ]
     },
