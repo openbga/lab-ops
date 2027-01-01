@@ -376,11 +376,14 @@
   }
   window.addEventListener("popstate", restore);
   wide.addEventListener("change", function () {
-    var otherNumber;
+    var queueTarget;
     if (active && !wide.matches) {
       var focused = document.activeElement;
-      if (focused.matches("#ticket-list .vr-row-link") && focused !== row(active)) otherNumber = focused;
-      var keepFocus = Boolean(otherNumber || focused.closest("#vr-lookup-q, #vr-nav, #ticket-list .vr-sheet"));
+      var selectionFocus = focused.matches('#ticket-list input[name="requests"], #ticket-list [data-vr-select-all]');
+      if (selectionFocus || (focused.matches("#ticket-list .vr-row-link") && focused !== row(active))) {
+        queueTarget = focused;
+      }
+      var keepFocus = Boolean(queueTarget || focused.closest("#vr-lookup-q, #vr-nav, #ticket-list .vr-sheet"));
       // Reopening the ticket would lose queue input or send shortcuts to the wrong ticket.
       // Leave drafts and saves to the usual navigation guards.
       if (!keepFocus || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {
@@ -394,7 +397,14 @@
       // Wait to show the split view button so focus stays in the field.
       sheet.addEventListener("hidden.bs.offcanvas", display, { once: true });
     } else display();
-    if (otherNumber) otherNumber.scrollIntoView({ block: "center" });
+    if (queueTarget) {
+      // On tablets the table header replaces the separate Select this page control.
+      if (queueTarget.matches("[data-vr-select-all]") && !queueTarget.getClientRects().length) {
+        queueTarget = list.querySelector("thead [data-vr-select-all]");
+        queueTarget.focus();
+      }
+      queueTarget.scrollIntoView({ block: "center" });
+    }
   });
   restore();
 })();
