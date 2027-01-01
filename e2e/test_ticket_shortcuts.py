@@ -358,6 +358,33 @@ def test_bulk_transfer_keeps_typing_when_queue_narrows(page: Page, sign_in_as, s
     assert not page.console_errors
 
 
+def test_rotated_bulk_error_returns_to_selection_when_none_remain(page: Page, sign_in_as):
+    from locations.models import Region
+
+    sign_in_as("supervisor")
+    Region.objects.create(name="North")
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.goto("/requests/?view=all&status=open")
+    selection = page.locator('input[name="requests"]').first
+    selection.check()
+    page.get_by_role("button", name="Apply to selected").click()
+    expect(page.get_by_text("Choose a team or a person.")).to_be_visible()
+    selection.uncheck()
+    reason = page.get_by_role("textbox", name="Transfer reason")
+    reason.fill("Use room six")
+    sheet = page.get_by_role("dialog", name="Change selected tickets")
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(sheet).to_be_visible()
+    page.set_viewport_size({"width": 844, "height": 390})
+    expect(sheet).to_be_hidden()
+    expect(reason).to_be_focused()
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(sheet).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("checkbox", name="Select all tickets on this page")).to_be_focused()
+    assert not page.console_errors
+
+
 @pytest.mark.parametrize("width", [390, 1024], ids=["phone", "tablet"])
 def test_advanced_search_keeps_typing_when_split_view_returns(page: Page, sign_in_as, width):
     from core.models import AccessKind, AccessRecord
