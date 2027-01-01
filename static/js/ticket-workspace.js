@@ -323,8 +323,22 @@
   settings.hidden = false;
   display();
 
+  var selectionBox = '#ticket-list input[name="requests"], #ticket-list [data-vr-select-all]';
+
+  function keepSelectionVisible() {
+    var box = document.activeElement;
+    if (!box.matches(selectionBox)) return;
+    // Phones and Split view put Select this page above the table instead of in its header.
+    if (box.hasAttribute("data-vr-select-all") && !box.getClientRects().length) {
+      box = list.querySelector(box.closest("thead") ? ".vr-bulk-master input" : "thead [data-vr-select-all]");
+      box.focus();
+    }
+    box.scrollIntoView({ block: "center" });
+  }
+
   // Keep typing in the same filter or bulk action when rotation hides the inline controls.
   window.matchMedia("(max-width: 575.98px)").addEventListener("change", function (event) {
+    keepSelectionVisible();
     var panel = document.activeElement.closest("#ticket-list .vr-sheet");
     if (!event.matches || !panel || panel.hasAttribute("aria-modal")) return;
     // Bootstrap focuses the sheet when its focus trap starts. Even a brief
@@ -376,14 +390,12 @@
   }
   window.addEventListener("popstate", restore);
   wide.addEventListener("change", function () {
-    var queueTarget;
+    var otherNumber;
     if (active && !wide.matches) {
       var focused = document.activeElement;
-      var selectionFocus = focused.matches('#ticket-list input[name="requests"], #ticket-list [data-vr-select-all]');
-      if (selectionFocus || (focused.matches("#ticket-list .vr-row-link") && focused !== row(active))) {
-        queueTarget = focused;
-      }
-      var keepFocus = Boolean(queueTarget || focused.closest("#vr-lookup-q, #vr-nav, #ticket-list .vr-sheet"));
+      if (focused.matches("#ticket-list .vr-row-link") && focused !== row(active)) otherNumber = focused;
+      var keepFocus = Boolean(otherNumber || focused.matches(selectionBox) ||
+        focused.closest("#vr-lookup-q, #vr-nav, #ticket-list .vr-sheet"));
       // Reopening the ticket would lose queue input or send shortcuts to the wrong ticket.
       // Leave drafts and saves to the usual navigation guards.
       if (!keepFocus || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {
@@ -397,14 +409,8 @@
       // Wait to show the split view button so focus stays in the field.
       sheet.addEventListener("hidden.bs.offcanvas", display, { once: true });
     } else display();
-    if (queueTarget) {
-      // On tablets the table header replaces the separate Select this page control.
-      if (queueTarget.matches("[data-vr-select-all]") && !queueTarget.getClientRects().length) {
-        queueTarget = list.querySelector("thead [data-vr-select-all]");
-        queueTarget.focus();
-      }
-      queueTarget.scrollIntoView({ block: "center" });
-    }
+    if (otherNumber) otherNumber.scrollIntoView({ block: "center" });
+    keepSelectionVisible();
   });
   restore();
 })();

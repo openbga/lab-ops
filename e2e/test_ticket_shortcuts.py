@@ -385,6 +385,13 @@ def test_narrowing_keeps_focus_on_ticket_selection(page: Page, sign_in_as, selec
     expect(selection).to_be_focused()
     expect(selection).to_be_in_viewport()
     expect(rows.nth(4)).to_be_checked()
+    # Keep selecting as the window crosses the phone and Split view breakpoints
+    # again, this time with no ticket open.
+    for next_width in (1024 if width == 390 else 390, 1280, 1024):
+        page.set_viewport_size({"width": next_width, "height": 850})
+        expect(selection).to_be_focused()
+        expect(selection).to_be_in_viewport()
+        expect(selection).to_be_checked()
     assert page.url == queue
     assert reads.count() == before
     page.keyboard.press("Space")
