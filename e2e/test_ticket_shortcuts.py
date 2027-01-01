@@ -500,6 +500,41 @@ def test_pending_ticket_keeps_the_new_highlight(page: Page, sign_in_as, shortcut
         assert not page.console_errors
 
 
+@pytest.mark.parametrize("width", [1024, 390])
+def test_narrowing_keeps_the_next_ticket_highlighted(page: Page, sign_in_as, width):
+    from core.models import AccessKind, AccessRecord
+
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all&status=open")
+    toggle(page, "Split view")
+    toggle(page, "Keyboard shortcuts")
+    queue = page.url
+    links = page.locator("#ticket-list .vr-row-link")
+    links.first.press("Enter")
+    expect(page.locator("#ticket-content .vr-page-title")).to_be_focused()
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+    # Stacked phone rows can push the highlighted number below the viewport.
+    for _ in range(4):
+        page.keyboard.press("j")
+    target = links.nth(4)
+    expect(target).to_be_focused()
+    number = target.inner_text()
+
+    page.set_viewport_size({"width": width, "height": 850})
+    expect(page.locator("#ticket-workspace.is-split")).to_have_count(0)
+    expect(target).to_be_focused()
+    expect(target).to_be_in_viewport()
+    assert page.url == queue
+    assert reads.count() == before
+
+    page.keyboard.press("r")
+    expect(page.locator("h1")).to_contain_text(number)
+    expect(field(page.locator("#composer"), "Message")).to_be_focused()
+    assert reads.count() == before + 1
+    assert not page.console_errors
+
+
 def test_pane_shortcuts_follow_focus_without_extra_reads(page: Page, sign_in_as):
     from core.models import AccessKind, AccessRecord
 

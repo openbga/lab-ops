@@ -376,9 +376,12 @@
   }
   window.addEventListener("popstate", restore);
   wide.addEventListener("change", function () {
+    var otherNumber;
     if (active && !wide.matches) {
-      var keepFocus = Boolean(document.activeElement.closest("#vr-lookup-q, #vr-nav, #ticket-list .vr-sheet"));
-      // Reopening the ticket would lose the queue input and turn typing into shortcuts.
+      var focused = document.activeElement;
+      if (focused.matches("#ticket-list .vr-row-link") && focused !== row(active)) otherNumber = focused;
+      var keepFocus = Boolean(otherNumber || focused.closest("#vr-lookup-q, #vr-nav, #ticket-list .vr-sheet"));
+      // Reopening the ticket would lose queue input or send shortcuts to the wrong ticket.
       // Leave drafts and saves to the usual navigation guards.
       if (!keepFocus || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {
         window.location.replace(fullPage.href);
@@ -391,6 +394,7 @@
       // Wait to show the split view button so focus stays in the field.
       sheet.addEventListener("hidden.bs.offcanvas", display, { once: true });
     } else display();
+    if (otherNumber) otherNumber.scrollIntoView({ block: "center" });
   });
   restore();
 })();

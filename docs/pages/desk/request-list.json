@@ -175,7 +175,7 @@
         },
         {
           "label": "J and K",
-          "description": "Move the highlight to the next or previous row on this page. Moving the highlight opens nothing and records no access. In Split view, if you move to another number while a ticket loads, focus stays on that number even if the ticket fails to open."
+          "description": "Move the highlight to the next or previous row on this page. Moving the highlight opens nothing and records no access. In Split view, if you move to another number while a ticket loads, focus stays on that number even if the ticket fails to open. If the window narrows below 1,200 pixels with focus on a different ticket number, the pane closes and shortcuts still act on that number. An unsent entry prompts you before leaving. A pending or unconfirmed save takes priority."
         },
         {
           "label": "O",

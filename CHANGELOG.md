@@ -8,6 +8,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Keep the highlighted ticket when resizing (2027-01-01, Tickets)
+
+  When you highlight another ticket and Split view no longer fits, Reply still opens on the highlighted ticket.
+
 - **Fixed:** Keep typing in bulk ticket actions (2027-01-01, Tickets)
 
   When the window narrows, you can continue typing in the same field without losing your transfer reason or selected tickets.
