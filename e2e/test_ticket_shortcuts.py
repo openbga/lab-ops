@@ -460,8 +460,7 @@ def test_advanced_search_keeps_typing_when_split_view_returns(page: Page, sign_i
     assert not page.console_errors
 
 
-@contextmanager
-def pending_ticket(page, sign_in_as, shortcut, unavailable):
+def delay_ticket(page, sign_in_as, shortcut):
     sign_in_as("client_services")
     page.goto("/requests/?view=all&status=open")
     toggle(page, "Split view")
@@ -472,7 +471,12 @@ def pending_ticket(page, sign_in_as, shortcut, unavailable):
     page.keyboard.press(shortcut)
     loading = page.locator("#ticket-pane [data-vr-loading]")
     expect(loading).to_be_visible()
+    return delayed, loading
 
+
+@contextmanager
+def pending_ticket(page, sign_in_as, shortcut, unavailable):
+    delayed, loading = delay_ticket(page, sign_in_as, shortcut)
     yield
 
     if unavailable:
@@ -482,6 +486,29 @@ def pending_ticket(page, sign_in_as, shortcut, unavailable):
         delayed[0].continue_()
         expect(page.locator("#ticket-content .vr-page-title")).to_be_visible()
     expect(loading).to_be_hidden()
+
+
+@pytest.mark.parametrize(("width", "key", "kind"), [(390, "n", "Note"), (1024, "l", "Log contact")])
+def test_entry_shortcut_survives_narrowing_while_ticket_opens(
+    page: Page, sign_in_as, width, key, kind
+):
+    from core.models import AccessKind, AccessRecord
+
+    delayed, _ = delay_ticket(page, sign_in_as, "r")
+    address = page.get_by_role("link", name="Full page").get_attribute("href")
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+    page.keyboard.press(key)
+    page.set_viewport_size({"width": width, "height": 850})
+    expect(page.locator("#ticket-workspace")).to_have_count(0)
+    delayed[0].abort()
+
+    composer = page.locator("#composer")
+    expect(composer.get_by_label(kind, exact=True)).to_be_checked()
+    expect(field(composer, "Message")).to_be_focused()
+    expect(page).to_have_url(address)
+    assert reads.count() == before + 1
+    assert not page.console_errors
 
 
 @pytest.mark.parametrize(

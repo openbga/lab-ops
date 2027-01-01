@@ -399,7 +399,9 @@
       // Reopening the ticket would lose queue input or send shortcuts to the wrong ticket.
       // Leave drafts and saves to the usual navigation guards.
       if (!keepFocus || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {
-        window.location.replace(fullPage.href);
+        // A shortcut chosen while loading still belongs to this ticket on the full page.
+        var entry = loading.dataset.vrEntry;
+        window.location.replace(fullPage.href + (entry ? "#start-" + entry : ""));
         return;
       }
       change("", "replaceState", null, keepFocus);

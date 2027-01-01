@@ -8,6 +8,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Keep the entry shortcut when Split view narrows (2027-01-01, Tickets)
+
+  If the window narrows while a ticket loads, the full page keeps your choice of Reply, Note or Log contact.
+
 - **Fixed:** Keep the highlighted ticket when resizing (2027-01-01, Tickets)
 
   When you highlight another ticket and Split view no longer fits, Reply still opens on the highlighted ticket.
