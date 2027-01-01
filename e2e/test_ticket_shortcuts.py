@@ -320,6 +320,71 @@ def test_search_keeps_focus_when_open_ticket_no_longer_fits(page: Page, sign_in_
     assert not page.console_errors
 
 
+@pytest.mark.parametrize("split", [False, True], ids=["rotation", "split"])
+def test_bulk_transfer_keeps_typing_when_queue_narrows(page: Page, sign_in_as, split):
+    from core.models import AccessKind, AccessRecord
+    from locations.models import Region
+
+    sign_in_as("supervisor")
+    Region.objects.create(name="North")
+    page.goto("/requests/?view=all&status=open")
+    queue = page.url
+    toggle(page, "Keyboard shortcuts")
+    if split:
+        toggle(page, "Split view")
+        page.locator("#ticket-list .vr-row-link").first.press("Enter")
+        expect(page.locator("#ticket-content .vr-page-title")).to_be_focused()
+    else:
+        page.set_viewport_size({"width": 844, "height": 390})
+    selection = page.locator('input[name="requests"]').first
+    selection.check()
+    reason = page.get_by_role("textbox", name="Transfer reason")
+    reason.fill("Use ")
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(page.get_by_role("dialog", name="Change selected tickets")).to_be_visible()
+    # Outside the field, R could start a reply or X could change the selection.
+    page.keyboard.type("room six")
+    expect(reason).to_have_value("Use room six")
+    expect(reason).to_be_focused()
+    expect(reason).to_be_in_viewport()
+    expect(selection).to_be_checked()
+    assert page.url == queue
+    assert reads.count() == before
+    page.keyboard.press("Escape")
+    expect(page.locator(".vr-bulk-trigger")).to_be_focused()
+    assert not page.console_errors
+
+
+def test_rotated_bulk_error_returns_to_selection_when_none_remain(page: Page, sign_in_as):
+    from locations.models import Region
+
+    sign_in_as("supervisor")
+    Region.objects.create(name="North")
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.goto("/requests/?view=all&status=open")
+    selection = page.locator('input[name="requests"]').first
+    selection.check()
+    page.get_by_role("button", name="Apply to selected").click()
+    expect(page.get_by_text("Choose a team or a person.")).to_be_visible()
+    selection.uncheck()
+    reason = page.get_by_role("textbox", name="Transfer reason")
+    reason.fill("Use room six")
+    sheet = page.get_by_role("dialog", name="Change selected tickets")
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(sheet).to_be_visible()
+    page.set_viewport_size({"width": 844, "height": 390})
+    expect(sheet).to_be_hidden()
+    expect(reason).to_be_focused()
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(sheet).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("checkbox", name="Select all tickets on this page")).to_be_focused()
+    assert not page.console_errors
+
+
 @pytest.mark.parametrize("width", [390, 1024], ids=["phone", "tablet"])
 def test_advanced_search_keeps_typing_when_split_view_returns(page: Page, sign_in_as, width):
     from core.models import AccessKind, AccessRecord

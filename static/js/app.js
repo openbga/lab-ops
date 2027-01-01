@@ -386,14 +386,20 @@
     if (!sheet || !window.bootstrap) return;
     var form = sheet.closest("form");
     form.setAttribute("data-vr-bulk-enhanced", "");
-    if (form.hasAttribute("data-vr-bulk-errors") && window.matchMedia("(max-width: 575.98px)").matches) {
-      var trigger = form.querySelector(".vr-bulk-trigger");
+    if (!form.hasAttribute("data-vr-bulk-errors")) return;
+    var phone = window.matchMedia("(max-width: 575.98px)");
+    var trigger = form.querySelector(".vr-bulk-trigger");
+    // Rotation can reopen the refused form after the last row was unchecked.
+    // Widening the window closes the sheet but leaves the fields in place.
+    sheet.addEventListener("hidden.bs.offcanvas", function () {
+      if (phone.matches) {
+        (trigger.getClientRects().length ? trigger : form.querySelector("[data-vr-select-all]")).focus();
+      }
+    });
+    if (phone.matches) {
       sheet.addEventListener("shown.bs.offcanvas", function () {
         var field = sheet.querySelector("[aria-invalid=true], .is-invalid");
         if (field) (field.tomselect ? field.tomselect.focus_node : field).focus();
-      }, { once: true });
-      sheet.addEventListener("hidden.bs.offcanvas", function () {
-        (trigger.getClientRects().length ? trigger : form.querySelector("[data-vr-select-all]")).focus();
       }, { once: true });
       window.bootstrap.Offcanvas.getOrCreateInstance(sheet).show();
     }
