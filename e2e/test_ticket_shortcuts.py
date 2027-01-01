@@ -488,6 +488,25 @@ def pending_ticket(page, sign_in_as, shortcut, unavailable):
     expect(loading).to_be_hidden()
 
 
+def test_narrowing_cancels_pending_reply_when_typing_in_help(page: Page, sign_in_as):
+    from core.models import AccessKind, AccessRecord
+
+    delayed, _ = delay_ticket(page, sign_in_as, "r")
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+    page.get_by_role("button", name="Help", exact=True).press("Enter")
+    search = page.get_by_role("searchbox", name="Find a field or action")
+    search.fill("Key")
+    page.set_viewport_size({"width": 1024, "height": 850})
+    expect(page.locator("#ticket-workspace.is-split")).to_have_count(0)
+    delayed[0].abort()
+    page.keyboard.type("board")
+    expect(search).to_have_value("Keyboard")
+    expect(search).to_be_focused()
+    expect(page.locator("#composer")).to_have_count(0)
+    assert reads.count() == before
+
+
 @pytest.mark.parametrize(("width", "key", "kind"), [(390, "n", "Note"), (1024, "l", "Log contact")])
 def test_entry_shortcut_survives_narrowing_while_ticket_opens(
     page: Page, sign_in_as, width, key, kind
