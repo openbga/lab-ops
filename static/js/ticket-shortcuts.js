@@ -21,7 +21,7 @@
     var loading = document.querySelector("#ticket-pane [data-vr-loading]:not([hidden])");
     if (loading) {
       // Change the pending choice without opening the same ticket a second time.
-      loading.dataset.vrEntry = kind;
+      document.querySelector("[data-vr-full-page]").hash = "#start-" + kind;
       return;
     }
     var composer = document.getElementById("composer");

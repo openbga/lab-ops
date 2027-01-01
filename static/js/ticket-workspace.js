@@ -14,7 +14,7 @@
   var pane = document.getElementById("ticket-pane");
   var content = document.getElementById("ticket-content");
   var tools = pane.querySelector(".vr-ticket-tools");
-  var fullPage = tools.querySelector("a");
+  var fullPage = tools.querySelector("[data-vr-full-page]");
   var loading = pane.querySelector("[data-vr-loading]");
   var choose = pane.querySelector("[data-vr-choose]");
   var readError = document.getElementById("ticket-read-error");
@@ -57,7 +57,6 @@
   }
 
   function change(id, mode, kind, keepFocus) {
-    loading.dataset.vrEntry = kind || "";
     var previous = row(active);
     if (previous) previous.removeAttribute("aria-current");
     if (mode) window.history[mode](null, "", address(id));
@@ -84,8 +83,11 @@
       link.scrollIntoView({ block: "nearest" });
     }
     pane.scrollTop = 0;
-    fullPage.href = record(id);
-    window.htmx.ajax("GET", fullPage.href, {
+    // Keep the pending shortcut on the link so Full page and the pane use the same choice.
+    var url = record(id);
+    fullPage.href = url;
+    if (kind) fullPage.hash = "#start-" + kind;
+    window.htmx.ajax("GET", url.href, {
       source: content, target: content, swap: "innerHTML",
       headers: { "X-VR-Ticket-Pane": "1" },
     }).catch(function () { /* The failure notice is shown on htmx:afterRequest. */ });
@@ -120,7 +122,7 @@
     // reveal or download behaviour. X-VR-Form preserves the redirect before the
     // browser can follow it and open the ticket a second time (core.form_dialog).
     main.querySelectorAll('form[method="post"]:not([hx-post])').forEach(function (form) {
-      if (form.matches(".vr-composer")) form.dataset.vrKeptPage = fullPage.href;
+      if (form.matches(".vr-composer")) form.dataset.vrKeptPage = record(active).href;
       form.setAttribute("hx-post", form.getAttribute("action"));
       form.setAttribute("hx-target", "#ticket-content");
       form.setAttribute("hx-headers", '{"X-VR-Ticket-Pane":"1","X-VR-Form":"1"}');
@@ -151,8 +153,8 @@
 
   content.addEventListener("htmx:afterSettle", function (event) {
     if (event.detail.target !== content || !content.querySelector(".vr-ticket-header")) return;
-    var entry = loading.dataset.vrEntry || "";
-    delete loading.dataset.vrEntry;
+    var entry = fullPage.hash.slice("#start-".length);
+    fullPage.hash = "";
     loading.hidden = true;
     var pager = content.querySelector(".vr-record-pager");
     var old = tools.querySelector(".vr-record-pager");
@@ -174,7 +176,7 @@
   });
 
   function failure() {
-    delete loading.dataset.vrEntry;
+    fullPage.hash = "";
     loading.hidden = true;
     var notice = content.querySelector(".vr-ticket-header") ? saveError : readError;
     notice.hidden = false;
@@ -399,10 +401,7 @@
       // Reopening the ticket would lose queue input or send shortcuts to the wrong ticket.
       // Leave drafts and saves to the usual navigation guards.
       if (!keepFocus || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {
-        // A shortcut chosen while loading still belongs to this ticket on the full page.
-        var entry = loading.dataset.vrEntry;
-        var start = entry && !keepQueueFocus(entry) ? "#start-" + entry : "";
-        window.location.replace(fullPage.href + start);
+        window.location.replace(keepQueueFocus(fullPage.hash) ? record(active) : fullPage.href);
         return;
       }
       change("", "replaceState", null, keepFocus);
