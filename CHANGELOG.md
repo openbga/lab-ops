@@ -1361,6 +1361,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When space is tight, buttons such as New ticket stay near the page title so you can use Menu and Find.
 
+- **Fixed:** Keep Menu open when Split view closes (2026-12-31, Tickets)
+
+  When the window narrows during a Menu search, you can keep typing without starting a ticket reply.
+
 - **Fixed:** Keep searching when Split view no longer fits (2026-12-31, Tickets)
 
   When the window narrows, you can keep typing in Find or a ticket filter without accidentally starting a reply.
