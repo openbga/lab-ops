@@ -358,6 +358,47 @@ def test_bulk_transfer_keeps_typing_when_queue_narrows(page: Page, sign_in_as, s
     assert not page.console_errors
 
 
+@pytest.mark.parametrize("width", [390, 1024])
+@pytest.mark.parametrize("select_all", [False, True], ids=["row", "page"])
+def test_narrowing_keeps_focus_on_ticket_selection(page: Page, sign_in_as, select_all, width):
+    from core.models import AccessKind, AccessRecord
+
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all&status=open")
+    queue = page.url
+    toggle(page, "Split view")
+    page.locator("#ticket-list .vr-row-link").first.press("Enter")
+    expect(page.locator("#ticket-content .vr-page-title")).to_be_focused()
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+    rows = page.locator('input[name="requests"]')
+    selection = (
+        page.get_by_role("checkbox", name="Select all tickets on this page")
+        if select_all
+        else rows.nth(4)
+    )
+    selection.press("Space")
+    expect(selection).to_be_checked()
+
+    page.set_viewport_size({"width": width, "height": 850})
+    expect(page.locator("#ticket-workspace.is-split")).to_have_count(0)
+    expect(selection).to_be_focused()
+    expect(selection).to_be_in_viewport()
+    expect(rows.nth(4)).to_be_checked()
+    # Keep selecting as the window crosses the phone and Split view breakpoints
+    # again, this time with no ticket open.
+    for next_width in (1024 if width == 390 else 390, 1280, 1024):
+        page.set_viewport_size({"width": next_width, "height": 850})
+        expect(selection).to_be_focused()
+        expect(selection).to_be_in_viewport()
+        expect(selection).to_be_checked()
+    assert page.url == queue
+    assert reads.count() == before
+    page.keyboard.press("Space")
+    expect(page.locator('input[name="requests"]:checked')).to_have_count(0)
+    assert not page.console_errors
+
+
 def test_rotated_bulk_error_returns_to_selection_when_none_remain(page: Page, sign_in_as):
     from locations.models import Region
 
