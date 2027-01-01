@@ -323,18 +323,19 @@
   settings.hidden = false;
   display();
 
-  // Keep typing in the same filter when rotation hides the inline toolbar.
+  // Keep typing in the same filter or bulk action when rotation hides the inline controls.
   window.matchMedia("(max-width: 575.98px)").addEventListener("change", function (event) {
-    if (!event.matches || !sheet.contains(document.activeElement) || sheet.hasAttribute("aria-modal")) return;
+    var panel = document.activeElement.closest("#ticket-list .vr-sheet");
+    if (!event.matches || !panel || panel.hasAttribute("aria-modal")) return;
     // Bootstrap focuses the sheet when its focus trap starts. Even a brief
     // blur would clear the search in an open list of choices.
-    sheet.removeAttribute("tabindex");
-    sheet.addEventListener("shown.bs.offcanvas", function () {
-      sheet.tabIndex = -1;
+    panel.removeAttribute("tabindex");
+    panel.addEventListener("shown.bs.offcanvas", function () {
+      panel.tabIndex = -1;
       var field = document.activeElement;
-      if (sheet.contains(field)) (field.closest(".vr-field") || field).scrollIntoView({ block: "nearest" });
+      if (panel.contains(field)) (field.closest(".vr-field") || field).scrollIntoView({ block: "nearest" });
     }, { once: true });
-    filter.click();
+    list.querySelector('[aria-controls="' + panel.id + '"]').click();
   });
 
   // The staff menu opens the existing All tickets filters, including in split view.
@@ -376,15 +377,14 @@
   window.addEventListener("popstate", restore);
   wide.addEventListener("change", function () {
     if (active && !wide.matches) {
-      var field = document.activeElement;
-      var keepSearch = Boolean(field.closest("#vr-lookup-q, #vr-nav")) || sheet.contains(field);
-      // Reopening the ticket would lose the query and turn typing into shortcuts.
+      var keepFocus = Boolean(document.activeElement.closest("#vr-lookup-q, #vr-nav, #ticket-list .vr-sheet"));
+      // Reopening the ticket would lose the queue input and turn typing into shortcuts.
       // Leave drafts and saves to the usual navigation guards.
-      if (!keepSearch || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {
+      if (!keepFocus || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {
         window.location.replace(fullPage.href);
         return;
       }
-      change("", "replaceState", null, keepSearch);
+      change("", "replaceState", null, keepFocus);
     }
     if (split() && sheet.hasAttribute("aria-modal")) {
       // Bootstrap returns focus to a visible opener when the phone sheet closes.

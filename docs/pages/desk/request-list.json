@@ -397,7 +397,9 @@
       "paragraphs": [
         "Select at least one ticket to show the actions. They stay visible after a refusal so you can correct it.",
         "The bar above the table acts on the ticked tickets. The header checkbox ticks only the rows on the current page, and the bar counts how many are selected. Every selected ticket must be one you may read, or the whole action is refused and nothing changes. Selecting nothing is refused. Success reads \"N tickets changed.\"",
-        "On a phone, select a ticket or use Select this page, then tap Change selected tickets above the navigation bar. If a choice needs correcting, the sheet reopens. Your choices and the selected tickets still on this page at the same revision are kept. Review the count before applying again."
+        "If the window narrows while you edit a bulk action in Split view, the ticket pane closes and you keep your selection and input. An unsent ticket entry still prompts you before you leave. A save in progress or an unconfirmed save takes priority.",
+        "On a phone, select a ticket or use Select this page, then tap Change selected tickets above the navigation bar. If you turn your phone upright while editing a bulk action, the sheet opens at the same field.",
+        "If a choice needs correcting, the sheet reopens. Your choices and the selected tickets still on this page at the same revision are kept. Review the count before applying again."
       ],
       "items": [
         {

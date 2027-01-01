@@ -4,6 +4,14 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
+## January 2027 (2027-01-01)
+
+### Low impact
+
+- **Fixed:** Keep typing in bulk ticket actions (2027-01-01, Tickets)
+
+  When the window narrows, you can continue typing in the same field without losing your transfer reason or selected tickets.
+
 ## December 2026 (2026-12-01 to 2026-12-31)
 
 ### High impact
