@@ -377,7 +377,7 @@
   wide.addEventListener("change", function () {
     if (active && !wide.matches) {
       var field = document.activeElement;
-      var keepSearch = field.id === "vr-lookup-q" || sheet.contains(field);
+      var keepSearch = Boolean(field.closest("#vr-lookup-q, #vr-nav")) || sheet.contains(field);
       // Reopening the ticket would lose the query and turn typing into shortcuts.
       // Leave drafts and saves to the usual navigation guards.
       if (!keepSearch || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {

@@ -281,7 +281,7 @@ def test_ticket_search_keeps_typing_when_phone_turns_portrait(page: Page, sign_i
     assert not page.console_errors
 
 
-@pytest.mark.parametrize(("search", "width"), [("Find", 1024), ("Search", 390)])
+@pytest.mark.parametrize(("search", "width"), [("Find", 1024), ("Search", 390), ("Menu", 390)])
 def test_search_keeps_focus_when_open_ticket_no_longer_fits(page: Page, sign_in_as, search, width):
     from core.models import AccessKind, AccessRecord
 
@@ -298,6 +298,10 @@ def test_search_keeps_focus_when_open_ticket_no_longer_fits(page: Page, sign_in_
     if search == "Find":
         page.keyboard.press("/")
         query = page.locator("#vr-lookup-q")
+    elif search == "Menu":
+        page.keyboard.press("Control+k")
+        query = page.locator("#vr-menu-search")
+        expect(query).to_be_focused()
     else:
         page.locator("#ticket-list .vr-filter-button").click()
         query = page.locator('#ticket-list input[name="q"]')
