@@ -345,6 +345,16 @@ def test_narrowing_waits_for_entry_save(page, sign_in_as, outcome):
         expect(warning).to_be_in_viewport()
         expect(message).to_have_value(body)
         expect(message).to_be_editable()
+        # The warning stays open while the queue switches between its two Select all boxes.
+        page.set_viewport_size({"width": 1280, "height": 844})
+        expect(page.locator("#ticket-workspace.is-split")).to_be_visible()
+        selection = page.get_by_role("checkbox", name="Select all tickets on this page")
+        selection.focus()
+        page.set_viewport_size({"width": 1024, "height": 844})
+        expect(page.locator("#ticket-workspace.is-split")).to_have_count(0)
+        expect(selection).to_be_focused()
+        expect(selection).to_be_in_viewport()
+        expect(warning).to_be_visible()
         page.remove_listener("dialog", dismiss)
         page.once("dialog", lambda prompt: prompt.accept())
         pane.get_by_role("button", name="Close", exact=True).click()
@@ -359,7 +369,9 @@ def test_lost_save_response_keeps_input_and_warns_to_check_ticket(page, sign_in_
     ticket = open_ticket()
     page.goto(QUEUE)
     toggle(page)
-    page.get_by_role("link", name=ticket.number, exact=True).click()
+    # The ticket is still readable but no longer matches the queue.
+    page.goto(QUEUE + f"&status=resolved&ticket={ticket.pk}")
+    expect(page.get_by_role("link", name=ticket.number, exact=True)).to_have_count(0)
     editor = page.locator("#composer")
     editor.locator(":scope > summary").click()
     editor.get_by_label("Note", exact=True).check()
@@ -386,6 +398,8 @@ def test_lost_save_response_keeps_input_and_warns_to_check_ticket(page, sign_in_
     expect(message).to_have_value(body)
     expect(message).to_be_editable()
     assert ticket.entries.filter(kind=EntryKind.NOTE, body=body).count() == 1
+    page.locator("#ticket-pane").get_by_role("button", name="Close", exact=True).click()
+    expect(page.locator("#ticket-list")).to_be_focused()
 
 
 def test_without_script_the_number_remains_a_link_to_the_page(page, sign_in_as):

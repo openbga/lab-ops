@@ -75,7 +75,7 @@
     active = id;
     if (!id) {
       if (!wide.matches) display();
-      if (!keepFocus) (previous || list).focus();
+      if (!keepFocus) focus(previous || list);
       return;
     }
     var link = row(id);
@@ -414,16 +414,15 @@
       // Navigating during a save can interrupt the request or lose its warning.
       // Keep the ticket until the server redirects or the reader closes it.
       if (content.inert || !saveError.hidden) {
-        display();
-        if (!keepFocus) pane.scrollIntoView();
-        return;
-      }
-      // Reopening the ticket would lose queue input or send shortcuts to the wrong ticket.
-      if (!keepFocus || window.vrTicketDraft.hasDraft()) {
+        if (pane.contains(focused)) focused.scrollIntoView({ block: "center" });
+        else if (!keepFocus) pane.scrollIntoView();
+      } else if (!keepFocus || window.vrTicketDraft.hasDraft()) {
         window.location.replace(keepQueueFocus(fullPage.hash) ? record(active) : fullPage.href);
         return;
+      } else {
+        // Reopening the ticket would lose queue input or send shortcuts to the wrong ticket.
+        change("", "replaceState", null, keepFocus);
       }
-      change("", "replaceState", null, keepFocus);
     }
     if (split() && sheet.hasAttribute("aria-modal")) {
       // Bootstrap returns focus to a visible opener when the phone sheet closes.
