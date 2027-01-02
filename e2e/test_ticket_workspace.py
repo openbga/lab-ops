@@ -299,6 +299,61 @@ def test_loading_and_failure_leave_other_numbers_available(page, sign_in_as, fai
     expect(pane).to_be_hidden()
 
 
+@pytest.mark.parametrize("outcome", ["saved", "disconnected"])
+def test_narrowing_waits_for_entry_save(page, sign_in_as, outcome):
+    sign_in_as("admin")
+    ticket = open_ticket()
+    page.goto(QUEUE)
+    toggle(page)
+    queue = page.url
+    page.get_by_role("link", name=ticket.number, exact=True).click()
+    pane = page.locator("#ticket-pane")
+    pane.get_by_role("link", name="Add entry").click()
+    pane.get_by_label("Note", exact=True).check()
+    message = field(pane, "Message")
+    body = "Office confirmed the delivery time."
+    message.fill(body)
+    address = pane.get_by_role("link", name="Full page").get_attribute("href")
+    prompts = []
+
+    def dismiss(prompt):
+        prompts.append(prompt.type)
+        prompt.dismiss()
+
+    page.on("dialog", dismiss)
+    pending = []
+    page.route(f"**/requests/{ticket.pk}/entries/**", lambda route: pending.append(route), times=1)
+    pane.get_by_role("button", name="Send").click()
+    expect(page.locator("#ticket-content")).to_have_attribute("inert", "")
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(pane.get_by_role("link", name="Full page")).to_be_in_viewport()
+    assert not prompts
+
+    if outcome == "saved":
+        pending[0].continue_()
+        expect(page).to_have_url(address)
+        expect(page.get_by_text("Note added.", exact=True)).to_be_visible()
+        expect(page.locator(".vr-entry-body").first).to_contain_text(body)
+        page.go_back()
+        expect(page).to_have_url(queue)
+        assert not page.console_errors
+    else:
+        assert pending[0].fetch(max_redirects=0).status == 204
+        pending[0].abort("connectionreset")
+        warning = page.locator("#ticket-save-error")
+        expect(warning).to_be_focused()
+        expect(warning).to_be_in_viewport()
+        expect(message).to_have_value(body)
+        expect(message).to_be_editable()
+        page.remove_listener("dialog", dismiss)
+        page.once("dialog", lambda prompt: prompt.accept())
+        pane.get_by_role("button", name="Close", exact=True).click()
+        expect(pane).to_be_hidden()
+        expect(page.get_by_role("link", name=ticket.number, exact=True)).to_be_focused()
+        expect(page).to_have_url(queue)
+    assert ticket.entries.filter(kind=EntryKind.NOTE, body=body).count() == 1
+
+
 def test_lost_save_response_keeps_input_and_warns_to_check_ticket(page, sign_in_as):
     sign_in_as("admin")
     ticket = open_ticket()
@@ -323,6 +378,11 @@ def test_lost_save_response_keeps_input_and_warns_to_check_ticket(page, sign_in_
     expect(warning).to_be_visible()
     expect(warning).to_be_focused()
     expect(page.locator("[data-vr-request-error]")).to_have_count(0)
+    # Narrowing after the connection failed must also keep the warning and draft.
+    page.once("dialog", lambda prompt: prompt.accept())
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(warning).to_be_in_viewport()
+    expect(warning).to_be_focused()
     expect(message).to_have_value(body)
     expect(message).to_be_editable()
     assert ticket.entries.filter(kind=EntryKind.NOTE, body=body).count() == 1

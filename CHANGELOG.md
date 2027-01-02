@@ -4,9 +4,13 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## January 2027 (2027-01-01)
+## January 2027 (2027-01-01 to 2027-01-02)
 
 ### Low impact
+
+- **Fixed:** Keep ticket confirmations when Split view narrows (2027-01-02, Tickets)
+
+  If the window narrows while you send an entry, the ticket waits for the save and shows the confirmation or warning.
 
 - **Fixed:** Full page keeps your ticket entry shortcut (2027-01-01, Tickets)
 
