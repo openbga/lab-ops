@@ -74,7 +74,8 @@
     choose.hidden = Boolean(id);
     active = id;
     if (!id) {
-      if (!keepFocus) (previous || list).focus();
+      if (!wide.matches) display();
+      if (!keepFocus) focus(previous || list);
       return;
     }
     var link = row(id);
@@ -225,8 +226,8 @@
     var destination = new URL(redirect, queue);
     if (destination.origin !== queue.origin || destination.pathname !== fullPage.pathname) return;
     event.preventDefault();
-    if (!wide.matches && result.target.id === "vr-form-content") {
-      // An intermediate queue reload would consume the form's confirmation or warning.
+    if (!wide.matches) {
+      // An intermediate queue reload would consume the confirmation or warning.
       window.location.replace(destination.href);
       return;
     }
@@ -284,7 +285,7 @@
       list.classList.add("show-filters");
     }
     workspace.classList.toggle("is-split", on);
-    pane.hidden = !on;
+    pane.hidden = !on && !active;
     if (on) {
       list.setAttribute("role", "region");
       list.setAttribute("aria-label", "Ticket list");
@@ -410,13 +411,18 @@
       if (focused.matches("#ticket-list .vr-row-link") && focused !== row(active)) otherNumber = focused;
       var keepFocus = Boolean(otherNumber || focused.matches(selectionBox) ||
         focused.closest("#vr-lookup-q, #vr-nav, #vr-documentation, #ticket-list .vr-sheet"));
-      // Reopening the ticket would lose queue input or send shortcuts to the wrong ticket.
-      // Leave drafts and saves to the usual navigation guards.
-      if (!keepFocus || content.inert || !saveError.hidden || window.vrTicketDraft.hasDraft()) {
+      // Navigating during a save can interrupt the request or lose its warning.
+      // Keep the ticket until the server redirects or the reader closes it.
+      if (content.inert || !saveError.hidden) {
+        if (pane.contains(focused)) focused.scrollIntoView({ block: "center" });
+        else if (!keepFocus) pane.scrollIntoView();
+      } else if (!keepFocus || window.vrTicketDraft.hasDraft()) {
         window.location.replace(keepQueueFocus(fullPage.hash) ? record(active) : fullPage.href);
         return;
+      } else {
+        // Reopening the ticket would lose queue input or send shortcuts to the wrong ticket.
+        change("", "replaceState", null, keepFocus);
       }
-      change("", "replaceState", null, keepFocus);
     }
     if (split() && sheet.hasAttribute("aria-modal")) {
       // Bootstrap returns focus to a visible opener when the phone sheet closes.
