@@ -225,6 +225,11 @@
     var destination = new URL(redirect, queue);
     if (destination.origin !== queue.origin || destination.pathname !== fullPage.pathname) return;
     event.preventDefault();
+    if (!wide.matches && result.target.id === "vr-form-content") {
+      // An intermediate queue reload would consume the form's confirmation or warning.
+      window.location.replace(destination.href);
+      return;
+    }
     var anchor = result.elt.matches(".vr-composer") ? "#conversation-heading" : destination.hash;
     if (focusAnchor.test(anchor)) {
       window.history.replaceState(null, "", address(active) + anchor);

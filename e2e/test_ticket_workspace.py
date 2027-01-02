@@ -113,12 +113,13 @@ def test_narrowing_during_search_still_protects_a_draft(page, sign_in_as):
     expect(number).to_be_focused()
 
 
-@pytest.mark.parametrize("widen_again", [False, True])
-def test_narrowing_waits_for_ticket_form_to_close(page, sign_in_as, widen_again):
+@pytest.mark.parametrize("action", ["discard", "widen", "save"])
+def test_narrowing_waits_for_ticket_form_to_close(page, sign_in_as, action):
     sign_in_as("admin")
     ticket = open_ticket()
     page.goto(QUEUE)
     toggle(page)
+    queue = page.url
     page.get_by_role("link", name=ticket.number, exact=True).press("Enter")
     pane = page.locator("#ticket-pane")
     expect(pane.locator(".vr-page-title")).to_be_focused()
@@ -144,16 +145,25 @@ def test_narrowing_waits_for_ticket_form_to_close(page, sign_in_as, widen_again)
     assert not prompts
     assert reads(ticket) == before
 
-    if widen_again:
+    if action == "widen":
         page.set_viewport_size({"width": 1280, "height": 850})
-    page.keyboard.press("Escape")
-    page.get_by_role("button", name="Discard changes").press("Enter")
-    if widen_again:
+    if action == "save":
+        dialog.get_by_role("button", name="Change status").press("Enter")
+    else:
+        page.keyboard.press("Escape")
+        page.get_by_role("button", name="Discard changes").press("Enter")
+
+    if action == "widen":
         expect(status).to_be_focused()
         assert reads(ticket) == before
     else:
         expect(page).to_have_url(address)
         expect(page.locator("h1")).to_contain_text(ticket.number)
+        if action == "save":
+            expect(page.locator(".vr-page-meta")).to_contain_text("Resolved")
+            expect(page.get_by_text("Status changed.", exact=True)).to_be_visible()
+        page.go_back()
+        expect(page).to_have_url(queue)
         assert reads(ticket) == before + 1
     assert not page.console_errors
 
