@@ -203,7 +203,8 @@
 
   // A dialog opened later must not silently upgrade a stale reading of the ticket.
   var ticketAction = false;
-  document.getElementById("vr-form-dialog").addEventListener("show.bs.modal", function (event) {
+  var formDialog = document.getElementById("vr-form-dialog");
+  formDialog.addEventListener("show.bs.modal", function (event) {
     ticketAction = content.contains(event.relatedTarget);
   });
   document.addEventListener("htmx:configRequest", function (event) {
@@ -391,9 +392,15 @@
     }
   }
   window.addEventListener("popstate", restore);
-  wide.addEventListener("change", function () {
+  wide.addEventListener("change", function resize() {
     var otherNumber;
     if (active && !wide.matches) {
+      // Opening the full page would interrupt the form. Recheck the width after
+      // the dialog restores the background and returns focus to its opener.
+      if (workspace.closest("[inert]")) {
+        formDialog.addEventListener("hidden.bs.modal", resize, { once: true });
+        return;
+      }
       var focused = document.activeElement;
       if (focused.matches("#ticket-list .vr-row-link") && focused !== row(active)) otherNumber = focused;
       var keepFocus = Boolean(otherNumber || focused.matches(selectionBox) ||

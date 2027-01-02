@@ -113,6 +113,51 @@ def test_narrowing_during_search_still_protects_a_draft(page, sign_in_as):
     expect(number).to_be_focused()
 
 
+@pytest.mark.parametrize("widen_again", [False, True])
+def test_narrowing_waits_for_ticket_form_to_close(page, sign_in_as, widen_again):
+    sign_in_as("admin")
+    ticket = open_ticket()
+    page.goto(QUEUE)
+    toggle(page)
+    page.get_by_role("link", name=ticket.number, exact=True).press("Enter")
+    pane = page.locator("#ticket-pane")
+    expect(pane.locator(".vr-page-title")).to_be_focused()
+    before = reads(ticket)
+    address = page.get_by_role("link", name="Full page").get_attribute("href")
+    status = pane.get_by_role("link", name="Status", exact=True)
+    status.press("Enter")
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("Resolved").check()
+    summary = field(dialog, "Resolution summary")
+    summary.fill("Office ")
+    prompts = []
+
+    def dismiss(prompt):
+        prompts.append(prompt.type)
+        prompt.dismiss()
+
+    page.on("dialog", dismiss)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.keyboard.type("confirmed.")
+    expect(summary).to_have_value("Office confirmed.")
+    expect(summary).to_be_focused()
+    assert not prompts
+    assert reads(ticket) == before
+
+    if widen_again:
+        page.set_viewport_size({"width": 1280, "height": 850})
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Discard changes").press("Enter")
+    if widen_again:
+        expect(status).to_be_focused()
+        assert reads(ticket) == before
+    else:
+        expect(page).to_have_url(address)
+        expect(page.locator("h1")).to_contain_text(ticket.number)
+        assert reads(ticket) == before + 1
+    assert not page.console_errors
+
+
 def test_work_in_the_pane(page, sign_in_as):
     sign_in_as("admin")
     ticket = open_ticket()
