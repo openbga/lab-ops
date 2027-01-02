@@ -510,6 +510,18 @@ def test_pending_reply_keeps_focus_in_open_panel(page: Page, sign_in_as, panel, 
     expect(page.get_by_role("link", name="Full page")).to_be_visible()
 
 
+def test_switch_to_full_page_keeps_pending_note_from_display_menu(page: Page, sign_in_as):
+    delayed, _ = delay_ticket(page, sign_in_as, "n")
+    page.get_by_role("button", name="Display", exact=True).press("Enter")
+    expect(page.get_by_role("button", name="Keyboard shortcuts")).to_be_visible()
+    page.set_viewport_size({"width": 1024, "height": 850})
+    expect(page.locator("#ticket-workspace")).to_have_count(0)
+    delayed[0].abort()
+    composer = page.locator("#composer")
+    expect(composer.get_by_label("Note", exact=True)).to_be_checked()
+    expect(field(composer, "Message")).to_be_focused()
+
+
 def test_narrowing_cancels_pending_reply_when_typing_in_help(page: Page, sign_in_as):
     from core.models import AccessKind, AccessRecord
 

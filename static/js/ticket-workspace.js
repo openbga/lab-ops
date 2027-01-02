@@ -141,7 +141,7 @@
     node.focus();
   }
 
-  // Staff can move to another ticket number, a field, Help or a menu while the pane loads.
+  // Staff can move to another ticket number, Find or a filter while the pane loads.
   function keepQueueFocus(entry) {
     var field = document.activeElement;
     if (field.matches("#ticket-list .vr-row-link")) {
@@ -149,8 +149,15 @@
       return entry ? field !== row(active) : field !== initialRow;
     }
     return !pane.contains(field) && (field.isContentEditable ||
-      field.closest("input, textarea, select, [role=textbox], [role=combobox]") ||
-      field.closest("dialog[open], [aria-modal=true], .dropdown-menu.show, [data-bs-toggle=dropdown].show"));
+      field.closest("input, textarea, select, [role=textbox], [role=combobox]"));
+  }
+
+  // A pane response must leave Help and menus usable. Switching to the full page
+  // closes them, so the pending entry type still belongs on the full-page link.
+  function keepFocusOnResponse(entry) {
+    return keepQueueFocus(entry) || document.activeElement.closest(
+      "dialog[open], [aria-modal=true], .dropdown-menu.show, [data-bs-toggle=dropdown].show"
+    );
   }
 
   content.addEventListener("htmx:afterSettle", function (event) {
@@ -168,7 +175,7 @@
     var anchor = window.location.hash;
     var restoreFocus = focusAnchor.test(anchor);
     if (restoreFocus) window.history.replaceState(null, "", address(active));
-    if (keepQueueFocus(entry)) {
+    if (keepFocusOnResponse(entry)) {
       entry = ""; // A delayed shortcut would move the next keystrokes into the message.
     } else {
       focus(invalid || (restoreFocus && content.querySelector(anchor)) ||
@@ -182,7 +189,7 @@
     loading.hidden = true;
     var notice = content.querySelector(".vr-ticket-header") ? saveError : readError;
     notice.hidden = false;
-    if (!keepQueueFocus()) notice.focus();
+    if (!keepFocusOnResponse()) notice.focus();
   }
 
   document.addEventListener("htmx:beforeSend", function (event) {
