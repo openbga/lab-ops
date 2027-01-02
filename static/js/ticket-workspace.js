@@ -152,6 +152,14 @@
       field.closest("input, textarea, select, [role=textbox], [role=combobox]"));
   }
 
+  // A pane response must leave Help and menus usable. Switching to the full page
+  // closes them, so the pending entry type still belongs on the full-page link.
+  function keepFocusOnResponse(entry) {
+    return keepQueueFocus(entry) || document.activeElement.closest(
+      "dialog[open], [aria-modal=true], .dropdown-menu.show, [data-bs-toggle=dropdown].show"
+    );
+  }
+
   content.addEventListener("htmx:afterSettle", function (event) {
     if (event.detail.target !== content || !content.querySelector(".vr-ticket-header")) return;
     var entry = fullPage.hash.slice("#start-".length);
@@ -167,7 +175,7 @@
     var anchor = window.location.hash;
     var restoreFocus = focusAnchor.test(anchor);
     if (restoreFocus) window.history.replaceState(null, "", address(active));
-    if (keepQueueFocus(entry)) {
+    if (keepFocusOnResponse(entry)) {
       entry = ""; // A delayed shortcut would move the next keystrokes into the message.
     } else {
       focus(invalid || (restoreFocus && content.querySelector(anchor)) ||
@@ -181,7 +189,7 @@
     loading.hidden = true;
     var notice = content.querySelector(".vr-ticket-header") ? saveError : readError;
     notice.hidden = false;
-    if (!keepQueueFocus()) notice.focus();
+    if (!keepFocusOnResponse()) notice.focus();
   }
 
   document.addEventListener("htmx:beforeSend", function (event) {

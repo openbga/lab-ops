@@ -8,6 +8,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Keep focus in Help and menus (2027-01-02, Tickets)
+
+  In Split view, you can keep using Help or a menu whether a ticket opens or fails to load.
+
 - **Fixed:** Keep ticket confirmations when Split view narrows (2027-01-02, Tickets)
 
   If the window narrows while you send an entry, the ticket waits for the save and shows the confirmation or warning.
