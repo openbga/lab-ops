@@ -20,6 +20,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   When you highlight another ticket and Split view no longer fits, Reply still opens on the highlighted ticket.
 
+- **Fixed:** Keep ticket forms open when resizing (2027-01-01, Tickets)
+
+  When the window narrows in Split view, you can keep editing a form such as Change status without interruption.
+
 - **Fixed:** Keep ticket selections when Split view narrows (2027-01-01, Tickets)
 
   When the window narrows with a ticket checkbox in focus, the queue keeps your selection and any bulk changes you’re preparing.

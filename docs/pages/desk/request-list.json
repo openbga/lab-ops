@@ -142,7 +142,7 @@
         },
         {
           "label": "Split view",
-          "description": "From 1200 pixels wide, open a ticket number beside the compact queue. If you move to Find or a filter while the ticket loads, you can keep typing there even if the ticket fails to open. When locations are configured, each row shows its performing laboratory and region. Tickets without a region show No region. Each side scrolls separately. The application records the same opening as on the ticket page. Below this width, the number opens the ticket page."
+          "description": "From 1200 pixels wide, open a ticket number beside the compact queue. If you move to Find or a filter while the ticket loads, you can keep typing there even if the ticket fails to open. When locations are configured, each row shows its performing laboratory and region. Tickets without a region show No region. Each side scrolls separately. The application records the same opening as on the ticket page. Below this width, the number opens the ticket page. If the window narrows while you’re using a form such as Change status, the form stays open and you can keep typing."
         },
         {
           "label": "Ticket unavailable",
@@ -478,6 +478,7 @@
     "e2e/test_ticket_locations.py",
     "static/js/app.js",
     "static/js/ticket-workspace.js",
+    "static/js/form-dialog.js",
     "static/js/ticket-draft.js",
     "static/js/kept-typing.js",
     "static/js/ticket-shortcuts.js",
