@@ -489,6 +489,27 @@ def pending_ticket(page, sign_in_as, shortcut, unavailable):
     assert "#" not in page.get_by_role("link", name="Full page").get_attribute("href")
 
 
+@pytest.mark.parametrize("panel", ["Help", "Display"])
+@pytest.mark.parametrize("unavailable", [False, True])
+def test_pending_reply_keeps_focus_in_open_panel(page: Page, sign_in_as, panel, unavailable):
+    opener = page.get_by_role("button", name=panel, exact=True)
+    with pending_ticket(page, sign_in_as, "r", unavailable):
+        opener.press("Enter")
+        if panel == "Help":
+            target = page.locator("#vr-documentation h2")
+        else:
+            page.keyboard.press("ArrowDown")
+            target = page.get_by_role("button", name="Split view")
+        expect(target).to_be_focused()
+
+    expect(target).to_be_focused()
+    expect(page.locator("#composer textarea[name=body]")).to_be_hidden()
+    page.keyboard.press("Escape")
+    expect(opener).to_be_focused()
+    expect(target).to_be_hidden()
+    expect(page.get_by_role("link", name="Full page")).to_be_visible()
+
+
 def test_narrowing_cancels_pending_reply_when_typing_in_help(page: Page, sign_in_as):
     from core.models import AccessKind, AccessRecord
 

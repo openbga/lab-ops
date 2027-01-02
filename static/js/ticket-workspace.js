@@ -141,7 +141,7 @@
     node.focus();
   }
 
-  // Staff can move to another ticket number, Find or a filter while the pane loads.
+  // Staff can move to another ticket number, a field, Help or a menu while the pane loads.
   function keepQueueFocus(entry) {
     var field = document.activeElement;
     if (field.matches("#ticket-list .vr-row-link")) {
@@ -149,7 +149,8 @@
       return entry ? field !== row(active) : field !== initialRow;
     }
     return !pane.contains(field) && (field.isContentEditable ||
-      field.closest("input, textarea, select, [role=textbox], [role=combobox]"));
+      field.closest("input, textarea, select, [role=textbox], [role=combobox]") ||
+      field.closest("dialog[open], [aria-modal=true], .dropdown-menu.show, [data-bs-toggle=dropdown].show"));
   }
 
   content.addEventListener("htmx:afterSettle", function (event) {

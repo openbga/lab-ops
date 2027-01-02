@@ -142,7 +142,7 @@
         },
         {
           "label": "Split view",
-          "description": "From 1200 pixels wide, open a ticket number beside the compact queue. If you move to Find or a filter while the ticket loads, you can keep typing there even if the ticket fails to open. When locations are configured, each row shows its performing laboratory and region. Tickets without a region show No region. Each side scrolls separately. The application records the same opening as on the ticket page. Below this width, the number opens the ticket page. If the window narrows while you’re using a form such as Change status, the form stays open and you can keep typing. If you’ve already sent an entry, the ticket waits for the save before opening on its own page with the confirmation."
+          "description": "From 1200 pixels wide, open a ticket number beside the compact queue. If you move to Find, a filter, Help or a menu while the ticket loads, focus stays there even if the ticket fails to open. When locations are configured, each row shows its performing laboratory and region. Tickets without a region show No region. Each side scrolls separately. The application records the same opening as on the ticket page. Below this width, the number opens the ticket page. If the window narrows while you’re using a form such as Change status, the form stays open and you can keep typing. If you’ve already sent an entry, the ticket waits for the save before opening on its own page with the confirmation."
         },
         {
           "label": "Ticket unavailable",
@@ -187,7 +187,7 @@
         },
         {
           "label": "R, N and L",
-          "description": "Start a Reply, Note or Log contact on the highlighted or open ticket. In Split view, the last of these keys you press while the ticket loads chooses the entry type. If you press R and then N, you’ll start an internal note even if the window narrows and the ticket opens on its own page. If another ticket number or a field outside the pane has focus when the ticket opens, the entry won’t start. Highlight the ticket you want and press the shortcut again. The keys never send an entry. If an entry is in progress, these keys return to it without changing its kind. Closed tickets take only notes."
+          "description": "Start a Reply, Note or Log contact on the highlighted or open ticket. In Split view, the last of these keys you press while the ticket loads chooses the entry type. If you press R and then N, you’ll start an internal note even if the window narrows and the ticket opens on its own page. If focus moves to Help, a menu, another ticket number or a field outside the pane and stays there, the entry won’t start. Highlight the ticket you want and press the shortcut again. The keys never send an entry. If an entry is in progress, these keys return to it without changing its kind. Closed tickets take only notes."
         }
       ]
     },
@@ -478,6 +478,9 @@
     "e2e/test_ticket_locations.py",
     "static/js/app.js",
     "static/js/ticket-workspace.js",
+    "static/js/documentation.js",
+    "templates/documentation/panel.html",
+    "templates/includes/more_actions.html",
     "static/js/form-dialog.js",
     "static/js/ticket-draft.js",
     "static/js/kept-typing.js",
